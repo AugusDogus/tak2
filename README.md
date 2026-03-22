@@ -15,7 +15,7 @@ Other regional builds use different six-character IDs; add a new entry under `co
 ## Dependencies
 
 - **Python 3** (for `configure.py`)
-- **n ninja** — on Arch/CachyOS: `sudo pacman -S ninja`
+- **ninja** — on Arch/CachyOS: `sudo pacman -S ninja`
 
 See [docs/dependencies.md](docs/dependencies.md) for Windows and macOS.
 
@@ -25,10 +25,13 @@ See [docs/dependencies.md](docs/dependencies.md) for Windows and macOS.
    - **Recommended:** put a single disc image (GCM/ISO, RVZ, WBFS, etc.) in that folder — [decomp-toolkit](https://github.com/encounter/decomp-toolkit) can read it via `object_base`, or  
    - Extract the disc (e.g. Dolphin “Extract Entire Disc”) so `sys/main.dol` exists at `orig/G2FE78/sys/main.dol`.
 
-2. **Set the DOL hash** (placeholders must be replaced):
-   ```sh
-   sha1sum orig/G2FE78/sys/main.dol
-   ```
+2. **Set the DOL hash**:
+   - If you extracted the disc and have `orig/G2FE78/sys/main.dol`, run:
+     ```sh
+     sha1sum orig/G2FE78/sys/main.dol
+     ```
+   - If you only have a disc image in `orig/G2FE78/`, extract the disc first so you can hash `sys/main.dol`, or otherwise derive the hash from the extracted DOL before editing the config.
+
    Copy the hash into:
    - `config/G2FE78/config.yml` → `hash:`
    - the first column of the matching line in `config/G2FE78/build.sha1` (path should stay `build/G2FE78/main.dol`).
@@ -41,10 +44,8 @@ See [docs/dependencies.md](docs/dependencies.md) for Windows and macOS.
    ninja
    ```
 
-   The first successful configure/analysis pass may still fail to fully *match* the binary — that is normal. Tune `symbols.txt` / `splits.txt` and iterate.
-
-   For Tak 2 specifically, the current bootstrap uses a documented post-link workaround
-   for a late small-data linker mismatch. See
+   For Tak 2 specifically, the current bootstrap matches the original DOL through a
+   documented post-link workaround for a late small-data linker mismatch. See
    [Bootstrap SDA workaround](docs/bootstrap_sda_workaround.md).
 
 4. **Optional:** If you have a linker `.map` from the disc, see “Using a `.map`” in [docs/getting_started.md](docs/getting_started.md) to speed up initial symbols/splits.
