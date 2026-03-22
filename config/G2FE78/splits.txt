@@ -1,0 +1,16 @@
+Sections:
+	.init       type:code align:4
+	.text       type:code align:4
+	.BINARY     type:rodata align:64
+	.rodata     type:rodata align:64
+	.data       type:data align:4
+	.bss        type:bss align:4
+	.sdata      type:data align:32
+	.sbss       type:bss align:4
+	.sdata2     type:rodata align:32
+
+runtime/ctors_dtors.cpp:
+	# Reverse-walked runtime function table: -1 sentinel, function pointers, then NULL.
+	.BINARY     start:0x80344A60 end:0x80344AE0
+	# Similar pointer table, but currently without direct xrefs in bootstrap analysis.
+	.BINARY     start:0x80344AE0 end:0x80344B20

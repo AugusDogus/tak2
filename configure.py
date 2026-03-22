@@ -29,7 +29,7 @@ from tools.project import (
 # Game versions
 DEFAULT_VERSION = 0
 VERSIONS = [
-    "GAMEID",  # 0
+    "G2FE78",  # Tak 2: The Staff of Dreams (USA, NTSC-U)
 ]
 
 parser = argparse.ArgumentParser()
@@ -132,7 +132,14 @@ parser.add_argument(
     action="store_false",
     help="disable progress calculation",
 )
-args = parser.parse_args()
+argv = sys.argv[1:]
+if (
+    len(argv) >= 2
+    and argv[0] in ("configure", "progress")
+    and argv[-1] in ("configure", "progress")
+):
+    argv = [argv[-1], *argv[1:-1]]
+args = parser.parse_args(argv)
 
 config = ProjectConfig()
 config.version = str(args.version)
@@ -162,6 +169,24 @@ config.dtk_tag = "v1.8.3"
 config.objdiff_tag = "v3.6.1"
 config.sjiswrap_tag = "v1.2.2"
 config.wibo_tag = "1.0.3"
+config.custom_build_rules = [
+    {
+        "name": "patch_sda_base",
+        "command": f"python3 tools/patch_sda_base.py $in $out",
+        "description": "PATCH $in",
+        "restat": True,
+    },
+]
+config.custom_build_steps = {
+    "post-link": [
+        {
+            "outputs": config.build_dir / config.version / "sda_patch.ok",
+            "rule": "patch_sda_base",
+            "inputs": config.build_dir / config.version / "main.elf",
+            "implicit": [Path("tools/patch_sda_base.py")],
+        }
+    ]
+}
 
 # Project
 config.config_path = Path("config") / config.version / "config.yml"
@@ -282,7 +307,7 @@ def MatchingFor(*versions):
     return config.version in versions
 
 
-config.warn_missing_config = True
+config.warn_missing_config = False
 config.warn_missing_source = False
 config.libs = [
     {
