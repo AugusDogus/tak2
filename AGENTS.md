@@ -29,6 +29,10 @@ npx opensrc <owner>/<repo>      # GitHub repo (e.g., npx opensrc vercel/ai)
 
 Prefer a patched GameCube Ghidra loader for headless DOL work instead of falling back to the rebuilt ELF when possible. A patched loader can support headless import of `orig/G2FE78/sys/main.dol` and explicit non-interactive loader options for workflows that upstream handled with GUI prompts.
 
+Patched loader fork:
+
+- `https://github.com/AugusDogus/Ghidra-GameCube-Loader`
+
 Supported headless loader options:
 
 - `-loader-manualMapPaths /abs/path/file.map` for DOLs and RAM dumps
@@ -37,3 +41,13 @@ Supported headless loader options:
 - `-loader-relBssAddrs "module1=0x80700000;module2=0x80800000"`
 
 Important CLI note: `analyzeHeadless` expects loader option values as separate argv tokens, not `-option=value`.
+
+Example:
+
+```bash
+/path/to/ghidra/support/analyzeHeadless /tmp/ghidra tak2 \
+  -import orig/G2FE78/sys/main.dol \
+  -loader-manualMapPaths /abs/path/main.map \
+  -scriptPath tools/ghidra \
+  -postScript InspectTak2Bootstrap.java
+```
