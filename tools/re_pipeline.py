@@ -6,6 +6,7 @@ import argparse
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -59,7 +60,7 @@ def run(
     capture: bool = False,
     check: bool = True,
 ) -> subprocess.CompletedProcess[str]:
-    print(f"$ {' '.join(cmd)}")
+    print(f"$ {shlex.join(cmd)}")
     return subprocess.run(
         cmd,
         cwd=cwd,
@@ -171,11 +172,22 @@ def score_cluster(cluster: list[Symbol]) -> int:
 def build_work_queue(
     symbols: list[Symbol], auto_units: list[dict[str, Any]], limit: int
 ) -> list[dict[str, Any]]:
+    def is_probable_function(symbol: Symbol) -> bool:
+        if symbol.section not in {".init", ".text"}:
+            return False
+        if symbol.name.startswith(("lbl_", "@")):
+            return False
+        if symbol.type not in (None, "function"):
+            return False
+        return True
+
     funcs = [
         symbol
         for symbol in symbols
         if symbol.type == "function" and symbol.section in {".init", ".text"} and symbol.size
     ]
+    if not funcs:
+        funcs = [symbol for symbol in symbols if is_probable_function(symbol)]
     funcs.sort(key=lambda item: item.addr)
     clusters: list[list[Symbol]] = []
     current: list[Symbol] = []
