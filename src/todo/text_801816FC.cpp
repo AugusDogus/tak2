@@ -3,8 +3,9 @@
 // Address range: 0x801816FC..0x80182EF8
 //
 // Early observations from build/G2FE78/asm/todo/text_801816FC.s:
-// - fn_801816FC and fn_80181AE4 look like closely related destructors or teardown
-//   helpers. Both install gAvatarCollisionShapeVtable and optionally free `this`.
+// - fn_801816FC (OBB) and fn_80181AE4 (sphere): same machine code apart from PC-relative
+//   branch/bl offsets; both install gAvatarCollisionShapeVtable at +0x30 and optionally
+//   fn_801BB9E0(this) when flags & 1. Both destructors are decompiled as separate symbols.
 // - AvatarCollisionObb_GetBounds and AvatarCollisionSphere_GetBounds compute AABB-like
 //   extents for OBB and sphere data respectively.
 // - The tiny helpers at 0x80181DB4..0x80181DE0 are not collision-specific; callers in
@@ -41,6 +42,17 @@
 // - UiObject8036E9B0_Destroy .. UiObject8036E860_Destroy: base vtable lbl_80345390 at
 //   +0xC, conditional fn_801BB9E0 when (flags & 1) (see below).
 
+// MWCC has no C99 fabsf; match PPC fabs semantics for normals via bit-clear.
+static inline float TakAbsF32(float x) {
+    union {
+        float f;
+        unsigned int u;
+    } v;
+    v.f = x;
+    v.u &= 0x7fffffffU;
+    return v.f;
+}
+
 // --- Frontend UI: trivial destructors 0x80182304..0x801823A0 (lbl_80345390 + optional free) ---
 extern char lbl_80345390;
 extern char lbl_8037F4F8;
@@ -63,6 +75,406 @@ extern void fn_8003D790(void* p, int flags);
 extern void fn_802D96D0(void* p, int flags);
 
 extern "C" {
+// PRD collision_shapes: sphere bounds scale (2.0f in .sdata2)
+extern float lbl_80406F90;
+
+// Shared base vtable installed at this+0x30 during avatar shape teardown (rodata 0x8037FC10).
+extern char gAvatarCollisionShapeVtable[];
+
+// AvatarCollisionObb layout (from asm for 0x801816FC / 0x80181914 and PRD collision_shapes):
+//   +0x20  void*   rotation rows (3x3 column data; GetBounds loads via ptr at obbBase+0x20)
+//   +0x30  void**  vtable (shared gAvatarCollisionShapeVtable on teardown)
+//   +0x40  embedded list node / subobject — 16-byte header + descriptor at +0x10 (vtable-style
+//          dispatch: s16 offset at desc+8, fn ptr at desc+0xC; called with r4=2 or 3)
+//   +0x44  int     guard — non-zero enables +0x40 path in destructor
+//   +0x48  doubly-linked list node { head ptr, next, prev, ... } embedded in the OBB object
+//   +0x5C  start of OBB geometry block used by GetBounds (3x3 rotation storage + center ptr pair)
+//   +0x6C  float[3] half-extents (ex, ey, ez) as bit-copied words; center follows in same block
+//
+// fn_801816FC: Avatar collision OBB destructor (0x801816FC, size 0x218). Same control flow as
+// fn_80181AE4; separate symbol so PC-relative branches (e.g. bl fn_801BB9E0) match the DOL.
+#pragma dont_inline on
+void fn_801816FC(void* self, int flags) {
+    char* const thisPtr = (char*)self;
+    *(void**)(thisPtr + 0x30) = (void*)&gAvatarCollisionShapeVtable;
+
+    if (*(int*)(thisPtr + 0x44)) {
+        char* slot40 = *(char**)(thisPtr + 0x40);
+        if (slot40) {
+            if (*(void**)slot40) {
+                void** desc = *(void***)(slot40 + 0x10);
+                short dOff = *(short*)((char*)desc + 8);
+                void (*vfn)(void*, int) = (void (*)(void*, int))(*(void**)((char*)desc + 0xc));
+                vfn(slot40 + dOff, 2);
+
+                char* headBase = *(char**)slot40;
+                int kNode = *(int*)(slot40 + 0xc);
+                int kHead = *(int*)(headBase + 0xc);
+                if (kNode == kHead) {
+                    int nxt = *(int*)(slot40 + 4);
+                    *(int*)(headBase + 0x10) = nxt;
+                    if (nxt == -1) {
+                        *(int*)(headBase + 0xc) = 0;
+                    } else {
+                        char* arr = *(char**)headBase;
+                        char* sl = arr + nxt;
+                        int lk = *(int*)(sl + 0xc);
+                        *(int*)(headBase + 0xc) = lk;
+                        *(int*)(sl + 8) = lk;
+                    }
+                } else {
+                    char* arr = *(char**)headBase;
+                    int off8 = *(int*)(slot40 + 8);
+                    int idx = *(int*)(slot40 + 4);
+                    char* sl = arr + off8;
+                    *(int*)(sl + 4) = idx;
+                    idx = *(int*)(slot40 + 4);
+                    if (idx != -1) {
+                        arr = *(char**)headBase;
+                        off8 = *(int*)(slot40 + 8);
+                        sl = arr + idx;
+                        *(int*)(sl + 8) = off8;
+                    }
+                }
+            } else {
+                void** desc = *(void***)(slot40 + 0x10);
+                short dOff = *(short*)((char*)desc + 8);
+                void (*vfn)(void*, int) = (void (*)(void*, int))(*(void**)((char*)desc + 0xc));
+                vfn(slot40 + dOff, 3);
+            }
+        }
+    }
+
+    char* outer = *(char**)(thisPtr + 0x48);
+    char* const node48 = thisPtr + 0x48;
+    if (outer) {
+        char* inner = *(char**)outer;
+        if (*(void**)(inner + 0x30) == (void*)node48) {
+            int v = *(int*)(node48 + 4);
+            *(int*)(inner + 0x30) = v;
+        }
+        char* p = *(char**)(node48 + 4);
+        int q = *(int*)(node48 + 8);
+        *(int*)(p + 8) = q;
+        p = *(char**)(node48 + 8);
+        if (p) {
+            q = *(int*)(node48 + 4);
+            *(int*)(p + 4) = q;
+        }
+
+        char* link = *(char**)(thisPtr + 0x48);
+        void** desc = *(void***)(link + 0x10);
+        short dOff = *(short*)((char*)desc + 8);
+        void (*vfn)(void*, int) = (void (*)(void*, int))(*(void**)((char*)desc + 0xc));
+        vfn(link + dOff, 2);
+
+        char* headBase = *(char**)(thisPtr + 0x48);
+        int kInner = *(int*)(inner + 0xc);
+        int kHead = *(int*)(headBase + 0xc);
+        if (kHead == kInner) {
+            int nxt = *(int*)(headBase + 4);
+            *(int*)(inner + 0x10) = nxt;
+            if (nxt == -1) {
+                *(int*)(inner + 0xc) = 0;
+            } else {
+                char* arr = *(char**)inner;
+                char* sl = arr + nxt;
+                int lk = *(int*)(sl + 0xc);
+                *(int*)(inner + 0xc) = lk;
+                *(int*)(sl + 8) = lk;
+            }
+        } else {
+            char* arr = *(char**)inner;
+            int off8 = *(int*)(headBase + 8);
+            int idx = *(int*)(headBase + 4);
+            char* sl = arr + off8;
+            *(int*)(sl + 4) = idx;
+            idx = *(int*)(headBase + 4);
+            if (idx != -1) {
+                arr = *(char**)inner;
+                off8 = *(int*)(headBase + 8);
+                sl = arr + idx;
+                *(int*)(sl + 8) = off8;
+            }
+        }
+
+        *(int*)(node48 + 0x10) = -1;
+        *(int*)(node48 + 0xc) = 0;
+        *(int*)node48 = 0;
+        *(int*)(node48 + 4) = 0;
+        *(int*)(node48 + 8) = 0;
+    }
+
+    if (flags & 1) {
+        fn_801BB9E0(thisPtr);
+    }
+}
+#pragma dont_inline off
+
+// fn_80181AE4: Avatar collision sphere destructor (0x80181AE4, size 0x218).
+// Same logic as fn_801816FC; second emitted instance for sphere vtable slot (different bl offsets).
+#pragma dont_inline on
+void fn_80181AE4(void* self, int flags) {
+    char* const thisPtr = (char*)self;
+    *(void**)(thisPtr + 0x30) = (void*)&gAvatarCollisionShapeVtable;
+
+    if (*(int*)(thisPtr + 0x44)) {
+        char* slot40 = *(char**)(thisPtr + 0x40);
+        if (slot40) {
+            if (*(void**)slot40) {
+                void** desc = *(void***)(slot40 + 0x10);
+                short dOff = *(short*)((char*)desc + 8);
+                void (*vfn)(void*, int) = (void (*)(void*, int))(*(void**)((char*)desc + 0xc));
+                vfn(slot40 + dOff, 2);
+
+                char* headBase = *(char**)slot40;
+                int kNode = *(int*)(slot40 + 0xc);
+                int kHead = *(int*)(headBase + 0xc);
+                if (kNode == kHead) {
+                    int nxt = *(int*)(slot40 + 4);
+                    *(int*)(headBase + 0x10) = nxt;
+                    if (nxt == -1) {
+                        *(int*)(headBase + 0xc) = 0;
+                    } else {
+                        char* arr = *(char**)headBase;
+                        char* sl = arr + nxt;
+                        int lk = *(int*)(sl + 0xc);
+                        *(int*)(headBase + 0xc) = lk;
+                        *(int*)(sl + 8) = lk;
+                    }
+                } else {
+                    char* arr = *(char**)headBase;
+                    int off8 = *(int*)(slot40 + 8);
+                    int idx = *(int*)(slot40 + 4);
+                    char* sl = arr + off8;
+                    *(int*)(sl + 4) = idx;
+                    idx = *(int*)(slot40 + 4);
+                    if (idx != -1) {
+                        arr = *(char**)headBase;
+                        off8 = *(int*)(slot40 + 8);
+                        sl = arr + idx;
+                        *(int*)(sl + 8) = off8;
+                    }
+                }
+            } else {
+                void** desc = *(void***)(slot40 + 0x10);
+                short dOff = *(short*)((char*)desc + 8);
+                void (*vfn)(void*, int) = (void (*)(void*, int))(*(void**)((char*)desc + 0xc));
+                vfn(slot40 + dOff, 3);
+            }
+        }
+    }
+
+    char* outer = *(char**)(thisPtr + 0x48);
+    char* const node48 = thisPtr + 0x48;
+    if (outer) {
+        char* inner = *(char**)outer;
+        if (*(void**)(inner + 0x30) == (void*)node48) {
+            int v = *(int*)(node48 + 4);
+            *(int*)(inner + 0x30) = v;
+        }
+        char* p = *(char**)(node48 + 4);
+        int q = *(int*)(node48 + 8);
+        *(int*)(p + 8) = q;
+        p = *(char**)(node48 + 8);
+        if (p) {
+            q = *(int*)(node48 + 4);
+            *(int*)(p + 4) = q;
+        }
+
+        char* link = *(char**)(thisPtr + 0x48);
+        void** desc = *(void***)(link + 0x10);
+        short dOff = *(short*)((char*)desc + 8);
+        void (*vfn)(void*, int) = (void (*)(void*, int))(*(void**)((char*)desc + 0xc));
+        vfn(link + dOff, 2);
+
+        char* headBase = *(char**)(thisPtr + 0x48);
+        int kInner = *(int*)(inner + 0xc);
+        int kHead = *(int*)(headBase + 0xc);
+        if (kHead == kInner) {
+            int nxt = *(int*)(headBase + 4);
+            *(int*)(inner + 0x10) = nxt;
+            if (nxt == -1) {
+                *(int*)(inner + 0xc) = 0;
+            } else {
+                char* arr = *(char**)inner;
+                char* sl = arr + nxt;
+                int lk = *(int*)(sl + 0xc);
+                *(int*)(inner + 0xc) = lk;
+                *(int*)(sl + 8) = lk;
+            }
+        } else {
+            char* arr = *(char**)inner;
+            int off8 = *(int*)(headBase + 8);
+            int idx = *(int*)(headBase + 4);
+            char* sl = arr + off8;
+            *(int*)(sl + 4) = idx;
+            idx = *(int*)(headBase + 4);
+            if (idx != -1) {
+                arr = *(char**)inner;
+                off8 = *(int*)(headBase + 8);
+                sl = arr + idx;
+                *(int*)(sl + 8) = off8;
+            }
+        }
+
+        *(int*)(node48 + 0x10) = -1;
+        *(int*)(node48 + 0xc) = 0;
+        *(int*)node48 = 0;
+        *(int*)(node48 + 4) = 0;
+        *(int*)(node48 + 8) = 0;
+    }
+
+    if (flags & 1) {
+        fn_801BB9E0(thisPtr);
+    }
+}
+#pragma dont_inline off
+
+// AvatarCollisionObb_GetBounds (0x80181914): axis-aligned bounds for an avatar OBB.
+//
+// Output `Bounds` layout (matches asm stores; differs from AvatarCollisionSphere_GetBounds):
+//   +0x00  int   type - always 0 for OBB (stw r0,0(r4) with r0 cleared).
+//   +0x04  float min along world axis 0
+//   +0x08  float min along world axis 1
+//   +0x0C  float max along world axis 0
+//   +0x10  float max along world axis 1
+// (Only two projected axes are written; no +0x14/+0x18 min/max pair in this function.)
+//
+// Object layout (from asm):
+//   this+0x6C..+0x74  float OBB half-extents (ex, ey, ez), loaded via lwz bit patterns.
+//   this+0x7C         float* M - 3x3 rotation (column-major); row 0 uses M[0],M[3],M[6];
+//                     row 1 uses *(M+8), *(M+0x14), *(M+0x20).
+//   this+0x80         void*  center - vec3; axis0 uses *(float*)center, axis1 uses *(float*)(center+8).
+//
+// For each axis: half = sum_i |R_row_i| * e_i; min = c - half, max = c + half.
+// Original TU also loads lbl_803737A0 (0.0f) into many stack slots; omitted here - same numerics.
+#pragma dont_inline on
+int AvatarCollisionObb_GetBounds(void* self, void* outBounds) {
+    typedef union {
+        float f;
+        int i;
+    } FloatInt;
+
+    char* const thisPtr = (char*)self;
+    char* const out = (char*)outBounds;
+    char* const obbBase = thisPtr + 0x5C;
+    char* const extentWords = thisPtr + 0x6C;
+
+    float* const rotM = *(float**)(obbBase + 0x20);
+    void* const centerObj = *(void**)(obbBase + 0x24);
+
+    *(int*)out = 0;
+
+    FloatInt ex;
+    FloatInt ey;
+    FloatInt ez;
+    ex.i = *(int*)(extentWords + 0);
+    ey.i = *(int*)(extentWords + 4);
+    ez.i = *(int*)(extentWords + 8);
+
+    float m00 = rotM[0];
+    float m01 = rotM[3];
+    float m02 = rotM[6];
+    float half0 =
+        TakAbsF32(m00) * ex.f + TakAbsF32(m01) * ey.f + TakAbsF32(m02) * ez.f;
+
+    float c0 = *(float*)centerObj;
+    *(float*)(out + 0x04) = c0 - half0;
+    *(float*)(out + 0x0C) = c0 + half0;
+
+    // Second row: lfs at +8, +0x14, +0x20 then fmuls |.| with ex, ey, ez in that order.
+    float r1a = *(float*)((char*)rotM + 8);
+    float r1b = *(float*)((char*)rotM + 0x14);
+    float r1c = *(float*)((char*)rotM + 0x20);
+    float half1 =
+        TakAbsF32(r1a) * ex.f + TakAbsF32(r1b) * ey.f + TakAbsF32(r1c) * ez.f;
+
+    float c1 = *(float*)((char*)centerObj + 8);
+    *(float*)(out + 0x08) = c1 - half1;
+    *(float*)(out + 0x10) = c1 + half1;
+
+    return 1;
+}
+#pragma dont_inline off
+
+// AvatarCollisionSphere_GetBounds (0x80181CFC): writes bounds type 2, min/max vec3 at +0x2C/+0x38.
+// Center at this+0x60, radius at this+0x6C; effective extent = radius * lbl_80406F90.
+// Spills via stack + int bit-copies match the DOL stfs/lwz/stw sequence for objdiff.
+#pragma dont_inline on
+int AvatarCollisionSphere_GetBounds(void* self, void* outBounds) {
+    typedef union {
+        float f;
+        int i;
+    } FloatInt;
+
+    char* const thisPtr = (char*)self;
+    char* const out = (char*)outBounds;
+    char* const center = thisPtr + 0x60;
+    char* const minBase = out + 0x2C;
+    char* const maxBase = out + 0x38;
+
+    *(int*)out = 2;
+
+    const float scale = lbl_80406F90;
+    float extent = *(float*)(thisPtr + 0x6C) * scale;
+    float cx = *(float*)(thisPtr + 0x60);
+    float cy = *(float*)(center + 4);
+    float cz = *(float*)(center + 8);
+
+    FloatInt spill[3];
+    spill[0].f = cx - extent;
+    spill[1].f = cy - extent;
+    spill[2].f = cz - extent;
+    *(int*)(out + 0x2C) = spill[0].i;
+    *(int*)(minBase + 8) = spill[2].i;
+    *(int*)(minBase + 4) = spill[1].i;
+
+    cx = *(float*)(thisPtr + 0x60);
+    cy = *(float*)(center + 4);
+    cz = *(float*)(center + 8);
+    spill[0].f = cx + extent;
+    spill[1].f = cy + extent;
+    spill[2].f = cz + extent;
+    *(int*)(out + 0x38) = spill[0].i;
+    *(int*)(maxBase + 4) = spill[1].i;
+    *(int*)(maxBase + 8) = spill[2].i;
+
+    return 1;
+}
+#pragma dont_inline off
+
+// PRD collision_shapes: string id for avatar OBB collision (rodata 0x8034B930)
+extern const char gAvatarCollisionObbName[];
+
+const char* AvatarCollisionObb_GetName(void) {
+    return gAvatarCollisionObbName;
+}
+
+// PRD collision_shapes: string id for avatar sphere collision (rodata 0x8034B934)
+extern const char gAvatarCollisionSphereName[];
+
+const char* AvatarCollisionSphere_GetName(void) {
+    return gAvatarCollisionSphereName;
+}
+
+// ThreeSlotSelector: trivial state setters (+0x5C hasSelection, +0x60 int[3] slotEnabled)
+void ThreeSlotSelector_SetHasSelection(void* self, int value) {
+    *(int*)((char*)self + 0x5C) = value;
+}
+
+#pragma dont_inline on
+void ThreeSlotSelector_SetSlotEnabled(void* self, int slot, int enabled) {
+    slot <<= 2;
+    self = (char*)self + 0x60;
+    *(int*)((char*)self + slot) = enabled;
+}
+#pragma dont_inline off
+
+void ThreeSlotSelector_EnableSlot(void* self, int slot) {
+    ThreeSlotSelector_SetSlotEnabled(self, slot, 1);
+}
+
 // fn_80181DF0 / fn_80181DF8: lwz/stw on sda21 lbl_80404EE0 (word in .sdata)
 extern int lbl_80404EE0;
 
