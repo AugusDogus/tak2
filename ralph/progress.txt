@@ -1,5 +1,120 @@
 # Ralph progress
 
+# Issue #49 — Group G frontend vtable stubs (0x80182544..0x80182980)
+# - `src/todo/text_801816FC.cpp`: bodies were already ASM-accurate on main; added file-header
+#   semantic map (no-op blr, float init +0x14, subobject row ptr +0x26A8, ctx blrl, clear +8,
+#   r5→fn_80144CFC/45068, SDA/zero getters, deref+float accessors, fn_8023D904/B34C pair,
+#   r5→fn_801420xx / fn_80138xxx families, +0x134 bit31, return-1 slots, +0x1A8 flag).
+# - `ninja` OK; `objdiff-cli report generate` OK.
+# - Next: Group H `fn_80182984` follow-ups or board cluster:1 items per PRD.
+
+# Issue #46 — UiObject8037F4F8_Destroy (Group F destructor family)
+# - `src/todo/text_801816FC.cpp`: ASM-accurate bodies were already on main (25d15cf / f26ab93);
+#   tightened file-header + local comments for the three destructor shapes (0x74 non-trivial
+#   lbl_8037F4F8 + SDA + twin fn_802D6D6C, ten duplicated 0x34 lbl_80345390 installs, 0x6C
+#   UiObject8036EA28_Destroy with sub-vtables + fn_801CA458).
+# - `ninja` OK; `objdiff-cli report generate` OK (rebuilt TU).
+# - Next: issue #49 Group G vtable slot stubs or board cluster:1 follow-ups.
+
+# Issue #48 — fn_80182AD8 (frontend UI dynamic-array destructor at +0x3D8)
+# - `src/todo/text_801816FC.cpp`: ASM-anchored comment block for `this+0x3D8` outer/inner layout,
+#   element index normalization + vt dispatch (+0x30 / +0x38/+0x3C, r4=3), lbl_80190B8C clear,
+#   `fn_801BB9E0` data/inner, `fn_80086274(this+0x50,2)`, conditional self free; struct field
+#   comments aligned with DOL 0x80182AF8..0x80182BF8. Body unchanged from 737cc47 (already matched TU).
+# - `ninja` OK; `objdiff-cli report generate` OK.
+# - Next: board issue #49 Group G stubs or next cluster item per `frontend_ui_destructors.md`.
+
+# Issue #50 — fn_80182C60 (Group I +0x190 / +0x30 virtual dispatch batch)
+# - `src/todo/text_801816FC.cpp`: `fn_80182C60` / `fn_80182CAC` now match asm register contract
+#   (adjusted `this` in r3, caller’s r4 second arg forwarded, `blrl` result in r3); expanded
+#   comment block for +0x190 vs +0x30 vtable slot pairs (vt+0x78/0x7C vs vt+0x128/0x12C) and
+#   base-pointer rule (+0x190 subobject vs outer `this` only for +0x30). Group I tail banner
+#   before `fn_80182C0C` ties accessors / `fn_80182CE0` / thin wrappers to those thunks.
+# - `ninja` OK; `objdiff-cli report generate` OK.
+# - Next: issue #49 Group G stubs or #48 `fn_80182AD8` per board.
+
+# Issue #45 — FrontendState34_SetWidgetEnabled / FrontendState34_Destroy
+# - `src/todo/text_801816FC.cpp`: ASM-accurate bodies were already on main (0x801821C8 /
+#   0x80182240); expanded layout comment for +0x4E2C vs +0x6B10 (effective-enabled mirror
+#   gated by +0x810C, matching both asm halves 0x801821E0..0x80182228).
+# - `ninja` OK; `objdiff-cli report generate` OK (cluster still 4/136 game TU funcs).
+# - Next: Group F `UiObject8037F4F8_Destroy` or board follow-ups per `frontend_ui_destructors.md`.
+
+# Issue #37 — fn_801816FC (avatar collision OBB teardown)
+# - `src/todo/text_801816FC.cpp`: `AvatarCollisionObb*` dtor signature; `AvatarCollisionSlot40` /
+#   `AvatarCollisionSlot40Head` for +0x40 guard path (vt r4=2/3 via `AvatarCollision_CallVtDesc`,
+#   hash-chain unlink matching asm 0x80181760..0x801817DC); +0x48 block kept as explicit `node48`
+#   pointer walks with comments (outer/inner patch, dl unlink, second vt r4=2, same chain removal,
+#   clear words); forward `struct AvatarCollisionSphere` placed after OBB dtor.
+# - Repaired accidental tool-artifact paste in the same TU (Ralph edit).
+# - `ninja` OK; `objdiff-cli report generate` OK.
+# - Next: optional symmetric `AvatarCollisionSlot40` refactor on `fn_80181AE4` for readability only.
+
+# Issue #38 — AvatarCollisionObb_GetBounds / GetName (OBB bounds + name)
+# - `src/todo/text_801816FC.cpp`: ASM-accurate numeric decomp was already present; fixed OBB layout
+#   comments for issue offsets +0x30/+0x5C/+0x6C and geometry-relative +0x20/+0x24 (rotation
+#   `float*` at absolute this+0x7C, center `float*` at this+0x80); GetBounds header now spells
+#   column-0/column-2 |R|·e half-extents, output min/max slots, and lbl_803737A0 stack-padding
+#   caveat (objdiff ~5.7% GetBounds, GetName 100%).
+# - `ninja` OK; `objdiff-cli report generate` OK.
+# - Next: optional stack-shaped C port of GetBounds if higher fuzzy % is required.
+
+# Issue #39 — fn_80181AE4 (avatar collision sphere teardown)
+# - `src/todo/text_801816FC.cpp`: ASM-accurate body was already on main; forward-declared
+#   `AvatarCollisionSphere` and typed the dtor as `AvatarCollisionSphere*` (PRD/Ghidra); comment
+#   documents machine twin vs `fn_801816FC` and `andi.` bit-0 → `fn_801BB9E0(this)`.
+# - `ninja` OK; `objdiff-cli report generate` OK.
+# - Next: issue #37 may add `AvatarCollisionObb*` on `fn_801816FC` for symmetric typing.
+
+# Issue #40 — AvatarCollisionSphere_GetBounds / GetName
+# - `src/todo/text_801816FC.cpp`: ASM-accurate body was already present; expanded header comments
+#   for `this+0x60` vec3 center, `this+0x6C` radius × `lbl_80406F90` (2.0f), output min/max float
+#   bit stores at +0x2C/+0x38; `GetName` note (ignores r3). `ninja` OK; objdiff: GetName 100% fuzzy,
+#   GetBounds ~61% (stack spill scheduling vs DOL).
+# - Next: optional objdiff-tuned codegen for GetBounds if a future pass needs higher fuzzy %.
+
+# Issue #41 — ThreeSlotSelector_EnableSlot (selector + shared .sdata word)
+# - `src/todo/text_801816FC.cpp`: `ThreeSlotSelector_GetSharedWord` / `ThreeSlotSelector_SetSharedWord`
+#   (was fn_80181DF0/F8); `lbl_80404EE0` documented as semantic `gThreeSlotSelectorSharedWord` (vtable
+#   `lbl_80373448` slots +0x20/+0x28, DOL init 1). Slot helpers unchanged.
+# - `config/G2FE78/symbols.txt`: renamed function symbols at 0x80181DF0/0x80181DF8 (dtk regenerates rodata refs).
+# - `ninja` OK; `objdiff-cli report generate` OK. symbols.txt: no extra `//` on data lines (dtk parse).
+# - Next: board follow-up (e.g. `fn_80182AD8` per PRD).
+
+# Issue #42 — UnlockablesMenuItem_Destroy / UnlockablesMenuItem_GetUserData
+# - `src/todo/text_801816FC.cpp`: ASM-accurate decomp was already on main (dac7a2d for #12);
+#   comments now spell real teardown sequence 0x80181E18..0x80181E5C (+0x85C→+0x6C0→+0x524→+0x388,
+#   fn_802D6D6C at +0x19C, then fn_802D2124(this, flags)) vs PRD’s ascending offset list.
+# - `ninja` OK; `objdiff-cli report generate` OK.
+# - Next: board follow-up (e.g. #48 `fn_80182AD8`) per progress chain.
+
+# Issue #43 — UnlockablesMenuState_Destroy batch (shared 0x540-byte frontend teardown loops)
+# - `src/todo/text_801816FC.cpp`: `UnlockablesMenuState_Destroy` (0x80181E7C),
+#   `UnlockablesMenuScreen_Destroy` (0x80181F2C), `AudioSettingsScreen_Destroy` (0x80182028)
+#   — full ASM-accurate decomp was already present; named shared row layout as
+#   `UnlockablesMenuRow` / `FrontendUiMenuRow540` in comments plus `kFrontendUiMenuRowStride` /
+#   `kFrontendUiMenuRowVtableOff` for the reverse `addic.`/`blrl` loops (vt+8 / vt+0xC, r4=0).
+# - `ninja` OK; `objdiff-cli report generate` OK.
+# - Next: #48 `fn_80182AD8` or other Group H–I per board.
+
+# Issue #44 — Memory card UI teardown family (Group E)
+# - `src/todo/text_801816FC.cpp`: ASM-accurate decomp already matched DOL for
+#   `MemoryCardFileOpScreen_Destroy` (0x801820DC), `MemoryCardProblemDialog_Destroy` (0x80182134),
+#   `MemoryCardProblemDialog_DestroyImpl` (0x80182154), `MemoryCardFileOpScreen_DestroyImpl`
+#   (0x801821A8). Comments now spell out wrapper vs `DestroyImpl`: ProblemDialog public destroy is
+#   only `fn_80043D10(this, flags)` (does not call Impl in this TU); FileOp public destroy does two
+#   `fn_802CE3F8` slots then `fn_80043D10`; Impls are subobject+base vs single `fn_802CE3F8`.
+# - `ninja` OK; `objdiff-cli report generate` OK.
+# - Next: issue #45 FrontendState34 or other Group E/F per board.
+
+# Issue #47 — Frontend UI constructor + lifecycle helpers (`fn_80182984` batch)
+# - `src/todo/text_801816FC.cpp`: ctor `fn_80182984` documents four vtable roots at +0x30
+#   (`lbl_8036B820`), +0x190 (`lbl_8036B758`), +0x1AC (`lbl_8036B800`), +0x4AC (`lbl_8036B688`)
+#   then `fn_801E44C8`; stubs/getters/wrappers reordered to match DOL address sequence; init/teardown
+#   `fn_80182A10` / `fn_80182A44` kept adjacent with inverse +0x8 vs base call order.
+# - `ninja` OK; `objdiff-cli report generate` OK.
+# - Next: remaining Group H–I symbols in `docs/prd/frontend_ui_destructors.md` (e.g. `fn_80182AD8` tuning).
+
 # Issue #51 — Avatar collision query contract + return flags (`fn_801EA1A8`)
 # - `src/todo/text_801EA1A8.cpp`: documented ABI `(r3 ctx, r4 scratch, f1/f2 query scalars)` with
 #   `fn_801DD354` ordering note; return via `r20` -> `r3`; `enum AvatarCollisionQueryFlags` for 0x2/0x4/
