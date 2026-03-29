@@ -14,3 +14,6 @@ runtime/ctors_dtors.cpp:
 	.BINARY     start:0x80344A60 end:0x80344AE0
 	# Similar pointer table, but currently without direct xrefs in bootstrap analysis.
 	.BINARY     start:0x80344AE0 end:0x80344B20
+
+todo/text_801816FC.cpp:
+	.text       start:0x801816FC end:0x80182EF8

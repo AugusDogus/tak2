@@ -57,6 +57,7 @@ See [docs/dependencies.md](docs/dependencies.md) for Windows and macOS.
 - [GC/Wii decomp Discord](https://discord.gg/hKx3FJJgrV) (`#dtk` for toolkit help)  
 - Project template docs: [Getting started](docs/getting_started.md), [Symbols](docs/symbols.md), [Splits](docs/splits.md), [GitHub Actions](docs/github_actions.md)
 - Project notes: [Bootstrap SDA workaround](docs/bootstrap_sda_workaround.md)
+- AI workflow: [AI-assisted reverse-engineering pipeline](docs/ai_pipeline.md)
 
 ## License
 

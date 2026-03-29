@@ -2,6 +2,34 @@
 
 Instructions for AI coding agents working with this codebase.
 
+## Repo Workflow Notes
+
+- The active target is `G2FE78` only. Treat `orig/G2FE78/sys/main.dol` and the matching
+  `build/G2FE78/` outputs as the authoritative inputs for automation work.
+- Do not use other regional artifacts as pipeline inputs unless the user explicitly asks
+  for cross-version research. In particular, stale `GU3D78` material was previously kept
+  around locally and turned out to be noise rather than a useful source.
+- Prefer the automated reverse-engineering workflow over manual spelunking:
+
+  ```bash
+  python tools/re_pipeline.py
+  ```
+
+  Useful variants:
+
+  ```bash
+  python tools/re_pipeline.py --skip-build --skip-ghidra
+  python tools/re_pipeline.py --skip-ghidra
+  ```
+
+- The pipeline writes its outputs under `build/G2FE78/ai_pipeline/`, especially:
+  - `inventory.json`
+  - `work_queue.json`
+  - `summary.md`
+- The current goal is an AI-assisted pipeline that can identify and prioritize RE targets
+  automatically. If you need the next task, start from `work_queue.json` rather than
+  asking the user to perform manual Ghidra triage.
+
 <!-- opensrc:start -->
 
 ## Source Code Reference
