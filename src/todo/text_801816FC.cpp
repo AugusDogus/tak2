@@ -1091,25 +1091,31 @@ void fn_8018297C(void*) {}
 
 void fn_80182980(void*) {}
 
-// --- Frontend UI constructor / vtable init ---
+// --- Frontend UI constructor / vtable init (0x80182984) ---
+// Compiled with TU -sdata 0 so these rodata labels use lis/addi + ADDR16_* (matches DOL).
 
-extern void* lbl_8036B758;
-extern void* lbl_8036B800;
-extern void* lbl_8036B688;
-extern void* lbl_8036B820;
-extern void fn_801E44C8(void* self);
+extern char lbl_8036B758[];
+extern char lbl_8036B800[];
+extern char lbl_8036B688[];
+extern char lbl_8036B820[];
+extern "C" void fn_801E44C8(void* self);
 
-// fn_80182984: Constructor — installs 4 vtable slots, calls base-class init.
-// vtable slots: +0x190 = lbl_8036B758, +0x1AC = lbl_8036B800,
-//               +0x4AC = lbl_8036B688, +0x30 = lbl_8036B820
-void fn_80182984(void* self) {
-    void** obj = (void**)self;
-    obj[0x190 / 4] = &lbl_8036B758;
-    obj[0x1AC / 4] = &lbl_8036B800;
-    obj[0x4AC / 4] = &lbl_8036B688;
-    obj[0x30 / 4] = &lbl_8036B820;
+// Constructor: four vtable roots, then base init fn_801E44C8.
+//   +0x190 → lbl_8036B758: vtable for the +0x190 subobject (fn_80182C60 reads vtable from here)
+//   +0x1AC → lbl_8036B800: second vtable cluster (+0x1C past the +0x190 table)
+//   +0x4AC → lbl_8036B688: far vtable slot on large frontend screen layout
+//   +0x30  → lbl_8036B820: primary vtable (+0x30 root dispatch / RTTI chain)
+// ASM order: stw 0x190, 0x1AC, 0x4AC, 0x30; bl fn_801E44C8 (see text_801816FC.s).
+#pragma dont_inline on
+extern "C" void fn_80182984(void* self) {
+    char* const obj = (char*)self;
+    *(void**)(obj + 0x190) = (void*)lbl_8036B758;
+    *(void**)(obj + 0x1AC) = (void*)lbl_8036B800;
+    *(void**)(obj + 0x4AC) = (void*)lbl_8036B688;
+    *(void**)(obj + 0x30) = (void*)lbl_8036B820;
     fn_801E44C8(self);
 }
+#pragma dont_inline off
 
 // --- Frontend UI blr stubs, getters, and wrappers ---
 
@@ -1339,3 +1345,8 @@ void fn_80182A44(void* self) {
     fn_800DB1B8((char*)self + 0x8);
     fn_80166E80(self);
 }
+
+// --- fn_801EA1A8 cluster (avatar collision query solver): FMADD contact transform slab ---
+// Built as part of this TU until `config/G2FE78/splits.txt` moves `0x801EA1A8..0x801F09EC` to its
+// own object (see docs/prd/avatar_collision_query_solver.md).
+#include "text_801EA1A8.cpp"

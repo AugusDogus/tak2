@@ -1,0 +1,54 @@
+# Ralph progress
+
+# Issue #51 — Avatar collision query contract + return flags (`fn_801EA1A8`)
+# - `src/todo/text_801EA1A8.cpp`: documented ABI `(r3 ctx, r4 scratch, f1/f2 query scalars)` with
+#   `fn_801DD354` ordering note; return via `r20` -> `r3`; `enum AvatarCollisionQueryFlags` for 0x2/0x4/
+#   0x8/0x10/0x20/0x40 with ori/li sites; callers `fn_801DD354`, `fn_80121EBC` (`rlwinm`+`cmpwi 0xE`
+#   caveat, `andi. 0x20`).
+# - `ninja` OK; `objdiff-cli report generate` OK.
+# - Next: port full `fn_801EA1A8` body using named temps + flags enum; resolve rlwinm/0xE vs intent if
+#   second source confirms.
+
+# Append concise entries after each verified iteration:
+# - issue number and title
+# - functions completed
+# - files changed
+# - decisions/blockers for the next iteration
+
+# Issue #52 — Avatar collision stack RAII temporaries (`fn_801EA1A8`)
+# - `src/todo/text_801EA1A8.cpp`: named `AvatarCollisionQueryHookupAux` (+0x1A8 / `fn_80183B80`),
+#   `AvatarCollisionQueryMergedFlags` (+0x188 / `fn_8023DE2C`), `AvatarCollisionQueryShape`
+#   (+0xF8 / `fn_8002E9AC`); epilogue order + single-`blr` ownership note; `enum
+#   AvatarCollisionQueryStackTempKind` for stable offsets (MWCC-friendly); extern dtor decls beside
+#   pool helpers.
+# - `ninja` OK; `objdiff-cli report` OK.
+# - Next: port `fn_801EA1A8` body using these names; optional typedef-to-stack-buffer once sizes
+#   are known field-for-field.
+
+# Issue #54 — Avatar collision contact classifier (type 0/1/4 slice)
+# - `src/todo/text_801EA1A8.cpp`: `AvatarCollisionContactRecordType`,
+#   `AvatarCollisionQueryHitClassifyOut` (+0x4/+0x20/+0x22/+0x30 field docs tied to asm
+#   0x801EB1EC..0x801EB4FC), `AvatarCollision_QueryHitClassify_WriteType4Defaults` matching
+#   `.L_801EB4F0` stores for `AVATAR_COLLISION_CONTACT_TYPE_PHYSICS_PAIR`.
+# - Same TU via `text_801816FC.cpp` include; `ninja` OK.
+# - Next: wire the helper into a C port of `fn_801EA1A8` or add matching type-0/1 tail helpers
+#   if objdiff-driven extraction needs identical prologues.
+
+# Issue #55 — Avatar collision query solver / FMADD contact transform slab
+# - Added `src/todo/text_801EA1A8.cpp`: `AvatarCollisionMat3RowMajor`, `AvatarCollisionContactPatch9`,
+#   `AvatarCollisionTransformedContact9`, internal `AvatarCollision_TransformContactPatch_801ECBB4`
+#   matching asm `.L_801ECBB4` (0x801ECBB4..0x801ECCC6), exported `AvatarCollision_TransformContactPatch_Apply`.
+# - Included from `text_801816FC.cpp` (same TU) until splits.txt moves 0x801EA1A8..0x801F09EC out of auto_01.
+# - `configure.py`: `-i src/todo` on `todo/text_801816FC.cpp` so MWCC resolves the include.
+# - Next: split `fn_801EA1A8` into its own object + call the helper from the decompiled body; optional
+#   objdiff tuning once the full function is in C.
+
+# Issue #53 — Avatar collision query solver / global scratch + list hookup (`lbl_80405750`)
+# - `src/todo/text_801EA1A8.cpp`: documented `lbl_80405750` → `inner = root+4`, entry list patch
+#   (0x801EA1D0..0x801EA228) vs restore (0x801EAC78..0x801EACB4), bump-vs-`fn_801BB8D8(0x18)` pool path
+#   (0x801EAA58..0x801EAB0C template), node header + **`fn_8021D378`** (first slab only, 0x801EAB30) vs
+#   **`fn_8021D828`** (repeated slabs from 0x801EB028), and r4=2/3 `blrl` unlink tied to collision_shapes PRD.
+# - `extern` decls for `fn_801BB8D8`, `fn_8021D378`, `fn_8021D828`; doc-only `AvatarCollisionQueryInner`;
+#   `extern int lbl_80405750`.
+# - `ninja` OK; `objdiff-cli report generate` OK.
+# - Next: optional thin C helpers that call the alloc/splice sequence once the full `fn_801EA1A8` body is ported.

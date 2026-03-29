@@ -326,7 +326,11 @@ config.libs = [
         "cflags": cflags_base,
         "progress_category": "game",
         "objects": [
-            Object(NonMatching, "todo/text_801816FC.cpp"),
+            Object(
+                NonMatching,
+                "todo/text_801816FC.cpp",
+                extra_cflags=["-sdata", "0", "-sdata2", "0", "-i", "src/todo"],
+            ),
         ],
     },
 ]
