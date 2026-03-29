@@ -1,5 +1,83 @@
 # Ralph progress
 
+# Issue #74 — Controller profile global table toggles (`lbl_803D3420`, `fn_801AE9FC` batch)
+# - `src/todo/text_801AD764.cpp`: `fn_801AE9FC(slot, secondary)` gates on `secondary == 0xFFFF`
+#   (DOL `li`+`ori` / same as 16-bit -1 pattern); slot 0 -> `fn_801ABF7C(&lbl_803D3420, 2)` else
+#   `fn_801ABEE0(&lbl_803D3420, secondary)`; `fn_801AEE5C`/`fn_801AEE88` ctor-table thunks (1, wildcard)
+#   and (0, wildcard). File header documents bss 0x820 + `lbl_804055B0` ptr link.
+# - `config/G2FE78/splits.txt`: extend `todo/text_801AD764.cpp` `.text` to `0x801AE9FC..0x801AEEB4`
+#   so core + ctor thunks live in same object as issue #75 leaves.
+# - `ninja` OK; `main.dol` CHECK OK; objdiff `fn_801AE9FC` ~60.8% fuzzy, thunks ~57.8% (MWCC vs DOL).
+# - Next: optional codegen tuning for exact match; decompile `fn_801ABEE0`/`fn_801ABF7C` to name args.
+
+# Issue #56 — ThreeSlotSelector_EnableSlot batch (Group A + shared .sdata word)
+# - `src/todo/text_801816FC.cpp`: `struct ThreeSlotSelector` documents PRD/asm layout (+0x5C
+#   `hasSelection`, +0x60.. `slotEnabled[3]`); setters + `EnableSlot` use typed `this`;
+#   `SetSlotEnabled` keeps slwi + base+0x60 + indexed store for codegen parity; Group B
+#   `lbl_80404EE0` documented on `ThreeSlotSelector_GetSharedWord` / `SetSharedWord` (vtable
+#   lbl_80373448 +0x20/+0x28). Symbols already `ThreeSlotSelector_*` in symbols.txt (#41).
+# - `ninja` OK; objdiff: SetHasSelection 100%, SetSlotEnabled ~97.5%, EnableSlot ~77%, SetSharedWord ~20% (unchanged).
+# - Next: board cluster:1 items that raise matched bytes; optional MWCC tuning for SetSharedWord fuzzy.
+
+# Issue #57 — Frontend UI 0x540 menu row destructors (Unlockables + AudioSettings)
+# - `src/todo/text_801816FC.cpp`: concrete `FrontendUiMenuRow540` (+0x198 `destroyDescriptor` with
+#   vt-like +8/+0xC blrl dispatch, r4=0), typedef `UnlockablesMenuRow`, shared
+#   `FrontendUiMenuRow540_CallDestroy` used by `UnlockablesMenuState_Destroy`,
+#   `UnlockablesMenuScreen_Destroy`, `AudioSettingsScreen_Destroy`; constants
+#   `kFrontendUiMenuRowStride` / `kFrontendUiMenuRowDestroyDescriptorOff`. `UnlockablesMenuItem_Destroy`
+#   unchanged (distinct large item type).
+# - `ninja` OK; `objdiff-cli report generate` OK.
+# - Next: board cluster:1 items that raise matched bytes, or solver TU C port per chain.
+
+# Issue #58 — Memory card UI destructor family (Group E)
+# - `src/todo/text_801816FC.cpp`: bodies already ASM-matched; added rodata-backed comment table for
+#   destroy slot vt+0x0C — `gMemoryCardScreenBaseVtable`→`fn_80043D10`, dialog/file-op globals → public
+#   `MemoryCardProblemDialog_Destroy` / `MemoryCardFileOpScreen_Destroy`, intermediate `lbl_80370790` /
+#   `lbl_8036FEC8` → `*DestroyImpl` (see `auto_03_80344B40_rodata.s`).
+# - Public vs Impl split unchanged: ProblemDialog public is only `fn_80043D10`; Impl does
+#   `fn_802D6D6C`/`fn_802D2124` subobject passes then base; FileOp public runs two `fn_802CE3F8` then base;
+#   FileOp Impl is single `fn_802CE3F8(this, flags)`.
+# - `ninja` OK; `objdiff-cli report generate` OK.
+# - Next: board cluster:1 follow-ups or tasks that raise matched bytes.
+
+# Issue #59 — FrontendState34_SetWidgetEnabled / FrontendState34_Destroy
+# - `src/todo/text_801816FC.cpp`: decomp already matched DOL; added rodata/asm-backed block for
+#   `gFrontendState34Vtable` (+0x0C → `FrontendState34_Destroy`) and base tail `fn_8005F980`
+#   (`lbl_8036EF50` @ this+0x198, `fn_8005FC1C`, shared fn_802D6D6C/fn_802D2124 batch, final
+#   `fn_802D2124(this, flags)`). Widget +0x4E2C / mirror +0x6B10 / gate +0x810C unchanged.
+# - `ninja` OK; objdiff runs via ninja PROGRESS step.
+# - Next: board cluster:1 follow-ups or solver TU per feedback.
+
+# Issue #63 — fn_801816FC (avatar collision OBB teardown)
+# - `src/todo/text_801816FC.cpp`: `fn_801816FC` already matched TU; tightened file-local comment
+#   block mapping +0x30/+0x40/+0x48 to vtable install, `AvatarCollisionSlot40` guard path
+#   (r4=2 vs r4=3 `AvatarCollision_CallVtDesc`), and embedded +0x48 outer/inner/DL unlink + clear.
+# - `ninja` OK (repo root); `objdiff-cli report generate` OK.
+# - Next: board follow-ups (e.g. #67 GetName) or solver TU `fn_801EA1A8` C port per progress chain.
+
+# Issue #64 — AvatarCollisionObb_GetBounds typed OBB geometry (+0x5C / +0x6C / +0x20@5C)
+# - `src/todo/text_801816FC.cpp`: `AvatarCollisionObbGeometry` (+0x10 pad, `halfExtent[3]` @ +0x6C,
+#   `rotationRows` @ +0x7C, `center` @ +0x80) nested in `AvatarCollisionObb` after `collisionPrefix_[0x5C]`;
+#   GetBounds uses column 0 / column 2 |R|·e and `center[0]`/`center[2]`; lwz-style extent loads via
+#   `*(int*)&halfExtent[i]` union.
+# - `ninja` OK; `objdiff-cli report generate` OK (~5.74% fuzzy on GetBounds, stack-matrix DOL still differs).
+# - Next: optional stack-shaped C port if fuzzy % must rise; board #67 GetName or cluster follow-ups.
+
+# Issue #65 — fn_80181AE4 (avatar collision sphere teardown / PRD collision_shapes)
+# - `src/todo/text_801816FC.cpp`: verified ASM-shaped `fn_80181AE4` vs `build/G2FE78/asm/todo/text_801816FC.s`
+#   (0x80181AE4..0x80181CFC); comments tie +0x30/+0x40/+0x44/+0x48 to shared OBB prefix and document
+#   lha/lwz/blrl r4=2/3 dispatch + `flags&1` → `fn_801BB9E0`. Typed `AvatarCollisionSlot40` refactor was
+#   tried but regressed objdiff fuzzy (~67.35% → ~61.2%); kept explicit `char*` loads for codegen parity.
+# - `ninja` OK; `objdiff-cli report generate` OK (`fn_80181AE4` ~67.35% fuzzy).
+# - Next: board cluster:1 backlog (#63 OBB dtor, #64 GetBounds, #67 GetName) or solver TU follow-ups.
+
+# Issue #66 — AvatarCollisionSphere_GetBounds (sphere AABB / PRD collision_shapes)
+# - `src/todo/text_801816FC.cpp`: concrete `AvatarCollisionSphere` with `padBeforeGeom_[0x60]`,
+#   `center[3]` @ +0x60, `radius` @ +0x6C; `AvatarCollisionSphere_GetBounds` takes `AvatarCollisionSphere*`,
+#   same stack-spill + lwz/stw min/max pattern (+0x2C..+0x40), `radius * lbl_80406F90` extent.
+# - `ninja` OK; `objdiff-cli report generate` OK.
+# - Next: optional codegen tuning if fuzzy % on this symbol needs to rise; board #67 GetName cluster.
+
 # Issue #68 — `fn_801EA1A8` in TU (MWCC asm bridge + regen script)
 # - `src/todo/text_801EA1A8_fn_mwcc_asm.cpp`: auto-generated `asm` body (~0x6844) from dtk asm;
 #   `tools/gen_fn_801EA1A8_mwcc_asm.py` (GNU `.L_`→`L_`, `@sda21(r0)`→`sym(r0)`, `crclr cr1eq`→`crclr 6`,

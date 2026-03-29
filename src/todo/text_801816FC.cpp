@@ -8,8 +8,8 @@
 //   fn_801BB9E0(this) when flags & 1. Both destructors are decompiled as separate symbols.
 // - AvatarCollisionObb_GetBounds and AvatarCollisionSphere_GetBounds compute AABB-like
 //   extents for OBB and sphere data respectively.
-// - The tiny helpers at 0x80181DB4..0x80181DE0 are not collision-specific; callers in
-//   save/menu code use them as a generic three-slot selector state block.
+// - ThreeSlotSelector (0x80181DB4..0x80181DF8): see struct ThreeSlotSelector — +0x5C hasSelection,
+//   +0x60 + slot*4 slotEnabled[3]; paired .sdata word lbl_80404EE0 (Get/SetSharedWord).
 // - Constructor and string tracing now tie 0x80181E00..0x80181F2C to the unlockables
 //   menu path: one entry/item object, a menu-state object, and the larger screen object.
 // - The later branch at 0x80182028 resolves into the audio settings screen path, so this
@@ -95,6 +95,30 @@ extern void fn_8004A2DC(void* p, int flags);
 extern void fn_8003D790(void* p, int flags);
 extern void fn_802D96D0(void* p, int flags);
 
+// Shared 0x540-byte frontend menu row used by UnlockablesMenuState/Screen and AudioSettingsScreen
+// destructors (asm: subi cursor, 0x540; lwz r9, 0x198(cursor); lha 8(r9); lwz 0xc(r9); blrl; r4=0).
+// The pointer at +0x198 is a destroy descriptor (vtable-like): s16 base adjustment at +8, code ptr at +0xC.
+struct FrontendUiMenuRow540 {
+    char beforeDestroyDescriptor_[0x198];
+    void* destroyDescriptor;
+    char afterDestroyDescriptor_[0x540 - 0x19C];
+};
+
+enum {
+    kFrontendUiMenuRowStride = 0x540,
+    kFrontendUiMenuRowDestroyDescriptorOff = 0x198,
+};
+
+typedef FrontendUiMenuRow540 UnlockablesMenuRow; // same slot layout in unlockables-specific arrays
+
+static inline void FrontendUiMenuRow540_CallDestroy(void* rowBase) {
+    char* row = (char*)rowBase;
+    void** desc = *(void***)(row + kFrontendUiMenuRowDestroyDescriptorOff);
+    short thisAdjust = *(short*)((char*)desc + 8);
+    void (*vfn)(void*, int) = (void (*)(void*, int))(*(void**)((char*)desc + 0xC));
+    vfn(row + thisAdjust, 0);
+}
+
 extern "C" {
 // PRD collision_shapes: sphere bounds scale (2.0f in .sdata2)
 extern float lbl_80406F90;
@@ -104,19 +128,27 @@ extern char gAvatarCollisionShapeVtable[];
 
 // AvatarCollisionObb layout (asm 0x801816FC destructor + 0x80181914 GetBounds):
 //   +0x30  void*   vtable slot → gAvatarCollisionShapeVtable (fn_801816FC stw).
-//   +0x5C  begin geometry cluster (`r6 = this+0x5C` in GetBounds); fields below are relative
-//          to this base unless noted.
-//   +0x6C  float[3] OBB half-extents (ex, ey, ez); asm uses lwz word copies from this+0x6C/+0x70/+0x74.
-//   +0x20  (relative to +0x5C only) float* row-major 3×3 rotation R; absolute ptr at this+0x7C.
-//          GetBounds uses abs column 0 (R[0],R[3],R[6]) and abs column 2 (R[2],R[5],R[8]).
-//   +0x24  (relative to +0x5C) float* center vec3; axis-0 uses *(float*)center, axis-1 uses
-//          *(float*)(center+8) — absolute this+0x80.
 //   +0x40  embedded list node / subobject — header + descriptor at +0x10 (vtable-style dispatch)
 //   +0x44  int     guard — non-zero enables +0x40 path in destructor
 //   +0x48  doubly-linked list node { head ptr, next, prev, ... } embedded in the OBB object
+//   +0x5C  geometry cluster base (`addi r6, r8, 0x5c` in GetBounds).
+//   +0x6C  float[3] OBB half-extents ex,ey,ez (`addi r7, r8, 0x6c`; lwz/lfs extent path).
+//   +0x7C  float* row-major 3×3 rotation R (`lwz r9, 0x20(r6)` — issue “+0x20” is rel. to +0x5C).
+//   +0x80  float* center vec3 (`lwz r9, 0x24(r6)`); min/max axis-0 uses c[0], axis-1 uses c[2].
 //
-// Opaque PRD handle (layout documented above; geometry fields differ from AvatarCollisionSphere).
-struct AvatarCollisionObb;
+// `AvatarCollisionObbGeometry` is the tail starting at +0x5C; GetBounds projects |R|·e onto
+// world columns 0 and 2 only (planar AABB slice; see asm 0x80181914..0x80181ACC).
+struct AvatarCollisionObbGeometry {
+    char padBeforeExtents_[0x10];  // +0x5C .. +0x6B (reserved / padding in DOL)
+    float halfExtent[3];           // +0x6C ex, ey, ez
+    float* rotationRows;           // +0x7C — lwz 0x20(r6)
+    float* center;                 // +0x80 — lwz 0x24(r6)
+};
+
+struct AvatarCollisionObb {
+    char collisionPrefix_[0x5C];
+    AvatarCollisionObbGeometry geom;
+};
 
 // Hash/open-addressing bucket header at *(AvatarCollisionSlot40::head) (asm 0x80181760..0x801817DC).
 struct AvatarCollisionSlot40Head {
@@ -143,8 +175,17 @@ static inline void AvatarCollision_CallVtDesc(void* anchor, void* desc, int kind
     vfn((char*)anchor + dOff, kind);
 }
 
-// fn_801816FC: Avatar collision OBB destructor (0x801816FC, size 0x218). Same control flow as
-// fn_80181AE4; separate symbol so PC-relative branches (e.g. bl fn_801BB9E0) match the DOL.
+// fn_801816FC: Avatar collision OBB destructor (0x801816FC..0x80181910, size 0x218). Machine
+// sibling of fn_80181AE4; kept as its own symbol for correct PC-relative `bl fn_801BB9E0`.
+//
+// Offsets exercised by this dtor (see `AvatarCollisionObb` / PRD collision_shapes):
+//   +0x30 — vtable slot: store `gAvatarCollisionShapeVtable` (shared avatar shape base vt).
+//   +0x40 — owned subobject pointer (`AvatarCollisionSlot40*`) when +0x44 guard non-zero;
+//            descriptor at slot+0x10 drives `blrl` with r4=2 (head non-null: unlink chain) or
+//            r4=3 (head null: teardown-only path).
+//   +0x48 — embedded list node on `this` (outer ptr at *node, inner object +0x30 back-link,
+//            manual doubly-linked splice, second vt r4=2 on the link object, hash-style removal,
+//            then zero words through +0x10 inclusive).
 #pragma dont_inline on
 void fn_801816FC(AvatarCollisionObb* self, int flags) {
     char* const thisPtr = (char*)self;
@@ -256,12 +297,23 @@ void fn_801816FC(AvatarCollisionObb* self, int flags) {
 }
 #pragma dont_inline off
 
-// Opaque PRD type: destructor footprint through +0x48 matches fn_801816FC (shared list nodes);
-// sphere geometry lives at +0x60/+0x6C in GetBounds.
-struct AvatarCollisionSphere;
+// Avatar collision sphere: destructor (fn_80181AE4) only touches offsets below 0x60; bounds code reads
+// world-space vec3 at +0x60 and radius at +0x6C (asm 0x80181D0C..0x80181D1C, lfs + fmuls lbl_80406F90).
+//
+// Through +0x58 the in-memory layout matches the shared avatar collision-shape prefix documented on
+// `AvatarCollisionObb` (+0x30 base vtable, +0x40 slot, +0x44 guard, +0x48 embedded list). The C below
+// keeps explicit `char*` loads for +0x40/+0x48 to stay close to DOL codegen (see `fn_801816FC` and
+// `AvatarCollisionSlot40` for the typed reading of the same fields).
+struct AvatarCollisionSphere {
+    char padBeforeGeom_[0x60];
+    float center[3];  // +0x60 — contiguous xyz (r8 = this+0x60 in GetBounds asm)
+    float radius;     // +0x6C — scaled by lbl_80406F90 (2.0f) before AABB half-extent
+};
 
 // fn_80181AE4: Avatar collision sphere destructor (0x80181AE4, size 0x218).
-// Machine twin of fn_801816FC (sphere vtable slot); `andi. r28,0x1` gates fn_801BB9E0(this).
+// Machine twin of fn_801816FC: stw gAvatarCollisionShapeVtable at +0x30; +0x40/+0x48 paths are the
+// same open-hash unlink and lha/lwz/blrl vt dispatch (r4=2 or 3 on the +0x40 branch; r4=2 on link);
+// `flags & 1` → fn_801BB9E0(this) (andi. on r28 in asm).
 #pragma dont_inline on
 void fn_80181AE4(AvatarCollisionSphere* self, int flags) {
     char* const thisPtr = (char*)self;
@@ -390,35 +442,32 @@ void fn_80181AE4(AvatarCollisionSphere* self, int flags) {
 //   +0x10  float max axis 1
 // (Only these two axes; no third min/max pair in this function.)
 //
-// Geometry (see AvatarCollisionObb layout above): half-extents at this+0x6C; R via *(float**)(this+0x7C);
-// center via *(float**)(this+0x80). For each axis k ∈ {0,2}: half_k = Σ_i |R[i,k]| * e_i (row-major R);
-// min/max on world axis 0 use center[0]; on world axis 1 use center[2] (asm lfs +0 and +8 from center).
+// Projection math (row-major R = geom.rotationRows, e = halfExtent): column 0 then column 2 —
+//   half0 = |R00|e0+|R10|e1+|R20|e2  (asm lfs rot[0],[3],[6] / indices 0,0xc,0x18),
+//   half1 = |R02|e0+|R12|e1+|R22|e2  (asm lfs +8,+0x14,+0x20).
+// Center samples: c0 = center[0], c1 = center[2] (lfs +0 and +8 from center ptr).
 //
 // DOL builds a padded 4×4-style matrix on stack and splats lbl_803737A0 (0.0f) into unused cells;
 // this C collapses to the same half-extent scalars — expect low objdiff % until a stack-shaped port.
 #pragma dont_inline on
-int AvatarCollisionObb_GetBounds(void* self, void* outBounds) {
+int AvatarCollisionObb_GetBounds(AvatarCollisionObb* self, void* outBounds) {
     typedef union {
         float f;
         int i;
     } FloatInt;
 
-    char* const thisPtr = (char*)self;
     char* const out = (char*)outBounds;
-    char* const obbBase = thisPtr + 0x5C;
-    char* const extentWords = thisPtr + 0x6C;
-
-    float* const rotM = *(float**)(obbBase + 0x20);
-    void* const centerObj = *(void**)(obbBase + 0x24);
+    float* const rotM = self->geom.rotationRows;
+    float* const center = self->geom.center;
 
     *(int*)out = 0;
 
     FloatInt ex;
     FloatInt ey;
     FloatInt ez;
-    ex.i = *(int*)(extentWords + 0);
-    ey.i = *(int*)(extentWords + 4);
-    ez.i = *(int*)(extentWords + 8);
+    ex.i = *(int*)&self->geom.halfExtent[0];
+    ey.i = *(int*)&self->geom.halfExtent[1];
+    ez.i = *(int*)&self->geom.halfExtent[2];
 
     float m00 = rotM[0];
     float m01 = rotM[3];
@@ -426,18 +475,17 @@ int AvatarCollisionObb_GetBounds(void* self, void* outBounds) {
     float half0 =
         TakAbsF32(m00) * ex.f + TakAbsF32(m01) * ey.f + TakAbsF32(m02) * ez.f;
 
-    float c0 = *(float*)centerObj;
+    float c0 = center[0];
     *(float*)(out + 0x04) = c0 - half0;
     *(float*)(out + 0x0C) = c0 + half0;
 
-    // Second row: lfs at +8, +0x14, +0x20 then fmuls |.| with ex, ey, ez in that order.
-    float r1a = *(float*)((char*)rotM + 8);
-    float r1b = *(float*)((char*)rotM + 0x14);
-    float r1c = *(float*)((char*)rotM + 0x20);
+    float r02 = rotM[2];
+    float r12 = rotM[5];
+    float r22 = rotM[8];
     float half1 =
-        TakAbsF32(r1a) * ex.f + TakAbsF32(r1b) * ey.f + TakAbsF32(r1c) * ez.f;
+        TakAbsF32(r02) * ex.f + TakAbsF32(r12) * ey.f + TakAbsF32(r22) * ez.f;
 
-    float c1 = *(float*)((char*)centerObj + 8);
+    float c1 = center[2];
     *(float*)(out + 0x08) = c1 - half1;
     *(float*)(out + 0x10) = c1 + half1;
 
@@ -447,37 +495,28 @@ int AvatarCollisionObb_GetBounds(void* self, void* outBounds) {
 
 // AvatarCollisionSphere_GetBounds (0x80181CFC)
 //
-// `this` geometry (80181D0C..80181D7C): center pointer math uses r8 = this+0x60.
-//   +0x60  float  centerX   (lfs 0x60(r10))
-//   +0x64  float  centerY   (lfs 0x4(r8))
-//   +0x68  float  centerZ   (lfs 0x8(r8))
-//   +0x6C  float  radius    (lfs 0x6c(r10); fmuls with lbl_80406F90@sda21 — 2.0f in retail)
-//
-// Shared header/vtable/list fields match the OBB sphere sibling (fn_80181AE4); only the
-// GetBounds tail above is sphere-specific in this TU.
+// Geometry: see `AvatarCollisionSphere` — center[3] @ +0x60, radius @ +0x6C; extent = radius * lbl_80406F90.
 //
 // Output bounds: stw type=2 @ 0(r4); min xyz float bits @ +0x2C/+0x30/+0x34; max @ +0x38/+0x3C/+0x40
 // (stfs to stack then lwz/stw preserves float bit patterns like the DOL).
 #pragma dont_inline on
-int AvatarCollisionSphere_GetBounds(void* self, void* outBounds) {
+int AvatarCollisionSphere_GetBounds(AvatarCollisionSphere* self, void* outBounds) {
     typedef union {
         float f;
         int i;
     } FloatInt;
 
-    char* const thisPtr = (char*)self;
     char* const out = (char*)outBounds;
-    char* const center = thisPtr + 0x60;
     char* const minBase = out + 0x2C;
     char* const maxBase = out + 0x38;
 
     *(int*)out = 2;
 
     const float scale = lbl_80406F90;
-    float extent = *(float*)(thisPtr + 0x6C) * scale;
-    float cx = *(float*)(thisPtr + 0x60);
-    float cy = *(float*)(center + 4);
-    float cz = *(float*)(center + 8);
+    float extent = self->radius * scale;
+    float cx = self->center[0];
+    float cy = self->center[1];
+    float cz = self->center[2];
 
     FloatInt spill[3];
     spill[0].f = cx - extent;
@@ -487,9 +526,9 @@ int AvatarCollisionSphere_GetBounds(void* self, void* outBounds) {
     *(int*)(minBase + 8) = spill[2].i;
     *(int*)(minBase + 4) = spill[1].i;
 
-    cx = *(float*)(thisPtr + 0x60);
-    cy = *(float*)(center + 4);
-    cz = *(float*)(center + 8);
+    cx = self->center[0];
+    cy = self->center[1];
+    cz = self->center[2];
     spill[0].f = cx + extent;
     spill[1].f = cy + extent;
     spill[2].f = cz + extent;
@@ -516,32 +555,40 @@ const char* AvatarCollisionSphere_GetName(void) {
     return gAvatarCollisionSphereName;
 }
 
-// ThreeSlotSelector: trivial state setters (+0x5C hasSelection, +0x60 int[3] slotEnabled)
-void ThreeSlotSelector_SetHasSelection(void* self, int value) {
-    *(int*)((char*)self + 0x5C) = value;
+// PRD frontend_ui_destructors.md Group A (+ asm text_801816FC.s 0x80181DD8..0x80181DEC):
+//   SetHasSelection: stw r4, 0x5c(r3)
+//   SetSlotEnabled: slwi r4,r4,2; addi r3,r3,0x60; stwx r5,r3,r4  -> int[3] at +0x60..+0x68
+struct ThreeSlotSelector {
+    char prefix_[0x5C];
+    int hasSelection;
+    int slotEnabled[3];
+};
+
+void ThreeSlotSelector_SetHasSelection(ThreeSlotSelector* self, int value) {
+    self->hasSelection = value;
 }
 
 #pragma dont_inline on
-void ThreeSlotSelector_SetSlotEnabled(void* self, int slot, int enabled) {
+void ThreeSlotSelector_SetSlotEnabled(ThreeSlotSelector* self, int slot, int enabled) {
     slot <<= 2;
-    self = (char*)self + 0x60;
+    self = (ThreeSlotSelector*)((char*)self + 0x60);
     *(int*)((char*)self + slot) = enabled;
 }
 #pragma dont_inline off
 
-void ThreeSlotSelector_EnableSlot(void* self, int slot) {
+void ThreeSlotSelector_EnableSlot(ThreeSlotSelector* self, int slot) {
     ThreeSlotSelector_SetSlotEnabled(self, slot, 1);
 }
 
-// Module .sdata word at 0x80404EE0 (DOL init 1). Vtable lbl_80373448 exposes it at slots +0x20/+0x28
-// as virtual get/set (between fn_80052DA4 and fn_80052EAC).
+// PRD Group B: module .sdata word 0x80404EE0 (DOL init 1). Vtable lbl_80373448 slots +0x20/+0x28
+// virtual get/set (between fn_80052DA4 / fn_80052EAC): lwz r3 / stw r4 @lbl_80404EE0@sda21(r0).
 extern int lbl_80404EE0; // semantic: gThreeSlotSelectorSharedWord
 
 int ThreeSlotSelector_GetSharedWord(void) {
     return lbl_80404EE0;
 }
 
-void ThreeSlotSelector_SetSharedWord(void*, int value) {
+void ThreeSlotSelector_SetSharedWord(ThreeSlotSelector* /*unused_this*/, int value) {
     lbl_80404EE0 = value;
 }
 
@@ -553,17 +600,9 @@ void ThreeSlotSelector_SetSharedWord(void*, int value) {
 //   then fn_802D2124(this, flags) (base / conditional free lives inside that helper).
 // UnlockablesMenuItem_GetUserData: *(void**)(this + 0x9F8).
 //
-// UnlockablesMenuRow / FrontendUiMenuRow540 — shared 0x540-byte slot type used by
-// UnlockablesMenuState_Destroy, UnlockablesMenuScreen_Destroy, and AudioSettingsScreen_Destroy.
-//   +0x198  void** vtable — dtor uses *(s16*)(vt+8) as byte offset from row base and
-//           *(void**)(vt+0xC) as the function pointer; called as fn(row + offset, 0).
-// Reverse walk: pointer starts at the exclusive upper cursor; each step subtracts 0x540 until
-// the cursor equals the inclusive lower bound (unlockables: parent+0x354..+0x4254; audio:
-// (this+0x20000)+0x4AC..+0x43AC).
-enum {
-    kFrontendUiMenuRowStride = 0x540,
-    kFrontendUiMenuRowVtableOff = 0x198,
-};
+// UnlockablesMenuRow == FrontendUiMenuRow540 (see struct / kFrontendUiMenuRow* above).
+// Reverse walk: exclusive upper cursor; each step subtracts kFrontendUiMenuRowStride until
+// cursor == inclusive low (unlockables: parent+0x354..+0x4254; audio: (this+0x20000)+0x4AC..+0x43AC).
 //
 // UnlockablesMenuState layout (offsets from destructor):
 //   +0x10        sub-object — fn_8003D790(..., 2)
@@ -606,10 +645,7 @@ void UnlockablesMenuState_Destroy(void* self, int flags) {
     char* const limit = low;
     for (;;) {
         cur -= kFrontendUiMenuRowStride;
-        void** vt = *(void***)(cur + kFrontendUiMenuRowVtableOff);
-        short voff = *(short*)((char*)vt + 8);
-        void (*vfn)(void*, int) = (void (*)(void*, int))(*(void**)((char*)vt + 0xC));
-        vfn(cur + voff, 0);
+        FrontendUiMenuRow540_CallDestroy(cur);
         if (limit == cur) {
             break;
         }
@@ -642,10 +678,7 @@ void UnlockablesMenuScreen_Destroy(void* self, int flags) {
     char* const limit = low;
     for (;;) {
         cur -= kFrontendUiMenuRowStride;
-        void** vt = *(void***)(cur + kFrontendUiMenuRowVtableOff);
-        short voff = *(short*)((char*)vt + 8);
-        void (*vfn)(void*, int) = (void (*)(void*, int))(*(void**)((char*)vt + 0xC));
-        vfn(cur + voff, 0);
+        FrontendUiMenuRow540_CallDestroy(cur);
         if (limit == cur) {
             break;
         }
@@ -660,8 +693,8 @@ after_rows:
 //
 // Layout (offsets referenced by AudioSettingsScreen_Destroy):
 //   +0x204AC .. +0x243AC  Twelve kFrontendUiMenuRowStride slots (exclusive upper at +0x243AC).
-//                         Vtable at +kFrontendUiMenuRowVtableOff; dtor via *(s16*)(vt+8) and
-//                         *(void**)(vt+0xC) with r4 = 0 (same pattern as Unlockables menus).
+//                         Destroy descriptor at +kFrontendUiMenuRowDestroyDescriptorOff (see
+//                         FrontendUiMenuRow540_CallDestroy).
 //   +0x20310              Sub-object - fn_802D2124(..., 2)
 //   +0x15804              Sub-object - fn_802CE3F8(..., 2)  (this + 0x10000 + 0x5804)
 //   +0xACF8               Sub-object - fn_802CE3F8(..., 2)  (this + 0x10000 - 0x5308)
@@ -682,10 +715,7 @@ void AudioSettingsScreen_Destroy(void* self, int flags) {
     }
     for (;;) {
         cur -= kFrontendUiMenuRowStride;
-        void** vt = *(void***)(cur + kFrontendUiMenuRowVtableOff);
-        short voff = *(short*)((char*)vt + 8);
-        void (*vfn)(void*, int) = (void (*)(void*, int))(*(void**)((char*)vt + 0xC));
-        vfn(cur + voff, 0);
+        FrontendUiMenuRow540_CallDestroy(cur);
         if (low == cur) {
             break;
         }
@@ -699,8 +729,16 @@ after_items:
     fn_802CE3F8(self, flags);
 }
 
-// --- Memory card UI teardown (PRD Group E; vtables gMemoryCardProblemDialogVtable @ 0x80370C60,
-//     gMemoryCardFileOpScreenVtable @ 0x80371128, shared base gMemoryCardScreenBaseVtable @ 0x803715E8)
+// --- Memory card UI teardown (PRD Group E)
+//
+// Rodata destroy slots (vt+0x0C), from `build/G2FE78/asm/auto_03_80344B40_rodata.s`:
+//   gMemoryCardScreenBaseVtable   (0x803715E8) → fn_80043D10 (shared base teardown; both public
+//     destroys below end in this helper).
+//   gMemoryCardProblemDialogVtable (0x80370C60) → MemoryCardProblemDialog_Destroy
+//   gMemoryCardFileOpScreenVtable  (0x80371128) → MemoryCardFileOpScreen_Destroy
+// Intermediate tables (same slot layout; Impl symbols used before concrete screen vtables):
+//   lbl_80370790 (0x80370790) → MemoryCardProblemDialog_DestroyImpl
+//   lbl_8036FEC8 (0x8036FEC8) → MemoryCardFileOpScreen_DestroyImpl
 //
 // Wrapper vs DestroyImpl (ASM ground truth; not the same as "public always calls Impl"):
 // - MemoryCardProblemDialog_Destroy (0x80182134, 0x20) is only prologue + `bl fn_80043D10`
@@ -743,6 +781,12 @@ void MemoryCardFileOpScreen_DestroyImpl(void* self, int flags) {
 }
 
 // --- FrontendState34 (vtable gFrontendState34Vtable @ 0x8036EB30): partial layout ---
+// Vtable / destroy chain (rodata `gFrontendState34Vtable`, build asm auto_03_80344B40_rodata.s):
+//   First slot group is three `.4byte 0`; the word at vt+0x0C is `FrontendState34_Destroy`.
+//   Local dtor (here) clears +0x168C / +0x14F0, then tail-calls `fn_8005F980` (base continuation).
+//   `fn_8005F980` (0x8005F980..0x8005FADC) stores `lbl_8036EF50` at this+0x198, calls `fn_8005FC1C`,
+//   runs the large shared subobject batch (fn_802D6D6C / fn_802D2124 on the fixed offset ring),
+//   and ends with `fn_802D2124(this, flags)` — that is the DOL “teardown past FrontendState34”.
 // Widget (+0x4E2C) vs mirror (+0x6B10):
 //   The widget blob at +0x4E2C is toggled with fn_802D3DB4 vs fn_802D3E30 (asm branches
 //   at 0x801821E0..0x80182208). The word at +0x6B10 duplicates the *effective* on/off

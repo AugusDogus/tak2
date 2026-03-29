@@ -1,7 +1,22 @@
-// Controller / input auxiliary vtable leaf cluster (issue #75).
+// Controller profile / input cluster (issues #74, #75).
 //
-// Address range: 0x801AEA50..0x801AEE5C (DOL .text); asm reference:
-//   build/G2FE78/asm/auto_01_80182EF8_text.s
+// Address range: 0x801AE9FC..0x801AEEB4 (DOL .text, exclusive end); asm:
+//   build/G2FE78/asm/todo/text_801AD764.s
+//
+// --- lbl_803D3420 + fn_801AE9FC (issue #74) ---
+// `lbl_803D3420` is a .bss object of size 0x820 (see `auto_05_803BE9A0_bss.s`). The default
+// owner-table pointer pair `lbl_804055B0` lists `ptr = lbl_803D3420` with count 5 in .sdata,
+// so this backing store is tied to the controller-profile default table, not a stack temp.
+// `fn_801AE9FC` only runs when r4 == 0xFFFF (asm: `li 0` + `ori _,_,0xFFFF`); that bit pattern
+// is 65535 as a 32-bit word and matches `(int16_t)-1` in the low half; treat as a wildcard /
+// "unspecified secondary" slot argument until call sites prove otherwise. When the wildcard
+// matches: slot 0 calls `fn_801ABF7C(&lbl_803D3420, 2)`; non-zero slot calls
+// `fn_801ABEE0(&lbl_803D3420, r4)`
+// with r4 preserved (still 0xFFFF from the caller). `fn_801AEE5C` / `fn_801AEE88` are runtime
+// table entries (ctors_dtors.s) that call `fn_801AE9FC` with (1,0xFFFF) and (0,0xFFFF).
+//
+// --- Auxiliary vtable leaves (issue #75) ---
+// Address range within TU: 0x801AEA50..0x801AEE5C; asm was split from auto_01 for the leaf batch.
 //
 // Pattern: reinstall a small rodata vtable at a fixed `this` offset, then optionally
 // `fn_801BB9E0(this)` when (flags & 1). Several symbols are machine duplicates at
@@ -20,9 +35,29 @@ extern char lbl_80378620[];
 
 extern void fn_801BB9E0(void* p);
 
+// Forward: global profile table helpers (persistence / slot integration; names TBD).
+extern void fn_801ABEE0(void* table, int param);
+extern void fn_801ABF7C(void* table, int param);
+extern char lbl_803D3420[];
+
 extern "C" {
 
 #pragma dont_inline on
+
+// Wildcard secondary argument matching DOL `cmpw r4, 0xFFFF` (see issue #74 header).
+enum { kControllerProfileGlobalSecondaryWildcard = 0xFFFF };
+
+void fn_801AE9FC(int slot, int secondary) {
+    if (secondary != kControllerProfileGlobalSecondaryWildcard) {
+        return;
+    }
+    void* const table = lbl_803D3420;
+    if (slot == 0) {
+        fn_801ABF7C(table, 2);
+    } else {
+        fn_801ABEE0(table, secondary);
+    }
+}
 
 void fn_801AEA50(void* self, int flags) {
     char* const th = (char*)self;
@@ -154,6 +189,14 @@ void fn_801AEE28(void* self, int flags) {
     if (flags & 1) {
         fn_801BB9E0(th);
     }
+}
+
+void fn_801AEE5C(void) {
+    fn_801AE9FC(1, kControllerProfileGlobalSecondaryWildcard);
+}
+
+void fn_801AEE88(void) {
+    fn_801AE9FC(0, kControllerProfileGlobalSecondaryWildcard);
 }
 
 #pragma dont_inline off
