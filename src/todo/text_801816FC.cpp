@@ -1440,8 +1440,3 @@ void fn_80182E68(void* self, int arg, void* val) { fn_80115D98(val); }
 void fn_80182E8C(void* self, int arg, void* val) { fn_80115FBC(val); }
 void fn_80182EB0(void* self, int arg, void* val) { fn_801161BC(val); }
 void fn_80182ED4(void* self, int arg, void* val) { fn_801160A0(val); }
-
-// --- fn_801EA1A8 cluster (avatar collision query solver): FMADD contact transform slab ---
-// Built as part of this TU until `config/G2FE78/splits.txt` moves `0x801EA1A8..0x801F09EC` to its
-// own object (see docs/prd/avatar_collision_query_solver.md).
-#include "text_801EA1A8.cpp"

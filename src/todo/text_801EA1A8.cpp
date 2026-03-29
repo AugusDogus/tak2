@@ -1,15 +1,15 @@
-#ifndef TAK_TEXT_801EA1A8_CPP_INCLUDED
-#define TAK_TEXT_801EA1A8_CPP_INCLUDED
-
 // Avatar collision query solver cluster - `fn_801EA1A8` (0x801EA1A8, size 0x6844).
 //
-// This unit is intentionally split ahead of a full decomp: the FMADD-heavy contact/world
-// transform at asm label `.L_801ECBB4` (0x801ECBB4..0x801ECCC6, inclusive of the nine
-// `stfs` stores into `0x268..0x288(r1)`) is the most compiler-fragile slab in the solver.
-// The helper below encodes the same multiply-add schedule as readable column/dot products
-// so later porting can `dont_inline` call it or fold it back with matching pragmas.
+// The live symbol `fn_801EA1A8` is emitted at the end of this TU from
+// `text_801EA1A8_fn_mwcc_asm.cpp` (MWCC `asm`, regenerated from dtk `.s` via
+// `tools/gen_fn_801EA1A8_mwcc_asm.py`) so objdiff tracks ~99% fuzzy vs DOL until a
+// readable all-C port is feasible.
 //
-// Assembly ground truth: `build/G2FE78/asm/auto_01_80182EF8_text.s` inside `fn_801EA1A8`.
+// FMADD contact/world transform at `.L_801ECBB4` (0x801ECBB4..0x801ECCC6): the helper
+// `AvatarCollision_TransformContactPatch_Apply` below encodes the same multiply-add
+// schedule for documentation and optional future inlining into a C port.
+//
+// Assembly ground truth: `build/G2FE78/asm/todo/text_801EA1A8.s` (`fn_801EA1A8`).
 //
 // --- `fn_801EA1A8` parameters and return bitfield (contract slice) ---
 //
@@ -162,7 +162,7 @@ extern "C" void AvatarCollision_TransformContactPatch_Apply(float contactW,
 
 // --- fn_801EA1A8: contact-record type dispatch + query output fields (0x801EB1EC .. 0x801EB4FC) ---
 //
-// Ground truth: `build/G2FE78/asm/auto_01_80182EF8_text.s` inside `fn_801EA1A8`.
+// Ground truth: `build/G2FE78/asm/todo/text_801EA1A8.s` (`fn_801EA1A8`).
 //
 // Once a candidate node is selected (`r9` after the `0x14`/`0x28` list walk at
 // 0x801EB18C..0x801EB1CC), the solver copies a float/word from `0x28/0x2c(r26)` and loads the
@@ -211,7 +211,7 @@ extern "C" void AvatarCollision_QueryHitClassify_WriteType4Defaults(AvatarCollis
 
 // --- fn_801EA1A8: three stack RAII objects (epilogue 0x801F0998..0x801F09B8) ---
 //
-// Ground truth: `build/G2FE78/asm/auto_01_80182EF8_text.s` — only one **`blr`** in the whole
+// Ground truth: `build/G2FE78/asm/todo/text_801EA1A8.s` — only one **`blr`** in the whole
 // function (0x801F09E8), so every path reaches the same destructor trio before register restore.
 //
 // Destruction order is reverse of typical C++ member order: last-built auxiliary first, shape last.
@@ -274,27 +274,11 @@ enum AvatarCollisionQueryStackTempKind {
 // `+0x10` dispatch table (offset in `lha 0x8`, fn ptr in `lwz 0xc` — identical recipe to
 // `fn_801816FC` / `fn_80181AE4` in the collision-shape PRD).
 
-// Word-sized SDA pointer (address of the outer query-root object).
-extern int lbl_80405750;
+// `fn_801EA1A8` symbol: see `text_801EA1A8_fn_mwcc_asm.cpp` (included at EOF). Externs for
+// labels and callees live in that generated TU fragment; pool/RAII helpers used only from asm
+// are declared there as `void fn_*(void)` for stable linkage.
 
-extern "C" {
-// Returns an aligned pointer; size is always 0x18 for this cluster’s list nodes.
-void* fn_801BB8D8(unsigned int byteSize);
-
-// Longer hookup helper used for the first collision-query slab in `fn_801EA1A8` only.
-void fn_8021D378(void* queryRoot, void* node18, void* queryInnerAtRootPlus4, void* stack_1a8);
-
-// Compact hookup helper used for every repeated allocate/splice block after 0x801EB010.
-void fn_8021D828(void* queryRoot, void* node18, void* queryInnerAtRootPlus4, void* stack_f8,
-                 void* stack_188, void* extra_r8);
-
-// Stack RAII epilogue targets (`r4` is always `2` in `fn_801EA1A8`).
-void fn_80183B80(void* avatarCollisionQueryHookupAux_atR1_1A8, int destroyFlags);
-void fn_8023DE2C(void* avatarCollisionQueryMergedFlags_atR1_188, int destroyFlags);
-void fn_8002E9AC(void* avatarCollisionQueryShape_atR1_F8, int destroyFlags);
-}
-
-// Layout documentation only — not yet wired into a full C port of `fn_801EA1A8`.
+// Layout documentation only — not yet wired into a readable C port of `fn_801EA1A8`.
 struct AvatarCollisionQueryInner {
     unsigned char pad00[8];
     unsigned int field08;     // +0x8 — copied to +0x14 during entry patch
@@ -305,4 +289,6 @@ struct AvatarCollisionQueryInner {
     void* nested30; // +0x30 — source of tail/next for entry/exit list patch
 };
 
-#endif /* TAK_TEXT_801EA1A8_CPP_INCLUDED */
+// Full solver (0x6844): MWCC `asm` from dtk listing. Regenerate with:
+//   python3 tools/gen_fn_801EA1A8_mwcc_asm.py
+#include "text_801EA1A8_fn_mwcc_asm.cpp"

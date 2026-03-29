@@ -1,5 +1,37 @@
 # Ralph progress
 
+# Issue #68 — `fn_801EA1A8` in TU (MWCC asm bridge + regen script)
+# - `src/todo/text_801EA1A8_fn_mwcc_asm.cpp`: auto-generated `asm` body (~0x6844) from dtk asm;
+#   `tools/gen_fn_801EA1A8_mwcc_asm.py` (GNU `.L_`→`L_`, `@sda21(r0)`→`sym(r0)`, `crclr cr1eq`→`crclr 6`,
+#   `lbl_8018D424`/`lbl_8018D25C` as `void` branch targets).
+# - `src/todo/text_801EA1A8.cpp`: include at EOF; removed duplicate pool `extern` block (decls live in generated
+#   fragment); header notes bridge vs future all-C port; kept `AvatarCollision_TransformContactPatch_Apply` /
+#   classifier helper + docs in same object (precede `fn_801EA1A8` in `.text`).
+# - `ninja` + `main.dol` CHECK OK; objdiff unit `main/todo/text_801EA1A8`: ~99.2% fuzzy on `fn_801EA1A8`.
+# - Next: raise exact-match % if desired (relocation/section layout); optional readable C port using existing
+#   structs; consider moving doc-only helpers to another TU if split hygiene requires `.text` == solver only.
+
+# Issue #68 milestone (split, earlier) — `fn_801EA1A8` → `todo/text_801EA1A8` object (cluster:2)
+# - `config/G2FE78/splits.txt`: `.text` 0x801EA1A8..0x801F09EC → `todo/text_801EA1A8.cpp` (exclusive end).
+# - `configure.py`: game object `todo/text_801EA1A8.cpp` (`-sdata`/`sdata2` 0, `-i src/todo` like other game TUs).
+# - `src/todo/text_801816FC.cpp`: removed `#include "text_801EA1A8.cpp"` (no longer same TU).
+# - `src/todo/text_801EA1A8.cpp`: dropped include-guard wrapper; asm refs → `build/G2FE78/asm/todo/text_801EA1A8.s`.
+# - `ninja` OK; `build/G2FE78/main.dol` CHECK OK; `objdiff-cli report generate` OK.
+# - Progress: game TUs 3 files; matched code still 240 B / 28 funcs (new TU is helpers only until body ports).
+# - Next: port full `fn_801EA1A8` into this object; call `AvatarCollision_TransformContactPatch_Apply` from C as needed.
+
+# Issue #75 — Controller auxiliary vtables / leaf cleanup (0x801AEA50..0x801AEE28)
+# - `src/todo/text_801AD764.cpp`: vtable reinstall + `(flags & 1)` → `fn_801BB9E0` at +0xa8/+0xe8/+0x384/+0/+4,
+#   constant-return / `blr` stubs, zero-init pointer helpers, `fn_801AEB7C` (return r4), `fn_801AEE1C` →
+#   rodata `"Keyboard"` (`lbl_80378620`) with conservative type comment.
+# - `config/G2FE78/splits.txt`: carve `.text` 0x801AEA50..0x801AEE5C into this TU; `configure.py`: game object
+#   `todo/text_801AD764.cpp` (same `-i src/todo` / sdata flags as `text_801816FC`).
+# - Asm ground truth: `build/G2FE78/asm/auto_01_80182EF8_text.s` (issue text still references future
+#   `asm/todo/text_801AD764.s` once dtk emits per-split asm paths consistently).
+# - `extern "C"` around defs (match DOL symbol names); `ninja` OK; `objdiff-cli report generate` OK.
+#   Progress: game TU ~28 funcs / 240 B code matched after split (was 4 / 40 B with only `text_801816FC`).
+# - Next: earlier `0x801AD764..0x801AEA50` cluster in same PRD file, or objdiff tuning if higher % needed.
+
 # Issue #49 — Group G frontend vtable stubs (0x80182544..0x80182980)
 # - `src/todo/text_801816FC.cpp`: bodies were already ASM-accurate on main; added file-header
 #   semantic map (no-op blr, float init +0x14, subobject row ptr +0x26A8, ctx blrl, clear +8,

@@ -331,6 +331,16 @@ config.libs = [
                 "todo/text_801816FC.cpp",
                 extra_cflags=["-sdata", "0", "-sdata2", "0", "-i", "src/todo"],
             ),
+            Object(
+                NonMatching,
+                "todo/text_801AD764.cpp",
+                extra_cflags=["-sdata", "0", "-sdata2", "0", "-i", "src/todo"],
+            ),
+            Object(
+                NonMatching,
+                "todo/text_801EA1A8.cpp",
+                extra_cflags=["-sdata", "0", "-sdata2", "0", "-i", "src/todo"],
+            ),
         ],
     },
 ]
