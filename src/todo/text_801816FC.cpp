@@ -24,8 +24,9 @@
 // - The unresolved 0x8003CA9C/0x80043BDC/0x80043D10 owner chain is now at least bounded
 //   semantically: branch 0x80053444 builds a chooser over startup-logo ids
 //   ("thq", "nick", "avlogo", "BinkLogo") before instantiating the 0x3914-sized screen.
-// - The later 0x801821C8 helper is a behavior toggle, not a destructor: it flips the
-//   subobject at `this + 0x4E2C` and mirrors the enabled state into `this + 0x6B10`.
+// - FrontendState34_SetWidgetEnabled (0x801821C8): enables/disables the widget at +0x4E2C
+//   via fn_802D3DB4 / fn_802D3E30 when the gate pointer at +0x810C is non-null for the
+//   "on" path; mirrors 0/1 into +0x6B10 (mirror is 1 only when enabled && gate != 0).
 // - The separate 0x8036EB30 family is still intentionally named conservatively as
 //   gFrontendState34Vtable: constructor 0x800586EC only proves that it is allocated
 //   when global frontend state 0x34 is active, with child widgets at +0x14F0/+0x168C.
@@ -33,12 +34,347 @@
 //   local destructor is FrontendState34_Destroy.
 // - 0x80182290 tears down a tiny shared object family with vtable 0x8037F4F8 that also
 //   appears in the generic engine code around 0x802165EC; its semantic type is still open.
-// - The following tiny wrapper dtors remain intentionally address-tagged rather than
-//   overfit: UiObject8037F4F8_Destroy, UiObject8036EAB8_Destroy,
-//   UiObject8036EA80_Destroy, UiObject8036EA28Leaf_Destroy,
-//   UiObject8036EA28_Destroy, UiObject8036E9B0_Destroy, UiObject8036E940_Destroy,
-//   UiObject8036E908_Destroy, UiObject8036E8D0_Destroy, UiObject8036E898_Destroy,
-//   and UiObject8036E860_Destroy.
+// - UiObject8036EAB8_Destroy .. UiObject8036EA28Leaf_Destroy: same pattern as E9B0
+//   (lbl_80345390 at +0xC, fn_801BB9E0 when flags & 1).
+// - UiObject8036EA28_Destroy: installs lbl_8036EA28 at +0x144, lbl_8036E9E8 at +0xC,
+//   calls fn_801CA458(this+0x12C, 0), then base lbl_80345390 + optional free.
+// - UiObject8036E9B0_Destroy .. UiObject8036E860_Destroy: base vtable lbl_80345390 at
+//   +0xC, conditional fn_801BB9E0 when (flags & 1) (see below).
+
+// --- Frontend UI: trivial destructors 0x80182304..0x801823A0 (lbl_80345390 + optional free) ---
+extern char lbl_80345390;
+extern char lbl_8037F4F8;
+extern int lbl_80405730;
+extern void fn_801BB9E0(void* p);
+extern void fn_801CA458(void* p, int flags);
+extern void fn_802D6D6C(void* p, int flags);
+extern char lbl_8036EA28;
+extern char lbl_8036E9E8;
+
+extern void fn_802D2124(void* p, int flags);
+extern void fn_802D3DB4(void* p);
+extern void fn_802D3E30(void* p);
+extern void fn_8005F980(void* p, int flags);
+extern void fn_80043D10(void* p, int flags);
+extern void fn_802CE3F8(void* p, int flags);
+extern void fn_8004C938(void* p, int flags);
+extern void fn_8004A2DC(void* p, int flags);
+extern void fn_8003D790(void* p, int flags);
+extern void fn_802D96D0(void* p, int flags);
+
+extern "C" {
+// fn_80181DF0 / fn_80181DF8: lwz/stw on sda21 lbl_80404EE0 (word in .sdata)
+extern int lbl_80404EE0;
+
+int fn_80181DF0(void) {
+    return lbl_80404EE0;
+}
+
+void fn_80181DF8(void*, int value) {
+    lbl_80404EE0 = value;
+}
+
+// --- Unlockables menu: 0x540-byte row type + state/screen layouts ---
+//
+// UnlockablesMenuItem (>= 0x9FC bytes from GetUserData at +0x9F8; destructor order):
+//   +0x19C  nested sub-object — fn_802D6D6C(..., 2)
+//   +0x388  nested sub-object — fn_802D2124(..., 2)
+//   +0x524  nested sub-object — fn_802D2124(..., 2)
+//   +0x6C0  nested sub-object — fn_802D2124(..., 2)
+//   +0x85C  nested sub-object — fn_802D2124(..., 2)
+//   +0x9F8  void* user data pointer (see UnlockablesMenuItem_GetUserData)
+// Base: fn_802D2124(this, flags) after nested teardown (matches other frontend UI dtors).
+//
+// UnlockablesMenuRow (0x540 bytes per slot, from destructor iteration):
+//   +0x198  void** vtable — dtor uses *(s16*)(vt+8) as byte offset from row base and
+//           *(void**)(vt+0xC) as the function pointer; called as fn(row + offset, 0).
+// Reverse walk: pointer starts at (parent + 0x4254); each step subtracts 0x540 until the
+// cursor equals (parent + 0x354). Same pattern as AudioSettingsScreen_Destroy.
+//
+// UnlockablesMenuState layout (offsets from destructor):
+//   +0x10        sub-object — fn_8003D790(..., 2)
+//   +0x1B8       sub-object — fn_802D2124(..., 2)
+//   +0x354..+0x4254  exclusive upper at +0x4254: array of 0x540-byte rows (vtable at +0x198)
+//   +0x4258      backing storage — fn_8004A2DC(..., 2)
+//   +0x20000-0x1BC0 (+0x1E440)  dynamic chunk — fn_8004C938(..., 2)
+// Base teardown: fn_802D96D0(this, flags).
+//
+// UnlockablesMenuScreen: same +0x354..+0x4254 row sweep and same +0x1E440 / +0x4258 / +0x1B8 / +0x10
+// sequence, plus six extra sub-objects under (this + 0x30000): +0x44E4, +0x4680, +0x481C, +0x49B8,
+// +0x4B54, +0x4CF0 — each fn_802D2124(..., 2) before the shared array teardown.
+
+void UnlockablesMenuItem_Destroy(void* self, int flags) {
+    char* obj = (char*)self;
+    fn_802D2124(obj + 0x85C, 2);
+    fn_802D2124(obj + 0x6C0, 2);
+    fn_802D2124(obj + 0x524, 2);
+    fn_802D2124(obj + 0x388, 2);
+    fn_802D6D6C(obj + 0x19C, 2);
+    fn_802D2124(self, flags);
+}
+
+void* UnlockablesMenuItem_GetUserData(void* self) {
+    return *(void**)((char*)self + 0x9F8);
+}
+
+void UnlockablesMenuState_Destroy(void* self, int flags) {
+    char* obj = (char*)self;
+    fn_8004C938(obj + (0x2 << 16) - 0x1bc0, 2);
+    fn_8004A2DC(obj + 0x4258, 2);
+    char* const low = obj + 0x354;
+    if ((unsigned int)low == 0U) {
+        goto after_rows;
+    }
+    char* cur = obj + 0x4254;
+    if (low == cur) {
+        goto after_rows;
+    }
+    char* const limit = low;
+    for (;;) {
+        cur -= 0x540;
+        void** vt = *(void***)(cur + 0x198);
+        short voff = *(short*)((char*)vt + 8);
+        void (*vfn)(void*, int) = (void (*)(void*, int))(*(void**)((char*)vt + 0xC));
+        vfn(cur + voff, 0);
+        if (limit == cur) {
+            break;
+        }
+    }
+after_rows:
+    fn_802D2124(obj + 0x1B8, 2);
+    fn_8003D790(obj + 0x10, 2);
+    fn_802D96D0(self, flags);
+}
+
+void UnlockablesMenuScreen_Destroy(void* self, int flags) {
+    char* obj = (char*)self;
+    char* const w3 = obj + (0x3 << 16);
+    fn_802D2124(w3 + 0x4cf0, 2);
+    fn_802D2124(w3 + 0x4b54, 2);
+    fn_802D2124(w3 + 0x49b8, 2);
+    fn_802D2124(w3 + 0x481c, 2);
+    fn_802D2124(w3 + 0x4680, 2);
+    fn_802D2124(w3 + 0x44e4, 2);
+    fn_8004C938(obj + (0x2 << 16) - 0x1bc0, 2);
+    fn_8004A2DC(obj + 0x4258, 2);
+    char* const low = obj + 0x354;
+    if ((unsigned int)low == 0U) {
+        goto after_rows;
+    }
+    char* cur = obj + 0x4254;
+    if (low == cur) {
+        goto after_rows;
+    }
+    char* const limit = low;
+    for (;;) {
+        cur -= 0x540;
+        void** vt = *(void***)(cur + 0x198);
+        short voff = *(short*)((char*)vt + 8);
+        void (*vfn)(void*, int) = (void (*)(void*, int))(*(void**)((char*)vt + 0xC));
+        vfn(cur + voff, 0);
+        if (limit == cur) {
+            break;
+        }
+    }
+after_rows:
+    fn_802D2124(obj + 0x1B8, 2);
+    fn_8003D790(obj + 0x10, 2);
+    fn_802D96D0(self, flags);
+}
+
+// --- AudioSettingsScreen (0x80182028): 0x540-byte menu item array + subobject teardown ---
+//
+// Layout (offsets referenced by AudioSettingsScreen_Destroy):
+//   +0x204AC .. +0x243AC  Twelve 0x540-byte slots (exclusive upper at +0x243AC). Each slot has a
+//                         vtable pointer at +0x198; dtor is dispatched via *(s16*)(vt+8) offset
+//                         and *(void**)(vt+0xC) with r4 = 0 (same pattern as Unlockables menus).
+//   +0x20310              Sub-object - fn_802D2124(..., 2)
+//   +0x15804              Sub-object - fn_802CE3F8(..., 2)  (this + 0x10000 + 0x5804)
+//   +0xACF8               Sub-object - fn_802CE3F8(..., 2)  (this + 0x10000 - 0x5308)
+//   +0xAB0C               Sub-object - fn_802D6D6C(..., 2) (this + 0x10000 - 0x54F4)
+// Final: fn_802CE3F8(this, flags) with caller destructor flags (not constant 2).
+
+void AudioSettingsScreen_Destroy(void* self, int flags) {
+    char* obj = (char*)self;
+    char* const w2 = obj + (0x2 << 16);
+    char* const low = w2 + 0x4AC;
+    // ASM: addic. on (this+0x20000)+0x4AC - skip loop if low 32 bits of sum are 0
+    if ((unsigned int)low == 0) {
+        goto after_items;
+    }
+    char* cur = w2 + 0x43AC;
+    if (low == cur) {
+        goto after_items;
+    }
+    for (;;) {
+        cur -= 0x540;
+        void** vt = *(void***)(cur + 0x198);
+        short voff = *(short*)((char*)vt + 8);
+        void (*vfn)(void*, int) = (void (*)(void*, int))(*(void**)((char*)vt + 0xC));
+        vfn(cur + voff, 0);
+        if (low == cur) {
+            break;
+        }
+    }
+after_items:
+    fn_802D2124(obj + 0x20310, 2);
+    char* const w1 = obj + (0x1 << 16);
+    fn_802CE3F8(w1 + 0x5804, 2);
+    fn_802CE3F8(w1 - 0x5308, 2);
+    fn_802D6D6C(w1 - 0x54F4, 2);
+    fn_802CE3F8(self, flags);
+}
+
+// --- Memory card problem dialog (vtable gMemoryCardProblemDialogVtable @ 0x80370C60) ---
+
+// MemoryCardProblemDialog_Destroy (0x80182134): forwards to fn_80043D10 (base teardown / free path).
+void MemoryCardProblemDialog_Destroy(void* self, int flags) {
+    fn_80043D10(self, flags);
+}
+
+// MemoryCardProblemDialog_DestroyImpl (0x80182154): subobject teardown then fn_80043D10.
+// ASM: addis r29,r30,0x4 then addi r3,r29,0x6804 and addi r3,r29,0x6668 (reuse high base).
+void MemoryCardProblemDialog_DestroyImpl(void* self, int flags) {
+    char* obj = (char*)self;
+    char* base = obj + 0x40000;
+    fn_802D6D6C(base + 0x6804, 2);
+    fn_802D2124(base + 0x6668, 2);
+    fn_80043D10(self, flags);
+}
+
+// MemoryCardFileOpScreen_Destroy (0x801820DC): ASM uses addis/addi pairs (not one large offset) before each fn_802CE3F8(..., 2).
+void MemoryCardFileOpScreen_Destroy(void* self, int flags) {
+    char* obj = (char*)self;
+    char* p1 = obj + (5 << 16);
+    fn_802CE3F8(p1 + 0x1174, 2);
+    char* p2 = obj + (4 << 16);
+    fn_802CE3F8(p2 + 0x6668, 2);
+    fn_80043D10(self, flags);
+}
+
+// MemoryCardFileOpScreen_DestroyImpl (0x801821A8): single bl to fn_802CE3F8 with (this, flags) unchanged from entry.
+void MemoryCardFileOpScreen_DestroyImpl(void* self, int flags) {
+    fn_802CE3F8(self, flags);
+}
+
+// --- FrontendState34 (vtable gFrontendState34Vtable @ 0x8036EB30): partial layout ---
+// Offsets referenced by FrontendState34_SetWidgetEnabled / FrontendState34_Destroy:
+//   +0x14F0  sub-object — fn_802D2124(..., 2) in Destroy
+//   +0x168C  sub-object — fn_802D6D6C(..., 2) in Destroy
+//   +0x4E2C  widget — enable/disable helpers fn_802D3DB4 / fn_802D3E30
+//   +0x6B10  int — cached enabled mirror (0 or 1)
+//   +0x810C  void* — gate; both the enable path and +0x6B10=1 require this != NULL
+
+// FrontendState34_SetWidgetEnabled (0x801821C8)
+void FrontendState34_SetWidgetEnabled(void* self, int enabled) {
+    char* obj = (char*)self;
+    void* gate = *(void**)(obj + 0x810C);
+    if (enabled && gate) {
+        fn_802D3DB4(obj + 0x4E2C);
+    } else {
+        fn_802D3E30(obj + 0x4E2C);
+    }
+    int mirror = (enabled && gate) ? 1 : 0;
+    *(int*)(obj + 0x6B10) = mirror;
+}
+
+// FrontendState34_Destroy (0x80182240)
+void FrontendState34_Destroy(void* self, int flags) {
+    char* obj = (char*)self;
+    fn_802D6D6C(obj + 0x168C, 2);
+    fn_802D2124(obj + 0x14F0, 2);
+    fn_8005F980(obj, flags);
+}
+
+// UiObject8037F4F8_Destroy (0x80182290): vtable 0x8037F4F8; clear SDA lbl_80405730;
+// teardown subobjects at +0x21C and +0x30 via fn_802D6D6C(..., 2); base vtable + optional free.
+void UiObject8037F4F8_Destroy(void* self, int flags) {
+    char* obj = (char*)self;
+    *(void**)(obj + 0xC) = (void*)&lbl_8037F4F8;
+    lbl_80405730 = 0;
+    fn_802D6D6C(obj + 0x21C, 2);
+    fn_802D6D6C(obj + 0x30, 2);
+    *(void**)(obj + 0xC) = (void*)&lbl_80345390;
+    if (flags & 1) {
+        fn_801BB9E0(obj);
+    }
+}
+
+void UiObject8036EAB8_Destroy(void* self, int flags) {
+    *(void**)((char*)self + 0xC) = (void*)&lbl_80345390;
+    if (flags & 1) {
+        fn_801BB9E0(self);
+    }
+}
+
+void UiObject8036EA80_Destroy(void* self, int flags) {
+    *(void**)((char*)self + 0xC) = (void*)&lbl_80345390;
+    if (flags & 1) {
+        fn_801BB9E0(self);
+    }
+}
+
+void UiObject8036EA28Leaf_Destroy(void* self, int flags) {
+    *(void**)((char*)self + 0xC) = (void*)&lbl_80345390;
+    if (flags & 1) {
+        fn_801BB9E0(self);
+    }
+}
+
+void UiObject8036EA28_Destroy(void* self, int flags) {
+    char* obj = (char*)self;
+    *(void**)(obj + 0x144) = (void*)&lbl_8036EA28;
+    *(void**)(obj + 0xC) = (void*)&lbl_8036E9E8;
+    fn_801CA458(obj + 0x12C, 0);
+    *(void**)(obj + 0xC) = (void*)&lbl_80345390;
+    if (flags & 1) {
+        fn_801BB9E0(obj);
+    }
+}
+
+// --- Frontend UI: trivial destructors 0x8018240C..0x80182510 (lbl_80345390 + optional free) ---
+void UiObject8036E9B0_Destroy(void* self, int flags) {
+    *(void**)((char*)self + 0xC) = (void*)&lbl_80345390;
+    if (flags & 1) {
+        fn_801BB9E0(self);
+    }
+}
+
+void UiObject8036E940_Destroy(void* self, int flags) {
+    *(void**)((char*)self + 0xC) = (void*)&lbl_80345390;
+    if (flags & 1) {
+        fn_801BB9E0(self);
+    }
+}
+
+void UiObject8036E908_Destroy(void* self, int flags) {
+    *(void**)((char*)self + 0xC) = (void*)&lbl_80345390;
+    if (flags & 1) {
+        fn_801BB9E0(self);
+    }
+}
+
+void UiObject8036E8D0_Destroy(void* self, int flags) {
+    *(void**)((char*)self + 0xC) = (void*)&lbl_80345390;
+    if (flags & 1) {
+        fn_801BB9E0(self);
+    }
+}
+
+void UiObject8036E898_Destroy(void* self, int flags) {
+    *(void**)((char*)self + 0xC) = (void*)&lbl_80345390;
+    if (flags & 1) {
+        fn_801BB9E0(self);
+    }
+}
+
+void UiObject8036E860_Destroy(void* self, int flags) {
+    *(void**)((char*)self + 0xC) = (void*)&lbl_80345390;
+    if (flags & 1) {
+        fn_801BB9E0(self);
+    }
+}
+}  // extern "C"
 
 // fn_80182C60: vtable thunk dispatching slot at 0x78/0x7C on this->vtable (+0x190).
 // Slot 0x78 holds a signed halfword offset from (this+0x190), slot 0x7C holds the function ptr.
@@ -62,11 +398,286 @@ void fn_80182CAC(void* self) {
     fn((void*)((char*)self + offset));
 }
 
+// --- Frontend UI vtable stubs / slot fns (0x80182544..0x801825CC) ---
+// Vtable / rodata placements (auto_03_80344B40_rodata.s):
+//   fn_80182544: lbl_8036B148+0x14; lbl_8036E748/768/788/7A8/7E8+0x14
+//   fn_80182548: lbl_8036E7C8+0x14
+//   fn_80182564: lbl_8036E688+0x2C
+//   fn_80182574: address taken at 0x80115060 (callback / indirection; not a .4byte vtable cell in rodata)
+//   fn_801825B0: lbl_8036B3A0+0x4C
+//   fn_801825B4: lbl_8036E398+0x2C
+//   fn_801825B8: lbl_8036E398+0x34
+//   fn_801825BC: lbl_80363208 (0xFFFF + fn halfword/dispatch pair)
+//   fn_801825C8: lbl_8036E1F8+0x2C
+//   fn_801825CC: lbl_8036E1F8+0x34
+
+// Vtable slot: +0x14 (and siblings) — blr stub
+void fn_80182544(void*) {}
+
+// Vtable slot: +0x14 — init three floats at +0x14..+0x1C from lbl_803737B0
+extern float lbl_803737B0;
+void fn_80182548(void* self) {
+    float v = lbl_803737B0;
+    char* p = (char*)self;
+    *(float*)(p + 0x14) = v;
+    *(float*)(p + 0x1C) = v;
+    *(float*)(p + 0x18) = v;
+}
+
+// Vtable slot: +0x2C — return this + index*0x38 + 0x26A8
+void* fn_80182564(void* self, int idx) {
+    return (char*)self + idx * 0x38 + 0x26A8;
+}
+
+// If third arg non-null: dispatch via *(void**)ctx descriptor (+0x8 hword offset, +0xC fn ptr)
+void fn_80182574(void* self, void* arg2, void* ctx) {
+    if (!ctx) {
+        return;
+    }
+    char* desc = *(char**)ctx;
+    short offset = *(short*)(desc + 8);
+    void (*fn)(void*) = (void (*)(void*))(*(void**)(desc + 0xC));
+    fn((char*)ctx + offset);
+}
+
+// Vtable slot: +0x4C — blr stub
+void fn_801825B0(void*) {}
+
+// Vtable slots: +0x2C / +0x34 — blr stubs
+void fn_801825B4(void*) {}
+
+void fn_801825B8(void*) {}
+
+// Jump-table target lbl_80363208 — clear word at +0x8
+void fn_801825BC(void* self) {
+    *(int*)((char*)self + 8) = 0;
+}
+
+// Vtable slots: +0x2C / +0x34 — blr stubs
+void fn_801825C8(void*) {}
+
+void fn_801825CC(void*) {}
+
+// --- Frontend UI: r5→r3 destructor slots, blr stubs, SDA label / zero getters (0x801825D0..0x80182630) ---
+
+extern void fn_80144CFC(void* p);
+extern void fn_80145068(void* p);
+
+// fn_801825D0 / fn_801825F4: stack frame, mr r3,r5, bl destructor helper, epilogue
+void fn_801825D0(void* self, int arg, void* val) {
+    fn_80144CFC(val);
+}
+
+void fn_801825F4(void* self, int arg, void* val) {
+    fn_80145068(val);
+}
+
+void fn_80182618(void*) {}
+
+void fn_8018261C(void*) {}
+
+// fn_80182620: li r3, lbl_80405BEC@sda21
+extern int lbl_80405BEC;
+void* fn_80182620() {
+    return &lbl_80405BEC;
+}
+
+// fn_80182628: li r3, 0
+int fn_80182628() {
+    return 0;
+}
+
+void fn_80182630(void*) {}
+
+// --- Frontend UI: float accessors, deref wrapper, teardown calls, fn_801420xx wrappers (0x80182634..0x80182758) ---
+
+extern void fn_8023D904(void* p);
+extern void fn_8020B34C(void* p);
+extern void fn_801420C4(void* p);
+extern void fn_801420D4(void* p);
+extern void fn_801421C8(void* p);
+extern void fn_80142278(void* p);
+extern void fn_801422B4(void* p);
+
+// fn_8018267C: r3 = *(void**)r3
+void* fn_8018267C(void* p) {
+    return *(void**)p;
+}
+
+// fn_80182634 / fn_80182658: bl fn_8018267C; lfs f1, 0x68/0x6c(r3)
+float fn_80182634(void* p) {
+    void* q = fn_8018267C(p);
+    return *(float*)((char*)q + 0x68);
+}
+
+float fn_80182658(void* p) {
+    void* q = fn_8018267C(p);
+    return *(float*)((char*)q + 0x6C);
+}
+
+// fn_80182684: lfsx f1, r3+0x18, r4*0xC
+float fn_80182684(void* p, int idx) {
+    return *(float*)((char*)p + 0x18 + idx * 0xC);
+}
+
+// fn_80182694: fn_8023D904(this); fn_8020B34C(this)
+void fn_80182694(void* self) {
+    fn_8023D904(self);
+    fn_8020B34C(self);
+}
+
+// fn_801826C8..fn_80182758: vtable-style wrappers — mr r3, r5; bl fn_801420xx
+void fn_801826C8(void* self, int arg, void* val) {
+    fn_801420C4(val);
+}
+
+void fn_801826EC(void* self, int arg, void* val) {
+    fn_801420D4(val);
+}
+
+void fn_80182710(void* self, int arg, void* val) {
+    fn_801421C8(val);
+}
+
+void fn_80182734(void* self, int arg, void* val) {
+    fn_80142278(val);
+}
+
+void fn_80182758(void* self, int arg, void* val) {
+    fn_801422B4(val);
+}
+
+// --- Frontend UI: +0x134 word bit31 toggles and vtable fillers (0x8018277C..0x801827C0) ---
+// fn_8018277C / fn_8018278C: paired jump-table targets (lbl_803640A8 / lbl_803640B0): 0xFFFF + fn ptr.
+// Remaining symbols appear in standard vtables (8-byte fn,0 slots); offsets are from each vtable base.
+//   fn_8018279C: lbl_8036D4E0 + 0xBC
+//   fn_801827A4: lbl_8036C490 + 0x2C, lbl_8036CF50 + 0x2C, lbl_8036C848 + 0x2C, lbl_8036D070 + 0x2C
+//   fn_801827A8: lbl_8036CF50 + 0xC4
+//   fn_801827B0: lbl_8036C848 + 0xC4
+//   fn_801827B8: lbl_8036C720 + 0x4C
+//   fn_801827BC: lbl_8036C720 + 0x54
+//   fn_801827C0: lbl_8036C720 + 0x5C
+
+void fn_8018277C(void* self) {
+    int* w = (int*)((char*)self + 0x134);
+    *w |= 0x80000000;
+}
+
+void fn_8018278C(void* self) {
+    int* w = (int*)((char*)self + 0x134);
+    *w &= 0x7FFFFFFF;
+}
+
+int fn_8018279C(void*) {
+    return 1;
+}
+
+void fn_801827A4(void*) {}
+
+int fn_801827A8(void*) {
+    return 1;
+}
+
+int fn_801827B0(void*) {
+    return 1;
+}
+
+void fn_801827B8(void*) {}
+
+void fn_801827BC(void*) {}
+
+void fn_801827C0(void*) {}
+
 // fn_80182CE0: store val at +0x16C, mirror boolean into +0x24
 void fn_80182CE0(void* self, int val) {
     *(int*)((char*)self + 0x16C) = val;
     *(int*)((char*)self + 0x24) = val ? 1 : 0;
 }
+
+// --- Frontend UI destructor wrappers: prologue, mr r3,r5, bl helper, epilogue (0x801827C4..0x8018292C) ---
+// Each forwards the third argument (PPC r5) as the sole argument (r3) to the listed callee.
+
+extern void fn_80138C9C(void* p);
+extern void fn_80138EC8(void* p);
+extern void fn_80138B84(void* p);
+extern void fn_801391A4(void* p);
+extern void fn_8013951C(void* p);
+extern void fn_80139698(void* p);
+extern void fn_801395CC(void* p);
+extern void fn_80139098(void* p);
+extern void fn_801397A0(void* p);
+extern void fn_801397F0(void* p);
+extern void fn_80139864(void* p);
+
+void fn_801827C4(void* self, int arg, void* val) {
+    fn_80138C9C(val);
+}
+
+void fn_801827E8(void* self, int arg, void* val) {
+    fn_80138EC8(val);
+}
+
+void fn_8018280C(void* self, int arg, void* val) {
+    fn_80138B84(val);
+}
+
+void fn_80182830(void* self, int arg, void* val) {
+    fn_801391A4(val);
+}
+
+void fn_80182854(void* self, int arg, void* val) {
+    fn_8013951C(val);
+}
+
+void fn_80182878(void* self, int arg, void* val) {
+    fn_80139698(val);
+}
+
+void fn_8018289C(void* self, int arg, void* val) {
+    fn_801395CC(val);
+}
+
+void fn_801828C0(void* self, int arg, void* val) {
+    fn_80139098(val);
+}
+
+void fn_801828E4(void* self, int arg, void* val) {
+    fn_801397A0(val);
+}
+
+void fn_80182908(void* self, int arg, void* val) {
+    fn_801397F0(val);
+}
+
+void fn_8018292C(void* self, int arg, void* val) {
+    fn_80139864(val);
+}
+
+// --- Frontend UI destructors: trivial getters, blr stubs, +0x1A8 flags ---
+
+// fn_80182950 / fn_80182958: return 1 (vtable query / capability getters)
+int fn_80182950(void*) {
+    return 1;
+}
+
+int fn_80182958(void*) {
+    return 1;
+}
+
+// fn_80182960 / fn_8018297C / fn_80182980: blr stubs
+void fn_80182960(void*) {}
+
+void fn_80182964(void* self) {
+    *(int*)((char*)self + 0x1A8) = 1;
+}
+
+void fn_80182970(void* self) {
+    *(int*)((char*)self + 0x1A8) = 0;
+}
+
+void fn_8018297C(void*) {}
+
+void fn_80182980(void*) {}
 
 // --- Frontend UI constructor / vtable init ---
 
