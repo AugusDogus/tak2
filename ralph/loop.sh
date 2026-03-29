@@ -5,8 +5,8 @@
 # Each decomp is a single commit to main. No branches, no PRs.
 #
 # Usage:
-#   ./ralph/loop.sh                    # full pipeline (PRD, plan, build 50 iterations)
-#   ./ralph/loop.sh build 10           # skip PRD/plan, build 10 iterations
+#   ./ralph/loop.sh                    # auto: build if tasks exist, plan+build if not
+#   ./ralph/loop.sh build 10           # build 10 iterations only
 #   ./ralph/loop.sh plan               # PRD + plan only (create issues)
 #   ./ralph/loop.sh prd                # PRD only (write specs)
 #
@@ -14,7 +14,7 @@ set -euo pipefail
 
 RALPH_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(cd "$RALPH_DIR/.." && pwd)"
-MODE="${1:-all}"
+MODE="${1:-build}"
 BUILD_ITERATIONS="${2:-50}"
 LOCK_FILE="$PROJECT_ROOT/.ralph-lock"
 
@@ -229,35 +229,51 @@ run_build() {
 
 echo "=== Ralph Loop ==="
 echo "Pipeline: PRD → Plan → Kanban → Build (commits to main)"
-echo "Mode: $MODE"
 echo "Project root: $PROJECT_ROOT"
 echo "Board: https://github.com/users/AugusDogus/projects/3"
 echo ""
 
 case "$MODE" in
     prd)
+        echo "Mode: PRD only"
         run_prd
         ;;
     plan)
+        echo "Mode: Plan (PRD + create issues)"
         run_prd
         run_plan
         ;;
     build)
+        echo "Mode: Build only"
         run_build "$BUILD_ITERATIONS"
         ;;
-    all|"")
+    all)
+        echo "Mode: Full pipeline"
         run_prd
         run_plan
         run_build "$BUILD_ITERATIONS"
         ;;
+    auto|"")
+        backlog=$(count_backlog_issues)
+        if [[ "$backlog" -gt 0 ]]; then
+            echo "Mode: Auto (found $backlog backlog issues, building)"
+            run_build "$BUILD_ITERATIONS"
+        else
+            echo "Mode: Auto (no backlog issues, planning then building)"
+            run_prd
+            run_plan
+            run_build "$BUILD_ITERATIONS"
+        fi
+        ;;
     *)
         echo "Unknown mode: $MODE"
-        echo "Usage: $0 [prd|plan|build|all] [iterations]"
+        echo "Usage: $0 [auto|build|plan|prd|all] [iterations]"
         echo ""
-        echo "  prd    - Generate PRD documents only"
-        echo "  plan   - PRD + create GitHub Issues"
-        echo "  build  - Commit decomp to main, close issues"
-        echo "  all    - Full pipeline (default)"
+        echo "  auto   - Build if tasks exist, plan+build if not (default)"
+        echo "  build  - Build only"
+        echo "  plan   - PRD + create issues"
+        echo "  prd    - PRD only"
+        echo "  all    - Full pipeline regardless"
         exit 1
         ;;
 esac
