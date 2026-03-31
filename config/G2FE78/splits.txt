@@ -19,7 +19,7 @@ todo/text_801816FC.cpp:
 	.text       start:0x801816FC end:0x80182EF8
 
 todo/text_801AD764.cpp:
-	.text       start:0x801AE9FC end:0x801AEEB4
+	.text       start:0x801AD764 end:0x801AE010
 
 todo/text_801EA1A8.cpp:
 	.text       start:0x801EA1A8 end:0x801F09EC

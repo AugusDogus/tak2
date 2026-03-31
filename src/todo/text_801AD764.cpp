@@ -1,202 +1,351 @@
-// Controller profile / input cluster (issues #74, #75).
+// Controller profile persistence core (issue #73): DOL `0x801AD764..0x801AE010` (exclusive).
+// Asm: `build/G2FE78/asm/auto_01_80182EF8_text.s`
 //
-// Address range: 0x801AE9FC..0x801AEEB4 (DOL .text, exclusive end); asm:
-//   build/G2FE78/asm/todo/text_801AD764.s
-//
-// --- lbl_803D3420 + fn_801AE9FC (issue #74) ---
-// `lbl_803D3420` is a .bss object of size 0x820 (see `auto_05_803BE9A0_bss.s`). The default
-// owner-table pointer pair `lbl_804055B0` lists `ptr = lbl_803D3420` with count 5 in .sdata,
-// so this backing store is tied to the controller-profile default table, not a stack temp.
-// `fn_801AE9FC` only runs when r4 == 0xFFFF (asm: `li 0` + `ori _,_,0xFFFF`); that bit pattern
-// is 65535 as a 32-bit word and matches `(int16_t)-1` in the low half; treat as a wildcard /
-// "unspecified secondary" slot argument until call sites prove otherwise. When the wildcard
-// matches: slot 0 calls `fn_801ABF7C(&lbl_803D3420, 2)`; non-zero slot calls
-// `fn_801ABEE0(&lbl_803D3420, r4)`
-// with r4 preserved (still 0xFFFF from the caller). `fn_801AEE5C` / `fn_801AEE88` are runtime
-// table entries (ctors_dtors.s) that call `fn_801AE9FC` with (1,0xFFFF) and (0,0xFFFF).
-//
-// --- Auxiliary vtable leaves (issue #75) ---
-// Address range within TU: 0x801AEA50..0x801AEE5C; asm was split from auto_01 for the leaf batch.
-//
-// Pattern: reinstall a small rodata vtable at a fixed `this` offset, then optionally
-// `fn_801BB9E0(this)` when (flags & 1). Several symbols are machine duplicates at
-// different addresses (vtable pointer and store offset differ). Final C++ class names
-// for these bases are still TBD; keep `void*`/`char*` until the controller-profile PRD
-// names land.
-
-extern char lbl_80379160;
-extern char lbl_803791E8;
-extern char lbl_80379218;
-extern char lbl_80379288;
-extern char lbl_803792E0;
-// `fn_801AEE1C`: returns pointer to rodata string "Keyboard" (lbl_80378620); treat as a
-// stable display/device label for the keyboard path; not proof of the surrounding C++ type name.
-extern char lbl_80378620[];
-
-extern void fn_801BB9E0(void* p);
-
-// Forward: global profile table helpers (persistence / slot integration; names TBD).
-extern void fn_801ABEE0(void* table, int param);
-extern void fn_801ABF7C(void* table, int param);
-extern char lbl_803D3420[];
+// The `0x801AE9FC..0x801AEEB4` auxiliary batch (issues #74/#75) remains in `auto_01` until a
+// single contiguous split `0x801AD764..0x801AEEB4` is possible without a dtk link-order cycle.
 
 extern "C" {
 
 #pragma dont_inline on
 
-// Wildcard secondary argument matching DOL `cmpw r4, 0xFFFF` (see issue #74 header).
-enum { kControllerProfileGlobalSecondaryWildcard = 0xFFFF };
+// ---------------------------------------------------------------------------
+// Controller profile persistence blob (issue #73) — field layout from DOL asm.
+//
+// Primary 0x2000 page at `this + 0x68`:
+//   +0x08  xorChecksum — XOR of `payloadWordCount` words starting at +0x20
+//   +0x0C  magic       — 0xABBEABBE
+//   +0x10  payloadWordCount — (factoryPayloadBytes + 3) >> 2
+//   +0x20  payload; optional 0x20-byte override at payload+0x20 from `this+0xF4`
+//          when `*(int*)(this+0x114) != 0`.
+//
+// Companion page at `(this+0x68) + 0x2000` (fn_801ADA44):
+//   +0x08  0xFFFFFFFF, +0x0C 0x00BADBAD
+//
+// fn_801AD764 control template at `(clientBody - 0x20)`:
+//   +0x00/+0x04  timebase (`fn_8019D7F8`), +0x08 0xABADFADE, +0x0C `*(void**)(this+8)`
+// ---------------------------------------------------------------------------
 
-void fn_801AE9FC(int slot, int secondary) {
-    if (secondary != kControllerProfileGlobalSecondaryWildcard) {
-        return;
+enum : unsigned {
+    kControllerProfileBlobMagic = 0xABBEABBEU,
+    kControllerProfileAuxPageMagic = 0x00BADBADU,
+    kControllerProfileControlTemplateMagic = 0xABADFADEU,
+    kControllerProfilePageSize = 0x2000U,
+};
+
+typedef struct DtkTbPair {
+    unsigned lo;
+    unsigned hi;
+} DtkTbPair;
+
+extern int fn_8031A75C(int slot, void* storageCtx, void* outHandle);
+extern int fn_8031AC24(int slot, void* storageCtx, unsigned allocBytes, void* outHandle);
+extern int fn_8031B414(void* handleRef, void* buffer, int length, int arg4);
+extern void fn_8031A878(void* handleRef);
+extern void fn_80319A4C(int slot);
+extern int fn_8031B850(int slot, void* auxHandle, void* outBlock);
+extern int fn_8031BAD8(int slot, void* auxHandle, void* block);
+extern DtkTbPair fn_8019D7F8(void);
+extern void lbl_801909FC(void* dest, const void* src, int n);
+extern void lbl_80190B8C(void* s, int c, int n);
+extern unsigned lbl_80190E70(const char* s);
+extern int fn_801BF5C4(void* factory, int a, int b);
+extern int fn_801BF94C(void* obj);
+extern void* fn_801BA0CC(int allocSize, int align);
+extern void fn_801BFBC8(void* factoryObj, void* scratch, int payloadBytes);
+extern void fn_801BF868(void* obj);
+extern void fn_801BF510(void* obj, int mode);
+extern void fn_801BAC74(void* p);
+extern int fn_801AE11C(void* self, int err);
+
+int fn_801ADA44(void* self, int slot, int reqSize);
+
+int fn_801AD764(void* self, int slot, char* clientBody, int sizeHint) {
+    auto* const th = (unsigned char*)self;
+    int const openSt = fn_8031A75C(slot, *(void**)(th + 0x64), th + 0x74);
+    if (openSt == -4) {
+        int const built = fn_801ADA44(self, slot, sizeHint);
+        if (built != 0) {
+            *(int*)(th + 0x6c + (slot << 2)) = built;
+            return built;
+        }
+    } else if (openSt != 0) {
+        int const mapped = fn_801AE11C(self, openSt);
+        *(int*)(th + 0x6c + (slot << 2)) = mapped;
+        return mapped;
     }
-    void* const table = lbl_803D3420;
-    if (slot == 0) {
-        fn_801ABF7C(table, 2);
-    } else {
-        fn_801ABEE0(table, secondary);
+    unsigned char* const meta = *(unsigned char**)(th + 0xc);
+    int const adj = (int)(short)*(unsigned short*)(meta + 0x30);
+    typedef int (*VtCb)(void*, int);
+    VtCb const vfn = (VtCb) * (void**)(meta + 0x34);
+    int const aligned = (sizeHint + 7) & ~7;
+    int remain = vfn(th + adj, aligned + 0x40);
+    unsigned char* const ctl = (unsigned char*)clientBody - 0x20;
+    *(void**)(ctl + 0xc) = *(void**)(th + 8);
+    *(unsigned*)(ctl + 8) = kControllerProfileControlTemplateMagic;
+    DtkTbPair const tb = fn_8019D7F8();
+    *(unsigned*)(ctl + 0) = tb.lo;
+    *(unsigned*)(ctl + 4) = tb.hi;
+    unsigned char* copySrc = ctl;
+    void* const page0 = *(void**)(th + 0x68);
+    void* const handleRef = th + 0x74;
+    int* const statusSlot = (int*)(th + 0x6c + (slot << 2));
+    int writeErr = 0;
+    unsigned accumArg6 = kControllerProfilePageSize;
+    for (;;) {
+        if (remain == 0) {
+            break;
+        }
+        int const chunk = remain >= 8 ? 8 : remain;
+        int const chunkBytes = chunk << 13;
+        lbl_801909FC(page0, copySrc, chunkBytes);
+        if (chunk == remain) {
+            unsigned char* dst = (unsigned char*)page0 + chunkBytes - 0x20;
+            unsigned char* src = copySrc;
+            int ctr = 0x18;
+            while (ctr > 0) {
+                *(unsigned*)(dst + 0) = *(unsigned*)(src + 0);
+                *(unsigned*)(dst + 4) = *(unsigned*)(src + 4);
+                *(unsigned*)(dst + 8) = *(unsigned*)(src + 8);
+                *(unsigned*)(dst + 0xc) = *(unsigned*)(src + 0xc);
+                *(unsigned*)(dst + 0x10) = *(unsigned*)(src + 0x10);
+                *(unsigned*)(dst + 0x14) = *(unsigned*)(src + 0x14);
+                ctr -= 0x18;
+                src += 0x18;
+                dst += 0x18;
+            }
+            *(unsigned*)(dst + 0) = *(unsigned*)(src + 0);
+            *(unsigned*)(dst + 4) = *(unsigned*)(src + 4);
+        }
+        writeErr = fn_8031B414(handleRef, page0, chunkBytes, (int)accumArg6);
+        if (writeErr != 0) {
+            break;
+        }
+        accumArg6 += (unsigned)chunkBytes;
+        copySrc += chunkBytes;
+        remain -= chunk;
     }
-}
-
-void fn_801AEA50(void* self, int flags) {
-    char* const th = (char*)self;
-    *(void**)(th + 0xa8) = (void*)&lbl_80379288;
-    if (flags & 1) {
-        fn_801BB9E0(th);
+    fn_8031A878(handleRef);
+    fn_80319A4C(slot);
+    if (writeErr == 0) {
+        *statusSlot = 0xd;
+        return 0;
     }
+    int const mapped = fn_801AE11C(self, writeErr);
+    *statusSlot = mapped;
+    return mapped;
 }
 
-void fn_801AEA84(void* self, int flags) {
-    char* const th = (char*)self;
-    *(void**)(th + 0xe8) = (void*)&lbl_80379218;
-    if (flags & 1) {
-        fn_801BB9E0(th);
+int fn_801ADA44(void* self, int slot, int reqSize) {
+    auto* const th = (unsigned char*)self;
+    unsigned char* const meta = *(unsigned char**)(th + 0xc);
+    typedef int (*VtSz)(void*, int);
+    int const adj = (int)(short)*(unsigned short*)(meta + 0x30);
+    VtSz const vsz = (VtSz) * (void**)(meta + 0x34);
+    int const al = (reqSize + 7) & ~7;
+    int const vtBytes = vsz(th + adj, al + 0x40);
+    unsigned const allocB = (unsigned)(vtBytes + 1) << 13;
+    int const cr = fn_8031AC24(slot, *(void**)(th + 0x64), allocB, th + 0x74);
+    if (cr == 0) {
+        fn_80319A4C(slot);
+        int const m = fn_801AE11C(self, cr);
+        *(int*)(th + 0x6c + (slot << 2)) = m;
+        return m;
     }
-}
-
-int fn_801AEAB8(void) {
-    return 0;
-}
-
-int fn_801AEAC0(void) {
-    return 0;
-}
-
-int fn_801AEAC8(void) {
-    return 0;
-}
-
-void fn_801AEAD0(void) {}
-
-void fn_801AEAD4(void) {}
-
-int fn_801AEAD8(void) {
-    return 0;
-}
-
-void fn_801AEAE0(void* self, int flags) {
-    char* const th = (char*)self;
-    *(void**)(th + 0x384) = (void*)&lbl_803791E8;
-    if (flags & 1) {
-        fn_801BB9E0(th);
+    unsigned char readStack[0xA0];
+    for (int zi = 0; zi < 0xA0; ++zi) {
+        readStack[zi] = 0;
     }
-}
-
-int fn_801AEB14(void) {
-    return 1;
-}
-
-void fn_801AEB1C(void) {}
-
-void fn_801AEB20(void) {}
-
-void fn_801AEB24(void* self, int flags) {
-    char* const th = (char*)self;
-    *(void**)th = (void*)&lbl_80379160;
-    if (flags & 1) {
-        fn_801BB9E0(th);
+    int const br = fn_8031B850(slot, *(void**)(th + 0x78), readStack + 8);
+    if (br != 0) {
+        int const m = fn_801AE11C(self, br);
+        *(int*)(th + 0x6c + (slot << 2)) = m;
+        return m;
     }
-}
-
-void fn_801AEB58(void) {}
-
-void fn_801AEB5C(void) {}
-
-void fn_801AEB60(void) {}
-
-void fn_801AEB64(void) {}
-
-void fn_801AEB68(void) {}
-
-int fn_801AEB6C(void) {
-    return 1;
-}
-
-int fn_801AEB74(void) {
-    return 1;
-}
-
-void* fn_801AEB7C(void* /*unused*/, void* b) {
-    return b;
-}
-
-int fn_801AEC88(void) {
-    return 0;
-}
-
-int fn_801AEC90(void) {
-    return 0;
-}
-
-int fn_801AEC98(void* /*ctx*/, void* outA, void* outB) {
-    *(int*)outA = 0;
-    *(int*)outB = 0;
-    return 0;
-}
-
-int fn_801AECAC(void* /*ctx*/, void* /*unused_r4*/, void* outA, void* outB) {
-    *(int*)outA = 0;
-    *(int*)outB = 0;
-    return 0;
-}
-
-int fn_801AECC0(void* /*ctx*/, void* out) {
-    *(int*)out = 0;
-    return 0;
-}
-
-int fn_801AECD0(void* /*ctx*/, void* /*unused_r4*/, void* out) {
-    *(int*)out = 0;
-    return 0;
-}
-
-void fn_801AEDE8(void* self, int flags) {
-    char* const th = (char*)self;
-    *(void**)(th + 0xe8) = (void*)&lbl_80379218;
-    if (flags & 1) {
-        fn_801BB9E0(th);
+    void* const factory = *(void**)(th + 0x60);
+    void* tmpObj = (void*)fn_801BF5C4(factory, 0, 0);
+    int const payBytes = fn_801BF94C(tmpObj);
+    void* scratch = fn_801BA0CC(payBytes, 0x20);
+    fn_801BFBC8(tmpObj, scratch, payBytes);
+    fn_801BF868(tmpObj);
+    if (tmpObj) {
+        fn_801BF510(tmpObj, 3);
     }
-}
-
-const char* fn_801AEE1C(void) {
-    return lbl_80378620;
-}
-
-void fn_801AEE28(void* self, int flags) {
-    char* const th = (char*)self;
-    *(void**)(th + 4) = (void*)&lbl_803792E0;
-    if (flags & 1) {
-        fn_801BB9E0(th);
+    unsigned char* const page = *(unsigned char**)(th + 0x68);
+    lbl_80190B8C(page, 0, (int)kControllerProfilePageSize);
+    unsigned const wc = (unsigned)(payBytes + 3) >> 2;
+    unsigned char* const payload = page + 0x20;
+    *(unsigned*)(page + 0xc) = kControllerProfileBlobMagic;
+    *(unsigned*)(page + 0x10) = wc;
+    lbl_801909FC(payload, (unsigned char*)scratch + 0x20, payBytes - 0x20);
+    if (*(int*)(th + 0x114)) {
+        unsigned char* ov = payload + 0x20;
+        unsigned char* src = th + 0xf4;
+        int left = 0x18;
+        while (left > 0) {
+            *(unsigned*)(ov + 0) = *(unsigned*)(src + 0);
+            *(unsigned*)(ov + 4) = *(unsigned*)(src + 4);
+            *(unsigned*)(ov + 8) = *(unsigned*)(src + 8);
+            *(unsigned*)(ov + 0xc) = *(unsigned*)(src + 0xc);
+            *(unsigned*)(ov + 0x10) = *(unsigned*)(src + 0x10);
+            *(unsigned*)(ov + 0x14) = *(unsigned*)(src + 0x14);
+            left -= 0x18;
+            ov += 0x18;
+            src += 0x18;
+        }
+        *(unsigned*)(ov + 0) = *(unsigned*)(src + 0);
+        *(unsigned*)(ov + 4) = *(unsigned*)(src + 4);
     }
+    unsigned xorv = 0;
+    unsigned const* pw = (unsigned const*)payload;
+    for (unsigned i = 0; i < wc; ++i) {
+        xorv ^= pw[i];
+    }
+    *(unsigned*)(page + 8) = xorv;
+    unsigned char* const page2 = page + kControllerProfilePageSize;
+    *(unsigned*)(page2 + 0xc) = kControllerProfileAuxPageMagic;
+    *(unsigned*)(page2 + 8) = 0xffffffffu;
+    int wbig = fn_8031B414(th + 0x74, page, 0x4000, 0);
+    int auxErr = wbig;
+    if (wbig == 0) {
+        unsigned char* r27 = (unsigned char*)scratch;
+        *(unsigned*)(readStack + 0x40) = 0x20u;
+        *(unsigned*)(readStack + 0x38) = 0x60u;
+        unsigned char* r11base = r27 + 3;
+        unsigned char b36 = readStack[0x36];
+        {
+            unsigned t = (unsigned)b36;
+            t = (t >> 2) & 0x3fu;
+            unsigned r9 = r27[0] | t;
+            b36 = (unsigned char)r9;
+            r9 &= 0xfbu;
+            unsigned r0b = r27[2];
+            r0b = (unsigned char)(r0b | r9);
+            b36 = (unsigned char)r0b;
+        }
+        readStack[0x36] = b36;
+        int r5lim = 0;
+        if (r11base[0] != 0) {
+            for (int k = 1; k <= 7; ++k) {
+                if (r11base[k] == 0) {
+                    break;
+                }
+                r5lim++;
+            }
+        }
+        unsigned short h3c = 0;
+        unsigned short h3e = 0;
+        unsigned char* row = r11base;
+        for (int ctr = 0; ctr < 8; ++ctr) {
+            int r8 = ctr;
+            int r7 = ctr * 2;
+            int r10 = r8 + r8;
+            if (r8 < r5lim) {
+                unsigned r0w = h3c;
+                unsigned m1 = 3u << r7;
+                unsigned m2 = 1u << r7;
+                r0w = (r0w & ~m1) | m2;
+                h3c = (unsigned short)r0w;
+            } else {
+                unsigned r0w = h3c;
+                unsigned m1 = 3u << r7;
+                r0w &= ~m1;
+                h3c = (unsigned short)r0w;
+            }
+            unsigned bytev = row[r8];
+            unsigned msk = 3u << r10;
+            unsigned r9 = h3e;
+            r9 &= ~msk;
+            r9 |= (bytev & 0xffu) << r10;
+            h3e = (unsigned short)r9;
+        }
+        *(unsigned short*)(readStack + 0x3c) = h3c;
+        *(unsigned short*)(readStack + 0x3e) = h3e;
+        auxErr = fn_8031BAD8(slot, *(void**)(th + 0x78), readStack + 8);
+    }
+    fn_801BAC74(scratch);
+    int const mapped = fn_801AE11C(self, auxErr);
+    *(int*)(th + 0x6c + (slot << 2)) = mapped;
+    return mapped;
 }
 
-void fn_801AEE5C(void) {
-    fn_801AE9FC(1, kControllerProfileGlobalSecondaryWildcard);
+void fn_801ADD8C(void* self, void* argR4) {
+    auto* const th = (unsigned char*)self;
+    unsigned char* const meta = *(unsigned char**)(th + 0xc);
+    typedef void (*Fn)(void*, void*, void*);
+    int const d = (int)(short)*(unsigned short*)(meta + 0xb8);
+    Fn const f = (Fn) * (void**)(meta + 0xbc);
+    f(th + d, *(void**)(th + 0x5c), argR4);
 }
 
-void fn_801AEE88(void) {
-    fn_801AE9FC(0, kControllerProfileGlobalSecondaryWildcard);
+int fn_801ADDC8(void* self, int slot, const char* src) {
+    auto* const th = (unsigned char*)self;
+    *(int*)(th + 0x114) = 1;
+    unsigned char* const cache = th + 0xf4;
+    unsigned const srclen = lbl_80190E70(src);
+    for (int i = 0; i < 32; ++i) {
+        if ((unsigned)i < srclen) {
+            cache[i] = ((const unsigned char*)src)[i];
+        } else {
+            cache[i] = 0x20;
+        }
+    }
+    int const st = fn_8031A75C(slot, *(void**)(th + 0x64), th + 0x74);
+    if (st == -4) {
+        *(int*)(th + 0x6c + (slot << 2)) = 0;
+        return 0;
+    }
+    if (st != 0) {
+        int const m = fn_801AE11C(self, st);
+        *(int*)(th + 0x6c + (slot << 2)) = m;
+        return m;
+    }
+    void* const factory = *(void**)(th + 0x60);
+    void* tmpObj = (void*)fn_801BF5C4(factory, 0, 0);
+    int const payBytes = fn_801BF94C(tmpObj);
+    void* scratch = fn_801BA0CC(payBytes, 0x20);
+    fn_801BFBC8(tmpObj, scratch, payBytes);
+    fn_801BF868(tmpObj);
+    if (tmpObj) {
+        fn_801BF510(tmpObj, 3);
+    }
+    unsigned char* const page = *(unsigned char**)(th + 0x68);
+    lbl_80190B8C(page, 0, (int)kControllerProfilePageSize);
+    unsigned const wc = (unsigned)(payBytes + 3) >> 2;
+    unsigned char* const payload = page + 0x20;
+    *(unsigned*)(page + 0xc) = kControllerProfileBlobMagic;
+    *(unsigned*)(page + 0x10) = wc;
+    lbl_801909FC(payload, (unsigned char*)scratch + 0x20, payBytes - 0x20);
+    unsigned char* ov = payload + 0x20;
+    unsigned char* csrc = th + 0xf4;
+    int left = 0x18;
+    while (left > 0) {
+        *(unsigned*)(ov + 0) = *(unsigned*)(csrc + 0);
+        *(unsigned*)(ov + 4) = *(unsigned*)(csrc + 4);
+        *(unsigned*)(ov + 8) = *(unsigned*)(csrc + 8);
+        *(unsigned*)(ov + 0xc) = *(unsigned*)(csrc + 0xc);
+        *(unsigned*)(ov + 0x10) = *(unsigned*)(csrc + 0x10);
+        *(unsigned*)(ov + 0x14) = *(unsigned*)(csrc + 0x14);
+        left -= 0x18;
+        ov += 0x18;
+        csrc += 0x18;
+    }
+    *(unsigned*)(ov + 0) = *(unsigned*)(csrc + 0);
+    *(unsigned*)(ov + 4) = *(unsigned*)(csrc + 4);
+    unsigned xorv = 0;
+    unsigned const* pw = (unsigned const*)payload;
+    for (unsigned i = 0; i < wc; ++i) {
+        xorv ^= pw[i];
+    }
+    *(unsigned*)(page + 8) = xorv;
+    int werr = fn_8031B414(th + 0x74, page, (int)kControllerProfilePageSize, 0);
+    if (werr != 0) {
+        fn_8031A878(th + 0x74);
+        fn_80319A4C(slot);
+    }
+    fn_801BAC74(scratch);
+    int const mapped = fn_801AE11C(self, werr);
+    *(int*)(th + 0x6c + (slot << 2)) = mapped;
+    return mapped;
 }
 
 #pragma dont_inline off

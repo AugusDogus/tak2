@@ -221,7 +221,7 @@ extern "C" void AvatarCollision_QueryHitClassify_WriteType4Defaults(AvatarCollis
 // |---|---:|---|---|
 // | `AvatarCollisionQueryHookupAux` | `+0x1A8` | **`fn_80183B80`** | First-slab-only hookup payload passed to **`fn_8021D378(..., sp+0x1a8)`** @ 0x801EAB30; initialized around 0x801EA8D4 (`addi r10,r1,0x1a8`, `stw r5,0x1a8(r1)`). |
 // | `AvatarCollisionQueryMergedFlags` | `+0x188` | **`fn_8023DE2C`** | Long-lived query/scratch blob: **`addi r29,r1,0x188`** @ 0x801EA790; **`fn_8021D828`** takes `r7=sp+0x188` and `r8=*(uint32_t*)(sp+0x188)` @ 0x801EB010..0x801EB024. Holds merged SDA flag words (`lbl_80406FBC` / `lbl_80406FD0` / …) and related float slots touched across slabs. |
-// | `AvatarCollisionQueryShape` | `+0xF8` | **`fn_8002E9AC`** | Transient **avatar collision shape**: base `r8=r1+0xf8` from 0x801EA1FC; **`gAvatarCollisionShapeVtable`** lands at **`sp+0x128` (= `this+0x30`)** and **`lbl_80344E68`** at **`sp+0x130` (= `this+0x38`)**; sub-fields cleared through `r8+0x24..0x44` during setup. Same destructor family as `docs/prd/collision_shapes.md`. |
+// | `AvatarCollisionQueryShape` | `+0xF8` | **`fn_8002E9AC`** | Transient **avatar collision shape**: base `r8=r1+0xf8` from 0x801EA1FC; **`gAvatarCollisionShapeVtable`** lands at **`sp+0x128` (= `this+0x30`)** and **`lbl_80344E68`** at **`sp+0x130` (= `this+0x38`)**; sub-fields cleared through `r8+0x24..0x44` during setup. Same destructor family as the earlier collision-shape notes. |
 //
 // **Cleanup ownership:** only these three calls run teardown for the regions above; nothing earlier
 // in `fn_801EA1A8` partially destroys them. Mid-function **`blrl`** sites are virtual calls on *other*
@@ -241,8 +241,8 @@ enum AvatarCollisionQueryStackTempKind {
 //
 // `lbl_80405750` is a single word in .sdata holding a pointer to an **outer** record. The solver
 // always uses `inner = (char*)root + 4` (asm `addi r9,r9,4` / `addic. r29,r28,4` after `lwz r28,
-// lbl_80405750`). Naming matches `docs/prd/avatar_collision_query_solver.md` ("global scratch/list
-// root"); overlap with `docs/prd/collision_shapes.md` is the repeated **r4 = 2 / r4 = 3** `blrl`
+// lbl_80405750`). Naming matches the earlier "global scratch/list root" notes; overlap with the
+// collision-shape notes is the repeated **r4 = 2 / r4 = 3** `blrl`
 // teardown after doubly-linked unlink (same shape as OBB/sphere destructor subobject removal).
 //
 // **Entry patch — 0x801EA1D0 .. 0x801EA228** (`inner` = r9 after `root+4`):
@@ -256,7 +256,8 @@ enum AvatarCollisionQueryStackTempKind {
 // `limit = *(inner+0x14)`, `base = *(root+0x4)`. When `cursor + 0x18 <= limit`, a new node is carved
 // from `base + cursor`, `*(inner+0x10)` / `*(inner+0xc)` are advanced, and links at `node+0x4/0x8/0xc`
 // are wired like a list splice. Otherwise the node pointer is cleared and the path falls through to
-// **`fn_801BB8D8(0x18)`** (0x801EAAF4..0x801EAB0C) — the same 24-byte allocator described in the PRD.
+// **`fn_801BB8D8(0x18)`** (0x801EAAF4..0x801EAB0C) — the same 24-byte allocator described in the
+// earlier solver notes.
 //
 // **Node header (0x18 bytes)** after allocation:
 //   `*(node+0x0) = inner`, `*(node+0x10) = &lbl_80344E50` (vtable-like), `*(node+0x14) = inner`.
@@ -272,7 +273,7 @@ enum AvatarCollisionQueryStackTempKind {
 // and 0x801EB02C..0x801EB0F4): if `*(node+0x14) == 0`, unlink the `0x0/0x4/0x8/0xc` list using the
 // owner at `*(node+0x0)`, then **`blrl` with r4 = 2** when `*(node+0x0) != 0`, else **r4 = 3** on the
 // `+0x10` dispatch table (offset in `lha 0x8`, fn ptr in `lwz 0xc` — identical recipe to
-// `fn_801816FC` / `fn_80181AE4` in the collision-shape PRD).
+// `fn_801816FC` / `fn_80181AE4` in the collision-shape notes).
 
 // `fn_801EA1A8` symbol: see `text_801EA1A8_fn_mwcc_asm.cpp` (included at EOF). Externs for
 // labels and callees live in that generated TU fragment; pool/RAII helpers used only from asm

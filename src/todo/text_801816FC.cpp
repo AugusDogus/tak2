@@ -33,7 +33,7 @@
 //   when global frontend state 0x34 is active, with child widgets at +0x14F0/+0x168C.
 //   Its first local behavior/helper is now FrontendState34_SetWidgetEnabled and its
 //   local destructor is FrontendState34_Destroy.
-// - Group F / UiObject destructor family (PRD frontend_ui_destructors.md):
+// - Group F / UiObject destructor family (frontend UI destructor notes):
 //   * UiObject8037F4F8_Destroy (0x80182290, 0x74): non-trivial — *(this+0xC)=lbl_8037F4F8,
 //     lbl_80405730=0, fn_802D6D6C(this+0x21C,2), fn_802D6D6C(this+0x30,2), then base
 //     *(this+0xC)=lbl_80345390 and optional fn_801BB9E0 when (flags & 1).
@@ -43,7 +43,7 @@
 //     the destroy prologue does not reinstall those tables.
 //   * UiObject8036EA28_Destroy (0x801823A0, 0x6C): mid — sub-vt lbl_8036EA28 at +0x144,
 //     lbl_8036E9E8 at +0xC, fn_801CA458(this+0x12C,0), then same base lbl_80345390 + free.
-// - Group G (PRD frontend_ui_destructors.md, 0x80182544..0x80182980): fn_80182984 UI vtable
+// - Group G (frontend UI destructor notes, 0x80182544..0x80182980): fn_80182984 UI vtable
 //   surface — keep symbols as fn_* but read roles from this list when wiring constructors:
 //   * No-op / blr: 0x80182544; 0x801825B0/B4/B8; 0x801825C8/CC; 0x80182618/1C; 0x80182630;
 //     0x801827A4; 0x801827B8/BC/C0; 0x80182960; 0x8018297C; 0x80182980.
@@ -120,7 +120,7 @@ static inline void FrontendUiMenuRow540_CallDestroy(void* rowBase) {
 }
 
 extern "C" {
-// PRD collision_shapes: sphere bounds scale (2.0f in .sdata2)
+// Collision-shape notes: sphere bounds scale (2.0f in .sdata2)
 extern float lbl_80406F90;
 
 // Shared base vtable installed at this+0x30 during avatar shape teardown (rodata 0x8037FC10).
@@ -178,7 +178,7 @@ static inline void AvatarCollision_CallVtDesc(void* anchor, void* desc, int kind
 // fn_801816FC: Avatar collision OBB destructor (0x801816FC..0x80181910, size 0x218). Machine
 // sibling of fn_80181AE4; kept as its own symbol for correct PC-relative `bl fn_801BB9E0`.
 //
-// Offsets exercised by this dtor (see `AvatarCollisionObb` / PRD collision_shapes):
+// Offsets exercised by this dtor (see `AvatarCollisionObb` / collision-shape notes):
 //   +0x30 — vtable slot: store `gAvatarCollisionShapeVtable` (shared avatar shape base vt).
 //   +0x40 — owned subobject pointer (`AvatarCollisionSlot40*`) when +0x44 guard non-zero;
 //            descriptor at slot+0x10 drives `blrl` with r4=2 (head non-null: unlink chain) or
@@ -540,7 +540,7 @@ int AvatarCollisionSphere_GetBounds(AvatarCollisionSphere* self, void* outBounds
 }
 #pragma dont_inline off
 
-// PRD collision_shapes: string id for avatar OBB collision (rodata 0x8034B930)
+// Collision-shape notes: string id for avatar OBB collision (rodata 0x8034B930)
 extern const char gAvatarCollisionObbName[];
 
 const char* AvatarCollisionObb_GetName(void) {
@@ -548,14 +548,14 @@ const char* AvatarCollisionObb_GetName(void) {
 }
 
 // AvatarCollisionSphere_GetName (0x80181DA8): lis/addi rodata pointer; ignores implicit this in r3.
-// PRD collision_shapes: string id for avatar sphere collision (rodata 0x8034B934)
+// Collision-shape notes: string id for avatar sphere collision (rodata 0x8034B934)
 extern const char gAvatarCollisionSphereName[];
 
 const char* AvatarCollisionSphere_GetName(void) {
     return gAvatarCollisionSphereName;
 }
 
-// PRD frontend_ui_destructors.md Group A (+ asm text_801816FC.s 0x80181DD8..0x80181DEC):
+// Frontend UI destructor notes, Group A (+ asm text_801816FC.s 0x80181DD8..0x80181DEC):
 //   SetHasSelection: stw r4, 0x5c(r3)
 //   SetSlotEnabled: slwi r4,r4,2; addi r3,r3,0x60; stwx r5,r3,r4  -> int[3] at +0x60..+0x68
 struct ThreeSlotSelector {
@@ -580,7 +580,7 @@ void ThreeSlotSelector_EnableSlot(ThreeSlotSelector* self, int slot) {
     ThreeSlotSelector_SetSlotEnabled(self, slot, 1);
 }
 
-// PRD Group B: module .sdata word 0x80404EE0 (DOL init 1). Vtable lbl_80373448 slots +0x20/+0x28
+// Group B notes: module .sdata word 0x80404EE0 (DOL init 1). Vtable lbl_80373448 slots +0x20/+0x28
 // virtual get/set (between fn_80052DA4 / fn_80052EAC): lwz r3 / stw r4 @lbl_80404EE0@sda21(r0).
 extern int lbl_80404EE0; // semantic: gThreeSlotSelectorSharedWord
 
@@ -729,7 +729,7 @@ after_items:
     fn_802CE3F8(self, flags);
 }
 
-// --- Memory card UI teardown (PRD Group E)
+// --- Memory card UI teardown (Group E notes)
 //
 // Rodata destroy slots (vt+0x0C), from `build/G2FE78/asm/auto_03_80344B40_rodata.s`:
 //   gMemoryCardScreenBaseVtable   (0x803715E8) → fn_80043D10 (shared base teardown; both public

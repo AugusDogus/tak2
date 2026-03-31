@@ -1,7 +1,0 @@
-# Ralph feedback
-
-# Keep only active, unresolved feedback here.
-# Add concise notes when an iteration fails verification or gets stuck.
-
-# Active priority
-- Prefer tasks that move matched/linked progress, not comment-only cleanup.
