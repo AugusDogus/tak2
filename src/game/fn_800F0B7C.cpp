@@ -1,0 +1,4 @@
+#include "port/types.h"
+#include "math/vec.h"
+extern "C" F32 lbl_8035E2A0[]; extern "C" F32 lbl_8035E2A4[]; extern "C" F32 lbl_8035E2A8[]; extern "C" F32 lbl_8035E2AC[]; extern "C" F32 lbl_8035E2B0[]; extern "C" F32 lbl_8035E2B4[];
+extern "C" void fn_800F0B7C(char* self, F32* s, Vec3f* c, F32* uv) { float lo = s[4], hi = s[5]; float t = s[7] * (hi - lo) + lo; if (!(t >= lo)) t = lo; else if (!(t <= hi)) t = hi; float w = s[2] * t; float x0 = s[0]; float x1; if (PORT_F(S32, s, 0x18)) x1 = x0 - w; else x1 = x0 + w; float h = lbl_8035E2A0[0]; float y0 = h * lbl_8035E2A4[0] + s[1]; float y1 = y0 + h; float kx = lbl_8035E2A8[0], ky = lbl_8035E2AC[0], z0 = lbl_8035E2B0[0]; c[0].Set(x0 * kx, y0 * ky, z0); c[1].Set(x1 * kx, y0 * ky, z0); c[2].Set(x1 * kx, y1 * ky, z0); c[3].Set(x0 * kx, y1 * ky, z0); float one = lbl_8035E2B4[0]; uv[0] = z0; uv[1] = z0; uv[2] = t; uv[3] = z0; uv[4] = t; uv[5] = one; uv[6] = z0; uv[7] = one; }

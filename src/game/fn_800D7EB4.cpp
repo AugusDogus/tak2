@@ -1,0 +1,3 @@
+#include "port/types.h"
+struct A { GP(S32) d; S32 n; S32 cap; S32 grow; S32 a; S32 b; };
+extern "C" char* fn_800D7EB4(char* p, int a) { A* l = (A*)(p + 4); l->d = new S32[0x30]; { int n = 4; do { } while (--n); } l->b = 0; l->grow = 8; l->n = 0; l->cap = 8; l->a = 0; { int n = 0x384; do { } while (--n); } A* m = (A*)(p + 0x54d0); A* q = (A*)(p + 0x54e8); m->d = new S32[0x28]; m->b = 0; m->n = 0; m->cap = 8; m->grow = 8; m->a = 0; q->d = new S32[0x28]; q->b = 0; q->grow = 8; q->n = 0; q->cap = 8; q->a = 0; PORT_F(S32, p, 0) = a; PORT_F(S32, p, 0x68) = 1; S32* z = (S32*)(p + 0x4c); for (int i = 3; i >= 0; i--) z[i] = 0; return p; }

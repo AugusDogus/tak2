@@ -1,0 +1,9 @@
+[
+ {"name": "wetstone surface flash A (camera swing)", "tape": "wetstone_1714", "f0": 3200, "f1": 3420, "what": "large-area flicker 0.9-1.4 %, single pictures to 6 %"},
+ {"name": "wetstone surface flash B (camera swing)", "tape": "wetstone_1714", "f0": 4700, "f1": 4870, "what": "large-area flicker ~1.2 %, pictures to 4.5 %"},
+ {"name": "wetstone surface flash C (worst)", "tape": "wetstone_1714", "f0": 5100, "f1": 5260, "what": "large-area flicker 3.5-4.1 %, pictures to 13 %"},
+ {"name": "wetstone late run", "tape": "wetstone_1714", "f0": 5600, "f1": 5800, "what": "area flicker 0.3-0.5 %, pictures to 7 %"},
+ {"name": "title pan (attract camera)", "tape": "wetstone_1714", "f0": 1530, "f1": 2560, "what": "fine-detail flicker 0.5-1 %, smear 2-4 %"},
+ {"name": "dream world camera cuts", "tape": "dream11_1202", "f0": 3400, "f1": 4700, "what": "single pictures 30-70 % around camera jumps"},
+ {"name": "village foliage", "tape": "village_1214", "f0": 3300, "f1": 4293, "what": "foliage-heavy level, flicker ~1.4 %"}
+]

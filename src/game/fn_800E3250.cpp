@@ -1,0 +1,209 @@
+// ppcdiff-run: PPC_ARGS=a2=0x15,a4=0 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=1,a1+0x2acc=0,a1+0x2bfc=0,a1+0x2bbc=0,a1+0x2bd0=0x40000000
+// ppcdiff-run: PPC_ARGS=a2=0x21,a4=0 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=1,a1+0x2acc=0,a1+0x2bfc=0x92300000,a1+0x2bbc=0,a1+0x2bd0=0 PPC_SEEDSTUB=1
+// ppcdiff-run: PPC_ARGS=a2=0x136,a4=0 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=1,a1+0x2acc=5,a1+0x2bfc=0x92300000,a1+0x2bbc=0,a1+0x2bd0=0xbf800000 PPC_FEWVALS=3 PPC_SEEDSTUB=1
+// ppcdiff-run: PPC_ARGS=a2=0x15,a4=0x92310000 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=1,a1+0x2acc=0,a1+0x2bfc=0,a1+0x2bbc=0x92310000,a1+0x2bd0=0x40000000
+// ppcdiff-run: PPC_ARGS=a2=0x127,a4=0x92320000 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=1,a1+0x2acc=0,a1+0x2bfc=0x92300000,a1+0x2bbc=0x92310000,a1+0x2bd0=0xbf800000
+// ppcdiff-run: PPC_ARGS=a2=0x15,a4=0x92320000 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=1,a1+0x2acc=5,a1+0x2bfc=0x92300000,a1+0x2bbc=0x92310000,a1+0x2bd0=0xbf800000
+// ppcdiff-run: PPC_ARGS=a2=0x15,a4=0x92310000 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=1,a1+0x2acc=5,a1+0x2bfc=0,a1+0x2bbc=0x92310000,a1+0x2bd0=0x40000000 PPC_FEWVALS=3 PPC_SEEDSTUB=1
+// ppcdiff-run: PPC_ARGS=a2=0x23,a4=0x92320000 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=0,a1+0x2acc=5,a1+0x2bfc=0x92300000,a1+0x2bbc=0x92310000,a1+0x2bd0=0
+// ppcdiff-run: PPC_ARGS=a2=0x137,a4=0x92320000 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=0,a1+0x2acc=0,a1+0x2bfc=0x92300000,a1+0x2bbc=0,a1+0x2bd0=0
+// ppcdiff-run: PPC_ARGS=a2=0x23,a4=0x92320000 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=0,a1+0x2acc=5,a1+0x2bfc=0,a1+0x2bbc=0x92310000,a1+0x2bd0=0x40000000 PPC_FEWVALS=3 PPC_SEEDSTUB=1
+// ppcdiff-run: PPC_ARGS=a2=0x23,a4=0x92300000 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=1,a1+0x2acc=5,a1+0x2bfc=0x92300000,a1+0x2bbc=0,a1+0x2bd0=0xbf800000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=a2=0x23,a4=0x92300000 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=1,a1+0x2acc=0,a1+0x2bfc=0,a1+0x2bbc=0x92310000,a1+0x2bd0=0xbf800000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=a2=0x99,a4=0 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=0,a1+0x2acc=5,a1+0x2bfc=0x92300000,a1+0x2bbc=0,a1+0x2bd0=0 PPC_FEWVALS=3 PPC_SEEDSTUB=1
+// ppcdiff-run: PPC_ARGS=a2=0x137,a4=0x92300000 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=0,a1+0x2acc=5,a1+0x2bfc=0,a1+0x2bbc=0,a1+0x2bd0=0 PPC_SEEDSTUB=1
+// ppcdiff-run: PPC_ARGS=a2=0x136,a4=0x92300000 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=0,a1+0x2acc=5,a1+0x2bfc=0x92300000,a1+0x2bbc=0,a1+0x2bd0=0x40000000
+// ppcdiff-run: PPC_ARGS=a2=0x127,a4=0x92320000 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=1,a1+0x2acc=5,a1+0x2bfc=0,a1+0x2bbc=0,a1+0x2bd0=0xbf800000 PPC_SEEDSTUB=1
+// ppcdiff-run: PPC_ARGS=a2=0x23,a4=0x92320000 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=0,a1+0x2acc=0,a1+0x2bfc=0,a1+0x2bbc=0,a1+0x2bd0=0xbf800000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=a2=0x128,a4=0 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=1,a1+0x2acc=0,a1+0x2bfc=0,a1+0x2bbc=0,a1+0x2bd0=0 PPC_SEEDSTUB=1
+// ppcdiff-run: PPC_ARGS=a2=0x136,a4=0 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=0,a1+0x2acc=5,a1+0x2bfc=0x92300000,a1+0x2bbc=0x92310000,a1+0x2bd0=0x40000000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=a2=0x137,a4=0x92310000 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=0,a1+0x2acc=0,a1+0x2bfc=0,a1+0x2bbc=0,a1+0x2bd0=0 PPC_SEEDSTUB=1
+// ppcdiff-run: PPC_ARGS=a2=0x23,a4=0x92310000 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=1,a1+0x2acc=0,a1+0x2bfc=0x92300000,a1+0x2bbc=0,a1+0x2bd0=0 PPC_FEWVALS=3 PPC_SEEDSTUB=1
+// ppcdiff-run: PPC_ARGS=a2=0x136,a4=0x92320000 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=0,a1+0x2acc=5,a1+0x2bfc=0x92300000,a1+0x2bbc=0,a1+0x2bd0=0x40000000 PPC_FEWVALS=3 PPC_SEEDSTUB=1
+// ppcdiff-run: PPC_ARGS=a2=0x23,a4=0x92300000 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=0,a1+0x2acc=5,a1+0x2bfc=0x92300000,a1+0x2bbc=0x92310000,a1+0x2bd0=0xbf800000 PPC_FEWVALS=3 PPC_SEEDSTUB=1
+// ppcdiff-run: PPC_ARGS=a2=0x128,a4=0x92310000 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=0,a1+0x2acc=5,a1+0x2bfc=0x92300000,a1+0x2bbc=0,a1+0x2bd0=0x40000000
+// ppcdiff-run: PPC_ARGS=a2=0x15,a4=0x92320000 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=0,a1+0x2acc=5,a1+0x2bfc=0x92300000,a1+0x2bbc=0,a1+0x2bd0=0xbf800000 PPC_FEWVALS=3 PPC_SEEDSTUB=1
+// ppcdiff-run: PPC_ARGS=a2=0x128,a4=0x92320000 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=0,a1+0x2acc=5,a1+0x2bfc=0x92300000,a1+0x2bbc=0x92310000,a1+0x2bd0=0x40000000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=a2=0x137,a4=0x92300000 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=0,a1+0x2acc=0,a1+0x2bfc=0,a1+0x2bbc=0,a1+0x2bd0=0 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=a2=0x136,a4=0x92320000 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=1,a1+0x2acc=5,a1+0x2bfc=0,a1+0x2bbc=0x92310000,a1+0x2bd0=0xbf800000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=a2=0x136,a4=0x92320000 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=0,a1+0x2acc=5,a1+0x2bfc=0x92300000,a1+0x2bbc=0x92310000,a1+0x2bd0=0xbf800000 PPC_FEWVALS=3 PPC_SEEDSTUB=1
+// ppcdiff-run: PPC_ARGS=a2=0x23,a4=0x92300000 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=1,a1+0x2acc=5,a1+0x2bfc=0,a1+0x2bbc=0,a1+0x2bd0=0 PPC_SEEDSTUB=1
+// ppcdiff-run: PPC_ARGS=a2=0x127,a4=0x92300000 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=1,a1+0x2acc=5,a1+0x2bfc=0,a1+0x2bbc=0,a1+0x2bd0=0 PPC_FEWVALS=3 PPC_SEEDSTUB=1
+// ppcdiff-run: PPC_ARGS=a2=0x137,a4=0 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=1,a1+0x2acc=0,a1+0x2bfc=0,a1+0x2bbc=0,a1+0x2bd0=0 PPC_FEWVALS=3 PPC_SEEDSTUB=1
+// ppcdiff-run: PPC_ARGS=a2=0x136,a4=0x92310000 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=0,a1+0x2acc=0,a1+0x2bfc=0,a1+0x2bbc=0,a1+0x2bd0=0xbf800000
+// ppcdiff-run: PPC_ARGS=a2=0x137,a4=0 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=1,a1+0x2acc=5,a1+0x2bfc=0x92300000,a1+0x2bbc=0,a1+0x2bd0=0x40000000 PPC_SEEDSTUB=1
+// ppcdiff-run: PPC_ARGS=a2=0x137,a4=0x92310000 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=1,a1+0x2acc=5,a1+0x2bfc=0,a1+0x2bbc=0,a1+0x2bd0=0x40000000
+// ppcdiff-run: PPC_ARGS=a2=0x23,a4=0x92320000 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=1,a1+0x2acc=0,a1+0x2bfc=0x92300000,a1+0x2bbc=0,a1+0x2bd0=0xbf800000
+// ppcdiff-run: PPC_ARGS=a2=0x21,a4=0x92320000 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=0,a1+0x2acc=0,a1+0x2bfc=0x92300000,a1+0x2bbc=0,a1+0x2bd0=0x40000000
+// ppcdiff-run: PPC_ARGS=a2=0x23,a4=0 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=1,a1+0x2acc=0,a1+0x2bfc=0,a1+0x2bbc=0x92310000,a1+0x2bd0=0 PPC_FEWVALS=3 PPC_SEEDSTUB=1
+// ppcdiff-run: PPC_ARGS=a2=0x136,a4=0x92300000 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=1,a1+0x2acc=5,a1+0x2bfc=0,a1+0x2bbc=0x92310000,a1+0x2bd0=0xbf800000 PPC_SEEDSTUB=1
+// ppcdiff-run: PPC_ARGS=a2=0x127,a4=0x92320000 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=1,a1+0x2acc=5,a1+0x2bfc=0x92300000,a1+0x2bbc=0x92310000,a1+0x2bd0=0xbf800000 PPC_FEWVALS=3 PPC_SEEDSTUB=1
+// ppcdiff-run: PPC_ARGS=a2=0x15,a4=0x92320000 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=1,a1+0x2acc=0,a1+0x2bfc=0x92300000,a1+0x2bbc=0,a1+0x2bd0=0 PPC_FEWVALS=3 PPC_SEEDSTUB=1
+// ppcdiff-run: PPC_ARGS=a2=0x137,a4=0x92320000 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=0,a1+0x2acc=5,a1+0x2bfc=0x92300000,a1+0x2bbc=0x92310000,a1+0x2bd0=0x40000000 PPC_FEWVALS=3 PPC_SEEDSTUB=1
+// ppcdiff-run: PPC_ARGS=a2=0x128,a4=0 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=0,a1+0x2acc=5,a1+0x2bfc=0x92300000,a1+0x2bbc=0x92310000,a1+0x2bd0=0xbf800000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=a2=0x23,a4=0 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=1,a1+0x2acc=0,a1+0x2bfc=0,a1+0x2bbc=0,a1+0x2bd0=0xbf800000 PPC_FEWVALS=3 PPC_SEEDSTUB=1
+// ppcdiff-run: PPC_ARGS=a2=0x23,a4=0x92320000 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=1,a1+0x2acc=0,a1+0x2bfc=0x92300000,a1+0x2bbc=0x92310000,a1+0x2bd0=0x40000000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=a2=0x23,a4=0x92310000 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=0,a1+0x2acc=0,a1+0x2bfc=0x92300000,a1+0x2bbc=0,a1+0x2bd0=0x40000000 PPC_FEWVALS=3 PPC_SEEDSTUB=1
+// ppcdiff-run: PPC_ARGS=a2=0x136,a4=0x92310000 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=1,a1+0x2acc=5,a1+0x2bfc=0,a1+0x2bbc=0x92310000,a1+0x2bd0=0 PPC_SEEDSTUB=1
+// ppcdiff-run: PPC_ARGS=a2=0x137,a4=0x92300000 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=1,a1+0x2acc=5,a1+0x2bfc=0x92300000,a1+0x2bbc=0,a1+0x2bd0=0 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=a2=0x96,a4=0x92310000 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=0,a1+0x2acc=0,a1+0x2bfc=0,a1+0x2bbc=0,a1+0x2bd0=0 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=a2=0x15,a4=0 PPC_POKE=0x80404F64=0x92000000,0x920003dc=0x92300000,0x920003e0=0x92310000,0x920003e4=2,a1+0x2bc8=0,a1+0x2acc=0,a1+0x2bfc=0x92300000,a1+0x2bbc=0,a1+0x2bd0=0x40000000
+// ppcdiff-run: PPC_FEWVALS=3
+// ppcdiff-run: PPC_SEEDSTUB=1
+// ppcdiff-run: PPC_CMPVALS=1
+// ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1 PPC_FEWVALS=3
+#define F(T, p, off) PORT_F(T, p, off)
+#include "port/types.h"
+#include "math/vec.h"
+#include "game/vtab.h"
+extern "C" {
+extern const float lbl_8035D8E8[];
+extern const float lbl_8035D8EC[];
+extern const float lbl_8035D8F0[];
+extern const float lbl_8035D8F4[];
+extern const float lbl_8035D8F8[];
+extern const float lbl_8035D8FC[];
+extern const float lbl_8035D900[];
+extern const float lbl_8035D904[];
+extern char lbl_8035BED8[];
+extern char lbl_8035D8CC[];
+extern char lbl_8035D8D8[];
+extern char lbl_803D5340[];
+extern char* const lbl_8040594C;
+extern char* const lbl_80404F64;
+extern const int lbl_80405708;
+void fn_800E37E8(char*);
+void fn_800E301C(char*);
+void fn_802E83C8(char*, int);
+void fn_802E83A8(char*, int);
+void fn_800E6894(char*);
+void fn_800E68C8(char*);
+void fn_800E7C10(char*);
+void fn_800E7CA0(char*);
+void fn_800EA3F8(char*, int);
+void fn_800B66BC(char*, char*, int, int, float);
+void fn_8020B34C(char*);
+void fn_8020B644(char*);
+void fn_800E7E38(char*, Vec3f*, Vec3f*, Mtx33*, char*, char*, float, float, float, float, float, float);
+void fn_80252418(char*);
+void fn_801CA6EC(char*, int, int, char*, int);
+}
+struct Ob { char pad[0x30]; VS8(a) VS3(b) virtual void s11(int); };
+struct Sb { VS5(a) virtual char* s5(); };
+struct PGlobals { char pad[0x3dc]; GP(char) players[2]; U32 count; char* Get(unsigned i) { return i < count ? players[i] : 0; } };
+
+// Message handler of an interactive object (damage/touch/grab/release ids 0x15..0x137).
+extern "C" void fn_800E3250(char* p, unsigned msg, char* d, int who) {
+    switch ((unsigned short)msg) {
+    case 0x24:
+        fn_800E37E8(p);
+        break;
+    case 0x128:
+        fn_800E301C(p);
+        F(F32, p, 0x2bcc) = lbl_8035D8EC[0];
+        if (F(F32, p, 0x2bd0) > lbl_8035D8F0[0]) F(F32, p, 0x2bd0) = lbl_8035D8F4[0];
+        F(F32, p, 0x2ac8) = lbl_8035D8F8[0];
+        ((Ob*)p)->s11(0);
+        if (F(S32, p, 0x2acc)) fn_802E83C8(lbl_8040594C, F(S32, p, 0x2acc));
+        fn_800E6894(p);
+        break;
+    case 0x129:
+        F(F32, p, 0x2ac8) = lbl_8035D8FC[0];
+        break;
+    case 0x136: {
+        int* arr = F(GP(int), d, 0);
+        int i = 0;
+        while (arr[i] == 0) i++;
+        int id = arr[i];
+        if (id == -1) break;
+        F(S32, p, 0x2bbc) = id;
+        F(GP(int), d, 0)[i] = 0;
+        F(U32, F(GP(char), p, 0x2bbc), 0x10c) |= 0x20000;
+        fn_800B66BC(F(GP(char), p, 0x2bbc), lbl_8035BED8, 0, 0, lbl_8035D8F0[0]);
+        char* o = F(GP(char), p, 0x2bbc);
+        char* s = p + 0x190;
+        F(GP(char), o, 0x374) = s;
+        if (s) {
+            char* r = ((Sb*)s)->s5();
+            F(GP(char), o, 0x28) = r;
+            char* t = ((Sb*)F(GP(char), o, 0x374))->s5();
+            F(GP(char), o, 0x378) = t;
+            if (lbl_80405708) F(U32, t, 0x10c) |= lbl_80405708;
+        } else {
+            F(GP(char), o, 0x378) = s;
+            F(GP(char), o, 0x28) = s;
+        }
+        F(F32, F(GP(char), p, 0x2bbc), 0x534) = lbl_8035D8F0[0];
+        char* o2 = F(GP(char), p, 0x2bbc);
+        F(S32, o2, 0x1f8) = 0;
+        fn_8020B34C(o2);
+        fn_8020B644(F(GP(char), p, 0x2bbc));
+        break;
+    }
+    case 0x21:
+        fn_800E7C10(p);
+        fn_800E7CA0(p);
+        if (F(S32, p, 0x2bc8)) F(F32, p, 0x2bcc) = lbl_8035D8E8[0];
+        break;
+    case 0x96: {
+        unsigned k = F(U32, p, 0x2adc);
+        if (k <= 1) {
+            if (who == (int)PORT_ADDR(((PGlobals*)lbl_80404F64)->Get(k))) {
+                fn_800E7C10(p);
+                fn_800E7CA0(p);
+            }
+        }
+        if (F(S32, p, 0x2bc8)) F(F32, p, 0x2bcc) = lbl_8035D8E8[0];
+        break;
+    }
+    case 0x127:
+        F(F32, p, 0x2bcc) = lbl_8035D8E8[0];
+        break;
+    case 0x23: {
+        int i = 0;
+        int j;
+        do {
+            char* b = p + 0x5cc + i * 0x1160;
+            i = i + 1;
+            for (j = 2; j != 0; j--) {
+                fn_800EA3F8(b, who);
+                b += 0x8ac;
+            }
+        } while (i <= 1);
+        if (who == F(S32, p, 0x2bfc)) F(S32, p, 0x2bfc) = j;
+        if (who == F(S32, p, 0x2bbc)) F(S32, p, 0x2bbc) = j;
+        break;
+    }
+    case 0x15: {
+        if (!F(S32, p, 0x2bc8)) break;
+        float t = F(F32, p, 0x2ac8);
+        if (t < lbl_8035D8F0[0]) break;
+        Vec3f dd = F(Vec3f, p, 0x34) - F(Vec3f, d, 8);
+        float r = F(F32, d, 0x18);
+        if (!((dd * dd).Ref().Sum() < r * r)) break;
+        t = t - F(F32, d, 0x1c);
+        F(F32, p, 0x2ac8) = t;
+        if (!(t < lbl_8035D8F0[0])) break;
+        Vec3f pos = F(Vec3f, p, 0x34);
+        Vec3f v2 = F(Vec3f, p, 0x64);
+        Mtx33 m = F(Mtx33, p, 0x40);
+        fn_800E7E38(p, &pos, &v2, &m, lbl_8035D8CC, lbl_8035D8D8, lbl_8035D900[0], lbl_8035D8F8[0],
+                    lbl_8035D8F8[0], lbl_8035D904[0], lbl_8035D8F8[0], lbl_8035D8F8[0]);
+        ((Ob*)p)->s11(1);
+        if (F(S32, p, 0x2acc)) fn_802E83A8(lbl_8040594C, F(S32, p, 0x2acc));
+        fn_800E68C8(p);
+        fn_80252418(p);
+        F(F32, p, 0x2bd0) = lbl_8035D8FC[0];
+        fn_801CA6EC(lbl_803D5340, 0x80135, 0, p, 0);
+        if (F(GP(char), p, 0x2bbc)) F(F32, F(GP(char), p, 0x2bbc), 0x830) = lbl_8035D8F0[0];
+        break;
+    }
+    case 0x137:
+        ((Ob*)p)->s11(1);
+        if (F(S32, p, 0x2acc)) fn_802E83A8(lbl_8040594C, F(S32, p, 0x2acc));
+        fn_800E68C8(p);
+        break;
+    default:
+        break;
+    }
+}

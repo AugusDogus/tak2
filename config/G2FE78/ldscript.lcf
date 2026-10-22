@@ -1,0 +1,41 @@
+MEMORY
+{
+    text : origin = $ORIGIN
+}
+
+SECTIONS
+{
+    GROUP:
+    {
+        $SECTIONS
+        .stack ALIGN(0x100):{}
+    } > text
+
+    _stack_end = $LAST_SECTION_SYMBOL + SIZEOF($LAST_SECTION_NAME);
+    _stack_addr = (_stack_end + $STACKSIZE + 0x7) & ~0x7;
+    _db_stack_addr = (_stack_addr + 0x2000);
+    _db_stack_end = _stack_addr;
+    /* No 0x2000 debugger stack as in the MW template. Observed: __ArenaLo (0x80417500)
+       = _stack_addr (0x804174E0) + 0x20; how SN's linker derives the 0x20 is unknown */
+    __ArenaLo = _stack_addr + 0x20;
+    __ArenaHi = $ARENAHI;
+
+    /* g++ 2.95 lowers new/new[]/delete/delete[] to these builtins; in this game they are the
+       global allocator functions (bl targets verified by the DOL hash). */
+    __builtin_new = fn_801BB8D8;
+    __builtin_vec_new = fn_801BB95C;
+    __builtin_delete = fn_801BB9E0;
+    __builtin_vec_delete = fn_801BBA44;
+}
+
+FORCEACTIVE
+{
+    $FORCEACTIVE
+}
+
+FORCEFILES
+{
+    /* Every reference into .sdata2 is blocked/redirected (see config.yml), so mwld
+       would otherwise dead-strip the whole section */
+    auto_08_80406460_sdata2.o
+}

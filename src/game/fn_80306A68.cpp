@@ -1,0 +1,3 @@
+#include "port/types.h"
+extern "C" char lbl_8038B348[];
+extern "C" void fn_80306A68(char* p, int f) { PORT_F(GP(char), p, 0) = lbl_8038B348; delete PORT_F(GP(char), p, 0x18); for (int i = 0; i < PORT_F(S32, p, 8); i++) delete PORT_F(GP(GP(char)), p, 0x10)[i]; if (PORT_F(GP(char), p, 0x10)) delete[] PORT_F(GP(char), p, 0x10); PORT_F(S32, p, 0x10) = 0; PORT_F(S32, p, 8) = 0; for (int i = 0; i < PORT_F(S32, p, 0xc); i++) delete PORT_F(GP(GP(char)), p, 0x14)[i]; if (PORT_F(GP(char), p, 0x14)) delete[] PORT_F(GP(char), p, 0x14); PORT_F(S32, p, 0x14) = 0; PORT_F(S32, p, 0xc) = 0; if (PORT_F(GP(char), p, 4)) { delete[] PORT_F(GP(char), p, 4); PORT_F(S32, p, 4) = 0; } if (f & 1) operator delete(p); }

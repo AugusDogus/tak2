@@ -1,0 +1,19 @@
+#include "port/types.h"
+extern "C" {
+struct Cfg { char pad[0x10]; S32 lang; };
+extern Cfg lbl_803D53E4;
+extern char lbl_80352390[];
+extern char lbl_803523A0[];
+extern char lbl_803523B0[];
+extern char lbl_803523D8[];
+int fn_801CB92C(Cfg*, char*, int, int);
+int fn_80273AA0(char*, int, int);
+}
+// Load a group of resource files (config entries and .dbl banks).
+extern "C" void fn_8006E334(void)
+{
+    fn_801CB92C(&lbl_803D53E4, lbl_803523A0, 0, 0);
+    fn_80273AA0(lbl_803523B0, 0, 0);
+    fn_80273AA0(lbl_803523D8, 0, 0);
+    fn_801CB92C(&lbl_803D53E4, lbl_80352390, 0, 0);
+}

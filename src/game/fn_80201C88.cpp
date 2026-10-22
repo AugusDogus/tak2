@@ -1,0 +1,64 @@
+#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+extern "C" {
+extern char lbl_803C5D1C[];
+extern char lbl_80373600[];
+extern char lbl_8037E8D8[];
+extern char lbl_8037E8B8[];
+extern char lbl_8037E980[];
+extern char lbl_803A8040;
+extern int lbl_80405BF0;
+extern int lbl_80407070;
+extern float lbl_8037D358[];
+extern float lbl_8037D35C[];
+void fn_802500A0(char*, char*);
+void fn_801CA3F4(char*);
+}
+extern "C" char* fn_80201C88(char* o) {
+    fn_802500A0(o, lbl_803C5D1C);
+    char* v190 = o + 0x190;
+    F(char*, o, 0x190) = lbl_80373600;
+    fn_801CA3F4(o + 0x194);
+    F(char*, o, 0x190) = lbl_8037E8D8;
+    F(char*, o, 0x1ac) = lbl_8037E8B8;
+    F(char*, o, 0x30) = lbl_8037E980;
+    int z = 0;
+    F(int, o, 0x37c) = z;
+    int m1 = -1;
+    F(int, o, 0x264) = z;
+    float one = lbl_8037D358[0];
+    F(int, o, 0x1b0) = z;
+    F(int, o, 0x1b4) = z;
+    F(char, o, 0x1b8) = z;
+    F(char, o, 0x1d8) = z;
+    lbl_803A8040 = z;
+    F(int, o, 0x37c) = lbl_80405BF0;
+    F(int, o, 0x204) = m1;
+    F(char*, o, 0x98) = v190;
+    F(int, o, 0x1f8) = m1;
+    float zf = lbl_8037D35C[0];
+    F(float, o, 0x40) = one;
+    F(float, o, 0x60) = one;
+    F(float, o, 0x44) = zf; F(float, o, 0x48) = zf; F(float, o, 0x4c) = zf;
+    F(float, o, 0x50) = one;
+    F(float, o, 0x54) = zf; F(float, o, 0x58) = zf; F(float, o, 0x5c) = zf;
+    F(float, o, 0x2c4) = one; F(float, o, 0x2c8 + 4) = one; F(float, o, 0x2c8) = one;
+    F(float, o, 0x2d0) = one; F(float, o, 0x2d0 + 8) = one; F(float, o, 0x2d0 + 4) = one;
+    F(float, o, 0x308) = zf; F(float, o, 0x30c) = zf; F(float, o, 0x310) = zf;
+    F(float, o, 0x288) = zf;
+    F(int, o, 0x128) = lbl_80407070;
+    F(float, o, 0x290) = zf; F(float, o, 0x28c) = zf;
+    F(int, o, 0x24) = z;
+    F(int, o, 0x28) = z;
+    int one_i = 1;
+    F(int, o, 0x250) = one_i;
+    F(int, o, 0x3b8) = z;
+    F(int, o, 0x3d8) = z;
+    F(float, o, 0x3dc) = zf; F(float, o, 0x3e4) = zf; F(float, o, 0x3e0) = zf;
+    F(int, o, 0x400) = one_i;
+    F(int, o, 0x408) = -2;
+    F(int, o, 0x258) = z;
+    F(int, o, 0x3f8) = one_i;
+    F(int, o, 0x3fc) = one_i;
+    F(int, o, 0x404) = z;
+    return o;
+}

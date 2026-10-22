@@ -1,0 +1,20 @@
+# Tak 2: The Staff of Dreams (GameCube, USA) - G2FE78
+# NOTE: built with SN Systems ProDG (GCC), not Metrowerks. No REL modules.
+object_base: orig/G2FE78
+object: sys/main.dol
+hash: ef623a8ce7bbc1e320bacae8ea62be4664ec92c6
+symbols: config/G2FE78/symbols.txt
+splits: config/G2FE78/splits.txt
+ldscript_template: config/G2FE78/ldscript.lcf
+
+# SN's linker (ngcld) addressed .sdata2 through r13: it picks the SDA base by address
+# range, and only r13's window (_SDA_BASE_ 0x8040CCE0) covers any data. mwld picks r2 by
+# section name instead; tools/sn_sda.py rewrites those relocations before linking
+# (configure.py: config.sn_sda). See CLAUDE.md.
+block_relocations:
+# crt0 loads _SDA2_BASE_ (0x8041CCE0 here; mwld computes a different value)
+- source: .init:0x80003108
+  end: .init:0x80003110
+# Same _SDA2_BASE_ load in the exception/context handler
+- source: .text:0x8018958C
+  end: .text:0x80189594

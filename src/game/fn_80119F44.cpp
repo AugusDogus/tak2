@@ -1,0 +1,5 @@
+#include "port/types.h"
+struct E { GP(char) a; GP(char) b; S32 c; };
+struct P { char pad[0xc]; E e[17]; };
+extern "C" void fn_8023AEF8(char*, char*); extern "C" void fn_80239838(char*, int); extern "C" void fn_8023D6B0(char*, char*); extern "C" void fn_802A57D4(char*, int); extern "C" void fn_802B0D28(char*); extern "C" void fn_80272B20(char*); extern "C" void fn_801BAC74(char*);
+extern "C" void fn_80119F44(char* p, int f) { if (PORT_F(S32, p, 0xd4) && PORT_F(GP(char), p, 0xc)) { fn_8023AEF8(PORT_F(GP(char), p, 0), PORT_F(GP(char), p, 0xc)); PORT_F(S32, PORT_F(GP(char), p, 0), 0xa0) = PORT_F(S32, p, 0x10); } if (PORT_F(GP(char), p, 4)) delete[] PORT_F(GP(char), p, 4); E* e = ((P*)p)->e; for (int i = 1; i <= 16; i++) { if (e[i].b) fn_80239838(e[i].b, 3); if (e[i].a) { fn_8023D6B0(PORT_F(GP(char), p, 0), e[i].a); for (int k = 0; k <= 3; k++) { char* o = e[i].a; if (PORT_F(S32, o + 0xf0, k * 4)) fn_802A57D4(o, k); } fn_802B0D28(PORT_F(GP(char), e[i].a, 0x174)); fn_80272B20(e[i].a); fn_801BAC74(e[i].a); } } if (f & 1) operator delete(p); }

@@ -1,0 +1,6 @@
+#include "port/types.h"
+extern "C" F32 lbl_80363BDC[]; extern "C" F32 lbl_80363BE0[];
+extern "C" void fn_8014B248(char*); extern "C" void fn_80123C28(char*);
+static inline U32 Exp(float x) { union { float f; unsigned i; } u;   /* host-local punning: plain unsigned (U32 is big-endian) */ u.f = x; return (u.i >> 23) & 0xff; }
+static inline int Over(float x, float y) { U32 ex = Exp(x); if (!ex) return 1; return Exp(y) >= ex + 0x7f; }
+extern "C" void fn_8014C34C(char* p) { char* c = PORT_F(GP(char), p, 8); float s2 = PORT_F(F32, c, 0x14) * PORT_F(F32, c, 0x14); PORT_F(F32, p, 0x5cc) = s2; PORT_F(F32, p, 0x5d0) = s2 * (PORT_F(F32, c, 0xc) - PORT_F(F32, c, 8)) / (PORT_F(F32, c, 0x10) - PORT_F(F32, c, 0xc)); float a = (PORT_F(F32, c, 0x18) + PORT_F(F32, c, 0x18)) * PORT_F(F32, c, 0x14); PORT_F(F32, p, 0x5d4) = a; PORT_F(F32, p, 0xac) = lbl_80363BDC[0] / PORT_F(F32, c, 0x1c); float r; if (!Over(PORT_F(F32, c, 0x20), a)) { r = PORT_F(F32, p, 0x5d4) / PORT_F(F32, PORT_F(GP(char), p, 8), 0x20); r = r * r; } else r = lbl_80363BE0[0]; PORT_F(F32, p, 0x5dc) = r; float m = PORT_F(F32, PORT_F(GP(char), p, 0xc), 0xc); m = m * m; if (!(PORT_F(F32, p, 0x5dc) >= m)) PORT_F(F32, p, 0x5d8) = m; else PORT_F(F32, p, 0x5d8) = PORT_F(F32, p, 0x5dc); fn_8014B248(p + 0xb8); fn_80123C28(p + 0x314); }

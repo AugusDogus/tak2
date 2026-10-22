@@ -1,0 +1,2 @@
+#include "port/types.h"
+extern "C" void fn_800A0804(char* p, int v) { for (char* n = PORT_F(GP(char), p, 8); n; n = PORT_F(GP(char), n, 8)) { if (PORT_F(S32, n, 0) == v) { if (n == PORT_F(GP(char), p, 8)) PORT_F(GP(char), p, 8) = PORT_F(GP(char), n, 8); char* pr = PORT_F(GP(char), n, 4); if (pr) PORT_F(GP(char), pr, 8) = PORT_F(GP(char), n, 8); char* nx = PORT_F(GP(char), n, 8); if (nx) PORT_F(GP(char), nx, 4) = PORT_F(GP(char), n, 4); delete n; PORT_F(S32, p, 0x18) = PORT_F(S32, p, 0x18) - 1; return; } } }

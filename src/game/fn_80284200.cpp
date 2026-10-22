@@ -1,0 +1,30 @@
+#include "port/types.h"
+extern "C" void memset(void*, int, int);
+struct Rec { S32 w0; char pad[0x34]; U16 h38; char rest[0x50 - 0x3a]; };
+struct List { GP(Rec) head; GP(Rec) tail; S32 count; };
+struct Mgr { List free; List used; GP(Rec) records; S32 pad1c; S32 count; char rest[0x3c - 0x24]; };
+extern "C" {
+extern Mgr lbl_803D61E8;
+char* fn_801BA0CC(int, int);             // aligned heap allocation
+void fn_801BBAB8(List*, int);            // list ctor (link offset)
+void fn_801BBACC(List*, Rec*, int, int); // chain array elements into list
+}
+// Init: n records (0x50 bytes, link at +4) on the free list, cleared.
+extern "C" int fn_80284200(int n)
+{
+    memset(&lbl_803D61E8, 0, 0x3c);
+    if (!n) return 1;
+    Mgr* m = &lbl_803D61E8;
+    m->count = n;
+    m->records = (Rec*)fn_801BA0CC(n * 0x50, 8);
+    fn_801BBAB8(&m->free, 4);
+    fn_801BBACC(&m->free, m->records, m->count, 0x50);
+    fn_801BBAB8(&m->used, 4);
+    Rec* r = m->records;
+    for (int i = 0; i < m->count; i++) {
+        r->w0 = 0;
+        r->h38 = 0;
+        r++;
+    }
+    return 1;
+}

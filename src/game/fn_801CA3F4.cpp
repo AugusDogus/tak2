@@ -1,0 +1,19 @@
+#include "port/types.h"
+extern "C" {
+extern char lbl_8037B9D8[];
+extern char lbl_803D5340[];
+void fn_801CA678(void* registry, void* node);
+}
+// Constructor of a registered node: vptr at +0x18, links cleared (store order found by permutation search), appended to the global registry.
+extern "C" void* fn_801CA3F4(char* o)
+{
+    PORT_F(void*, o, 0x18) = lbl_8037B9D8;
+    PORT_F(S32, o, 0) = 0;
+    PORT_F(S32, o, 4) = 0;
+    PORT_F(S32, o, 0x10) = 0;
+    PORT_F(S32, o, 0x14) = 0;
+    PORT_F(S32, o, 8) = 0;
+    PORT_F(S32, o, 0xc) = 0;
+    fn_801CA678(lbl_803D5340, o);
+    return o;
+}

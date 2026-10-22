@@ -1,0 +1,8 @@
+#include "port/types.h"
+#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+extern "C" void fn_801C33E8(char*, const char*);   // output
+// Log a message when its level is enabled.
+extern "C" void fn_801C3428(char* log, int level, const char* msg)
+{
+    if (level <= F(int, log, 4)) fn_801C33E8(log, msg);
+}

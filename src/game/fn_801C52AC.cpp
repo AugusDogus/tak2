@@ -1,0 +1,11 @@
+#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+extern "C" void fn_80191044(char*, const char*, int);   // strncpy
+// Copy the string variable's buffer into buf of size bytes, terminated.
+extern "C" char* fn_801C52AC(char* v, char* buf, int size)
+{
+    int wo = (F(unsigned, v, 0) >> 1) & 1;
+    if (wo) return 0;
+    fn_80191044(buf, F(char*, v, 0x40), size - 1);
+    buf[size - 1] = wo;
+    return buf;
+}

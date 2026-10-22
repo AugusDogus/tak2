@@ -1,0 +1,68 @@
+# ---- Game data: NEVER commit anything from the disc ----
+orig/*/*
+!orig/*/.gitkeep
+*.iso
+*.ISO
+*.nkit.iso
+*.gcm
+*.rvz
+*.ciso
+*.gcz
+*.wbfs
+*.dol
+*.rel
+*.elf
+*.map
+*.MAP
+*.bin
+*.raw
+*.gci
+*.sav
+
+# save states, memory cards, input recordings, screenshots of play sessions
+*.t2state
+*.t2s
+*.t2rec
+tak2_saves/
+card/
+states/
+recordings/
+*.mov
+*.mp4
+
+# ---- Generated from the DOL (translated/converted game code) ----
+runtime/generated/
+runtime/aot/
+runtime/aot_full/
+docs/port/shots/
+docs/port/tapes/
+
+# ---- Builds, dependencies, logs ----
+build/
+deps/
+*.app/
+.ninja_*
+build.ninja
+objdiff.json
+compile_commands.json
+ctx.*
+*.ctx
+*.o
+*.obj
+*.a
+*.log
+/*.txt
+*.exe
+
+# ---- Tools / editors ----
+.venv
+__pycache__
+.mypy_cache
+.cache/
+.idea/
+.vs/
+.DS_Store
+
+# ---- Local agent / personal notes ----
+CLAUDE.md
+.claude/

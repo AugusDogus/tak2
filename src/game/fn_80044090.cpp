@@ -1,0 +1,69 @@
+extern "C" {
+extern char lbl_8034CC00[];             // "shell\\gadgets.dbl"
+extern char lbl_8034CC14[];             // "Move"
+extern char lbl_8034CC1C[];             // "Select"
+extern char lbl_8034D098[];             // format confirmation text
+extern char lbl_8034D10C[];             // "Attention"
+extern char lbl_8034D118[];             // "Yes"
+extern char lbl_8034D11C[];             // "No"
+void* fn_80273AA0(const char*, int, int);   // find resource
+void fn_802D24E4(void*, void*, int, int, int, int);
+void fn_802D31A8(void*, float, float);
+void fn_802CED68(void*, const char*);   // dialog text
+float fn_802D2388(void);                // screen width
+void fn_802D8B10(void*, float);
+void fn_802CEDB0(void*, float, float, float);
+void fn_802CEE10(void*, int, int, int, int);
+void fn_802CF558(void*, int);
+void fn_802CED8C(void*, float, float, float, float);
+void fn_802CDFF0(void*, const char*);   // dialog title
+void fn_802CE024(void*, float, float, float, float);
+void fn_802CE048(void*, float, float, float);
+void fn_802CE0A8(void*, int, int, int, int);
+void fn_802CED3C(void*, float, float, float);
+void fn_802D32EC(void*, float, float, float, float);   // colour
+void fn_802CE8B8(void*, const char*, int);   // add button
+void fn_802CF0E8(void*, int);
+void fn_802CDA1C(void*, int, float);
+void fn_802CD864(void*, int);
+void fn_802CEAD4(void*, int);
+void fn_802CF0D8(void*, void (*)(void), void*);   // result callback
+void fn_800463DC(void);
+void fn_802CEE34(void*, float, float, float, float);
+void fn_802D31F4(void*, int);
+void fn_802C8A1C(void*, int, const char*, void*, int);   // button hint
+void fn_802C8BDC(void*, float, float, float);
+}
+
+// Build the "format the memory card" confirmation dialog (+0x3b7b0) and its button hints.
+extern "C" void fn_80044090(char* p) {
+    void* res = fn_80273AA0(lbl_8034CC00, 0, 0);
+    char* dlg = p + 0x3b7b0;
+    fn_802D24E4(dlg, res, 9, 0, 1, 1);
+    fn_802D31A8(dlg, 80.0f, 48.0f);
+    fn_802CED68(dlg, lbl_8034D098);
+    fn_802D8B10(p + 0x41430, fn_802D2388() * 0.6f);
+    fn_802CEDB0(dlg, 32.0f, -4.0f, 0.5f);
+    fn_802CEE10(dlg, 1, 0xff, 2, 2);
+    fn_802CF558(dlg, 1);
+    fn_802CED8C(dlg, 1.0f, 0.75f, 0.3f, 1.0f);
+    fn_802CDFF0(dlg, lbl_8034D10C);
+    fn_802CE024(dlg, 0.82f, 0.48f, 0.14f, 1.0f);
+    fn_802CE048(dlg, 48.0f, -4.0f, 0.5f);
+    fn_802CE0A8(dlg, 1, 0xff, 2, 2);
+    fn_802CED3C(dlg, 42.0f, -4.0f, 0.0f);
+    fn_802D32EC(dlg, 0.0f, 0.0f, 0.0f, 0.0f);
+    fn_802CE8B8(dlg, lbl_8034D118, 0x203);
+    fn_802CE8B8(dlg, lbl_8034D11C, 0x204);
+    fn_802CF0E8(dlg, 0x204);
+    fn_802CDA1C(dlg, 0, 0.75f);
+    fn_802CD864(dlg, 1);
+    fn_802CEAD4(dlg, 0x204);
+    fn_802CF0D8(dlg, fn_800463DC, p);
+    fn_802CEE34(dlg, 8.0f, 8.0f, 0.0f, 48.0f);
+    fn_802D31F4(dlg, 0x5000);
+    char* hints = p + 0x4161c;
+    fn_802C8A1C(hints, 0, lbl_8034CC14, res, 0x12);
+    fn_802C8A1C(hints, 1, lbl_8034CC1C, res, 0x17);
+    fn_802C8BDC(hints, 32.0f, -4.0f, 0.0f);
+}

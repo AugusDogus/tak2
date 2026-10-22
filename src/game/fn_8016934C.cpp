@@ -1,0 +1,2 @@
+#include "port/types.h"
+extern "C" void fn_8016934C(char* p) { char* b = p + 8; PORT_F(GP(char), b, 0xe4) = p + 0x10c; PORT_F(GP(char), b, 0x30) = p + 0x11c; PORT_F(GP(char), b, 0x34) = p + 0x12c; PORT_F(GP(char), b, 0x48) = p + 0x13c; PORT_F(GP(char), b, 0x4c) = p + 0x14c; PORT_F(GP(char), b, 0x3c) = p + 0x13c; PORT_F(GP(char), b, 0x40) = p + 0x14c; PORT_F(GP(char), b, 0x18) = p + 0x16c; PORT_F(GP(char), p, 8) = p + 0x15c; PORT_F(GP(char), b, 0x6c) = p + 0x15c; PORT_F(GP(char), b, 0x54) = p + 0x16c; }

@@ -1,0 +1,187 @@
+address	size	dtk_name	name	method	note	lib
+8031D000	252	fn_8031D000		unknown		GX
+8031D0FC	36	fn_8031D0FC		unknown		GX
+8031D120	400	fn_8031D120		unknown		GX
+8031D2B0	1944	GXInit	GXInit	dtk		GX
+8031DA48	2360	__GXInitGX	__GXInitGX	dtk		GX
+8031E380	308	fn_8031E380		unknown		GX
+8031E4B4	108	GXInitFifoBase	GXInitFifoBase	dtk		GX
+8031E520	112	GXInitFifoPtrs	GXInitFifoPtrs	dtk		GX
+8031E590	12	fn_8031E590	GXInitFifoLimits	order	between GXInitFifoPtrs and GXSetCPUFifo, equal function counts (1)	GX
+8031E59C	296	GXSetCPUFifo	GXSetCPUFifo	dtk		GX
+8031E6C4	376	GXSetGPFifo	GXSetGPFifo	dtk		GX
+8031E83C	80	fn_8031E83C		unknown		GX
+8031E88C	152	fn_8031E88C		unknown		GX
+8031E924	68	fn_8031E924		unknown		GX
+8031E968	140	fn_8031E968		unknown		GX
+8031E9F4	84	fn_8031E9F4		unknown		GX
+8031EA48	76	__GXFifoInit	__GXFifoInit	dtk		GX
+8031EA94	36	fn_8031EA94		unknown		GX
+8031EAB8	36	fn_8031EAB8		unknown		GX
+8031EADC	52	fn_8031EADC		unknown		GX
+8031EB10	48	fn_8031EB10		unknown		GX
+8031EB40	48	fn_8031EB40		unknown		GX
+8031EB70	256	__GXCleanGPFifo	__GXCleanGPFifo	dtk		GX
+8031EC70	8	fn_8031EC70		unknown		GX
+8031EC78	8	fn_8031EC78		unknown		GX
+8031EC80	8	fn_8031EC80		unknown		GX
+8031EC88	16	fn_8031EC88		unknown		GX
+8031EC98	620	fn_8031EC98	GXSetVtxDesc	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+8031EF04	648	fn_8031EF04	GXSetVtxDescv	order	between GXSetVtxDesc and GXGetVtxDesc, equal function counts (3)	GX
+8031F18C	188	fn_8031F18C	__GXSetVCD	order	between GXSetVtxDesc and GXGetVtxDesc, equal function counts (3)	GX
+8031F248	292	fn_8031F248	__GXCalculateVLim	order	between GXSetVtxDesc and GXGetVtxDesc, equal function counts (3)	GX
+8031F36C	436	fn_8031F36C	GXGetVtxDesc	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+8031F520	56	fn_8031F520	GXClearVtxDesc	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+8031F558	604	fn_8031F558	GXSetVtxAttrFmt	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+8031F7B4	640	fn_8031F7B4		unknown		GX
+8031FA34	156	fn_8031FA34		unknown		GX
+8031FAD0	640	fn_8031FAD0		unknown		GX
+8031FD50	140	fn_8031FD50	GXSetArray	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+8031FDDC	16	fn_8031FDDC	GXInvalidateVtxCache	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+8031FDEC	640	fn_8031FDEC	GXSetTexCoordGen2	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+8032006C	60	fn_8032006C	GXSetNumTexGens	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+803200A8	148	GXSetMisc	GXSetMisc	dtk		GX
+8032013C	92	fn_8032013C	GXFlush	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80320198	364	fn_80320198		unknown	behavioural match to GXGetTexObjEdgeLOD rejected: out of link order	GX
+80320304	368	fn_80320304		unknown		GX
+80320474	180	fn_80320474		unknown		GX
+80320528	12	fn_80320528		unknown		GX
+80320534	128	GXDrawDone	GXDrawDone	dtk		GX
+803205B4	36	fn_803205B4	GXPixModeSync	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+803205D8	20	fn_803205D8		unknown		GX
+803205EC	32	GXPokeAlphaRead	GXPokeAlphaRead	dtk		GX
+8032060C	24	GXPokeAlphaUpdate	GXPokeAlphaUpdate	dtk		GX
+80320624	100	GXPokeBlendMode	GXPokeBlendMode	dtk		GX
+80320688	24	GXPokeColorUpdate	GXPokeColorUpdate	dtk		GX
+803206A0	36	GXPokeDstAlpha	GXPokeDstAlpha	dtk		GX
+803206C4	24	GXPokeDither	GXPokeDither	dtk		GX
+803206DC	32	GXPokeZMode	GXPokeZMode	dtk		GX
+803206FC	68	fn_803206FC		unknown		GX
+80320740	136	GXTokenInterruptHandler	GXTokenInterruptHandler	dtk		GX
+803207C8	68	fn_803207C8	GXSetDrawDoneCallback	order	between GXTokenInterruptHandler and GXFinishInterruptHandler, equal function counts (1)	GX
+8032080C	128	GXFinishInterruptHandler	GXFinishInterruptHandler	dtk		GX
+8032088C	116	__GXPEInit	__GXPEInit	dtk		GX
+80320900	128	fn_80320900		unknown		GX
+80320980	208	fn_80320980	GXBegin	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80320A50	136	fn_80320A50	__GXSendFlushPrim	order	between GXBegin and GXSetLineWidth, equal function counts (1)	GX
+80320AD8	64	fn_80320AD8	GXSetLineWidth	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80320B18	64	fn_80320B18	GXSetPointSize	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80320B58	72	fn_80320B58	GXEnableTexOffsets	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80320BA0	68	fn_80320BA0	GXSetCullMode	manual	rewrites the genMode shadow and dirties state; differential run agreed on 1 of 2 completed trials	GX
+80320BE4	52	fn_80320BE4	GXSetCoPlanar	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80320C18	36	fn_80320C18		unknown		GX
+80320C3C	124	fn_80320C3C	GXSetDispCopySrc	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80320CB8	124	fn_80320CB8	GXSetTexCopySrc	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80320D34	52	fn_80320D34	GXSetDispCopyDst	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80320D68	304	fn_80320D68	GXSetTexCopyDst	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80320E98	36	fn_80320E98	GXSetDispCopyFrame2Field	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80320EBC	88	fn_80320EBC	GXSetCopyClamp	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80320F14	204	fn_80320F14	GXSetDispCopyYScale	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80320FE0	120	fn_80320FE0	GXSetCopyClear	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80321058	520	fn_80321058	GXSetCopyFilter	signal	register-write signature (high, score 6.0) and link order	GX
+80321260	20	fn_80321260	GXSetDispCopyGamma	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80321274	360	fn_80321274	GXCopyDisp	signal	register-write signature (high, score 13.5) and link order	GX
+803213DC	396	fn_803213DC		unknown		GX
+80321568	56	fn_80321568	GXClearBoundingBox	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+803215A0	28	fn_803215A0	GXInitLightAttn	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+803215BC	400	fn_803215BC	GXInitLightSpot	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+8032174C	208	fn_8032174C	GXInitLightDistAttn	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+8032181C	16	fn_8032181C	GXInitLightPos	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+8032182C	12	fn_8032182C		unknown		GX
+80321838	124	fn_80321838		unknown		GX
+803218B4	240	fn_803218B4	GXSetChanAmbColor	manual	writes XF 0x100A (ambient colour 0); GXColor passed by value, outside what the differential harness can drive	GX
+803219A4	240	fn_803219A4	GXSetChanMatColor	manual	writes XF 0x100C (material colour 0); same argument shape as the ambient setter	GX
+80321A94	60	fn_80321A94	GXSetNumChans	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80321AD0	184	fn_80321AD0	GXSetChanCtrl	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80321B88	100	fn_80321B88	__GXGetTexTileShift	order	between GXSetChanCtrl and GXGetTexBufferSize, equal function counts (1)	GX
+80321BEC	348	GXGetTexBufferSize	GXGetTexBufferSize	dtk		GX
+80321D48	200	__GetImageTileCount	__GetImageTileCount	dtk		GX
+80321E10	588	fn_80321E10		unknown		GX
+8032205C	8	fn_8032205C	GXGetTexObjFmt	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80322064	24	GXGetTexObjMipMap	GXGetTexObjMipMap	dtk		GX
+8032207C	380	fn_8032207C		unknown		GX
+803221F8	84	fn_803221F8		unknown		GX
+8032224C	244	GXInitTexCacheRegion	GXInitTexCacheRegion	dtk		GX
+80322340	56	GXInitTlutRegion	GXInitTlutRegion	dtk		GX
+80322378	72	GXInvalidateTexAll	GXInvalidateTexAll	dtk		GX
+803223C0	20	fn_803223C0		unknown		GX
+803223D4	20	fn_803223D4		unknown		GX
+803223E8	124	fn_803223E8	GXSetTexCoordScaleManually	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80322464	160	fn_80322464		unknown		GX
+80322504	380	fn_80322504		unknown		GX
+80322680	852	__GXSetTmemConfig	__GXSetTmemConfig	dtk		GX
+803229D4	108	fn_803229D4	GXSetTevIndirect	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80322A40	324	fn_80322A40	GXSetIndTexCoordScale	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80322B84	36	fn_80322B84	GXSetNumIndStages	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80322BA8	72	GXSetTevDirect	GXSetTevDirect	dtk		GX
+80322BF0	4	fn_80322BF0		unknown		GX
+80322BF4	48	__GXSetIndirectMask	__GXSetIndirectMask	dtk		GX
+80322C24	36	__GXFlushTextureState	__GXFlushTextureState	dtk		GX
+80322C48	140	fn_80322C48		unknown		GX
+80322CD4	124	fn_80322CD4		unknown		GX
+80322D50	116	fn_80322D50		unknown		GX
+80322DC4	92	fn_80322DC4	GXSetTevKColorSel	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80322E20	92	fn_80322E20	GXSetTevKAlphaSel	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80322E7C	72	fn_80322E7C	GXSetTevSwapMode	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80322EC4	128	fn_80322EC4	GXSetTevSwapModeTable	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80322F44	68	fn_80322F44	GXSetAlphaCompare	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80322F88	140	fn_80322F88	GXSetZTexture	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80323014	412	fn_80323014	GXSetTevOrder	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+803231B0	40	fn_803231B0	GXSetNumTevStages	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+803231D8	548	fn_803231D8	GXSetFog	manual	writes the fog BP registers EE-F2; takes 2 integer-class arguments (type, colour) and 4 floats	GX
+803233FC	292	fn_803233FC		unknown		GX
+80323520	84	fn_80323520	GXSetBlendMode	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80323574	44	fn_80323574	GXSetColorUpdate	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+803235A0	44	fn_803235A0	GXSetAlphaUpdate	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+803235CC	52	fn_803235CC	GXSetZMode	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80323600	52	fn_80323600	GXSetZCompLoc	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80323634	212	fn_80323634	GXSetPixelFmt	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80323708	44	fn_80323708	GXSetDither	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80323734	60	fn_80323734	GXSetDstAlpha	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80323770	56	fn_80323770	GXSetFieldMask	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+803237A8	120	fn_803237A8	GXSetFieldMode	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80323820	112	fn_80323820	GXCallDisplayList	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80323890	164	fn_80323890	GXSetProjection	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80323934	140	fn_80323934	GXSetProjectionv	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+803239C0	80	GXLoadPosMtxImm	GXLoadPosMtxImm	dtk		GX
+80323A10	80	GXLoadNrmMtxImm	GXLoadNrmMtxImm	dtk		GX
+80323A60	52	fn_80323A60	GXSetCurrentMtx	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80323A94	180	GXLoadTexMtxImm	GXLoadTexMtxImm	dtk		GX
+80323B48	144	fn_80323B48		unknown		GX
+80323BD8	72	fn_80323BD8	GXSetViewport	manual	differential match is GXSetViewport or GXSetViewportJitter; this function takes 6 floats and no integer (Jitter has one), writes XF 0x101A	GX
+80323C20	120	fn_80323C20	GXSetScissor	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80323C98	64	fn_80323C98	GXSetScissorBoxOffset	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80323CD8	40	fn_80323CD8	GXSetClipMode	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+80323D00	132	fn_80323D00	__GXSetMatrixIndex	order	between GXSetClipMode and GXSetGPMetric, equal function counts (1)	GX
+80323D84	2120	fn_80323D84	GXSetGPMetric	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GX
+803245CC	424	fn_803245CC		unknown		GX
+80324774	16	fn_80324774		unknown		GX
+80324784	196	fn_80324784		unknown		GX
+80324848	24	fn_80324848	GDInitGDLObj	asm	five stores start/length/ptr=start/top=start+length, identical to the source	GD
+80324860	44	fn_80324860	GDFlushCurrToMem	asm	DCFlushRange(__GDCurrentDL->start, ->length)	GD
+8032488C	248	fn_8032488C	GDPadCurr32	asm	pads the current display list with zero bytes up to a 32-byte boundary	GD
+80324984	48	fn_80324984	GDOverflowed	asm	calls the overflow callback stored at lbl_8040630C if set; it is the target of every GDOverflowCheck	GD
+803249B4	8	fn_803249B4	GDSetOverflowCallback	asm	stores r3 at lbl_8040630C	GD
+803249BC	1532	fn_803249BC		unknown		GD
+80324FB8	1568	fn_80324FB8		unknown		GD
+803255D8	1076	fn_803255D8	GDSetTexCoordGen	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GD
+80325A0C	396	fn_80325A0C	GDSetCullMode	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GD
+80325B98	1076	fn_80325B98	GDSetGenMode	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GD
+80325FCC	588	fn_80325FCC	GDSetTevColorCalc	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GD
+80326218	628	fn_80326218	GDSetTevAlphaCalcAndSwap	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GD
+8032648C	448	fn_8032648C	GDSetTevKonstantSel	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GD
+8032664C	368	fn_8032664C	GDSetTevOrder	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GD
+803267BC	596	fn_803267BC	GDSetTexLookupMode	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GD
+80326A10	256	fn_80326A10	GDSetTexImgAttr	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GD
+80326B10	232	fn_80326B10		unknown		GD
+80326BF8	516	fn_80326BF8	GDSetTexCached	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GD
+80326DFC	240	fn_80326DFC	GDSetTexTlut	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GD
+80326EEC	656	fn_80326EEC	GDSetTexCoordScale2	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GD
+8032717C	1120	fn_8032717C		unknown		GD
+803275DC	972	fn_803275DC	GDSetCurrentMtx	diff-exact	randomised trials (state, arguments) agree on return, buffers, state and FIFO/display-list bytes	GD
+80198560	44	fn_80198560	DCStoreRangeNoSync	asm	dcbst loop over the range without a trailing sync (DCStoreRange has one); no-op on a host	OS
+8030E0C0	204	fn_8030E0C0	MTXLightPerspective	diff-exact	differential run against C_MTXLightPerspective, 8/8 trials	MTX
+8030E18C	208	fn_8030E18C	MTXPerspective	diff-exact	differential run against C_MTXPerspective, 8/8 trials	MTX
+8030E25C	152	fn_8030E25C	MTXOrtho	diff-exact	differential run against C_MTXOrtho, 8/8 trials	MTX
+8030E528	8	fn_8030E528	ARGetBaseAddress	asm	returns 0x4000 (AR_BASE)	AR
+8030E530	8	fn_8030E530	ARGetSize	asm	returns the size global lbl_80406134	AR

@@ -1,0 +1,24 @@
+#include "port/types.h"
+struct Cb { S32 pad; GP(Cb) next; GFN(void, fn, (void*)); GP(void) arg; };
+struct O { char pad[0x154]; S32 on; char pad2[0x10]; GP(Cb) cbs; };
+extern "C" {
+void fn_801CC884(O*, int);
+void fn_801CCA50(O*);
+void fn_801CCD48(O*);
+void fn_801CCF8C(O*, int);
+}
+extern "C" void fn_801CC7FC(O* o)
+{
+    fn_801CC884(o, 0);
+    fn_801CCA50(o);
+    fn_801CCD48(o);
+    fn_801CCF8C(o, 1);
+    if (o->on) {
+        Cb* n = o->cbs;
+        if (n) do {
+            n->fn(n->arg);
+            n = n->next;
+        } while (n);
+        o->on = 0;
+    }
+}

@@ -1,0 +1,10 @@
+#include "port/types.h"
+extern "C" F32 lbl_8035C264[];
+extern "C" F32 lbl_8035C268[];
+extern "C" F32 lbl_803D527C[];
+extern "C" S32 lbl_80405F88;
+extern "C" void fn_800DA868(char*, int, int, int);
+extern "C" float fn_801CDFCC(S32*, float, float);
+extern "C" void fn_800B6808(char*, int);
+extern "C" void fn_800B65C8(char*, int);
+extern "C" void fn_800BC3E0(char* p) { switch (PORT_F(S32, p, 0x934)) { case 0: if (PORT_F(GP(char), p, 0xa7c)) fn_800DA868(PORT_F(GP(char), p, 0xa7c), 2, 5, 1); { float now = lbl_803D527C[0]; float r = fn_801CDFCC(&lbl_80405F88, lbl_8035C264[0], lbl_8035C268[0]); PORT_F(F32, p, 0x968) = now + r; } fn_800B6808(p, 1); break; case 1: if (lbl_803D527C[0] > PORT_F(F32, p, 0x968)) fn_800B6808(p, 5); break; case 5: fn_800B65C8(p, 7); break; } }

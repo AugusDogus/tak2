@@ -1,0 +1,34 @@
+#include "port/types.h"
+#include "game/vtab.h"
+struct W { char pad[0x198]; VS8(a) VS8(b) VS8(c) VS8(d) VS8(e) VS8(f) VS7(g) virtual void S55(int); };
+extern "C" {
+extern F32 lbl_803853AC[];
+void fn_802C7000(char*);
+void fn_802C71CC(char*, int);
+void fn_802C722C(char*, int);
+void fn_802C6DA8(float, float, char*);
+}
+#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+extern "C" void fn_802D38D4(W* o, float a, float b, float c, float d, float e) {
+    if (!F(char*, o, 0x164)) o->S55(0);
+    fn_802C7000(F(char*, o, 0x164) + 0x274);
+    fn_802C6DA8(lbl_803853AC[0], F(float, o, 0x54), F(char*, o, 0x164) + 0x274);
+    fn_802C6DA8(a, b, F(char*, o, 0x164) + 0x274);
+    fn_802C71CC(F(char*, o, 0x164) + 0x274, 1);
+    fn_802C722C(F(char*, o, 0x164) + 0x274, 0);
+    fn_802C7000(F(char*, o, 0x164) + 0x2a4);
+    fn_802C6DA8(lbl_803853AC[0], F(float, o, 0x58), F(char*, o, 0x164) + 0x2a4);
+    fn_802C6DA8(a, c, F(char*, o, 0x164) + 0x2a4);
+    fn_802C71CC(F(char*, o, 0x164) + 0x2a4, 1);
+    fn_802C722C(F(char*, o, 0x164) + 0x2a4, 0);
+    fn_802C7000(F(char*, o, 0x164) + 0x2d4);
+    fn_802C6DA8(lbl_803853AC[0], F(float, o, 0x5c), F(char*, o, 0x164) + 0x2d4);
+    fn_802C6DA8(a, d, F(char*, o, 0x164) + 0x2d4);
+    fn_802C71CC(F(char*, o, 0x164) + 0x2d4, 1);
+    fn_802C722C(F(char*, o, 0x164) + 0x2d4, 0);
+    fn_802C7000(F(char*, o, 0x164) + 0x244);
+    fn_802C6DA8(lbl_803853AC[0], F(float, o, 0x50), F(char*, o, 0x164) + 0x244);
+    fn_802C6DA8(a, e, F(char*, o, 0x164) + 0x244);
+    fn_802C71CC(F(char*, o, 0x164) + 0x244, 1);
+    fn_802C722C(F(char*, o, 0x164) + 0x244, 0);
+}

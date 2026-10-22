@@ -1,0 +1,101 @@
+#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+extern "C" {
+extern int lbl_804056A0;
+extern float lbl_80389E10[];
+extern char lbl_80389BE8[];
+extern char lbl_80389BF4[];
+extern char lbl_80389BFC[];
+extern char lbl_80389C08[];
+extern char lbl_80389C14[];
+extern char lbl_80389C1C[];
+extern char lbl_80389C24[];
+extern char lbl_80389C30[];
+extern char lbl_80389C3C[];
+extern char lbl_80389C48[];
+extern char lbl_80389C54[];
+extern char lbl_80389C60[];
+extern char lbl_80389C6C[];
+extern char lbl_80389C78[];
+extern char lbl_80389C84[];
+extern char lbl_80389C90[];
+extern char lbl_80389C9C[];
+extern char lbl_80389CB0[];
+extern char lbl_80389CC4[];
+extern char lbl_80389CD8[];
+extern char lbl_80389CEC[];
+extern char lbl_80389D00[];
+extern char lbl_80389D0C[];
+extern char lbl_80389D20[];
+extern char lbl_80389D30[];
+extern char lbl_80389D40[];
+extern char lbl_80389D50[];
+extern char lbl_80389D60[];
+extern char lbl_80389D74[];
+extern char lbl_80389D80[];
+extern char lbl_80389D8C[];
+extern char lbl_80389DA0[];
+extern char lbl_80389DAC[];
+extern char lbl_80389DB8[];
+extern char lbl_80389DCC[];
+extern char lbl_80389DE0[];
+extern char lbl_80389DEC[];
+extern char lbl_80389DF4[];
+extern char lbl_80389DFC[];
+extern char lbl_80389E04[];
+
+void fn_801C3164(int, int, char*, void*, int, int, int, int);
+void fn_801C307C(int, int, char*, void*, int, int, int, int);
+void fn_801C26E8(int, int, char*, void*, int, int, int, int);
+void fn_801C2AE0(float, int, int, char*, void*, int, int, int, int);
+void fn_801C2EC4(int, int, char*, void*, int, int, int);
+void fn_802DEDA8(void*, int, char*, void*);
+void fn_802DE948(void*, int, int, void*);
+}
+extern "C" void fn_802DE2D8(char* self, int k, char* o)
+{
+    fn_801C3164(lbl_804056A0, k, lbl_80389BE8, o, 0, 0, -1, 0);
+    fn_801C3164(lbl_804056A0, k, lbl_80389BF4, o + 0xc, 0, 0, -1, 0);
+    fn_801C307C(lbl_804056A0, k, lbl_80389BFC, o + 0x18, 0x1f, 0, -1, 0);
+    fn_801C307C(lbl_804056A0, k, lbl_80389C08, o + 0x38, 0x1f, 0, -1, 0);
+    fn_801C26E8(lbl_804056A0, k, lbl_80389C14, o + 0x58, 0, 0, -1, 0);
+    fn_801C26E8(lbl_804056A0, k, lbl_80389C1C, o + 0x5c, 0, 0, -1, 0);
+    fn_801C2AE0(lbl_80389E10[0], lbl_804056A0, k, lbl_80389C24, o + 0x60, 0, 0, -1, 0);
+    fn_801C2AE0(lbl_80389E10[0], lbl_804056A0, k, lbl_80389C30, o + 0x64, 0, 0, -1, 0);
+    fn_801C26E8(lbl_804056A0, k, lbl_80389C3C, o + 0x68, 0, 0, -1, 0);
+    fn_801C26E8(lbl_804056A0, k, lbl_80389C48, o + 0x6c, 0, 0, -1, 0);
+    fn_801C26E8(lbl_804056A0, k, lbl_80389C54, o + 0x70, 0, 0, -1, 0);
+    fn_801C26E8(lbl_804056A0, k, lbl_80389C60, o + 0x74, 0, 0, -1, 0);
+    fn_801C2EC4(lbl_804056A0, k, lbl_80389C6C, o + 0x78, 0, -1, 0);
+    fn_801C2EC4(lbl_804056A0, k, lbl_80389C78, o + 0x7c, 0, -1, 0);
+    fn_801C2EC4(lbl_804056A0, k, lbl_80389C84, o + 0x80, 0, -1, 0);
+    fn_801C2EC4(lbl_804056A0, k, lbl_80389C90, o + 0x84, 0, -1, 0);
+    fn_801C2EC4(lbl_804056A0, k, lbl_80389C9C, o + 0x88, 0, -1, 0);
+    fn_801C26E8(lbl_804056A0, k, lbl_80389CB0, o + 0x90, 0, 0, -1, 0);
+    fn_801C26E8(lbl_804056A0, k, lbl_80389CC4, o + 0x94, 0, 0, -1, 0);
+    fn_801C26E8(lbl_804056A0, k, lbl_80389CD8, o + 0x98, 0, 0, -1, 0);
+    fn_801C26E8(lbl_804056A0, k, lbl_80389CEC, o + 0x9c, 0, 0, -1, 0);
+    fn_801C2EC4(lbl_804056A0, k, lbl_80389D00, o + 0x8c, 0, -1, 0);
+    fn_801C3164(lbl_804056A0, k, lbl_80389D0C, o + 0xa0, 0, 0, -1, 0);
+    fn_801C26E8(lbl_804056A0, k, lbl_80389D20, o + 0xac, 0, 0, -1, 0);
+    fn_801C26E8(lbl_804056A0, k, lbl_80389D30, o + 0xb0, 0, 0, -1, 0);
+    fn_801C26E8(lbl_804056A0, k, lbl_80389D40, o + 0xb4, 0, 0, -1, 0);
+    fn_801C26E8(lbl_804056A0, k, lbl_80389D50, o + 0xb8, 0, 0, -1, 0);
+    fn_801C2AE0(lbl_80389E10[0], lbl_804056A0, k, lbl_80389D60, o + 0xbc, 0, 0, -1, 0);
+    fn_801C2AE0(lbl_80389E10[0], lbl_804056A0, k, lbl_80389D74, o + 0xc0, 0, 0, -1, 0);
+    fn_801C2EC4(lbl_804056A0, k, lbl_80389D80, o + 0xc4, 0, -1, 0);
+    fn_801C2EC4(lbl_804056A0, k, lbl_80389D8C, o + 0xd0, 0, -1, 0);
+    fn_801C2AE0(lbl_80389E10[0], lbl_804056A0, k, lbl_80389DA0, o + 0xc8, 0, 0, -1, 0);
+    fn_801C2AE0(lbl_80389E10[0], lbl_804056A0, k, lbl_80389DAC, o + 0xcc, 0, 0, -1, 0);
+    fn_801C2AE0(lbl_80389E10[0], lbl_804056A0, k, lbl_80389DB8, o + 0xd4, 0, 0, -1, 0);
+    fn_801C2AE0(lbl_80389E10[0], lbl_804056A0, k, lbl_80389DCC, o + 0xd8, 0, 0, -1, 0);
+    fn_801C2AE0(lbl_80389E10[0], lbl_804056A0, k, lbl_80389DE0, o + 0xdc, 0, 0, -1, 0);
+    fn_802DEDA8(self, k, lbl_80389DEC, o + 0xe0);
+    fn_802DEDA8(self, k, lbl_80389DF4, o + 0x108);
+    fn_802DEDA8(self, k, lbl_80389DFC, o + 0x130);
+    fn_801C307C(lbl_804056A0, k, lbl_80389E04, o + 0x158, 0x7f, 0, -1, 0);
+    char* p = o + 0x1d8;
+    for (int i = 0; i <= 5; i++) {
+        fn_802DE948(self, k, i, p);
+        p += 0xe8;
+    }
+}

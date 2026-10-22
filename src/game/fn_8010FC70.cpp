@@ -1,0 +1,44 @@
+// ppcdiff-run: --sane
+// ppcdiff-run: --sane PPC_CMPVALS=1
+// ppcdiff-run: PPC_CMPVALS=1
+// ppcdiff-run: --sane PPC_FEWVALS=2
+// ppcdiff-run: --sane PPC_POKE=a1+0x334=0,a1+0x13c=0xbf800000,a1+0x25c=0x92100000,0x92100000=0x40000000 PPC_ARGS=f1=-0.5
+// ppcdiff-run: --sane PPC_POKE=a1+0x334=0,a1+0x13c=0xbf800000,a1+0x25c=0x92100000,0x92100000=0x3f000000 PPC_ARGS=f1=0.5
+// ppcdiff-run: --sane PPC_POKE=a1+0x334=0,a1+0x13c=0xbf800000,a1+0x25c=0x92100000,0x92100000=0x40000000 PPC_ARGS=f1=-1.5
+// ppcdiff-run: --sane PPC_POKE=a1+0x334=0,a1+0x13c=0xbf800000,a1+0x25c=0x92100000,0x92100000=0x40000000 PPC_ARGS=f1=-3.0
+#define F(T, p, off) PORT_F(T, p, off)
+#include "port/types.h"
+#include "game/fcmp.h"
+extern "C" {
+float fn_8018CF54(float);                // sqrt
+}
+// Move the low x side of the player's bounds (centre +0x334, extents +0x13c / +0x148) to x: taken as is when it
+// widens the box or stays outside the body box's own side (-half width, +0x25c); otherwise the side is clamped to
+// the body's, unless it is already inside it (then nothing changes). The centre, half extents, their negation and
+// the half diagonal (+0x154) are rebuilt. Returns the resulting low x.
+extern "C" float fn_8010FC70(char* s, float x)
+{
+    float cx = F(F32, s, 0x334), cy = F(F32, s, 0x338), cz = F(F32, s, 0x33c);
+    float lx = cx + F(F32, s, 0x13c), ly = cy + F(F32, s, 0x140), lz = cz + F(F32, s, 0x144);
+    float hx = cx + F(F32, s, 0x148), hy = cy + F(F32, s, 0x14c), hz = cz + F(F32, s, 0x150);
+    if (OLe(x, lx)) {
+        lx = x;
+    } else {
+        float m = -F(F32, F(GP(char), s, 0x25c), 0);
+        if (OLe(x, m)) lx = x;
+        else if (OGt(lx, m)) return lx;
+        else lx = m;
+    }
+    F(F32, s, 0x334) = (lx + hx) * 0.5f;
+    F(F32, s, 0x338) = (ly + hy) * 0.5f;
+    F(F32, s, 0x33c) = (lz + hz) * 0.5f;
+    float ex = (hx - lx) * 0.5f, ey = (hy - ly) * 0.5f, ez = (hz - lz) * 0.5f;
+    F(F32, s, 0x148) = ex;
+    F(F32, s, 0x14c) = ey;
+    F(F32, s, 0x150) = ez;
+    F(F32, s, 0x13c) = -ex;
+    F(F32, s, 0x140) = -ey;
+    F(F32, s, 0x144) = -ez;
+    F(F32, s, 0x154) = fn_8018CF54(ex * ex + ey * ey + ez * ez);
+    return lx;
+}

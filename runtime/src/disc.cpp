@@ -1,0 +1,59 @@
+#include "disc.h"
+#include <algorithm>
+#include <cstdio>
+
+Disc::~Disc() { if (f_) fclose(f_); }
+
+static u32 be32(const u8* p) { return (u32)p[0] << 24 | (u32)p[1] << 16 | (u32)p[2] << 8 | p[3]; }
+
+bool Disc::open(const std::string& path) {
+    f_ = fopen(path.c_str(), "rb");
+    if (!f_) return false;
+    u8 h[0x440];
+    if (fread(h, 1, sizeof h, f_) != sizeof h) return false;
+    u32 fst = be32(h + 0x424), fsz = be32(h + 0x428);
+    std::vector<u8> d(fsz);
+    fseeko(f_, fst, SEEK_SET);
+    if (fread(d.data(), 1, fsz, f_) != fsz) return false;
+    u32 n = be32(&d[8]);
+    const u8* names = &d[n * 12];
+    ents_.resize(n);
+    for (u32 i = 0; i < n; i++) {
+        u32 no = (d[i * 12 + 1] << 16) | (d[i * 12 + 2] << 8) | d[i * 12 + 3];
+        ents_[i] = {d[i * 12] == 1, std::string((const char*)names + no), be32(&d[i * 12 + 4]), be32(&d[i * 12 + 8])};
+    }
+    walk(0, "");
+    return true;
+}
+
+void Disc::walk(int i, const std::string& prefix) {
+    const Ent& e = ents_[i];
+    if (e.dir) {
+        std::string np = prefix + (i == 0 ? "" : e.name + "/");
+        int j = i + 1, end = e.b;
+        while (j < end) {
+            walk(j, np);
+            j = ents_[j].dir ? (int)ents_[j].b : j + 1;
+        }
+    } else {
+        std::string k = prefix + e.name;
+        std::transform(k.begin(), k.end(), k.begin(), ::tolower);
+        index_[k] = i;
+    }
+}
+
+int Disc::entry(const std::string& path) const {
+    std::string p = path;
+    for (auto& c : p) { if (c == '\\') c = '/'; c = ::tolower(c); }
+    while (!p.empty() && p[0] == '/') p.erase(0, 1);
+    auto it = index_.find(p);
+    return it == index_.end() ? -1 : it->second;
+}
+
+std::vector<u8> Disc::read(int ent, u32 off, u32 n) {
+    const Ent& e = ents_[ent];
+    u32 take = off >= e.b ? 0 : std::min(n, e.b - off);
+    std::vector<u8> out(take);
+    if (take) { fseeko(f_, (off_t)e.a + off, SEEK_SET); if (fread(out.data(), 1, take, f_) != take) out.clear(); }
+    return out;
+}

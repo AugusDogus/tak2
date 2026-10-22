@@ -1,0 +1,249 @@
+address,name,best_guess,subsystem,call_sites,confidence
+0x8018BDD4,fn_8018BDD4,acosf,math,21,source comment
+0x8018C020,fn_8018C020,unnamed libm function; exact operation not established,math,5,low-confidence address/subsystem inference
+0x8018C24C,fn_8018C24C,atan2f,math,179,source comment
+0x8018C46C,fn_8018C46C,exp,math,11,source comment
+0x8018C698,fn_8018C698,unnamed libm function; exact operation not established,math,29,low-confidence address/subsystem inference
+0x8018C860,fn_8018C860,unnamed libm function; exact operation not established,math,9,low-confidence address/subsystem inference
+0x8018CF54,fn_8018CF54,sqrtf (libm),math,729,source comment
+0x8018D04C,fn_8018D04C,tanf-like,math,5,source comment
+0x8018D25C,fn_8018D25C,cosf,math,370,source comment
+0x8018D35C,fn_8018D35C,floorf,math,19,source comment
+0x8018D424,fn_8018D424,sinf,math,388,source comment
+0x8018D500,fn_8018D500,tanf,math,8,source comment
+0x8018E650,fn_8018E650,sprintf,libc,189,source comment
+0x8018E730,fn_8018E730,sscanf,libc,28,source comment
+0x8018F6F8,fn_8018F6F8,atof,libc,17,source comment
+0x8018F71C,fn_8018F71C,atoi,libc,12,source comment
+0x8018FAE0,fn_8018FAE0,unnamed libc/runtime function; exact operation not established,libc,2,low-confidence address/subsystem inference
+0x8019096C,fn_8019096C,memcmp,libc,7,source comment
+0x801909FC,memcpy,memcpy,libc,158,named symbol
+0x80190AA0,memmove,memmove,libc,146,named symbol
+0x80190B8C,memset,memset,libc,357,named symbol
+0x80190C20,fn_80190C20,strcmp,libc,355,source comment
+0x80190CB4,fn_80190CB4,strcat,libc,109,source comment
+0x80190D44,fn_80190D44,string compare (case-insensitive?),libc,54,source comment
+0x80190DEC,fn_80190DEC,strcpy,libc,140,source comment
+0x80190E70,fn_80190E70,strlen,libc,157,source comment
+0x80190EDC,fn_80190EDC,strncmp,libc,27,source comment
+0x80190F98,fn_80190F98,unnamed libc/runtime function; exact operation not established,libc,1,low-confidence address/subsystem inference
+0x80191044,fn_80191044,strncpy,libc,45,source comment
+0x80191110,fn_80191110,strstr,libc,5,source comment
+0x8019517C,fn_8019517C,unnamed libc/runtime function; exact operation not established,libc,1,low-confidence address/subsystem inference
+0x8019580C,fn_8019580C,unnamed libc/runtime function; exact operation not established,libc,1,low-confidence address/subsystem inference
+0x801963A4,fn_801963A4,unnamed libc/runtime function; exact operation not established,libc,1,low-confidence address/subsystem inference
+0x80196E34,fn_80196E34,unnamed libc/runtime function; exact operation not established,libc,1,low-confidence address/subsystem inference
+0x801981B4,OSGetArenaHi,OSGetArenaHi,OS/threads,1,named symbol
+0x801981BC,OSGetArenaLo,OSGetArenaLo,OS/threads,3,named symbol
+0x801981CC,OSSetArenaLo,OSSetArenaLo,OS/threads,3,named symbol
+0x801984A8,DCInvalidateRange,DCInvalidateRange,OS/threads,5,named symbol
+0x801984D4,DCFlushRange,DCFlushRange,OS/threads,9,named symbol
+0x80198504,DCStoreRange,DCStoreRange,OS/threads,3,named symbol
+0x80198534,DCFlushRangeNoSync,DCFlushRangeNoSync,OS/threads,3,named symbol
+0x80198560,fn_80198560,unnamed Dolphin OS/threads/runtime helper; exact operation not established,OS/threads,4,low-confidence address/subsystem inference
+0x80199198,OSReport,OSReport,OS/threads,9,named symbol
+0x8019A1A4,OSDisableInterrupts,OSDisableInterrupts,OS/threads,8,named symbol
+0x8019A1B8,OSEnableInterrupts,OSEnableInterrupts,OS/threads,1,named symbol
+0x8019A1CC,OSRestoreInterrupts,OSRestoreInterrupts,OS/threads,9,named symbol
+0x8019AA28,fn_8019AA28,OSInitMessageQueue,OS/threads,3,source comment
+0x8019AA88,fn_8019AA88,OSSendMessage,OS/threads,3,source comment
+0x8019AB50,fn_8019AB50,OSReceiveMessage,OS/threads,3,source comment
+0x8019BFBC,fn_8019BFBC,unnamed Dolphin OS/threads/runtime helper; exact operation not established,OS/threads,1,low-confidence address/subsystem inference
+0x8019C03C,fn_8019C03C,unnamed Dolphin OS/threads/runtime helper; exact operation not established,OS/threads,2,low-confidence address/subsystem inference
+0x8019C594,fn_8019C594,unnamed Dolphin OS/threads/runtime helper; exact operation not established,OS/threads,1,low-confidence address/subsystem inference
+0x8019C5A0,fn_8019C5A0,unnamed Dolphin OS/threads/runtime helper; exact operation not established,OS/threads,1,low-confidence address/subsystem inference
+0x8019C5D4,OSDisableScheduler,OSDisableScheduler,OS/threads,4,named symbol
+0x8019C614,OSEnableScheduler,OSEnableScheduler,OS/threads,4,named symbol
+0x8019CB9C,fn_8019CB9C,OSCreateThread,OS/threads,3,source comment
+0x8019CE68,OSCancelThread,OSCancelThread,OS/threads,2,named symbol
+0x8019D024,fn_8019D024,unnamed Dolphin OS/threads/runtime helper; exact operation not established,OS/threads,1,low-confidence address/subsystem inference
+0x8019D164,OSResumeThread,OSResumeThread,OS/threads,4,named symbol
+0x8019D3EC,OSSuspendThread,OSSuspendThread,OS/threads,1,named symbol
+0x8019D7F8,OSGetTime,OSGetTime,OS/threads,2,named symbol
+0x8019DD28,fn_8019DD28,unnamed Dolphin OS/threads/runtime helper; exact operation not established,OS/threads,2,low-confidence address/subsystem inference
+0x8019DD60,fn_8019DD60,unnamed Dolphin OS/threads/runtime helper; exact operation not established,OS/threads,7,low-confidence address/subsystem inference
+0x8019DE3C,fn_8019DE3C,unnamed Dolphin OS/threads/runtime helper; exact operation not established,OS/threads,11,low-confidence address/subsystem inference
+0x8019E098,DVDConvertPathToEntrynum,DVDConvertPathToEntrynum,DVD,4,named symbol
+0x8019E38C,fn_8019E38C,unnamed DVD helper,DVD,4,low-confidence address/subsystem inference
+0x8019E400,DVDOpen,DVDOpen,DVD,1,named symbol
+0x8019E4C8,DVDClose,DVDClose,DVD,5,named symbol
+0x8019E710,DVDReadAsyncPrio,DVDReadAsyncPrio,DVD,5,named symbol
+0x8019E800,fn_8019E800,unnamed DVD helper,DVD,2,low-confidence address/subsystem inference
+0x8019E91C,fn_8019E91C,unnamed DVD helper,DVD,1,low-confidence address/subsystem inference
+0x801A07CC,fn_801A07CC,unnamed DVD helper,DVD,1,low-confidence address/subsystem inference
+0x801A0888,fn_801A0888,unnamed DVD helper,DVD,1,low-confidence address/subsystem inference
+0x801A0944,fn_801A0944,unnamed DVD helper,DVD,1,low-confidence address/subsystem inference
+0x801A0B14,DVDGetCommandBlockStatus,DVDGetCommandBlockStatus,DVD,1,named symbol
+0x801A0B60,DVDGetDriveStatus,DVDGetDriveStatus,DVD,6,named symbol
+0x801A0EE8,DVDCancel,DVDCancel,DVD,4,named symbol
+0x801A0FC0,DVDCheckDisk,DVDCheckDisk,DVD,1,named symbol
+0x801A2AF0,fn_801A2AF0,unnamed VI/video helper,VI,1,low-confidence address/subsystem inference
+0x801A32C8,VIWaitForRetrace,VIWaitForRetrace,VI,6,named symbol
+0x801A3790,fn_801A3790,unnamed VI/video helper,VI,1,low-confidence address/subsystem inference
+0x801A434C,VIFlush,VIFlush,VI,3,named symbol
+0x801A447C,VISetNextFrameBuffer,VISetNextFrameBuffer,VI,1,named symbol
+0x801A44E8,VISetBlack,VISetBlack,VI,3,named symbol
+0x801A466C,VIGetTvFormat,VIGetTvFormat,VI,1,named symbol
+0x801A9B48,fn_801A9B48,unnamed AX/DSP/AI helper,AX/DSP audio,1,low-confidence address/subsystem inference
+0x801A9B60,AISetStreamPlayState,AISetStreamPlayState,AX/DSP audio,4,named symbol
+0x801A9C48,AISetDSPSampleRate,AISetDSPSampleRate,AX/DSP audio,2,named symbol
+0x801A9E20,AISetStreamVolLeft,AISetStreamVolLeft,AX/DSP audio,5,named symbol
+0x801A9E4C,AISetStreamVolRight,AISetStreamVolRight,AX/DSP audio,5,named symbol
+0x801A9E78,AIInit,AIInit,AX/DSP audio,1,named symbol
+0x801AAE60,fn_801AAE60,unnamed Dolphin OS/threads/runtime helper; exact operation not established,OS/threads,2,low-confidence address/subsystem inference
+0x801AB17C,fn_801AB17C,unnamed Dolphin OS/threads/runtime helper; exact operation not established,OS/threads,7,low-confidence address/subsystem inference
+0x801AB198,fn_801AB198,unnamed Dolphin OS/threads/runtime helper; exact operation not established,OS/threads,4,low-confidence address/subsystem inference
+0x801AB7C4,fn_801AB7C4,unnamed Dolphin OS/threads/runtime helper; exact operation not established,OS/threads,1,low-confidence address/subsystem inference
+0x801ABE04,fn_801ABE04,unnamed Dolphin OS/threads/runtime helper; exact operation not established,OS/threads,1,low-confidence address/subsystem inference
+0x801AC1EC,fn_801AC1EC,unnamed Dolphin OS/threads/runtime helper; exact operation not established,OS/threads,1,low-confidence address/subsystem inference
+0x801AC524,fn_801AC524,unnamed Dolphin OS/threads/runtime helper; exact operation not established,OS/threads,1,low-confidence address/subsystem inference
+0x801AC9C4,fn_801AC9C4,unnamed Dolphin OS/threads/runtime helper; exact operation not established,OS/threads,1,low-confidence address/subsystem inference
+0x801AEEB4,fn_801AEEB4,unnamed Dolphin OS/threads/runtime helper; exact operation not established,OS/threads,3,low-confidence address/subsystem inference
+0x801AF0B8,fn_801AF0B8,unnamed Dolphin OS/threads/runtime helper; exact operation not established,OS/threads,3,low-confidence address/subsystem inference
+0x801AFC98,fn_801AFC98,unnamed Dolphin OS/threads/runtime helper; exact operation not established,OS/threads,2,low-confidence address/subsystem inference
+0x801AFCF0,fn_801AFCF0,unnamed Dolphin OS/threads/runtime helper; exact operation not established,OS/threads,2,low-confidence address/subsystem inference
+0x801CF234,fn_801CF234,unnamed zlib function; exact operation not established,zlib,2,low-confidence address/subsystem inference
+0x801CF2D0,fn_801CF2D0,unnamed zlib function; exact operation not established,zlib,6,low-confidence address/subsystem inference
+0x801CF3A0,fn_801CF3A0,unnamed zlib function; exact operation not established,zlib,3,low-confidence address/subsystem inference
+0x8030B5BC,fn_8030B5BC,unnamed libc/runtime function; exact operation not established,libc,1,low-confidence address/subsystem inference
+0x8030BA8C,fn_8030BA8C,log,math,1,source comment
+0x8030BD0C,fn_8030BD0C,acosf,math,1,source comment
+0x8030BE18,fn_8030BE18,unnamed libm function; exact operation not established,math,1,low-confidence address/subsystem inference
+0x8030BEF8,fn_8030BEF8,unnamed libm function; exact operation not established,math,1,low-confidence address/subsystem inference
+0x8030BFB0,fn_8030BFB0,unnamed libm function; exact operation not established,math,1,low-confidence address/subsystem inference
+0x8030C3B8,fn_8030C3B8,unnamed libc/runtime function; exact operation not established,libc,6,low-confidence address/subsystem inference
+0x8030C4FC,fn_8030C4FC,unnamed libc/runtime function; exact operation not established,libc,2,low-confidence address/subsystem inference
+0x8030C594,fn_8030C594,unnamed libc/runtime function; exact operation not established,libc,18,low-confidence address/subsystem inference
+0x8030C5F4,fn_8030C5F4,unnamed libc/runtime function; exact operation not established,libc,5,low-confidence address/subsystem inference
+0x8030C630,fn_8030C630,unnamed libc/runtime function; exact operation not established,libc,3,low-confidence address/subsystem inference
+0x8030C6CC,fn_8030C6CC,unnamed libc/runtime function; exact operation not established,libc,1,low-confidence address/subsystem inference
+0x8030C710,fn_8030C710,unnamed libc/runtime function; exact operation not established,libc,3,low-confidence address/subsystem inference
+0x8030C7F0,fn_8030C7F0,unnamed libc/runtime function; exact operation not established,libc,4,low-confidence address/subsystem inference
+0x8030DFF8,fn_8030DFF8,unnamed VI/video helper,VI,1,low-confidence address/subsystem inference
+0x8030E18C,fn_8030E18C,unnamed VI/video helper,VI,1,low-confidence address/subsystem inference
+0x8030E25C,fn_8030E25C,unnamed VI/video helper,VI,1,low-confidence address/subsystem inference
+0x8030E338,ARGetDMAStatus,ARGetDMAStatus,AR/ARQ,2,named symbol
+0x8030E374,ARStartDMA,ARStartDMA,AR/ARQ,2,named symbol
+0x8030E530,fn_8030E530,unnamed AR/ARQ DMA helper,AR/ARQ,1,low-confidence address/subsystem inference
+0x8030FFA4,ARQInit,ARQInit,AR/ARQ,1,named symbol
+0x80310014,fn_80310014,unnamed AR/ARQ DMA helper,AR/ARQ,1,low-confidence address/subsystem inference
+0x80310170,AXInit,AXInit,AX/DSP audio,1,named symbol
+0x80310400,fn_80310400,unnamed AX/DSP/AI helper,AX/DSP audio,3,low-confidence address/subsystem inference
+0x80310480,fn_80310480,unnamed AX/DSP/AI helper,AX/DSP audio,2,low-confidence address/subsystem inference
+0x803105F4,fn_803105F4,unnamed AX/DSP/AI helper,AX/DSP audio,1,low-confidence address/subsystem inference
+0x80310B14,fn_80310B14,unnamed AX/DSP/AI helper,AX/DSP audio,2,low-confidence address/subsystem inference
+0x80311238,fn_80311238,unnamed AX/DSP/AI helper,AX/DSP audio,1,low-confidence address/subsystem inference
+0x803119B0,fn_803119B0,unnamed AX/DSP/AI helper,AX/DSP audio,1,low-confidence address/subsystem inference
+0x80312AD8,fn_80312AD8,unnamed AX/DSP/AI helper,AX/DSP audio,2,low-confidence address/subsystem inference
+0x80312B9C,fn_80312B9C,unnamed AX/DSP/AI helper,AX/DSP audio,9,low-confidence address/subsystem inference
+0x80312BF8,fn_80312BF8,unnamed AX/DSP/AI helper,AX/DSP audio,1,low-confidence address/subsystem inference
+0x80312C44,fn_80312C44,unnamed AX/DSP/AI helper,AX/DSP audio,2,low-confidence address/subsystem inference
+0x80312D54,fn_80312D54,unnamed AX/DSP/AI helper,AX/DSP audio,2,low-confidence address/subsystem inference
+0x80312DF8,fn_80312DF8,unnamed AX/DSP/AI helper,AX/DSP audio,2,low-confidence address/subsystem inference
+0x80312E90,fn_80312E90,unnamed AX/DSP/AI helper,AX/DSP audio,1,low-confidence address/subsystem inference
+0x80312F28,fn_80312F28,unnamed AX/DSP/AI helper,AX/DSP audio,2,low-confidence address/subsystem inference
+0x80313930,fn_80313930,unnamed AX/DSP/AI helper,AX/DSP audio,1,low-confidence address/subsystem inference
+0x8031399C,fn_8031399C,unnamed AX/DSP/AI helper,AX/DSP audio,1,low-confidence address/subsystem inference
+0x80313A68,fn_80313A68,unnamed AX/DSP/AI helper,AX/DSP audio,1,low-confidence address/subsystem inference
+0x80313B30,fn_80313B30,unnamed AX/DSP/AI helper,AX/DSP audio,1,low-confidence address/subsystem inference
+0x80313BF8,fn_80313BF8,unnamed AX/DSP/AI helper,AX/DSP audio,2,low-confidence address/subsystem inference
+0x80313C00,fn_80313C00,unnamed AX/DSP/AI helper,AX/DSP audio,2,low-confidence address/subsystem inference
+0x80314A7C,fn_80314A7C,unnamed AX/DSP/AI helper,AX/DSP audio,2,low-confidence address/subsystem inference
+0x80314A9C,fn_80314A9C,unnamed AX/DSP/AI helper,AX/DSP audio,3,low-confidence address/subsystem inference
+0x80314AC4,fn_80314AC4,unnamed AX/DSP/AI helper,AX/DSP audio,3,low-confidence address/subsystem inference
+0x80314AEC,fn_80314AEC,unnamed AX/DSP/AI helper,AX/DSP audio,1,low-confidence address/subsystem inference
+0x80314B58,fn_80314B58,unnamed AX/DSP/AI helper,AX/DSP audio,1,low-confidence address/subsystem inference
+0x8031D2B0,GXInit,GXInit,GX,1,named symbol
+0x8031E83C,fn_8031E83C,unnamed GX helper,GX,2,low-confidence address/subsystem inference
+0x8031E88C,fn_8031E88C,unnamed GX helper,GX,4,low-confidence address/subsystem inference
+0x8031E968,fn_8031E968,unnamed GX helper,GX,3,low-confidence address/subsystem inference
+0x8031E9F4,fn_8031E9F4,unnamed GX helper,GX,1,low-confidence address/subsystem inference
+0x8031EC80,fn_8031EC80,unnamed GX helper,GX,1,low-confidence address/subsystem inference
+0x8031EC88,fn_8031EC88,unnamed GX helper,GX,2,low-confidence address/subsystem inference
+0x8031EC98,fn_8031EC98,unnamed GX helper,GX,9,low-confidence address/subsystem inference
+0x8031F520,fn_8031F520,unnamed GX helper,GX,3,low-confidence address/subsystem inference
+0x8031F558,fn_8031F558,unnamed GX helper,GX,44,low-confidence address/subsystem inference
+0x8031FD50,fn_8031FD50,set vertex array pointer,AR/ARQ,20,source comment
+0x8031FDDC,fn_8031FDDC,unnamed GX helper,GX,2,low-confidence address/subsystem inference
+0x8032013C,fn_8032013C,unnamed GX helper,GX,15,low-confidence address/subsystem inference
+0x80320474,fn_80320474,unnamed GX helper,GX,2,low-confidence address/subsystem inference
+0x80320528,fn_80320528,unnamed GX helper,GX,1,low-confidence address/subsystem inference
+0x80320534,GXDrawDone,GXDrawDone,GX,2,named symbol
+0x803205B4,fn_803205B4,unnamed GX helper,GX,3,low-confidence address/subsystem inference
+0x803206FC,fn_803206FC,unnamed GX helper,GX,1,low-confidence address/subsystem inference
+0x80320980,fn_80320980,unnamed GX helper,GX,3,low-confidence address/subsystem inference
+0x80320AD8,fn_80320AD8,unnamed GX helper,GX,1,low-confidence address/subsystem inference
+0x80320BA0,fn_80320BA0,unnamed GX helper,GX,1,low-confidence address/subsystem inference
+0x80320C3C,fn_80320C3C,unnamed GX helper,GX,5,low-confidence address/subsystem inference
+0x80320CB8,fn_80320CB8,unnamed GX helper,GX,3,low-confidence address/subsystem inference
+0x80320D34,fn_80320D34,unnamed GX helper,GX,4,low-confidence address/subsystem inference
+0x80320D68,fn_80320D68,unnamed GX helper,GX,3,low-confidence address/subsystem inference
+0x80320EBC,fn_80320EBC,unnamed GX helper,GX,1,low-confidence address/subsystem inference
+0x80320F14,fn_80320F14,unnamed GX helper,GX,3,low-confidence address/subsystem inference
+0x80320FE0,fn_80320FE0,unnamed GX helper,GX,2,low-confidence address/subsystem inference
+0x80321058,fn_80321058,unnamed GX helper,GX,3,low-confidence address/subsystem inference
+0x80321274,fn_80321274,unnamed GX helper,GX,5,low-confidence address/subsystem inference
+0x803213DC,fn_803213DC,unnamed GX helper,GX,3,low-confidence address/subsystem inference
+0x803215A0,fn_803215A0,unnamed GX helper,GX,4,low-confidence address/subsystem inference
+0x8032174C,fn_8032174C,unnamed GX helper,GX,1,low-confidence address/subsystem inference
+0x8032181C,fn_8032181C,unnamed GX helper,GX,4,low-confidence address/subsystem inference
+0x8032182C,fn_8032182C,unnamed GX helper,GX,3,low-confidence address/subsystem inference
+0x80321838,fn_80321838,unnamed GX helper,GX,2,low-confidence address/subsystem inference
+0x803218B4,fn_803218B4,unnamed GX helper,GX,1,low-confidence address/subsystem inference
+0x803219A4,fn_803219A4,unnamed GX helper,GX,1,low-confidence address/subsystem inference
+0x80321AD0,fn_80321AD0,unnamed GX helper,GX,4,low-confidence address/subsystem inference
+0x80321BEC,GXGetTexBufferSize,GXGetTexBufferSize,GX,1,named symbol
+0x80322378,GXInvalidateTexAll,GXInvalidateTexAll,GX,1,named symbol
+0x803223E8,fn_803223E8,unnamed GX helper,GX,8,low-confidence address/subsystem inference
+0x80322CD4,fn_80322CD4,unnamed GX helper,GX,1,low-confidence address/subsystem inference
+0x80322D50,fn_80322D50,unnamed GX helper,GX,2,low-confidence address/subsystem inference
+0x80322F44,fn_80322F44,unnamed GX helper,GX,2,low-confidence address/subsystem inference
+0x80323014,fn_80323014,unnamed GX helper,GX,16,low-confidence address/subsystem inference
+0x803231D8,fn_803231D8,unnamed GX helper,GX,1,low-confidence address/subsystem inference
+0x80323520,fn_80323520,unnamed GX helper,GX,1,low-confidence address/subsystem inference
+0x80323574,fn_80323574,unnamed GX helper,GX,3,low-confidence address/subsystem inference
+0x803235CC,fn_803235CC,unnamed GX helper,GX,2,low-confidence address/subsystem inference
+0x80323600,fn_80323600,unnamed GX helper,GX,2,low-confidence address/subsystem inference
+0x80323634,fn_80323634,unnamed GX helper,GX,1,low-confidence address/subsystem inference
+0x80323820,fn_80323820,unnamed GX helper,GX,16,low-confidence address/subsystem inference
+0x80323890,fn_80323890,unnamed GX helper,GX,1,low-confidence address/subsystem inference
+0x803239C0,GXLoadPosMtxImm,GXLoadPosMtxImm,GX,1,named symbol
+0x80323A10,GXLoadNrmMtxImm,GXLoadNrmMtxImm,GX,1,named symbol
+0x80323A94,GXLoadTexMtxImm,GXLoadTexMtxImm,GX,1,named symbol
+0x80323BD8,fn_80323BD8,unnamed GX helper,GX,3,low-confidence address/subsystem inference
+0x80323C20,fn_80323C20,unnamed GX helper,GX,3,low-confidence address/subsystem inference
+0x80323D84,fn_80323D84,unnamed GX helper,GX,1,low-confidence address/subsystem inference
+0x80324784,fn_80324784,unnamed GX helper,GX,2,low-confidence address/subsystem inference
+0x80324848,fn_80324848,unnamed GX helper,GX,4,low-confidence address/subsystem inference
+0x80324860,fn_80324860,unnamed GX helper,GX,4,low-confidence address/subsystem inference
+0x8032488C,fn_8032488C,unnamed GX helper,GX,7,low-confidence address/subsystem inference
+0x80324984,fn_80324984,unnamed GX helper,GX,6,low-confidence address/subsystem inference
+0x803249B4,fn_803249B4,unnamed GX helper,GX,4,low-confidence address/subsystem inference
+0x803249BC,fn_803249BC,unnamed GX helper,GX,1,low-confidence address/subsystem inference
+0x803255D8,fn_803255D8,unnamed GX helper,GX,1,low-confidence address/subsystem inference
+0x80325A0C,fn_80325A0C,unnamed GX helper,GX,3,low-confidence address/subsystem inference
+0x80325B98,fn_80325B98,unnamed GX helper,GX,1,low-confidence address/subsystem inference
+0x80325FCC,fn_80325FCC,unnamed GX helper,GX,1,low-confidence address/subsystem inference
+0x80326218,fn_80326218,unnamed GX helper,GX,1,low-confidence address/subsystem inference
+0x8032648C,fn_8032648C,unnamed GX helper,GX,1,low-confidence address/subsystem inference
+0x8032664C,fn_8032664C,unnamed GX helper,GX,1,low-confidence address/subsystem inference
+0x803267BC,fn_803267BC,unnamed GX helper,GX,2,low-confidence address/subsystem inference
+0x80326A10,fn_80326A10,unnamed GX helper,GX,2,low-confidence address/subsystem inference
+0x80326B10,fn_80326B10,unnamed GX helper,GX,3,low-confidence address/subsystem inference
+0x80326BF8,fn_80326BF8,unnamed GX helper,GX,2,low-confidence address/subsystem inference
+0x80326DFC,fn_80326DFC,unnamed GX helper,GX,2,low-confidence address/subsystem inference
+0x80326EEC,fn_80326EEC,unnamed GX helper,GX,1,low-confidence address/subsystem inference
+0x8032717C,fn_8032717C,unnamed GX helper,GX,2,low-confidence address/subsystem inference
+0x803275DC,fn_803275DC,unnamed GX helper,GX,1,low-confidence address/subsystem inference
+0x80327F9C,fn_80327F9C,unnamed GX helper,GX,1,low-confidence address/subsystem inference
+0x8032A2AC,fn_8032A2AC,unnamed GX helper,GX,1,low-confidence address/subsystem inference
+0x8032AA54,fn_8032AA54,unnamed GX helper,GX,2,low-confidence address/subsystem inference
+0x8032BA30,fn_8032BA30,unnamed GX helper,GX,1,low-confidence address/subsystem inference
+0x8032C15C,fn_8032C15C,unnamed GX helper,GX,1,low-confidence address/subsystem inference
+0x8032C790,fn_8032C790,unnamed GX helper,GX,1,low-confidence address/subsystem inference
+0x8032C93C,fn_8032C93C,unnamed GX helper,GX,3,low-confidence address/subsystem inference
+0x8032CB4C,fn_8032CB4C,unnamed GX helper,GX,1,low-confidence address/subsystem inference
+0x8032CE3C,fn_8032CE3C,unnamed GX helper,GX,2,low-confidence address/subsystem inference
+0x8032DAF4,fn_8032DAF4,unnamed GX helper,GX,1,low-confidence address/subsystem inference
+0x803443CC,fn_803443CC,unnamed GX helper,GX,1,low-confidence address/subsystem inference
+0x80344718,fn_80344718,unnamed GX helper,GX,1,low-confidence address/subsystem inference

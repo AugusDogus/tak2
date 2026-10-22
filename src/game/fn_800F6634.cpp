@@ -1,0 +1,250 @@
+// ppcdiff-run: PPC_POKE=a1+0x10=0x92100000,0x9210032c=0,a1+0x14=0,a1+0xb4=8,a1+0x13c=1 PPC_AFTER=fn_800FC7D0:a1+0=0;fn_800FC7D0:a1+8=0;fn_800FC7D0:a1+4=0x3dcccccd
+// ppcdiff-run: PPC_POKE=a1+0x10=0x92100000,0x9210032c=1,a1+0x14=0,a1+0xb4=8,a1+0x13c=0 PPC_AFTER=fn_800FC7D0:a1+0=0;fn_800FC7D0:a1+8=0;fn_800FC7D0:a1+4=0x3dcccccd
+// ppcdiff-run: PPC_ARGS=f1=0.0,f2=1.0 PPC_POKE=a1+0x10=0x92100000,a1+0xb4=0,0x9210032c=0,a1+0x14=0x1000000 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800FC7D0:a1+0=0x41a00000;fn_800F647C:a2+0=0x41f00000
+// ppcdiff-run: PPC_ARGS=f1=0.0,f2=0.01 PPC_POKE=a1+0x10=0x92100000,a1+0xb4=0,0x9210032c=4,a1+0x14=0x200 PPC_AFTER=fn_800F65B0:a4+0=1;fn_800FC7D0:a1+0=0;fn_800F647C:a2+0=0x42f00000
+// ppcdiff-run: PPC_ARGS=f1=0.0,f2=0.01 PPC_POKE=a1+0x10=0x92100000,a1+0xb4=0,0x9210032c=4,a1+0x14=0 PPC_AFTER=fn_800F65B0:a4+0=1;fn_800FC7D0:a1+0=0x41a00000;fn_800F647C:a2+0=0x40000000
+// ppcdiff-run: PPC_ARGS=f1=0.0,f2=1.0 PPC_POKE=a1+0x10=0x92100000,a1+0xb4=0,0x9210032c=0,a1+0x14=0x200 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800FC7D0:a1+0=0x41a00000;fn_800F647C:a2+0=0x43480000
+// ppcdiff-run: PPC_ARGS=f1=0.0,f2=1.0 PPC_POKE=a1+0x10=0x92100000,a1+0xb4=0,0x9210032c=0,a1+0x14=0x8000 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800FC7D0:a1+0=0;fn_800F647C:a2+0=0x41f00000
+// ppcdiff-run: PPC_ARGS=f1=0.0,f2=1.0 PPC_POKE=a1+0x10=0x92100000,a1+0xb4=0,0x9210032c=0,a1+0x14=0x200 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800FC7D0:a1+0=0x41a00000;fn_800F647C:a2+0=0x40000000
+// ppcdiff-run: PPC_ARGS=f1=0.0,f2=1.0 PPC_POKE=a1+0x10=0x92100000,a1+0xb4=0,0x9210032c=4,a1+0x14=0x1000000 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800FC7D0:a1+0=0;fn_800F647C:a2+0=0x43480000
+// ppcdiff-run: PPC_ARGS=f1=0.0,f2=0.01 PPC_POKE=a1+0x10=0x92100000,a1+0xb4=0,0x9210032c=4,a1+0x14=0 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800FC7D0:a1+0=0x41a00000;fn_800F647C:a2+0=0x43480000
+// ppcdiff-run: PPC_ARGS=f1=0.0,f2=0.01 PPC_POKE=a1+0x10=0x92100000,a1+0xb4=0,0x9210032c=0,a1+0x14=0x1000000 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800FC7D0:a1+0=0x41a00000;fn_800F647C:a2+0=0x43480000
+// ppcdiff-run: PPC_ARGS=f1=0.0,f2=1.0 PPC_POKE=a1+0x10=0x92100000,a1+0xb4=0,0x9210032c=4,a1+0x14=0x1000000 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800FC7D0:a1+0=0x41a00000;fn_800F647C:a2+0=0x41f00000
+// ppcdiff-run: PPC_ARGS=f1=0.0,f2=0.01 PPC_POKE=a1+0x10=0x92100000,a1+0xb4=0,0x9210032c=0,a1+0x14=0x1000000 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800FC7D0:a1+0=0x41a00000;fn_800F647C:a2+0=0x41f00000
+// ppcdiff-run: PPC_ARGS=f1=0.0,f2=1.0 PPC_POKE=a1+0x10=0x92100000,a1+0xb4=0,0x9210032c=4,a1+0x14=0x1000000 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800FC7D0:a1+0=0;fn_800F647C:a2+0=0x42f00000
+// ppcdiff-run: PPC_ARGS=f1=0.0,f2=100.0 PPC_POKE=a1+0x10=0x92100000,0x9210036c=0,a1+0xb4=0,0x9210032c=5,a1+0x14=0x40 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800F647C:a2+0=0x42f00000
+// ppcdiff-run: PPC_ARGS=f1=0.0,f2=1.0 PPC_POKE=a1+0x10=0x92100000,0x9210036c=0,a1+0xb4=0,0x9210032c=5,a1+0x14=0x1000000 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800F647C:a2+0=0xc2f00000
+// ppcdiff-run: PPC_ARGS=f1=0.0,f2=100.0 PPC_POKE=a1+0x10=0x92100000,0x9210036c=0,a1+0xb4=0,0x9210032c=6,a1+0x14=0x200 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800F647C:a2+0=0x40000000
+// ppcdiff-run: PPC_ARGS=f1=0.0,f2=100.0 PPC_POKE=a1+0x10=0x92100000,0x9210036c=0,a1+0xb4=0,0x9210032c=4,a1+0x14=0x200 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800F647C:a2+0=0x40000000
+// ppcdiff-run: PPC_ARGS=f1=0.0,f2=0.01 PPC_POKE=a1+0x10=0x92100000,0x9210036c=0,a1+0xb4=0,0x9210032c=4,a1+0x14=0x1000000 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800F647C:a2+0=0x41f00000
+// ppcdiff-run: PPC_ARGS=f1=0.0,f2=0.01 PPC_POKE=a1+0x10=0x92100000,0x9210036c=0,a1+0xb4=0,0x9210032c=5,a1+0x14=0x200 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800F647C:a2+0=0x42f00000
+// ppcdiff-run: PPC_ARGS=f1=0.0,f2=1.0 PPC_POKE=a1+0x10=0x92100000,0x9210036c=0,a1+0xb4=0,0x9210032c=4,a1+0x14=0x1000000 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800F647C:a2+0=0x41f00000
+// ppcdiff-run: PPC_ARGS=f1=0.0,f2=1.0 PPC_POKE=a1+0x10=0x92100000,0x9210036c=0,a1+0xb4=0,0x9210032c=5,a1+0x14=0 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800F647C:a2+0=0x41200000
+// ppcdiff-run: PPC_ARGS=f1=0.0,f2=0.01 PPC_POKE=a1+0x10=0x92100000,0x9210036c=0,a1+0xb4=0,0x9210032c=5,a1+0x14=0x100000 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800F647C:a2+0=0x41200000
+// ppcdiff-run: PPC_ARGS=f1=0.0,f2=1.0 PPC_POKE=a1+0x10=0x92100000,0x9210036c=0,a1+0xb4=0,0x9210032c=6,a1+0x14=0x1000000 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800F647C:a2+0=0x42f00000
+// ppcdiff-run: PPC_ARGS=f1=0.0,f2=100.0 PPC_POKE=a1+0x10=0x92100000,0x9210036c=0,a1+0xb4=0,0x9210032c=4,a1+0x14=0 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800F647C:a2+0=0x40000000
+// ppcdiff-run: PPC_ARGS=f1=0.0,f2=0.01 PPC_POKE=a1+0x10=0x92100000,0x9210036c=0,a1+0xb4=0,0x9210032c=6,a1+0x14=0x100000 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800F647C:a2+0=0x41f00000
+// ppcdiff-run: PPC_ARGS=f1=0.0,f2=1.0 PPC_POKE=a1+0x10=0x92100000,0x9210036c=0,a1+0xb4=0,0x9210032c=6,a1+0x14=0x200 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800F647C:a2+0=0x42f00000
+// ppcdiff-run: PPC_ARGS=f1=0.0,f2=100.0 PPC_POKE=a1+0x10=0x92100000,0x9210036c=0,a1+0xb4=0,0x9210032c=6,a1+0x14=0x1000000 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800F647C:a2+0=0x40000000
+// ppcdiff-run: PPC_ARGS=f1=0.0,f2=0.01 PPC_POKE=a1+0x10=0x92100000,0x9210036c=0,a1+0xb4=0,0x9210032c=4,a1+0x14=0 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800F647C:a2+0=0x42f00000
+// ppcdiff-run: PPC_ARGS=f1=0.0,f2=0.01 PPC_POKE=a1+0x10=0x92100000,0x9210036c=0,a1+0xb4=0,0x9210032c=6,a1+0x14=0x200 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800F647C:a2+0=0x42f00000
+// ppcdiff-run: PPC_ARGS=f1=0.0,f2=0.01 PPC_POKE=a1+0x10=0x92100000,0x9210036c=0,a1+0xb4=0,0x9210032c=4,a1+0x14=0x40 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800F647C:a2+0=0xc2f00000
+// ppcdiff-run: PPC_ARGS=f1=0.0,f2=0.01 PPC_POKE=a1+0x10=0x92100000,0x9210036c=0,a1+0xb4=0,0x9210032c=5,a1+0x14=0x1000000 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800F647C:a2+0=0x41f00000
+// ppcdiff-run: PPC_ARGS=f1=0.0,f2=100.0 PPC_POKE=a1+0x10=0x92100000,0x9210036c=0,a1+0xb4=0,0x9210032c=6,a1+0x14=0x1000000 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800F647C:a2+0=0x41200000
+// ppcdiff-run: PPC_ARGS=f1=0.0,f2=1.0 PPC_POKE=a1+0x10=0x92100000,0x9210036c=0,a1+0xb4=0,0x9210032c=4,a1+0x14=0x40 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800F647C:a2+0=0xc2f00000
+// ppcdiff-run: PPC_ARGS=f1=0.0,f2=1.0 PPC_POKE=a1+0x10=0x92100000,0x9210036c=0,a1+0xb4=0,0x9210032c=4,a1+0x14=0 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800F647C:a2+0=0x42f00000
+// ppcdiff-run: PPC_ARGS=f1=0.0,f2=1.0 PPC_POKE=a1+0x10=0x92100000,0x9210036c=0,a1+0xb4=0,0x9210032c=4,a1+0x14=0x100000 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800F647C:a2+0=0x41f00000
+// ppcdiff-run: PPC_ARGS=f1=0.0,f2=100.0 PPC_POKE=a1+0x10=0x92100000,0x9210036c=0,a1+0xb4=0,0x9210032c=4,a1+0x14=0x200 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800F647C:a2+0=0x42f00000
+// ppcdiff-run: PPC_ARGS=f1=0.0,f2=1.0 PPC_POKE=a1+0x10=0x92100000,0x9210036c=0,a1+0xb4=0,0x9210032c=4,a1+0x14=0x100000 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800F647C:a2+0=0x40000000
+// ppcdiff-run: PPC_ARGS=f1=0.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=0xa,a1+0x14=0x1000000,a1+0xb4=8,a1+0x13c=0,a1+0x258=1 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800F647C:a2+0=0xc3c80000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=0.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=2,a1+0x14=0,a1+0xb4=0,a1+0x13c=0,a1+0x258=0 PPC_AFTER=fn_800F65B0:a4+0=1;fn_800F647C:a2+0=0xc2f00000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=100.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=2,a1+0x14=0x200,a1+0xb4=4,a1+0x13c=1,a1+0x258=0 PPC_AFTER=fn_800F65B0:a4+0=1;fn_800F647C:a2+0=0xc3c80000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=0.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=0xa,a1+0x14=0x8000,a1+0xb4=4,a1+0x13c=0,a1+0x258=1 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800F647C:a2+0=0xc3c80000
+// ppcdiff-run: PPC_ARGS=f1=0.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=2,a1+0x14=0x1000000,a1+0xb4=4,a1+0x13c=1,a1+0x258=1 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800F647C:a2+0=0xc2f00000
+// ppcdiff-run: PPC_ARGS=f1=0.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=0xa,a1+0x14=0x180000,a1+0xb4=8,a1+0x13c=0,a1+0x258=0 PPC_AFTER=fn_800F65B0:a4+0=1;fn_800F647C:a2+0=0x42f00000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=0.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=1,a1+0x14=0,a1+0xb4=8,a1+0x13c=1,a1+0x258=1 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800F647C:a2+0=0xc2f00000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=1.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=1,a1+0x14=0x4000200,a1+0xb4=0,a1+0x13c=1,a1+0x258=1 PPC_AFTER=fn_800F65B0:a4+0=1;fn_800F647C:a2+0=0x3f800000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=0.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=6,a1+0x14=0x1000000,a1+0xb4=4,a1+0x13c=0,a1+0x258=0 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800F647C:a2+0=0x43700000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=100.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=5,a1+0x14=0x4000000,a1+0xb4=8,a1+0x13c=1,a1+0x258=1 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800F647C:a2+0=0x3f800000
+// ppcdiff-run: PPC_ARGS=f1=100.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=6,a1+0x14=0x200,a1+0xb4=8,a1+0x13c=0,a1+0x258=0 PPC_AFTER=fn_800F65B0:a4+0=1;fn_800F647C:a2+0=0x3f800000
+// ppcdiff-run: PPC_ARGS=f1=1.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=4,a1+0x14=0,a1+0xb4=8,a1+0x13c=1,a1+0x258=1 PPC_AFTER=fn_800F65B0:a4+0=1;fn_800F647C:a2+0=0x42f00000
+// ppcdiff-run: PPC_ARGS=f1=0.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=5,a1+0x14=0x4000200,a1+0xb4=8,a1+0x13c=0,a1+0x258=1 PPC_AFTER=fn_800F65B0:a4+0=1;fn_800F647C:a2+0=0xc2f00000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=1.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=5,a1+0x14=0x4000200,a1+0xb4=4,a1+0x13c=0,a1+0x258=0 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800F647C:a2+0=0xc3c80000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=1.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=0xa,a1+0x14=0x4000200,a1+0xb4=0,a1+0x13c=1,a1+0x258=1 PPC_AFTER=fn_800F65B0:a4+0=1;fn_800F647C:a2+0=0x43c80000
+// ppcdiff-run: PPC_ARGS=f1=-200.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=0xa,a1+0x14=0x4000000,a1+0xb4=8,a1+0x13c=0,a1+0x258=1 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800F647C:a2+0=0x3f800000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=1.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=5,a1+0x14=0x1000000,a1+0xb4=4,a1+0x13c=1,a1+0x258=0 PPC_AFTER=fn_800F65B0:a4+0=1;fn_800F647C:a2+0=0x43c80000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=-200.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=4,a1+0x14=0,a1+0xb4=4,a1+0x13c=0,a1+0x258=1 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800F647C:a2+0=0x43700000
+// ppcdiff-run: PPC_ARGS=f1=-200.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=4,a1+0x14=0x180000,a1+0xb4=8,a1+0x13c=1,a1+0x258=1 PPC_AFTER=fn_800F65B0:a4+0=1;fn_800F647C:a2+0=0x43c80000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=0.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=6,a1+0x14=0x1000000,a1+0xb4=8,a1+0x13c=1,a1+0x258=1 PPC_AFTER=fn_800F65B0:a4+0=1;fn_800F647C:a2+0=0x3f800000
+// ppcdiff-run: PPC_ARGS=f1=0.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=0,a1+0x14=0x5000000,a1+0xb4=8,a1+0x13c=0,a1+0x258=0 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800F647C:a2+0=0xc2f00000
+// ppcdiff-run: PPC_ARGS=f1=1.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=0,a1+0x14=0x8000,a1+0xb4=0,a1+0x13c=1,a1+0x258=1 PPC_AFTER=fn_800F65B0:a4+0=1;fn_800F647C:a2+0=0x42b40000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=0.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=5,a1+0x14=0,a1+0xb4=0,a1+0x13c=1,a1+0x258=1 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800F647C:a2+0=0x42f00000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=0.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=0xa,a1+0x14=0x4000200,a1+0xb4=8,a1+0x13c=1,a1+0x258=0 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800F647C:a2+0=0xc3c80000
+// ppcdiff-run: PPC_ARGS=f1=-200.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=1,a1+0x14=0,a1+0xb4=0,a1+0x13c=0,a1+0x258=1 PPC_AFTER=fn_800F65B0:a4+0=1;fn_800F647C:a2+0=0x43c80000
+// ppcdiff-run: PPC_ARGS=f1=-200.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=0,a1+0x14=0x180000,a1+0xb4=4,a1+0x13c=1,a1+0x258=0 PPC_AFTER=fn_800F65B0:a4+0=1;fn_800F647C:a2+0=0x42b40000
+// ppcdiff-run: PPC_ARGS=f1=100.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=0xa,a1+0x14=0x4000000,a1+0xb4=0,a1+0x13c=0,a1+0x258=0 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800F647C:a2+0=0xc3c80000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=0.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=4,a1+0x14=0x4000200,a1+0xb4=0,a1+0x13c=0,a1+0x258=1 PPC_AFTER=fn_800F65B0:a4+0=1;fn_800F647C:a2+0=0x42f00000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=1.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=0xa,a1+0x14=0x4000200,a1+0xb4=0,a1+0x13c=0,a1+0x258=0 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800F647C:a2+0=0xc2f00000
+// ppcdiff-run: PPC_ARGS=f1=-200.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=1,a1+0x14=0x4000000,a1+0xb4=8,a1+0x13c=1,a1+0x258=0 PPC_AFTER=fn_800F65B0:a4+0=1;fn_800F647C:a2+0=0x47c35000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=0.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=6,a1+0x14=0x1000000,a1+0xb4=4,a1+0x13c=0,a1+0x258=1,a1+0xe0=0x3f800000 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800FC7D0:a1+0=0x3f800000;fn_800FC7D0:a1+8=0;fn_800FC7D0:a1+4=0;fn_800F647C:a2+0=0x40400000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=1.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=6,a1+0x14=0x180000,a1+0xb4=0,a1+0x13c=1,a1+0x258=0,a1+0xe0=0 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800FC7D0:a1+0=0x3f800000;fn_800FC7D0:a1+8=0;fn_800FC7D0:a1+4=0;fn_800F647C:a2+0=0x43700000
+// ppcdiff-run: PPC_ARGS=f1=0.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=5,a1+0x14=0x180000,a1+0xb4=0,a1+0x13c=0,a1+0x258=0,a1+0xe0=0x3f800000 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800FC7D0:a1+0=0;fn_800FC7D0:a1+8=0;fn_800FC7D0:a1+4=0x40a00000;fn_800F647C:a2+0=0
+// ppcdiff-run: PPC_ARGS=f1=0.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=6,a1+0x14=0x1000000,a1+0xb4=8,a1+0x13c=1,a1+0x258=1,a1+0xe0=0x3f800000 PPC_AFTER=fn_800F65B0:a4+0=1;fn_800FC7D0:a1+0=0;fn_800FC7D0:a1+8=0x40000000;fn_800FC7D0:a1+4=0;fn_800F647C:a2+0=0x40400000
+// ppcdiff-run: PPC_ARGS=f1=-2.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=6,a1+0x14=0x4000200,a1+0xb4=0,a1+0x13c=1,a1+0x258=0,a1+0xe0=0 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800FC7D0:a1+0=0;fn_800FC7D0:a1+8=0x40000000;fn_800FC7D0:a1+4=0x3dcccccd;fn_800F647C:a2+0=0x40400000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=1.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=4,a1+0x14=0x4000000,a1+0xb4=4,a1+0x13c=1,a1+0x258=1,a1+0xe0=0x3f800000 PPC_AFTER=fn_800F65B0:a4+0=1;fn_800FC7D0:a1+0=0;fn_800FC7D0:a1+8=0x40000000;fn_800FC7D0:a1+4=0x40a00000;fn_800F647C:a2+0=0x40400000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=0.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=0xa,a1+0x14=0x4000000,a1+0xb4=8,a1+0x13c=0,a1+0x258=1,a1+0xe0=0 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800FC7D0:a1+0=0x3f800000;fn_800FC7D0:a1+8=0x40000000;fn_800FC7D0:a1+4=0;fn_800F647C:a2+0=0x3f800000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=0.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=5,a1+0x14=0x4000200,a1+0xb4=4,a1+0x13c=0,a1+0x258=0,a1+0xe0=0x3f800000 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800FC7D0:a1+0=0;fn_800FC7D0:a1+8=0x40000000;fn_800FC7D0:a1+4=0x40a00000;fn_800F647C:a2+0=0xc0000000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=-2.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=5,a1+0x14=0x4000000,a1+0xb4=4,a1+0x13c=1,a1+0x258=0,a1+0xe0=0 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800FC7D0:a1+0=0x3f800000;fn_800FC7D0:a1+8=0x40000000;fn_800FC7D0:a1+4=0x40a00000;fn_800F647C:a2+0=0x43700000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=-2.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=6,a1+0x14=0x180000,a1+0xb4=4,a1+0x13c=0,a1+0x258=0,a1+0xe0=0x3f800000 PPC_AFTER=fn_800F65B0:a4+0=1;fn_800FC7D0:a1+0=0;fn_800FC7D0:a1+8=0;fn_800FC7D0:a1+4=0x3dcccccd;fn_800F647C:a2+0=0x42b40000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=3.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=0xa,a1+0x14=0,a1+0xb4=4,a1+0x13c=0,a1+0x258=1,a1+0xe0=0 PPC_AFTER=fn_800F65B0:a4+0=1;fn_800FC7D0:a1+0=0x3f800000;fn_800FC7D0:a1+8=0;fn_800FC7D0:a1+4=0x40a00000;fn_800F647C:a2+0=0x40400000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=-2.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=5,a1+0x14=0x4000200,a1+0xb4=8,a1+0x13c=0,a1+0x258=1,a1+0xe0=0x3f800000 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800FC7D0:a1+0=0x3f800000;fn_800FC7D0:a1+8=0x40000000;fn_800FC7D0:a1+4=0x40a00000;fn_800F647C:a2+0=0x40400000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=0.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=1,a1+0x14=0,a1+0xb4=8,a1+0x13c=0,a1+0x258=1,a1+0xe0=0 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800FC7D0:a1+0=0x3f800000;fn_800FC7D0:a1+8=0;fn_800FC7D0:a1+4=0x40a00000;fn_800F647C:a2+0=0x43700000
+// ppcdiff-run: PPC_ARGS=f1=-2.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=5,a1+0x14=0x4000200,a1+0xb4=0,a1+0x13c=1,a1+0x258=1,a1+0xe0=0x3f800000 PPC_AFTER=fn_800F65B0:a4+0=1;fn_800FC7D0:a1+0=0x3f800000;fn_800FC7D0:a1+8=0;fn_800FC7D0:a1+4=0;fn_800F647C:a2+0=0x40400000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=1.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=0,a1+0x14=0x1000000,a1+0xb4=0,a1+0x13c=1,a1+0x258=0,a1+0xe0=0 PPC_AFTER=fn_800F65B0:a4+0=1;fn_800FC7D0:a1+0=0;fn_800FC7D0:a1+8=0;fn_800FC7D0:a1+4=0;fn_800F647C:a2+0=0x40400000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=3.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=5,a1+0x14=0x200,a1+0xb4=8,a1+0x13c=1,a1+0x258=0,a1+0xe0=0x3f800000 PPC_AFTER=fn_800F65B0:a4+0=1;fn_800FC7D0:a1+0=0;fn_800FC7D0:a1+8=0;fn_800FC7D0:a1+4=0x3dcccccd;fn_800F647C:a2+0=0x42b40000
+// ppcdiff-run: PPC_ARGS=f1=3.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=5,a1+0x14=0x4000000,a1+0xb4=0,a1+0x13c=0,a1+0x258=0,a1+0xe0=0 PPC_AFTER=fn_800F65B0:a4+0=1;fn_800FC7D0:a1+0=0x3f800000;fn_800FC7D0:a1+8=0;fn_800FC7D0:a1+4=0x3dcccccd;fn_800F647C:a2+0=0x3f800000
+// ppcdiff-run: PPC_ARGS=f1=3.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=2,a1+0x14=0x180000,a1+0xb4=8,a1+0x13c=0,a1+0x258=0,a1+0xe0=0x3f800000 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800FC7D0:a1+0=0x3f800000;fn_800FC7D0:a1+8=0x40000000;fn_800FC7D0:a1+4=0x3dcccccd;fn_800F647C:a2+0=0x40400000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=0.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=2,a1+0x14=0x4000200,a1+0xb4=8,a1+0x13c=0,a1+0x258=1,a1+0xe0=0 PPC_AFTER=fn_800F65B0:a4+0=1;fn_800FC7D0:a1+0=0;fn_800FC7D0:a1+8=0x40000000;fn_800FC7D0:a1+4=0x40a00000;fn_800F647C:a2+0=0x3f800000
+// ppcdiff-run: PPC_ARGS=f1=0.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=0,a1+0x14=0x1000000,a1+0xb4=4,a1+0x13c=0,a1+0x258=1,a1+0xe0=0 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800FC7D0:a1+0=0;fn_800FC7D0:a1+8=0;fn_800FC7D0:a1+4=0x3dcccccd;fn_800F647C:a2+0=0x3f800000
+// ppcdiff-run: PPC_ARGS=f1=-2.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=1,a1+0x14=0,a1+0xb4=0,a1+0x13c=1,a1+0x258=1,a1+0xe0=0x3f800000 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800FC7D0:a1+0=0x3f800000;fn_800FC7D0:a1+8=0;fn_800FC7D0:a1+4=0;fn_800F647C:a2+0=0
+// ppcdiff-run: PPC_ARGS=f1=-2.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=2,a1+0x14=0x4000000,a1+0xb4=0,a1+0x13c=0,a1+0x258=0,a1+0xe0=0 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800FC7D0:a1+0=0;fn_800FC7D0:a1+8=0;fn_800FC7D0:a1+4=0x3dcccccd;fn_800F647C:a2+0=0 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=1.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=0,a1+0x14=0x180000,a1+0xb4=4,a1+0x13c=1,a1+0x258=1,a1+0xe0=0x3f800000 PPC_AFTER=fn_800F65B0:a4+0=1;fn_800FC7D0:a1+0=0x3f800000;fn_800FC7D0:a1+8=0;fn_800FC7D0:a1+4=0;fn_800F647C:a2+0=0xc0000000
+// ppcdiff-run: PPC_ARGS=f1=3.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=6,a1+0x14=0x4000200,a1+0xb4=0,a1+0x13c=0,a1+0x258=0,a1+0xe0=0x3f800000 PPC_AFTER=fn_800F65B0:a4+0=1;fn_800FC7D0:a1+0=0;fn_800FC7D0:a1+8=0x40000000;fn_800FC7D0:a1+4=0x40a00000;fn_800F647C:a2+0=0x42b40000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=-2.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=2,a1+0x14=0x1000000,a1+0xb4=0,a1+0x13c=1,a1+0x258=0,a1+0xe0=0 PPC_AFTER=fn_800F65B0:a4+0=1;fn_800FC7D0:a1+0=0x3f800000;fn_800FC7D0:a1+8=0x40000000;fn_800FC7D0:a1+4=0x3dcccccd;fn_800F647C:a2+0=0x3f800000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=0.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=4,a1+0x14=0x8000,a1+0xb4=8,a1+0x13c=1,a1+0x258=0,a1+0xe0=0 PPC_AFTER=fn_800F65B0:a4+0=1;fn_800FC7D0:a1+0=0;fn_800FC7D0:a1+8=0x40000000;fn_800FC7D0:a1+4=0x3dcccccd;fn_800F647C:a2+0=0xc0000000
+// ppcdiff-run: PPC_ARGS=f1=3.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=5,a1+0x14=0,a1+0xb4=4,a1+0x13c=1,a1+0x258=0,a1+0xe0=0x3f800000 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800FC7D0:a1+0=0x3f800000;fn_800FC7D0:a1+8=0;fn_800FC7D0:a1+4=0x40a00000;fn_800F647C:a2+0=0x43700000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=-2.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=6,a1+0x14=0x1000000,a1+0xb4=4,a1+0x13c=0,a1+0x258=0,a1+0xe0=0x3f800000 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800FC7D0:a1+0=0x3f800000;fn_800FC7D0:a1+8=0;fn_800FC7D0:a1+4=0x40a00000;fn_800F647C:a2+0=0x42b40000
+// ppcdiff-run: PPC_ARGS=f1=-2.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=0xa,a1+0x14=0x200,a1+0xb4=8,a1+0x13c=1,a1+0x258=0,a1+0xe0=0x3f800000 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800FC7D0:a1+0=0;fn_800FC7D0:a1+8=0;fn_800FC7D0:a1+4=0;fn_800F647C:a2+0=0x42b40000
+// ppcdiff-run: PPC_ARGS=f1=3.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=0,a1+0x14=0x8000,a1+0xb4=4,a1+0x13c=1,a1+0x258=1,a1+0xe0=0 PPC_AFTER=fn_800F65B0:a4+0=1;fn_800FC7D0:a1+0=0;fn_800FC7D0:a1+8=0;fn_800FC7D0:a1+4=0x40a00000;fn_800F647C:a2+0=0x43700000
+// ppcdiff-run: PPC_ARGS=f1=3.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=4,a1+0x14=0x4000000,a1+0xb4=4,a1+0x13c=0,a1+0x258=1,a1+0xe0=0x3f800000 PPC_AFTER=fn_800F65B0:a4+0=1;fn_800FC7D0:a1+0=0;fn_800FC7D0:a1+8=0x40000000;fn_800FC7D0:a1+4=0x40a00000;fn_800F647C:a2+0=0x42b40000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=-2.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=0xa,a1+0x14=0x200,a1+0xb4=8,a1+0x13c=1,a1+0x258=0,a1+0xe0=0 PPC_AFTER=fn_800F65B0:a4+0=1;fn_800FC7D0:a1+0=0x3f800000;fn_800FC7D0:a1+8=0;fn_800FC7D0:a1+4=0x3dcccccd;fn_800F647C:a2+0=0x40400000
+// ppcdiff-run: PPC_ARGS=f1=3.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=4,a1+0x14=0x200,a1+0xb4=0,a1+0x13c=1,a1+0x258=0,a1+0xe0=0 PPC_AFTER=fn_800F65B0:a4+0=1;fn_800FC7D0:a1+0=0;fn_800FC7D0:a1+8=0;fn_800FC7D0:a1+4=0x40a00000;fn_800F647C:a2+0=0x42b40000
+// ppcdiff-run: PPC_ARGS=f1=3.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=5,a1+0x14=0x200,a1+0xb4=0,a1+0x13c=0,a1+0x258=1,a1+0xe0=0 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800FC7D0:a1+0=0;fn_800FC7D0:a1+8=0x40000000;fn_800FC7D0:a1+4=0x3dcccccd;fn_800F647C:a2+0=0x40400000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=-2.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=2,a1+0x14=0,a1+0xb4=8,a1+0x13c=0,a1+0x258=1,a1+0xe0=0x3f800000 PPC_AFTER=fn_800F65B0:a4+0=1;fn_800FC7D0:a1+0=0;fn_800FC7D0:a1+8=0x40000000;fn_800FC7D0:a1+4=0x40a00000;fn_800F647C:a2+0=0xc0000000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=3.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=1,a1+0x14=0x4000000,a1+0xb4=8,a1+0x13c=1,a1+0x258=1,a1+0xe0=0x3f800000 PPC_AFTER=fn_800F65B0:a4+0=1;fn_800FC7D0:a1+0=0;fn_800FC7D0:a1+8=0x40000000;fn_800FC7D0:a1+4=0x40a00000;fn_800F647C:a2+0=0x42b40000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=0.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=4,a1+0x14=0,a1+0xb4=4,a1+0x13c=0,a1+0x258=1,a1+0xe0=0x3f800000 PPC_AFTER=fn_800F65B0:a4+0=1;fn_800FC7D0:a1+0=0;fn_800FC7D0:a1+8=0;fn_800FC7D0:a1+4=0x3dcccccd;fn_800F647C:a2+0=0x3f800000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=0.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=6,a1+0x14=0,a1+0xb4=0,a1+0x13c=1,a1+0x258=1,a1+0xe0=0 PPC_AFTER=fn_800F65B0:a4+0=1;fn_800FC7D0:a1+0=0;fn_800FC7D0:a1+8=0x40000000;fn_800FC7D0:a1+4=0x3dcccccd;fn_800F647C:a2+0=0x3f800000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=3.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=2,a1+0x14=0,a1+0xb4=8,a1+0x13c=1,a1+0x258=1,a1+0xe0=0 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800FC7D0:a1+0=0x3f800000;fn_800FC7D0:a1+8=0;fn_800FC7D0:a1+4=0x40a00000;fn_800F647C:a2+0=0x3f800000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_ARGS=f1=-2.0 PPC_POKE=a1+0x10=0x92100000,0x9210032c=0,a1+0x14=0x8000,a1+0xb4=8,a1+0x13c=0,a1+0x258=1,a1+0xe0=0x3f800000 PPC_AFTER=fn_800F65B0:a4+0=0;fn_800FC7D0:a1+0=0;fn_800FC7D0:a1+8=0;fn_800FC7D0:a1+4=0x3dcccccd;fn_800F647C:a2+0=0x42b40000 PPC_FEWVALS=3
+// ppcdiff-run: PPC_FEWVALS=3
+// ppcdiff-run: PPC_SEEDSTUB=1
+// ppcdiff-run: PPC_CMPVALS=1
+// ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1 PPC_FEWVALS=3
+#define F(T, p, off) PORT_F(T, p, off)
+#include "port/types.h"
+#include "math/vec.h"
+extern "C" {
+extern F32 lbl_80406F68[];
+extern F32 lbl_80406F6C[];
+extern F32 lbl_80406F88[];
+extern F32 lbl_80406F8C[];
+void fn_800F65B0(char*, int, void*, S32*);
+void fn_800FC7D0(Vec3f*);  // in a1=3 out a1=3
+float fn_8018CF54(float);
+void fn_800FC4F8(char*);
+void fn_800F647C(char*, float, float, F32*);  // out a2=1
+void fn_800FED44(char*, float);
+}
+
+static inline float Fabs(float x) { return x < 0 ? -x : x; }
+
+// Character yaw steering (state in p: flags +0x14, mode +0xb4, ground flag +0x140, last yaw +0x28).
+// Writes the new yaw to *out: turns from cur (f1) toward the target heading by at most a speed
+// limit chosen from the turn size, ground speed and state flags.
+extern "C" void fn_800F6634(char* p, F32* tgt, F32* out, float cur, float scale) {  // in a2=3 out a3=1
+    unsigned fl = F(U32, p, 0x14);
+    F(U32, p, 0x14) = fl & 0xffff7fff;
+    F(S32, p, 0x140) = 0;
+    if (fl & 0x800000) { *out = cur; return; }
+    char* ob = F(GP(char), p, 0x10);
+    int st = F(S32, ob, 0x32c);
+    fn_800F65B0(p, st, F(GP(void), ob + 0x40c, st * 4), &F(S32, p, 0x140));
+    Vec3f vel;
+    Vec3f sq;
+    vel = *(Vec3f*)(F(GP(char), p, 0x10) + 0x64);
+    fn_800FC7D0(&vel);
+    sq.y = vel.y * vel.y;
+    sq.z = vel.z * vel.z;
+    sq.x = vel.x * vel.x;
+    float speed = fn_8018CF54(sq.x + sq.y + sq.z);
+    float res;
+    if (!(F(U32, p, 0x14) & 0x1000000)) {
+        int b4 = F(S32, p, 0xb4);
+        if ((b4 & 8) && st != 4 && st != 6 && st != 5 && st != 0xa && st != 2) {
+            if (vel.x == 0.0f && vel.z == 0.0f && Fabs(vel.y) < 0.3f && F(S32, p, 0x13c) != 0) {
+                Vec3f* src = (Vec3f*)(F(GP(char), p, 0x10) + 0x34);
+                *(Vec3f*)(p + 0x48) = *src;
+                F(S32, p, 0xb4) = (F(S32, p, 0xb4) & ~8) | 4;
+                res = F(F32, p, 0x28);
+                *out = res;
+                return;
+            }
+            goto general;
+        }
+        if (b4 & 4) {
+            float zero = 0.0f;
+            Vec3f t = *(Vec3f*)(F(GP(char), p, 0x10) + 0x34);
+            if (F(F32, p, 0xe0) != zero) {
+                fn_800FC4F8(p);
+                F(F32, p, 0xe0) = zero;
+            }
+            Vec3f d = t - *(Vec3f*)(p + 0x48);
+            Vec3f e = d;
+            if (e.x * e.x + e.z * e.z > 0.01f || Fabs(e.y) > 2.25f || st == 0xa || st == 4 || st == 6 || st == 2 || st == 5) {
+                F(S32, p, 0xb4) = (F(S32, p, 0xb4) | 8) & ~4;
+            }
+            *out = F(F32, p, 0x28);
+            return;
+        }
+    }
+general:
+    bool s4 = st == 4;
+    if (s4) {
+        if (F(S32, p, 0x140) == 0) cur = F(F32, F(GP(char), p, 0x10), 0x36c) * lbl_80406F8C[0];
+    } else if (st == 5) {
+        cur += 15.0f;
+    }
+    float tmp;
+    fn_800F647C(p + 0x30, tgt[0], tgt[2], &tmp);
+    float ang = tmp - cur;
+    float a = ang * lbl_80406F88[0];
+    if (a > 1000.0f || a < -1000.0f) a = 0.0f;
+    unsigned flags = F(U32, p, 0x14);
+    float pi = lbl_80406F68[0];
+    if (a < -pi) do a += lbl_80406F6C[0]; while (a < -pi);
+    if (a > pi) do a -= lbl_80406F6C[0]; while (a > pi);
+    float s = a * lbl_80406F8C[0];
+    float as = Fabs(s);
+    if (!(as < 220.0f) && !(flags & 0x200)) {
+        fn_800FED44(p, 29.0f);
+        if (F(S32, p, 0x258) == 0) F(U32, p, 0x14) = F(U32, p, 0x14) | 0x8000;
+    } else if (as < 2.0f && (F(U32, p, 0x14) & 0x4000000)) {
+        F(U32, p, 0x14) = F(U32, p, 0x14) & 0xfaffffff;
+    }
+    int ground = F(S32, p, 0x140);
+    float lo, hi;
+    if (ground) { lo = 30.0f; hi = 75.0f; } else { lo = 190.0f; hi = 2.0f; }
+    float val;
+    if ((s4 && !ground) || st == 6 || st == 5) {
+        unsigned f2 = F(U32, p, 0x14);
+        if (f2 & 0x200) {
+            val = 0.0f;
+        } else if (as < 90.0f || (f2 & 0x1000000)) {
+            if (st == 6 || st == 5) goto fast;
+            {
+                float k = as * 0.011111111f;
+                if (k < 0.2f) k = 0.2f;
+                val = hi * k * k;
+                if (val > 160.0f) val = 160.0f;
+            }
+        } else {
+        fast:
+            if (f2 & 0x180040) val = 45.0f; else val = 160.0f;
+        }
+    } else {
+        unsigned f2 = F(U32, p, 0x14);
+        if (speed > 10.0f || as < lo || (f2 & 0x1000200)) {
+            if (f2 & 0x1000000) {
+                val = 140.0f;
+            } else if (as < lo) {
+                float r = as / lo;
+                val = hi * r;
+                if (val > hi) val = hi;
+            } else {
+                val = hi;
+            }
+        } else if (f2 & 0x8000) {
+            val = 0.0f;
+        } else {
+            val = hi;
+        }
+    }
+    if (val == 0.0f) {
+        F(F32, p, 0xe0) = 0.0f;
+        *out = F(F32, p, 0x28);
+        return;
+    }
+    float lim = val * scale;
+    if (!(as > lim)) { *out = cur; return; }
+    if (s > 0.0f) *out = tmp - lim; else *out = tmp + lim;
+}

@@ -1,0 +1,23 @@
+# Builds the runtime (interpreter + Aurora shell) WITHOUT any game data: no disc, no generated or translated code.
+# Only macOS arm64 is a supported target; the Linux/Windows rows have never been run (see docs/port/portability.md).
+name: runtime
+on: [push, pull_request]
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Aurora (pinned upstream commit + patches/aurora)
+        shell: bash
+        run: |
+          git clone https://github.com/encounter/aurora deps/aurora
+          git -C deps/aurora checkout 77997d4591df5196bd81e5cc758a430864111988
+          for p in patches/aurora/*.patch; do git -C deps/aurora apply "$GITHUB_WORKSPACE/$p"; done
+      - name: Configure
+        run: cmake -S runtime -B build/rt -G Ninja -DTAK2_AURORA=ON -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build/rt --target tak2 trace

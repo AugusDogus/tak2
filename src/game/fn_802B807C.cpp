@@ -1,0 +1,14 @@
+#include "port/types.h"
+#include "game/vtab.h"
+extern "C" {
+extern char lbl_803DAF40[];
+void fn_801BBB44(void* l, void* p);
+void fn_802B7224(void* p, int a);
+}
+extern "C" void fn_802B807C(void* o)
+{
+    if (o) {
+        fn_801BBB44(lbl_803DAF40, o);
+        fn_802B7224(o, 3);
+    }
+}

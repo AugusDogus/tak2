@@ -1,0 +1,4 @@
+#include "port/types.h"
+extern "C" F32 lbl_8035D2FC[];
+extern "C" void fn_8023AF58(char*, float);
+extern "C" void fn_800D7200(char* p) { int z = 0; for (int i = PORT_F(S32, p, 0x894) - 1; i >= 0; i--) { GP(char)* e = (GP(char)*)(p + 0x89c) + i; if (*e) { fn_8023AF58(*e, lbl_8035D2FC[0]); *e = (char*)z; PORT_F(S32, p, 0x894) = PORT_F(S32, p, 0x894) - 1; } } }

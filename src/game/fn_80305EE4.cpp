@@ -1,0 +1,54 @@
+#define F(T, p, off) PORT_F(T, p, off)
+#include "port/types.h"
+#include "game/fcmp.h"
+extern "C" {
+float fn_8018CF54(float);                // sqrt
+}
+static inline float Mulf(float a, float b)
+{
+    volatile float r = a * b;
+    return r;
+}
+// Horizontal (xz) distance from the point (x, 0, z) to the nearest point of the segment seg+8 .. seg+0x18 (the
+// nearest point is found in 3-D, with the query point at height 0).
+extern "C" float fn_80305EE4(void* unused, char* seg, float x, float z)
+{
+    float ax = F(F32, seg, 0x8), ay = F(F32, seg, 0xc), az = F(F32, seg, 0x10);
+    float bx = F(F32, seg, 0x18), by = F(F32, seg, 0x1c), bz = F(F32, seg, 0x20);
+    volatile float py = 0.0f;
+    float abx = bx - ax, aby = by - ay, abz = bz - az;
+    float apx = x - ax, apy = py - ay, apz = z - az;
+    float len = fn_8018CF54(Mulf(abx, abx) + Mulf(aby, aby) + Mulf(abz, abz));
+    float inv = 1.0f / fn_8018CF54(Mulf(abx, abx) + Mulf(aby, aby) + Mulf(abz, abz));
+    float dx = Mulf(abx, inv), dy = Mulf(aby, inv), dz = Mulf(abz, inv);
+    float t = Mulf(dx, apx) + Mulf(dy, apy) + Mulf(dz, apz);
+    float cx, cz;
+    if (!OGe(t, 0.0f)) {
+        cx = ax;
+        cz = az;
+    } else if (!OLe(t, len)) {
+        cx = bx;
+        cz = bz;
+    } else {
+        cx = ax + Mulf(dx, t);
+        cz = az + Mulf(dz, t);
+    }
+    float ex = x - cx, ez = z - cz;
+    return fn_8018CF54(ex * ex + Mulf(ez, ez));
+}
+// ppcdiff-run: PPC_ARGS=a2=0x92500000,f1=3.859,f2=8.525 PPC_POKE=a2+0x8=0xc04553a2,a2+0xc=0xc03226fd,a2+0x10=0x40550649,a2+0x18=0xc097544d,a2+0x1c=0xc02eaae8,a2+0x20=0x3f07961a
+// ppcdiff-run: PPC_ARGS=a2=0x92500000,f1=-1.202,f2=2.280 PPC_POKE=a2+0x8=0xbf88687d,a2+0xc=0xbfd99b86,a2+0x10=0x40558dd6,a2+0x18=0x4066a99a,a2+0x1c=0xc0244a3f,a2+0x20=0x3e2028c1
+// ppcdiff-run: PPC_ARGS=a2=0x92500000,f1=-8.084,f2=2.479 PPC_POKE=a2+0x8=0x408fc67d,a2+0xc=0xc08fdbed,a2+0x10=0x40914c1c,a2+0x18=0xbf9df6b4,a2+0x1c=0xbfeab06b,a2+0x20=0x3fd1d7cf
+// ppcdiff-run: PPC_ARGS=a2=0x92500000,f1=-8.952,f2=-5.947 PPC_POKE=a2+0x8=0xbee98478,a2+0xc=0xc069b136,a2+0x10=0xbe8740c5,a2+0x18=0x4097441f,a2+0x1c=0xbd87eb0c,a2+0x20=0xc0785da9
+// ppcdiff-run: PPC_ARGS=a2=0x92500000,f1=-1.631,f2=-5.796 PPC_POKE=a2+0x8=0xc001b6b1,a2+0xc=0x3fe6c431,a2+0x10=0x406bc361,a2+0x18=0xc0468d3c,a2+0x1c=0xc092f6d8,a2+0x20=0xc0739eea
+// ppcdiff-run: PPC_ARGS=a2=0x92500000,f1=-1.861,f2=0.648 PPC_POKE=a2+0x8=0xbfb53f73,a2+0xc=0x4093185b,a2+0x10=0xc0699797,a2+0x18=0x3edfc140,a2+0x1c=0x409b75c7,a2+0x20=0xc090fc1f
+// ppcdiff-run: PPC_ARGS=a2=0x92500000,f1=8.414,f2=-1.502 PPC_POKE=a2+0x8=0xbff1bd54,a2+0xc=0xc087b929,a2+0x10=0x3ca9dcc2,a2+0x18=0x3eb3e82a,a2+0x1c=0x3ff5bc30,a2+0x20=0x3f38e465
+// ppcdiff-run: PPC_ARGS=a2=0x92500000,f1=-6.190,f2=-0.344 PPC_POKE=a2+0x8=0x3f1ae1d5,a2+0xc=0x406e725d,a2+0x10=0xbfeb629b,a2+0x18=0x3fa72e1b,a2+0x1c=0x409ac059,a2+0x20=0x400ece51
+// ppcdiff-run: PPC_ARGS=a2=0x92500000,f1=8.936,f2=-4.195 PPC_POKE=a2+0x8=0xc08e3985,a2+0xc=0xc00b9ccc,a2+0x10=0x40338170,a2+0x18=0xbe231a5b,a2+0x1c=0x4067d31e,a2+0x20=0x3fab5946
+// ppcdiff-run: PPC_ARGS=a2=0x92500000,f1=5.121,f2=-2.956 PPC_POKE=a2+0x8=0x400a7696,a2+0xc=0xc08eb050,a2+0x10=0xc05a505b,a2+0x18=0xbfc2f5ce,a2+0x1c=0xc0819490,a2+0x20=0xbf0ba4ab
+// ppcdiff-run: PPC_ARGS=a2=0x92500000,f1=-0.865,f2=6.447 PPC_POKE=a2+0x8=0xc0950147,a2+0xc=0x4096d425,a2+0x10=0x40584cb5,a2+0x18=0x404d5bb3,a2+0x1c=0xc04f65ef,a2+0x20=0xc06c2674
+// ppcdiff-run: PPC_ARGS=a2=0x92500000,f1=-5.642,f2=3.248 PPC_POKE=a2+0x8=0x404f9454,a2+0xc=0xbff789c2,a2+0x10=0xc026ce00,a2+0x18=0x4063edb2,a2+0x1c=0x40465cd2,a2+0x20=0xc0473eb9
+// ppcdiff-run: PPC_ARGS=a2=0x92500000,f1=-8.032,f2=5.383 PPC_POKE=a2+0x8=0xc0021b41,a2+0xc=0xbdda2432,a2+0x10=0xc0091358,a2+0x18=0x4096c5e8,a2+0x1c=0xc09f98c1,a2+0x20=0x3f8fad09
+// ppcdiff-run: PPC_ARGS=a2=0x92500000,f1=-0.444,f2=-1.209 PPC_POKE=a2+0x8=0x3fdd8d97,a2+0xc=0x3fae0939,a2+0x10=0x406c3c2d,a2+0x18=0x402f9efc,a2+0x1c=0x3fa9d764,a2+0x20=0xc04624cf
+// ppcdiff-run: PPC_ARGS=a2=0x92500000,f1=4.447,f2=5.786 PPC_POKE=a2+0x8=0x4036de96,a2+0xc=0xc089ba8b,a2+0x10=0xc04f50d5,a2+0x18=0x408bd36b,a2+0x1c=0x40533769,a2+0x20=0xbe0e8c9b
+// ppcdiff-run: PPC_ARGS=a2=0x92500000,f1=-1.043,f2=8.608 PPC_POKE=a2+0x8=0x3f838583,a2+0xc=0xbef40068,a2+0x10=0x3eaeb448,a2+0x18=0xbf8f0e32,a2+0x1c=0x404ae22c,a2+0x20=0x409816dd
