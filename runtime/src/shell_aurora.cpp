@@ -151,8 +151,7 @@ void set_hud_timed(const std::string& text, double seconds) { std::lock_guard<st
 static int g_efb_w = 640;   // logical frame buffer width (set_display)
 static SDL_Window* g_sdl_window = nullptr;
 static int g_pre_w = 0, g_pre_h = 0, g_pre_msaa = 1, g_pre_aniso = 0;
-static bool sample_alpha_on() { return g_pre_msaa > 1 && !getenv("TAK2_NO_SAMPLE_ALPHA"); }   // antialiased cutouts: enhanced picture with MSAA
-void preset_quality(int msaa, int aniso) { g_pre_msaa = msaa; g_pre_aniso = aniso; aurora_set_sample_alpha(sample_alpha_on()); }
+void preset_quality(int msaa, int aniso) { g_pre_msaa = msaa; g_pre_aniso = aniso; }
 // enhanced lighting (2026-10-12): the game's GX lights, colours, attenuation, material and ambient evaluated per pixel instead of per vertex (Aurora shader
 // option; the original per-vertex shaders are untouched while it is off). Part of the enhanced picture: F9 / Cmd+G original turns it off, enhanced back on.
 static bool g_light_pp = false, g_light_spec = false;
@@ -478,7 +477,6 @@ void toggle_fullscreen() { if (g_sdl_window) SDL_SetWindowFullscreen(g_sdl_windo
 void request_state(int what) { g_state_req = what; note_req(what); }   // 1 save / 2 load the current slot, as F5 / F8
 void toggle_picture() {
     g_picture_original = !g_picture_original;
-    aurora_set_sample_alpha(!g_picture_original && sample_alpha_on());
     if (g_picture_original) { VISetFrameBufferScale(1.0f); aurora_set_force_anisotropy(0); aurora_set_lighting(false, false); set_hud_timed("Picture: original (640x480, game texture filtering, per-vertex lighting)", 2.0); }
     else { VISetFrameBufferScale(g_launch_scale); aurora_set_force_anisotropy(g_pre_aniso > 1 ? (uint16_t)g_pre_aniso : 0); aurora_set_lighting(g_light_pp, g_light_pp && g_light_spec); set_hud_timed(g_light_pp ? "Picture: enhanced (per-pixel lighting)" : "Picture: enhanced", 2.0); }
 }

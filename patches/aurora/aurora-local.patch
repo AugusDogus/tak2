@@ -1,14 +1,13 @@
 diff --git a/include/aurora/aurora.h b/include/aurora/aurora.h
-index 92b734f..12fe021 100644
+index 92b734f..d4b99fd 100644
 --- a/include/aurora/aurora.h
 +++ b/include/aurora/aurora.h
-@@ -131,6 +131,21 @@ void aurora_shutdown();
+@@ -131,6 +131,20 @@ void aurora_shutdown();
  const AuroraEvent* aurora_update();
  bool aurora_begin_frame();
  void aurora_end_frame();
 +void aurora_set_present_skip(bool skip);   // tak2 port: frames are rendered but not shown while set (state loads)
-+void aurora_set_lighting(bool perPixel, bool specular);
-+void aurora_set_sample_alpha(bool on);   // tak2 port: alpha test per MSAA sample (antialiased cutouts), enhanced mode   // tak2 port: GX lighting per pixel (enhanced) / optional specular; both false = the original per-vertex shaders
++void aurora_set_lighting(bool perPixel, bool specular);   // tak2 port: GX lighting per pixel (enhanced) / optional specular; both false = the original per-vertex shaders
 +void aurora_picture_counts(int* total, int* distinct);   // tak2 port: presented pictures read back / of those, changed from the previous one
 +// tak2 port, 60 fps artifact measures since the last call: in-between pictures judged against their two real neighbours (A-B-A = flicker / pop share of
 +// pixels, out = smear / ghost share where the neighbours differ), real pictures judged against their two in-between neighbours, gaps (not read back)
@@ -37,7 +36,7 @@ index 2770b44..133e78f 100644
  void GXCmd1u32(const u32 x);
  void GXCmd1u64(const u64 x);
 diff --git a/lib/aurora.cpp b/lib/aurora.cpp
-index 122262c..f4a7ce1 100644
+index 122262c..a4a9f89 100644
 --- a/lib/aurora.cpp
 +++ b/lib/aurora.cpp
 @@ -1,8 +1,10 @@
@@ -75,7 +74,7 @@ index 122262c..f4a7ce1 100644
 +namespace {
 +std::mutex g_shotMutex;
 +std::atomic<bool> g_blackout{false};
-+std::string g_shotPath; std::deque<std::string> g_shotQueue;   // tak2 port: requests queue up (one capture per presented frame; a second request used to replace the first)
++std::string g_shotPath;
 +}
 +void write_shot_png(const std::string& path, const uint8_t* rgba, uint32_t w, uint32_t h) { gfx::png::write_rgba(path, rgba, w, h); }
 +#endif
@@ -160,14 +159,13 @@ index 122262c..f4a7ce1 100644
          if (rmlBindGroup && rmlOverlay) {
            pass.SetPipeline(webgpu::g_CopyPremultipliedAlphaPipeline);
            pass.SetBindGroup(0, rmlBindGroup, 0, nullptr);
-@@ -366,6 +436,41 @@ void end_frame() noexcept {
+@@ -366,6 +436,40 @@ void end_frame() noexcept {
      } else {
        Log.info("Skipping present; window not presentable");
      }
 +    std::string shotPath; wgpu::Buffer shotBuffer; uint32_t shotRow = 0, shotW = 0, shotH = 0; bool shotBgra = false;
 +    if (canPresent) {
 +      std::lock_guard lk(g_shotMutex);
-+      if (g_shotPath.empty() && !g_shotQueue.empty()) { g_shotPath = std::move(g_shotQueue.front()); g_shotQueue.pop_front(); }
 +      if (!g_shotPath.empty()) {
 +        const bool winShot = g_shotPath.rfind("window:", 0) == 0 && getenv("TAK2_WINDOW_SHOTS");   // tak2 port: the window as shown (game + ImGui overlay)
 +        wgpu::Texture srcTex = winShot ? currentTexture : webgpu::present_source().texture;
@@ -202,7 +200,7 @@ index 122262c..f4a7ce1 100644
      webgpu::gpu_prof::frame_end(encoder);
      const wgpu::CommandBufferDescriptor cmdBufDescriptor{.label = "Redraw command buffer"};
      const auto buffer = encoder.Finish(&cmdBufDescriptor);
-@@ -374,6 +479,59 @@ void end_frame() noexcept {
+@@ -374,6 +478,59 @@ void end_frame() noexcept {
        g_queue.Submit(1, &buffer);
      }
      webgpu::gpu_prof::after_submit();
@@ -262,7 +260,7 @@ index 122262c..f4a7ce1 100644
      if (canPresent && g_surface) {
        ZoneScopedN("Present");
        wgpu::ConvertibleStatus status = wgpu::Status::Error;
-@@ -454,6 +612,25 @@ void aurora_shutdown() { aurora::shutdown(); }
+@@ -454,6 +611,23 @@ void aurora_shutdown() { aurora::shutdown(); }
  const AuroraEvent* aurora_update() { return aurora::update(); }
  bool aurora_begin_frame() { return aurora::begin_frame(); }
  void aurora_end_frame() { aurora::end_frame(); }
@@ -275,14 +273,12 @@ index 122262c..f4a7ce1 100644
 +void aurora_set_efb_keep(bool keep) { aurora::g_efbKeep.store(keep); }
 +void aurora_set_force_anisotropy(uint16_t n) { aurora::gfx::g_forceAnisotropy = n; }
 +namespace aurora::gx { extern std::atomic<bool> g_perPixelLighting, g_ppSpecular; }
-+namespace aurora::gx { extern std::atomic<bool> g_perSampleAlpha; }
-+void aurora_set_sample_alpha(bool on) { aurora::gx::g_perSampleAlpha.store(on); }
 +void aurora_set_lighting(bool perPixel, bool specular) { aurora::gx::g_perPixelLighting.store(perPixel); aurora::gx::g_ppSpecular.store(specular); }
 +
 +void aurora_request_screenshot(const char* path) {
 +#ifdef AURORA_ENABLE_GX
 +  std::lock_guard lk(aurora::g_shotMutex);
-+  if (path && *path) { if (aurora::g_shotPath.empty()) aurora::g_shotPath = path; else if (aurora::g_shotQueue.size() < 64) aurora::g_shotQueue.push_back(path); }
++  aurora::g_shotPath = path ? path : "";
 +#endif
 +}
  SDL_Window* aurora_get_window() { return aurora::window::get_sdl_window(); }
@@ -481,18 +477,18 @@ index 600a430..123b951 100644
    wgpu::TexelCopyBufferLayout layout;
    wgpu::TexelCopyTextureInfo tex;
 diff --git a/lib/gx/gx.cpp b/lib/gx/gx.cpp
-index 1fec701..7d34f13 100644
+index 1fec701..cd2a8ae 100644
 --- a/lib/gx/gx.cpp
 +++ b/lib/gx/gx.cpp
 @@ -379,6 +379,7 @@ wgpu::RenderPipeline build_pipeline(const PipelineConfig& config, const gfx::Ren
    return g_device.CreateRenderPipeline(&descriptor);
  }
  
-+std::atomic<bool> g_perPixelLighting{false}, g_ppSpecular{false}, g_perSampleAlpha{false};
++std::atomic<bool> g_perPixelLighting{false}, g_ppSpecular{false};
  void populate_pipeline_config(PipelineConfig& config, GXPrimitive primitive, GXVtxFmt fmt) noexcept {
    ZoneScoped;
  
-@@ -457,11 +458,26 @@ void populate_pipeline_config(PipelineConfig& config, GXPrimitive primitive, GXV
+@@ -457,6 +458,16 @@ void populate_pipeline_config(PipelineConfig& config, GXPrimitive primitive, GXV
        };
      }
    }
@@ -509,18 +505,8 @@ index 1fec701..7d34f13 100644
    for (u8 i = 0; i < g_gxState.numTexGens; ++i) {
      config.shaderConfig.tcgs[i] = g_gxState.tcgs[i];
    }
-   if (g_gxState.alphaCompare) {
-     config.shaderConfig.alphaCompare = g_gxState.alphaCompare;
-+    // tak2 port: an alpha test that can fail (cutouts) is evaluated per MSAA sample when enabled (aurora_set_sample_alpha), so cutout edges are
-+    // antialiased like geometry edges instead of all-or-nothing per pixel (foliage sparkled, worst in the 60 fps in-between pictures)
-+    const auto& ac = config.shaderConfig.alphaCompare;
-+    if (g_perSampleAlpha.load(std::memory_order_relaxed) && !(ac.comp0 == GX_ALWAYS && ac.op == GX_AOP_OR) && !(ac.comp1 == GX_ALWAYS && ac.op == GX_AOP_OR) &&
-+        !(ac.comp0 == GX_ALWAYS && ac.comp1 == GX_ALWAYS)) config.shaderConfig.perSampleAlpha = true;
-   }
-   const auto cullMode = config.shaderConfig.lineMode == 0 ? g_gxState.cullMode : GX_CULL_NONE;
-   const auto [polygonOffset, polygonOffsetScale] = polygon_offset_for_cull_mode(cullMode);
 diff --git a/lib/gx/gx.hpp b/lib/gx/gx.hpp
-index 9e85609..5ee4c96 100644
+index 9e85609..346c9a6 100644
 --- a/lib/gx/gx.hpp
 +++ b/lib/gx/gx.hpp
 @@ -10,6 +10,7 @@
@@ -536,7 +522,7 @@ index 9e85609..5ee4c96 100644
  constexpr bool EnableNormalVisualization = false;
  constexpr bool EnableDebugPrints = false;
 -constexpr bool UsePerPixelLighting = false;
-+extern std::atomic<bool> g_perPixelLighting, g_ppSpecular, g_perSampleAlpha;   // tak2 port: enhanced lighting switches (set from aurora_set_lighting), read when a draw's shader config is built
++extern std::atomic<bool> g_perPixelLighting, g_ppSpecular;   // tak2 port: enhanced lighting switches (set from aurora_set_lighting), read when a draw's shader config is built
  constexpr bool UseReversedZ = true;
  
  constexpr u32 MaxTextures = GX_MAX_TEXMAP;
@@ -548,15 +534,14 @@ index 9e85609..5ee4c96 100644
  const gfx::TextureBind& get_texture(GXTexMapID id) noexcept;
  void resolve_sampled_textures(const ShaderInfo& info) noexcept;
  
-@@ -494,7 +496,10 @@ struct ShaderConfig {
+@@ -494,7 +496,9 @@ struct ShaderConfig {
    u8 vtxStride = 0;
    u8 lineMode : 2 = 0; // 1 = GX_LINES, 2 = GX_LINESTRIP, 3 = GX_POINTS
    u8 fogRangeEnabled : 1 = false;
 -  u8 pad1 : 5 = 0;
 +  u8 perPixelLighting : 1 = false;   // tak2 port: GX lighting evaluated per pixel (enhanced mode only; 0 keeps the original shaders byte-identical)
 +  u8 ppSpecular : 1 = false;         // tak2 port: optional Blinn-Phong highlight on per-pixel lit colour channels
-+  u8 perSampleAlpha : 1 = false;     // tak2 port: alpha test per MSAA sample (antialiased cutouts: foliage), enhanced mode with MSAA only
-+  u8 pad1 : 2 = 0;
++  u8 pad1 : 3 = 0;
    u8 pad2 = 0;
    std::array<AttrConfig, MaxVtxAttr> attrs;
    std::array<TevSwap, MaxTevSwap> tevSwapTable;
@@ -585,21 +570,10 @@ index dcec16d..b8c2f20 100644
        .height = height,
        .znear = (oz - sz) / 1.6777215e7f,
 diff --git a/lib/gx/shader.cpp b/lib/gx/shader.cpp
-index 9dfbdac..58044d4 100644
+index 9dfbdac..a4344ba 100644
 --- a/lib/gx/shader.cpp
 +++ b/lib/gx/shader.cpp
-@@ -433,6 +433,10 @@ struct AlphaCompareExpr {
-   int constant = -1;
- };
- 
-+// tak2 port: every vertex output interpolated at the sample position, so the fragment shader (alpha test, discard) runs per MSAA sample
-+std::string per_sample_attrs(const std::string& attrs) { std::string o; size_t p = 0, q;
-+  while ((q = attrs.find("@location(", p)) != std::string::npos) { size_t e = attrs.find(')', q); o += attrs.substr(p, e + 1 - p) + " @interpolate(perspective, sample)"; p = e + 1; }
-+  return o + attrs.substr(p); }
- AlphaCompareExpr alpha_compare_const(bool value) { return {value ? "true"s : "false"s, value ? 1 : 0}; }
- 
- AlphaCompareExpr alpha_compare_not(const AlphaCompareExpr& expr) {
-@@ -780,7 +784,7 @@ auto lighting_func(const ShaderConfig& config, const ColorChannelConfig& cc, u8
+@@ -780,7 +780,7 @@ auto lighting_func(const ShaderConfig& config, const ColorChannelConfig& cc, u8
    std::string_view swizzle = alpha ? ".a"sv : ""sv;
    std::string outVar;
    std::string_view posVar;
@@ -608,7 +582,7 @@ index 9dfbdac..58044d4 100644
      outVar = fmt::format("rast{}", i);
      posVar = "in.mv_pos"sv;
    } else {
-@@ -789,7 +793,7 @@ auto lighting_func(const ShaderConfig& config, const ColorChannelConfig& cc, u8
+@@ -789,7 +789,7 @@ auto lighting_func(const ShaderConfig& config, const ColorChannelConfig& cc, u8
    }
    std::string ambSrc, matSrc;
    if (cc.ambSrc == GX_SRC_VTX) {
@@ -617,7 +591,7 @@ index 9dfbdac..58044d4 100644
        ambSrc = fmt::format("in.clr{}", i);
      } else {
        ambSrc = vtx_attr(config, static_cast<GXAttr>(GX_VA_CLR0 + i));
-@@ -798,7 +802,7 @@ auto lighting_func(const ShaderConfig& config, const ColorChannelConfig& cc, u8
+@@ -798,7 +798,7 @@ auto lighting_func(const ShaderConfig& config, const ColorChannelConfig& cc, u8
      ambSrc = fmt::format("ubuf.cc{0}{1}_amb", i, alpha ? "a"sv : ""sv);
    }
    if (cc.matSrc == GX_SRC_VTX) {
@@ -626,7 +600,7 @@ index 9dfbdac..58044d4 100644
        matSrc = fmt::format("in.clr{}", i);
      } else {
        matSrc = vtx_attr(config, static_cast<GXAttr>(GX_VA_CLR0 + i));
-@@ -820,7 +824,7 @@ auto lighting_func(const ShaderConfig& config, const ColorChannelConfig& cc, u8
+@@ -820,7 +820,7 @@ auto lighting_func(const ShaderConfig& config, const ColorChannelConfig& cc, u8
            var dist_attn = dot(light.dist_att, vec3f(1.0, dist, dist2));
            attn = max(0.0, cos_attn / dist_attn);)""");
    } else if (cc.attnFn == GX_AF_SPEC) {
@@ -635,7 +609,7 @@ index 9dfbdac..58044d4 100644
      std::string dist_attn = diffFn != GX_DF_NONE
                                  ? "max(0.0, dot(normalize(light.dist_att), vec3f(1.0, attn, attn * attn)));"
                                  : "max(0.0, dot(light.dist_att, vec3f(1.0, attn, attn * attn)));";
-@@ -835,20 +839,25 @@ auto lighting_func(const ShaderConfig& config, const ColorChannelConfig& cc, u8
+@@ -835,20 +835,25 @@ auto lighting_func(const ShaderConfig& config, const ColorChannelConfig& cc, u8
    if (diffFn == GX_DF_NONE) {
      lightDiffFn = "1.0"sv;
    } else if (diffFn == GX_DF_SIGN) {
@@ -665,7 +639,7 @@ index 9dfbdac..58044d4 100644
        var lighting = {5};
        for (var i = 0u; i < {1}u; i++) {{
            if ((ubuf.lightState{0}{9} & (1u << i)) == 0u) {{ continue; }}
-@@ -859,12 +868,12 @@ auto lighting_func(const ShaderConfig& config, const ColorChannelConfig& cc, u8
+@@ -859,12 +864,12 @@ auto lighting_func(const ShaderConfig& config, const ColorChannelConfig& cc, u8
            ldir = ldir / dist;
            var attn: f32;{2}
            var diff = {3};
@@ -681,7 +655,7 @@ index 9dfbdac..58044d4 100644
  }
  
  absl::flat_hash_set<gfx::ShaderRef> s_seenShaders;
-@@ -1066,7 +1075,7 @@ std::string build_shader_source(const ShaderConfig& config, DstAlphaMode dstAlph
+@@ -1066,7 +1071,7 @@ std::string build_shader_source(const ShaderConfig& config, DstAlphaMode dstAlph
      vtxXfrAttrsPre += "\n    out.nrm = mv_nrm;";
    }
    const bool useNormalTarget = normalAttachment != UINT32_MAX && config.attrs[GX_VA_NRM].attrType != GX_NONE;
@@ -690,7 +664,7 @@ index 9dfbdac..58044d4 100644
      vtxOutAttrs += fmt::format("\n    @location({}) mv_nrm: vec3f,", vtxOutIdx++);
      vtxXfrAttrsPre += "\n    out.mv_nrm = mv_nrm;";
    }
-@@ -1156,7 +1165,7 @@ std::string build_shader_source(const ShaderConfig& config, DstAlphaMode dstAlph
+@@ -1156,7 +1161,7 @@ std::string build_shader_source(const ShaderConfig& config, DstAlphaMode dstAlph
          "    cos_att: vec3f,\n"
          "    dist_att: vec3f,\n"
          "};";
@@ -699,7 +673,7 @@ index 9dfbdac..58044d4 100644
        vtxOutAttrs += fmt::format("\n    @location({}) mv_pos: vec3f,", vtxOutIdx++);
        vtxOutAttrs += fmt::format("\n    @location({}) mv_nrm: vec3f,", vtxOutIdx++);
        vtxXfrAttrs += fmt::format(FMT_STRING(R"""(
-@@ -1186,7 +1195,7 @@ std::string build_shader_source(const ShaderConfig& config, DstAlphaMode dstAlph
+@@ -1186,7 +1191,7 @@ std::string build_shader_source(const ShaderConfig& config, DstAlphaMode dstAlph
      }
  
      // Output vertex color if necessary
@@ -708,7 +682,7 @@ index 9dfbdac..58044d4 100644
        if ((cc.lightingEnabled && cc.ambSrc == GX_SRC_VTX) || cc.matSrc == GX_SRC_VTX ||
            (cca.lightingEnabled && cca.ambSrc == GX_SRC_VTX) || cca.matSrc == GX_SRC_VTX) {
          vtxOutAttrs += fmt::format("\n    @location({}) clr{}: vec4f,", vtxOutIdx++, i);
-@@ -1194,7 +1203,9 @@ std::string build_shader_source(const ShaderConfig& config, DstAlphaMode dstAlph
+@@ -1194,7 +1199,9 @@ std::string build_shader_source(const ShaderConfig& config, DstAlphaMode dstAlph
        }
      }
  
@@ -719,15 +693,6 @@ index 9dfbdac..58044d4 100644
        fragmentFnPre += fmt::format("\n    var rast{}: vec4f;", i);
        fragmentFnPre += lighting_func(config, cc, i, false);
        fragmentFnPre += lighting_func(config, cca, i, true);
-@@ -2041,7 +2052,7 @@ fn vs_main(
- fn fs_main(in: VertexOutput) -> {10} {{{6}{5}{11}
- }}
- )""",
--                  uniBufAttrs, texBindings, vtxOutAttrs, vtxInAttrs, vtxXfrAttrs, fragmentFn, fragmentFnPre,
-+                  uniBufAttrs, texBindings, config.perSampleAlpha ? per_sample_attrs(vtxOutAttrs) : vtxOutAttrs, vtxInAttrs, vtxXfrAttrs, fragmentFn, fragmentFnPre,
-                   vtxXfrAttrsPre, uniformPre, fragmentOutput, fragmentOutputType, fragmentReturn);
-   if (dstAlphaMode == DstAlphaMode::DualSource) {
-     shaderSource.insert(0, "enable dual_source_blending;\n");
 diff --git a/lib/system_info.cpp b/lib/system_info.cpp
 index d004fbf..8fe5050 100644
 --- a/lib/system_info.cpp

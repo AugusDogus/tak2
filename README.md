@@ -139,4 +139,5 @@ file against your disc (file hashes, DOL contents, headers) and for personal pat
 
 This project is for interoperability and preservation. It ships no game assets, no disc files and no Nintendo SDK code;
 you need your own copy of the game to build it. *Tak 2: The Staff of Dreams* belongs to its rights holders; this project is
-not affiliated with or endorsed by them. License: see `LICENSE` (to be chosen: MIT or GPL) and `THIRD_PARTY.md`.
+not affiliated with or endorsed by them. License: this project's own code is under the GNU General Public License v3.0 (`LICENSE`); third-party components keep their own licenses
+(`THIRD_PARTY.md`).

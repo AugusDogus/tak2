@@ -189,10 +189,7 @@ inline std::vector<uint8_t> build(const std::vector<uint8_t>& buf, const std::ve
             // only a CLEAR partner: many particles / sprites share one signature, and a spawning or dense cloud would otherwise pair a sprite with a
             // neighbour (an in-between at the midpoint of two unrelated sprites = a picture of its own = A-B-A). Ambiguous = unmatched: the current
             // position with the camera's half step, consistent with the next real frame.
-            // and a SMALL residual: an object that despawns and respawns elsewhere (a looping village object, every 5 s in PLNTRM1B) has a single
-            // candidate and was drawn halfway between its two places (16-19 % smear pictures); real motion is far below this (Tak runs ~0.15 / tick)
-            static const float match_max = getenv("TAK2_INTERP_MATCHMAX") ? (float)atof(getenv("TAK2_INTERP_MATCHMAX")) : 1.5f;
-            if (best && bd < match_max && (bd2 >= 1e29f || bd2 > 2.f * bd + 0.02f)) pmatch[i] = best; } }
+            if (best && bd < kObjMaxMove && (bd2 >= 1e29f || bd2 > 2.f * bd + 0.02f)) pmatch[i] = best; } }
     if (prev) { Keyer k1; for (size_t i = 0; i < recs.size(); i++) { const auto& r = recs[i]; if (!counted(r)) continue; Key key = k1.next(r);
         if (!r.main || !r.persp) continue; (void)key; Affine m; memcpy(m.m, r.v, sizeof m.m); Affine inv; bool ok = false;
         if (pmatch[i] && inverse(m, inv)) { const Affine& mp = *pmatch[i]; Affine d = mul(mp, inv); Affine cam = mul(half, half), ci;
