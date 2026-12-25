@@ -31,7 +31,7 @@ extern "C" void CCameraMgr__StartEndlessShake(CCameraMgr* self, float amplitude,
     CCameraMgr__StartShake(self, 1e8f, amplitude, speed);
 }
 
-// The same with a source in the world.
+// Not in retail, see banjo_camera.cpp: the same with a source in the world.
 extern "C" void CCameraMgr__Dropped1(CCameraMgr* self, float amplitude, float speed, float near, float far, Vec3f source)
 {
     CCameraMgr__ShakeFrom(1e8f, amplitude, speed, near, far, self, source);
@@ -59,56 +59,19 @@ extern "C" void Mtx33__LookAlongUp(Mtx33* out, Vec3f fwd, Vec3f up)
     out->SetRows(side, up, fwd);
 }
 
-// The same as a matrix of four rows with a place, and as a view matrix. Each has three forms: from a forward and an up vector, from a
-// forward vector, and from a point to look at.
-static inline void SetPlace(Mtx44* out, const Vec3f& pos)
+// Six functions that are not in retail, see banjo_camera.cpp. The constants are those of an up vector and, in the first and the fourth,
+// of a normalisation. As they follow the rotations above they probably made whole matrices in the same way.
+extern "C" void Mtx44__Dropped3(Vec3f* fwd, Mtx44* out)
 {
-    out->m[0][3] = 0.0f; out->m[1][3] = 0.0f; out->m[2][3] = 0.0f;
-    out->m[3][0] = pos.x; out->m[3][1] = pos.y; out->m[3][2] = pos.z;
-    out->m[3][3] = 1.0f;
-}
-
-extern "C" void Mtx44__Dropped3(Mtx44* out, const Vec3f* pos, Vec3f fwd, Vec3f up)
-{
-    Vec3f side = Cross(up, fwd);
-    up = Cross(fwd, side);
-    NormFast(side);
-    NormFast(up);
-    NormFast(fwd);
-    out->m[0][0] = side.x; out->m[0][1] = side.y; out->m[0][2] = side.z;
-    out->m[1][0] = up.x; out->m[1][1] = up.y; out->m[1][2] = up.z;
-    out->m[2][0] = fwd.x; out->m[2][1] = fwd.y; out->m[2][2] = fwd.z;
-    SetPlace(out, *pos);
-}
-
-extern "C" void Mtx44__Dropped4(Mtx44* out, const Vec3f* pos, const Vec3f* fwd)
-{
-    Vec3f up(0.0f, 1.0f, 0.0f);
-    Mtx44__Dropped3(out, pos, *fwd, up);
-}
-
-extern "C" void Mtx44__Dropped5(Mtx44* out, const Vec3f* pos, const Vec3f* at)
-{
-    Vec3f up(0.0f, 1.0f, 0.0f);
-    Mtx44__Dropped3(out, pos, *at - *pos, up);
-}
-
-extern "C" void Mtx44__Dropped6(Mtx44* out, const Vec3f* pos, Vec3f fwd, Vec3f up)
-{
-    NormFast(fwd);
-    Vec3f at = *pos + fwd;
-    Mtx44__LookAt(pos, &at, &up, out);
+    NormFast(*fwd);
     out->m[0][3] = 0.0f;
 }
-
-extern "C" void Mtx44__Dropped7(Mtx44* out, const Vec3f* pos, const Vec3f* fwd)
+extern "C" void Mtx44__Dropped4(Vec3f* up) { up->Set(0.0f, 1.0f, 0.0f); }
+extern "C" void Mtx44__Dropped5(Vec3f* up) { up->Set(0.0f, 1.0f, 0.0f); }
+extern "C" void Mtx44__Dropped6(Vec3f* fwd, Mtx44* out)
 {
-    Vec3f up(0.0f, 1.0f, 0.0f);
-    Mtx44__Dropped6(out, pos, *fwd, up);
+    NormFast(*fwd);
+    out->m[0][3] = 0.0f;
 }
-
-extern "C" void Mtx44__Dropped8(Mtx44* out, const Vec3f* pos, const Vec3f* at)
-{
-    Vec3f up(0.0f, 1.0f, 0.0f);
-    Mtx44__LookAt(pos, at, &up, out);
-}
+extern "C" void Mtx44__Dropped7(Vec3f* up) { up->Set(0.0f, 1.0f, 0.0f); }
+extern "C" void Mtx44__Dropped8(Vec3f* up) { up->Set(0.0f, 1.0f, 0.0f); }

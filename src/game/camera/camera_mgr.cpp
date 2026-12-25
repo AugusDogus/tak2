@@ -36,18 +36,18 @@ static inline void SetElements(Mtx44& o, float m00, float m01, float m02, float 
     o.m[3][0] = m30; o.m[3][1] = m31; o.m[3][2] = m32; o.m[3][3] = m33;
 }
 
-// Only the axes of a camera, as rows.
-extern "C" void Mtx44__Dropped1(const Vec3f* right, const Vec3f* up, const Vec3f* back, Mtx44* out)
+// Two functions that are not in retail, see banjo_camera.cpp: the 0 and the 1 may be the last column of a matrix.
+extern "C" void Mtx44__Dropped1(Mtx44* out)
 {
-    SetElements(*out, right->x, right->y, right->z, 0.0f, up->x, up->y, up->z, 0.0f, back->x, back->y, back->z, 0.0f,
-                0.0f, 0.0f, 0.0f, 1.0f);
+    out->m[0][3] = 0.0f;
+    out->m[3][3] = 1.0f;
 }
 
 // The inverse of Mtx44__SetView: the place of a camera in the world.
-extern "C" void Mtx44__Dropped2(const Vec3f* right, const Vec3f* up, const Vec3f* back, const Vec3f* eye, Mtx44* out)
+extern "C" void Mtx44__Dropped2(Mtx44* out)
 {
-    SetElements(*out, right->x, right->y, right->z, 0.0f, up->x, up->y, up->z, 0.0f, back->x, back->y, back->z, 0.0f,
-                eye->x, eye->y, eye->z, 1.0f);
+    out->m[0][3] = 0.0f;
+    out->m[3][3] = 1.0f;
 }
 
 // View matrix of an eye with the three axes, which become the columns.

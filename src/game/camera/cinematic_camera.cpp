@@ -41,26 +41,9 @@ extern "C" float CameraEase__Evaluate(CameraEase* self, float t)
 
 // ---- Key track ----
 
-extern "C" void CameraTrackArray__Dropped1(CameraTrackArray* self)
-{
-    self->keys = 0;
-    self->count = 0;
-    self->times = 0;
-    self->length = 0.0f;
-}
-
-// Takes over `count` segments and measures them.
-extern "C" void CameraTrackArray__Dropped2(CameraTrackArray* self, Vec3f* keys, int count)
-{
-    self->keys = keys;
-    self->count = count;
-    self->times = new F32[count];
-    self->length = 0.0f;
-    for (int i = 0; i < count; i++) {
-        self->times[i] = self->length;
-        self->length += (keys[i * 3 + 3] - keys[i * 3]).Length();
-    }
-}
+// Two functions that are not in retail, see banjo_camera.cpp: only a 0 of each is left, perhaps the length at the start.
+extern "C" void CameraTrackArray__Dropped1(CameraTrackArray* self) { self->length = 0.0f; }
+extern "C" void CameraTrackArray__Dropped2(CameraTrackArray* self) { self->length = 0.0f; }
 
 // Destructor of CameraTrackArray.
 extern "C" void CameraTrackArray__dtor(CameraTrackArray* self, int flags)
@@ -103,55 +86,16 @@ CinematicCamera::CinematicCamera()
     doneMessage = 0;
 }
 
-// Functions for its script. The names are retail's, the code is a guess.
+// Functions for its script. They are not in retail, see banjo_camera.cpp: their names are left, because CinematicCam__Dropped1 registered
+// them, and a 0 for each of the first four. Their arguments are not known.
 extern "C" {
-void CinematicCam__MoveTo(CinematicCamera* self, const Vec3f* to, float time)
-{
-    self->eyeFrom = self->eye;
-    self->eyeTo = *to;
-    self->eyeTime = time;
-    self->eyeLeft = time;
-    if (time <= 0.0f) self->eye = *to;
-}
-
-void CinematicCam__FocusOn(CinematicCamera* self, const Vec3f* to, float time)
-{
-    self->lookFrom = self->look;
-    self->lookTo = *to;
-    self->lookTime = time;
-    self->lookLeft = time;
-    if (time <= 0.0f) self->look = *to;
-}
-
-void CinematicCam__MoveAlong(CinematicCamera* self, const CameraTrackArray* track, float time)
-{
-    self->eyeTrack = *track;
-    self->eyeTime = time;
-    self->eyeLeft = time;
-    if (time <= 0.0f) self->eye = track->keys[track->count * 3];
-}
-
-void CinematicCam__LookAlong(CinematicCamera* self, const CameraTrackArray* track, float time)
-{
-    self->lookTrack = *track;
-    self->lookTime = time;
-    self->lookLeft = time;
-    if (time <= 0.0f) self->look = track->keys[track->count * 3];
-}
-
-void CinematicCam__MovePlayback(CinematicCamera* self, CameraEaseCurve* curve, int loop)
-{
-    self->eyeEase.curve = curve;
-    self->eyeEase.loop = loop;
-}
-
-void CinematicCam__LookPlayback(CinematicCamera* self, CameraEaseCurve* curve, int loop)
-{
-    self->lookEase.curve = curve;
-    self->lookEase.loop = loop;
-}
-
-void CinematicCam__EndScript(CinematicCamera* self) { self->scriptDone = 1; }
+void CinematicCam__MoveTo(CinematicCamera* self) { self->eyeLeft = 0.0f; }
+void CinematicCam__FocusOn(CinematicCamera* self) { self->lookLeft = 0.0f; }
+void CinematicCam__MoveAlong(CinematicCamera* self) { self->eyeLeft = 0.0f; }
+void CinematicCam__LookAlong(CinematicCamera* self) { self->lookLeft = 0.0f; }
+void CinematicCam__MovePlayback(CinematicCamera*) {}
+void CinematicCam__LookPlayback(CinematicCamera*) {}
+void CinematicCam__EndScript(CinematicCamera*) {}
 
 #define NATIVE(function) ts_RegisterNative((void*)function, #function, 0)
 void CinematicCam__Dropped1()

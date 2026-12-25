@@ -175,12 +175,11 @@ void FixedCamera::ComputeMatrix(Mtx44* out)
     Mtx44__LookAt(&eye, &at, &kUpVector, out);
 }
 
-// A point half a metre in front of the eye.
-extern "C" Vec3f FixedCamera__Dropped1(FixedCamera* self)
+// Not in retail, see banjo_camera.cpp: a vector of half a metre along the z axis.
+extern "C" void FixedCamera__Dropped1(Vec3f* fwd)
 {
-    Vec3f fwd(0.0f, 0.0f, 1.0f);
-    fwd *= 0.5f;
-    return self->eye + fwd;
+    fwd->Set(0.0f, 0.0f, 1.0f);
+    *fwd *= 0.5f;
 }
 
 // ---- General camera ----
@@ -194,16 +193,15 @@ GeneralCamera::GeneralCamera()
     up.Set(0.0f, 1.0f, 0.0f);
 }
 
-// Sets a direction and an up vector that is not parallel to it.
-extern "C" void GeneralCamera__Dropped1(GeneralCamera* self, const Vec3f& dir)
+// Not in retail, see banjo_camera.cpp: an up vector that is not parallel to the direction.
+extern "C" void GeneralCamera__Dropped1(GeneralCamera* self)
 {
-    Vec3f d = dir;
-    NormFast(d);
-    self->dir = d;
+    NormFast(self->dir);
     self->up.Set(0.0f, 1.0f, 0.0f);
-    if (d.y > 0.9f) self->up.Set(0.0f, 0.0f, 1.0f);
+    if (self->dir.y > 0.9f) self->up.Set(0.0f, 0.0f, 1.0f);
 }
 
+// Not in retail, see banjo_camera.cpp: the up vector alone.
 extern "C" void GeneralCamera__Dropped2(GeneralCamera* self) { self->up.Set(0.0f, 1.0f, 0.0f); }
 
 void GeneralCamera::ComputeMatrix(Mtx44* out)
@@ -306,13 +304,8 @@ void LinkCamera::ComputeMatrix(Mtx44* out)
     look = at;
 }
 
-// Turns the camera so that its eye is on the side of a point.
-extern "C" void LinkCamera__Dropped1(LinkCamera* self, const Vec3f& eye)
-{
-    Vec3f d = eye - self->look;
-    self->yaw = Yaw(d);
-    self->pitch = Elevation(d);
-}
+// Not in retail, see banjo_camera.cpp: the constants are those of the angle of a direction.
+extern "C" float LinkCamera__Dropped1(const Vec3f& d) { return Elevation(d); }
 
 // The look point: the middle between the two actors, raised by the height.
 extern "C" void LinkCamera__GetLookPoint(LinkCamera* self, Vec3f* out)
@@ -455,7 +448,7 @@ extern "C" void TetherCamera__SetDefaults(TetherCamera* self)
     self->closest = closest;
 }
 
-// Reads the settings of one camera.
+// Not in retail, see banjo_camera.cpp: reads the settings of one camera. The keys are retail's.
 extern "C" void TetherCamera__Dropped1(TetherCamera* self, PropertyStream* settings)
 {
 #define READ_FLOAT(key) Attr__ReadFloat(settings, key, key)
@@ -490,7 +483,8 @@ extern "C" void TetherCamera__PlaceBeside(TetherCamera* self, int side)
     AddY(self->look, self->lookHeight);
 }
 
-// Loads the default settings from a file, as BanjoCamera__LoadSettings does.
+// Not in retail, see banjo_camera.cpp: loads the default settings from a file, as BanjoCamera__LoadSettings does.
+// The names are retail's.
 extern "C" void TetherCamera__Dropped2(TetherCamera* self, char* file)
 {
     char* section = "TetherCam";

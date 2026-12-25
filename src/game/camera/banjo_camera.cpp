@@ -32,10 +32,10 @@ extern "C" int BanjoCamera__IsLevelBetween(const Vec3f* a, const Vec3f* b)
     return gCollision->Find(&q) != 0;
 }
 
-// The functions named Dropped in the files of the cameras are not in retail: its linker left out what nothing calls, but kept the
-// constants and strings. Their code is a guess.
+// The functions named Dropped are not in retail: its linker left out what nothing calls, but kept the constants and strings. Their code
+// is a guess, here and in the other files of the unit cameras, and no larger than the constants need.
 
-// Speed of the eye towards a place: 4 m/s, less in the last metre.
+// Not in retail, see above: speed of the eye towards a place: 4 m/s, less in the last metre.
 extern "C" float BanjoCamera__Dropped1(float distance)
 {
     float share = 1.0f - distance;
@@ -250,13 +250,11 @@ extern "C" void BanjoCamera__SetSpin(BanjoCamera* self, float spin, float decay)
     self->decay = decay;
 }
 
-// Starts an ease from the current view, which BanjoCamera::ComputeMatrix finishes.
+// Not in retail, see above. Nothing starts the ease that BanjoCamera::ComputeMatrix finishes, so this may have been the function that did.
 extern "C" void BanjoCamera__Dropped2(BanjoCamera* self)
 {
     if (self->easeLeft > 0.0f) return;
     self->easeLeft = 0.5f;
-    self->easeEye = self->viewEye;
-    self->easeLook = self->look;
 }
 
 // ---- Update ----
