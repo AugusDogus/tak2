@@ -368,8 +368,8 @@ extern "C" void CMissile__BounceOff(CMissile* self, Vec3f* point, Vec3f* normal,
 extern "C" void CMissile__ImpactTether(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit)
 {
     CAvatar* avatar = (CAvatar*)self->owner;
-    CAvatar__HideTether((char*)avatar);
-    if (hit && AvatarWeapons__CanTether((char*)&avatar->weapons, (char*)hit)) {
+    CAvatar__HideTether(avatar);
+    if (hit && AvatarWeapons__CanTether(&avatar->weapons, hit)) {
         avatar->tetherTarget = hit;
         SendEvent(&gEvents, 0x100CC, hit, self, 0);
         Vec3f ahead = avatar->pos;

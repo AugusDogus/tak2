@@ -1,5 +1,4 @@
 // The frame of the avatar: glide camera, the size of its box, death and return to a safe place, choice of the mode, steps.
-#define OWNS_8010F578
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/camera.h"
@@ -16,14 +15,6 @@ extern "C" {
 extern char lbl_803736A8[], lbl_80344EA0[];     // vtables of ObbObbPair and PooledObject
 extern const U32 lbl_80407018;                  // ObbObbPair::done: the spheres were compared
 
-void CAvatar__ResetBounds(CAvatar* self);
-void CAvatar__Kill(CAvatar* self, int notify);
-void CAvatar__Die(CAvatar* self);
-void CAvatar__EndTransformations(CAvatar* self, int show);
-void CAvatar__PlaceAt(CAvatar* self, Vec3f* pos, float heading);
-void CAvatar__CallMode_v05(CAvatar* self);
-void CAvatar__FadePowerSound(CAvatar* self, int on);
-
 void SendEvent(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
 void* FindEmitter(U32 id) asm("Attacher__GetEmitter");
 void ShowEmitter(U32 id, int show) asm("Attacher__SetEnabled");
@@ -36,13 +27,10 @@ enum {
     kCameraUnlock = 2                   // sets the value, or the one that waited
 };
 
-// CAvatar::modes and the values from isOnGround on, as arrays inside a class: the compiler treats their addresses differently.
+// CAvatar::modes as an array inside a class: with a plain array the compiler makes other code.
 struct AvatarModeTable {
     GP(AvatarMode) all[12];
     AvatarMode* Get(int i) { return all[i]; }
-};
-struct AvatarValueTable {
-    GP(LazyValueBase) all[19];
 };
 
 static inline int Level() { return gWorld->setup->level; }
@@ -58,7 +46,7 @@ void CAvatar__SetGlideCameraOverride(CAvatar* self, int on, void* owner, float b
         o->back = back;
         if (back > 0.0f) o->back = -back;
         o->height = height;
-        o->distance = focalHeight;      // in spite of the name
+        o->focalHeight = focalHeight;
         o->owner = owner;
         self->cameraOverrides.Add(o);
     } else {
@@ -82,11 +70,11 @@ void CAvatar__UseGlideCamera(CAvatar* self, int on)
     if (on && !self->cameraOverridden) {
         self->savedCameraBack = camera->distance;
         self->savedCameraHeight = camera->height;
-        self->savedCameraDistance = camera->FocalHeight;
+        self->savedCameraFocalHeight = camera->FocalHeight;
         gCameraMgr[self->playerIndex].blending = 1;
         int last = self->cameraOverrides.count - 1;
         if (last >= 0) {
-            if (IsNonZero(self->cameraOverrides[last]->distance)) FollowCamera__SetFocalHeight(camera, kCameraLock, self->cameraOverrides[last]->distance);
+            if (IsNonZero(self->cameraOverrides[last]->focalHeight)) FollowCamera__SetFocalHeight(camera, kCameraLock, self->cameraOverrides[last]->focalHeight);
             if (IsNonZero(self->cameraOverrides[last]->height)) FollowCamera__SetHeight(camera, kCameraLock, self->cameraOverrides[last]->height);
             if (IsNonZero(self->cameraOverrides[last]->back)) FollowCamera__SetDistance(camera, kCameraLock, self->cameraOverrides[last]->back, 1.0f);
         } else {
@@ -101,7 +89,7 @@ void CAvatar__UseGlideCamera(CAvatar* self, int on)
         gCameraMgr[self->playerIndex].blending = 1;
         FollowCamera__SetDistance(camera, kCameraUnlock, self->savedCameraBack, 1.0f);
         FollowCamera__SetHeight(camera, kCameraUnlock, self->savedCameraHeight);
-        FollowCamera__SetFocalHeight(camera, kCameraUnlock, self->savedCameraDistance);
+        FollowCamera__SetFocalHeight(camera, kCameraUnlock, self->savedCameraFocalHeight);
         gCameraMgr[self->playerIndex].blending = 0;
         self->cameraOverridden = 0;
     }
@@ -263,7 +251,7 @@ void CAvatar__Kill(CAvatar* self, int notify)
     EndForm(self, AVATAR_ITEM_FROG);
     EndForm(self, AVATAR_ITEM_SQUIRREL);
     EndForm(self, AVATAR_ITEM_CHICKEN_SUIT);
-    if (self->inventory->Has(29)) UseUp(self->inventory, 29);
+    if (self->inventory->Has(AVATAR_ITEM_MANA_MANIA)) UseUp(self->inventory, AVATAR_ITEM_MANA_MANIA);
     if (self->powerEffect) {
         Emitter__Deactivate((U32)FindEmitter((U32)self->powerEffect));
         ShowEmitter((U32)self->powerEffect, 0);
@@ -289,7 +277,7 @@ void CAvatar__Kill(CAvatar* self, int notify)
     self->headScale = 1.0f;
     self->headScaleRest = 1.0f;
     self->headScaleSpeed = 0.0f;
-    if (Level() == LEVEL_ANMLPZZL) CAvatar__SetUpdraft((char*)self, -1.0f, 0.0f, 0.0f, &self->pos);
+    if (Level() == LEVEL_ANMLPZZL) CAvatar__SetUpdraft(self, -1.0f, 0.0f, 0.0f, &self->pos);
 }
 
 // The avatar dies. A cutscene that runs will give the view back to the follow camera. Outside the mini games the checkpoint
@@ -392,8 +380,8 @@ int CAvatar__ReturnToSafePlace(CAvatar* self)
 void CAvatar__PlaceAt(CAvatar* self, Vec3f* pos, float heading)
 {
     int i;
-    AvatarValueTable& values = (AvatarValueTable&)self->isOnGround;
-    for (i = 0; i < 19; i++) {
+    AvatarValueTable& values = self->Values();
+    for (i = 0; i < AVATAR_VALUE_COUNT; i++) {
         if (values.all[i]) values.all[i]->valid = 0;
     }
     Bone* bone;
@@ -492,11 +480,11 @@ void CAvatar::Actor_v14()
     float juju = inventory->JujuShare(2000.0f);
     JujuGauge__Update(playerIndex, AvatarInventory__WantsPower(inventory), juju);
     if (gGame->guise) GuiseIcon__Update(inventory->slots[AVATAR_ITEM_JUJU].amount);
-    if ((mode == AVATAR_MODE_ROAM && AvatarModeRoam__GetStateId(ModeOf(this, AVATAR_MODE_ROAM)) == 15) || mode == AVATAR_MODE_DEAD || Level() == LEVEL_ST1N1) {
+    if ((mode == AVATAR_MODE_ROAM && AvatarModeRoam__GetStateId(ModeOf(this, AVATAR_MODE_ROAM)) == AVATAR_ROAM_GUARDIAN) || mode == AVATAR_MODE_DEAD || Level() == LEVEL_ST1N1) {
         JujuGauge__SetHidden(playerIndex, 1);
         if (gGame->guise) GuiseIcon__SetHidden(1);
     }
-    if (input) AvatarInput__Update((char*)input);
+    if (input) AvatarInput__Update(input);
     for (i = 0; i < 12; i++) ModeOf(this, i)->Update(gTime.dt);
     if (Level() == LEVEL_D_VINE) pos.z = 0.0f;
     for (i = 0; i < 12; i++) {
@@ -505,15 +493,15 @@ void CAvatar::Actor_v14()
                 if (mode <= AVATAR_MODE_ROAM) ModeOf(this, mode)->End();
                 state = ModeOf(this, i)->Begin();
                 mode = i;
-                if (input) AvatarInput__Update((char*)input);
+                if (input) AvatarInput__Update(input);
             } else {
                 state = ModeOf(this, i)->Continue();
             }
             break;
         }
     }
-    AvatarValueTable& values = (AvatarValueTable&)isOnGround;
-    for (i = 0; i < 19; i++) {
+    AvatarValueTable& values = Values();
+    for (i = 0; i < AVATAR_VALUE_COUNT; i++) {
         if (values.all[i]) values.all[i]->valid = 0;
     }
     if (nextCamera && cameraState != state) {
@@ -527,7 +515,7 @@ void CAvatar::Actor_v14()
         int next = -1;
         switch (current) {
         case kLinkCam:
-            if (!unk_64B0) {
+            if (!linkCameraRequests) {
                 next = kFollowCam;
             } else {
                 // The receivers may change it, 0 for nothing to look at.
@@ -537,7 +525,7 @@ void CAvatar::Actor_v14()
             }
             break;
         case kFollowCam:
-            if (unk_64B0) next = kLinkCam;
+            if (linkCameraRequests) next = kLinkCam;
             break;
         }
         if (next == kLinkCam) {
@@ -551,14 +539,14 @@ void CAvatar::Actor_v14()
         cameraRequest = 0;
     }
     if (!(gLevels[Level()].flags & LEVEL_DINKY_GAME) || Level() == LEVEL_D_HEAD || Level() == LEVEL_D_GLIDE
-        || (Level() == LEVEL_D_FRENZY && unk_6540 > 0.0f))
+        || (Level() == LEVEL_D_FRENZY && magnetTime > 0.0f))
         CAvatar__AttractPickups(this, 3.0f);
-    if (gWorld->GetLevel() == LEVEL_D_FRENZY && unk_6540 > 0.0f) unk_6540 -= gTime.dt;
+    if (gWorld->GetLevel() == LEVEL_D_FRENZY && magnetTime > 0.0f) magnetTime -= gTime.dt;
     CAvatar__CallMode_v05(this);
     if (IsNotZero(invulnerableTime)) Approach(invulnerableTime, 0.0f, gTime.dt);
     AvatarWeapons__UpdateHits(&weapons);
     state->Think();
-    AvatarTuning__BlendCollision((char*)&tuning);
+    AvatarTuning__BlendCollision(&tuning);
 }
 
 // The states do not get the length of the step here, unlike in the next two.
@@ -661,15 +649,15 @@ void CAvatar::Actor_v16()
     }
     state->AfterSteps();
     CActor__EndStep(this);
-    CActor* other = (CActor*)CAvatar__GetNoCollideActor((char*)this);
+    CActor* other = CAvatar__GetNoCollideActor(this);
     if (other) {
         if (!other->collision) {
-            CAvatar__SetNoCollideActor((char*)this, 0);
+            CAvatar__SetNoCollideActor(this, 0);
         } else {
             ObbShape* shape = (ObbShape*)((ActorInterface*)(CollisionInterface*)other->collision)->ActorInterface_v14();
             if (shape) {
                 LocalObbPair pair(shape, &box);
-                if (!pair.SpheresTouch()) CAvatar__SetNoCollideActor((char*)this, 0);
+                if (!pair.SpheresTouch()) CAvatar__SetNoCollideActor(this, 0);
             }
         }
     }

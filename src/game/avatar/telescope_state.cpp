@@ -80,7 +80,7 @@ static inline Vec3f* SetQuad(Vec3f* corner, float x0, float y0, float x1, float 
 void AvatarRoam_345088::Begin()
 {
     CAvatar__SetInputMap(avatar, &inputs);
-    target = avatar->unk_64DC;
+    target = avatar->usedDevice;
     CGameMgr__ShowHint(&gGame->hints, 0, 0.0f, 0);
 
     avatar->camera->SetMode(kGeneralCam);
@@ -168,7 +168,7 @@ void AvatarRoamTelescope__OnLeave(AvatarRoam_345088* self) { AvatarModeRoam__Sta
 void AvatarRoamTelescope__OnStick(AvatarRoam_345088* self, float x, float y)
 {
     float zoomX, zoomY;
-    AvatarInput__GetCStick((char*)(AvatarInput*)self->avatar->input, &zoomX, &zoomY);
+    AvatarInput__GetCStick(self->avatar->input, &zoomX, &zoomY);
     zoomX = 0.0f;
     if (Avatar__AreInputAxesNearZero(x, y) && Avatar__AreInputAxesNearZero(zoomX, zoomY)) return;
 

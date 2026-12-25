@@ -40,7 +40,7 @@ void PauseMenu::UpdateResults() {
     }
     if (statusShown) return;
     ShowHealth(0);
-    if (avatar->unk_6374 == 1) {
+    if (avatar->heldWeapon == 1) {
         ItemDisplay__ShowPicture(avatar, avatar->playerIndex, 3, 0, 0, 0);
     } else {
         // The levels in which Tak is the dreamshaker, see Avatar__IsDreamShaker.

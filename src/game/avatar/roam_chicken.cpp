@@ -89,7 +89,7 @@ void AvatarRoamChicken__DropEgg(AvatarRoamChicken* self)
         direction = direction * self->avatar->rot;
         SetShotDirection(self->avatar->weapons, direction);
         self->avatar->weapons.hasTarget = 0;
-        fn_8011E644((char*)&self->avatar->weapons);
+        fn_8011E644(&self->avatar->weapons);
         self->flags |= kEggFalling;
         self->throwCooldown = 1.0f;
     }
@@ -190,7 +190,7 @@ void AvatarRoamChicken::Begin()
         flags &= ~kOnGround;
         AvatarInputMap* map = &inputs;
         map->handlers[4][0] = &on_130;
-        if (ControllerMap__IsHeld(CAvatar__GetControllerMap((char*)(CAvatar*)avatar), 0, 0) != 0) {
+        if (ControllerMap__IsHeld(CAvatar__GetControllerMap(avatar), 0, 0) != 0) {
             flapTimer = 0.0f;
             CActor__SetAnimScriptVarInt((CAvatar*)avatar, "chickenFlap", 1, 0);
         } else {
@@ -214,7 +214,7 @@ void AvatarRoamChicken::BeginStep(F32 dt)
     if (flags & kGliding) mode->unk_2800 = unk_1B8;
     else mode->unk_2800 = unk_1B4 * unk_1B0;
     AvatarModeRoam__BeginStep((char*)(AvatarModeRoam*)mode);
-    if (ControllerMap__IsPressed(CAvatar__GetControllerMap((char*)(CAvatar*)avatar), 7, 1)) AvatarRoamChicken__DropEgg(this);
+    if (ControllerMap__IsPressed(CAvatar__GetControllerMap(avatar), 7, 1)) AvatarRoamChicken__DropEgg(this);
 }
 
 // In the air: the end of flapping, the lift, and the sound of the egg that hits the ground, if that is more than 7 units

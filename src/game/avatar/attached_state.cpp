@@ -1,5 +1,4 @@
 // The mount state in which the avatar keeps its place on a moving object.
-#define OWNS_801258C4
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"

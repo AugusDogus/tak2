@@ -1,5 +1,4 @@
 // Entries of the script functions of the avatar: a script calls them with the avatar they were registered for.
-#define OWNS_80182D00
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/script.h"

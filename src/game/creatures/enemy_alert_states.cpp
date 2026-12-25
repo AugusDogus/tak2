@@ -187,8 +187,8 @@ extern "C" void CEnemy__AlertOctopus(CEnemy* self)
             to = to * self->Rot();
             CAvatar* avatar = (CAvatar*)self->target;
             to = to + self->goal;
-            CAvatar__JumpToAboveGoal(avatar, &to, Y(to) + 1.0f);
-            CAvatar__JumpToAboveBoth(avatar, &to, 0.75f);
+            CAvatar__JumpToAboveGoal(avatar, to, Y(to) + 1.0f);
+            CAvatar__JumpToAboveBoth(avatar, to, 0.75f);
             if (avatar->mode == AVATAR_MODE_ROAM) avatar->mode = AVATAR_MODE_NONE;
         }
         break;

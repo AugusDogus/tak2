@@ -238,8 +238,8 @@ void CEnemy__ApproachSpawner(CEnemy* self)
             p = p * self->Rot();
             CAvatar* avatar = TargetAvatar(self);
             p = p + self->goal;
-            CAvatar__JumpToAboveGoal(avatar, &p, Y(p) + 1.0f);
-            CAvatar__JumpToAboveBoth(avatar, &p, 0.75f);
+            CAvatar__JumpToAboveGoal(avatar, p, Y(p) + 1.0f);
+            CAvatar__JumpToAboveBoth(avatar, p, 0.75f);
             if (avatar->mode == AVATAR_MODE_ROAM) avatar->mode = AVATAR_MODE_NONE;
         }
         break;

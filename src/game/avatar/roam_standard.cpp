@@ -297,7 +297,7 @@ void AvatarRoamStandard__PressPiranha(AvatarRoamStandard* self)
     if (!AvatarInventory__WantsPower(self->avatar->inventory)) return;
     float cost = 600.0f;
     if (!HasJuju(self->avatar, cost)) return;
-    CAvatar__StartPiranhaAttack((char*)self->avatar);
+    CAvatar__StartPiranhaAttack(self->avatar);
     CAvatar__StartAnimation(self->avatar, ANIM_PIRANHA_START, 1, 1, TS_THREAD_ANIM, 1);
     SpendJuju(self->avatar, cost);
 }
@@ -312,7 +312,7 @@ void AvatarRoamStandard__PressEagle(AvatarRoamStandard* self)
     if (!HasJuju(self->avatar, self->avatar->tuning.SpiritEagleAttackCost)) return;
     CAvatar__StartAnimation(self->avatar, ANIM_EAGLE_ATTACK, 1, 1, TS_THREAD_ANIM, 1);
     SpendJuju(self->avatar, self->avatar->tuning.SpiritEagleAttackCost);
-    CAvatar__StartEagleAttack((char*)self->avatar);
+    CAvatar__StartEagleAttack(self->avatar);
 }
 
 // Jaguar, held.
@@ -381,14 +381,14 @@ void AvatarRoamStandard__ReleaseJaguar(AvatarRoamStandard* self) {}
 // Dragon, released: ends the fire.
 void AvatarRoamStandard__ReleaseDragon(AvatarRoamStandard* self)
 {
-    CAvatar__StopDragonAttack((char*)self->avatar);
+    CAvatar__StopDragonAttack(self->avatar);
     SetScriptVar(self->avatar, "iSpiritAminalAttackState", 1, TS_THREAD_ANIM);
 }
 
 // Piranha, released.
 void AvatarRoamStandard__ReleasePiranha(AvatarRoamStandard* self)
 {
-    CAvatar__StopPiranhaAttack((char*)self->avatar);
+    CAvatar__StopPiranhaAttack(self->avatar);
     SetScriptVar(self->avatar, "iSpiritAminalAttackState", 1, TS_THREAD_ANIM);
 }
 

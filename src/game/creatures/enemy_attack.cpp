@@ -112,8 +112,8 @@ void CEnemy__AttackSpawner(CEnemy* self)
             SetY(to, 1.0f);
             to = to * self->rot;
             to = to + self->goal;
-            CAvatar__JumpToAboveGoal(avatar, &to, Y(to) + 1.0f);
-            CAvatar__JumpToAboveBoth(avatar, &to, 0.75f);
+            CAvatar__JumpToAboveGoal(avatar, to, Y(to) + 1.0f);
+            CAvatar__JumpToAboveBoth(avatar, to, 0.75f);
             if (avatar->mode == AVATAR_MODE_ROAM) avatar->mode = AVATAR_MODE_NONE;
         }
         if (self->vel.y > 0.1f) self->gravity = -9.0f;
@@ -226,7 +226,7 @@ void CEnemy__AttackPuffer(CEnemy* self)
                 Attacher__UseEulerRotation((unsigned)PORT_ADDR(self->trails[0]));
                 TargetAvatar(self)->headScale = 0.1f;
                 TargetAvatar(self)->headScaleRest = 0.1f;
-                TargetAvatar(self)->unk_6374 = 0;
+                TargetAvatar(self)->heldWeapon = 0;
                 TargetAvatar(self)->held = self;
                 self->holding = 1;
                 SceneMgr__ReattachInstance(self->ts, 0);
@@ -361,8 +361,8 @@ void CEnemy__AttackOctopus(CEnemy* self)
             SetY(to, 1.0f);
             to = to * self->rot;
             to = to + self->goal;
-            CAvatar__JumpToAboveGoal(avatar, &to, Y(to) + 1.0f);
-            CAvatar__JumpToAboveBoth(avatar, &to, 0.75f);
+            CAvatar__JumpToAboveGoal(avatar, to, Y(to) + 1.0f);
+            CAvatar__JumpToAboveBoth(avatar, to, 0.75f);
             if (avatar->mode == AVATAR_MODE_ROAM) avatar->mode = AVATAR_MODE_NONE;
             if (self->vel.y > 0.1f) self->gravity = -9.0f;
         }

@@ -33,7 +33,7 @@ enum {
 enum { INPUT_A = 4, INPUT_X = 5 };
 enum { INPUT_PRESSED = 0, INPUT_RELEASED = 1 };
 
-enum { USES_ACORNS = 2 };                   // CAvatar::unk_6374, the weapon in use
+enum { USES_ACORNS = 2 };                   // CAvatar::heldWeapon, the weapon in use
 
 // What the squirrel form writes to a saved game.
 struct SquirrelRecord {
@@ -124,13 +124,13 @@ void AvatarRoamSquirrel__StartAttack(AvatarRoamSquirrel* self)
     WeaponInventory__Add(&self->avatar->weapons.inventory, WEAPON_ATTACK);
     SelectWeapon(&self->avatar->weapons, WEAPON_ATTACK, 4);
     AvatarWeapons__Show(&self->avatar->weapons, 1);
-    AvatarWeapons__SetCollisionEnabled((char*)&self->avatar->weapons, 1);
+    AvatarWeapons__SetCollisionEnabled(&self->avatar->weapons, 1);
 }
 
 // Ends the attack.
 void AvatarRoamSquirrel__EndAttack(AvatarRoamSquirrel* self)
 {
-    AvatarWeapons__SetCollisionEnabled((char*)&self->avatar->weapons, 0);
+    AvatarWeapons__SetCollisionEnabled(&self->avatar->weapons, 0);
     CAvatar__StartAnimation(self->avatar, ANIM_STAND, 0, 0, 0, 1);
 }
 
@@ -184,7 +184,7 @@ void AvatarRoamSquirrel__OnJumpPressed(AvatarRoamSquirrel* self)
         F32 floor;
         self->avatar->floorHeight->Get(&floor);
         CAvatar* glider = self->avatar;
-        CAvatar__SetUpdraft((char*)glider, 0.0f, floor, 10000.0f, &glider->pos);
+        CAvatar__SetUpdraft(glider, 0.0f, floor, 10000.0f, &glider->pos);
         CAvatar__UseGlideCamera(self->avatar, 1);
     }
 }
@@ -204,8 +204,8 @@ void AvatarRoamSquirrel__StartAcornThrow(AvatarRoamSquirrel* self)
     self->unk_22C = ScriptGetVariableFloat(((CActor*)(void*)self->unk_220)->ts, TS_THREAD_AI, "acornTargetY");
     self->unk_230 = ScriptGetVariableFloat(((CActor*)(void*)self->unk_220)->ts, TS_THREAD_AI, "acornTargetZ");
     self->unk_21C = 1;
-    self->unk_224 = self->avatar->unk_6374;
-    self->avatar->unk_6374 = USES_ACORNS;
+    self->unk_224 = self->avatar->heldWeapon;
+    self->avatar->heldWeapon = USES_ACORNS;
     AvatarSetScriptVarFloat(self->avatar, "acornTargetX", self->unk_228, 0);
     AvatarSetScriptVarFloat(self->avatar, "acornTargetY", self->unk_22C, 0);
     AvatarSetScriptVarFloat(self->avatar, "acornTargetZ", self->unk_230, 0);
@@ -225,7 +225,7 @@ void AvatarRoamSquirrel__EndAcornThrow(AvatarRoamSquirrel* self)
     if (self->unk_21C) {
         self->unk_21C = 0;
         CAvatar__StartAnimation(self->avatar, ANIM_STAND, 1, 1, 0, 1);
-        self->avatar->unk_6374 = self->unk_224;
+        self->avatar->heldWeapon = self->unk_224;
     }
 }
 }
@@ -262,7 +262,7 @@ void AvatarRoamSquirrel::Begin()
         unk_1F0 = 0.0f;
     } else {
         unk_1FC = 0;
-        if (ControllerMap__IsHeld(CAvatar__GetControllerMap((char*)avatar), 0, 0)) {
+        if (ControllerMap__IsHeld(CAvatar__GetControllerMap(avatar), 0, 0)) {
             unk_1F0 = 0.0f;
             CActor__SetAnimScriptVarInt(avatar, "squirrelFlap", 1, 0);
         } else {
@@ -335,7 +335,7 @@ void AvatarRoamSquirrel::AfterSteps()
                 float smoothDt = gTime.smoothDt;
                 unk_1F0 = 0.0f;
                 if (avatar->Protagonist_v41()->y < 0.0f) {
-                    if (AvatarInput__IsHeld((char*)avatar->input, INPUT_A)) {
+                    if (AvatarInput__IsHeld(avatar->input, INPUT_A)) {
                         CActor__SetAnimScriptVarInt(avatar, "squirrelFlap", 1, 0);
                     } else {
                         CActor__SetAnimScriptVarInt(avatar, "squirrelFlap", 0, 0);
@@ -392,7 +392,7 @@ void AvatarRoamSquirrel::End()
     avatar->rightFootBone = footBones[1];
     avatar->leftFootBone = footBones[0];
     SetToes(mode, footBones[2], footBones[3]);
-    if (avatar->unk_6374 == USES_ACORNS) avatar->unk_6374 = unk_224;
+    if (avatar->heldWeapon == USES_ACORNS) avatar->heldWeapon = unk_224;
     SelectWeapon(&avatar->weapons, kWeaponNone, 1);
     mode->unk_2800 = 0.0f;
     avatar->squirrelMeter->Set(&savedMeter);

@@ -82,7 +82,7 @@ void AvatarSwimSubmerged::Begin()
     if (mode->unk_5BC) {
         map->handlers[INPUT_A][INPUT_PRESSED] = &on_134;
         map->handlers[INPUT_A][INPUT_RELEASED] = &on_114;
-        int held = CAvatar__IsInputHeld((char*)avatar, INPUT_A);
+        int held = CAvatar__IsInputHeld(avatar, INPUT_A);
         if (held) unk_1A8 = 1;
         else unk_1A8 = held;
         unk_1AC = SwimStrokeWindow;
@@ -91,7 +91,7 @@ void AvatarSwimSubmerged::Begin()
         CActor__SetAnimScriptVarInt(avatar, "swimCommand", SWIM_STROKE, 0);
         CAvatar__StartAnimation(avatar, ANIM_SWIM_DIVE, 1, 1, 0, 1);
     } else {
-        if (CAvatar__IsInputHeld((char*)avatar, INPUT_A)) AvatarSwimSubmerged__StartKick(this);
+        if (CAvatar__IsInputHeld(avatar, INPUT_A)) AvatarSwimSubmerged__StartKick(this);
         else AvatarSwimSubmerged__StartGlide(this);
         CAvatar__StartAnimation(avatar, ANIM_SWIM_SUBMERGED, 1, 1, 0, 1);
     }

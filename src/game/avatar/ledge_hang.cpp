@@ -115,7 +115,7 @@ int AvatarLedgeState::AvatarState_v16(CActor* other, Contact* contact, int arg) 
 // The interface of the actor it hangs on.
 ActorInterface* AvatarLedgeState::AvatarState_v19()
 {
-    CActor* actor = (CActor*)CAvatar__GetNoCollideActor((char*)avatar);
+    CActor* actor = CAvatar__GetNoCollideActor(avatar);
     if (actor) return (ActorInterface*)(CollisionInterface*)actor->collision;
     return 0;
 }

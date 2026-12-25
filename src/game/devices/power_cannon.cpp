@@ -175,7 +175,7 @@ void CPowerCannon::Actor_v14()
     if (aimPad && CWorld__IsAnyPlayerControlled(gWorld)) {
         turnInput = -aimPad->stickX;
         tiltInput = aimPad->stickY;
-        if (cooldown == 0.0f && !firing && ControllerMap__IsHeld((char*)(ControllerMap*)aimPad, kActionFire, 1)) {
+        if (cooldown == 0.0f && !firing && ControllerMap__IsHeld((ControllerMap*)aimPad, kActionFire, 1)) {
             if (!large) {
                 shotWeapon = kWeaponCannonSmall;
                 PlayLoop("elec_bang", this, 0);

@@ -349,7 +349,7 @@ void CEnemy__DyingAngler(CEnemy* self)
             CActor* caught = self->target;
             if (caught->ts->flags & kInstanceHidden) {
                 gWorld->inputDisabled = 0;
-                CAvatar__EnableControl(caught, 1);
+                CAvatar__EnableControl((CAvatar*)caught, 1);
                 caught->Actor_v11(0);
             }
         }

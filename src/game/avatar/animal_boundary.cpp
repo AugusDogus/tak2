@@ -1,6 +1,5 @@
 // AvatarItemUse, shared by the animal forms: the totems that change the avatar into an animal, and the path around the area
 // in which it may stay one.
-#define OWNS_80154C30
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
@@ -24,10 +23,6 @@ PathManager* Paths() asm("GetPathMgr");
 BezierPath* FindPath(PathManager* paths, const char* name, int groupMask) asm("PathManager__FindPath");
 int SpawnEffect(const char* name, const Vec3f* pos, const Vec3f* dir, int, int, float, float, int, float, float, int, int, int, int)
     asm("ParticleEffect__Spawn");
-
-int AvatarItemUse__IsInsideBoundary(AvatarItemUse* self);
-int CAvatar__CanChangeForm(CAvatar* avatar);
-void AvatarItemUse__FindTotem(AvatarItemUse* self);
 }
 
 AvatarItemUse::AvatarItemUse(CAvatar* avatar, AvatarInputMap* inputs)
@@ -98,7 +93,7 @@ void AvatarItemUse__BeginStep(AvatarItemUse* self) {}
 int CAvatar__CanChangeForm(CAvatar* avatar)
 {
     int can = 0;
-    if (avatar->mode != AVATAR_MODE_INTERACT && avatar->ts->threads[TS_THREAD_ANIM]->label != 0x200 && avatar->healthState <= 2)
+    if (avatar->mode != AVATAR_MODE_INTERACT && avatar->ts->threads[TS_THREAD_ANIM]->label != 0x200 && avatar->healthState < AVATAR_HEALTH_DEAD)
         can = avatar->stunTime <= 0.0f;
     return can;
 }
@@ -113,20 +108,20 @@ static inline void EndGuise(CAvatar* avatar, int guise) { AvatarInventory__UseIt
 // of which it costs jujuAnimalGuiseCost * costScale per second. A squirrel that changes back loses its updraft.
 void AvatarItemUse__AfterSteps(AvatarItemUse* self, float costScale)
 {
-    int wasUsed = self->avatar->unk_228;
-    self->avatar->unk_228 = 0;
+    int wasUsed = self->avatar->formButtonUsed;
+    self->avatar->formButtonUsed = 0;
     int used = 0;
     AvatarItemUse__FindTotem(self);
     if (!CAvatar__CanChangeForm(self->avatar)) return;
     int oldGuise = self->avatar->inventory->guise;
-    if (!wasUsed && self->active && AvatarInput__IsPressed((char*)(AvatarInput*)self->avatar->input, kInputUse)) {
+    if (!wasUsed && self->active && AvatarInput__IsPressed(self->avatar->input, kInputUse)) {
         used = 1;
-        CDevice__Use(self->avatar->unk_64DC, (char*)(CAvatar*)self->avatar);
-        AvatarInventory__AddItem(self->avatar->inventory, ((CDevice*)(CActor*)self->avatar->unk_64DC)->id, 0, 1.0f);
+        CDevice__Use(self->avatar->usedDevice, (char*)(CAvatar*)self->avatar);
+        AvatarInventory__AddItem(self->avatar->inventory, ((CDevice*)(CActor*)self->avatar->usedDevice)->id, 0, 1.0f);
     }
     int guise = self->avatar->inventory->guise;
     if (WearsGuise(self->avatar->inventory)) {
-        if (!wasUsed && !used && AvatarInput__IsPressed((char*)(AvatarInput*)self->avatar->input, kInputUse)
+        if (!wasUsed && !used && AvatarInput__IsPressed(self->avatar->input, kInputUse)
             && !(gLevels[Level()].flags & LEVEL_DINKY_GAME)) {
             EndGuise(self->avatar, guise);
             used = 1;
@@ -137,7 +132,7 @@ void AvatarItemUse__AfterSteps(AvatarItemUse* self, float costScale)
         if (guise != AVATAR_ITEM_BEAR && onGround && self->avatar->mode == AVATAR_MODE_ROAM
             && ((AvatarModeRoam*)(AvatarMode*)self->avatar->modes[AVATAR_MODE_ROAM])->surface == (int)(char*)gWorld->surfaceIceSlide)
             EndGuise(self->avatar, guise);
-        if (self->avatar->inventory->unk_208 != guise) {
+        if (self->avatar->inventory->levelGuise != guise) {
             if (HasJuju(self->avatar, self->avatar->tuning.jujuAnimalGuiseCost * costScale))
                 AvatarInventory__PayJuju(self->avatar->inventory, 1, self->avatar->tuning.jujuAnimalGuiseCost * gTime.dt * costScale);
             else
@@ -146,9 +141,9 @@ void AvatarItemUse__AfterSteps(AvatarItemUse* self, float costScale)
     }
     if (oldGuise == AVATAR_ITEM_SQUIRREL && self->avatar->inventory->guise != AVATAR_ITEM_SQUIRREL) {
         CAvatar__UseGlideCamera(self->avatar, 0);
-        CAvatar__SetUpdraft((char*)(CAvatar*)self->avatar, -1.0f, 100.0f, 1000.0f, &self->avatar->CActor::pos);
+        CAvatar__SetUpdraft(self->avatar, -1.0f, 100.0f, 1000.0f, &self->avatar->CActor::pos);
     }
-    if (used) self->avatar->unk_228 = 1;
+    if (used) self->avatar->formButtonUsed = 1;
 }
 
 static inline void SetHandler(AvatarInputMap* map, int input, Functor* pressed) { map->handlers[input][0] = pressed; }
@@ -159,9 +154,9 @@ void AvatarItemUse__FindTotem(AvatarItemUse* self)
     float seconds = 0.0f;
     int hint = 0;
     self->active = 0;
-    if (CAvatar__FindTarget(self->avatar, kClass_Device, DEVICE_ANIMAL_TOTEM, (char*)&self->avatar->unk_64DC, 5.0f, Rad(360.0f), 0, 5.0f)
-        && CDevice__IsActive((char*)(CActor*)self->avatar->unk_64DC)
-        && ((CDevice*)(CActor*)self->avatar->unk_64DC)->id != self->avatar->inventory->guise && CAvatar__CanChangeForm(self->avatar)) {
+    if (CAvatar__FindTarget(self->avatar, kClass_Device, DEVICE_ANIMAL_TOTEM, &self->avatar->usedDevice, 5.0f, Rad(360.0f), 0, 5.0f)
+        && CDevice__IsActive((char*)(CActor*)self->avatar->usedDevice)
+        && ((CDevice*)(CActor*)self->avatar->usedDevice)->id != self->avatar->inventory->guise && CAvatar__CanChangeForm(self->avatar)) {
         self->active = 1;
         hint = kHintTotem;
     } else {

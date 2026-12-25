@@ -27,7 +27,7 @@ enum {
 // Columns of AvatarInputMap::handlers.
 enum { PRESSED = 0, RELEASED = 1, HELD = 2 };
 
-// CAvatar::unk_6374, the weapon in use
+// CAvatar::heldWeapon, the weapon in use
 enum { WEAPON_MELEE = 0, WEAPON_BOLAS = 1 };
 
 // Items without a name in AvatarItem.
@@ -100,10 +100,10 @@ static inline int WasShownEnough(CGameMgr* game, int hint)
     HintTable& table = game->hints;
     return game->hints.hints[hint].maxCount && table.hints[hint].count == game->hints.hints[hint].maxCount;
 }
-static inline int TakeUnk228(CAvatar* avatar)
+static inline int TakeFormButtonUsed(CAvatar* avatar)
 {
-    int old = avatar->unk_228;
-    avatar->unk_228 = 0;
+    int old = avatar->formButtonUsed;
+    avatar->formButtonUsed = 0;
     return old;
 }
 static inline int FleaIsReady(const AvatarRoamFlea& state)
@@ -143,30 +143,30 @@ void AvatarRoamStandard__BindInputs(AvatarRoamStandard* self)
         Bind(self->inputs, INPUT_X, PRESSED, &self->on_120);
     } else if (self->avatar->useEvent) {
         Bind(self->inputs, INPUT_X, PRESSED, &self->mode->on_118);
-    } else if (FindNearby(self->avatar, kClass_Device, DEVICE_ANIMAL_TOTEM, &self->avatar->unk_64DC, 5.0f, Rad(360.0f), 0, 5.0f)
-               && CDevice__IsActive((char*)self->avatar->unk_64DC) && CAvatar__CanChangeForm((char*)self->avatar) && !TakeUnk228(self->avatar)) {
+    } else if (FindNearby(self->avatar, kClass_Device, DEVICE_ANIMAL_TOTEM, &self->avatar->usedDevice, 5.0f, Rad(360.0f), 0, 5.0f)
+               && CDevice__IsActive((char*)self->avatar->usedDevice) && CAvatar__CanChangeForm(self->avatar) && !TakeFormButtonUsed(self->avatar)) {
         hint = HINT_BECOME_ANIMAL;
         Bind(self->inputs, INPUT_X, PRESSED, &self->mode->on_D8);
     } else if (gWorld->setup->level == LEVEL_ST2MJINT
-               && FindNearby(self->avatar, kClass_Device, DEVICE_CHOOSE_ANIMAL, &self->avatar->unk_64DC, 4.0f, Rad(90.0f), 0, 1.0f)
+               && FindNearby(self->avatar, kClass_Device, DEVICE_CHOOSE_ANIMAL, &self->avatar->usedDevice, 4.0f, Rad(90.0f), 0, 1.0f)
                && self->mode->onGround) {
         Bind(self->inputs, INPUT_X, PRESSED, &self->mode->on_F8);
-        switch (((CDevice*)self->avatar->unk_64DC)->id) {
+        switch (((CDevice*)self->avatar->usedDevice)->id) {
         default: hint = HINT_CHOOSE_EAGLE; break;
         case 1: hint = HINT_CHOOSE_JAGUAR; break;
         case 2: hint = HINT_CHOOSE_DRAGON; break;
         case 4: hint = HINT_CHOOSE_PIRANHA; break;
         }
-    } else if (FindNearby(self->avatar, kClass_Device, DEVICE_TELESCOPE, &self->avatar->unk_64DC, 1.5f, Rad(90.0f), 0, 1.0f)
+    } else if (FindNearby(self->avatar, kClass_Device, DEVICE_TELESCOPE, &self->avatar->usedDevice, 1.5f, Rad(90.0f), 0, 1.0f)
                && self->mode->onGround) {
         Bind(self->inputs, INPUT_X, PRESSED, &self->mode->on_108);
         hint = HINT_TELESCOPE;
     } else if (HandsFree(self->avatar->inventory)
-               && FindNearby(self->avatar, kClass_Device, DEVICE_SHRINE, &self->avatar->unk_64DC, 1.5f, Rad(90.0f), 0, 1.0f)
-               && (((CDevice*)self->avatar->unk_64DC)->id & self->avatar->inventory->slots[ITEM_TIKI].flags) && self->mode->onGround) {
+               && FindNearby(self->avatar, kClass_Device, DEVICE_SHRINE, &self->avatar->usedDevice, 1.5f, Rad(90.0f), 0, 1.0f)
+               && (((CDevice*)self->avatar->usedDevice)->id & self->avatar->inventory->slots[ITEM_TIKI].flags) && self->mode->onGround) {
         if (CPersistentData__GetInt(&gGame->persistentData, "phase") > 0)
             PersistentData__SetValue(&gGame->persistentData, "shrinevisited", "", gWorld->setup->level, 1);
-        self->avatar->inventory->unk_1C0 = ITEM_TIKI;
+        self->avatar->inventory->itemToPlace = ITEM_TIKI;
         hint = HINT_PLACE_TIKI;
         Bind(self->inputs, INPUT_X, PRESSED, &self->mode->on_48);
     } else if (HandsFree(self->avatar->inventory) && AvatarRoamBoomDust__FindBarrel(self->avatar) && self->mode->onGround) {
@@ -177,16 +177,16 @@ void AvatarRoamStandard__BindInputs(AvatarRoamStandard* self)
         hint = HINT_CARRY_SHEEP;
         hintTime = 0.75f;
         lockHint = 1;
-    } else if (self->avatar->unk_5BA8) {
+    } else if (self->avatar->goReceiver) {
         Bind(self->inputs, INPUT_X, PRESSED, &self->on_2A0);
         answersEvent = 1;
-    } else if (self->avatar->unk_6374 == WEAPON_MELEE) {
+    } else if (self->avatar->heldWeapon == WEAPON_MELEE) {
         Bind(self->inputs, INPUT_X, PRESSED, &self->on_160);
         if (gGame->guise == 0) Bind(self->inputs, INPUT_L_X, &self->on_160, 0, 0);
     } else
         Bind(self->inputs, INPUT_X, PRESSED, 0);
 
-    if (self->avatar->unk_5BA8) {
+    if (self->avatar->goReceiver) {
         if (answersEvent) gWorld->hud->ShowRecord();
         else gWorld->hud->HideRecord();
     }
@@ -196,10 +196,10 @@ void AvatarRoamStandard__BindInputs(AvatarRoamStandard* self)
         if (boar && (boar->ts->scriptFlags & 0x10)) hint = HINT_RIDE_BOAR;
     }
     // Within 24 units of the post and at most 10 degrees off.
-    if (gWorld->setup->level == LEVEL_ST1D2 && self->avatar->unk_6374 == WEAPON_BOLAS) {
-        if (!self->avatar->unk_6750) self->avatar->unk_6750 = CActorMgr__FindSimpleByName("Grapnel_Post");
-        if (self->avatar->unk_6750) {
-            Vec3f toPost = ((CActor*)self->avatar->unk_6750)->pos - self->avatar->pos;
+    if (gWorld->setup->level == LEVEL_ST1D2 && self->avatar->heldWeapon == WEAPON_BOLAS) {
+        if (!self->avatar->grapnelPost) self->avatar->grapnelPost = (CActor*)CActorMgr__FindSimpleByName("Grapnel_Post");
+        if (self->avatar->grapnelPost) {
+            Vec3f toPost = self->avatar->grapnelPost->pos - self->avatar->pos;
             if (LenSq(toPost) < 576.0f) {
                 float angle = WrapPi(self->avatar->yaw - Yaw(toPost));
                 if (Abs(angle) < Rad(10.0f)) hint = HINT_GRAPPLE;
@@ -209,14 +209,14 @@ void AvatarRoamStandard__BindInputs(AvatarRoamStandard* self)
     ShowHint(&gGame->hints, hint, hintTime, lockHint);
 
     if (!NoAttack()) {
-        if (self->avatar->unk_6374 == WEAPON_MELEE) {
+        if (self->avatar->heldWeapon == WEAPON_MELEE) {
             Bind(self->inputs, INPUT_Y, HELD, &self->on_1A0);
             Bind(self->inputs, INPUT_Y, PRESSED, &self->on_150);
             Bind(self->inputs, INPUT_Y, RELEASED, &self->on_190);
             Bind(self->inputs, INPUT_L_Y, RELEASED, &self->on_1B0);
             Bind(self->inputs, INPUT_L_Y, HELD, &self->on_1A0);
             Bind(self->inputs, INPUT_L_Y, PRESSED, &self->on_150);
-        } else if (self->avatar->unk_6374 == WEAPON_BOLAS) {
+        } else if (self->avatar->heldWeapon == WEAPON_BOLAS) {
             Bind(self->inputs, INPUT_Y, PRESSED, &self->on_1E0);
             Bind(self->inputs, INPUT_L_Y, PRESSED, &self->on_1F0);
             Bind(self->inputs, INPUT_Y, RELEASED, &self->on_200);
@@ -224,7 +224,7 @@ void AvatarRoamStandard__BindInputs(AvatarRoamStandard* self)
             Bind(self->inputs, INPUT_Y, HELD, 0);
             Bind(self->inputs, INPUT_L_Y, HELD, 0);
         }
-        if (self->avatar->unk_6374 == WEAPON_MELEE) {
+        if (self->avatar->heldWeapon == WEAPON_MELEE) {
             if (self->mode->onGround) {
                 if (self->avatar->charge < 0.25f) {
                     Bind(self->inputs, INPUT_B, HELD, &self->on_180);
@@ -245,7 +245,7 @@ void AvatarRoamStandard__BindInputs(AvatarRoamStandard* self)
                 Bind(self->inputs, INPUT_L_B, PRESSED, &self->on_170);
                 Bind(self->inputs, INPUT_L_B, RELEASED, &self->on_130);
             }
-        } else if (self->avatar->unk_6374 == WEAPON_BOLAS) {
+        } else if (self->avatar->heldWeapon == WEAPON_BOLAS) {
             Bind(self->inputs, INPUT_B, PRESSED, &self->on_1F0);
             Bind(self->inputs, INPUT_B, RELEASED, &self->on_1C0);
             Bind(self->inputs, INPUT_L_B, PRESSED, &self->on_1F0);
@@ -266,7 +266,7 @@ void AvatarRoamStandard__BindInputs(AvatarRoamStandard* self)
         Bind(self->inputs, INPUT_L_B, PRESSED, 0);
     }
     if (!NoAttack()) {
-        if (self->avatar->unk_6374 == WEAPON_MELEE || self->avatar->unk_6374 == WEAPON_BOLAS) {
+        if (self->avatar->heldWeapon == WEAPON_MELEE || self->avatar->heldWeapon == WEAPON_BOLAS) {
             Bind(self->inputs, INPUT_R, PRESSED, &self->on_290);
             Bind(self->inputs, INPUT_L_R, PRESSED, &self->on_290);
         } else {

@@ -40,7 +40,7 @@ enum {
     kPartJaw = 13
 };
 
-// CAvatar::unk_6374 in this state; Final__AvatarGetHeldWeapon reads it.
+// CAvatar::heldWeapon in this state; Final__AvatarGetHeldWeapon reads it.
 enum {
     HOLDS_NOTHING = -1,
     HOLDS_FIREBALL_B = 3,
@@ -113,8 +113,8 @@ void AvatarRoamGuardian::Begin()
     AttachedCamera* attached = (AttachedCamera*)CameraList__Find(&camera->stack, kAttachedCam);
     SetCameraOffset(attached, Vec3f(0.0f, 3.5f, -4.0f));
     CGameMgr__ShowHint(&gGame->hints, 0, 0.0f, 0);
-    unk_170 = avatar->unk_6374;
-    avatar->unk_6374 = HOLDS_NOTHING;
+    unk_170 = avatar->heldWeapon;
+    avatar->heldWeapon = HOLDS_NOTHING;
     unk_15C = 0;
     unk_160 = 0;
     coolingDown = 0;
@@ -169,7 +169,7 @@ void AvatarRoamGuardian::End()
     avatar->rightFootBone = footBones[1];
     avatar->leftFootBone = footBones[0];
     SetToes(mode, handleBones[0], handleBones[1]);
-    avatar->unk_6374 = 0;
+    avatar->heldWeapon = 0;
     CCameraMgr* camera = avatar->camera;
     camera->SetMode(savedCameraMode);
     if (savedCameraMode == kFollowCam) FollowCamera__Reset((FollowCamera*)(Camera*)camera->stack.cur);
@@ -186,7 +186,7 @@ void AvatarRoamGuardian__DropFireball(AvatarRoamGuardian* self)
         self->unk_174 = 0;
     }
     self->item = -1;
-    self->avatar->unk_6374 = HOLDS_NOTHING;
+    self->avatar->heldWeapon = HOLDS_NOTHING;
     if (self->unk_19C) {
         if (IsPlaying(self->unk_19C)) SfxLoop__Stop((S32*)&self->unk_19C);
         Sound__ReleaseHandle((S32*)&self->unk_19C);
@@ -257,7 +257,7 @@ int AvatarRoamGuardian::AvatarState_v24(int a, int b, int kind, int c, float d, 
             item = kWeaponFireballB;
             armed = 1;
             count = kPartHandRight;
-            avatar->unk_6374 = HOLDS_FIREBALL_B;
+            avatar->heldWeapon = HOLDS_FIREBALL_B;
             AvatarRoamGuardian__CreateLight(this);
         } else if (item == kWeaponFireballB) {
             AvatarRoamGuardian__DropFireball(this);
@@ -265,7 +265,7 @@ int AvatarRoamGuardian::AvatarState_v24(int a, int b, int kind, int c, float d, 
             item = kWeaponFireballC;
             armed = 1;
             count = kPartHandRight;
-            avatar->unk_6374 = HOLDS_FIREBALL_C;
+            avatar->heldWeapon = HOLDS_FIREBALL_C;
             AvatarRoamGuardian__CreateLight(this);
         } else if (item == kWeaponFireballC) {
             AvatarRoamGuardian__DropFireball(this);
@@ -273,7 +273,7 @@ int AvatarRoamGuardian::AvatarState_v24(int a, int b, int kind, int c, float d, 
             item = kWeaponFireballD;
             armed = 1;
             count = kPartHandRight;
-            avatar->unk_6374 = HOLDS_FIREBALL_D;
+            avatar->heldWeapon = HOLDS_FIREBALL_D;
             PlayFollowingSound("guardian_orange_loop", avatar, &unk_19C);
             AvatarRoamGuardian__CreateLight(this);
         }

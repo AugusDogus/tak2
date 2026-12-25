@@ -50,7 +50,7 @@ void RegisterFloat(AvatarTuning* tuning, F32* value, const char* name, float def
 // The constructor of the item use stands between the base and the handlers.
 AvatarSwimSurface::AvatarSwimSurface(CAvatar* avatar, AvatarModeSwim* mode)
     : AvatarSwimState(avatar, mode),
-      on_10C((fn_80154C30(unk_F4, (char*)avatar, (char*)&inputs), this), &AvatarSwimSurface::On_8014B714),
+      on_10C((fn_80154C30((AvatarItemUse*)unk_F4, avatar, &inputs), this), &AvatarSwimSurface::On_8014B714),
       on_11C(this, &AvatarSwimSurface::On_8014BB00),
       on_12C(this, &AvatarSwimSurface::On_8014BC38),
       on_13C(this, &AvatarSwimSurface::On_8014BC48),
@@ -273,9 +273,9 @@ void AvatarSwimSurface__TryPickUp(AvatarSwimSurface* self)
 {
     CAvatar* avatar = self->avatar;
     if (avatar->inventory->handItem) return;
-    if (!CAvatar__FindTarget(avatar, kClass_Pickup, -1, (char*)&avatar->unk_64D4, 1.5f, Rad(90.0f), 0, 1.0f)) return;
+    if (!CAvatar__FindTarget(avatar, kClass_Pickup, -1, &avatar->nearestPickup, 1.5f, Rad(90.0f), 0, 1.0f)) return;
     avatar = self->avatar;
-    if (((CPickup*)(CActor*)avatar->unk_64D4)->info->flags & kPickupTakenByButton)
+    if (((CPickup*)(CActor*)avatar->nearestPickup)->info->flags & kPickupTakenByButton)
         AvatarInteractState__Start(&avatar->interactMode.state, INTERACT_PICK_UP);
 }
 

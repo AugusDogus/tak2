@@ -1,5 +1,4 @@
 // The one-line methods of the avatar, its modes and the throne it rides, and the thunks through which scripts call the modes.
-#define OWNS_801827C4
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"

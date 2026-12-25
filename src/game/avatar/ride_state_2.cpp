@@ -75,7 +75,7 @@ static inline Vec3f& Pos(CMover* mover) { return mover->CActor::pos; }
 // Leaves the state. The avatar gets off if it still has a mount.
 void AvatarMountState_36BC58::End()
 {
-    CAvatar__StopOverlayAnimation((char*)avatar, -1);
+    CAvatar__StopOverlayAnimation(avatar, -1);
     FollowCamera__ClearFlags(RideCamera(gCameraMgr), kFollowSwingBehind);
     HintTable__Clear(&gGame->hints);
     if (mode->mount) AvatarRideState__Dismount(this);
@@ -90,7 +90,7 @@ void AvatarRideState__JumpOff(RideState* self)
     RayHit hit;
     CQueryLine query;
     Segment ahead;
-    if (!self->mode->mount || (AvatarModeMount__IsCatapult(self->mode) && !self->avatar->unk_5BA0) ||
+    if (!self->mode->mount || (AvatarModeMount__IsCatapult(self->mode) && !self->avatar->canLeaveCatapult) ||
         (AvatarModeMount__IsMover(self->mode) && (CAvatar__GetMount(self->mode)->actorType == ACTOR_PHOENIX ||
                                        CAvatar__GetMount(self->mode)->actorType == ACTOR_TYPE_15)))
         return;
@@ -292,7 +292,7 @@ void AvatarRideState__Dismount(RideState* self)
             CAvatar__GetMount(self->mode)->vel = vel;
         }
     } else if (AvatarModeMount__IsCatapult(self->mode)) {
-        CAvatar__SetFlags((char*)self->avatar, 1);
+        CAvatar__SetFlags(self->avatar, 1);
         Mat33 inertia;
         Vec3f center;
         Mat33 orient;
@@ -502,7 +502,7 @@ void AvatarRideState__UpdateHint(RideState* self)
     float time = 0.0f;
     if (AvatarModeMount__IsCatapult(self->mode)) {
         CAvatar* avatar = self->avatar;
-        if (avatar->unk_5BA0 && avatar->unk_5BA4) hint = HINT_LEAVE_CATAPULT;
+        if (avatar->canLeaveCatapult && avatar->leaveCatapultHint) hint = HINT_LEAVE_CATAPULT;
     }
     CGameMgr__ShowHint(&gGame->hints, hint, time, 0);
 }

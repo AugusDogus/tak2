@@ -59,7 +59,7 @@ enum { COMBO_NONE = 0, COMBO_SWING = 1, COMBO_THROW = 2, COMBO_ACTION = 3 };
 // More items of the avatar (AvatarItem).
 enum { ITEM_THWARK = 5, ITEM_BOLAS = 6, ITEM_MAGIC_SPHERE = 13 };
 
-// CAvatar::unk_6374, the weapon in use.
+// CAvatar::heldWeapon, the weapon in use.
 enum { WEAPON_MELEE = 0, WEAPON_BOLAS = 1 };
 
 // Values of the script variable grenadeType.
@@ -99,7 +99,7 @@ int AvatarRoamStandard__MatchCombo(AvatarRoamStandard* self, S32* buttons, int c
 }
 
 static inline int Animation(CAvatar* avatar, int thread) { return (S16)ts_GetCurrentScript(avatar->ts, thread); }
-static inline int HasControl(CAvatar* avatar) { return CAvatar__IsControlEnabled((char*)avatar); }
+static inline int HasControl(CAvatar* avatar) { return CAvatar__IsControlEnabled(avatar); }
 static inline int GetThwarkState(CAvatar* avatar) { return Avatar__GetThwarkState(avatar); }
 
 static inline bool HasJuju(CAvatar* avatar, float cost) { return AvatarInventory__GetAmount(avatar->inventory, AVATAR_ITEM_JUJU) >= cost; }
@@ -236,7 +236,7 @@ void AvatarRoamStandard__Swing(AvatarRoamStandard* self)
 void AvatarRoamStandard__PressThrow(AvatarRoamStandard* self)
 {
     int animation = Animation(self->avatar, TS_THREAD_ANIM);
-    if (CAvatar__HasFlags((char*)self->avatar, 1)) return;
+    if (CAvatar__HasFlags(self->avatar, 1)) return;
     if (self->avatar->healthState > 2) return;
     if (!HasControl(self->avatar)) return;
     if (HOLDS_PUFFER(self->avatar)) return;
@@ -430,7 +430,7 @@ void AvatarRoamStandard__ReleaseThrow(AvatarRoamStandard* self)
     int animation = Animation(self->avatar, TS_THREAD_ANIM);
     int animation2 = Animation(self->avatar, TS_THREAD_ANIM2);
     int state = GetThwarkState(self->avatar);
-    if (CAvatar__HasFlags((char*)self->avatar, 1)) {
+    if (CAvatar__HasFlags(self->avatar, 1)) {
         CAvatar__ClearFlags(self->avatar, 1);
         return;
     }
@@ -471,7 +471,7 @@ void AvatarRoamStandard__HoldThrow(AvatarRoamStandard* self)
     int animation2 = Animation(self->avatar, TS_THREAD_ANIM2);
     int state = GetThwarkState(self->avatar);
     self->avatar->charge += gTime.dt;
-    if (CAvatar__HasFlags((char*)self->avatar, 1)) return;
+    if (CAvatar__HasFlags(self->avatar, 1)) return;
     if (self->avatar->healthState > 2 || self->avatar->powerLevel <= 0) {
         AvatarRoamStandard__SetThwarkState(self, THWARK_IDLE);
         return;
@@ -507,7 +507,7 @@ void AvatarRoamStandard__ReleaseJujuThrow(AvatarRoamStandard* self)
     int state = GetThwarkState(self->avatar);
     if (animation == ANIM_CHARGED_THROW || animation == 0x3E04 || animation == ANIM_JUMP_ROLL_JUJU) return;
     if (!HasControl(self->avatar)) return;
-    if (CAvatar__HasFlags((char*)self->avatar, 1)) {
+    if (CAvatar__HasFlags(self->avatar, 1)) {
         CAvatar__ClearFlags(self->avatar, 1);
         return;
     }
@@ -583,17 +583,17 @@ int AvatarRoamStandard__ThrowMagicSphere(AvatarRoamStandard* self)
 void AvatarRoamStandard__ToggleBolas(AvatarRoamStandard* self)
 {
     CAvatar* avatar = self->avatar;
-    S32 weapon = avatar->unk_6374;
+    S32 weapon = avatar->heldWeapon;
     if (weapon == WEAPON_MELEE) {
         if (GetThwarkState(avatar) != THWARK_IDLE) return;
         if (self->avatar->inventory->slots[ITEM_BOLAS].amount <= 0.0f) return;
-        self->avatar->unk_6374 = WEAPON_BOLAS;
+        self->avatar->heldWeapon = WEAPON_BOLAS;
         ItemDisplay__ShowPicture(self->avatar, self->avatar->playerIndex, 3, 0, 0, 0);
     } else if (weapon == WEAPON_BOLAS) {
         SetScriptVar(avatar, "bolaState", 0, TS_THREAD_ANIM2);
         SetScriptVar(self->avatar, "bolaMode", 0, TS_THREAD_ANIM2);
-        CAvatar__HideTether((char*)self->avatar);
-        self->avatar->unk_6374 = WEAPON_MELEE;
+        CAvatar__HideTether(self->avatar);
+        self->avatar->heldWeapon = WEAPON_MELEE;
         AvatarInventory__AddItem(self->avatar->inventory, ITEM_THWARK, 0, 1.0f);
         AvatarInventory__TakeInHand(self->avatar->inventory, ITEM_THWARK, 0);
         avatar = self->avatar;
@@ -609,14 +609,14 @@ void AvatarRoamStandard__ToggleBolas(AvatarRoamStandard* self)
     }
 }
 
-// X, when CAvatar::unk_5BA8 is set: sends it the event Go, once.
+// X, when CAvatar::goReceiver is set: sends it the event Go, once.
 void AvatarRoamStandard__SendGo(AvatarRoamStandard* self)
 {
-    CSimple* target = (CSimple*)(CActor*)self->avatar->unk_5BA8;
+    CSimple* target = (CSimple*)(CActor*)self->avatar->goReceiver;
     if (target) {
         EventHandler& handler = *target;
         SendEvent(&gEvents, EVENT_TO_ACTORS | EVENT_GO, 0, 0, &handler);
-        self->avatar->unk_5BA8 = 0;
+        self->avatar->goReceiver = 0;
     }
 }
 
@@ -663,7 +663,7 @@ void AvatarRoamStandard__BolaTask()
             if (AvatarModeRoam__GetStateId(avatar->modes[AVATAR_MODE_ROAM])) {
                 PutAwayBolas(avatar);           // and once more below
             } else {
-                if (avatar->unk_6374 != WEAPON_BOLAS) {
+                if (avatar->heldWeapon != WEAPON_BOLAS) {
                     PutAwayBolas(avatar);
                     bolas = 0;
                 }

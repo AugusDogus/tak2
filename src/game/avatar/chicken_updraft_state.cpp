@@ -27,7 +27,7 @@ AvatarUpdraftChicken::AvatarUpdraftChicken(CAvatar* avatar, AvatarModeUpdraft* m
 
 // Registers a setting of the avatar with its default and its range.
 #define SETTING(name, value, lo, hi) \
-    AvatarConfig__RegisterFloatSetting((char*)&avatar->tuning, (char*)&name, #name, value, lo, hi, 0)
+    AvatarConfig__RegisterFloatSetting(&avatar->tuning, &name, #name, value, lo, hi, 0)
 
 void AvatarUpdraftChicken::Init()
 {
@@ -92,7 +92,7 @@ void AvatarUpdraftChicken::Begin()
     effect = CreateEmitter("Suit_Displacement", &avatar->CActor::pos, &avatar->vel, 0, 0, 0, 0, 0, -1);
     SetScriptVarInt(avatar, "chickenFlap", 0, 0);
     unk_128 = 0.0f;
-    unk_12C = ControllerMap__IsHeld(CAvatar__GetControllerMap((char*)(CAvatar*)avatar), 0, 0);
+    unk_12C = ControllerMap__IsHeld(CAvatar__GetControllerMap(avatar), 0, 0);
     F32 share;
     avatar->chickenMeter->Get(&share);
     speed = share * (ChickenUpdraftMaxSpeed - ChickenUpdraftTargetReleasedSpeed) + ChickenUpdraftTargetReleasedSpeed;

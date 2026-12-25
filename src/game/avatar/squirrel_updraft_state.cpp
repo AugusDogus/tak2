@@ -49,7 +49,7 @@ AvatarUpdraftSquirrel::AvatarUpdraftSquirrel(CAvatar* avatar, AvatarModeUpdraft*
 
 // Registers a setting of the avatar with its default and its range.
 #define SETTING(name, def, min, max, notify) \
-    AvatarConfig__RegisterFloatSetting((char*)&avatar->tuning, (char*)&name, #name, def, min, max, notify)
+    AvatarConfig__RegisterFloatSetting(&avatar->tuning, &name, #name, def, min, max, notify)
 
 void AvatarUpdraftSquirrel::Init()
 {
@@ -90,7 +90,7 @@ void AvatarUpdraftSquirrel__FlapPressed(AvatarUpdraftSquirrel* self)
     CActor__SetAnimScriptVarInt(self->avatar, "squirrelFlap", 1, 0);
     self->avatar->floorHeight->Get(&floor);
     CAvatar* avatar = self->avatar;
-    CAvatar__SetUpdraft((char*)avatar, self->SquirrelUpdraftUpdraftScale, floor, 10000.0f, &avatar->CActor::pos);
+    CAvatar__SetUpdraft(avatar, self->SquirrelUpdraftUpdraftScale, floor, 10000.0f, &avatar->CActor::pos);
 }
 
 // The A button is released: ends the updraft, except while the game is paused.
@@ -238,7 +238,7 @@ void AvatarUpdraftSquirrel::AfterSteps()
 extern "C" void AvatarUpdraftSquirrel__EndUpdraft(AvatarUpdraftSquirrel* self)
 {
     CAvatar* avatar = self->avatar;
-    CAvatar__SetUpdraft((char*)avatar, -1.0f, 100.0f, 1000.0f, &avatar->CActor::pos);
+    CAvatar__SetUpdraft(avatar, -1.0f, 100.0f, 1000.0f, &avatar->CActor::pos);
 }
 
 void AvatarUpdraftSquirrel::End()

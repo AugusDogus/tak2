@@ -128,12 +128,12 @@ void CutsceneCommand__Release(CutsceneCommand* self)
         if (flags & (kCommandFlag_HasPosition | kCommandFlag_HasRotation)) {
             if (IsType(self->actor, kClass_Avatar)) {
                 if (flags & kCommandFlag_RestoreStartPos) {
-                    CAvatar__PlaceAt(self->actor, &self->startPos, self->startAngles.y);
+                    CAvatar__PlaceAt((CAvatar*)(CActor*)self->actor, &self->startPos, self->startAngles.y);
                 } else {
                     Vec3f dir = self->actor->ts->mtx.Fwd();
                     float yaw = Yaw(dir);
                     Vec3f pos = self->actor->ts->mtx.Pos();
-                    CAvatar__PlaceAt(self->actor, &pos, yaw);
+                    CAvatar__PlaceAt((CAvatar*)(CActor*)self->actor, &pos, yaw);
                 }
             } else if (flags & kCommandFlag_RestoreStartPos) {
                 self->actor->pos = self->startPos;

@@ -124,7 +124,7 @@ AvatarState* AvatarModeInteract::Begin()
     CAvatar* a = avatar;
     CActor* carried = a->carried;
     if (carried) Ignore(a, carried);
-    else Ignore(a, a->unk_64DC);
+    else Ignore(a, a->usedDevice);
     return &state;
 }
 
@@ -134,7 +134,7 @@ void AvatarModeInteract::End()
     if (!s->active) s->step = 0;
     if (s->step == INTERACT_RIFT && state.unk_278) ResetScale(avatar);
     AvatarInteractState__Start(&state, INTERACT_STOP);
-    CAvatar__SetNoCollideActor((char*)(CAvatar*)avatar, 0);
+    CAvatar__SetNoCollideActor(avatar, 0);
     avatar->ignoreActor = 0;
     Partner(this) = 0;
     state.unk_278 = -1;
@@ -143,7 +143,7 @@ void AvatarModeInteract::End()
 AvatarState* AvatarModeInteract::Continue()
 {
     if (avatar->carried) Ignore(avatar, avatar->carried);
-    else Ignore(avatar, avatar->unk_64DC);
+    else Ignore(avatar, avatar->usedDevice);
     return &state;
 }
 
@@ -221,8 +221,8 @@ static inline void AlignToPartner(AvatarInteractState* self)
 
 static inline void SetLook(CAvatar* avatar, float a, float b)
 {
-    avatar->unk_64E8[0] = a;
-    avatar->unk_64E8[1] = b;
+    avatar->unk_64E8.x = a;
+    avatar->unk_64E8.y = b;
 }
 
 // Returns by value like the operators of Vec3f.
@@ -241,12 +241,12 @@ void AvatarInteractState::Begin()
     case INTERACT_TAKE_TOUCHED:
         Play(this, 0xD00);
         animation = 0xD00;
-        avatar->carried = avatar->unk_64D4;
+        avatar->carried = avatar->nearestPickup;
         break;
     case INTERACT_TAKE_TOUCHED_2:
         Play(this, 0xD01);
         animation = 0xD01;
-        avatar->carried = avatar->unk_64D4;
+        avatar->carried = avatar->nearestPickup;
         break;
     case INTERACT_STUMBLE:
         Play(this, 0x2800);
@@ -255,7 +255,7 @@ void AvatarInteractState::Begin()
     case INTERACT_PICK_UP:
         Play(this, 0x1A00);
         animation = 0x1A00;
-        avatar->carried = avatar->unk_64D4;
+        avatar->carried = avatar->nearestPickup;
         CPickup__NotifyTaken((CPickup*)avatar->carried);
         break;
     case INTERACT_USE_SHRINE:
@@ -480,7 +480,7 @@ static inline void SendAnimationAngle(AvatarInteractState* self)
     float a = WrapPi((float)frame / (float)AnimationLength(self->avatar->ts->players[0].current) * lbl_80406F6C);
     S32 angle;
     angle = (int)(a * 1000.0f);
-    SendEvent(&gEvents, EVENT_TO_ACTORS | EVENT_NEW_STATE, &angle, self, (CSimple*)(CActor*)self->avatar->unk_64DC);
+    SendEvent(&gEvents, EVENT_TO_ACTORS | EVENT_NEW_STATE, &angle, self, (CSimple*)(CActor*)self->avatar->usedDevice);
 }
 
 // Every frame: the parts of the moves that are not in the animation. A move ends when its animation is over.
@@ -558,7 +558,7 @@ void AvatarInteractState::AvatarState_v13()
     }
     case INTERACT_TURN_DEVICE:
         SendAnimationAngle(this);
-        avatar->unk_64DC->Actor_v16();
+        avatar->usedDevice->Actor_v16();
         break;
     case INTERACT_ON_NOSE:
         avatar->pos = CActor__GetBoneStartPos(Partner(mode), bone);
@@ -583,9 +583,9 @@ void ComputeSmoothTransition_80148234(AvatarInteractState* self, int thread)
     rot.Ref().SetRotY(self->avatar->targetYaw);
     Vec3f offset(side, 0.0f, front);
     Vec3f d = offset * rot;
-    self->avatar->unk_64C8 = self->avatar->targetPos - d;
-    self->avatar->unk_64C8.y = self->avatar->pos.y;
-    self->transitionVelocity = (self->avatar->unk_64C8 - self->avatar->pos) * (1.0f / self->transitionEnd);
+    self->avatar->transitionGoal = self->avatar->targetPos - d;
+    self->avatar->transitionGoal.y = self->avatar->pos.y;
+    self->transitionVelocity = (self->avatar->transitionGoal - self->avatar->pos) * (1.0f / self->transitionEnd);
     SetY(self->transitionVelocity, 0.0f);
     self->transitionTurn = WrapPi(self->avatar->targetYaw - self->avatar->yaw) / self->transitionEnd;
     self->transitionLast = 0.0f;
@@ -605,8 +605,8 @@ void SmoothTransition_80148510(AvatarInteractState* self, int thread)
 
 void SmoothTransitionFinish_80148648(AvatarInteractState* self, int thread)
 {
-    self->avatar->pos.x = self->avatar->unk_64C8.x;
-    self->avatar->pos.z = self->avatar->unk_64C8.z;
+    self->avatar->pos.x = self->avatar->transitionGoal.x;
+    self->avatar->pos.z = self->avatar->transitionGoal.z;
     self->avatar->yaw = self->avatar->targetYaw;
     self->avatar->Actor_v20();
 }
@@ -631,14 +631,14 @@ void ShowPlaceObject_80148760(AvatarInteractState* self, int thread)
     if (GetIntArgument(self->avatar, thread)) {
         CAvatar* avatar = self->avatar;
         int flags = 0;
-        CDevice* device = (CDevice*)(CActor*)avatar->unk_64DC;
+        CDevice* device = (CDevice*)(CActor*)avatar->usedDevice;
         if (device) flags = device->id;
-        AvatarInventory__TakeInHand(avatar->inventory, avatar->inventory->unk_1C0, flags);
+        AvatarInventory__TakeInHand(avatar->inventory, avatar->inventory->itemToPlace, flags);
     } else {
         AvatarInventory__ClearHand(self->avatar->inventory, 0);
         CAvatar* avatar = self->avatar;
-        CDevice__Use((CActor*)avatar->unk_64DC, (char*)avatar);
-        GP(CActor) device = self->avatar->unk_64DC;
+        CDevice__Use((CActor*)avatar->usedDevice, (char*)avatar);
+        GP(CActor) device = self->avatar->usedDevice;
         SendEvent(&gEvents, EVENT_TO_ACTORS | 0x7, &device, self->avatar, (CSimple*)(CActor*)device);
     }
 }
@@ -699,7 +699,7 @@ void PickupObject_80148834(AvatarInteractState* self, int thread)
             if (flags & HAND_ITEM_THROWN) {
                 { Vec3f zero(0.0f, 0.0f, 0.0f); SetShotDirection(self->avatar, zero); }
                 self->avatar->weapons.hasTarget = 0;
-                fn_8011E644((char*)&self->avatar->weapons);
+                fn_8011E644(&self->avatar->weapons);
             } else if (flags & HAND_ITEM_IN_HAND) {
                 Vec3f& pos = self->avatar->carried->pos;
                 pos = HandPosition(&self->avatar->weapons);
@@ -751,7 +751,7 @@ void PickupObject_80148834(AvatarInteractState* self, int thread)
             if (flags & HAND_ITEM_THROWN) {
                 { Vec3f zero(0.0f, 0.0f, 0.0f); SetShotDirection(self->avatar, zero); }
                 self->avatar->weapons.hasTarget = 0;
-                fn_8011E644((char*)&self->avatar->weapons);
+                fn_8011E644(&self->avatar->weapons);
             } else if (flags & HAND_ITEM_IN_HAND) {
                 AvatarInventory__ClearHand(self->avatar->inventory, 0);
             }
@@ -888,7 +888,7 @@ ActorInterface* AvatarInteractState::AvatarState_v19()
 {
     CSimple* actor = (CSimple*)(CActor*)avatar->carried;
     if (actor) return actor;
-    actor = (CSimple*)(CActor*)avatar->unk_64DC;
+    actor = (CSimple*)(CActor*)avatar->usedDevice;
     if (actor) return actor;
     return 0;
 }

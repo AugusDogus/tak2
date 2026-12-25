@@ -49,7 +49,7 @@ void AvatarUpdraftFan__OnThrustEnd(AvatarUpdraftFan_36C490* self) { self->unk_1A
 
 // Registers a setting of the avatar with its default and its range.
 #define SETTING(name, value, lo, hi, flag) \
-    AvatarConfig__RegisterFloatSetting((char*)&avatar->tuning, (char*)&name, #name, value, lo, hi, flag)
+    AvatarConfig__RegisterFloatSetting(&avatar->tuning, &name, #name, value, lo, hi, flag)
 
 void AvatarUpdraftFan_36C490::Init()
 {
@@ -194,7 +194,7 @@ void AvatarUpdraftFan_36C490::Begin()
     S32 on = 1;
     control->Set(&on);
     float thrust;
-    if (ControllerMap__IsHeld(CAvatar__GetControllerMap((char*)avatar), 0, 0)) thrust = FanUpdraftForwardThrust;
+    if (ControllerMap__IsHeld(CAvatar__GetControllerMap(avatar), 0, 0)) thrust = FanUpdraftForwardThrust;
     else thrust = 0.0f;
     unk_1A8 = thrust;
 }

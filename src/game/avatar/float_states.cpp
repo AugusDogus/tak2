@@ -156,7 +156,7 @@ void AvatarFloatState::AfterSteps() { mode->AvatarModeFloat_v18(); }
 // Registers a setting of the tuning under the prefix and its own name: default, lowest and highest value.
 #define SETTING(kind, name, value, low, high) \
     strcpy(key + length, #name); \
-    AvatarConfig__Register##kind##Setting((char*)config, (char*)&self->name, key, value, low, high, 0)
+    AvatarConfig__Register##kind##Setting(config, &self->name, key, value, low, high, 0)
 
 extern "C" {
 void AvatarFloatTuning__Register(AvatarFloatTuning* self, AvatarTuning* config, const char* prefix)

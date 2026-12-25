@@ -1,6 +1,5 @@
 // The settings of the avatar from its variable file: size of the body, gravity, juju costs. Also the helpers with which the
 // modes add settings of their own to the file.
-#define OWNS_80119BE8
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/collision.h"
@@ -8,18 +7,10 @@
 
 extern template struct EventFunctor<AvatarTuning>;
 
-// Method that the header does not have.
-struct AvatarTuningMethods : AvatarTuning {
-    void UpdateCollision() asm("UpdateCollision_8011D3C0");
-};
-
 extern "C" {
 extern S32 lbl_8040511C;                    // number of AvatarTuning, they share the tables
-extern GP(SurfaceTable) lbl_80406414;       // tables\AvaSurf.tbd, avatar surfaces against those of the level
+extern GP(AvatarSurfaceTable) lbl_80406414;
 extern GP(AvatarSurfaceRecord) lbl_80406418;    // its properties, the same as lbl_8040513C
-
-void AvatarConfig__RegisterFloatSetting(AvatarTuning* self, F32* target, const char* name, float value, float min, float max, int notify);
-void AvatarConfig__RegisterStringSetting(AvatarTuning* self, char* target, const char* name, const char* value, int size, int notify);
 
 int AddFloat(CConsole* console, const char* context, const char* name, F32* target, int, int, int changeEvent, EventHandler* listener,
     float value, float min, float max) asm("VarRealUnit__CreateWithUnit");
@@ -39,8 +30,8 @@ AvatarTuning::AvatarTuning()
     if (!lbl_8040511C) {
         gAvatarSurfaceTypes = (SurfaceTypeTable*)NameList__Construct(operator new(sizeof(SurfaceTypeTable)));
         NameList__Load((char*)gAvatarSurfaceTypes, "tables\\AvaType.tbl");
-        lbl_80406414 = (SurfaceTable*)AvatarSurfaceTable__ctor(operator new(sizeof(SurfaceTable)));
-        AvatarSurfaceTable__SetTypes((char*)lbl_80406414, (int*)gAvatarSurfaceTypes, (int*)gSurfaces);
+        lbl_80406414 = new AvatarSurfaceTable;
+        AvatarSurfaceTable__SetTypes(lbl_80406414, gAvatarSurfaceTypes, gSurfaces);
         lbl_8040513C = lbl_80406418 = AvatarSurfaceRecord__ctor((AvatarSurfaceRecord*)operator new(sizeof(AvatarSurfaceRecord)));
         TableSet__AddRecord((char*)lbl_80406414, (char*)lbl_80406418);
         TableSet__Load(lbl_80406414, "tables\\AvaSurf.tbd");
@@ -127,8 +118,8 @@ void AvatarTuning__Register(AvatarTuning* self, const char* name, const char* di
     self->collisionBlend = blend;
     self->avatar = avatar;
     if (avatar) {
-        self->onSurfacesLoaded.Set(self, (FunctorOf<AvatarTuning>::Method)&AvatarTuningMethods::UpdateCollision);
-        AvatarRegisterScriptMethod(avatar, &self->onSurfacesLoaded, "UpdateCollision", 0);
+        self->updateCollision.Set(self, &AvatarTuning::UpdateCollision);
+        AvatarRegisterScriptMethod(avatar, &self->updateCollision, "UpdateCollision", 0);
     }
 }
 

@@ -498,7 +498,7 @@ void AvatarModeRoam__Hit(AvatarModeRoam* self, const Vec3f* pos, const Vec3f* di
         }
         self->avatar->yaw = yaw;
     }
-    PlayHitVoiceOver((char*)self->avatar);
+    PlayHitVoiceOver(self->avatar);
     if (speed > 5.0f) {
         if (AvatarModeRoam__GetStateId(self) != AVATAR_ROAM_WALL_SPLAT) {
             AvatarModeRoam__StartWallSplat((char*)self);
@@ -550,8 +550,8 @@ void AvatarModeRoam__UpdateHarmfulSurface(AvatarModeRoam* self)
                             seconds = 1.0f;
                         }
                         CAvatar__AdjustHealth(self->avatar, -1.0f / seconds * gTime.dt);
-                        if (self->avatar->hotFootEffects[0]) Attacher__SetEnabled((U32)self->avatar->hotFootEffects[0], 1);
-                        if (self->avatar->hotFootEffects[1]) Attacher__SetEnabled((U32)self->avatar->hotFootEffects[1], 1);
+                        if (self->avatar->hotFootEffects[0]) Attacher__SetEnabled(self->avatar->hotFootEffects[0], 1);
+                        if (self->avatar->hotFootEffects[1]) Attacher__SetEnabled(self->avatar->hotFootEffects[1], 1);
                     }
                 }
             } else if (self->unk_296C == (S32)gWorld->surfaceLava) {
@@ -575,8 +575,8 @@ void AvatarModeRoam__UpdateHarmfulSurface(AvatarModeRoam* self)
 out:
     if (self->unk_296C != previous) {
         if (previous == (S32)gWorld->surfaceHot) {
-            if (self->avatar->hotFootEffects[0]) Attacher__SetEnabled((U32)self->avatar->hotFootEffects[0], 0);
-            if (self->avatar->hotFootEffects[1]) Attacher__SetEnabled((U32)self->avatar->hotFootEffects[1], 0);
+            if (self->avatar->hotFootEffects[0]) Attacher__SetEnabled(self->avatar->hotFootEffects[0], 0);
+            if (self->avatar->hotFootEffects[1]) Attacher__SetEnabled(self->avatar->hotFootEffects[1], 0);
         } else if (previous == (S32)gWorld->surfaceLava) {
             AvatarModeRoam__StopFootFire(self);
         }

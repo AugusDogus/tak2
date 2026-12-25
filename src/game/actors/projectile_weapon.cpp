@@ -247,7 +247,7 @@ extern "C" void ProjectileWeapon__Update(ProjectileWeapon* self, CActor* owner, 
 {
     int putAway = 0;
     S32 unused = 0;
-    if (IsType(owner, kClass_Avatar) && !((CAvatar*)owner)->unk_6374) {
+    if (IsType(owner, kClass_Avatar) && !((CAvatar*)owner)->heldWeapon) {
         CAvatar* avatar = (CAvatar*)owner;
         WeaponInventory* inventory = &avatar->weapons.inventory;
         AvatarWeapons* weapons = &avatar->weapons;

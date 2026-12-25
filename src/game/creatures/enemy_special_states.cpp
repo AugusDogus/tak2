@@ -324,14 +324,13 @@ static inline void RefreshPad(AvatarInput* input)
 {
     int on = 0;
     if (input->pad) on = 1;
-    input->unk_C = on;
+    input->cameraEnabled = on;
 }
-// AvatarInput::pad is the map of the actions, not the device.
-static inline ControllerMap* Controls(AvatarInput* input) { return (ControllerMap*)PORT_ADDR(input->pad); }
+static inline ControllerMap* Controls(AvatarInput* input) { return input->pad; }
 static inline void PutDown(CAvatar* avatar, Vec3f& at)
 {
-    CAvatar__JumpToAboveGoal(avatar, &at, at.y + 1.0f);
-    CAvatar__JumpToAboveBoth(avatar, &at, 0.75f);
+    CAvatar__JumpToAboveGoal(avatar, at, at.y + 1.0f);
+    CAvatar__JumpToAboveBoth(avatar, at, 0.75f);
 }
 
 extern "C" {

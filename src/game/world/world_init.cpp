@@ -410,16 +410,16 @@ int CWorld__CreatePlayer(CWorld* self, int character, int isPlayer) {
                 &gCameraMgr[self->numPlayers]);
     if (gWorld->GetLevel() == LEVEL_D_FROGGER) {
         AvatarInventory__AddItem(self->players[self->numPlayers]->inventory, AVATAR_ITEM_FROG, 0, 1.0f);
-        self->players[self->numPlayers]->inventory->unk_208 = AVATAR_ITEM_FROG;
+        self->players[self->numPlayers]->inventory->levelGuise = AVATAR_ITEM_FROG;
     }
     // Item 6 are the bolas.
     if (CPersistentData__GetInt(&gGame->persistentData, "bolas") ||
         (gWorld->GetLevel() > LEVEL_ST1D2 && gWorld->GetLevel() <= LEVEL_FINAL) ||
         gWorld->GetLevel() == LEVEL_HOLONED || gWorld->GetLevel() == LEVEL_HOLOLAING || gWorld->GetLevel() == LEVEL_HOLOCHRIS)
         AvatarInventory__AddItem(self->players[self->numPlayers]->inventory, 6, 0, 1.0f);
-    CAvatar__SetPowerLevel((char*)self->players[self->numPlayers], gLevels[self->setup->level].avatarLevel);
+    CAvatar__SetPowerLevel(self->players[self->numPlayers], gLevels[self->setup->level].avatarLevel);
     CAvatar__PlaceAt(self->players[self->numPlayers], &self->startPos[self->numPlayers], self->startRot[self->numPlayers]);
-    CAvatar__SetStart((char*)self->players[self->numPlayers], self->startPos[self->numPlayers], self->startRot[self->numPlayers]);
+    CAvatar__SetStart(self->players[self->numPlayers], self->startPos[self->numPlayers], self->startRot[self->numPlayers]);
     LoadContext__PopPath(&gDataPath);
     self->players[self->numPlayers]->deleteWhenUnlisted = 1;
     Cast__AddProtagonist(gActorMgr, self->players[self->numPlayers]);

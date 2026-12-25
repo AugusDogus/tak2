@@ -131,7 +131,7 @@ extern "C" void BoardMeter__Update(float amount, int player, float glow, float h
     if (game->IsTwoPlayerLevel(gWorld->GetLevel())) shrink = 2.0f;
     float top = 0.0f;
     if (player == 1) top = 240.0f;
-    if (lbl_804050E8 || !CAvatar__IsControlEnabled((char*)gWorld->GetPlayer(player))) {
+    if (lbl_804050E8 || !CAvatar__IsControlEnabled(gWorld->GetPlayer(player))) {
         HideSet(lbl_803BF7B8[player]);
         DrawSet(lbl_803BF7B8[player]);
         return;
@@ -262,7 +262,7 @@ extern "C" void CatapultBar__Update(float amount, int player, float, float) {
     if (game->IsTwoPlayerLevel(gWorld->GetLevel())) shrink = 2.0f;
     float top = 0.0f;
     if (player == 1) top = 240.0f;
-    if (lbl_804050E8 || !CAvatar__IsControlEnabled((char*)gWorld->GetPlayer(player))) {
+    if (lbl_804050E8 || !CAvatar__IsControlEnabled(gWorld->GetPlayer(player))) {
         HideBar(lbl_803BF7E8[player]);
         DrawBar(lbl_803BF7E8[player]);
         return;

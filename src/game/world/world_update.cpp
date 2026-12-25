@@ -150,7 +150,7 @@ int CWorld::Update() {
                     // A bug: for the second view this is the field of view before the last change.
                     Gfx__SetFov(slow * amplitude + (fast * amplitude + fieldOfView[i]));
                 }
-                if (gCameraMgr[i].stack.CurrentId() == kFollowCam && ControllerMap__IsHeld(controls, kActionFollowCameraTest, 0))
+                if (gCameraMgr[i].stack.CurrentId() == kFollowCam && ControllerMap__IsHeld((ControllerMap*)controls, kActionFollowCameraTest, 0))
                     fn_800F6478(&followCameras[i]);
             }
         }

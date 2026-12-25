@@ -1,11 +1,12 @@
 // CWorld: what happens at the end of a level, the ways back to the main menu, and the start of a new game.
 #include "game/functions.h"
+#include "game/avatar.h"
 #include "game/level.h"
 #include "game/menu.h"
 #include "game/world.h"
 
 extern "C" {
-extern ControllerMap lbl_803C57EC[2];
+extern AvatarInventory lbl_803C57EC[2];                 // per player
 }
 
 // Forgets the time without input and starts loading a level.
@@ -98,13 +99,13 @@ extern "C" void CWorld__OpenSaveMenu(CWorld* self)
     self->saveMenu->StartFirstAction();
 }
 
-// Begins a new game: clears the persistent data, the controller maps and the save records.
+// Begins a new game: clears the persistent data, the inventories of the players and the save records.
 extern "C" void CWorld__NewGame(CWorld* self, int startLevel)
 {
     CGameMgr* game = gGame;
     self->setup->state = SETUP_LEVEL;
     PersistentData__Clear(&game->persistentData);
-    for (int i = 0; i < 2; i++) AvatarInventory__Reset((char*)&lbl_803C57EC[i]);
+    for (int i = 0; i < 2; i++) AvatarInventory__Reset(&lbl_803C57EC[i]);
     SaveGame__Reset(gGame->saveGame);
     if (startLevel) CWorld__LeaveLevel_800680E4(self, gRequestedLevel[0], 0);
 }

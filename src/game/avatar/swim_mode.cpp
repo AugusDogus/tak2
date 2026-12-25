@@ -260,7 +260,7 @@ void AvatarModeSwim::End()
 {
     state->End();
     diving = 0;
-    CAvatar__SetNoCollideActor((char*)avatar, 0);
+    CAvatar__SetNoCollideActor(avatar, 0);
     Vec3f hit;
     int pool = AvatarModeSwim__FindSurfacePoint(this, &hit);
     if (pool != WATER_NONE) {
@@ -419,7 +419,7 @@ void AvatarModeSwim::Hit(const Vec3f& pos, const Vec3f& dir, int kind, int a, in
     enum { HEALTH_LOW = 2, ANIM_RESPAWNED = 0x3700, SWIM_COMMAND_HURT = 3 };
     if (avatar->healthState <= HEALTH_LOW && avatar->ts->threads[0]->label != ANIM_RESPAWNED) {
         CAvatar__AdjustHealth(avatar, -power);
-        PlayHitVoiceOver((char*)avatar);
+        PlayHitVoiceOver(avatar);
         CActor__SetAnimScriptVarInt(avatar, "swimCommand", SWIM_COMMAND_HURT, 0);
     }
 }

@@ -312,7 +312,7 @@ void AvatarModeMount::Hit(const Vec3f& pos, const Vec3f& dir, int kind, int a, i
 {
     if (AvatarModeMount__IsCatapult(this) && avatar->healthState <= 2) {
         CAvatar__AdjustHealth(avatar, -power);
-        PlayHitVoiceOver((char*)avatar);
+        PlayHitVoiceOver(avatar);
     }
 }
 

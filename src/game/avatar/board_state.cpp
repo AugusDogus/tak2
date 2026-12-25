@@ -27,14 +27,6 @@ extern template struct FunctorA<AvatarBoardState>;
 extern template struct FunctorB<AvatarBoardState>;
 extern template struct EventFunctor<AvatarBoardState>;
 
-inline void* operator new(unsigned, void* p) { return p; }
-
-// Seven points without a value. The constructor of the state runs over unk_BF8 as over groundPoints.
-struct SevenPoints {
-    Vec3f points[7];
-    SevenPoints() {}
-};
-
 AvatarModeBoard::AvatarModeBoard(CAvatar* avatar) : AvatarMode(avatar), board(avatar, this) {}
 
 AvatarBoardState::AvatarBoardState(CAvatar* avatar, AvatarModeBoard* mode)
@@ -47,7 +39,6 @@ AvatarBoardState::AvatarBoardState(CAvatar* avatar, AvatarModeBoard* mode)
       mode(mode),
       tracker(this)
 {
-    new (unk_BF8) SevenPoints;
     finished = 0;
     done = 0;
     sounds[BOARD_LOOP_POWDER] = 0;
@@ -196,7 +187,7 @@ extern "C" void AvatarBoardState__Reset(AvatarBoardState* self)
     self->unk_93C = 0;
     AvatarTrickTracker__Clear(&self->tracker);
     if (self->avatar->snowTrack) {
-        TireTrack__FreePiece((TireTrack*)self->avatar->snowTrack);
+        TireTrack__FreePiece(self->avatar->snowTrack);
         // The last player clears the tracks of all.
         if ((U32)self->avatar->playerIndex + 1 == gWorld->setup->numPlayers) TireTrackMgr__FreeAllPieces(gTracks);
     }
@@ -253,7 +244,7 @@ void AvatarBoardState::Place(Vec3f* pos, float heading)
 // The avatar appears. After the first time it stays hidden for a second behind an effect; AvatarState_v04 shows it then.
 void AvatarBoardState::AvatarState_v03()
 {
-    if (avatar->unk_636C > 0) {
+    if (avatar->timesAppeared > 0) {
         avatar->Actor_v11(1);
         avatar->stunTime = 1.0f;
         CAvatar__EnableControl(avatar, 0);
@@ -262,9 +253,9 @@ void AvatarBoardState::AvatarState_v03()
         PlaySound("tak_respawn", 1.0f, &sound, 0.0f);
         Sound__SetHandleVolumeAndPitch((S32)sound, 1.0f, 1.0f);
         if (sound) VoiceHandle__Destroy((VoiceHandle*)sound, 3);
-        PlayRespawnVoiceOver((char*)(CAvatar*)avatar);
+        PlayRespawnVoiceOver(avatar);
     }
-    avatar->unk_636C++;
+    avatar->timesAppeared++;
 }
 
 // Ends the time in which the avatar is hidden.

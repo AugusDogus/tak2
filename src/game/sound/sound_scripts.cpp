@@ -183,7 +183,7 @@ void Launch__AvatarTarget(ts_Actor* ts, int thread) {
     Vec3f* target = (Vec3f*)ts_PopInt(ts, thread);
     Vec3f pos = avatar->pos;
     avatar->yaw = WrapPi(Heading(pos, *target));
-    CAvatar__JumpToAboveBoth(avatar, target, height);
+    CAvatar__JumpToAboveBoth(avatar, *target, height);
 }
 
 // Loads a database file ahead of its use: the model Replace\NAME.dbl of the data directory if the flag is set, otherwise the file NAME.

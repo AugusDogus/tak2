@@ -1,5 +1,4 @@
 // The models that the avatar can take on: loading them with their animations and changing from one to another.
-#define OWNS_80119BE8
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/files.h"
@@ -15,14 +14,11 @@ struct GuiseInfo {
     GP(const char) motion;              // 0x0C
     GP(const char) motion2;             // 0x10
     GP(const char) motion3;             // 0x14
-    S32 mapAnimation;                   // 0x18, function for CAvatar::unk_1CC, the animals have their own animation ids
+    GFN(int, remapAnimation, (int animation)); // 0x18, for CAvatar::remapAnimation, the animals have their own
 };
 
 extern "C" {
 extern const GuiseInfo lbl_80376308[GUISE_COUNT];
-
-void AvatarGuises__MakePath(char* out, const char* directory, const char* name);
-void AvatarGuises__Load(AvatarGuises* self, int guise);
 
 int SetModelName(ModelRef* model, const char* path) asm("ModelRef__Register");
 int LoadMotion(LoadContext* files, ts_Actor* ts, const char* motion, const char* motion2, int, const char* motion3, int)
@@ -96,7 +92,7 @@ int AvatarGuises__Change(AvatarGuises* self, int guise)
         if (self->current == GUISE_NONE && self->avatar->mode == AVATAR_MODE_LEDGE) self->avatar->ts->scriptFlags &= ~0x200;
         self->recent[0] = guise;
         CActor__ReplaceInstance((char*)self->avatar, self->models[guise].model);
-        self->avatar->unk_1CC = lbl_80376308[guise].mapAnimation;
+        self->avatar->remapAnimation = lbl_80376308[guise].remapAnimation;
         self->avatar->chains = self->models[guise].chains;
         self->current = guise;
         // The texture shows the health.
@@ -107,7 +103,7 @@ int AvatarGuises__Change(AvatarGuises* self, int guise)
                 (U16)(share * (float)((U32)self->avatar->ts->textureAnim->file->count - 1)));
         }
     }
-    CAvatar__FindBones((char*)self->avatar);
+    CAvatar__FindBones(self->avatar);
     return 1;
 }
 

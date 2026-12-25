@@ -106,14 +106,14 @@ void Game__AnyButtonPressed(ts_Actor* ts, int thread) {
 
 // Whether the first player has just pressed the action button (input 2 of the avatar).
 void Game__ActionButtonPressed(ts_Actor* ts, int thread) {
-    int pressed = AvatarInput__IsPressed((char*)PORT_ADDR(gWorld->GetPlayer(0)->input), 2);
+    int pressed = AvatarInput__IsPressed(PORT_ADDR(gWorld->GetPlayer(0)->input), 2);
     if (gTime.mode == Clock::kPaused) pressed = 0;
     ts_PushInt(ts, thread, pressed);
 }
 
 // Whether a player holds the action button.
 void Game__ActionButtonDown(ts_Actor* ts, int thread) {
-    int down = AvatarInput__IsHeld((char*)PORT_ADDR(gWorld->GetPlayer(ts_PopInt(ts, thread))->input), 2);
+    int down = AvatarInput__IsHeld(PORT_ADDR(gWorld->GetPlayer(ts_PopInt(ts, thread))->input), 2);
     if (gTime.mode == Clock::kPaused) down = 0;
     ts_PushInt(ts, thread, down);
 }

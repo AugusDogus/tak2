@@ -1,6 +1,5 @@
 // What the avatar finds around it (targets, pickups in reach), its save record, voice lines, door timer, tether and spirit
 // attacks, and its named bones.
-#define OWNS_80115840
 #include "game/functions.h"
 #include "game/actor_mgr.h"
 #include "game/actor_types.h"
@@ -41,27 +40,27 @@ struct AvatarRecord {
     Vec3f stepVel;                      // 0x48
     Vec3f stepAngVel;                   // 0x54
     Vec3f look;                         // 0x60
-    Vec3f unk_6C;
-    Vec2f unk_78;
-    Vec3f unk_80;
+    Vec3f unk_6354;                     // 0x6C, the names of CAvatar
+    Vec2f unk_64E8;                     // 0x78
+    Vec3f unk_64F0;                     // 0x80
     Vec3f targetPos;                    // 0x8C
-    Vec3f unk_98;
+    Vec3f transitionGoal;               // 0x98
     Vec3f safePos[20];                  // 0xA4
     Vec3f carriedPos;                   // 0x194
     Mtx33 stepRot;                      // 0x1A0
     S32 powerLevel;                     // 0x1C4
-    F32 unk_1C8;
+    F32 unk_1E4;                        // 0x1C8
     F32 health;                         // 0x1CC
     F32 maxHealth;                      // 0x1D0
     F32 yaw;                            // 0x1D4
     F32 stepYaw;                        // 0x1D8
-    F32 unk_1DC;
-    F32 unk_1E0;
+    F32 unk_6334;                       // 0x1DC
+    F32 unk_6338;                       // 0x1E0
     F32 targetYaw;                      // 0x1E4
     F32 safeYaw[20];                    // 0x1E8
     S32 tripFlags;                      // 0x238
     S32 safeUsed[20];                   // 0x23C
-    S32 actors[4];                      // 0x28C, save keys of held, carried and the two after it, 0 for none
+    S32 actors[4];                      // 0x28C, save keys of held, carried, usedDevice and unk_64E0, 0 for none
     S32 unk_29C;
     U32 isOnGround : 1;                 // 0x2A0
     U32 inWater : 1;
@@ -79,14 +78,6 @@ struct AvatarRecord {
 SIZE_CHECK(AvatarRecord, 0x330);
 
 extern "C" {
-int CAvatar__GetOwnSaveSize(CAvatar* self);
-CActor* FindNearestAvatar(Vec3f* pos);
-void CAvatar__SayStream(CAvatar* self, const char* line, unsigned flags);
-void CAvatar__SayRandomLine(CAvatar* self, const char** lines, int count, S32* recent, int chance, int memory, int flags, int own);
-void CAvatar__StopEagleAttack(CAvatar* self);
-void CAvatar__SetPowerLevel(CAvatar* self, int level);
-void CAvatar__SetHealth(CAvatar* self, float health);
-
 void SendEvent(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
 void SendEventTo(CEventDispatcher* events, int id, void* data, CActor* sender, CActor* to) asm("CEventDispatcher__SendTo");
 int CreateEmitter(const char* name, Vec3f* pos, int, Vec3f* vel, int, int, int, int, int) asm("ParticleEmitter__Create");
@@ -343,7 +334,7 @@ struct LineHit : RayHit {
     }
 };
 static inline int Cast(CQueryLine& query, LineHit& hit) { return hit.Fill(query.GetRay(), gCollision->Find(&query)); }
-// Each Ref() is one more copy of the address, all three are needed.
+// The Ref() calls keep copies of the address of the sum, without them the compiler makes other code.
 static inline float LengthSq(const Vec3f& v) { return (v * v).Ref().Ref().Ref().Sum(); }
 static inline Vec3f& BoxCenter(CActor* actor)
 {
@@ -447,27 +438,6 @@ void CAvatar__RaisePowerLevel(CAvatar* self)
 int CAvatar__GetOwnSaveSize(CAvatar* self) { return sizeof(AvatarRecord); }
 }
 
-// The values computed on demand, from isOnGround on, as the array that they are in the original.
-struct AvatarValues {
-    enum {
-        ON_GROUND = 0,
-        GROUND_HIT = 1,
-        FLOOR = 2,
-        CEILING = 3,
-        IN_WATER = 4,
-        WATER = 5,
-        MOUNT = 7,
-        CONTROL = 9,
-        GOAL = 10,
-        UPDRAFT = 12
-    };
-
-    GP(LazyValueBase) values[13];
-
-    void Get(int i, void* out) { values[i]->Get(out); }
-};
-static inline AvatarValues& Values(CAvatar* avatar) { return *(AvatarValues*)&avatar->isOnGround; }
-
 int CAvatar::Actor_v22()
 {
     int own = CAvatar__GetOwnSaveSize(this);
@@ -493,20 +463,20 @@ int CAvatar::Actor_v23(void* data, int save)
         record->stepVel = stepVel;
         record->stepAngVel = stepAngVel;
         record->look = look;
-        record->unk_6C = unk_6354;
-        record->unk_78 = *(Vec2f*)unk_64E8;
-        record->unk_80 = unk_64F0;
+        record->unk_6354 = unk_6354;
+        record->unk_64E8 = unk_64E8;
+        record->unk_64F0 = unk_64F0;
         record->targetPos = targetPos;
-        record->unk_98 = unk_64C8;
+        record->transitionGoal = transitionGoal;
         record->stepRot.Assign(stepRot);
         record->powerLevel = powerLevel;
-        record->unk_1C8 = unk_1E4;
+        record->unk_1E4 = unk_1E4;
         record->health = health;
         record->maxHealth = maxHealth;
         record->yaw = yaw;
         record->stepYaw = stepYaw;
-        record->unk_1DC = unk_6334;
-        record->unk_1E0 = unk_6338;
+        record->unk_6334 = unk_6334;
+        record->unk_6338 = unk_6338;
         record->targetYaw = targetYaw;
         record->tripFlags = tripFlags;
         record->carriedPos = carriedPos;
@@ -521,26 +491,26 @@ int CAvatar::Actor_v23(void* data, int save)
         record->actors[3] = 0;
         if (held) record->actors[0] = held->saveKey;
         if (carried) record->actors[1] = carried->saveKey;
-        if (unk_64DC) record->actors[2] = unk_64DC->saveKey;
+        if (usedDevice) record->actors[2] = usedDevice->saveKey;
         if (unk_64E0) record->actors[3] = unk_64E0->saveKey;
         S32 on;
-        Values(this).Get(AvatarValues::ON_GROUND, &on);
+        Values().Get(AVATAR_VALUE_ON_GROUND, &on);
         record->isOnGround = on;
-        Values(this).Get(AvatarValues::IN_WATER, &on);
+        Values().Get(AVATAR_VALUE_IN_WATER, &on);
         record->inWater = on;
-        Values(this).Get(AvatarValues::CONTROL, &on);
+        Values().Get(AVATAR_VALUE_CONTROL, &on);
         record->control = on;
-        Values(this).Get(AvatarValues::FLOOR, &record->floorHeight);
-        Values(this).Get(AvatarValues::CEILING, &record->ceilingHeight);
-        Values(this).Get(AvatarValues::WATER, &record->waterHeight);
-        Values(this).Get(AvatarValues::GROUND_HIT, &record->groundHit);
-        Values(this).Get(AvatarValues::UPDRAFT, &record->updraft);
-        Values(this).Get(AvatarValues::GOAL, &record->goal);
+        Values().Get(AVATAR_VALUE_FLOOR, &record->floorHeight);
+        Values().Get(AVATAR_VALUE_CEILING, &record->ceilingHeight);
+        Values().Get(AVATAR_VALUE_WATER, &record->waterHeight);
+        Values().Get(AVATAR_VALUE_GROUND_HIT, &record->groundHit);
+        Values().Get(AVATAR_VALUE_UPDRAFT, &record->updraft);
+        Values().Get(AVATAR_VALUE_GOAL, &record->goal);
         CActor* actor;
-        Values(this).Get(AvatarValues::MOUNT, &actor);
+        Values().Get(AVATAR_VALUE_MOUNT, &actor);
         if (actor) record->mount = actor->saveKey;
         else record->mount = 0;
-        CActor* other = (CActor*)CAvatar__GetNoCollideActor((char*)this);
+        CActor* other = CAvatar__GetNoCollideActor(this);
         if (other) record->noCollide = other->saveKey;
         else record->noCollide = 0;
     } else {
@@ -554,21 +524,21 @@ int CAvatar::Actor_v23(void* data, int save)
         stepVel = record->stepVel;
         stepAngVel = record->stepAngVel;
         look = record->look;
-        unk_6354 = record->unk_6C;
-        *(Vec2f*)unk_64E8 = record->unk_78;
-        unk_64F0 = record->unk_80;
+        unk_6354 = record->unk_6354;
+        unk_64E8 = record->unk_64E8;
+        unk_64F0 = record->unk_64F0;
         targetPos = record->targetPos;
-        unk_64C8 = record->unk_98;
+        transitionGoal = record->transitionGoal;
         stepRot.Assign(record->stepRot);
         powerLevel = record->powerLevel;
-        unk_1E4 = record->unk_1C8;
+        unk_1E4 = record->unk_1E4;
         savedHealth = record->health;
         health = savedHealth;
         maxHealth = record->maxHealth;
         yaw = record->yaw;
         stepYaw = record->stepYaw;
-        unk_6334 = record->unk_1DC;
-        unk_6338 = record->unk_1E0;
+        unk_6334 = record->unk_6334;
+        unk_6338 = record->unk_6338;
         targetYaw = record->targetYaw;
         tripFlags = record->tripFlags;
         carriedPos = record->carriedPos;
@@ -604,9 +574,9 @@ int CAvatar::Actor_v23(void* data, int save)
 
 extern "C" {
 // Sets the place where the level starts.
-void CAvatar__SetStart(CAvatar* self, Vec3f* pos, float yaw)
+void CAvatar__SetStart(CAvatar* self, Vec3f pos, float yaw)
 {
-    self->startPos = *pos;
+    self->startPos = pos;
     self->startYaw = yaw;
 }
 
@@ -629,7 +599,6 @@ CActor* FindNearestAvatar(Vec3f* pos)
 }
 }
 
-typedef int (*AnimationRemap)(int animation);
 static inline bool HasThread(const ts_Actor* ts, int thread)
 {
     bool has = true;
@@ -638,13 +607,13 @@ static inline bool HasThread(const ts_Actor* ts, int thread)
 }
 
 extern "C" {
-// Starts an animation by its number unless the avatar is dead. With `remap` the function at 0x1CC may replace it
-// or forbid it, with -1. Returns whether it was started.
+// Starts an animation by its number unless the avatar is dead. With `remap` the guise may replace it or
+// forbid it. Returns whether it was started.
 int CAvatar__StartAnimation(CAvatar* self, int animation, int restart, int advance, int thread, int remap)
 {
-    if (self->healthState > 2) return 0;
-    if (remap && self->unk_1CC) {
-        int other = ((AnimationRemap)self->unk_1CC)(animation);
+    if (self->healthState >= AVATAR_HEALTH_DEAD) return 0;
+    if (remap && self->remapAnimation) {
+        int other = self->remapAnimation(animation);
         if (other == -1) return 0;
         animation = (U16)other;
     }
@@ -658,7 +627,7 @@ static inline bool Draw(CAvatar* self, const TypeId* type, int kind, float range
 static inline bool HasFreeHand(const AvatarInventory* inventory)
 {
     bool isFree = false;
-    if (inventory->handItem == 0 || inventory->handItem == 5) isFree = true;
+    if (inventory->handItem == AVATAR_ITEM_NONE || inventory->handItem == AVATAR_ITEM_THWARK) isFree = true;
     return isFree;
 }
 
@@ -768,7 +737,7 @@ void fn_80118F90(CAvatar* self, CActor* taken)
 void CAvatar__UpdateTether(CAvatar* self)
 {
     CActor* target = self->tetherTarget;
-    if (!self->tether || !target || !SwooshStreak__IsActive((U32)self->tether)) return;
+    if (!self->tether || !target || !SwooshStreak__IsActive(self->tether)) return;
     Vec3f hand, end;
     U8 bone;
     CActor__GetBoneMatrix(self, "handright", &bone);
@@ -784,17 +753,17 @@ void CAvatar__UpdateTether(CAvatar* self)
     Vec3f b;
     a = hand + side;
     b = hand - side;
-    SwooshStreak__SetPoint((int)self->tether, 0, &a, &b);
+    SwooshStreak__SetPoint(self->tether, 0, &a, &b);
     a = end + side;
     b = end - side;
-    SwooshStreak__SetPoint((int)self->tether, 1, &a, &b);
+    SwooshStreak__SetPoint(self->tether, 1, &a, &b);
 }
 
 // Hides the tether.
 void CAvatar__HideTether(CAvatar* self)
 {
-    char* tether = self->tether;
-    if (tether) SwooshStreak__Stop((unsigned)tether, 1);
+    unsigned tether = self->tether;
+    if (tether) SwooshStreak__Stop(tether, 1);
 }
 
 // Gets onto a creature or into a vehicle.
@@ -809,67 +778,67 @@ void CAvatar__MountRide(CAvatar* self, CActor* mount)
 // Starts the breath of the spirit dragon at a place.
 void CAvatar__StartDragonAttack(CAvatar* self, Vec3f* pos, Vec3f* vel)
 {
-    if (self->spiritEmitter) ParticleEmitter__Kill((U32)self->spiritEmitter);
-    S32* sound = &self->spiritSounds[0];
-    self->spiritEmitter = (char*)CreateEmitter("SADragon", pos, 0, vel, 1, 0, 0, 0, -1);
+    if (self->spiritEmitter.id) ParticleEmitter__Kill(self->spiritEmitter.id);
+    S32* sound = &self->spiritSound.id;
+    self->spiritEmitter.id = CreateEmitter("SADragon", pos, 0, vel, 1, 0, 0, 0, -1);
     PlaySfx("fire_breath", self, 0);
-    if (self->spiritSounds[0]) SfxLoop__Stop(sound);
+    if (self->spiritSound.id) SfxLoop__Stop(sound);
     PlaySfx("fire_breath_loop", self, sound);
-    sound = &self->spiritSounds[1];
-    if (self->spiritSounds[1]) SfxLoop__Stop(sound);
+    sound = &self->spiritRumble.id;
+    if (self->spiritRumble.id) SfxLoop__Stop(sound);
     PlaySfx("fire_breath_rumble_loop", self, sound);
 }
 
 // Ends it.
 void CAvatar__StopDragonAttack(CAvatar* self)
 {
-    char* emitter = self->spiritEmitter;
+    U32 emitter = self->spiritEmitter.id;
     if (emitter) {
-        ParticleEmitter__Kill((U32)emitter);
-        self->spiritEmitter = 0;
+        ParticleEmitter__Kill(emitter);
+        self->spiritEmitter.id = 0;
     }
-    if (self->spiritSounds[0]) SfxLoop__Stop(&self->spiritSounds[0]);
-    if (self->spiritSounds[1]) SfxLoop__Stop(&self->spiritSounds[1]);
+    if (self->spiritSound.id) SfxLoop__Stop(&self->spiritSound.id);
+    if (self->spiritRumble.id) SfxLoop__Stop(&self->spiritRumble.id);
 }
 
 // Starts the sounds of the spirit piranhas.
 void CAvatar__StartPiranhaAttack(CAvatar* self)
 {
-    if (self->spiritSounds[0]) SfxLoop__Stop(&self->spiritSounds[0]);
-    PlaySfx("pirranha_summon_loop", self, &self->spiritSounds[0]);
-    S32* sound = &self->spiritSounds[1];
-    if (self->spiritSounds[1]) SfxLoop__Stop(sound);
+    if (self->spiritSound.id) SfxLoop__Stop(&self->spiritSound.id);
+    PlaySfx("pirranha_summon_loop", self, &self->spiritSound.id);
+    S32* sound = &self->spiritRumble.id;
+    if (self->spiritRumble.id) SfxLoop__Stop(sound);
     PlaySfx("pirranha_rumble_loop", self, sound);
 }
 
 // Stops them.
 void CAvatar__StopPiranhaAttack(CAvatar* self)
 {
-    if (self->spiritSounds[0]) SfxLoop__Stop(&self->spiritSounds[0]);
-    if (self->spiritSounds[1]) SfxLoop__Stop(&self->spiritSounds[1]);
+    if (self->spiritSound.id) SfxLoop__Stop(&self->spiritSound.id);
+    if (self->spiritRumble.id) SfxLoop__Stop(&self->spiritRumble.id);
 }
 
 // Starts the sound of the spirit eagle.
 void CAvatar__StartEagleAttack(CAvatar* self)
 {
     CAvatar__StopEagleAttack(self);
-    PlaySfx("eagle_summon_loop", self, &self->spiritSounds[0]);
+    PlaySfx("eagle_summon_loop", self, &self->spiritSound.id);
 }
 
 // Stops it.
 void CAvatar__StopEagleAttack(CAvatar* self)
 {
-    if (self->spiritSounds[0]) SfxLoop__Stop(&self->spiritSounds[0]);
+    if (self->spiritSound.id) SfxLoop__Stop(&self->spiritSound.id);
 }
 
-// Set, clear and test the flags in unk_218.
-void CAvatar__SetFlags(CAvatar* self, int flags) { self->unk_218 |= flags; }
+// Set, clear and test AvatarFlags.
+void CAvatar__SetFlags(CAvatar* self, int flags) { self->avatarFlags |= flags; }
 
-void CAvatar__ClearFlags(CAvatar* self, unsigned flags) { self->unk_218 &= ~flags; }
+void CAvatar__ClearFlags(CAvatar* self, unsigned flags) { self->avatarFlags &= ~flags; }
 
 int CAvatar__HasFlags(CAvatar* self, int flags)
 {
-    if (self->unk_218 & flags) return 1;
+    if (self->avatarFlags & flags) return 1;
     return 0;
 }
 

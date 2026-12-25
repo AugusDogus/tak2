@@ -1,35 +1,19 @@
 // How the snowboard moves: its orientation, the ground probes, grinding on rails, landing, and the updates in the air and on the ground.
-#define OWNS_80170A74
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
 #include "game/collision.h"
-#include "game/offset.h"
 #include "game/path.h"
 #include "game/query.h"
 #include "game/script.h"
 
 extern "C" {
 extern F32 lbl_80406F8C;                    // 180 / pi
-extern Vec3f normalSum asm("lbl_803BF7AC");
+extern Vec3f normalSum asm("lbl_803BF7AC");             // a static local of AvatarBoardState__ProbeGroundPoints, with its flag
 extern S32 normalSumIsSet asm("lbl_80405BB0");
 
 PathManager* GetPathManager() asm("GetPathMgr");
 Path* FindNearestPath(void* manager, Vec3f pos, int groups) asm("PathManager__FindNearestPath");
-
-void AvatarBoardState__GetTrickMatrix(AvatarBoardState* s, Mtx44* out);
-Vec3f AvatarBoardState__GetSide(AvatarBoardState* s);
-Vec3f AvatarBoardState__GetWorldVelocity(AvatarBoardState* s, int noDrift);
-int AvatarBoardState__ProbeGround(AvatarBoardState* s, Vec3f* from, Vec3f* dir, RayHit* out, F32* height, int preferBelow);
-int AvatarBoardState__IsHitFrictionless(AvatarBoardState* s, RayHit* hit);
-int AvatarBoardState__IsSurfaceFrictionless(AvatarBoardState* s, AvatarSurface* surface);
-int AvatarBoardState__IsHitRideable(AvatarBoardState* s, RayHit* hit);
-int AvatarBoardState__IsSurfaceRideable(AvatarBoardState* s, AvatarSurface* surface);
-void AvatarBoardState__ApproachRail(AvatarBoardState* s, float dt);
-void AvatarBoardState__FindRail(AvatarBoardState* s, float dt);
-void AvatarBoardState__GrindRail(AvatarBoardState* s, float dt);
-void AvatarBoardState__SetOrientation(AvatarBoardState* s, Vec3f dir, Vec3f up);
-void AvatarBoardState__ComputeSlope(AvatarBoardState* s, Vec3f* normal, float yaw);
 }
 
 // AvatarTrickTracker::state
@@ -60,9 +44,6 @@ enum BoardSound {
 enum { kGroundProbes = 7, kMiddleProbe = 3 };
 #define kNoGround 5000.0f                   // distance of a probe that hit nothing
 #define kBoardOnGround 0x10000000           // ts_Actor::scriptFlags
-
-// Normals of the ground probes, from the nose to the tail.
-#define GROUND_NORMALS(s) (&OFF(Vec3f, s, 0xBF8))
 
 static inline int State(const AvatarTrickTracker& t) { return t.state; }
 static inline float Deg(float rad) { return rad * lbl_80406F8C; }
@@ -107,7 +88,7 @@ Vec3f AvatarBoardState__GetSide(AvatarBoardState* s)
     Vec3f side;
     if (s->grounded) {
         front = s->avatar->rot.Right();
-        side = Cross(front, GROUND_NORMALS(s)[kMiddleProbe]);
+        side = Cross(front, s->groundNormals[kMiddleProbe]);
     } else {
         side = s->avatar->rot.Fwd();
     }
@@ -341,7 +322,7 @@ void AvatarBoardState__FindRail(AvatarBoardState* s, float dt)
 // Slides along the rail with a speed of at least 8, until its end or until the board loses the ground.
 void AvatarBoardState__GrindRail(AvatarBoardState* s, float dt)
 {
-    int useSlope = 0;       // the original never sets these two
+    int useSlope = 0;       // these two are never set
     int stop = 0;
     int offGround = 0;
     if (!s->grounded && s->wasGrounded) offGround = 1;
@@ -406,8 +387,7 @@ void AvatarBoardState__ProbeGroundPoints(AvatarBoardState* s)
     int n = 0;
     Vec3f dir, pos, up, vel;
     PORT_TEMP0(RayHit, hit);
-    float unused[6];                    // the original has room for it in the frame
-    // A static local of the original.
+    float unused[6];                    // has its place on the stack
     if (!normalSumIsSet) normalSumIsSet = 1;
     dir = s->avatar->rot.Right();
     up = s->avatar->rot.Up();
@@ -438,7 +418,7 @@ void AvatarBoardState__ProbeGroundPoints(AvatarBoardState* s)
             found = AvatarBoardState__ProbeGround(s, &from, &probe, &hit, &height, 0);
         }
         if (found) {
-            GROUND_NORMALS(s)[i] = hit.normal;
+            s->groundNormals[i] = hit.normal;
             s->groundDistances[i] = height;
             s->groundPoints[i] = hit.pos;
             const char* name = AvatarSurfaceRecord__GetSurfaceName(lbl_8040513C, hit.surface);
@@ -453,7 +433,7 @@ void AvatarBoardState__ProbeGroundPoints(AvatarBoardState* s)
     for (i = 0; i < kGroundProbes; i++) {
         if (i > 2 && s->groundDistances[i] < kNoGround) {
             n++;
-            normalSum += GROUND_NORMALS(s)[i];
+            normalSum += s->groundNormals[i];
         }
         pos += dir;
     }
@@ -576,7 +556,7 @@ void AvatarBoardState__UpdateAir(AvatarBoardState* s, ts_Actor* ts, float dt)
         NormFast(v);
         angle = -Deg(ACos(Dot(front, v))) - s->unk_9B4;
         if (Dot(front, normal) < 0.0f) angle = -angle;
-        // The same for the turned board; the original does not use the result.
+        // The same for the turned board, but the result is not used.
         v = boardFront;
         v.y = boardFront.y - Dot(boardFront, normal) / normal.y;
         NormFast(v);
@@ -672,7 +652,7 @@ void AvatarBoardState__UpdateGround(AvatarBoardState* s, ts_Actor* ts, float dt)
         PORT_TEMP0(F32, height);
         if (AvatarBoardState__ProbeGround(s, &from, &probe, &hit, &height, 0)) AddY(s->avatar->CActor::pos, -height);
     }
-    if (AvatarInput__IsPressed((char*)s->avatar->input, 16) && s->adrenaline > 0.0f
+    if (AvatarInput__IsPressed(s->avatar->input, 16) && s->adrenaline > 0.0f
         && (s->avatar->ts->threads[TS_THREAD_ANIM]->label & 0xFF) != 6 && s->adrenaline >= 0.5f) {
         s->adrenaline -= 0.5f;
         s->unk_A2C += 0.5f;

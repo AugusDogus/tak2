@@ -1,17 +1,11 @@
 // The constructor of the avatar.
-#define OWNS_80106A6C
 #include "game/functions.h"
 #include "game/sound.h"
 #include "game/water.h"
 
 class CAvatar;
 
-// Two parts of CAvatar whose constructors the headers do not declare. They stand for AvatarVoice and WaterPoolFloater here.
-struct AvatarVoicePart {
-    char data[sizeof(AvatarVoice)];
-
-    AvatarVoicePart(CAvatar* avatar);
-};
+// WaterPoolFloater with the constructor that the header does not declare.
 struct AvatarWaterPart {
     F32 minRadius, maxRadius;
     U8 rings;
@@ -25,24 +19,10 @@ struct AvatarWaterPart {
     virtual const Vec3f& GetVel();
 };
 SIZE_CHECK(AvatarWaterPart, sizeof(WaterPoolFloater));
-#define AvatarVoice AvatarVoicePart
 #define WaterPoolFloater AvatarWaterPart
 #include "game/avatar.h"
-#undef AvatarVoice
 #undef WaterPoolFloater
 #include "game/avatar_modes.h"
-
-extern "C" {
-}
-
-// Also clears the handles of the spirit attack: that has to happen before the text item behind them is made.
-inline AvatarVoicePart::AvatarVoicePart(CAvatar* avatar)
-{
-    AvatarVoice__Construct((AvatarVoice*)this, avatar);
-    avatar->spiritEmitter = 0;
-    avatar->spiritSounds[0] = 0;
-    avatar->spiritSounds[1] = 0;
-}
 
 CAvatar::CAvatar(AvatarInventory* items)
     : CProtagonist(kClass_Avatar[0]), noLedgeHang(0), boardMode(this), interactMode(this), ledgeMode(this), ropeMode(this),
@@ -62,9 +42,9 @@ CAvatar::CAvatar(AvatarInventory* items)
     modes[AVATAR_MODE_1] = &mode1;
     modes[AVATAR_MODE_DEAD] = &deadMode;
     state = 0;
-    unk_5BA0 = 0;
-    unk_5BA4 = 1;
-    unk_5BA8 = 0;
+    canLeaveCatapult = 0;
+    leaveCatapultHint = 1;
+    goReceiver = 0;
     thwarkBone = 0xff;
     bolasBone = 0xff;
     clawsBone = 0xff;
@@ -72,21 +52,21 @@ CAvatar::CAvatar(AvatarInventory* items)
     camera = 0;
     input = 0;
     forceAnimation = 1;
-    unk_64B0 = 0;
+    linkCameraRequests = 0;
     cameraRequest = 0;
-    unk_64D4 = 0;
+    nearestPickup = 0;
     carried = 0;
-    unk_64DC = 0;
+    usedDevice = 0;
     held = 0;
     unk_64E0 = 0;
-    unk_1CC = 0;
-    unk_6374 = 0;
+    remapAnimation = 0;
+    heldWeapon = 0;
     hitFlags = 1;
     collision = this;
-    unk_228 = 0;
+    formButtonUsed = 0;
     int i;
-    GP(LazyValueBase)* values = &isOnGround;            // up to waterFlow
-    for (i = 0; i < 19; i++) values[i] = 0;
+    AvatarValueTable& values = Values();
+    for (i = 0; i < AVATAR_VALUE_COUNT; i++) values.all[i] = 0;
     unk_6100 = 0;
     unk_20C = 0;
     for (i = 0; i < 20; i++) {
@@ -98,7 +78,7 @@ CAvatar::CAvatar(AvatarInventory* items)
     headScale = 1.0f;
     headScaleSpeed = 0.0f;
     headScaleRest = 1.0f;
-    unk_636C = 0;
+    timesAppeared = 0;
     stunTime = 0.0f;
     for (i = 0; i < 24; i++) recentLinesB[i] = -1;
     for (i = 0; i < 3; i++) recentLinesC[i] = -1;
@@ -109,5 +89,5 @@ CAvatar::CAvatar(AvatarInventory* items)
     restoring = 0;
     useEvent = 0;
     CAvatar__ResetDoorTimer(this);
-    unk_6540 = 0.0f;
+    magnetTime = 0.0f;
 }

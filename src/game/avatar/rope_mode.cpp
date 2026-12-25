@@ -197,7 +197,7 @@ AvatarState* AvatarModeRope::Begin()
             Vec3f none(0.0f, 0.0f, 0.0f);
             SetShotDirection(avatar, none);
             avatar->weapons.hasTarget = 0;
-            fn_8011E644((char*)&avatar->weapons);
+            fn_8011E644(&avatar->weapons);
         } else if (flags & 0x40) {      // an object that is carried
             CActor* carried = avatar->carried;
             if (carried) {
@@ -244,7 +244,7 @@ void AvatarModeRope::End()
     AvatarRopeState__StopSound(&state);
     CGameMgr__ShowHint(&gGame->hints, HINT_NONE, 0.0f, 0);
     RestoreCamera(avatar->camera, this);
-    CAvatar__SetNoCollideActor((char*)avatar, 0);
+    CAvatar__SetNoCollideActor(avatar, 0);
     avatar->ignoreActor = 0;
     CEventDispatcher__Send((char*)&gEvents, EVENT_TO_LEVEL | EVENT_ROPE_LEFT, 0, avatar, 0);
 }
@@ -400,7 +400,7 @@ int AvatarModeRope__ResolveContact(AvatarModeRope* self, CActor* other, Contact*
 {
     F32 t;
     Vec3f point, normal;
-    if (!CAvatar__NeedsPushOut(self->avatar, (char*)other, &contact, arg, &t) || !Contact__GetPlane(contact, &point, &normal))
+    if (!CAvatar__NeedsPushOut(self->avatar, other, &contact, arg, &t) || !Contact__GetPlane(contact, &point, &normal))
         return lbl_80407084;
     F32 depthA, depthB;
     Contact__GetDepths(contact, &point, &normal, &depthA, &depthB);
@@ -710,7 +710,7 @@ void AvatarModeRope::Hit(const Vec3f& pos, const Vec3f& dir, int kind, int a, in
         AvatarRopeState__LockClimb(&state);
     } else {
         CAvatar__AdjustHealth(avatar, -power);
-        CAvatar__Say((char*)(CAvatar*)avatar, "hit_grunt", 1.0f);
+        CAvatar__Say(avatar, "hit_grunt", 1.0f);
     }
 }
 
@@ -822,7 +822,7 @@ void AvatarRopeState::Begin()
     CAvatar__StartAnimation(avatar, ANIM_ROPE_GRAB, 0, 0, 0, 1);
     AnimPlayer__SetRate(&avatar->ts->players[0], 1.0f);
     CAvatar__SetInputMap(avatar, &inputs);
-    if (mode->rope->pump && CAvatar__IsInputHeld((char*)(CAvatar*)avatar, INPUT_B)) swings = 1;
+    if (mode->rope->pump && CAvatar__IsInputHeld(avatar, INPUT_B)) swings = 1;
     stopped = swings;
     locked = 0;
     gear = ROPE_GEAR_IDLE;

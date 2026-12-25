@@ -33,7 +33,7 @@ extern S32 lbl_80407084;                // result of Protagonist_v31 for a conta
 }
 
 static inline int Released(const CCatapult* self, int action) { return ControllerMap__IsReleased(self->pad, action, 0); }
-static inline unsigned Held(const CCatapult* self, int action) { return ControllerMap__IsHeld((char*)self->pad, action, 0); }
+static inline unsigned Held(const CCatapult* self, int action) { return ControllerMap__IsHeld(self->pad, action, 0); }
 static inline int CurrentLevel(CWorld* world) { return world->setup->level; }
 static inline CAvatar* Driver(const CCatapult* self)
 {

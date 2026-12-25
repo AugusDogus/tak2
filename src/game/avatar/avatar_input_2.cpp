@@ -1,20 +1,9 @@
 // The pad of the avatar: buttons, sticks and the stick as an angle and a length.
-#define OWNS_80119BE8
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/engine.h"
 
-// Action of a player for an input of AvatarInputMap.
-struct InputAction {
-    S32 action;                         // number in ControllerMap
-    S32 raw;                            // ignore the shift action
-};
-
-extern "C" {
-extern const InputAction lbl_8035FF84[19];
-}
-
-static inline ControllerMap* Pad(const AvatarInput* input) { return (ControllerMap*)input->pad; }
+static inline ControllerMap* Pad(const AvatarInput* input) { return input->pad; }
 
 extern "C" {
 // Is the button of an input held?
@@ -22,7 +11,7 @@ int AvatarInput__IsHeld(AvatarInput* self, int input)
 {
     int held;
     if (!self->enabled) held = 0;
-    else held = ControllerMap__IsHeld((char*)Pad(self), lbl_8035FF84[input].action, lbl_8035FF84[input].raw);
+    else held = ControllerMap__IsHeld(Pad(self), lbl_8035FF84[input].action, lbl_8035FF84[input].ignoreShift);
     return held;
 }
 
@@ -31,14 +20,14 @@ int AvatarInput__IsPressed(AvatarInput* self, int input)
 {
     int pressed;
     if (!self->enabled) pressed = 0;
-    else pressed = ControllerMap__IsPressed(Pad(self), lbl_8035FF84[input].action, lbl_8035FF84[input].raw);
+    else pressed = ControllerMap__IsPressed(Pad(self), lbl_8035FF84[input].action, lbl_8035FF84[input].ignoreShift);
     return pressed;
 }
 
 // Is the shift button held?
 int AvatarInput__IsShiftHeld(AvatarInput* self)
 {
-    if (self->enabled) return ControllerMap__IsHeld((char*)Pad(self), ACTION_SHIFT, 1);
+    if (self->enabled) return ControllerMap__IsHeld(Pad(self), ACTION_SHIFT, 1);
     return 0;
 }
 
@@ -47,7 +36,7 @@ int AvatarInput__IsReleased(AvatarInput* self, int input)
 {
     int released;
     if (!self->enabled) released = 0;
-    else released = ControllerMap__IsReleased(Pad(self), lbl_8035FF84[input].action, lbl_8035FF84[input].raw);
+    else released = ControllerMap__IsReleased(Pad(self), lbl_8035FF84[input].action, lbl_8035FF84[input].ignoreShift);
     return released;
 }
 
@@ -63,10 +52,10 @@ void AvatarInput__GetStick(AvatarInput* self, F32* x, F32* y)
     }
 }
 
-// Position of the C stick. It is not switched off by `enabled` but by the word after it.
+// Position of the C stick. It is not switched off by `enabled` but by `cameraEnabled`.
 void AvatarInput__GetCStick(AvatarInput* self, F32* x, F32* y)
 {
-    if (self->unk_C) {
+    if (self->cameraEnabled) {
         InputDevice* device = Pad(self)->device;
         *x = device->GetAxis(PADAXIS_C_X);
         *y = device->GetAxis(PADAXIS_C_Y);

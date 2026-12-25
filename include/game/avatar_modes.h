@@ -2476,7 +2476,7 @@ public:
     AvatarTrickTracker tracker;         // 0xA5C
     Vec3f acceleration;                 // 0xBE0
     Vec3f velocity;                     // 0xBEC, side, up, forward
-    char unk_BF8[0x54];
+    Vec3f groundNormals[7];             // 0xBF8
     Vec3f groundPoints[7];              // 0xC4C
     F32 groundDistances[7];             // 0xCA0
     Vec3f groundNormal;                 // 0xCBC

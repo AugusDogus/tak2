@@ -67,7 +67,7 @@ static inline void IgnoreActor(CAvatar* a, CActor* other)
     a->ignoreActor = other;
     if (other) other->deathEvents |= EVENT_TO_AVATARS;
 }
-static inline CActor* NoCollide(CAvatar* a) { return (CActor*)CAvatar__GetNoCollideActor((char*)a); }
+static inline CActor* NoCollide(CAvatar* a) { return CAvatar__GetNoCollideActor(a); }
 static inline ActorInterface* Body(CActor* a) { return (ActorInterface*)(CollisionInterface*)a->collision; }
 static inline bool IsActive(const AvatarRoamTrampoline& t) { return t.step != 0; }
 static inline void SetYaw(CAvatar* a, float yaw) { a->yaw = yaw; }
@@ -169,7 +169,7 @@ void AvatarModeRoam::End()
     CURRENT_STATE(this)->End();
     AvatarModeRoam__SetGround(this, 0);
     SetControl(avatar, 1);
-    CAvatar__SetNoCollideActor((char*)(CAvatar*)avatar, 0);
+    CAvatar__SetNoCollideActor(avatar, 0);
     avatar->ignoreActor = 0;
     Avatar__SetThwarkState(avatar, 0);
     Avatar__ShowWeaponBone((CAvatar*)avatar, 3, 0);

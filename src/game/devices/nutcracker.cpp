@@ -160,7 +160,7 @@ void CNutcracker::Actor_v14() {
             if (speedChange < 0.0f) speedChange *= brakeGain;
             else if (speedChange > 0.0f) speedChange *= accelerationGain;
             if (rideSpeed + speedChange < 1.0f) speedChange = 0.0f;
-            if (ControllerMap__IsPressed((InputDevice*)(ControllerMap*)ridePad, 0, 1)) released = 1;
+            if (ControllerMap__IsPressed(ridePad, 0, 1)) released = 1;
         }
         lastSpeed = rideSpeed;
         moveSpeed = rideSpeed + speedChange;

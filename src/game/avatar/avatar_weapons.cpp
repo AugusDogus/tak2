@@ -1,5 +1,4 @@
 // AvatarWeapons, the weapons of the avatar: the methods that its animation scripts call, the hits of a swing, and the shots.
-#define OWNS_8011D3C0
 #include "game/functions.h"
 #include "game/actor_types.h"
 #include "game/avatar.h"
@@ -12,12 +11,6 @@
 
 extern "C" {
 void RegisterMethod(CAvatar* avatar, Functor* handler, const char* name, int) asm("AvatarRegisterScriptMethod");
-
-void fn_8011DA38(AvatarWeapons* self, int level);
-void AvatarWeapons__Show(AvatarWeapons* self, int always);
-void AvatarWeapons__Hide(AvatarWeapons* self, int);
-void AvatarWeapons__Launch(AvatarWeapons* self);
-void AvatarWeapons__SetWeapon(AvatarWeapons* self, int type, int hand);
 }
 
 extern template struct EventFunctor<AvatarWeapons>;
@@ -25,7 +18,7 @@ extern template struct EventFunctor<AvatarWeapons>;
 static inline Weapon* CurrentWeapon(AvatarWeapons* self) { return (Weapon*)WeaponInventory__GetCurrent(&self->inventory, 1); }
 static inline void Rumble(CAvatar* avatar, int strength)
 {
-    ((ControllerMap*)CAvatar__GetControllerMap((char*)avatar))->device->StartRumbleFor(500, strength, 0);
+    (CAvatar__GetControllerMap(avatar))->device->StartRumbleFor(500, strength, 0);
 }
 static inline int FindActor(const RingRef<CActor>& actors, CActor* actor)
 {
@@ -50,7 +43,7 @@ static inline int HasSecondAnimation(const ts_Actor* ts)
 AvatarWeapons::AvatarWeapons(CAvatar* a) : inventory(0), hitActors(8)
 {
     hand = 1;
-    unk_3BC = 1;
+    hitsEnabled = 1;
     avatar = a;
     shotDirection.Zero();
     scale = 1.0f;
@@ -86,7 +79,7 @@ void AvatarWeapons__UpdateHits(AvatarWeapons* self)
         RayHit hit;
         self->hit = weapon->TestHit(self->avatar, &hit, &self->hitActors);
         if (self->hit) {
-            if (self->unk_3BC == 1) {
+            if (self->hitsEnabled == 1) {
                 S32 result(0);
                 if (hit.actor) {
                     if (weapon->def->GetKind() || FindActor(self->hitActors, hit.actor) == -1) {
@@ -102,7 +95,7 @@ void AvatarWeapons__UpdateHits(AvatarWeapons* self)
                             else if (self->avatar->hitFlags & 2) Rumble(self->avatar, 406);
                             else Rumble(self->avatar, 336);
                         }
-                        // The last argument should be hit.surface, the original passes the pointer to the contact.
+                        // The last argument should be hit.surface, but the pointer to the contact is passed.
                         if (((CProtagonist*)(CActor*)hit.actor)->Protagonist_v35(self->avatar, weapon, &hit.pos, &hit.normal,
                                 weapon->GetDamage(), weapon->GetForce(), (char*)&hit.actor->vel, &result, (int)hit.contact)) {
                             if (weapon->def->GetKind()) self->collisionEnabled = 0;
@@ -160,8 +153,8 @@ void AvatarWeapons__UpdateWeapon(AvatarWeapons* self)
         if (self->launch) {
             self->avatar->weapons.scale = 1.0f;
             self->launch = 0;
-            // Item 13 is put away as soon as it is thrown.
-            if (self->avatar->inventory->Has(13)) AvatarInventory__ClearHand(self->avatar->inventory, 1);
+            // A magic sphere is put away as soon as it is thrown.
+            if (self->avatar->inventory->Has(AVATAR_ITEM_MAGIC_SPHERE)) AvatarInventory__ClearHand(self->avatar->inventory, 1);
         }
     }
 }

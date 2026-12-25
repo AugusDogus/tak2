@@ -116,7 +116,7 @@ extern "C" void StaticInit__GameMgrAndLayers(int init, int priority)
             AvatarInventory* p = lbl_803C57EC;
             int i = 1;
             do {
-                AvatarInventory__ctor((char*)p);
+                AvatarInventory__ctor(p);
                 p++;
             } while (i-- != 0);
         }
@@ -219,7 +219,7 @@ extern "C" void StaticInit__GameMgrAndLayers(int init, int priority)
         lbl_803C605C.~Array();
         if (lbl_803C57EC != 0) {
             AvatarInventory* p = lbl_803C57EC + 2;
-            while (p != lbl_803C57EC) AvatarInventory__dtor((char*)--p, 0);
+            while (p != lbl_803C57EC) AvatarInventory__dtor(--p, 0);
         }
         if (lbl_803C4CB4 != 0) {
             ControllerMap* p = lbl_803C4CB4 + 4;

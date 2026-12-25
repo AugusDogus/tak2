@@ -279,7 +279,7 @@ void CVolTrigger__UpdraftInside(CVolTrigger* self, CAvatar* avatar)
     if (lift > self->maxUpdraft) lift = self->maxUpdraft;
     float bottom = BoxBottom(self);
     Vec3f& place = self->pos;
-    CAvatar__SetUpdraft((char*)avatar, lift, p.y - bottom, top - place.y, &place);
+    CAvatar__SetUpdraft(avatar, lift, p.y - bottom, top - place.y, &place);
 }
 
 // The avatar has left the updraft: a lift of -1 ends it.
@@ -288,7 +288,7 @@ void CVolTrigger__UpdraftLeft(CVolTrigger* self, CAvatar* avatar)
     Vec3f none;
     ZeroVec(none);
     SfxLoop__Stop(&self->sound);
-    CAvatar__SetUpdraft((char*)avatar, -1.0f, 0.0f, 0.0f, &none);
+    CAvatar__SetUpdraft(avatar, -1.0f, 0.0f, 0.0f, &none);
 }
 
 // Settings of a water geyser. It starts below the ground, by the height of its box. The effect at the bottom is made for

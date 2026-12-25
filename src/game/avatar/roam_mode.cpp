@@ -48,7 +48,7 @@ extern template struct LazyValue<AvatarModeRoam, F32>;
 // The state that becomes current in the next frame.
 static inline void SetNextState(AvatarModeRoam* self, AvatarRoamState* state) { OFF(AvatarRoamState*, self, 0x63C) = state; }
 
-static inline CDevice* UsedDevice(CAvatar* avatar) { return (CDevice*)(CActor*)avatar->unk_64DC; }
+static inline CDevice* UsedDevice(CAvatar* avatar) { return (CDevice*)(CActor*)avatar->usedDevice; }
 
 AvatarModeRoam::AvatarModeRoam(CAvatar* avatar)
     : AvatarMode(avatar),
@@ -276,18 +276,18 @@ void AvatarModeRoam__StartGoTo(AvatarModeRoam* self, Vec3f* goal, float minDrop,
 
 void AvatarModeRoam__StartWallSplat(AvatarModeRoam* self) { SetNextState(self, &self->wallSplat); }
 
-// Uses an animal totem: its id is the item that turns the avatar into the animal. The press after that only clears unk_228.
+// Uses an animal totem: its id is the item that turns the avatar into the animal. The press after that only clears formButtonUsed.
 void AvatarModeRoam__UseAnimalTotem(AvatarModeRoam* self)
 {
     CAvatar* avatar = self->avatar;
-    int wasUsed = avatar->unk_228;
-    avatar->unk_228 = 0;
+    int wasUsed = avatar->formButtonUsed;
+    avatar->formButtonUsed = 0;
     if (wasUsed) return;
     CAvatar* user = self->avatar;
     UseDevice(UsedDevice(user), user);
     CAvatar* owner = self->avatar;
     AvatarInventory__AddItem(owner->inventory, UsedDevice(owner)->id, 0, 1.0f);
-    self->avatar->unk_228 = 1;
+    self->avatar->formButtonUsed = 1;
 }
 
 void fn_80130BBC(AvatarModeRoam* self) { CWorld__ShowAlchemyCards(gWorld, 1); }
@@ -349,7 +349,7 @@ void AvatarModeRoam::Place(Vec3f* pos, float heading)
     unk_28E8 = avatar->vel.y;
     avatar->isOnGround->Set(&onGround);
     SetControl(avatar, 1);
-    CAvatar__SetNoCollideActor((char*)(CAvatar*)avatar, 0);
+    CAvatar__SetNoCollideActor(avatar, 0);
     AvatarGoal none;
     none.kind = 0;
     SetGoal(avatar->goal, none);
@@ -367,7 +367,7 @@ void AvatarModeRoam::AvatarMode_v04()
 {
     CAvatar__StartAnimation(avatar, ANIM_RESPAWN, 1, 1, 0, 1);
     avatar->forceAnimation = 1;
-    if (avatar->unk_636C > 0) {
+    if (avatar->timesAppeared > 0) {
         avatar->Actor_v11(1);
         avatar->stunTime = 1.0f;
         CAvatar__EnableControl(avatar, 0);
@@ -381,9 +381,9 @@ void AvatarModeRoam::AvatarMode_v04()
         }
         Sound__SetHandleVolumeAndPitch((S32)sound, 1.0f, 1.0f);
         if (sound) VoiceHandle__Destroy((VoiceHandle*)sound, 3);
-        PlayRespawnVoiceOver((char*)(CAvatar*)avatar);
+        PlayRespawnVoiceOver(avatar);
     }
-    avatar->unk_636C++;
+    avatar->timesAppeared++;
 }
 
 // Ends the time in which the avatar is hidden, and protects it for three seconds.

@@ -1,6 +1,5 @@
 // A copy of the state AvatarUpdraftFan_36C490 in which the stick sets a velocity. It keeps the avatar at one height over a small
 // rectangle; in the Wanderlands there are no limits, the avatar sinks and the flexible camera is used.
-#define OWNS_801795D8
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
@@ -52,7 +51,7 @@ static inline void Bind(AvatarInputMap& map, int input, int event, Functor* hand
 
 // Registers a setting of the avatar with its default and its range.
 #define SETTING(name, value, lo, hi, flag) \
-    AvatarConfig__RegisterFloatSetting((char*)&avatar->tuning, (char*)&name, #name, value, lo, hi, flag)
+    AvatarConfig__RegisterFloatSetting(&avatar->tuning, &name, #name, value, lo, hi, flag)
 
 // The settings have the names of those of AvatarUpdraftFan_36C490.
 void AvatarUpdraftFan_36C370::Init()
@@ -198,7 +197,7 @@ static inline void SetClimb(AvatarModeUpdraft* mode, float climb, float timeCons
 }
 static inline CCameraMgr* PlayerCamera(int player)
 {
-    // The sum of integers is needed for the registers of the original.
+    // A sum of integers: with an index the compiler makes other code.
     int address = player * sizeof(CCameraMgr);
     address += (int)(CCameraMgr*)gCameraMgr;
     return (CCameraMgr*)address;
@@ -241,14 +240,14 @@ void AvatarUpdraftFan_36C370::Begin()
         S32 on = 1;
         control->Set(&on);
     }
-    unk_1B8 = ControllerMap__IsHeld(CAvatar__GetControllerMap((char*)avatar), 0, 0) ? FanUpdraftForwardThrust : 0.0f;
+    unk_1B8 = ControllerMap__IsHeld(CAvatar__GetControllerMap(avatar), 0, 0) ? FanUpdraftForwardThrust : 0.0f;
     if (unk_1BC) {
         PlayerCamera(avatar->playerIndex)->SetMode(kFlexibleCam);
         SetYaw(mode, Rad(-90.0f), 0.001f);
     } else {
         avatar->tuning.Gravity = 0.0f;
         SetYaw(mode, 0.0f, 0.001f);
-        avatar->unk_6374 = 1;
+        avatar->heldWeapon = AVATAR_HOLDS_BOLAS;
     }
 }
 
@@ -266,7 +265,7 @@ void AvatarUpdraftFan_36C370::BeginStep(F32 dt)
         p = -pitch;
         back = 1;
     }
-    p = 1.57f;
+    p = 1.57f;                          // in spite of the pitch
     AvatarUpdraft updraft;
     avatar->updraft->Get(&updraft);
     float climb = (ascentCurve[0] * p + ascentCurve[1]) * p * p + ascentCurve[2];

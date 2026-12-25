@@ -1,5 +1,4 @@
 // Small members of the avatar's modes and states, its script callbacks, and those of the melee weapon and the pickup.
-#define OWNS_80182574
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
@@ -9,8 +8,6 @@
 
 extern "C" {
 void SheepIsOff_state(AvatarRoamSheep* state) asm("SheepIsOff");
-
-MeleeWeaponDef* MeleeWeapon__GetDef(MeleeWeapon* self);
 }
 
 // Script callback of AvatarRegisterScriptMethod. The functor gets the thread number, which its method ignores.

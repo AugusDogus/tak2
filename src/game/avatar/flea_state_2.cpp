@@ -585,7 +585,7 @@ extern "C" void AvatarRoamFlea__UpdateIgnite(AvatarRoamFlea* self)
     if (self->avatar->powerLevel < 8) return;
     if (self->effect) self->anchor = CActor__GetBoneStartPos(self->flea, self->bone);
     if (self->step > FLEA_CANCEL || self->effect) return;
-    if (!fn_8010F1DC((char*)self->avatar)) return;
+    if (!fn_8010F1DC(self->avatar)) return;
     float cost = 400.0f;
     if (AvatarInventory__GetAmount(self->avatar->inventory, AVATAR_ITEM_JUJU) < cost) return;
     AvatarInventory__PayJuju(self->avatar->inventory, 0, cost);

@@ -315,7 +315,7 @@ void Camera__EnableCamInput() {
     AvatarInput* input = gWorld->GetPlayer(0)->input;
     int on = 0;
     if (input->pad) on = 1;
-    input->unk_C = on;
+    input->cameraEnabled = on;
 }
 
 // In radians, 0 when another camera is current.

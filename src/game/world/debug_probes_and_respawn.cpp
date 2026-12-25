@@ -334,7 +334,7 @@ extern "C" void CWorld__RespawnPlayer(CWorld* self, int player) {
             break;
         case LEVEL_D_FROGGER:
             AvatarInventory__AddItem(self->players[player]->inventory, AVATAR_ITEM_FROG, 0, 1.0f);
-            self->players[player]->inventory->unk_208 = AVATAR_ITEM_FROG;
+            self->players[player]->inventory->levelGuise = AVATAR_ITEM_FROG;
             PlayerCamera(player)->SetMode(kFollowCam);
             break;
         case LEVEL_D_VINE:

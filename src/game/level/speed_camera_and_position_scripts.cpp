@@ -138,7 +138,7 @@ void SwingingBlock__RammedActor(ts_Actor* ts, int thread) {
         return;
     }
     CAvatar* avatar = (CAvatar*)actor;
-    CAvatar__JumpToWithHeight(avatar, &goal, 3.0f);
+    CAvatar__JumpToWithHeight(avatar, goal, 3.0f);
     if (AvatarModeRoam__GetStateId(avatar->modes[avatar->mode]) != AVATAR_ROAM_SHEEP) return;
     if (!avatar->held) return;
     angles = Angles(self);

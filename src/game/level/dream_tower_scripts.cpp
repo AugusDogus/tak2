@@ -209,12 +209,12 @@ void DreamTower__TurnOnFallingEffect(ts_Actor* ts, int thread) {
         GlobalWind__Spawn(&wind, 0.7f, 0.0f, 3.0f, 0.5f, 1.5f, 0.0f, 0.0f, 0, 0, 0);
         Vec3f* pos = &player->pos;
         float y = pos->y;
-        CAvatar__SetUpdraft((char*)player, 0.0f, y - 10.0f, y + 10.0f, pos);
+        CAvatar__SetUpdraft(player, 0.0f, y - 10.0f, y + 10.0f, pos);
         ShadowMgr__SetInstanceShadowEnabled(player->ts, 0);
     } else {
         WindMgr__FreeAll();
         Vec3f pos(0.0f, 0.0f, 0.0f);
-        CAvatar__SetUpdraft((char*)player, -1.0f, 0.0f, 0.0f, &pos);
+        CAvatar__SetUpdraft(player, -1.0f, 0.0f, 0.0f, &pos);
         ShadowMgr__SetInstanceShadowEnabled(player->ts, 1);
     }
 }

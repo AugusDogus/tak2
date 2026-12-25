@@ -519,7 +519,7 @@ int CWorld__Load(CWorld* self) {
     self->unk_1BBC = 0.0f;
     LoadIdleCallback();
     self->frame = 0;
-    AvatarInventory__ClearRiftPieces((char*)self->players[0]->inventory);
+    AvatarInventory__ClearRiftPieces(self->players[0]->inventory);
     LoadIdleCallback();
     SaveGame__SaveCheckpoint((char*)gGame->saveGame, (int)self->environment);
     LoadIdleCallback();
@@ -632,7 +632,7 @@ void CWorld__SetPlayerControl(CWorld* self, int enable) {
 int CWorld__IsAnyPlayerControlled(CWorld* self) {
     int any = 0;
     for (unsigned i = 0; i < self->setup->numPlayers; i++) {
-        if (self->players[i] && CAvatar__IsControlEnabled((char*)self->players[i])) any = 1;
+        if (self->players[i] && CAvatar__IsControlEnabled(self->players[i])) any = 1;
     }
     return any;
 }

@@ -1,5 +1,4 @@
 // Callbacks of the avatar's modes and states: event handlers, input handlers and values computed on demand, each for its owner class.
-#define OWNS_80184200
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"

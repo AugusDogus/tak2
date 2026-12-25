@@ -1,35 +1,8 @@
 // The body of the avatar for collisions: the box that a script sets and that blends in, and the table of its surfaces.
-#define OWNS_8011D3C0
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/collision.h"
 #include "game/engine.h"
-
-// SurfacePairTable with the constructor that its header does not declare.
-class SurfacePairTableBase : public SurfacePairTable {
-public:
-    SurfacePairTableBase() asm("TableSet__Construct");
-    virtual ~SurfacePairTableBase();                        // GridBase__Destroy
-};
-
-// The table of the avatar, tables\AvaSurf.tbd: rows are the surface types of the avatar, columns those of the level. Laid out
-// like SurfaceTable.
-class AvatarSurfaceTable : public SurfacePairTableBase {
-public:
-    GP(NameTable) rowTypes;     // 0x14
-    GP(NameTable) columnTypes;  // 0x18
-    S32 rowCount;               // 0x1C
-    S32 columnCount;            // 0x20
-
-    AvatarSurfaceTable();
-    virtual ~AvatarSurfaceTable();
-    virtual void Clear();
-    virtual int FindRow(const char* name);
-    virtual int FindColumn(const char* name);
-    virtual int GetPair(int row, int column);
-    virtual int GetPairNames(int pair, const char** row, const char** column);
-};
-SIZE_CHECK(AvatarSurfaceTable, 0x24);
 
 extern "C" {
 // Script method: a new box from the script stack, bottom, top, half width and front (the back is the same). It is used at once.

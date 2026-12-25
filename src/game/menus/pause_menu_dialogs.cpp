@@ -390,12 +390,12 @@ void PauseMenu::OnResult(int id) {
         gGame->menuDevice = -1;
         levelEnded = 0;
         player = gWorld->GetPlayer(0);
-        CAvatar__ClearSafePlaces((char*)player);
+        CAvatar__ClearSafePlaces(player);
         CWorld__RespawnPlayer(gWorld, 0);
         CAvatar__SetHealth(player, 1.0f);
         if (gGame->twoPlayers) {
             CAvatar* player2 = gWorld->GetPlayer(1);
-            CAvatar__ClearSafePlaces((char*)player2);
+            CAvatar__ClearSafePlaces(player2);
             CWorld__RespawnPlayer(gWorld, 1);
             CAvatar__SetHealth(player2, 1.0f);
         }
@@ -568,7 +568,7 @@ void PauseMenu::OnResult(int id) {
             CEventDispatcher__Send((char*)&gEvents, 0xFFFF0000 | 0x8C, 0, this, 0);
             levelEnded = 0;
             player = gWorld->GetPlayer(0);
-            CAvatar__ClearSafePlaces((char*)player);
+            CAvatar__ClearSafePlaces(player);
             CWorld__RespawnPlayer(gWorld, 0);
             SaveGame__RespawnActors((char*)gGame->saveGame);
             player->deathDelay = 0.0f;

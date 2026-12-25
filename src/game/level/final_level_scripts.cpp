@@ -126,7 +126,7 @@ void Final__TGAIListDestroy(ts_Actor* ts, int thread) {
 // Pushes the number of the weapon that the avatar holds, 0x5B to 0x5D, or -1.
 void Final__AvatarGetHeldWeapon(ts_Actor* ts, int thread) {
     int weapon;
-    switch (gWorld->GetPlayer(0)->unk_6374) {
+    switch (gWorld->GetPlayer(0)->heldWeapon) {
     case 3: weapon = 0x5B; break;
     case 4: weapon = 0x5C; break;
     case 5: weapon = 0x5D; break;
@@ -301,9 +301,9 @@ void Avatar__StopSpiritAttack() {
     CAvatar* avatar = gWorld->GetPlayer(0);
     switch (gGame->guise) {
     case SPIRIT_NONE: break;
-    case SPIRIT_DRAGON: CAvatar__StopDragonAttack((char*)avatar); break;
-    case SPIRIT_PIRANHA: CAvatar__StopPiranhaAttack((char*)avatar); break;
-    case SPIRIT_EAGLE: CAvatar__StopEagleAttack((char*)avatar); break;
+    case SPIRIT_DRAGON: CAvatar__StopDragonAttack(avatar); break;
+    case SPIRIT_PIRANHA: CAvatar__StopPiranhaAttack(avatar); break;
+    case SPIRIT_EAGLE: CAvatar__StopEagleAttack(avatar); break;
     }
 }
 

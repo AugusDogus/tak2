@@ -1,10 +1,9 @@
 // The editor side of the property set of the avatar's surface table (tables\AvaSurf.tbd): changes a cell and writes the table.
-#define OWNS_8014A7C4
 #include "game/functions.h"
+#include "game/avatar.h"
 #include "game/collision.h"
 
 extern "C" {
-
 // Slot 1: sets the properties of a pair of surface types.
 void AvaSurf__SetPairProperties(AvatarSurfaceRecord* self, int row, int column, const AvatarSurface* v)
 {

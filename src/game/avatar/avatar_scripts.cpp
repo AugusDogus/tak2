@@ -1,5 +1,4 @@
 // Script natives of the avatar: health, placement, weapons, inventory, spawn points, sheep and the door timer.
-#define OWNS_800186A8
 #include "game/functions.h"
 #include "math/geom.h"
 #include "math/mtx.h"
@@ -12,14 +11,6 @@
 #include "game/script.h"
 #include "game/weapons.h"
 #include "game/world.h"
-
-// Entry of the item wheel (AvatarInventory::wheelA).
-struct ItemWheelEntry {
-    U32 flags;
-    S32 icon;                       // -1 for none
-    F32 cost;                       // juju mana
-};
-SIZE_CHECK(ItemWheelEntry, 0xC);
 
 extern "C" {
 // Bone of the thwark, or of the dreamshaker in some levels. It takes the avatar, but Avatar__LaunchWeapon does not pass it.
@@ -209,11 +200,11 @@ void Avatar__SetWeaponShotDirToBone(ts_Actor* ts, int thread) {
     if (owned && name) delete[] name;
 }
 
-// Launches the weapon in this frame along the avatar's facing. If the bone that holds the weapon is hidden, and unk_6374
-// is not set, the weapon is dropped instead.
+// Launches the weapon in this frame along the avatar's facing. If the avatar holds the thwark but its bone is hidden, the weapon
+// is dropped instead.
 void Avatar__LaunchWeapon(ts_Actor* ts, int thread) {
     CAvatar* avatar = PopAvatar(ts, thread);
-    if (!avatar->unk_6374 && !CActor__IsBoneRenderable(avatar, GetWeaponBone())) {
+    if (avatar->heldWeapon == AVATAR_HOLDS_THWARK && !CActor__IsBoneRenderable(avatar, GetWeaponBone())) {
         DropWeapon(avatar);
     } else {
         AvatarWeapons* weapons = &avatar->weapons;
@@ -241,7 +232,7 @@ void Avatar__LaunchWeaponSpecial(ts_Actor* ts, int thread) {
 // Keeps the shot direction that was set before.
 void Avatar__LaunchWeaponNoShotDir(ts_Actor* ts, int thread) {
     CAvatar* avatar = PopAvatar(ts, thread);
-    if (!avatar->unk_6374 && !CActor__IsBoneRenderable(avatar, Avatar__GetThwarkBone(avatar))) {
+    if (avatar->heldWeapon == AVATAR_HOLDS_THWARK && !CActor__IsBoneRenderable(avatar, Avatar__GetThwarkBone(avatar))) {
         DropWeapon(avatar);
     } else {
         AvatarWeapons* weapons = &avatar->weapons;
@@ -257,7 +248,7 @@ void Avatar__LaunchWeaponAtTarget(ts_Actor* ts, int thread) {
     float y = ts_PopFloat(ts, thread);
     float z = ts_PopFloat(ts, thread);
     float scale = ts_PopFloat(ts, thread);
-    if (!avatar->unk_6374 && !CActor__IsBoneRenderable(avatar, Avatar__GetThwarkBone(avatar))) {
+    if (avatar->heldWeapon == AVATAR_HOLDS_THWARK && !CActor__IsBoneRenderable(avatar, Avatar__GetThwarkBone(avatar))) {
         DropWeapon(avatar);
     } else {
         AvatarWeapons* weapons = &avatar->weapons;
@@ -328,7 +319,7 @@ void Avatar__AddItemToInventory(ts_Actor* ts, int thread) {
     AvatarInventory__AddItem(avatar->inventory, item, 0, 1.0f);
 }
 
-// The last argument is not used. The name is not freed, as in the original.
+// The last argument is not used. The name is not freed.
 void Avatar__GetInventoryIdFromPickupName(ts_Actor* ts, int thread) {
     CAvatar* avatar = PopAvatar(ts, thread);
     int owned;
@@ -393,7 +384,7 @@ void Avatar__SetSpawnPointPos(ts_Actor* ts, int thread) {
 // Takes the cost of the item selected in the wheel.
 void Avatar__DeductJujuMana(ts_Actor* ts, int thread) {
     AvatarInventory* inventory = PopAvatar(ts, thread)->inventory;
-    AvatarInventory__TakeJuju(inventory, ((ItemWheelEntry*)inventory->wheelA)[inventory->selectedA].cost);
+    AvatarInventory__TakeJuju(inventory, inventory->wheelA[inventory->selectedA].cost);
 }
 
 void Avatar__StartAnimation(ts_Actor* ts, int thread) {
@@ -476,7 +467,7 @@ void Avatar__IsSwimming(ts_Actor* ts, int thread) {
     ts_PushInt(ts, thread, PopAvatar(ts, thread)->mode == AVATAR_MODE_SWIM);
 }
 
-void Avatar__Dying(ts_Actor* ts, int thread) { ts_PushInt(ts, thread, PopAvatar(ts, thread)->healthState > 2); }
+void Avatar__Dying(ts_Actor* ts, int thread) { ts_PushInt(ts, thread, PopAvatar(ts, thread)->healthState >= AVATAR_HEALTH_DEAD); }
 
 void Avatar__IsCurrentGuise(ts_Actor* ts, int thread) {
     CAvatar* avatar = PopAvatar(ts, thread);
@@ -514,14 +505,13 @@ void Avatar__TurnTowardCamera(ts_Actor* ts, int thread) {
     avatar->yaw = (goal - yaw) * share + yaw;
 }
 
-// Sets a variable in the animation script of the first player. The name is not freed, as in the original.
+// Sets a variable in the animation script of the first player. The name is not freed.
 void Avatar__SetAnimScriptVarInt(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
     int value = ts_PopInt(ts, thread);
     CActor__SetAnimScriptVarInt(gWorld->GetPlayer(0), name, value, 0);
 }
-
 }
 
 extern "C" {

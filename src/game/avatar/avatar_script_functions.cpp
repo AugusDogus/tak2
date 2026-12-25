@@ -1,5 +1,4 @@
 // Health of the avatar, and the functions that its own animation scripts call (registered in CAvatar__Init).
-#define OWNS_80115840
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/camera.h"
@@ -9,23 +8,10 @@
 #include "game/world.h"
 
 extern "C" {
-void CAvatar__SetHealth(CAvatar* self, float health);
-void CAvatar__RumbleForDamage(CAvatar* self, float change);
-void CAvatar__HideTether(CAvatar* self);
-int CAvatar__StartAnimation(CAvatar* self, int animation, int restart, int advance, int thread, int remap);
-
 void SendEvent(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
 int IsInNapalm(NapalmManager* napalm, Vec3f pos) asm("NapalmManager__IsInPuddle");
 int Say(AvatarVoice* voice, const char* line, int priority, float volume) asm("AvatarVoice__Say");
 }
-
-// CAvatar::healthState
-enum {
-    HEALTH_FULL = 0,
-    HEALTH_GOOD = 1,                    // above 0.2
-    HEALTH_LOW = 2,
-    HEALTH_DEAD = 3
-};
 
 static inline int Level() { return gWorld->setup->level; }
 static inline int IsNoDamageLevel() { return gLevels[Level()].flags & LEVEL_NO_DAMAGE; }
@@ -69,15 +55,15 @@ void CAvatar__SetHealth(CAvatar* self, float health)
     if (self->invulnerableTime != 0.0f && health < self->health) return;
     self->health = health;
     if (self->health > self->maxHealth) self->health = self->maxHealth;
-    if (self->mode == AVATAR_MODE_ROAM && AvatarModeRoam__GetStateId(self->modes[AVATAR_MODE_ROAM]) == 1) self->health = Max(0.05f, self->health);
+    if (self->mode == AVATAR_MODE_ROAM && AvatarModeRoam__GetStateId(self->modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_SHEEP) self->health = Max(0.05f, self->health);
     if (self->health < 0.01f) self->health = 0.0f;
     if (self->health >= 1.0f) {
-        self->healthState = HEALTH_FULL;
+        self->healthState = AVATAR_HEALTH_FULL;
     } else if (self->health > 0.2f) {
-        self->healthState = HEALTH_GOOD;
+        self->healthState = AVATAR_HEALTH_GOOD;
     } else if (self->health > 0.0f) {
-        self->healthState = HEALTH_LOW;
-    } else if (self->healthState != HEALTH_DEAD) {
+        self->healthState = AVATAR_HEALTH_LOW;
+    } else if (self->healthState != AVATAR_HEALTH_DEAD) {
         bool onCatapult = false;
         if (self->mode == AVATAR_MODE_MOUNT && AvatarModeMount__IsCatapult((AvatarModeMount*)(AvatarMode*)self->modes[AVATAR_MODE_MOUNT])) onCatapult = true;
         CAvatar__EnableControl(self, 0);
@@ -91,7 +77,7 @@ void CAvatar__SetHealth(CAvatar* self, float health)
             CAvatar__StartAnimation(self, 0, 1, 1, 0, 1);
             SendEvent(&gEvents, EVENT_TO_LEVEL | EVENT_TO_ACTORS | EVENT_AVATAR_DIED, 0, self, 0);
         }
-        self->healthState = HEALTH_DEAD;
+        self->healthState = AVATAR_HEALTH_DEAD;
         CAvatar__HideTether(self);
     }
 }
@@ -111,8 +97,8 @@ void CAvatar__RumbleForDamage(CAvatar* self, float change)
         strength = 336;
         ms = 10;
     }
-    if (gTime.mode != Clock::kPaused && ((ControllerMap*)CAvatar__GetControllerMap((char*)self))->device)
-        ((ControllerMap*)CAvatar__GetControllerMap((char*)self))->device->StartRumbleFor(ms, strength, 0);
+    if (gTime.mode != Clock::kPaused && (CAvatar__GetControllerMap(self))->device)
+        (CAvatar__GetControllerMap(self))->device->StartRumbleFor(ms, strength, 0);
 }
 
 // Plays a sound at the avatar: name, volume, and whether to keep its handle for AvatarStopLoopSfx.
@@ -224,8 +210,8 @@ void AvatarOnSurface(CAvatar* self, int thread)
             if (!gWorld->napalm || IsInNapalm(gWorld->napalm, self->pos) != 1) self->ts->threads[thread]->condition = 1;
         }
         if (!self->ts->threads[thread]->condition) {
-            if (self->hotFootEffects[0]) Attacher__SetEnabled((U32)self->hotFootEffects[0], 0);
-            if (self->hotFootEffects[1]) Attacher__SetEnabled((U32)self->hotFootEffects[1], 0);
+            if (self->hotFootEffects[0]) Attacher__SetEnabled(self->hotFootEffects[0], 0);
+            if (self->hotFootEffects[1]) Attacher__SetEnabled(self->hotFootEffects[1], 0);
         }
         break;
     case 1:

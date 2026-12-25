@@ -136,7 +136,7 @@ void AvatarModeZipline::End()
         FollowCamera__SetHeight(camera, 0, unk_1C);
         FollowCamera__SlowDown(camera, 1);
     }
-    CAvatar__SetNoCollideActor((char*)avatar, 0);
+    CAvatar__SetNoCollideActor(avatar, 0);
     avatar->ignoreActor = 0;
 }
 

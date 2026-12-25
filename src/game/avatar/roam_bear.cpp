@@ -102,7 +102,7 @@ AvatarRoamBear::AvatarRoamBear(CAvatar* avatar, AvatarModeRoam* mode)
 
 // Registers a setting of the avatar with its default and its range.
 #define SETTING(name, value, lo, hi, flag) \
-    AvatarConfig__RegisterFloatSetting((char*)&avatar->tuning, (char*)&name, #name, value, lo, hi, flag)
+    AvatarConfig__RegisterFloatSetting(&avatar->tuning, &name, #name, value, lo, hi, flag)
 
 void AvatarRoamBear::Init()
 {

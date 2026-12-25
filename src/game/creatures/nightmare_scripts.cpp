@@ -141,8 +141,8 @@ void Nightmare__SrlacTenticleHitTak(ts_Actor* ts, int thread) {
     goal = goal + *pos;
     float y = pos->y;
     goal.y = y;
-    CAvatar__JumpToAboveGoal(avatar, &goal, y + 2.0f);
-    CAvatar__JumpToAboveBoth(avatar, &goal, 0.75f);
+    CAvatar__JumpToAboveGoal(avatar, goal, y + 2.0f);
+    CAvatar__JumpToAboveBoth(avatar, goal, 0.75f);
     if (avatar->mode == AVATAR_MODE_ROAM) avatar->mode = AVATAR_MODE_NONE;
 }
 
@@ -162,8 +162,8 @@ void Nightmare__SrlacHeadHitTak(ts_Actor* ts, int thread) {
     goal = goal + *pos;
     float y = pos->y;
     goal.y = y;
-    CAvatar__JumpToAboveGoal(avatar, &goal, y + 1.0f);
-    CAvatar__JumpToAboveBoth(avatar, &goal, 0.75f);
+    CAvatar__JumpToAboveGoal(avatar, goal, y + 1.0f);
+    CAvatar__JumpToAboveBoth(avatar, goal, 0.75f);
     if (avatar->mode == AVATAR_MODE_ROAM) avatar->mode = AVATAR_MODE_NONE;
 }
 

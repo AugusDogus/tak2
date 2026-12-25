@@ -80,7 +80,7 @@ void AvatarMountState_36BA40::Begin()
     if (gWorld->setup->level != LEVEL_D_SKEE) SetHandler(map, AVATAR_INPUT_X, &on_114);
     CAvatar__StartAnimation(avatar, ANIM_ENTER_CANNON, 1, 0, 0, 1);
     CProtagonist__AttachTo(avatar, GetCannon(mode));
-    CPowerCannon__Enter(GetCannon(mode), (ControllerMap*)CAvatar__GetControllerMap((char*)(CAvatar*)avatar));
+    CPowerCannon__Enter(GetCannon(mode), (ControllerMap*)CAvatar__GetControllerMap(avatar));
     GetCannon(mode)->gunner = avatar;
     GetCannon(mode)->rider = (CMover*)(CActor*)(CAvatar*)avatar;
     CameraStack* cameras = &avatar->camera->stack;

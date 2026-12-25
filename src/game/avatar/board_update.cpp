@@ -204,7 +204,7 @@ extern "C" void AvatarBoardState__Finish(AvatarBoardState* self)
 // score.
 void AvatarBoardState::Think()
 {
-    if (CAvatar__IsControlEnabled((char*)avatar) && unk_974 == 0) {
+    if (CAvatar__IsControlEnabled(avatar) && unk_974 == 0) {
         unk_944 = 0;
         unk_974 = 1;
         if (avatar->snowSprayEmitter) Emitter__Activate(avatar->snowSprayEmitter);
@@ -212,7 +212,7 @@ void AvatarBoardState::Think()
         done = 0;
         AvatarTrickTracker__HideTexts(&tracker, 0);
     }
-    if (!CAvatar__IsControlEnabled((char*)avatar)) {
+    if (!CAvatar__IsControlEnabled(avatar)) {
         unk_974 = 0;
         unk_944 = 1;
         if (avatar->snowSprayEmitter) Emitter__Deactivate(avatar->snowSprayEmitter);
@@ -285,7 +285,7 @@ void AvatarBoardState::Think()
     time -= (float)(minutes * 60);
     int seconds = (int)time;
     int hundredths = (int)((time - (float)seconds) * 100.0f);
-    if (unk_970 == 0 && lbl_804050E8 == 0 && CAvatar__IsControlEnabled((char*)avatar)) {
+    if (unk_970 == 0 && lbl_804050E8 == 0 && CAvatar__IsControlEnabled(avatar)) {
         char text[64];
         switch (gWorld->setup->level) {
         case LEVEL_D_SNOW:
@@ -418,9 +418,9 @@ void AvatarBoardState::Step(F32 dt)
             DrawDebugLine(point, Plus(point, dir), 0);
             DebugDraw__Point_801BDB48(&point, 0, 0.1f);
         }
-        if (AvatarInput__IsHeld((char*)avatar->input, BOARD_INPUT_LEFT)) lbl_80405158 *= 0.95f;
-        if (AvatarInput__IsHeld((char*)avatar->input, BOARD_INPUT_RIGHT)) lbl_80405158 *= 1.05f;
-        if (AvatarInput__IsHeld((char*)avatar->input, BOARD_INPUT_UP)) lbl_8040515C ^= 1;
+        if (AvatarInput__IsHeld(avatar->input, BOARD_INPUT_LEFT)) lbl_80405158 *= 0.95f;
+        if (AvatarInput__IsHeld(avatar->input, BOARD_INPUT_RIGHT)) lbl_80405158 *= 1.05f;
+        if (AvatarInput__IsHeld(avatar->input, BOARD_INPUT_UP)) lbl_8040515C ^= 1;
         if (lbl_80405158 < 0.0f) lbl_80405158 = 0.0f;
         if (lbl_80405158 > 20.0f) lbl_80405158 = 20.0f;
         return;
@@ -695,6 +695,6 @@ extern "C" void AvatarBoardState__UpdateAnimation(AvatarBoardState* self, float 
             self->unk_A0C = 1.0f;
         }
     }
-    if (AvatarInput__IsHeld((char*)self->avatar->input, AVATAR_INPUT_A) && (label & 0xff) == BOARD_KIND_GLIDE)
+    if (AvatarInput__IsHeld(self->avatar->input, AVATAR_INPUT_A) && (label & 0xff) == BOARD_KIND_GLIDE)
         CAvatar__StartAnimation(self->avatar, BOARD_ANIM_CROUCH, 0, 0, 0, 1);
 }

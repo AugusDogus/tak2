@@ -1,6 +1,5 @@
 // The avatar and what it touches: its model at the end of a frame, collision with other actors, hits, and its frame of
 // reference as others see it.
-#define OWNS_801133F0
 #include "game/functions.h"
 #include "game/actor_types.h"
 #include "game/avatar.h"
@@ -18,7 +17,7 @@
 // Weapon types that the avatar can block.
 enum {
     kWeaponAcorn = 6,
-    kWeaponInvisible = 0x1A         // its model is null.dbl
+    kWeaponShamanFire = 0x1A        // its model is null.dbl
 };
 
 // Moves of AvatarInteractState.
@@ -56,9 +55,6 @@ extern U32 lbl_80407070;                // 2: cannot be pushed
 extern S32 lbl_80407084;                // 0: ignored
 extern S32 lbl_80407090;                // 4: the avatar has to be pushed out of the contact
 extern S32 lbl_80407094;                // 3: it was pushed out
-
-int CAvatar__NeedsPushOut(CAvatar* self, CActor* other, Contact** contact, int test, F32* share);
-void AvatarSetScriptVarFloat(CAvatar* self, const char* name, float value, int thread);
 }
 
 static inline EventHandler* Handler(CActor* actor) { return (CSimple*)actor; }
@@ -86,7 +82,7 @@ void CAvatar::Actor_v12()
     forceAnimation = 0;
     Actor_v20();
     ts->UpdateBounds();
-    if (!(gGame->cutscenePlayer->flags & 0x800)) AvatarWeapons__UpdateWeapon((char*)&weapons);     // not while a cutscene runs
+    if (!(gGame->cutscenePlayer->flags & 0x800)) AvatarWeapons__UpdateWeapon(&weapons);     // not while a cutscene runs
     if (Protagonist_v36()) CProtagonist__UpdateVolumes(this);
 }
 
@@ -150,7 +146,7 @@ int CAvatar::Protagonist_v31(CActor* other, Contact* contact, int arg)
 // avatar takes nothing.
 int CAvatar::Protagonist_v32(CActor* other, Contact* contact)
 {
-    if (healthState > 2) return 0;
+    if (healthState >= AVATAR_HEALTH_DEAD) return 0;
     if (IsType(other, kClass_Rope)) {
         int current = mode;
         if (current == AVATAR_MODE_ROAM || current == AVATAR_MODE_SWIM) return AvatarModeRope__TryRetrieve(&ropeMode, (CRope*)other);
@@ -212,21 +208,24 @@ int CAvatar__NeedsPushOut(CAvatar* self, CActor* other, Contact** contact, int t
 }
 }
 
-// A hit: ends the charge, tells the attacker unless it is about to be removed, and the level. The mode reacts if the avatar
-// is not invulnerable. `normal` is a Vec3f*, c the result pointer of Protagonist_v35.
-int CAvatar::Damage(CActor* by, int kind, Vec3f* point, int normal, F32 damage, F32 force, int b, int c, int d)
+extern "C" {
+// CAvatar::Damage, a hit: ends the charge, tells the attacker unless it is about to be removed, and the level. The mode reacts if
+// the avatar is not invulnerable.
+int CAvatar__Damage(CAvatar* self, CActor* by, int kind, Vec3f* point, Vec3f* normal, F32 damage, F32 force, char* xf, S32* result,
+    int surface)
 {
-    charge = 0.0f;
+    self->charge = 0.0f;
     bool removed = false;
     if (by->dying && by->holdCount <= 0) removed = true;
-    if (!removed) CEventDispatcher__SendTo(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | 0x37, 0, this, by);
-    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_LEVEL | 0x37, 0, this, 0);
-    if (invulnerableTime == 0.0f && mode != AVATAR_MODE_NONE)
-        ((HitMode*)(AvatarMode*)modes[mode])->Hit(*point, *(Vec3f*)normal, force, damage, kind, -1, c);
+    if (!removed) CEventDispatcher__SendTo(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | 0x37, 0, self, by);
+    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_LEVEL | 0x37, 0, self, 0);
+    if (self->invulnerableTime == 0.0f && self->mode != AVATAR_MODE_NONE)
+        ((HitMode*)(AvatarMode*)self->modes[self->mode])->Hit(*point, *normal, force, damage, kind, -1, (int)result);
     return 1;
 }
+}
 
-// Hit by a weapon. While bit 0x10000 of the script flags is set, acorns and projectiles of type 0x1A from anywhere but the
+// Hit by a weapon. While bit 0x10000 of the script flags is set, acorns and the fire of the shaman from anywhere but the
 // 20 degrees on each side of the back are blocked.
 int CAvatar::Protagonist_v35(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 damage, F32 force, char* xf,
     S32* result, int surface)
@@ -236,7 +235,7 @@ int CAvatar::Protagonist_v35(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* no
         F32 angle;
         Camera__TryComputeHeadingBetweenXZPoints(&pos, point->x, point->z, &angle);
         angle = WrapPi(angle * lbl_80406F88 - WrapPi(yaw)) * lbl_80406F8C;
-        if (Abs(angle) <= 160.0f && (weapon->def->type == kWeaponAcorn || weapon->def->type == kWeaponInvisible)) {
+        if (Abs(angle) <= 160.0f && (weapon->def->type == kWeaponAcorn || weapon->def->type == kWeaponShamanFire)) {
             weapon->deflected = 1;
             ProjectileWeaponDef* def = (ProjectileWeaponDef*)(WeaponDef*)weapon->def;
             if (def->missile.blockEffect)
@@ -244,7 +243,7 @@ int CAvatar::Protagonist_v35(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* no
             return 0;
         }
     }
-    return Damage(by, weapon->def->type, point, (int)normal, damage, force, (int)xf, (int)result, surface);
+    return Damage(by, weapon->def->type, point, normal, damage, force, xf, result, surface);
 }
 
 void CAvatar::Protagonist_v43(int arg) { state->AvatarState_v20(arg); }

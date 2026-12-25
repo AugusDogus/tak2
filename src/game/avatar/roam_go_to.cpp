@@ -23,7 +23,7 @@ AvatarRoam_36D4E0::AvatarRoam_36D4E0(CAvatar* avatar, AvatarModeRoam* mode)
     : AvatarRoamState(avatar, mode),
       on_110(this, &AvatarRoam_36D4E0::On_801095B4)
 {
-    fn_80154C30(unk_14C, (char*)avatar, (char*)&inputs);
+    fn_80154C30((AvatarItemUse*)unk_14C, avatar, &inputs);
 }
 
 // Makes the value of this state the goal of the avatar, without a goal to begin with.

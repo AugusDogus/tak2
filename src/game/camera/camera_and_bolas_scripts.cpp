@@ -49,13 +49,13 @@ void Camera__SetSpectatorMode(ts_Actor* ts, int thread) {
 void BolasCreateSwoosh(ts_Actor* ts, int thread) {
     CAvatar* avatar = (CAvatar*)ts_PopActor(ts, thread, 0);
     Color color = { 0xB9, 0xB9, 0xB9, 0xFF };
-    if (!avatar->tether) avatar->tether = (char*)SwooshStreak__CreateManual(2, &color, 0, 0.3f, 5.0f, 100.0f);
-    else SwooshStreak__Start((unsigned)avatar->tether);
+    if (!avatar->tether) avatar->tether = SwooshStreak__CreateManual(2, &color, 0, 0.3f, 5.0f, 100.0f);
+    else SwooshStreak__Start(avatar->tether);
 }
 
 void BolasDeleteSwoosh(ts_Actor* ts, int thread) {
     CAvatar* avatar = (CAvatar*)ts_PopActor(ts, thread, 0);
-    if (avatar->tether) SwooshStreak__Stop((unsigned)avatar->tether, 1);
+    if (avatar->tether) SwooshStreak__Stop(avatar->tether, 1);
     if (avatar->tetherTarget) avatar->tetherTarget = 0;
 }
 }
@@ -80,7 +80,7 @@ extern "C" {
 // the avatar; a blobbie with bCanGrapple and a grapnel pole pull the avatar to them.
 void BolasGrapnelPull(ts_Actor* ts, int thread) {
     CAvatar* avatar = (CAvatar*)ts_PopActor(ts, thread, 0);
-    CAvatar__HideTether((char*)avatar);
+    CAvatar__HideTether(avatar);
     CSimple* target = (CSimple*)avatar->tetherTarget;
     avatar->tetherTarget = 0;
     if (!target) return;
@@ -121,7 +121,7 @@ void BolasGrapnelPull(ts_Actor* ts, int thread) {
         float height = (d.Length() - 10.0f) * 0.1375f + 0.25f;
         height = Max(height, 0.25f);
         height = Min(height, 3.0f);
-        CAvatar__JumpToAboveBoth(avatar, &goal, height);
+        CAvatar__JumpToAboveBoth(avatar, goal, height);
         ((AvatarModeRoam*)avatar->modes[AVATAR_MODE_ROAM])->goTo.target = target;
     }
 }

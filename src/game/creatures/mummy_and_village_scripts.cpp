@@ -139,7 +139,7 @@ void TVillage__ThrowAvatar(ts_Actor* ts, int thread) {
         d.Normalize();
         d *= distance;
         MoveXZ(goal, d);
-        CAvatar__JumpToWithHeight(avatar, &goal, 0.5f);
+        CAvatar__JumpToWithHeight(avatar, goal, 0.5f);
     }
 }
 }

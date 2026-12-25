@@ -1,5 +1,4 @@
 // The items of the avatar: what it collects, takes in the hand and turns into, the juju power, and the wheel to choose from.
-#define OWNS_80119BE8
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/engine.h"
@@ -10,37 +9,6 @@
 #include "game/script.h"
 #include "game/texture.h"
 #include "game/world.h"
-
-// More items of the avatar (AvatarItem).
-enum {
-    ITEM_FEATHERS = 3,
-    ITEM_TIKI = 4,                      // carried, like ITEM_SUN_SPRITE, ITEM_MAGIC_SPHERE and ITEM_BOLA_HEAD
-    ITEM_THWARK = 5,
-    ITEM_BOLAS = 6,
-    ITEM_SUN_SPRITE = 8,
-    ITEM_MAGIC_SPHERE = 13,
-    ITEM_ALCHEMY_ANIMAL = 15,
-    ITEM_ALCHEMY_MINERAL = 16,
-    ITEM_ALCHEMY_VEGETABLE = 17,
-    ITEM_ALCHEMY_SCROLLS = 18,
-    ITEM_BOLA_HEAD = 21,
-    ITEM_RIFT_PIECE = 22,
-    ITEM_CLAWS = 28,
-    ITEM_MANA_MANIA = 29,               // the amount is the time left with unlimited juju, in seconds
-    ITEM_COUNT = 30,
-    WHEEL_A_COUNT = 1,                  // the first item of a row stands for none
-    WHEEL_B_COUNT = 2
-};
-
-// More flags of an item (AvatarItemFlags).
-enum {
-    ITEM_IN_HAND = 0x1,
-    ITEM_STAYS_CARRIED = 0x4,           // the pickup is only hidden while the item is in the hand; no item has it
-    ITEM_GUISE = 0x100,
-    ITEM_USE_AT_ONCE = 0x200,           // with ITEM_IN_HAND or ITEM_GUISE: when it is picked up
-    ITEM_TIMED = 0x400,
-    ITEM_ON_WHEEL = 0x1000              // can be selected
-};
 
 // Weapon types of the items.
 enum {
@@ -58,30 +26,15 @@ enum { ANIM_CARRY = 0x3E8001A, ANIM_SQUIRREL = 0x3E8001D };
 static const float kMaxJuju = 2000.0f;
 static const float kNormalMaxJuju = 1000.0f;
 
-// Item of the wheel.
-struct WheelItem {
-    U32 flags;
-    S32 icon;
-    F32 count;                          // shown next to the icon
-};
-
-// AvatarInventory::slots: the items of the wheel have theirs after the others.
-struct ItemSlots {
-    AvatarItemSlot items[ITEM_COUNT];
-    AvatarItemSlot rowA[WHEEL_A_COUNT];
-    AvatarItemSlot rowB[WHEEL_B_COUNT];
-};
-SIZE_CHECK(ItemSlots, 33 * 0xC);
-// A macro, because an inline function gives other code.
-#define SLOTS(self) ((ItemSlots*)(self)->slots)
-
 // What a saved game keeps of the items.
 struct AvatarInventorySave {
     S32 handItem;
     S32 guise;
-    S32 unk_08;
-    S32 unk_0C;
-    AvatarItemSlot slots[33];           // 0x10
+    S32 itemToPlace;
+    S32 lastWeaponItem;
+    AvatarItemSlot slots[AVATAR_ITEM_COUNT];    // 0x10
+    AvatarItemSlot rowA[AVATAR_WHEEL_A_COUNT];  // 0x178
+    AvatarItemSlot rowB[AVATAR_WHEEL_B_COUNT];
     U32 handFlags;                      // 0x19C
     U32 guiseFlags;
     S32 selectedA;
@@ -95,37 +48,15 @@ SIZE_CHECK(AvatarInventorySave, 0x1C0);
 
 extern "C" {
 extern char AvatarInventory__vtable[] asm("_vt.15AvatarInventory");
-extern AvatarItemDef lbl_803764E4[ITEM_COUNT];
-extern const AvatarItemSlot lbl_80377D44[ITEM_COUNT];   // what the avatar has at the start
-extern WheelItem lbl_80377EAC[WHEEL_A_COUNT];
-extern WheelItem lbl_80377EB8[WHEEL_B_COUNT];
-extern GP(const char) lbl_80405110[WHEEL_A_COUNT];      // names of the items of the wheel
-extern GP(const char) lbl_80405114[WHEEL_B_COUNT];
+extern AvatarItemDef lbl_803764E4[AVATAR_ITEM_COUNT];
+extern const AvatarItemSlot lbl_80377D44[AVATAR_ITEM_COUNT];   // what the avatar has at the start
+extern AvatarWheelItem lbl_80377EAC[AVATAR_WHEEL_A_COUNT];
+extern AvatarWheelItem lbl_80377EB8[AVATAR_WHEEL_B_COUNT];
+extern GP(const char) lbl_80405110[AVATAR_WHEEL_A_COUNT];      // names of the items of the wheel
+extern GP(const char) lbl_80405114[AVATAR_WHEEL_B_COUNT];
 
-int AvatarInput__IsHeld(AvatarInput* input, int button);
-int AvatarInput__IsShiftHeld(AvatarInput* input);
-int AvatarGuises__Change(AvatarGuises* guises, int guise);
-int AvatarGuises__GetItem(int guise);
-
-void AvatarInventory__Reset(AvatarInventory* self);
-int AvatarInventory__NextItemA(AvatarInventory* self, int step, S32* wrapped);
-int AvatarInventory__NextItemB(AvatarInventory* self, int step, S32* wrapped);
-void AvatarInventory__ShowItemB(AvatarInventory* self, int item);
-void AvatarInventory__ShowItemA(AvatarInventory* self, int item);
-void AvatarInventory__TakeJuju(AvatarInventory* self, float amount);
-int AvatarInventory__TakeInHand(AvatarInventory* self, int item, U32 flags);
-int AvatarInventory__EmptyHand(AvatarInventory* self, int);
-void AvatarInventory__UseInHand(AvatarInventory* self, int item, U32 flags);
-void AvatarInventory__PutBackHandItem(AvatarInventory* self);
-void AvatarInventory__UseItem(AvatarInventory* self, int item, U32 flags, float amount);
-void AvatarInventory__ClearHand(AvatarInventory* self, int remove);
-int AvatarInventory__SetHandItem(AvatarInventory* self, U32 item, int flags, int again);
-int AvatarInventory__SetGuise(AvatarInventory* self, int item, U32 flags, int spent);
-int AvatarInventory__SaveSize();
-
-int PlaySoundOn(const char* name, CActor* actor, S32* handle) asm("Sfx__Play3DDefault");   // without volume and pitch, as the original
+int PlaySoundOn(const char* name, CActor* actor, S32* handle) asm("Sfx__Play3DDefault");   // volume and pitch are not passed
 int PlaySoundAt(const char* name, const Vec3f* pos, int, int) asm("Sound__Play3D");
-Vec3f HandPosition(AvatarWeapons* weapons) asm("AvatarWeapons__GetWeaponPos");
 }
 
 static inline int Level() { return gWorld->setup->level; }
@@ -202,7 +133,7 @@ int AvatarInventory__WantsPower(AvatarInventory* self)
     if (self->avatar->powerLevel > 0) {
         if (!self->powersAllowed) return 0;
         if (AvatarInput__IsShiftHeld(self->avatar->input) || AvatarInput__IsHeld(self->avatar->input, 10)
-            || !(__builtin_fabsf(self->slots[ITEM_MANA_MANIA].amount) < 1e-7f))
+            || !(__builtin_fabsf(self->slots[AVATAR_ITEM_MANA_MANIA].amount) < 1e-7f))
             return 1;
     }
     return 0;
@@ -212,11 +143,11 @@ int AvatarInventory__WantsPower(AvatarInventory* self)
 void AvatarInventory__Reset(AvatarInventory* self)
 {
     AvatarItemSlot* slots = self->slots;
-    for (int i = 0; i < ITEM_COUNT; i++) slots[i] = lbl_80377D44[i];
+    for (int i = 0; i < AVATAR_ITEM_COUNT; i++) slots[i] = lbl_80377D44[i];
     self->handItem = 0;
     self->guise = 0;
     self->guiseFlags = 0;
-    self->unk_208 = 0;
+    self->levelGuise = 0;
     self->selectedA = 0;
     self->selectedB = 1;
     self->nextA = 0;
@@ -226,11 +157,11 @@ void AvatarInventory__Reset(AvatarInventory* self)
     self->pending = 0;
     self->shown = 0;
     self->showTime = 0.0f;
-    self->unk_14 = 0.0f;
-    self->unk_1C4 = 0;
+    self->guiseTime = 0.0f;
+    self->lastWeaponItem = 0;
     self->alchemyHintShown = 0;
     self->powersAllowed = 1;
-    self->unk_214 = 0;
+    self->scrollHintShown = 0;
     self->shownAmount = 0.0f;
 }
 
@@ -239,7 +170,7 @@ void AvatarInventory__SetAvatar(AvatarInventory* self, CAvatar* avatar) { self->
 // Takes a weapon in the hand again, puts away everything else, and ends the guise without changing the model.
 void fn_8011A864(AvatarInventory* self)
 {
-    if (Holds(self, 2) || Holds(self, 1) || Holds(self, ITEM_THWARK))
+    if (Holds(self, 2) || Holds(self, 1) || Holds(self, AVATAR_ITEM_THWARK))
         AvatarInventory__SetHandItem(self, self->handItem, self->handFlags, 1);
     else
         AvatarInventory__ClearHand(self, 0);
@@ -281,12 +212,12 @@ int AvatarInventory__TurnWheel(AvatarInventory* self, int step)
     self->selectedB = b;
     self->selectedA = a;
     if (b) {
-        ItemDisplay__ShowPicture(self->avatar, self->avatar->playerIndex, lbl_80377EB8[b].icon, (U32)lbl_80377EB8[b].count, lbl_80405114[self->selectedB], 0);
-        ItemDisplay__ShowIcon(self->avatar, self->avatar->playerIndex, lbl_803764E4[ITEM_FEATHERS].icon, (U32)self->slots[ITEM_FEATHERS].amount, 1);
+        ItemDisplay__ShowPicture(self->avatar, self->avatar->playerIndex, lbl_80377EB8[b].icon, (U32)lbl_80377EB8[b].cost, lbl_80405114[self->selectedB], 0);
+        ItemDisplay__ShowIcon(self->avatar, self->avatar->playerIndex, lbl_803764E4[AVATAR_ITEM_FEATHERS].icon, (U32)self->slots[AVATAR_ITEM_FEATHERS].amount, 1);
         self->showTime = 5.0f;
     } else if (a) {
-        ItemDisplay__ShowPicture(self->avatar, self->avatar->playerIndex, lbl_80377EAC[a].icon, (U32)lbl_80377EAC[a].count, lbl_80405110[self->selectedA], 0);
-        ItemDisplay__ShowIcon(self->avatar, self->avatar->playerIndex, lbl_803764E4[ITEM_FEATHERS].icon, (U32)self->slots[ITEM_FEATHERS].amount, 1);
+        ItemDisplay__ShowPicture(self->avatar, self->avatar->playerIndex, lbl_80377EAC[a].icon, (U32)lbl_80377EAC[a].cost, lbl_80405110[self->selectedA], 0);
+        ItemDisplay__ShowIcon(self->avatar, self->avatar->playerIndex, lbl_803764E4[AVATAR_ITEM_FEATHERS].icon, (U32)self->slots[AVATAR_ITEM_FEATHERS].amount, 1);
         self->showTime = 5.0f;
     }
     int any = 0;
@@ -302,17 +233,17 @@ int AvatarInventory__NextItemB(AvatarInventory* self, int step, S32* wrapped)
 {
     int item = self->selectedB;
     int found = 0;
-    for (int n = 1; n < WHEEL_B_COUNT; n++) {
+    for (int n = 1; n < AVATAR_WHEEL_B_COUNT; n++) {
         item += step;
-        if (item >= WHEEL_B_COUNT) {
+        if (item >= AVATAR_WHEEL_B_COUNT) {
             item = 1;
             *wrapped = 1;
         }
         if (item <= 0) {
-            item = WHEEL_B_COUNT - 1;
+            item = AVATAR_WHEEL_B_COUNT - 1;
             *wrapped = 1;
         }
-        if ((lbl_80377EB8[item].flags & ITEM_ON_WHEEL) && SLOTS(self)->rowB[item].amount > 0.0f) {
+        if ((lbl_80377EB8[item].flags & AVATAR_ITEM_ON_WHEEL) && self->rowB[item].amount > 0.0f) {
             found = 1;
             break;
         }
@@ -324,7 +255,7 @@ int AvatarInventory__NextItemB(AvatarInventory* self, int step, S32* wrapped)
 // Selects an item of row B if the avatar has one.
 void AvatarInventory__SelectItemB(AvatarInventory* self, int item)
 {
-    if ((lbl_80377EB8[item].flags & ITEM_ON_WHEEL) && SLOTS(self)->rowB[item].amount > 0.0f) {
+    if ((lbl_80377EB8[item].flags & AVATAR_ITEM_ON_WHEEL) && self->rowB[item].amount > 0.0f) {
         self->selectedB = item;
         self->selectedA = 0;
         self->useRowB = 0;
@@ -335,8 +266,8 @@ void AvatarInventory__SelectItemB(AvatarInventory* self, int item)
 // Shows an item of row B in the HUD.
 void AvatarInventory__ShowItemB(AvatarInventory* self, int item)
 {
-    ItemDisplay__ShowPicture(self->avatar, self->avatar->playerIndex, lbl_80377EB8[item].icon, (U32)lbl_80377EB8[item].count, lbl_80405114[item], 0);
-    ItemDisplay__ShowIcon(self->avatar, self->avatar->playerIndex, lbl_803764E4[ITEM_FEATHERS].icon, (U32)self->slots[ITEM_FEATHERS].amount, 1);
+    ItemDisplay__ShowPicture(self->avatar, self->avatar->playerIndex, lbl_80377EB8[item].icon, (U32)lbl_80377EB8[item].cost, lbl_80405114[item], 0);
+    ItemDisplay__ShowIcon(self->avatar, self->avatar->playerIndex, lbl_803764E4[AVATAR_ITEM_FEATHERS].icon, (U32)self->slots[AVATAR_ITEM_FEATHERS].amount, 1);
     self->showTime = 5.0f;
     self->nextB = item;
     self->nextTimeB = 10.0f;
@@ -345,7 +276,7 @@ void AvatarInventory__ShowItemB(AvatarInventory* self, int item)
 // Selects an item of row A if the avatar has one.
 void AvatarInventory__SelectItemA(AvatarInventory* self, int item)
 {
-    if ((lbl_80377EAC[item].flags & ITEM_ON_WHEEL) && SLOTS(self)->rowA[item].amount > 0.0f) {
+    if ((lbl_80377EAC[item].flags & AVATAR_ITEM_ON_WHEEL) && self->rowA[item].amount > 0.0f) {
         self->selectedA = item;
         self->selectedB = 0;
         self->useRowB = 1;
@@ -356,8 +287,8 @@ void AvatarInventory__SelectItemA(AvatarInventory* self, int item)
 // Shows an item of row A in the HUD.
 void AvatarInventory__ShowItemA(AvatarInventory* self, int item)
 {
-    ItemDisplay__ShowPicture(self->avatar, self->avatar->playerIndex, lbl_80377EAC[item].icon, (U32)lbl_80377EAC[item].count, lbl_80405110[item], 0);
-    ItemDisplay__ShowIcon(self->avatar, self->avatar->playerIndex, lbl_803764E4[ITEM_FEATHERS].icon, (U32)self->slots[ITEM_FEATHERS].amount, 1);
+    ItemDisplay__ShowPicture(self->avatar, self->avatar->playerIndex, lbl_80377EAC[item].icon, (U32)lbl_80377EAC[item].cost, lbl_80405110[item], 0);
+    ItemDisplay__ShowIcon(self->avatar, self->avatar->playerIndex, lbl_803764E4[AVATAR_ITEM_FEATHERS].icon, (U32)self->slots[AVATAR_ITEM_FEATHERS].amount, 1);
     self->showTime = 5.0f;
     self->nextA = item;
     self->nextTimeA = 10.0f;
@@ -366,7 +297,7 @@ void AvatarInventory__ShowItemA(AvatarInventory* self, int item)
 // One more of an item of row B. The number that was collected is also counted in the persistent data, under its name.
 void AvatarInventory__AddItemB(AvatarInventory* self, int item)
 {
-    SLOTS(self)->rowB[item].amount += 1.0f;
+    self->rowB[item].amount += 1.0f;
     CPersistentData__AddInt(&gGame->persistentData, lbl_80405114[item], 1);
     AvatarInventory__SelectItemB(self, item);
     AvatarInventory__ShowItemB(self, item);
@@ -376,7 +307,7 @@ void AvatarInventory__AddItemB(AvatarInventory* self, int item)
 // The same for row A.
 void AvatarInventory__AddItemA(AvatarInventory* self, int item)
 {
-    SLOTS(self)->rowA[item].amount += 1.0f;
+    self->rowA[item].amount += 1.0f;
     CPersistentData__AddInt(&gGame->persistentData, lbl_80405110[item], 1);
     AvatarInventory__SelectItemA(self, item);
     AvatarInventory__ShowItemA(self, item);
@@ -410,8 +341,8 @@ int AvatarInventory__PayJuju(AvatarInventory* self, int always, float amount)
 }
 }
 
-// Changes of an amount for AvatarInventory__AddJuju and AvatarInventory__TakeJuju. The parameters are written to at the end, otherwise the compiler
-// puts in the constant and the code differs; `offset` is that of the slot in bytes.
+// Changes of an amount for AvatarInventory__AddJuju and AvatarInventory__TakeJuju. `offset` is that of the slot in bytes. The
+// writes to the parameters at the end keep the compiler from putting in their constants.
 static inline F32* Amounts(AvatarInventory* self) { return &self->slots[0].amount; }
 static inline F32* Maxima(AvatarInventory* self) { return &self->slots[0].max; }
 static inline void AddTo(AvatarInventory* self, int offset, float amount, int raiseMax, int item)
@@ -483,9 +414,9 @@ int AvatarInventory__Update(AvatarInventory* self)
 {
     float dt = gTime.dt;
     if (AvatarInput__IsShiftHeld(self->avatar->input)) self->markerBlink ^= 1;
-    if (!(__builtin_fabsf(Amount(self, ITEM_MANA_MANIA)) < 1e-7f)) {
+    if (!(__builtin_fabsf(Amount(self, AVATAR_ITEM_MANA_MANIA)) < 1e-7f)) {
         self->slots[AVATAR_ITEM_JUJU].max = self->slots[AVATAR_ITEM_JUJU].amount = kMaxJuju;
-        AvatarInventory__UseItem(self, ITEM_MANA_MANIA, 0, Min(gTime.dt, Amount(self, ITEM_MANA_MANIA)));
+        AvatarInventory__UseItem(self, AVATAR_ITEM_MANA_MANIA, 0, Min(gTime.dt, Amount(self, AVATAR_ITEM_MANA_MANIA)));
     }
     if (self->showTime > 0.0f) {
         self->showTime -= dt;
@@ -494,9 +425,9 @@ int AvatarInventory__Update(AvatarInventory* self)
             self->pending = 0;
         }
     }
-    if (self->unk_14 > 0.0f && self->avatar->mode != AVATAR_MODE_INTERACT && self->avatar->ts->threads[0]->label != 0x200) {
-        Approach(self->unk_14, 0.0f, gTime.dt);
-        if (self->unk_14 == 0.0f) {
+    if (self->guiseTime > 0.0f && self->avatar->mode != AVATAR_MODE_INTERACT && self->avatar->ts->threads[0]->label != 0x200) {
+        Approach(self->guiseTime, 0.0f, gTime.dt);
+        if (self->guiseTime == 0.0f) {
             PlaySoundAt("tak_to_gremlin", &self->avatar->pos, 0, 0);
             ParticleEffect__Spawn("2TAK_CHANGE", &self->avatar->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
             AvatarInventory__UseItem(self, self->guise, 0, 1.0f);
@@ -519,7 +450,7 @@ int AvatarInventory__Update(AvatarInventory* self)
         if (self->nextTimeA < 0.0f) AvatarInventory__ShowItemA(self, self->selectedA);
     }
     ItemDisplay__Draw();
-    if (self->handItem == ITEM_MAGIC_SPHERE && (self->avatar->ts->flags & 1) == 0) {
+    if (self->handItem == AVATAR_ITEM_MAGIC_SPHERE && (self->avatar->ts->flags & 1) == 0) {
         const char* name = "Sphere";
         self->markerPos = CActor__GetBonePos(self->avatar, self->avatar->rightHandBone);
         Vec3f& pos = self->markerPos;
@@ -576,17 +507,17 @@ int AvatarInventory__AddItem(AvatarInventory* self, int item, U32 flags, float a
     PlayPickupEffects(self, item);
     self->slots[item].amount += amount;
     switch ((U32)item) {
-    case ITEM_ALCHEMY_ANIMAL:
-    case ITEM_ALCHEMY_MINERAL:
-    case ITEM_ALCHEMY_VEGETABLE:
+    case AVATAR_ITEM_ALCHEMY_ANIMAL:
+    case AVATAR_ITEM_ALCHEMY_MINERAL:
+    case AVATAR_ITEM_ALCHEMY_VEGETABLE:
         if (!self->alchemyHintShown && Level() > LEVEL_ST1N1) {
             self->alchemyHintShown = 1;
             CWorld__PlayVoiceOver(gWorld, "JIB_1060", 2);
         }
         break;
-    case ITEM_ALCHEMY_SCROLLS:
-        if (!self->unk_214 && Level() > LEVEL_ST1N1) {
-            self->unk_214 = 1;
+    case AVATAR_ITEM_SCROLLS_A:
+        if (!self->scrollHintShown && Level() > LEVEL_ST1N1) {
+            self->scrollHintShown = 1;
             CWorld__PlayVoiceOver(gWorld, "DY2_570", 2);
         }
         break;
@@ -598,12 +529,12 @@ int AvatarInventory__AddItem(AvatarInventory* self, int item, U32 flags, float a
         self->pending = item;
         self->showTime = 3.0f;
     }
-    if (self->defs[item].flags & ITEM_USE_AT_ONCE) {
-        if (self->defs[item].flags & ITEM_GUISE) AvatarInventory__SetGuise(self, item, flags, 0);
-        if (self->defs[item].flags & ITEM_IN_HAND) AvatarInventory__TakeInHand(self, item, flags);
+    if (self->defs[item].flags & AVATAR_ITEM_USE_AT_ONCE) {
+        if (self->defs[item].flags & AVATAR_ITEM_GUISE) AvatarInventory__SetGuise(self, item, flags, 0);
+        if (self->defs[item].flags & AVATAR_ITEM_IN_HAND) AvatarInventory__TakeInHand(self, item, flags);
     }
-    if (self->defs[item].flags & ITEM_TIMED) {
-        self->unk_14 = 5.0f;
+    if (self->defs[item].flags & AVATAR_ITEM_TIMED) {
+        self->guiseTime = 5.0f;
         self->avatar->invulnerableTime = 5.0f;
     }
     return 1;
@@ -616,7 +547,7 @@ void AvatarInventory__UseItem(AvatarInventory* self, int item, U32 flags, float 
     PlayUseEffects(self, item);
     if (item == self->guise) {
         AvatarInventory__SetGuise(self, 0, 0, 1);
-        self->unk_14 = 0.0f;
+        self->guiseTime = 0.0f;
         return;
     }
     if (self->slots[item].amount < amount) self->slots[item].amount = 0.0f;
@@ -632,42 +563,42 @@ void AvatarInventory__UseItem(AvatarInventory* self, int item, U32 flags, float 
 void AvatarInventory__ClearHand(AvatarInventory* self, int remove)
 {
     switch ((U32)self->handItem) {
-    case 0:
-    case ITEM_FEATHERS:
+    case AVATAR_ITEM_NONE:
+    case AVATAR_ITEM_FEATHERS:
     case AVATAR_ITEM_JUJU:
         break;
-    case ITEM_THWARK:
+    case AVATAR_ITEM_THWARK:
         Avatar__ShowWeaponBone(self->avatar, WEAPON_THWARK, 0);
         break;
-    case ITEM_BOLAS:
+    case AVATAR_ITEM_BOLAS:
         Avatar__ShowWeaponBone(self->avatar, WEAPON_BOLAS, 0);
         break;
-    case ITEM_CLAWS:
+    case AVATAR_ITEM_CLAWS:
         Avatar__ShowWeaponBone(self->avatar, WEAPON_CLAWS, 0);
         break;
-    case ITEM_SUN_SPRITE:
-    case ITEM_MAGIC_SPHERE:
+    case AVATAR_ITEM_SUN_SPRITE:
+    case AVATAR_ITEM_MAGIC_SPHERE:
         if (self->avatar->carried) {
             if (remove) {
                 CActor__MarkForDeath(self->avatar->carried, 0.0f);
             } else {
                 Vec3f offset(-0.2f, 0.0f, 0.1f);
-                self->avatar->carried->pos = HandPosition(&self->avatar->weapons) + offset * self->avatar->rot;
+                self->avatar->carried->pos = AvatarWeapons__GetWeaponPos(&self->avatar->weapons) + offset * self->avatar->rot;
                 self->avatar->carried->Actor_v17();
                 self->avatar->carried->Actor_v20();
                 CPickup__Release((CPickup*)self->avatar->carried, self->avatar);
             }
             self->avatar->carried = 0;
         }
-    case ITEM_TIKI:
-    case ITEM_BOLA_HEAD:
+    case AVATAR_ITEM_TIKI:
+    case AVATAR_ITEM_BOLA_HEAD:
         AvatarWeapons__Hide(&self->avatar->weapons, 0);
         SelectWeapon(&self->avatar->weapons, kWeaponNone, 1);
         break;
     }
     self->handItem = 0;
     self->pending = 0;
-    if (!IsGuised(self)) CAvatar__StopOverlayAnimation((char*)self->avatar, ANIM_CARRY);
+    if (!IsGuised(self)) CAvatar__StopOverlayAnimation(self->avatar, ANIM_CARRY);
 }
 
 // Puts an item in the hand. `again` is set when it is there already; otherwise the old one goes back to its slot first,
@@ -682,28 +613,28 @@ int AvatarInventory__SetHandItem(AvatarInventory* self, U32 item, int flags, int
     int animation = 0;
     float blend = 0.0f;
     switch (item) {
-    case 0:
+    case AVATAR_ITEM_NONE:
         break;
-    case ITEM_THWARK:
+    case AVATAR_ITEM_THWARK:
         weapon = WEAPON_THWARK;
         EquipWeapon(self, WEAPON_THWARK, 0xF);
         Avatar__ShowWeaponBone(self->avatar, WEAPON_THWARK, 1);
-        self->unk_1C4 = ITEM_THWARK;
+        self->lastWeaponItem = AVATAR_ITEM_THWARK;
         break;
-    case ITEM_BOLAS:
+    case AVATAR_ITEM_BOLAS:
         weapon = WEAPON_BOLAS;
         EquipWeapon(self, WEAPON_BOLAS, 0x10);
-        self->unk_1C4 = ITEM_BOLAS;
+        self->lastWeaponItem = AVATAR_ITEM_BOLAS;
         break;
-    case ITEM_CLAWS:
+    case AVATAR_ITEM_CLAWS:
         weapon = WEAPON_CLAWS;
         EquipWeapon(self, WEAPON_CLAWS, 0x18);
-        self->unk_1C4 = ITEM_CLAWS;
+        self->lastWeaponItem = AVATAR_ITEM_CLAWS;
         break;
-    case ITEM_TIKI: weapon = WEAPON_TIKI; blend = 0.2f; carry = 1; animation = ANIM_CARRY; break;
-    case ITEM_BOLA_HEAD: weapon = WEAPON_BOLA_HEAD; blend = 0.2f; carry = 1; animation = ANIM_CARRY; break;
-    case ITEM_MAGIC_SPHERE: weapon = WEAPON_MAGIC_SPHERE; blend = 0.2f; carry = 1; animation = ANIM_CARRY; break;
-    case ITEM_SUN_SPRITE: weapon = WEAPON_SUN_SPRITE; blend = 0.2f; carry = 1; animation = ANIM_CARRY; break;
+    case AVATAR_ITEM_TIKI: weapon = WEAPON_TIKI; blend = 0.2f; carry = 1; animation = ANIM_CARRY; break;
+    case AVATAR_ITEM_BOLA_HEAD: weapon = WEAPON_BOLA_HEAD; blend = 0.2f; carry = 1; animation = ANIM_CARRY; break;
+    case AVATAR_ITEM_MAGIC_SPHERE: weapon = WEAPON_MAGIC_SPHERE; blend = 0.2f; carry = 1; animation = ANIM_CARRY; break;
+    case AVATAR_ITEM_SUN_SPRITE: weapon = WEAPON_SUN_SPRITE; blend = 0.2f; carry = 1; animation = ANIM_CARRY; break;
     default:
         break;
     }
@@ -776,13 +707,13 @@ int AvatarInventory__SetGuise(AvatarInventory* self, int item, U32 flags, int sp
 }
 
 // Takes the item of the pickup that the avatar carries into the hand. The pickup is hidden if the item has
-// ITEM_STAYS_CARRIED, otherwise it is removed.
+// AVATAR_ITEM_STAYS_CARRIED, otherwise it is removed.
 void AvatarInventory__TakeCarried(AvatarInventory* self)
 {
     CPickup__NotifyTaken((CPickup*)self->avatar->carried);
     Take((CPickup*)self->avatar->carried);
     AvatarInventory__SetHandItem(self, ((CPickup*)self->avatar->carried)->info->inventoryId, ((CPickup*)self->avatar->carried)->id, 0);
-    if (!HasFlags(self->avatar->inventory, self->avatar->inventory->handItem, ITEM_STAYS_CARRIED)) {
+    if (!HasFlags(self->avatar->inventory, self->avatar->inventory->handItem, AVATAR_ITEM_STAYS_CARRIED)) {
         CActor__MarkForDeath(self->avatar->carried, 0.0f);
         self->avatar->carried = 0;
     } else {
@@ -790,7 +721,7 @@ void AvatarInventory__TakeCarried(AvatarInventory* self)
     }
 }
 
-void AvatarInventory__ClearRiftPieces(AvatarInventory* self) { self->slots[ITEM_RIFT_PIECE].amount = 0.0f; }
+void AvatarInventory__ClearRiftPieces(AvatarInventory* self) { self->slots[AVATAR_ITEM_RIFT_PIECE].amount = 0.0f; }
 
 int AvatarInventory__SaveSize() { return sizeof(AvatarInventorySave); }
 }
@@ -810,32 +741,32 @@ void AvatarInventory::Save(void* data, int save)
             putAway = 1;
             AvatarInventory__EmptyHand(this, 0);
         }
-        for (i = 1; i < ITEM_COUNT; i++) record->slots[i] = slots[i];
-        for (i = 1; i < WHEEL_B_COUNT; i++) SLOTS(record)->rowB[i] = SLOTS(this)->rowB[i];
+        for (i = 1; i < AVATAR_ITEM_COUNT; i++) record->slots[i] = slots[i];
+        for (i = 1; i < AVATAR_WHEEL_B_COUNT; i++) record->rowB[i] = rowB[i];
         record->handItem = handItem;
         record->guise = guise;
-        record->unk_08 = unk_1C0;
-        record->unk_0C = unk_1C4;
+        record->itemToPlace = itemToPlace;
+        record->lastWeaponItem = lastWeaponItem;
         record->handFlags = handFlags;
         record->guiseFlags = guiseFlags;
         record->selectedA = selectedA;
         record->selectedB = selectedB;
         record->useRowB = useRowB;
         record->alchemyHintShown = alchemyHintShown;
-        record->scrollHintShown = unk_214;
+        record->scrollHintShown = scrollHintShown;
         if (putAway) AvatarInventory__TakeInHand(this, item, 0);
     } else {
-        for (i = 1; i < ITEM_COUNT; i++) slots[i] = record->slots[i];
-        for (i = 1; i < WHEEL_B_COUNT; i++) SLOTS(this)->rowB[i] = SLOTS(record)->rowB[i];
+        for (i = 1; i < AVATAR_ITEM_COUNT; i++) slots[i] = record->slots[i];
+        for (i = 1; i < AVATAR_WHEEL_B_COUNT; i++) rowB[i] = record->rowB[i];
         guise = record->guise;
-        unk_1C0 = record->unk_08;
-        unk_1C4 = record->unk_0C;
+        itemToPlace = record->itemToPlace;
+        lastWeaponItem = record->lastWeaponItem;
         guiseFlags = record->guiseFlags;
         selectedA = 0;
         selectedB = 0;
         useRowB = 1;
         alchemyHintShown = record->alchemyHintShown;
-        unk_214 = record->scrollHintShown;
+        scrollHintShown = record->scrollHintShown;
         handItem = 0;
     }
     AvatarInventory::GetSaveSize();

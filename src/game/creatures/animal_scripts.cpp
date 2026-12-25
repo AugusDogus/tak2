@@ -539,7 +539,7 @@ void Bear__RammedAvatar(ts_Actor* ts, int thread)
     Vec3f to = ts->actorInfo.actor->rot.Fwd();
     to *= 5.0f;
     to += avatar->pos;
-    CAvatar__JumpToWithHeight(avatar, &to, 3.0f);
+    CAvatar__JumpToWithHeight((CAvatar*)avatar, to, 3.0f);
 }
 
 // Pushes x and z of the point 1.5 units from the beehive, away from its dead tree, or towards the bear if it has none.
@@ -674,7 +674,7 @@ void Boar__RammedActor(ts_Actor* ts, int thread)
         CAvatar* avatar = (CAvatar*)(CActor*)other;
         if (avatar->mode != AVATAR_MODE_ROAM) return;
         CAvatar__AdjustHealth(avatar, -0.4f);
-        if (avatar->healthState <= 2) CAvatar__JumpToWithHeight(avatar, &to, 3.0f);
+        if (avatar->healthState <= 2) CAvatar__JumpToWithHeight((CAvatar*)avatar, to, 3.0f);
         if (AvatarModeRoam__GetStateId(avatar->modes[avatar->mode]) == AVATAR_ROAM_SHEEP && avatar->held) {
             heading = Heading(self);
             Veer(heading);

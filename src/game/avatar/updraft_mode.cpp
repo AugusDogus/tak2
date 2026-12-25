@@ -126,7 +126,7 @@ AvatarState* AvatarModeUpdraft::Begin()
 void AvatarModeUpdraft::End()
 {
     state->End();
-    CAvatar__SetNoCollideActor((char*)avatar, 0);
+    CAvatar__SetNoCollideActor(avatar, 0);
 }
 
 // Changes the state when the guise has changed. The choice of the chicken state has no effect, since the second test

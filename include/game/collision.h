@@ -1143,6 +1143,7 @@ public:
     GP(File) output;            // 0x0C
     // vtable pointer at 0x10
 
+    SurfacePairTable() asm("TableSet__Construct");
     virtual ~SurfacePairTable();                                // slot 0, 0x801CE5E8
     virtual void Clear();                                       // slot 1, 0x801CE640
     virtual int FindRow(const char* name) = 0;                  // slot 2
