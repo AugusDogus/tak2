@@ -144,7 +144,7 @@ void AvatarRoam_345088::End()
     avatar->camera->SetMode(kFollowCam);
     FollowCamera__Reset(&gWorld->followCameras[avatar->playerIndex]);
     for (int i = 0; i < 4; i++) {
-        if (overlay[i]) EffectHandle__Release(overlay[i]);
+        if (overlay[i]) EffectHandle__Release((int)overlay[i]);
         overlay[i] = 0;
     }
 }

@@ -158,7 +158,7 @@ LensFlare::~LensFlare()
 {
     if (textureSet) EffectHandle__ReleaseGroup(kFlareGroup);
     delete[] (FlareElement*)elements;
-    if (blindSprite) EffectHandle__Release((void*)blindSprite);
+    if (blindSprite) EffectHandle__Release(blindSprite);
 }
 
 extern "C" {

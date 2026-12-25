@@ -572,11 +572,11 @@ int CWorld__Load(CWorld* self) {
         CMenuItem__SetPivot(&self->hud->unk_6CF38, 0.5f, 0.5f);
         CMenuItem__EnableShadow(&self->hud->unk_6CF38);
         Sphere__EnsureAnimSet(&self->hud->unk_6CF38, 0);
-        UiAnimator__SetSmooth(&self->hud->unk_6CF38.anims->treeColor, 1);
-        UiAnimator__SetKey(&self->hud->unk_6CF38.anims->treeColor, 0.0f, 1.0f);
-        UiAnimator__SetKey(&self->hud->unk_6CF38.anims->treeColor, 2.0f, 1.0f);
-        UiAnimator__SetKey(&self->hud->unk_6CF38.anims->treeColor, 5.0f, 0.0f);
-        UiAnimator__Restart(&self->hud->unk_6CF38.anims->treeColor, 0);
+        UiAnimator__SetSmooth(&self->hud->unk_6CF38.anims->treeColor.a, 1);
+        UiAnimator__SetKey(&self->hud->unk_6CF38.anims->treeColor.a, 0.0f, 1.0f);
+        UiAnimator__SetKey(&self->hud->unk_6CF38.anims->treeColor.a, 2.0f, 1.0f);
+        UiAnimator__SetKey(&self->hud->unk_6CF38.anims->treeColor.a, 5.0f, 0.0f);
+        UiAnimator__Restart(&self->hud->unk_6CF38.anims->treeColor.a, 0);
     }
     for (i = 0; i < 2; i++) ((UpdateSwitches*)(void*)self)->on[i] = 1;
     lbl_803D617C.enabled = 1;

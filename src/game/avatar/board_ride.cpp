@@ -466,8 +466,8 @@ AvatarState* AvatarModeBoard::Begin()
 void AvatarModeBoard::End()
 {
     board.End();
-    BoardMeter__Destroy((char*)avatar->playerIndex);
-    CatapultBar__Destroy((char*)avatar->playerIndex);
+    BoardMeter__Destroy(avatar->playerIndex);
+    CatapultBar__Destroy(avatar->playerIndex);
     fn_80051C00();
     PauseMenu__CloseHintBox(gWorld->hud);
 }

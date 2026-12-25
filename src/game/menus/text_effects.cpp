@@ -1,5 +1,4 @@
 // Effects that move the glyphs of a text after the layout: a twirl and an arc.
-#define OWNS_802D8A88
 #include "game/functions.h"
 #include "game/text.h"
 #include "math/geom.h"

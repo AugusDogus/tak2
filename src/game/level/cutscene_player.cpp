@@ -757,8 +757,8 @@ extern "C" void CutscenePlayer__AddBars(CutscenePlayer* self)
 // Removes the black bars.
 extern "C" void CutscenePlayer__RemoveBars(CutscenePlayer* self)
 {
-    if (self->bottomBar) EffectHandle__Release(self->bottomBar);
-    if (self->topBar) EffectHandle__Release(self->topBar);
+    if (self->bottomBar) EffectHandle__Release((int)self->bottomBar);
+    if (self->topBar) EffectHandle__Release((int)self->topBar);
     self->bottomBar = 0;
     self->topBar = 0;
 }

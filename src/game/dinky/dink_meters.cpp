@@ -65,9 +65,9 @@ DinkMeters::~DinkMeters()
     if (gGame->IsTwoPlayerLevel(gWorld->setup->level)) count = 2;
     if (gWorld->setup->level == LEVEL_D_ARENA) count = 1;
     for (int i = 0; i < count; i++) {
-        EffectHandle__Release(meters[i].fill);
-        EffectHandle__Release(meters[i].frame);
-        EffectHandle__Release(meters[i].icon);
+        EffectHandle__Release((int)meters[i].fill);
+        EffectHandle__Release((int)meters[i].frame);
+        EffectHandle__Release((int)meters[i].icon);
         meters[i].fill = 0;
         meters[i].frame = 0;
         meters[i].icon = 0;
@@ -77,7 +77,7 @@ DinkMeters::~DinkMeters()
         for (int i = 0; i < 2; i++) {
             for (int k = 0; k < 4; k++) {
                 if (digits[i][k]) {
-                    EffectHandle__Release(digits[i][k]);
+                    EffectHandle__Release((int)digits[i][k]);
                     digits[i][k] = 0;
                 }
             }

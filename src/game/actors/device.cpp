@@ -129,7 +129,7 @@ void CDevice__Use(CDevice* self, CAvatar*)
         break;
     case DEVICE_WARP_SHRINE:
         PersistentData__SetValue(&gGame->persistentData, "warp", self->ts->info->name, gWorld->setup->level, kWarpUsed);
-        PauseMenu__OpenWarpDialog(gWorld->hud, (char*)self);
+        PauseMenu__OpenWarpDialog(gWorld->hud, self);
         break;
     case DEVICE_CHOOSE_ANIMAL:
         CPersistentData__SetInt(&gGame->persistentData, "takanimal", self->id);

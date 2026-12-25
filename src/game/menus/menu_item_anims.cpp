@@ -1,5 +1,4 @@
 // MenuItemAnimSet: the animators for all properties of a menu item, and what is done with all of them at once.
-#define OWNS_802D04E0
 #include "game/functions.h"
 #include "game/text.h"
 

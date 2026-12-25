@@ -1,19 +1,8 @@
 // WindowFrame, the window of the menus: a background with a title, framed by four corners and up to five tiles per edge.
-#define OWNS_802D9814
 #include "game/functions.h"
 #include "game/menu.h"
 
 const int kEdgeTiles = 5;
-
-// The shadow members of MenuItemProps, copied as one value.
-struct ShadowSettings {
-    S32 on;
-    U8 alpha;
-    S8 x, y;
-};
-
-// A macro, because an inline function changes the code of the loop over the edge tiles.
-#define SHADOW(item) (*(ShadowSettings*)&(item).props.shadow)
 
 // titleBar is not made a child, so the window does not draw it.
 WindowFrame::WindowFrame()
@@ -172,8 +161,7 @@ void WindowFrame::UpdateSprites()
 {
     float marginX = 20.0f;
     float marginY = 30.0f;
-    // The original tests the bits of the alpha value as an integer.
-    if (!props.visible || !*(S32*)&props.treeColor.a) return;
+    if (!props.visible || FloatBits(props.treeColor.a) == 0) return;
     if (props.textures) {
         if (props.image == kNoImage) {
             back.SetTexture(props.textures, props.image, 0, 1, 1);
@@ -334,17 +322,17 @@ void WindowFrame::UpdateSprites()
         titleBar.SetCornerColor(2, 0.047f, 0.118f, 0.286f, titleBar.GetAlpha());
         titleBar.SetCornerColor(3, 0.047f, 0.118f, 0.286f, titleBar.GetAlpha());
 
-        SHADOW(back) = SHADOW(*this);
-        SHADOW(titleBar) = SHADOW(*this);
-        SHADOW(topLeft) = SHADOW(*this);
-        SHADOW(topRight) = SHADOW(*this);
-        SHADOW(bottomRight) = SHADOW(*this);
-        SHADOW(bottomLeft) = SHADOW(*this);
+        back.props.shadow = props.shadow;
+        titleBar.props.shadow = props.shadow;
+        topLeft.props.shadow = props.shadow;
+        topRight.props.shadow = props.shadow;
+        bottomRight.props.shadow = props.shadow;
+        bottomLeft.props.shadow = props.shadow;
         for (i = 0; i < kEdgeTiles; i++) {
-            SHADOW(top[i]) = SHADOW(*this);
-            SHADOW(right[i]) = SHADOW(*this);
-            SHADOW(bottom[i]) = SHADOW(*this);
-            SHADOW(left[i]) = SHADOW(*this);
+            top[i].props.shadow = props.shadow;
+            right[i].props.shadow = props.shadow;
+            bottom[i].props.shadow = props.shadow;
+            left[i].props.shadow = props.shadow;
         }
     }
     title.SetPivot(titlePivot.x, titlePivot.y);

@@ -154,7 +154,7 @@ void Timer__Destroy() {
     GameTimer* timer = gTimer;
     if (timer) {
         S32* quad = timer->quads;
-        for (int i = 0; i < 2; i++) EffectHandle__Release((void*)*quad++);
+        for (int i = 0; i < 2; i++) EffectHandle__Release(*quad++);
         delete timer;
         gTimer = 0;
     }

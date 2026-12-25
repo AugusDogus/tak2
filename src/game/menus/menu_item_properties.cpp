@@ -1,18 +1,9 @@
 // MenuItem: setters of the size, position, colours and shadow, fades, visibility, animators, matrices and bounds.
-#define OWNS_802D309C
 #include "game/functions.h"
 #include "math/geom.h"
 #include "game/text.h"
 
 const float kByteToUnit = 1.0f / 255.0f;    // colour component 0..255 to 0..1
-
-// Compares the bits of a float with zero: -0.0f does not count as zero.
-static inline int IsZeroBits(float x)
-{
-    union { float f; int i; } u;
-    u.f = x;
-    return u.i == 0;
-}
 
 // m applied to the point (x, y, 0).
 static inline Vec3f TransformXY(const Mtx44* m, float x, float y)
@@ -249,24 +240,24 @@ void MenuItem::Hide()
     for (MenuItem* child = firstChild; child; child = child->next) child->Hide();
 }
 
-void MenuItem::EnableShadow() { props.shadow = 1; }
+void MenuItem::EnableShadow() { props.shadow.on = 1; }
 
-void MenuItem::DisableShadow() { props.shadow = 0; }
+void MenuItem::DisableShadow() { props.shadow.on = 0; }
 
 void MenuItem::SetShadowOffset(int x, int y)
 {
-    props.shadowX = x;
-    props.shadowY = y;
+    props.shadow.x = x;
+    props.shadow.y = y;
 }
 
-void MenuItem::SetShadowAlpha(int a) { props.shadowAlpha = a; }
+void MenuItem::SetShadowAlpha(int a) { props.shadow.alpha = a; }
 
 void MenuItem::SetShadow(int on, int alpha, int x, int y)
 {
-    props.shadow = on;
-    props.shadowAlpha = alpha;
-    props.shadowX = x;
-    props.shadowY = y;
+    props.shadow.on = on;
+    props.shadow.alpha = alpha;
+    props.shadow.x = x;
+    props.shadow.y = y;
 }
 
 // Makes the animators of this item in the given layer, or clears the keys of those it has.
@@ -304,9 +295,9 @@ int MenuItem::IsNotDrawable() { return IsDrawable() ^ 1; }
 
 float MenuItem::GetAlpha() { return props.color.a; }
 
-EffectHandle* MenuItem::GetSprite()
+int MenuItem::GetSprite()
 {
-    EffectHandle* quad = 0;
+    int quad = 0;
     if (sprites.quads) quad = sprites.quads[0];
     return quad;
 }
@@ -320,8 +311,8 @@ void MenuItem::BuildLocalMatrix(Mtx44* out)
 {
     float w = props.width;
     float h = props.height;
-    if (IsZeroBits(w)) w = (float)props.imageWidth;
-    if (IsZeroBits(h)) h = (float)props.imageHeight;
+    if (FloatBits(w) == 0) w = (float)props.imageWidth;
+    if (FloatBits(h) == 0) h = (float)props.imageHeight;
     // Written out: Mtx44::SetScale with a separate row 3 stores in another order.
     out->m[0][0] = props.scale.x;
     out->m[0][1] = 0.0f;
@@ -339,7 +330,7 @@ void MenuItem::BuildLocalMatrix(Mtx44* out)
     out->m[3][1] = h * -props.pivot.y * props.scale.y;
     out->m[3][2] = 0.0f;
     out->m[3][3] = 1.0f;
-    if (IsZeroBits(props.rotation)) {
+    if (FloatBits(props.rotation) == 0) {
         out->m[3][0] += props.pos.x + props.offset.x;
         out->m[3][1] += props.pos.y + props.offset.y;
     } else {
@@ -353,8 +344,8 @@ void MenuItem::GetCorners(const Mtx44* m, Vec3f* out)
 {
     float w = props.width;
     float h = props.height;
-    if (IsZeroBits(w)) w = (float)props.imageWidth;
-    if (IsZeroBits(h)) h = (float)props.imageHeight;
+    if (FloatBits(w) == 0) w = (float)props.imageWidth;
+    if (FloatBits(h) == 0) h = (float)props.imageHeight;
     for (int i = 0; i < 4; i++) {
         float x = props.clip[i].x * w + props.corners[i].x;
         float y = props.clip[i].y * h + props.corners[i].y;

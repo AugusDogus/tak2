@@ -190,7 +190,7 @@ void DinkMeters__SetCells(DinkMeters* self, int count, int kind, int player) {
     self->unk_A58[player] = kind;
     int i;
     for (i = 0; i < 4; i++) {
-        if (self->digits[player][i]) EffectHandle__Release(self->digits[player][i]);
+        if (self->digits[player][i]) EffectHandle__Release((int)self->digits[player][i]);
     }
     EffectHandle__SelectTextureSet((int)self->textures);
     for (i = 0; i < count; i++) {

@@ -462,7 +462,7 @@ extern "C" void LoadingScreen__End(LoadingScreen* self) {
     OSSuspendThread(lbl_804048C0);
     LoadingQuads* quads = &lbl_804048B0;
     if (quads->progress) {
-        EffectHandle__Release(quads->progress);
+        EffectHandle__Release((int)quads->progress);
         quads->progress = 0;
     }
     Fade__StartOutPreset(0, 0, 0);
@@ -681,7 +681,7 @@ void LoadingScreen__DrawFrame() {
     lbl_804063A8 = Timer__GetMilliseconds();
     if (lbl_804048B0.progress) {
         if (lbl_804063B0 >= lbl_804063AC) {
-            EffectHandle__Release(lbl_804048B0.progress);
+            EffectHandle__Release((int)lbl_804048B0.progress);
             lbl_804048B0.progress = 0;
         } else {
             lbl_803C57BC.corners[3].x = lbl_803C57BC.corners[0].x = lbl_804063B0 / lbl_804063AC * 0.39999998f + 0.3f;

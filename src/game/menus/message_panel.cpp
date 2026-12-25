@@ -1,6 +1,5 @@
 // The two kinds of MenuPanel with text in them: MessagePanel (a message and a button) and TextPanel (eight texts and
 // four buttons).
-#define OWNS_802D04E0
 #include "game/functions.h"
 #include "game/menu.h"
 

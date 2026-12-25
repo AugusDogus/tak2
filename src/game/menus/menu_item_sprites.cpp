@@ -1,5 +1,4 @@
-// MenuItem, last part: clip rectangle, matrix, and the screen quads that show the item and its shadow.
-#define OWNS_802D4B74
+// MenuItem: its layer, clip rectangle and matrix, and the screen quads that show the item and its shadow.
 #include "game/functions.h"
 #include "game/effect.h"
 #include "game/text.h"
@@ -16,19 +15,10 @@ struct ImagePart {
 };
 SIZE_CHECK(ImagePart, 0x10);
 
-struct QuadUv {
-    F32 u, v;
-    QuadUv() {}
-    void Set(float au, float av) { u = au; v = av; }
-};
-
-// Texture coordinates of a quad, copied as words.
-struct QuadUvWords { U32 word[8]; };
-
 // Vertex arrays of a quad.
 struct QuadArrays {
     Vec3f* pos;
-    QuadUvWords* uv;
+    Vec2f* uv;
     Color* colors;
     void* unk_0C;
 };
@@ -40,28 +30,12 @@ extern S32 newQuadPosIsSet asm("lbl_804060C8");
 extern S32 newQuadUvIsSet asm("lbl_804060CC");
 extern Color newQuadColors[4] asm("lbl_803DB038");
 
-extern "C" {
-
-// Fills in the addresses of the vertex arrays; a null pointer is skipped.
-int GetQuadArrays(EffectHandle* quad, U32* flags, Vec3f** pos, QuadUvWords** uv, Color** colors) asm("EffectHandle__GetInfo");
-}
-
 // Texture flag: width and height of the image are exchanged, and so are u and v.
 enum { kTexBind_Turned = 8 };
 
 const float kByteInMantissa = 255.0f / 8388608.0f;
 
 static inline ImagePart* Parts(TextureSet* set) { return (ImagePart*)set->palettes; }
-
-static inline int FloatBits(float f)
-{
-    union { float f; int i; } u;
-    u.f = f;
-    return u.i;
-}
-
-// Compares the bits, not the value.
-#define IS_ZERO(f) (*(S32*)&(f) == 0)
 
 // Sum of layer + 100 over the item and its parents, at most 0xFFFF.
 int MenuItem::GetAccumulatedLayer()
@@ -118,15 +92,15 @@ void MenuItem::RebuildSprites()
             if (!Parts(props.textureSet) || props.image == kNoImage) {
                 SetSpriteCount(1);
                 if (sprites.quads[0]) EffectHandle__Release(sprites.quads[0]);
-                sprites.quads[0] = (EffectHandle*)EffectHandle__Create(props.image, 0, 0, 0, newQuadPos, newQuadUv, newQuadColors, -1);
-                if (sprites.quads[0]) EffectHandle__SetFlags((int)sprites.quads[0], 0);
+                sprites.quads[0] = EffectHandle__Create(props.image, 0, 0, 0, newQuadPos, newQuadUv, newQuadColors, -1);
+                if (sprites.quads[0]) EffectHandle__SetFlags(sprites.quads[0], 0);
             } else {
                 SetSpriteCount(Parts(props.textureSet)[props.image].partsAfter + 1);
                 for (int i = 0; i < sprites.count; i++) {
                     if (sprites.quads[i]) EffectHandle__Release(sprites.quads[i]);
-                    sprites.quads[i] = (EffectHandle*)EffectHandle__Create(Parts(props.textureSet)[props.image + i].texture, 0, 0, 0,
+                    sprites.quads[i] = EffectHandle__Create(Parts(props.textureSet)[props.image + i].texture, 0, 0, 0,
                                                                   newQuadPos, newQuadUv, newQuadColors, -1);
-                    if (sprites.quads[i]) EffectHandle__SetFlags((int)sprites.quads[i], 0);
+                    if (sprites.quads[i]) EffectHandle__SetFlags(sprites.quads[i], 0);
                 }
             }
             sprites.textureSet = props.textureSet;
@@ -141,7 +115,7 @@ void MenuItem::RebuildSprites()
 // colours and texture coordinates are interpolated between the corners.
 void MenuItem::UpdateSprites()
 {
-    if ((!firstChild && (!props.visible || IS_ZERO(props.color.a))) || !props.visible) {
+    if ((!firstChild && (!props.visible || FloatBits(props.color.a) == 0)) || !props.visible) {
         ReleaseSprites();
         return;
     }
@@ -156,7 +130,7 @@ void MenuItem::UpdateSprites()
         color.g *= item->props.treeColor.g;
         color.b *= item->props.treeColor.b;
     }
-    if (!props.visible || IS_ZERO(color.a)) {
+    if (!props.visible || FloatBits(color.a) == 0) {
         ReleaseSprites();
         return;
     }
@@ -165,12 +139,12 @@ void MenuItem::UpdateSprites()
     RebuildSprites();
     if (!sprites.quads || !sprites.quads[0]) return;
     U16 priority = GetAccumulatedLayer();
-    for (int i = 0; i < sprites.count; i++) EffectHandle__SetPriority((int)sprites.quads[i], priority);
+    for (int i = 0; i < sprites.count; i++) EffectHandle__SetPriority(sprites.quads[i], priority);
 
     Vec3f place[4];
     GetCorners(&props.matrix, place);
     Vec3f pos[4];
-    QuadUv uv[4];
+    Vec2f uv[4];
     Color colors[4];
     int clipped = 0;
     if (props.clip[0].x > 0.0f || props.clip[3].x > 0.0f || props.clip[0].y > 0.0f || props.clip[1].y > 0.0f
@@ -219,22 +193,22 @@ void MenuItem::UpdateSprites()
     for (int i = 0; i < sprites.count; i++) {
         if (!sprites.quads[i]) continue;
         if (sprites.image == kNoImage) {
-            EffectHandle__Update((int)sprites.quads[i], 0, priority, 0, pos, 0, colors);
+            EffectHandle__Update(sprites.quads[i], 0, priority, 0, pos, 0, colors);
         } else if (!TexBind__TestFlags(TextureSet__GetTexture(sprites.textureSet, sprites.image), kTexBind_Turned)) {
-            EffectHandle__Update((int)sprites.quads[i], 0, priority, 0, pos, uv, colors);
+            EffectHandle__Update(sprites.quads[i], 0, priority, 0, pos, uv, colors);
         } else {
-            QuadUv turned[4];
-            turned[0].u = uv[0].v;
-            turned[0].v = uv[0].u;
-            turned[1].u = uv[1].v;
-            turned[1].v = uv[1].u;
-            turned[2].u = uv[2].v;
-            turned[2].v = uv[2].u;
-            turned[3].u = uv[3].v;
-            turned[3].v = uv[3].u;
-            EffectHandle__Update((int)sprites.quads[i], 0, priority, 0, pos, turned, colors);
+            Vec2f turned[4];
+            turned[0].x = uv[0].y;
+            turned[0].y = uv[0].x;
+            turned[1].x = uv[1].y;
+            turned[1].y = uv[1].x;
+            turned[2].x = uv[2].y;
+            turned[2].y = uv[2].x;
+            turned[3].x = uv[3].y;
+            turned[3].y = uv[3].x;
+            EffectHandle__Update(sprites.quads[i], 0, priority, 0, pos, turned, colors);
         }
-        EffectHandle__ClearFrontPriority((int)sprites.quads[i]);
+        EffectHandle__ClearFrontPriority(sprites.quads[i]);
     }
     UpdateShadowSprites();
 }
@@ -242,13 +216,13 @@ void MenuItem::UpdateSprites()
 // The shadow is a copy of the quads, moved by a few pixels, one step behind them and without colour.
 void MenuItem::UpdateShadowSprites()
 {
-    if (props.shadow == 0) {
+    if (!props.shadow.on) {
         DeleteShadowSprites();
         return;
     }
-    if (sprites.shadowQuads == 0) {
+    if (!sprites.shadowQuads) {
         CreateShadowSprites();
-        if (sprites.shadowQuads == 0) return;
+        if (!sprites.shadowQuads) return;
     }
     float pixelX = 1.0f / GetScreenWidthF();
     float pixelY = 1.0f / GetScreenHeightF();
@@ -256,15 +230,15 @@ void MenuItem::UpdateShadowSprites()
     for (int i = 0; i < sprites.shadowCount; i++) {
         if (sprites.quads[i] && sprites.shadowQuads[i]) {
             QuadArrays from, to;
-            GetQuadArrays(sprites.quads[i], 0, &from.pos, &from.uv, &from.colors);
-            GetQuadArrays(sprites.shadowQuads[i], 0, &to.pos, &to.uv, &to.colors);
-            *to.uv = *from.uv;
+            EffectHandle__GetInfo(sprites.quads[i], 0, &from.pos, &from.uv, &from.colors);
+            EffectHandle__GetInfo(sprites.shadowQuads[i], 0, &to.pos, &to.uv, &to.colors);
+            *(QuadTexCoord*)to.uv = *(const QuadTexCoord*)from.uv;
             for (int j = 0; j < 4; j++) {
-                to.pos[j].Set(props.shadowX * pixelX + from.pos[j].x, props.shadowY * pixelY + from.pos[j].y, from.pos[j].z);
-                to.colors[j].a = from.colors[j].a * props.shadowAlpha / 255;
+                to.pos[j].Set(props.shadow.x * pixelX + from.pos[j].x, props.shadow.y * pixelY + from.pos[j].y, from.pos[j].z);
+                to.colors[j].a = from.colors[j].a * props.shadow.alpha / 255;
             }
-            EffectHandle__SetPriority((int)sprites.shadowQuads[i], (U16)(EffectHandle__GetPriority((int)sprites.quads[i]) - 1));
-            EffectHandle__ClearFrontPriority((int)sprites.shadowQuads[i]);
+            EffectHandle__SetPriority(sprites.shadowQuads[i], (U16)(EffectHandle__GetPriority(sprites.quads[i]) - 1));
+            EffectHandle__ClearFrontPriority(sprites.shadowQuads[i]);
         }
     }
 }
@@ -273,7 +247,7 @@ void MenuItem::UpdateShadowSprites()
 int MenuItem::SetSpriteCount(int n)
 {
     if (sprites.count == n) return 1;
-    EffectHandle** quads = new EffectHandle*[n];
+    S32* quads = new S32[n];
     if (!quads) return 0;
     int count = sprites.count;
     if (count < n) {
@@ -309,18 +283,18 @@ int MenuItem::CreateShadowSprites()
 {
     DeleteShadowSprites();
     if (!sprites.quads) return 0;
-    sprites.shadowQuads = new EffectHandle*[sprites.count];
+    sprites.shadowQuads = new S32[sprites.count];
     if (!sprites.shadowQuads) return 0;
     sprites.shadowCount = sprites.count;
     EffectHandle__SelectTextureSet((int)props.textures);
     Vec3f* pos;
-    QuadUvWords* uv;
+    Vec2f* uv;
     Color* colors;
     for (int i = 0; i < sprites.shadowCount; i++) {
-        GetQuadArrays(sprites.quads[i], 0, &pos, &uv, &colors);
-        sprites.shadowQuads[i] = (EffectHandle*)EffectHandle__Create(EffectHandle__GetTexBind((int)sprites.quads[i]), 0, 0, kQuadTextureId, pos, uv, colors, -1);
+        EffectHandle__GetInfo(sprites.quads[i], 0, &pos, &uv, &colors);
+        sprites.shadowQuads[i] = EffectHandle__Create(EffectHandle__GetTexBind(sprites.quads[i]), 0, 0, kQuadTextureId, pos, uv, colors, -1);
         if (sprites.shadowQuads[i]) {
-            GetQuadArrays(sprites.shadowQuads[i], 0, 0, 0, &colors);
+            EffectHandle__GetInfo(sprites.shadowQuads[i], 0, 0, 0, &colors);
             for (int k = 0; k < 4; k++) {
                 colors[k].r = 0;
                 colors[k].g = 0;

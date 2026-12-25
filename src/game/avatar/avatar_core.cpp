@@ -350,7 +350,7 @@ int CAvatar__Init(CAvatar* self, const char* character, char* directory, ModelRe
         Level() == LEVEL_D_HEAD || Level() == LEVEL_D_DART || Level() == LEVEL_D_TENNIS || Level() == LEVEL_D_ARENA)
         powers = 1;
     JujuGauge__Create(self->playerIndex, powers);
-    if (gGame->guise) GuiseIcon__Create(powers, (char*)self);
+    if (gGame->guise) GuiseIcon__Create(powers, self);
     self->inventory->powersAllowed = powers;
     CAvatar__CreatePowerEffect(self, 1, powers);
     self->saveKey |= SAVE_GAME_STATE;

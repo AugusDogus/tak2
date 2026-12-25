@@ -155,7 +155,7 @@ void ItemDisplay__ShowIcon(void* avatar, int player, int item, int count, int sh
     if (lbl_80404EAC[player]) {
         if ((unsigned)(EffectHandle__GetSprite(lbl_80404EAC[player]) - 7) <= 2) ItemDisplay__SetCounter(player, 0, kPlaceSpecialItem, 0, 0);
         else ItemDisplay__SetCounter(player, 0, kPlaceItem, 0, 0);
-        EffectHandle__Release((void*)lbl_80404EAC[player]);
+        EffectHandle__Release(lbl_80404EAC[player]);
         lbl_80404EAC[player] = 0;
     }
     if (item >= 0 && !gWorld->hud->resultsClosed) {

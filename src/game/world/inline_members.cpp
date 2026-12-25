@@ -69,13 +69,9 @@ extern "C" int IsNearZero(float v, float tolerance) { return Abs(v) < tolerance;
 
 AppState::~AppState() {}
 
-// The numbers of a TextItem from lineHeight to indent, and an array with its size; both are copied as a whole.
+// The numbers of a TextItem from lineHeight to indent, which are copied as a whole.
 struct TextStyle {
     F32 v[9];
-};
-struct GlyphArray {
-    void* data;
-    S32 count;
 };
 
 // Copies the pointers to the quads and glyphs too, not what they point to.
@@ -87,8 +83,8 @@ TextItem& TextItem::operator=(const TextItem& o)
     *(TextStyle*)&lineHeight = *(const TextStyle*)&o.lineHeight;
     subdivision = o.subdivision;
     effectEnabled = o.effectEnabled;
-    *(GlyphArray*)&glyphs = *(const GlyphArray*)&o.glyphs;
-    *(GlyphArray*)&glyphShadows = *(const GlyphArray*)&o.glyphShadows;
+    glyphs = o.glyphs;
+    shadows = o.shadows;
     effect = o.effect;
     return *this;
 }

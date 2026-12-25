@@ -1,5 +1,4 @@
 // TextRow, a line of eight texts, and TextRowTree, a tree of such lines.
-#define OWNS_802D4B74
 #include "game/functions.h"
 #include "game/menu.h"
 

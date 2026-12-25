@@ -82,5 +82,5 @@ void ItemSelector::OnRight() {
 }
 
 void ItemSelector::OnSelect() {
-    if (callback) CallFunctionWithArg((void*)callback, selectedId);
+    if (callback) CallFunctionWithArg(callback, selectedId);
 }

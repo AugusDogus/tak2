@@ -1,5 +1,4 @@
-// Destructors and small members of the menu screens that the game's source had inline or left to the compiler.
-#define OWNS_8017FF88
+// Destructors of the menu screens, and small members of their classes.
 #include "game/functions.h"
 #include "game/menu.h"
 #include "game/text.h"

@@ -1,6 +1,5 @@
 // The end of the value animators (writing a short or an unsigned int), and the guarded calls of functions and methods
 // that menu entries make.
-#define OWNS_802C76AC
 #include "game/functions.h"
 #include "game/menu.h"
 

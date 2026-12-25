@@ -1,9 +1,9 @@
 // UnusedStatusScreen, a display with a two-part bar, sprites and texts that the game never creates.
-#define OWNS_8017C720
 #include "game/functions.h"
 #include "game/menu.h"
 
-// The size of the two images of the bar next to each other. Not written as a member, that would put the vtable into this file.
+// UnusedStatusScreen::Reset: the size of the two images of the bar next to each other. As a member it would put the vtable
+// into this file.
 extern "C" void UnusedStatusScreen__Reset(UnusedStatusScreen* self)
 {
     self->MenuItem::Reset();
@@ -33,8 +33,8 @@ void UnusedStatusScreen::DrawSelf()
     sprites[1].MenuItem::SetPos(x, y);
     sprites[0].MenuItem::SetLayer(props.layer - 100);
     sprites[1].MenuItem::SetLayer(props.layer - 100);
-    sprites[0].MenuItem::SetShadow(props.shadow, props.shadowAlpha, props.shadowX, props.shadowY);
-    sprites[1].MenuItem::SetShadow(props.shadow, props.shadowAlpha, props.shadowX, props.shadowY);
+    sprites[0].MenuItem::SetShadow(props.shadow.on, props.shadow.alpha, props.shadow.x, props.shadow.y);
+    sprites[1].MenuItem::SetShadow(props.shadow.on, props.shadow.alpha, props.shadow.x, props.shadow.y);
 }
 
 // Called at the end of Init: gives the sprites their images, which follow the image of the screen, and places everything.

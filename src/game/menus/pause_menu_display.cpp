@@ -1,6 +1,5 @@
 // The display of a level (PauseMenu): health, weapon and rift pieces, the help icon, and the messages for a completed
 // objective, an unlocked bonus and a removed memory card.
-#define OWNS_80058818
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/engine.h"
@@ -196,7 +195,7 @@ void PauseMenu::ShowObjectiveCompleted() {
     unk_6D124.SetText("Objective Completed");
     float x = GetScreenWidthF() * 0.5f;
     unk_6D124.SetPos(x, GetScreenHeightF() * 0.8f);
-    CTextItem__SetTextStyle(&unk_6D124, 40.0f, -2.0f, 0.5f, 0.0f, 0.0f);
+    unk_6D124.SetTextStyle(40.0f, -2.0f, 0.5f, 0.0f, 0.0f);
     unk_6D124.SetPivot(0.5f, 0.5f);
     unk_6D124.EnableShadow();
     unk_6D124.EnsureAnimSet(0);
@@ -213,7 +212,7 @@ void PauseMenu::ShowBonusUnlocked() {
     unk_6D310.SetText("Bonus Feature Unlocked");
     float x = GetScreenWidthF() * 0.5f;
     unk_6D310.SetPos(x, GetScreenHeightF() * 0.9f);
-    CTextItem__SetTextStyle(&unk_6D310, 20.0f, -2.0f, 0.5f, 0.0f, 0.0f);
+    unk_6D310.SetTextStyle(20.0f, -2.0f, 0.5f, 0.0f, 0.0f);
     unk_6D310.SetPivot(0.5f, 0.5f);
     unk_6D310.EnableShadow();
     unk_6D310.EnsureAnimSet(0);
@@ -257,5 +256,5 @@ void PauseMenu::ShowAutosaveDisabled() {
     messageBox.SetLayer(0x6000);
     MarkMessage(&messageBox, kAutosaveMessage);
     CWorld__SetPaused(gWorld, 1, 0, 1);
-    messageBox.SetCallback((ResultFunction)PauseMenu__ResultCallback, (int)this);
+    messageBox.SetCallback(PauseMenu__ResultCallback, (int)this);
 }

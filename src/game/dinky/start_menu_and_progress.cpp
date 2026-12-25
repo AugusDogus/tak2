@@ -107,14 +107,14 @@ DinkyProgressMeters::DinkyProgressMeters() {
 
 DinkyProgressMeters::~DinkyProgressMeters() {
     for (int i = 0; i < 2; i++) {
-        EffectHandle__Release(markers[i].quad);
+        EffectHandle__Release((int)markers[i].quad);
         markers[i].quad = 0;
     }
-    EffectHandle__Release(caps[0].quad);
+    EffectHandle__Release((int)caps[0].quad);
     caps[0].quad = 0;
-    EffectHandle__Release(bar.quad);
+    EffectHandle__Release((int)bar.quad);
     bar.quad = 0;
-    EffectHandle__Release(caps[1].quad);
+    EffectHandle__Release((int)caps[1].quad);
     caps[1].quad = 0;
 }
 
@@ -130,7 +130,7 @@ static inline void SetAlpha(DinkyProgressMeters* meters, int alpha) {
 void DinkyProgressMeters::Update() {
     Vec3f* corners;
     for (int i = 0; i < 2; i++) {
-        EffectHandle__GetInfo((int)markers[i].quad, 0, (Vec3f*)&corners, 0, 0);
+        EffectHandle__GetInfo((int)markers[i].quad, 0, &corners, 0, 0);
         float left = progress[i] * 0.984375f;
         corners[0].x = left;
         corners[1].x = left + markers[i].width;
@@ -373,7 +373,7 @@ DinkySplitScreenBorder::DinkySplitScreenBorder() {
 }
 
 DinkySplitScreenBorder::~DinkySplitScreenBorder() {
-    EffectHandle__Release(bar.quad);
+    EffectHandle__Release((int)bar.quad);
     bar.quad = 0;
 }
 

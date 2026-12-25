@@ -4,7 +4,7 @@
 #include "game/menu.h"
 
 void ItemSelector::OnCancel() {
-    if (callback) CallFunctionWithArg((void*)callback, kCancelMenuId);
+    if (callback) CallFunctionWithArg(callback, kCancelMenuId);
 }
 
 void ItemSelector::SelectionChanged() {}

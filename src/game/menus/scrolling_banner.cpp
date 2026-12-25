@@ -1,11 +1,8 @@
 // The joke credits that scroll in at the bottom of a running level and out again.
-#define OWNS_800554B4
 #include "game/functions.h"
 #include "game/engine.h"
 #include "game/text.h"
 #include "game/world.h"
-
-extern "C" void ScrollingBanner__Stop(ScrollingBanner* self);
 
 ScrollingBanner::ScrollingBanner() {
     active = 0;

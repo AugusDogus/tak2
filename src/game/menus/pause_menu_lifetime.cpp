@@ -1,5 +1,4 @@
 // PauseMenu, the screen of a level: construction, destruction, and the title screen inside it.
-#define OWNS_800554B4
 #include "game/functions.h"
 #include "game/heap.h"
 #include "game/level.h"

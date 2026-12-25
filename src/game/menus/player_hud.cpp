@@ -1,5 +1,4 @@
 // The meters of the players on the screen: adrenaline on the board, shot of the catapult, juju, and the guise.
-#define OWNS_8004FFCC
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/engine.h"
@@ -12,12 +11,9 @@ extern GP(void) lbl_80404EA0;           // texture database fluff\inventoryicons
 extern GP(void) lbl_80404EA4;           // that of the board or the catapult: snowsprites_GCN.dbl, catapultsprites.dbl
 extern GP(MenuItem) lbl_80404EB8;       // never made
 extern GP(MenuItem) lbl_803C66E8[7];    // never made
-extern GP(void) lbl_80404EBC;           // screen quad, never made
+extern S32 lbl_80404EBC;                // id of a screen quad, never made
 extern S32 lbl_80404ECC[2];             // images of the juju gauge: frame, fill
 extern S32 lbl_80404F00;                // the loading screen is up
-
-void JujuGauge__SetHidden(int player, int hide);
-void GuiseIcon__SetHidden(int hide);
 }
 
 // Sprites of the adrenaline meter.
@@ -130,8 +126,8 @@ static inline int IsSplitLevel(CWorld* world) {
 // The global tables are indexed at every use in this file: a local reference to the entry gives other code.
 
 // Updates the adrenaline meter of a player on the board; amount is 0 to 1. At 0.5 the first fill covers the whole meter,
-// above that the second fill replaces it.
-extern "C" void BoardMeter__Update(float amount, int player) {
+// above that the second fill replaces it. The last two arguments are not used.
+extern "C" void BoardMeter__Update(float amount, int player, float glow, float health) {
     CGameMgr* game = gGame;
     float shrink = 1.0f;
     if (game->IsTwoPlayerLevel(gWorld->GetLevel())) shrink = 2.0f;
@@ -261,8 +257,8 @@ extern "C" void BoardMeter__Destroy(int player) {
 }
 
 // Updates the bar that shows how far the catapult of a player is loaded. The bar is full at an amount of 0.5; above that
-// it starts again.
-extern "C" void CatapultBar__Update(float amount, int player) {
+// it starts again. The last two arguments are not used.
+extern "C" void CatapultBar__Update(float amount, int player, float, float) {
     CGameMgr* game = gGame;
     float shrink = 1.0f;
     if (game->IsTwoPlayerLevel(gWorld->GetLevel())) shrink = 2.0f;

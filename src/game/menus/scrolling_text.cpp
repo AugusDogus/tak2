@@ -1,5 +1,4 @@
 // ScrollingText: a column of text lines that scrolls when it is higher than its parent.
-#define OWNS_802D8A88
 #include "game/functions.h"
 #include "game/engine.h"
 #include "game/text.h"
@@ -54,28 +53,20 @@ void ScrollingText::SetLineHeight(float h) { lineHeight = h; }
 
 void ScrollingText::SetSpacing(float s) { spacing = s + 1.0f; }
 
-// The members from 0x1C0 on have the order of those of TextItem from cellWidth on, and so have their setters.
+void ScrollingText::ScrollingText_v104(float w) { cellWidth = w; }
 
-// Cell width
-void ScrollingText::ScrollingText_v104(float v) { unk_1C0 = v; }
+void ScrollingText::ScrollingText_v105(float g) { lineGap = g; }
 
-// Line gap
-void ScrollingText::ScrollingText_v105(float v) { unk_1C8 = v; }
+void ScrollingText::ScrollingText_v106(float j) { justify = j; }
 
-// Justification
-void ScrollingText::ScrollingText_v106(float v) { unk_1C4 = v; }
+void ScrollingText::ScrollingText_v107(float w) { wrapWidth = w; }
 
-// Wrap width
-void ScrollingText::ScrollingText_v107(float v) { unk_1CC = v; }
-
-// Largest width and height
-void ScrollingText::ScrollingText_v108(float a, float b) {
-    unk_1D0[0] = a;
-    unk_1D0[1] = b;
+void ScrollingText::ScrollingText_v108(float w, float h) {
+    maxWidth = w;
+    maxHeight = h;
 }
 
-// Indent
-void ScrollingText::ScrollingText_v109(float v) { unk_1D8 = v; }
+void ScrollingText::ScrollingText_v109(float x) { indent = x; }
 
 // Gives the lines the layer n + 1. The layer of the item itself does not change.
 void ScrollingText::SetLayer(int n) {

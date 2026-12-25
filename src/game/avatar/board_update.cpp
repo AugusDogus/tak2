@@ -221,7 +221,7 @@ void AvatarBoardState::Touch(CActor* other, Contact* contact)
 extern "C" void AvatarBoardState__Finish(AvatarBoardState* self)
 {
     self->finished = 1;
-    BoardMeter__Destroy((char*)self->avatar->playerIndex);
+    BoardMeter__Destroy(self->avatar->playerIndex);
     Sound__SetHandleVolume(self->sounds[0], 0.0f);
     Sound__SetHandleVolume(self->sounds[1], 0.0f);
     SfxLoop__Stop(&self->sounds[7]);
@@ -261,7 +261,7 @@ void AvatarBoardState::Think()
     }
     float health = avatar->health / avatar->maxHealth;
     if (health < 0.0f) health = 0.0f;
-    BoardMeter__Update(avatar->playerIndex, boostTime * (1.0f / 6.0f) + adrenaline, glow, health);
+    BoardMeter__Update(boostTime * (1.0f / 6.0f) + adrenaline, avatar->playerIndex, glow, health);
     Vec3f& speed = velocity;
     if (speed.x < -5.0f && (avatar->ts->threads[0]->label & 0xff) != kRideWipeout) {
         speed.x = -speed.x;
@@ -498,7 +498,7 @@ void AvatarBoardState::Step(F32 dt)
                 int seconds = (int)airTime;
                 sprintf(timeText, "%d:%02d", seconds, (int)((airTime - (float)seconds) * 100.0f));
                 TextItem* text = &scoreText;
-                CMenuItem__SetColorRGBA8((char*)text, 0xff, 0xff, 0x20, 0xff);
+                CMenuItem__SetColorRGBA8(text, 0xff, 0xff, 0x20, 0xff);
                 if (gWorld->setup->level == LEVEL_D_SNOWTRICK) CTextItem__SetText(text, timeText);
                 CMenuItem__Draw(text);
                 unk_938 = 0.0f;
@@ -531,7 +531,7 @@ void AvatarBoardState::Step(F32 dt)
                 airTime = (float)(int)(airTime * 100.0f);
                 unk_934 += airTime * 0.01f;
                 TextItem* text = &scoreText;
-                CMenuItem__SetColorRGBA8((char*)text, 0x20, 0xff, 0x20, 0xff);
+                CMenuItem__SetColorRGBA8(text, 0x20, 0xff, 0x20, 0xff);
                 CMenuItem__Draw(text);
                 unk_938 = 0.0f;
             }

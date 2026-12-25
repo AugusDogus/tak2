@@ -49,7 +49,7 @@ extern "C" void UiUIntAnimator__dtor(UiUIntAnimator* self, int flags) { UiAnimat
 
 // ---- MenuItem ----
 
-int MenuItem::HasShadow() { return props.shadow; }
+int MenuItem::HasShadow() { return props.shadow.on; }
 
 float MenuItem::GetScaleX() { return props.scale.x; }
 

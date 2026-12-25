@@ -1,5 +1,4 @@
 // The screen for saving a game: card check, list of the saved games, confirmation, and the save itself. Also autosaves.
-#define OWNS_800476C8
 #include "game/functions.h"
 #include "game/engine.h"
 #include "game/level.h"

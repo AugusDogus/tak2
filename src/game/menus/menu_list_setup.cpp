@@ -1,5 +1,4 @@
 // MenuList, a panel with a message and a scrolling list of entries: its entries, default look, buttons and style settings.
-#define OWNS_802CCE28
 #include "game/functions.h"
 #include "game/menu.h"
 
@@ -8,7 +7,7 @@ MenuListEntry::MenuListEntry(int id) {
     for (int i = 0; i < 2; i++) text.AddChild(&icons[i]);
 }
 
-// MenuListEntry::SetId
+// MenuListEntry::SetId. As a member it would put the vtable into this file.
 extern "C" void MenuListEntry__SetId(MenuListEntry* self, int id) { self->id = id; }
 
 int MenuListEntry::GetId() { return id; }

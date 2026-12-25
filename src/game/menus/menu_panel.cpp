@@ -1,5 +1,4 @@
 // MenuPanel, the window that the graphical menus are built on: its frame, its title, and how it opens and closes.
-#define OWNS_802CCE28
 #include "game/functions.h"
 #include "game/menu.h"
 

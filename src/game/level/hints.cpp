@@ -58,7 +58,7 @@ void CGameMgr__ShowHint(HintTable* self, int hint, float seconds, int locked) {
     if (!hint) {
         gWorld->hud->CloseHintBox();
     } else {
-        PauseMenu__OpenHintBox(gWorld->hud, (int)lbl_8039A420[hint]);
+        PauseMenu__OpenHintBox(gWorld->hud, lbl_8039A420[hint]);
         CEventDispatcher__Send((char*)&gEvents, EVENT_TO_LEVEL | EVENT_HINT_SHOWN, (int)&hint, 0, 0);
     }
     self->timeLeft = seconds;
@@ -69,7 +69,7 @@ void CGameMgr__ShowHint(HintTable* self, int hint, float seconds, int locked) {
 extern "C" void HintTable__ShowCustom(HintTable* self, float seconds, const char* text, int locked) {
     if (self->locked) return;
     self->current = kCustomHint;
-    PauseMenu__OpenHintBox(gWorld->hud, (int)text);
+    PauseMenu__OpenHintBox(gWorld->hud, text);
     self->timeLeft = seconds;
     self->locked = locked;
 }

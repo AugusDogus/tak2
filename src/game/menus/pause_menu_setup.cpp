@@ -1,5 +1,4 @@
 // The screen of a level (PauseMenu): building it when the level starts, and drawing it.
-#define OWNS_80058818
 #include "game/functions.h"
 #include "game/engine.h"
 #include "game/level.h"
@@ -72,6 +71,6 @@ void PauseMenu::Setup() {
 
 void PauseMenu::Draw() {
     GameSetup* setup = gWorld->setup;
-    if (setup->state == SETUP_LEVEL && setup->level == LEVEL_INTRO) ((MenuPage*)MenuPage__GetFirst())->Clear();
+    if (setup->state == SETUP_LEVEL && setup->level == LEVEL_INTRO) MenuPage__GetFirst()->Clear();
     MenuItem::Draw();
 }

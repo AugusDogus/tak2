@@ -12,8 +12,15 @@
 #ifndef TAK2_HOST
 
 struct TextureSet;      // the image table of a texture database
-struct EffectHandle;    // a screen quad of the effect system
 struct MenuItem;
+
+// The bits of a float. The menus use them to test for zero and to compare lengths, which are never negative.
+static inline int FloatBits(float f)
+{
+    union { float f; int i; } u;
+    u.f = f;
+    return u.i;
+}
 
 // ---- Value animators ----
 
@@ -177,12 +184,23 @@ struct MenuItemPoint {
     F32 x, y;
 };
 
-// What CopyProperties copies from one menu item to another.
-struct MenuItemProps {
+// Image of a menu item. A base of MenuItemProps, whose assignment copies it as a whole.
+struct MenuItemImage {
     TextureSet* textureSet;                 // 0x010, offsets are those in MenuItem
     void* textures;                         // 0x014, texture database, from dblLoad
     U32 image;                              // 0x018, index in the set, kNoImage: plain colour
     S32 imageWidth;                         // 0x01C
+};
+
+struct MenuItemShadow {
+    S32 on;
+    U8 alpha;
+    S8 x, y;                                // pixels
+};
+SIZE_CHECK(MenuItemShadow, 8);
+
+// What CopyProperties copies from one menu item to another.
+struct MenuItemProps : MenuItemImage {
     S32 imageHeight;                        // 0x020
     Vec2f pos;                              // 0x024, on the parent
     F32 width, height;                      // 0x02C, 0: size of the image
@@ -196,10 +214,7 @@ struct MenuItemProps {
     MenuItemPoint clip[4];                  // 0x0F0, corners of the drawn part in the unit square
     S32 layer;                              // 0x110
     S32 visible;                            // 0x114
-    S32 shadow;                             // 0x118
-    U8 shadowAlpha;                         // 0x11C
-    S8 shadowX, shadowY;                    // 0x11D, pixels
-    char unk_11F;
+    MenuItemShadow shadow;                  // 0x118
     Mtx44 matrix;                           // 0x120, on the parent, then on the screen
     S32 unk_160;
 
@@ -209,9 +224,9 @@ SIZE_CHECK(MenuItemProps, 0x154);
 
 // Screen quads of a menu item, and the image they were made for.
 struct MenuItemSprites {
-    EffectHandle** quads;                   // 0x168, one per frame part of the image
+    S32* quads;                             // 0x168, ids from EffectHandle__Create, one per part of the image
     S32 count;
-    EffectHandle** shadowQuads;             // 0x170
+    S32* shadowQuads;                       // 0x170
     S32 shadowCount;
     TextureSet* textureSet;                 // 0x178
     void* textures;                         // 0x17C
@@ -307,7 +322,7 @@ struct MenuItem {
     virtual void SetShadowAlpha(int a);                         // slot 60, 0x802D3ED0
     virtual void SetShadow(int on, int alpha, int x, int y);    // slot 61, 0x802D3ED8
     virtual int HasShadow();                                    // slot 62, 0x802DC058
-    virtual EffectHandle* GetSprite();                          // slot 63, 0x802D4044, first quad
+    virtual int GetSprite();                                    // slot 63, 0x802D4044, id of the first quad
     virtual float GetWidth();                                   // slot 64, 0x802D405C
     virtual float GetHeight();                                  // slot 65, 0x802D4064
     virtual void BuildLocalMatrix(Mtx44* out);                  // slot 66, 0x802D406C
@@ -408,7 +423,7 @@ struct TextVertex {
 
 // One quad of a laid out text.
 struct TextGlyph {
-    EffectHandle* quad;                     // 0x00
+    S32 quad;                               // 0x00, id from EffectHandle__Create, 0: none
     TextVertex corners[4];                  // 0x04
     F32 left, top, right, bottom;           // 0x84, cell of the character
     S32 index;                              // 0x94, character of the text
@@ -416,6 +431,17 @@ struct TextGlyph {
     U8 lineStart;                           // 0x99
 };
 SIZE_CHECK(TextGlyph, 0x9C);
+
+struct TextGlyphArray {
+    TextGlyph* items;
+    S32 count;
+};
+
+// Quads of the shadow, one per glyph.
+struct TextShadowArray {
+    S32* quads;                             // ids from EffectHandle__Create
+    S32 count;
+};
 
 // Result of TextItem::GetTextBounds.
 struct TextBounds {
@@ -467,10 +493,8 @@ struct TextItem : MenuItem {
     F32 indent;                             // 0x1CC, of the first line
     S32 subdivision;                        // 0x1D0, a glyph is subdivision * subdivision quads
     S32 effectEnabled;                      // 0x1D4
-    TextGlyph* glyphs;                      // 0x1D8
-    S32 glyphCount;
-    EffectHandle** glyphShadows;            // 0x1E0
-    S32 glyphShadowCount;
+    TextGlyphArray glyphs;                  // 0x1D8
+    TextShadowArray shadows;                // 0x1E0
     TextEffect* effect;                     // 0x1E8
     // vtable 0x80388D18
 
@@ -501,7 +525,8 @@ struct TextItem : MenuItem {
     virtual void ReserveGlyphs(int n);                          // slot 114, 0x802D8598
     virtual void DeleteGlyphs();                                // slot 115, 0x802D86CC
     virtual void ReserveGlyphShadows(int n);                    // slot 116, 0x802D8758
-    virtual void SetTextStyle(float height, float spacing, float justify, float wrapWidth);     // slot 117, 0x802D89C8
+    virtual void SetTextStyle(float height, float spacing, float justify, float wrapWidth, float unused)
+        asm("CTextItem__SetTextStyle");                         // slot 117, 0x802D89C8
     virtual void SetLineHeight(float h);                        // slot 118, 0x802D8A88
     virtual float GetLineHeight();                              // slot 119, 0x802D8A90
     virtual void SetSpacing(float s);                           // slot 120, 0x802D8ADC, stores s + 1
@@ -536,12 +561,12 @@ struct ScrollingText : MenuItem {
     Font* font;                             // 0x1B4
     F32 lineHeight;                         // 0x1B8
     F32 spacing;                            // 0x1BC
-    F32 unk_1C0;
-    F32 unk_1C4;
-    F32 unk_1C8;
-    F32 unk_1CC;
-    F32 unk_1D0[2];
-    F32 unk_1D8;
+    F32 cellWidth;                          // 0x1C0, from here on in the order of TextItem; nothing reads them
+    F32 justify;                            // 0x1C4
+    F32 lineGap;                            // 0x1C8
+    F32 wrapWidth;                          // 0x1CC
+    F32 maxWidth, maxHeight;                // 0x1D0
+    F32 indent;                             // 0x1D8
     // vtable 0x80388958
 
     virtual ~ScrollingText();                                   // slot 0, 0x802D91A4
@@ -551,15 +576,15 @@ struct ScrollingText : MenuItem {
     virtual void SetFont(Font* font, float height, float spacing);      // slot 101, 0x802D94B0, null: default font
     virtual void SetLineHeight(float h);                        // slot 102, 0x802D953C
     virtual void SetSpacing(float s);                           // slot 103, 0x802D9544, stores s + 1
-    virtual void ScrollingText_v104(float v);                   // slot 104, 0x802D9558, sets unk_1C0
-    virtual void ScrollingText_v105(float v);                   // slot 105, 0x802D9560, sets unk_1C8
-    virtual void ScrollingText_v106(float v);                   // slot 106, 0x802D9568, sets unk_1C4
-    virtual void ScrollingText_v107(float v);                   // slot 107, 0x802D9570, sets unk_1CC
-    virtual void ScrollingText_v108(float a, float b);          // slot 108, 0x802D9578, sets unk_1D0
-    virtual void ScrollingText_v109(float v);                   // slot 109, 0x802D9584, sets unk_1D8
+    virtual void ScrollingText_v104(float w);                   // slot 104, 0x802D9558, sets cellWidth
+    virtual void ScrollingText_v105(float g);                   // slot 105, 0x802D9560, sets lineGap
+    virtual void ScrollingText_v106(float j);                   // slot 106, 0x802D9568, sets justify
+    virtual void ScrollingText_v107(float w);                   // slot 107, 0x802D9570, sets wrapWidth
+    virtual void ScrollingText_v108(float w, float h);          // slot 108, 0x802D9578, sets maxWidth and maxHeight
+    virtual void ScrollingText_v109(float x);                   // slot 109, 0x802D9584, sets indent
 };
 OFFSET_CHECK(ScrollingText, mode, 0x1B0);
-OFFSET_CHECK(ScrollingText, unk_1D8, 0x1D8);
+OFFSET_CHECK(ScrollingText, indent, 0x1D8);
 
 extern "C" {
 extern UiAnimator* lbl_80405920;            // list of the running animators

@@ -1,15 +1,6 @@
 // UiAnimator, the keyframed value behind every animated property of the user interface, and the byte version of it.
-#define OWNS_802C6838
 #include "game/functions.h"
 #include "game/text.h"
-
-extern "C" {
-extern UiAnimator* lbl_80405920;        // running animators, linked by nextRunning
-extern S8 lbl_80405924;                 // lowest layer that runs
-
-UiKeyframe* UiKeyframe__ctor(UiKeyframe* self, float time, float value);
-void UiKeyframe__Destroy(UiKeyframe* self, int flags);
-}
 
 static inline UiKeyframe* NewKey(float time) { return UiKeyframe__ctor(new UiKeyframe, time, 0.0f); }
 static inline void ClearFlag(U8& flags, int flag) { flags &= ~flag; }
@@ -207,8 +198,8 @@ void UiAnimator::ClearKeys()
     loopStart = 0.0f;
 }
 
-// Meant to add the keys of another animator, moved by dt and dv. Bug of the original: the loop never goes to the next key,
-// so it does not end if there is one.
+// Meant to add the keys of another animator, moved by dt and dv. The loop never goes to the next key, so it does not end
+// if there is one.
 void UiAnimator::CopyKeysOffset(const UiAnimator* from, float dt, float dv)
 {
     if (!from) return;
@@ -216,7 +207,7 @@ void UiAnimator::CopyKeysOffset(const UiAnimator* from, float dt, float dv)
     while (key) SetKey(key->time + dt, key->value + dv);
 }
 
-// Bug of the original: stays at the first key, so it does not end if there is one.
+// Stays at the first key, so it does not end if there is one.
 void UiAnimator::ScaleKeyTimes(float s)
 {
     for (UiKeyframe* key = keys; key;) key->time *= s;
@@ -324,15 +315,15 @@ float UiAnimator::GetValue() { return value; }
 // Computes the value for the current time and writes it to the bound variables.
 void UiAnimator::Apply()
 {
-    UiKeyframe* b = to;
-    UiKeyframe* a = from;
-    value = b->value;
-    float end = b->time;
-    float start = a->time;
+    UiKeyframe* after = to;
+    UiKeyframe* before = from;
+    value = after->value;
+    float end = after->time;
+    float start = before->time;
     if (end != start) {
         float t = (time - start) / (end - start);
-        float change = b->value - a->value;
-        float base = a->value;
+        float change = after->value - before->value;
+        float base = before->value;
         U32 mode = flags;
         if (mode & kUiAnimEaseIn) t = t * t;
         if (mode & kUiAnimEaseOut) t = 1.0f - (1.0f - t) * (1.0f - t);

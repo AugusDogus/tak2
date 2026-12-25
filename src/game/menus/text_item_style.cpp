@@ -1,5 +1,4 @@
 // Setters and getters of the text style of a TextItem.
-#define OWNS_802D8A88
 #include "game/functions.h"
 #include "game/text.h"
 

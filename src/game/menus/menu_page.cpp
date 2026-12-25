@@ -1,5 +1,4 @@
 // MenuPage, the page of the on-screen display: a message, a meter, three icons with counts and a caption.
-#define OWNS_8005F440
 #include "game/functions.h"
 #include "game/menu.h"
 

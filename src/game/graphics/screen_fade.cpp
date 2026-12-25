@@ -150,7 +150,7 @@ void Fade__Kill(ScreenFade* fade) {
     flags = fade->flags;
     if (flags & kScreenFade_In) {
         if (fade->sprite) {
-            EffectHandle__Release((void*)fade->sprite);
+            EffectHandle__Release(fade->sprite);
             fade->sprite = 0;
             fade->colors = 0;
         }

@@ -1,5 +1,4 @@
 // The title screen: the logo, "Press START", and the way from there to the main menu.
-#define OWNS_8005F440
 #include "game/functions.h"
 #include "game/engine.h"
 #include "game/level.h"

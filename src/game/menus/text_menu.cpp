@@ -1,16 +1,7 @@
 // The text menus: BaseMenu, a tree of entries with actions, a cursor and columns of text, and GameMenu, which draws one
 // as 18 slanted rows. Before them the screen with the debug menu.
-#define OWNS_802C9408
 #include "game/functions.h"
 #include "game/menu.h"
-
-extern "C" {
-void CallMethod(MenuTarget* target, MenuMethod method) asm("CallMethod_802C77CC");
-void CallMethodWithArg(MenuTarget* target, MenuArgMethod method, int arg) asm("CallMethodWithArg_802C7780");
-int StrCompare(const char* a, const char* b) asm("EzString__StrCompare");
-}
-
-typedef void (BaseMenu::*SetMethodWithThirdArg)(MenuTarget* o, MenuArgMethod m, int arg);
 
 void DebugMenuScreen::Setup() {
     menu.LoadTextures("menutex.dbl");
@@ -24,6 +15,8 @@ void DebugMenuScreen::Draw() {
     MenuItem::Draw();
     menu.Draw();
 }
+
+// ---- BaseMenu ----
 
 BaseMenu::BaseMenu() {
     buildMenu = this;
@@ -79,10 +72,10 @@ BaseMenu* BaseMenu::AddMethodItem(const char* label, MenuTarget* o, MenuMethod m
     return item;
 }
 
-// Passes an argument that SetMethodWithArg does not take: the action runs with 0.
+// SetMethodWithArg does not store arg: the action runs with 0.
 BaseMenu* BaseMenu::AddMethodWithArgItem(const char* label, MenuTarget* o, MenuArgMethod m, int arg) {
     BaseMenu* item = AddItem(label);
-    if (item) (item->*(SetMethodWithThirdArg)&BaseMenu::SetMethodWithArg)(o, m, arg);
+    if (item) item->SetMethodWithArg(o, m, arg);
     return item;
 }
 
@@ -112,10 +105,11 @@ void BaseMenu::SetMethod(MenuTarget* o, MenuMethod m) {
     method = m;
 }
 
-void BaseMenu::SetMethodWithArg(MenuTarget* o, MenuArgMethod m) {
-    ResetState();
-    target = o;
-    argMethod = m;
+// BaseMenu::SetMethodWithArg
+extern "C" void BaseMenu__SetMethodWithArg(BaseMenu* self, MenuTarget* o, MenuArgMethod m, int arg) {
+    self->ResetState();
+    self->target = o;
+    self->argMethod = m;
 }
 
 void BaseMenu::ResetState() {
@@ -132,11 +126,11 @@ void BaseMenu::ResetState() {
 void BaseMenu::Execute() {
     lbl_80405928 = this;
     if (target) {
-        if (method) CallMethod(target, method);
-        if (argMethod) CallMethodWithArg(target, argMethod, arg);
+        if (method) CallMethod_802C77CC(target, method);
+        if (argMethod) CallMethodWithArg_802C7780(target, argMethod, arg);
     } else {
-        if (function) CallFunction((void*)function);
-        if (argFunction) CallFunctionWithArg((void*)argFunction, arg);
+        if (function) CallFunction(function);
+        if (argFunction) CallFunctionWithArg(argFunction, arg);
         if (callback) callback(callbackArg, arg);
     }
     command.EzString_v08();
@@ -266,6 +260,9 @@ int BaseMenu::IsSelectable() {
         selectable = 0;
     return selectable;
 }
+
+// ---- GameMenu ----
+
 GameMenu::GameMenu() {
     shown = 0;
     textures = 0;
@@ -419,7 +416,7 @@ void GameMenu::Draw() {
                 }
                 rowBars[i]->BlendColor(1.0f, 1.0f, 0.0f, 1.0f, rowBlends[i]->GetValue());
                 if (item->GetColumnText(1)) {
-                    if (StrCompare("DebugMenu", item->GetTypeName()) == 0) {
+                    if (EzString__StrCompare((const signed char*)"DebugMenu", (const signed char*)item->GetTypeName()) == 0) {
                         float minValue = ((DebugMenu*)item)->minValue;
                         float range = ((DebugMenu*)item)->maxValue - minValue;
                         rowFills[i]->SetSize(((float)atof(item->GetColumnText(1)) - minValue) * 100.0f / range + 8.0f, rowFills[i]->GetHeight());

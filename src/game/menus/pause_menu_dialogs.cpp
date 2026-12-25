@@ -1,5 +1,4 @@
 // The pause menu of a level: its input, message boxes, entries, layout, the warp dialog and the hint box.
-#define OWNS_8005B448
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/engine.h"
@@ -83,8 +82,6 @@ extern S32 lbl_8039A56C[8];         // the cheat: B X Y Y B X Y Y
 extern S32 lbl_80404F50;            // number of entries written to lbl_8039A58C
 extern S32 lbl_80404E84;
 extern S32 lbl_80404E94;            // the card was just formatted: the menus cannot be left
-void PauseMenu__ResultCallback(int id, void* menu);
-void PauseMenu__SetupWarpDialog(PauseMenu* menu, PersistentEntry* here);
 void GoToWarp(PersistentData* data, int level, const char* key, int value) asm("PersistentData__WarpTo");
 }
 
@@ -741,7 +738,7 @@ extern "C" void PauseMenu__SetupWarpDialog(PauseMenu* menu, PersistentEntry* her
     menu->warpDialog.SetTitle("Warp?");
     PersistentEntry* destination = 0;
     if (menu->warpCount) destination = ((PersistentEntry**)menu->warps)[menu->warpIndex];
-    char text[200];                 // not used
+    char text[200];                 // written, but not shown
     const char* hereName = PersistentData__GetWarpTitle(&gGame->persistentData, here, 1);
     sprintf(text, "You are here:\n%s\nWarp destination:\n%s\n ", hereName, PersistentData__GetWarpTitle(&gGame->persistentData, destination, 0));
     menu->warpDialog.texts[0].SetOffset(0.0f, -50.0f);

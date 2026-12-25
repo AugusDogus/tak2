@@ -90,7 +90,8 @@ struct BaseMenu : EzNode {
     virtual void SetFunction(MenuFunction f);           // slot 28
     virtual void SetFunctionWithArg(MenuArgFunction f, int arg);                // slot 29
     virtual void SetMethod(MenuTarget* o, MenuMethod m);                        // slot 30
-    virtual void SetMethodWithArg(MenuTarget* o, MenuArgMethod m);              // slot 31, 0x802C9AC0, does not store an argument
+    virtual void SetMethodWithArg(MenuTarget* o, MenuArgMethod m, int arg)
+        asm("BaseMenu__SetMethodWithArg");              // slot 31, 0x802C9AC0, does not store the argument
     virtual void ResetState();                          // slot 32, removes the action
     virtual void Execute();                             // slot 33, runs the action
     virtual void BeginSubmenu();                        // slot 34, 0x802C9C38, new entries go into the last one

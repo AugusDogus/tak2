@@ -1,31 +1,18 @@
-// MenuList, second part: the message above the entries, moving the selection, options of single entries, the layout of
+// MenuList: the message above the entries, moving the selection, options of single entries, the layout of
 // the visible entries and the highlight of the selected one.
-#define OWNS_802CED68
 #include "game/functions.h"
 #include "game/menu.h"
 
 const int kListIcons = 2;       // icons of a MenuListEntry
 
-// Child of MenuList::entries: its neighbours are entries too. Casting the result of EzNode::GetNext instead makes
-// UpdateSprites compile differently.
+// Child of MenuList::entries: its neighbours are entries too. Casting the result of EzNode::GetNext instead changes the
+// code of UpdateSprites.
 struct MenuListNode : EzNode {
     virtual MenuListEntry* GetNext();
 };
 
 // The next entry of the list, null after the last one.
 static inline MenuListEntry* NextEntry(MenuListEntry* entry) { return ((MenuListNode*)entry)->GetNext(); }
-
-// Bits of a float. The layout compares and tests its lengths as integers, which gives the same order for positive ones.
-static inline int FloatBits(float f)
-{
-    union {
-        float f;
-        int bits;
-    } u;
-    u.f = f;
-    return u.bits;
-}
-static inline int FloatBits(const F32* f) { return *(const S32*)f; }
 
 void MenuList::SetMessage(const char* text) { message.SetText(text); }
 
@@ -362,7 +349,7 @@ void MenuList::UpdateSprites()
                 if (entry == selected) {
                     TextBounds bounds;
                     entry->text.GetTextBounds(&bounds);
-                    if (FloatBits(&selectedColor.a) && entry->text.anims && !entry->text.anims->color.a.IsRunning())
+                    if (*(S32*)&selectedColor.a && entry->text.anims && !entry->text.anims->color.a.IsRunning())
                         entry->text.SetColor(selectedColor.r, selectedColor.g, selectedColor.b, selectedColor.a);
                     entry->text.AddChild(&highlight);
                     if (showHighlight) {
