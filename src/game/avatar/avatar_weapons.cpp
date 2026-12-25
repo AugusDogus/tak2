@@ -10,10 +10,6 @@
 #include "game/world.h"
 #include "game/inline/helpers.h"
 
-extern "C" {
-void RegisterMethod(CAvatar* avatar, ScriptMethod* handler, const char* name, int) asm("AvatarRegisterScriptMethod");
-}
-
 static inline Weapon* CurrentWeapon(AvatarWeapons* self) { return (Weapon*)WeaponInventory__GetCurrent(&self->inventory, 1); }
 static inline void Rumble(CAvatar* avatar, int strength)
 {
@@ -33,14 +29,12 @@ AvatarWeapons::AvatarWeapons(CAvatar* a) : inventory(0), hitActors(8)
     avatar = a;
     shotDirection.Zero();
     scale = 1.0f;
-    onNewWeapon.owner = this;
-    onNewWeapon.fn = &AvatarWeapons::NewWeapon;
-    RegisterMethod(avatar, &onNewWeapon, "NewWeapon", 0);
-    RegisterMethod(avatar, onWeaponHide.Set(this, &AvatarWeapons::WeaponHide), "WeaponHide", 0);
-    RegisterMethod(avatar, onWeaponShow.Set(this, &AvatarWeapons::WeaponShow), "WeaponShow", 0);
-    RegisterMethod(avatar, onWeaponLaunch.Set(this, &AvatarWeapons::WeaponLaunch), "WeaponLaunch", 0);
-    RegisterMethod(avatar, onWeaponEnableCollision.Set(this, &AvatarWeapons::WeaponEnableCollision),
-                   "WeaponEnableCollision", 0);
+    AvatarRegisterScriptMethod(avatar, onNewWeapon.Set(this, &AvatarWeapons::NewWeapon), "NewWeapon", 0);
+    AvatarRegisterScriptMethod(avatar, onWeaponHide.Set(this, &AvatarWeapons::WeaponHide), "WeaponHide", 0);
+    AvatarRegisterScriptMethod(avatar, onWeaponShow.Set(this, &AvatarWeapons::WeaponShow), "WeaponShow", 0);
+    AvatarRegisterScriptMethod(avatar, onWeaponLaunch.Set(this, &AvatarWeapons::WeaponLaunch), "WeaponLaunch", 0);
+    AvatarRegisterScriptMethod(avatar, onWeaponEnableCollision.Set(this, &AvatarWeapons::WeaponEnableCollision),
+        "WeaponEnableCollision", 0);
 }
 
 extern "C" {
