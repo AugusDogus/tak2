@@ -9885,7 +9885,7 @@ void ScreenRipples__Stop();
 void ScreenRipples__SetOpacity(float opacity);
 void ScreenRipples__BlendColor(float centerX, float centerY, float radius, float edge, U32 color);
 void ScreenRipples__SetColor(U32 color);
-ScreenRipple* ScreenRipples__Add(int axis, float x, float y, float radius, float edge, float attack, int outside, float hold, float decay, int scatter, int layer, WaterSignal* wave);
+ScreenRipple* ScreenRipples__Add(int axis, float x, float y, float radius, float edge, int outside, float attack, float hold, float decay, int scatter, int layer, WaterSignal* wave);
 void ScreenRipples__DrawLayer(int lastFrame, RippleLayer* layer);
 void ScreenRipples__Draw();
 void ScreenRipples__Update();

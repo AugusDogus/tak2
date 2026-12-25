@@ -470,8 +470,8 @@ int CutsceneCommand__ReadDistortion(CutsceneCommand* self)
     self->waves[0] = new WaterSignal(kWaterSignal_FastSmoothNoise, 0.6667f, 0.1f);
     self->waves[1] = new WaterSignal(kWaterSignal_FastSmoothNoise, 2.0f, 0.1f);
     ScreenRipples__Start(20, 15, 0, 0.0f);
-    ScreenRipples__Add(0, 0.5f, 0.5f, 0.0f, 0.5f, 0.0f, 0, 0.0f, 0.0f, 1, 0, (WaterSignal*)self->waves[0]);
-    ScreenRipples__Add(1, 0.5f, 0.5f, 0.0f, 0.5f, 0.0f, 0, 0.0f, 0.0f, 1, 0, (WaterSignal*)self->waves[1]);
+    ScreenRipples__Add(0, 0.5f, 0.5f, 0.0f, 0.5f, 0, 0.0f, 0.0f, 0.0f, 1, 0, (WaterSignal*)self->waves[0]);
+    ScreenRipples__Add(1, 0.5f, 0.5f, 0.0f, 0.5f, 0, 0.0f, 0.0f, 0.0f, 1, 0, (WaterSignal*)self->waves[1]);
     return CutsceneCommand__ReadNextTime(self);
 }
 

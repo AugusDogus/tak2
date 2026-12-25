@@ -188,9 +188,10 @@ void ScreenRipples__SetColor(U32 color)
 }
 
 // Adds a ripple of the points along an axis (0: x, 1: y). It is full within radius of the center and fades out over edge;
-// outside: the other way round. attack, hold and decay of 0 keep it running. layer 1 is drawn with the last frame.
+// outside: the other way round. attack, hold and decay of 0 keep it running. scatter: each point has a phase of its own,
+// otherwise the phase follows the position. layer 1 is drawn with the last frame.
 // The effect owns the wave.
-ScreenRipple* ScreenRipples__Add(int axis, float x, float y, float radius, float edge, float attack, int outside, float hold,
+ScreenRipple* ScreenRipples__Add(int axis, float x, float y, float radius, float edge, int outside, float attack, float hold,
                           float decay, int scatter, int layer, WaterSignal* wave)
 {
     ScreenRipple* ripple = new ScreenRipple(outside, scatter, wave, x, y, radius, edge, attack, hold, decay);

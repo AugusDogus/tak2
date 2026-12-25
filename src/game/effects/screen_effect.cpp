@@ -8,13 +8,6 @@
 #define kCenterY 0.5f
 
 extern "C" {
-// Adds a ripple of the points along an axis (0: x, 1: y). It is full within radius of the center and fades out over edge;
-// outside: the other way round. attack, hold and decay of 0 keep it running. scatter: each point has a phase of its own,
-// otherwise the phase follows the position. layer 1 is drawn with the last frame.
-// An alias, because these calls load the arguments in another order than those of the other files.
-int AddRipple(int axis, int outside, float x, float y, float radius, float edge, float attack, float hold, float decay,
-              int scatter, int layer, WaterSignal* wave) asm("ScreenRipples__Add");
-
 // Starts an effect and ends the one before; 0 for none. The levels have it in LevelInfo::screenEffect, the scripts call it
 // through Effect__SetFullScreenEffect. There is no effect on a split screen.
 void CWorld__SetScreenEffect(int effect) {
@@ -30,8 +23,8 @@ void CWorld__SetScreenEffect(int effect) {
         gWorld->effectColor2 = 0x00707070;
         gWorld->effectY = 0.31f;
         gWorld->effectX = 0.15f;
-        AddRipple(0, 1, kCenterX, kCenterY, 0.1f, 0.4f, 0.0f, 0.0f, 0.0f, 1, 1, new WaterSignal(kWaterSignal_Sin, 1.0f, 0.02f));
-        AddRipple(1, 1, kCenterX, kCenterY, 0.1f, 0.4f, 0.0f, 0.0f, 0.0f, 1, 1, new WaterSignal(kWaterSignal_Sin, 0.8f, 0.015f));
+        ScreenRipples__Add(0, kCenterX, kCenterY, 0.1f, 0.4f, 1, 0.0f, 0.0f, 0.0f, 1, 1, new WaterSignal(kWaterSignal_Sin, 1.0f, 0.02f));
+        ScreenRipples__Add(1, kCenterX, kCenterY, 0.1f, 0.4f, 1, 0.0f, 0.0f, 0.0f, 1, 1, new WaterSignal(kWaterSignal_Sin, 0.8f, 0.015f));
         break;
     case 6:
         ScreenRipples__Start(21, 15, kRipple_OtherTevMode, 0.5f);
@@ -39,8 +32,8 @@ void CWorld__SetScreenEffect(int effect) {
         gWorld->effectColor2 = 0x00808080;
         gWorld->effectY = 0.3f;
         gWorld->effectX = 0.25f;
-        AddRipple(0, 0, kCenterX, kCenterY, 0.0f, 0.6f, 0.0f, 0.0f, 0.0f, 1, 0, new WaterSignal(kWaterSignal_Sin, 0.75f, 0.02f));
-        AddRipple(1, 0, kCenterX, kCenterY, 0.0f, 0.6f, 0.0f, 0.0f, 0.0f, 1, 0, new WaterSignal(kWaterSignal_Sin, 0.6f, 0.015f));
+        ScreenRipples__Add(0, kCenterX, kCenterY, 0.0f, 0.6f, 0, 0.0f, 0.0f, 0.0f, 1, 0, new WaterSignal(kWaterSignal_Sin, 0.75f, 0.02f));
+        ScreenRipples__Add(1, kCenterX, kCenterY, 0.0f, 0.6f, 0, 0.0f, 0.0f, 0.0f, 1, 0, new WaterSignal(kWaterSignal_Sin, 0.6f, 0.015f));
         break;
     case 5:
         ScreenRipples__Start(21, 15, kRipple_Plain, 0.5f);
@@ -48,16 +41,16 @@ void CWorld__SetScreenEffect(int effect) {
         gWorld->effectColor2 = 0x00808080;
         gWorld->effectY = 0.3f;
         gWorld->effectX = 0.2f;
-        AddRipple(0, 1, kCenterX, kCenterY, 0.0f, 0.6f, 0.0f, 0.0f, 0.0f, 1, 0, new WaterSignal(kWaterSignal_Sin, 0.75f, 0.02f));
-        AddRipple(1, 1, kCenterX, kCenterY, 0.0f, 0.6f, 0.0f, 0.0f, 0.0f, 1, 0, new WaterSignal(kWaterSignal_Sin, 0.6f, 0.015f));
+        ScreenRipples__Add(0, kCenterX, kCenterY, 0.0f, 0.6f, 1, 0.0f, 0.0f, 0.0f, 1, 0, new WaterSignal(kWaterSignal_Sin, 0.75f, 0.02f));
+        ScreenRipples__Add(1, kCenterX, kCenterY, 0.0f, 0.6f, 1, 0.0f, 0.0f, 0.0f, 1, 0, new WaterSignal(kWaterSignal_Sin, 0.6f, 0.015f));
         break;
     case 2:     // the dream; the only one that opens over time
         ScreenRipples__Start(21, 15, kRipple_Plain, 0.85f);
         gWorld->effectColor1 = 0xF0505050;
         gWorld->effectColor2 = 0x20808080;
         CWorld__AnimateScreenTint(gWorld, 0.0f, 0.0f, 0.15f, 0.3f, 2.0f);
-        AddRipple(0, 1, kCenterX, kCenterY, 0.1f, 0.4f, 0.0f, 0.0f, 0.0f, 1, 1, new WaterSignal(kWaterSignal_Sin, 1.0f, 0.02f));
-        AddRipple(1, 1, kCenterX, kCenterY, 0.1f, 0.4f, 0.0f, 0.0f, 0.0f, 1, 1, new WaterSignal(kWaterSignal_Sin, 0.8f, 0.015f));
+        ScreenRipples__Add(0, kCenterX, kCenterY, 0.1f, 0.4f, 1, 0.0f, 0.0f, 0.0f, 1, 1, new WaterSignal(kWaterSignal_Sin, 1.0f, 0.02f));
+        ScreenRipples__Add(1, kCenterX, kCenterY, 0.1f, 0.4f, 1, 0.0f, 0.0f, 0.0f, 1, 1, new WaterSignal(kWaterSignal_Sin, 0.8f, 0.015f));
         break;
     case 3:
         ScreenRipples__Start(21, 15, kRipple_Plain, 0.85f);
@@ -65,8 +58,8 @@ void CWorld__SetScreenEffect(int effect) {
         gWorld->effectColor2 = 0x20707070;
         gWorld->effectY = 0.31f;
         gWorld->effectX = 0.15f;
-        AddRipple(0, 1, kCenterX, kCenterY, 0.1f, 0.4f, 0.0f, 0.0f, 0.0f, 1, 1, new WaterSignal(kWaterSignal_Sin, 1.0f, 0.02f));
-        AddRipple(1, 1, kCenterX, kCenterY, 0.1f, 0.4f, 0.0f, 0.0f, 0.0f, 1, 1, new WaterSignal(kWaterSignal_Sin, 0.8f, 0.015f));
+        ScreenRipples__Add(0, kCenterX, kCenterY, 0.1f, 0.4f, 1, 0.0f, 0.0f, 0.0f, 1, 1, new WaterSignal(kWaterSignal_Sin, 1.0f, 0.02f));
+        ScreenRipples__Add(1, kCenterX, kCenterY, 0.1f, 0.4f, 1, 0.0f, 0.0f, 0.0f, 1, 1, new WaterSignal(kWaterSignal_Sin, 0.8f, 0.015f));
         break;
     case 4:     // no movement
         ScreenRipples__Start(21, 15, kRipple_OtherFormat, 0.5f);
@@ -74,7 +67,7 @@ void CWorld__SetScreenEffect(int effect) {
         gWorld->effectColor2 = 0x00808080;
         gWorld->effectY = 0.3f;
         gWorld->effectX = 0.15f;
-        AddRipple(0, 1, kCenterX, kCenterY, 0.1f, 0.4f, 0.0f, 0.0f, 0.0f, 1, 0, new WaterSignal(kWaterSignal_None, 1.0f, 1.0f));
+        ScreenRipples__Add(0, kCenterX, kCenterY, 0.1f, 0.4f, 1, 0.0f, 0.0f, 0.0f, 1, 0, new WaterSignal(kWaterSignal_None, 1.0f, 1.0f));
         break;
     }
     CWorld__ApplyScreenTint(gWorld);
