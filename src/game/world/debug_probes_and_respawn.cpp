@@ -180,8 +180,9 @@ static inline CCameraMgr* PlayerCamera_DebugProbesAndRespawn(int i) {
 // Whether the player comes from a warp.
 static inline int HasWarp(const PersistentData& data) { int r = 1; if (data.warp == 0) r = 0; return r; }
 
-// Puts a player into the level: at the destination of its warp, or at its last safe place with at least 75 % health and full
-// juju. Resets its cameras, chooses the one of the level, and fades in unless the loading screen is up.
+// Puts a player into the level: at the destination of its warp with the follow camera, or at its last safe place (else its start)
+// with at least 75 % health and full juju and the camera of the level. Only the second way fades in, unless the loading screen is up
+// or two players share one view.
 extern "C" void CWorld__RespawnPlayer(CWorld* self, int player) {
     if (HasWarp(gGame->persistentData)) {
         PersistentData__GetWarpPosition(&gGame->persistentData, &self->startPos[player], &self->startRot[player]);

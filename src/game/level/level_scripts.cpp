@@ -11,7 +11,7 @@
 #include "game/inline/animals.h"
 
 extern "C" {
-// Sends EVENT_GO to every actor called <name><number>.
+// Sends EVENT_GO to every actor whose name starts with <name><number>, so 1 also reaches 10.
 void Level__EnvActorGoToSet(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
@@ -179,7 +179,8 @@ static inline void PushVec(ts_Actor* ts, int thread, Vec3f& p) {
 }
 
 extern "C" {
-// Finds the visible gunk bone nearest to a point and hides it if it is within range.
+// Finds the visible gunk bone nearest to a point and hides it if it is within range. Arguments: tower, point, square of the range.
+// Pushes whether the bone was hidden already, and its place.
 // The first bone's distance is taken without the actor's rotation (a bug).
 void Planetarium__TowerFindGunkBonePosHide(ts_Actor* ts, int thread) {
     int nearest = 0;
@@ -283,7 +284,7 @@ void Planetarium__TowerHideAllGunk(ts_Actor* ts, int thread) {
 static inline CSimple* SpawnMana(Vec3f pos) { return (CSimple*)CPickup__ctorFromKind(::operator new(0x648), 0xD, &pos, -2); }
 
 extern "C" {
-// Spawns mana at every section point with this name.
+// Spawns mana at every point of the level whose name starts with this one.
 void Night4__SpawnManaForSectionFromBasename(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);

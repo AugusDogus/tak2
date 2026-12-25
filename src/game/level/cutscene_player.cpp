@@ -20,7 +20,7 @@ extern S32 gLevelLoading;                // set while a level or a cutscene is l
 extern Vec3f kZeroVector;              // zero
 }
 
-// Adds a curve to the command, or replaces the one of the same type.
+// Adds a curve to the command, or replaces the one for the same channel.
 extern "C" int CutsceneCommand__ReadCurve(CutsceneCommand* self)
 {
     int type = CutsceneCommand__ReadCurveType(self);
@@ -231,7 +231,7 @@ extern "C" int CutsceneCommand__ReadEventType(CutsceneCommand* self)
     return 1;
 }
 
-// Reads CutsceneCurve::type, 0 if it is missing.
+// Reads the CutsceneChannel of a curve, 0 if it is missing.
 extern "C" int CutsceneCommand__ReadCurveType(CutsceneCommand* self)
 {
     if (!ReadToken(self, kToken_CurveType)) return 0;
@@ -395,7 +395,7 @@ extern "C" int CutscenePlayer__Play(CutscenePlayer* self, const char* name, int 
         sprintf(path, "CutScene\\%s\\%s.cut", CWorld__GetLevelDir(gWorld), name);
     }
     StreamQueue__SetPaused(&gSound->music, 1);
-    self->pauseFrames = 30;              // frames until the streams go on
+    self->pauseFrames = 30;              // frames until the music goes on
     self->uberFile = UberFile__OpenAsync(path, &self->fileData, (int*)&self->fileSize);
     if (!self->uberFile) {
         char message[100];
@@ -586,7 +586,7 @@ extern "C" void CutscenePlayer__RemoveBars(CutscenePlayer* self)
 extern "C" void CutscenePlayer__StartCameras(CutscenePlayer* self)
 {
     for (CutsceneCommand* c = self->commands; c; c = c->next)
-        if (c->type == kCommand_Camera) CutsceneCommand__SelectCamera(c, 2);
+        if (c->type == kCommand_Camera) CutsceneCommand__SelectCamera(c, kCommandFlag_GeneralCamera);
 }
 
 static inline void SetCameraMode(CutscenePlayer* self, int type)

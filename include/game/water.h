@@ -165,7 +165,7 @@ enum WaterCellFlag {
 
 // Point of the grid of a WaterMesh (name as in the recovered function names).
 struct WaterCell {
-    Vec3f* positions[2];         // places in the vertex buffer that follow the cell
+    Vec3f* positions[2];         // vertices that follow the cell; only normals are ever set
     Vec3f* normals[2];           // 0x08
     Color* colors[2];            // 0x10
     Vec2f* texCoords[2][6];      // 0x18
@@ -728,7 +728,7 @@ OFFSET_CHECK(WaterPoolSurface, swells, 0x458);
 class CSplashMgr {
 public:
     RingRef<WaterPool> pools;
-    U32 flags;                   // 0x08, bit 0: the pools stand still
+    U32 flags;                   // 0x08, bit 0: the pools stand still; above 1: they are not drawn; always 0
     RingRef<SpriteEffect> effects;       // 0x0C, from the files watere%d.var
 
     CSplashMgr();

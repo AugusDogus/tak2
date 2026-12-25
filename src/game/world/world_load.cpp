@@ -20,7 +20,7 @@
 #include "game/inline/placement_new.h"
 
 extern "C" {
-const char* gAttractMovies[] = { "Attract1", "Attract2", "Attract3", "Attract4" };     // run when nobody touches the main menu
+const char* gAttractMovies[] = { "Attract1", "Attract2", "Attract3", "Attract4" };     // run when nobody touches the title screen
 }
 
 extern "C" {

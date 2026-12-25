@@ -48,7 +48,8 @@ extern "C" void CWorld__OpenLoadMenu(CWorld* self)
     self->loadMenu->StartFirstAction();
 }
 
-// Leaves the level. A Dinky game returns to the Dinky Temple unless CGameMgr::choosingPlayers is set, all others to the main menu.
+// Leaves the level. A Dinky game returns to the Dinky Temple unless CGameMgr::choosingPlayers is set. All others, and the temple itself,
+// return to the title screen, or with gSkipTitle to the main menu.
 extern "C" void CWorld__QuitLevel(CWorld* self)
 {
     if (!(gLevels[self->setup->level].flags & LEVEL_DINKY_GAME)) {

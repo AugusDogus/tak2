@@ -83,13 +83,13 @@ enum WorldPart {
     kWorldCameras = 1
 };
 
-// A running level with its players, cameras, menus and managers (name from the recovered functions). gWorld points to it.
 // Objects that are drawn each frame (LevelObjectList__Add and so on). It does not own them.
 struct LevelObjectList : List<LevelObject> {
     LevelObjectList();
     ~LevelObjectList();
 };
 
+// A running level with its players, cameras, menus and managers (name from the recovered functions). gWorld points to it.
 class CWorld : public AppState, public EventHandler {
 public:
     enum { kMaxPlayers = 2 };
@@ -102,9 +102,9 @@ public:
     S32 controlWasOff;                        // 0x0038, player control was off when the pause began
     S32 playerControl;                        // 0x003C
     S32 leaving;                              // 0x0040, a level change waits for the fade
-    S32 lastResult;                           // 0x0044, counted by CWorld__CountResult; 2 for none
-    S32 numResults[2];                        // 0x0048
-    S32 numSameResults;                       // 0x0050
+    S32 lastResult;                           // 0x0044, 2 for none; it stays 2, see CWorld__CountResult
+    S32 numResults[2];                        // 0x0048, wins of each player in a Dinky game
+    S32 numSameResults;                       // 0x0050, shown as games won in a row, but counts all
     Vec3f startPos[kMaxPlayers];              // 0x0054, setting startPos%d
     F32 startRot[kMaxPlayers];                // 0x006C, setting startRot%d
     Vec3f unk_0074[kMaxPlayers][20];          // the next three are set to 0, never read
@@ -189,7 +189,7 @@ public:
     GP(LoadGameMenu) loadMenu;                // 0x387C
     GP(SaveGameMenu) saveMenu;                // 0x3880
     S32 autosaving;                           // 0x3884, the save menu saves without a list of games; nothing sets it to 1
-    S32 isNewAdventure;                               // 0x3888, the memory card menus offer to go on without a save
+    S32 isNewAdventure;                       // 0x3888, the memory card menus offer to go on without a save
     GP(PauseMenu) hud;                        // 0x388C, the menus and displays of a running level
     char unk_3890[8];
     S32 unk_3898;
@@ -197,7 +197,7 @@ public:
     GP(Sfx3DPlayer) plantSounds;              // 0x38A4
     char unk_38A8[4];
     S32 quit;                                 // 0x38AC, set when the level ends for good, never read
-    S32 backToIntro;                          // 0x38B0, Exit returns kIntroMovies instead of kLevel
+    S32 backToIntro;                          // 0x38B0, Exit returns kIntroMovies instead of kLevel; nothing sets it to 1
     S32 unk_38B4;
     S32 unk_38B8;                             // 2, never read
     S32 showProfiler;                         // 0x38BC

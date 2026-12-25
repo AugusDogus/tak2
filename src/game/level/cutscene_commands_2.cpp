@@ -216,7 +216,7 @@ int CutsceneCommand__UpdateActor(CutsceneCommand* self, float t)
     return 1;
 }
 
-// Object: the same for a model without an actor.
+// Instance: the same for a model without an actor.
 int CutsceneCommand__UpdateInstance(CutsceneCommand* self, float t)
 {
     while (self->nextTime <= t) {
@@ -353,7 +353,7 @@ int CutsceneCommand__UpdateCamera(CutsceneCommand* self, float t)
     return 1;
 }
 
-// Particle emitter: only its place changes.
+// Particle emitter: only its place changes, and whether it is on.
 int CutsceneCommand__UpdateParticleEmitter(CutsceneCommand* self, float t)
 {
     while (self->nextTime <= t) {
@@ -988,10 +988,10 @@ CActor* CutsceneCommand__AcquireActor(CutsceneCommand* self)
     }
     self->oldLightSource = actor->light.source;
     if (self->player->flags & CUTSCENE_NO_ACTOR_LIGHT) {
-        CActor__SetLightSource(actor, 0);
+        CActor__SetLightSource(actor, kLightNone);
     } else {
         actor->light.baseAmbient = SceneLights__GetAmbientColor();
-        CActor__SetLightSource(actor, 1);
+        CActor__SetLightSource(actor, kLightFloor);
     }
     return actor;
 }

@@ -292,7 +292,7 @@ void FakeCredits__Roll() {
     ScrollingBanner__Start(&gWorld->banner);
 }
 
-// Fires a slow missile straight up from a point. Arguments: fighter that owns it, position.
+// Fires a missile straight up from a point, at 13 units per second. Arguments: fighter that owns it, position.
 void Tlaloc__FireGroundLightning(ts_Actor* ts, int thread) {
     Vec3f pos;
     Mtx33 rot;

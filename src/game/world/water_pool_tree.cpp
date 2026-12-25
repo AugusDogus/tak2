@@ -153,7 +153,7 @@ static inline int Refine(WaterPoolSurface* self, int depth, const Vec3f& pos, fl
 
 extern "C" {
 // Refines the tree around the floaters of the pool, the last one first. The rings of a floater shrink from its maxRadius to
-// its minRadius, each one a level deeper. Stops when there are no more nodes.
+// its minRadius, each one a level deeper. Stops when there are no more nodes or the tree gets too deep.
 void WaterPoolSurface__RefineAroundFloaters(WaterPoolSurface* self)
 {
     int count = self->pool->floaters.r->count;

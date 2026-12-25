@@ -212,8 +212,8 @@ static inline float CopyZ(Vec3f v) { return v.z; }
 
 extern "C" {
 // Keeps an orb ahead of the avatar on a path. Arguments: the speed, the places of the orb and of the avatar from 0 to 1,
-// the wanted lead (-1 for none), the path, and the part of the speed that is kept while the lead is too small. Then the
-// orb is also at least 1.1 times as fast as the avatar.
+// the wanted lead (-1 for none), the path, and a factor. While the lead is too small, the orb goes step by step to the larger one of speed times
+// factor and 1.1 times the speed of the avatar; if that is below the argument speed, it gets the argument speed at once.
 void PathORB__SetSpeed(ts_Actor* ts, int thread) {
     CFloater* self = (CFloater*)PORT_ADDR(ts->actorInfo.actor);
     float goal = ts_PopFloat(ts, thread);

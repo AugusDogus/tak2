@@ -31,7 +31,7 @@ enum {
 };
 
 extern "C" {
-extern const char* gAttractMovies[4];     // movies that run when nobody touches the main menu
+extern const char* gAttractMovies[4];     // movies that run when nobody touches the title screen
 F32 gUnderWaterFovPhase = 0.0f;               // phase of the field of view under water
 }
 static F32 sUnusedPhase = 0.0f;               // no code uses it
@@ -186,7 +186,7 @@ void CWorld__EndLevel(CWorld* self, int, int, int, int, int) {
 }
 }
 
-// Restores the volumes; returns the mode the game goes on with.
+// Returns the mode the game goes on with. Before the intro movies it restores the volumes, but nothing sets backToIntro.
 int CWorld::Exit() {
     int mode;
     if (!backToIntro) mode = CGameMgr::kLevel;
@@ -200,7 +200,7 @@ int CWorld::Exit() {
 }
 
 extern "C" {
-// Starts to fade the volumes out, or back to where they were, in so many seconds; ignored while a fade runs.
+// Starts to fade the volumes out, or back to where they were, in so many seconds (in one if time is 0); ignored while a fade runs.
 void CWorld__StartVolumeFade(CWorld* self, int out, float time) {
     if (!self->volumeFadeOn) {
         if (out) {
@@ -442,7 +442,7 @@ void CWorld__ChangeLevel(CWorld* self, int level, int fade) {
         if (gInput->HasDevice(i)) gInput->GetPlayerDevice(i)->StopRumble(1);
 }
 
-// Pauses at the end of the frame, or goes on at once. Neither is done during a fade.
+// Pauses at the end of the frame, or goes on at once. No pause starts during a fade, and neither is done on a screen that is faded out.
 void CWorld__SetPaused(CWorld* self, int on, int showMenu, int stopSound) {
     if (on && Fade__IsActive(0)) return;
     if (Fade__IsFadedOut(0)) return;
@@ -520,7 +520,8 @@ void CWorld__ShowAlchemyCards(CWorld* self, int open) {
         self->hud->alchemy.Close();
 }
 
-// Counts the result of a round (0 or 1), also how often it came in a row.
+// Counts the winner of a Dinky game (0 or 1). A bug: lastResult is only set when it is not 2, so it stays 2, and numSameResults, meant
+// for the same winner in a row, counts all games.
 void CWorld__CountResult(CWorld* self, int result) {
     if (self->lastResult == result || self->lastResult == 2) self->numSameResults++;
     else {

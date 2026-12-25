@@ -7,10 +7,10 @@
 extern "C" {
 // Texture databases for the displays of the mini games.
 extern GP(void) gControllerTextures;           // pictures of the controls
-extern GP(void) gDinkyMenuTextures;           // menus
+extern GP(void) gDinkyMenuTextures;           // dinkymenus_GCN.dbl
 extern GP(void) gDinkyHudTextures;           // meters.dbl, for the display of every mini game
-extern GP(void) gProgressMeterTextures;           // meters.dbl, for the gauges of some
-extern GP(void) gSplitScreenBorderTextures;           // meters.dbl, for a third display
+extern GP(void) gProgressMeterTextures;           // meters.dbl, for DinkyProgressMeters
+extern GP(void) gSplitScreenBorderTextures;           // meters.dbl, for DinkySplitScreenBorder
 }
 
 // Macros, because inline functions change the order in which the two addresses are loaded.
@@ -87,7 +87,7 @@ extern "C" void Preload__ExplodingBarrel() {
     LoadDatabase("environ\\pickups\\explodingbarrel.sdb");
 }
 
-// Everything the level of self needs; also sets the texture databases above.
+// Everything that the level needs; also sets the texture databases above.
 extern "C" void CWorld__PreloadLevel(CWorld* self) {
     CPersistentData__GetInt(&gGame->persistentData, "phase");
     if (self->setup->level != LEVEL_D_SNOWTRICK && self->setup->level != LEVEL_D_SNOW && self->setup->level != LEVEL_D_SANDAIR) {

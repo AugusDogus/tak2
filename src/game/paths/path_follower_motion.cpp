@@ -43,8 +43,8 @@ void PathFollower::UpdateSpeed(F32 dt)
     }
 }
 
-// Puts pos on the ground when dropOnGround is set and returns the ground normal. The ground is looked for only while the
-// actor is drawn; otherwise pos drops by the mean height of the path.
+// Puts pos on the ground when dropOnGround is set and returns the ground normal. The ground is looked for only with
+// trueGroundTest and while the actor is drawn; otherwise pos drops by the mean height of the path.
 Vec3f PathFollower::DropOnGround()
 {
     Vec3f up(0.0f, 1.0f, 0.0f);

@@ -217,11 +217,11 @@ void AlchemyAnimal_IsThisMyModelName(ts_Actor* ts, int thread)
     ts_PushInt(ts, thread, same);
 }
 
-// Gives the avatar an amount of item 15.
+// Gives the avatar an amount of alchemy animals.
 void AlchemyAnimal__GiveAlchemyAmount(ts_Actor* ts, int thread)
 {
     CAvatar* avatar = (CAvatar*)ts_PopInt(ts, thread);
     float amount = ts_PopFloat(ts, thread);
-    if (avatar) AvatarInventory__AddItem(avatar->inventory, 15, 0, amount);
+    if (avatar) AvatarInventory__AddItem(avatar->inventory, AVATAR_ITEM_ALCHEMY_ANIMAL, 0, amount);
 }
 }

@@ -28,7 +28,7 @@ void Game__GetThisAvatar(ts_Actor* ts, int thread) { ts_PushInt(ts, thread, (int
 
 void Game__GetAvatarFromPlayerNum(ts_Actor* ts, int thread) { ts_PushInt(ts, thread, (int)gWorld->GetPlayer(ts_PopInt(ts, thread))); }
 
-// When the screen is faded out already, the level that ends does not fade in again.
+// Goes to the level with this name. The screen is fading out then, and the level that ends does not fade in any more.
 void Game__SwitchToLevel(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
@@ -122,7 +122,7 @@ void Game__RestoreForReset() {
     SaveGame__RestoreForReset(gGame->saveGame);
 }
 
-// Resets the avatars and applies the save record that is kept for level 99.
+// Resets the avatars, creates the actors of the checkpoint record that are gone and removes those that are never saved.
 void Game__RestoreOnTaksDeath() {
     CWorld__RespawnPlayer(gWorld, 0);
     if (gGame->IsTwoPlayerLevel(gWorld->setup->level)) CWorld__RespawnPlayer(gWorld, 1);

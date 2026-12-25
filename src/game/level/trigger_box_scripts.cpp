@@ -24,7 +24,7 @@ static inline int IsSplitScreen(int level) {
 }
 
 extern "C" {
-// Bit 8 is always set for an avatar whose script has the flag 0x40000.
+// The flag 8 is added when the avatar has paid juju for its attack (script flag 0x40000).
 void Avatar__SetHitFlags(ts_Actor* ts, int thread) {
     CAvatar* avatar = (CAvatar*)ts_PopActor(ts, thread, 0);
     int flags = ts_PopInt(ts, thread);

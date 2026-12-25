@@ -186,7 +186,7 @@ void CutsceneCommand__Release(CutsceneCommand* self)
     }
 }
 
-// Reads the command at text: the keyword, its number, the number of its parent, the number of curves, and what the type
+// Reads the command at script: the keyword, its number, the number of its parent, the number of curves, and what the type
 // needs. Returns 0 on an error.
 int CutsceneCommand__Read(CutsceneCommand* self, const char* script, const char* scriptEnd, CutsceneCommand* next, CutscenePlayer* player, int)
 {

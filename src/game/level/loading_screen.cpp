@@ -244,7 +244,7 @@ static inline void StepToZero(S32& value, int step) {
 }
 
 // The drawing thread: draws frames from the start message to the stop message, then answers. An error of the disc drive
-// is shown from the 10th frame on.
+// is shown only after ten frames.
 void* LoadingScreen__ThreadMain(void*) {
     for (;;) {
         void* message;
@@ -701,8 +701,7 @@ void LoadingScreen__DrawFrame() {
     FrameHook__Clear(kFrameHook_AfterScene);
 }
 
-// Hook in the middle of a frame: draws only the quads of the loading screen, and leaves the others for the end. In spite of
-// their names EffectHandle__HideGroup hides a group and EffectHandle__ShowGroup shows it.
+// Hook in the middle of a frame: draws only the quads of the loading screen, and leaves the others for the end.
 int LoadingScreen__DrawSpritesHook() {
     EffectHandle__ShowGroup(kLoadingSprites);
     EffectHandle__HideGroup(0);

@@ -149,8 +149,8 @@ void WaterPool__AddFloater(WaterPool* self, WaterPoolFloater* floater)
     self->floaters.Add(floater);
 }
 
-// Lets the floaters disturb the pool: those in its box push the grids of the surfaces, and those whose box touches it and that are fast
-// enough start two wake points, one on each side.
+// Lets the floaters that are in the box of the pool or touch it disturb it: they push the grids of the surfaces, and those that touch it
+// and are fast enough start two wake points, one on each side.
 void WaterPool__UpdateFloaters(WaterPool* self)
 {
     int surfaceCount = self->surfaces.r->count;

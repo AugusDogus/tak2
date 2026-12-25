@@ -62,7 +62,7 @@ int CWorld__InitViews(CWorld* self) {
         self->views[0] = SceneMgr__CreateScene(&gCameraMgr[0].view, kSceneScreen, 0);
         self->views[1] = SceneMgr__CreateScene(&gCameraMgr[1].view, kSceneScreen, 0);
         if (gLevels[self->setup->level].flags & LEVEL_SPLIT_SIDE_BY_SIDE) {
-            // A bug: this sets the first view twice. No level has the flag.
+            // A bug: this sets the first view twice, so the second one keeps the whole screen. Only d_Vine has the flag.
             View__SetViewportRect(SceneView(self->views[0]), 0.0f, 0.0f, 0.5f, 1.0f);
             View__SetViewportRect(SceneView(self->views[0]), 0.0f, 0.0f, 0.5f, 1.0f);
         } else {
@@ -399,11 +399,10 @@ int CWorld__CreatePlayer(CWorld* self, int character, int isPlayer) {
         AvatarInventory__AddItem(self->players[self->numPlayers]->inventory, AVATAR_ITEM_FROG, 0, 1.0f);
         self->players[self->numPlayers]->inventory->levelGuise = AVATAR_ITEM_FROG;
     }
-    // Item 6 are the bolas.
     if (CPersistentData__GetInt(&gGame->persistentData, "bolas") ||
         (gWorld->GetLevel() > LEVEL_ST1D2 && gWorld->GetLevel() <= LEVEL_FINAL) ||
         gWorld->GetLevel() == LEVEL_HOLONED || gWorld->GetLevel() == LEVEL_HOLOLAING || gWorld->GetLevel() == LEVEL_HOLOCHRIS)
-        AvatarInventory__AddItem(self->players[self->numPlayers]->inventory, 6, 0, 1.0f);
+        AvatarInventory__AddItem(self->players[self->numPlayers]->inventory, AVATAR_ITEM_BOLAS, 0, 1.0f);
     CAvatar__SetPowerLevel(self->players[self->numPlayers], gLevels[self->setup->level].avatarLevel);
     CAvatar__PlaceAt(self->players[self->numPlayers], &self->startPos[self->numPlayers], self->startRot[self->numPlayers]);
     CAvatar__SetStart(self->players[self->numPlayers], self->startPos[self->numPlayers], self->startRot[self->numPlayers]);

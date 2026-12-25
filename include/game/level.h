@@ -261,7 +261,7 @@ public:
     F32 oldAspect;                // 0x7C
     char sound[0x20];             // 0x80, stream that starts with the cutscene, "" for none
     U32 soundTimeout;             // 0xA0, milliseconds: when it no longer waits for the sound
-    S32 pauseFrames;              // 0xA4, until the other streams go on
+    S32 pauseFrames;              // 0xA4, until the music goes on
     F32 animationDelay;           // 0xA8, added to the start time of an animation, always 0
     Vec3f playerPos;              // 0xAC
     F32 playerYaw;                // 0xB8

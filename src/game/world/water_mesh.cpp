@@ -45,8 +45,9 @@ static inline Color MixColors(const S32* a, const S32* b, float t)
 
 extern "C" {
 // Bakes shadows into the vertex colours. A cell with something up to 10 units above it gets the shadow colour. Then a
-// segment towards the light gives a colour between shadow and default by the distance of the hit; a hit in the nearer half
-// marks the cell as shadowed.
+// segment towards the light was meant to give a colour between shadow and default by the distance of the hit, and to mark the cell as
+// shadowed for a hit in the nearer half. A bug: ray.t is already the part of the segment, 0 to 1, and is divided by its length again, so
+// with the default length of 100 every hit gives nearly the shadow colour and marks the cell.
 void Water__BakeShadows(CWaterMgr* self, WaterMesh* mesh, WaterSurfaceDef* def)
 {
     WaterCellChange change;

@@ -371,7 +371,8 @@ void WaterPoolDef__SetDefaults(WaterPoolDef* def)
     }
 }
 
-// Reads the settings of a pool from the file `name`.var. The subdivisions are fixed, whatever the file says.
+// Reads the settings of a pool from the file `name`.var. The subdivisions are fixed, whatever the file says, apart from
+// minSubDivDepth.
 int Water__ExecutePoolScript(const char* directory, const char* name, WaterPoolDef* def)
 {
     char path[0x100];

@@ -76,13 +76,13 @@ public:
     GP(PathSegment) segments;       // 0x24
     F32 heightAboveGround;          // 0x28, mean height of the knots, above 1e37 until SplinePath__GetHeightAboveGround has measured it
     F32 lowestAboveGround;          // 0x2C, set to 1e38; its function is not in the game, the name is a guess
-    Vec3f cachedPoint;              // 0x30
+    Vec3f cachedPoint;              // 0x30, the last point asked for, or the last result of EvaluateAtDistance
     F32 cachedDistanceSquared;      // 0x3C, from cachedPoint to the path
     F32 cachedDistance;             // 0x40, along the path
     F32 cachedSegmentT;             // 0x44, 0 to 1 within the nearest segment
     S32 cachedPrevSegment;          // 0x48, the two segments around the nearest knot
     S32 cachedNextSegment;          // 0x4C
-    S32 cachedSegment;              // 0x50, segment of cachedDistance
+    S32 cachedSegment;              // 0x50, segment of cachedDistance, but the searches for the nearest point do not set it
 
     // Takes every step-th of the count points. Closed when the ends are equal, unless forceOpen is set.
     SplinePath(const char* name, Vec3f* points, int count, int step, int forceOpen);        // 0x8026C97C
