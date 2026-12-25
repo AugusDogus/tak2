@@ -10,50 +10,10 @@
 
 extern "C" {
 extern Vec3f kUpVector;              // up
-extern char CStageEntity__vtable[], CQuery__vtable[];
-extern char CQueryLine__vtable[];             // vtable of CQueryLine
-extern char PooledListChunk__vtable[];             // vtable of PooledListChunk
-extern char PooledObject__vtable[];             // vtable of PooledObject
+extern char CStageEntity__vtable[], CQuery__vtable[], CQueryLine__vtable[];
 }
 
 // CQueryLine once more, for the feelers of CMover__AvoidWalls, which need the constructors to store in this order.
-struct FeelerRay : CollisionShape {
-    Vec3f start, dir;
-    U32 flags;
-    F32 t0, t1, t;
-    GP(CollisionPair) hit;
-    S32 active;
-
-    static U32 Mix(U32 f, U32 bits, U32 mask) { return (f & ~mask) | (bits & mask); }
-    FeelerRay()
-    {
-        type = kShapeRay;
-        ZeroVec(start);
-        dir.Set(1.0f, 0.0f, 0.0f);
-        active = 0;
-        t0 = 0.0f;
-        t1 = 1.0f;
-        flags = Mix(Mix(Mix(0, kRayHitBoth, kRaySideMask), kRaySegment, kRayRangeMask), kRayAll, kRayModeMask);
-    }
-    Vec3f& Start() { return start; }
-    Vec3f& Dir() { return dir; }
-    void SetSides(U32 k) { flags = (flags & ~kRaySideMask) | (k & kRaySideMask); }
-    void SetMode(U32 k) { flags = (flags & ~kRayModeMask) | (k & kRayModeMask); }
-    int KeepsHit() const { U32 k = flags & kRayModeMask; return k == kRayNearest || k == kRayFarthest; }
-    // Normal of the surface that was hit; 0 if the ray does not keep its hit.
-    int GetNormal(Vec3f& out) const
-    {
-        if (!KeepsHit()) return 0;
-        const CollisionPair* p = hit;
-        switch (p->kind) {
-        case kPairRayMesh: out = ((const RayMeshPair*)p)->Best()->triangle->Normal(); break;
-        case kPairRayObb: out = ((const RayObbPair*)p)->normal; break;
-        case kPairRayAabb: out = ((const RayAabbPair*)p)->normal; break;
-        default: return 0;
-        }
-        return 1;
-    }
-};
 struct FeelerType {
     S32 value, mask, childMask, childShift;
     FeelerType& operator=(const FeelerType& o)
@@ -126,7 +86,7 @@ struct FeelerLine : FeelerQuery {
     FeelerLine(const FeelerType& id) : FeelerQuery(id) { vtable = CQueryLine__vtable; }
 };
 struct Feeler : FeelerLine {
-    FeelerRay ray;
+    RayShape ray;
     Feeler(const FeelerType& id = *(const FeelerType*)kClass_QueryLine) : FeelerLine(id)
     {
         selectShape = 0;
@@ -137,38 +97,10 @@ struct Feeler : FeelerLine {
     }
     float T() const { return ray.t; }
     float Length() const { return ray.dir.Length(); }
-    int GetNormal(Vec3f& out) const { return ray.GetNormal(out); }
+    int GetNormal(Vec3f& out) const { return GetHitNormal(ray, out); }
     ~Feeler() { CQueryLine__dtor(this, 0); }
 };
 SIZE_CHECK(Feeler, 0x90);
-struct FeelerResult {
-    GP(MarkPool) pool;
-    S32 links[3];
-    GP(char) vtable;
-    GP(Contact) items;
-    void* operator new(unsigned n) { return ::operator new(n); }
-    void* operator new(unsigned n, MarkPool* p) throw() { return p->Alloc(n); }
-    FeelerResult(MarkPool* p) { pool = p; vtable = PooledListChunk__vtable; items = 0; }
-};
-static inline FeelerResult* NewFeelerResult(MarkPool* p)
-{
-    if (p) return new (p) FeelerResult(p);
-    return new FeelerResult(p);
-}
-// CCollisionMgr::Find
-static inline FeelerResult* Find(CCollisionMgr* world, Feeler* query)
-{
-    MarkPool* p = &world->pool;
-    FeelerResult* n = NewFeelerResult(p);
-    if (!n) return 0;
-    world->Cast((PooledListChunk*)n, p, (CStageEntity*)query);
-    if (!n->items) {
-        PoolDelete((PooledListChunk*)n);
-        n = 0;
-    }
-    return n;
-}
-
 static inline int HasLayer(const Flags& layers, const Flags& layer)
 {
     int r = 1;
@@ -203,7 +135,7 @@ extern "C" Vec3f CMover__AvoidWalls(CMover* self, float dt)
         Feeler feelers[3];
 
         feelers[0].includeMask = kLayerWorld;
-        FeelerRay& middle = feelers[0].ray;
+        RayShape& middle = feelers[0].ray;
         Vec3f& start = middle.Start();
         const Vec3f& from = self->oldPos;
         middle.SetMode(kRayNearest);
@@ -212,14 +144,14 @@ extern "C" Vec3f CMover__AvoidWalls(CMover* self, float dt)
         middle.SetSides(kRayHitFront);
 
         feelers[1].includeMask = kLayerWorld;
-        FeelerRay& left = feelers[1].ray;
+        RayShape& left = feelers[1].ray;
         left.SetMode(kRayNearest);
         left.Start().Set(from.x + sideZ, start.y, from.z - sideX);
         left.Dir() = step;
         left.SetSides(kRayHitFront);
 
         feelers[2].includeMask = kLayerWorld;
-        FeelerRay& right = feelers[2].ray;
+        RayShape& right = feelers[2].ray;
         right.SetMode(kRayNearest);
         right.Start().Set(from.x - sideZ, start.y, from.z + sideX);
         right.Dir() = step;
@@ -229,7 +161,7 @@ extern "C" Vec3f CMover__AvoidWalls(CMover* self, float dt)
         float deepest = 0.0f;
         int hit = -1;
         for (int i = 0; i < 3; i++) {
-            if (Find(gCollision, &feelers[i])) {
+            if (gCollision->Find((CStageEntity*)&feelers[i])) {
                 float t = feelers[i].T();
                 float depth = (1.0f - t) * feelers[i].Length();
                 if (depth > deepest) {

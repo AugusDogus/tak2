@@ -11,6 +11,7 @@
 class ActorInterface;
 struct ActorListNode;
 struct BoneChainSet;
+struct LightSet;
 struct ModelRef;
 struct SecondaryModelSet;
 struct ts_Actor;
@@ -70,7 +71,7 @@ public:
     U32 deathEvents;                // 0x10C, event groups that are told about the removal
     S32 serial;                     // 0x110
     F32 deathDelay;                 // 0x114, seconds until CActor__MarkForDeath takes effect, 0 for none
-    S32 unk_118;                    // address of the LightSet that the instance had at first, never read
+    GP(LightSet) firstLights;       // 0x118, those that the instance had at first, never read
     S32 unk_11C;                    // set to 0, never read
     char unk_120[4];
     S32 restoreArg;                 // 0x124, argument of the restore entry points of the script

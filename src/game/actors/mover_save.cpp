@@ -8,7 +8,6 @@
 
 extern "C" {
 extern char CStageEntity__vtable[], CQuery__vtable[], CQueryXZ__vtable[];   // the last one is of CQueryXZ
-extern char SingleShapeInterface__vtable[], PooledListChunk__vtable[];     // vtables of SingleShapeInterface and PooledListChunk
 }
 
 enum { kMoverRecordMagic = 0x12345678 };
@@ -117,18 +116,12 @@ struct LocalRay {
     Vec3f& Start() { return start; }
     Vec3f& Dir() { return dir; }
 };
-struct LocalShape {
-    GP(char) vtable;
-    GP(LocalRay) shape;
-    LocalShape() { vtable = SingleShapeInterface__vtable; shape = 0; }
-    void SetShape(LocalRay* s) { shape = s; }
-};
 struct LocalQueryBase : LocalEntity {
     LocalQueryBase(const ClassId& id) : LocalEntity(id) { vtable = CQuery__vtable; }
 };
 struct LocalQuery : LocalQueryBase {
     S32 ownShape;
-    LocalShape single;
+    SingleShapeInterface single;
     GP(IgnoreList) ignored;
     S32 ownsIgnored;
     PoolMark mark;

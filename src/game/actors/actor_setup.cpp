@@ -57,7 +57,7 @@ void CActor__Construct(CActor* self)
     self->forceUpdate = 0;
     self->active = 1;
     self->saveKey = IdGenerator__Allocate(&gScriptSystem);
-    self->unk_118 = 0;
+    self->firstLights = 0;
     self->sounds = new CActorSoundEmitter(self, (int)Sfx__GetEnvGroupName());
 }
 }
@@ -77,7 +77,7 @@ int CActor::CreateInstance(ModelRef* model)
     CActor__ResetLight(this);
     deathDelay = 0.0f;
     deathEvents = 0;
-    unk_118 = (S32)(LightSet*)ts->lights;
+    firstLights = ts->lights;
     return 1;
 }
 
