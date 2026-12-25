@@ -4963,9 +4963,9 @@ address	name	origin	evidence
 801C0D58	Sound__SetHandleVolume	descriptive	Sets the volume of the handle's voice
 801C0DB0	Sound__SetHandlePitch	descriptive	Sets the pitch of the handle's voice
 801C0E08	Sound__SetHandleEffectSend	descriptive	sets the reverb and dry levels
-801C0E70	SfxLoop__Stop	descriptive	
+801C0E70	Sound__StopHandle	descriptive	Stops the voice of any handle, looped or not, and releases the handle
 801C0ED8	Sound__ReleaseHandle	descriptive	Destroys the handle and clears the pointer without stopping the voice
-801C0F1C	Sound__GetEnvPlayer	descriptive	Returns gSfxEnvGroup
+801C0F1C	Sound__GetEnvPlayer	descriptive	Returns gSfxEnvPlayer
 801C0F24	Sound__GetHandlePlayer	descriptive	returns the SfxPlayer, not the voice
 801C0F68	Sfx__Get2DGroupName	descriptive	Returns "Sfx2DGroup"
 801C0F74	Sfx__Get3DGroupName	descriptive	Returns "Sfx3DGroup"
@@ -6739,7 +6739,7 @@ address	name	origin	evidence
 80262420	SoundDriver__AxVoiceLostCallback	descriptive	callback given to AXAcquireVoice: releases the voice and clears node->voice
 80262460	SoundDriver__SetMasterVolume	descriptive	stores the argument, clamped to 0..1, in gMasterVolume
 80262494	SoundDriver__GetMasterVolume	descriptive	returns gMasterVolume
-8026249C	SoundDriver__SetOutputModeGain	descriptive, from dbzsagas-decomp (same engine)	
+8026249C	SoundDriver__SetPanScaleForMode	descriptive	sets gSoundPanScale from the output mode: 0 mono, 1 stereo, -1 mode 2
 802624F8	SoundChannel__Start	descriptive, from dbzsagas-decomp (same engine)	
 80262554	SoundChannel__Stop	descriptive	sets the state of the hardware voice to stop
 8026258C	SoundChannel__IsPlaying	descriptive, from dbzsagas-decomp (same engine)	
@@ -6803,9 +6803,9 @@ address	name	origin	evidence
 802640E4	Sfx3DPlayer__SetFrame	descriptive	stores the rotation and position sources and sets frameMode 1
 802640F8	Sfx3DPlayer__ClearFrame	descriptive	sets frameMode 0
 80264104	Sfx3DPlayer__SetFrameVelocity	descriptive	stores frameVelSource
-8026410C	Sfx3DPlayer__SetVoicePosition	descriptive	fixed position through Voice3D__SetStaticPosition
+8026410C	Sfx3DPlayer__SetVoicePosition	descriptive	fixed position through Voice3D__SetPosition
 80264154	Sfx3DPlayer__SetVoicePositionSource	descriptive	fn_802678B0 stores Voice3D::posSource
-8026419C	Sfx3DPlayer__SetVoiceVelocity	descriptive	Voice3D__SetFixedPosition stores Voice3D::vel
+8026419C	Sfx3DPlayer__SetVoiceVelocity	descriptive	Voice3D__SetVelocity stores Voice3D::vel
 802641E4	Sfx3DPlayer__SetVoiceVelocitySource	descriptive	fn_8026791C stores Voice3D::velSource
 8026422C	Sfx3DPlayer__SetVoicePanReductionOffset	descriptive	the called setter stores Voice3D::panReductionOffset
 80264274	Sfx3DPlayer__SetVoiceInnerRadiusOffset	descriptive	the called setter stores Voice3D::innerRadiusOffset
@@ -6836,7 +6836,7 @@ address	name	origin	evidence
 80264A80	SfxPlayer__IsVoiceLooped	descriptive	returns the loop flag of the sample of the voice
 80264AB4	SfxPlayer__StopVoice	descriptive, from dbzsagas-decomp (same engine)	
 80264B0C	SfxPlayer__StopAllVoices	descriptive, from dbzsagas-decomp (same engine)	
-80264B68	SfxPlayer__Finish	descriptive	it is SfxPlayer::Activate, which closes the player
+80264B68	SfxPlayer__Finish	descriptive	closes the player: it ends with its last voice that is not looped
 80264B90	SfxPlayer__IsFinishing	descriptive	state == kPlayerFinishing
 80264BA4	SfxPlayer__IsDone	descriptive	state == kPlayerDone
 80264BB8	SfxPlayer__Update	descriptive, from dbzsagas-decomp (same engine)	
@@ -7033,8 +7033,8 @@ address	name	origin	evidence
 8026B338	Sound__VolumeToLog	descriptive	volume 0..1 to a logarithmic scale of -100..0
 8026B3FC	Sound__VolumeToLogHundredths	descriptive	the same times 100 as an int, -10000..0, scaled by the callers for MIXSetInput
 8026B434	VoiceReclaim__ConstructStatics	descriptive	static initialisation of the five reclaim policy objects
-8026B48C	SoundFlags__Test	descriptive	1 if one of the mask's flags is set; counterpart of SoundFlags__Set
-8026B4A4	SoundFlags__Set	descriptive, from dbzsagas-decomp (same engine)	
+8026B48C	SampleFormat__HasFlag	descriptive	1 if one of the mask's flags is set; counterpart of SampleFormat__SetFlag
+8026B4A4	SampleFormat__SetFlag	descriptive	sets or clears the mask's flags; SampleFormat::SetFlag
 8026B4CC	SoundListener__Destroy	descriptive	destructor, vtable slot 1
 8026B500	SoundDriver__ReturnsZero	descriptive	default of slot 12, returns 0; no driver overrides it and nothing calls it
 8026B508	SoundDriver__BeginEnvironments	descriptive	empty default of slot 27, name from the header
@@ -7068,7 +7068,7 @@ address	name	origin	evidence
 8026B810	SoundOcclusion__End	descriptive	empty default of slot 3
 8026B814	DvdStream__GetError	descriptive	returns error
 8026B81C	AxStream__GetError	descriptive	returns error
-8026B824	AxStream__SetEffectSend	descriptive	passes the signs of both levels to SoundDriver__ApplyReverbSend
+8026B824	AxStream__SetEffectSend	descriptive	passes the signs of both levels to SoundDriverGcn__ApplyReverbSend
 8026B868	SineCurve__Destroy	descriptive	destructor, vtable slot 0
 8026B89C	Sound__ComputeDistanceAttenuation	descriptive, from dbzsagas-decomp (same engine)	
 8026B8F0	Sound__ComputePan	descriptive	Returns x / sqrt(x*x + z*z) of a listener-space point times a width, clamped to -1..1; the caller chain (fn_8026B1E8 from fn_80267DC0) stores it in Voice3D::pan

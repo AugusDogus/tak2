@@ -74,7 +74,7 @@ void EnvSoundSource::StopVoice()
     }
 }
 
-// The delays between two plays are in seconds, both 0 for a looped sound.
+// The delays between two plays are in seconds; they are only used if neither is 0.
 EnvSoundEmitter::EnvSoundEmitter(int id, const char* name, const Vec3f* pos, float range, float volume, float pitch, float panReductionOffset,
                                  float innerRadiusOffset, int minDelay, int maxDelay)
     : EnvSoundSource(name), ZoneSphere(id, *pos, range)
@@ -89,8 +89,8 @@ EnvSoundEmitter::EnvSoundEmitter(int id, const char* name, const Vec3f* pos, flo
     nextPlay = 0;
 }
 
-// Whether an emitter should play now. A timed one that has not played for longer than twice its maximum delay waits for a
-// random time first.
+// Whether an emitter should play now. A timed one that is overdue by more than twice its maximum delay waits for a random
+// time first.
 extern "C" int EnvSoundEmitter__IsDue(EnvSoundEmitter* self, unsigned now)
 {
     if (!self->IsActive()) return 0;

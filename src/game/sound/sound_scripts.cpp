@@ -128,13 +128,13 @@ void Sound__PlayVoiceOver(ts_Actor* ts, int thread) {
     if (owned && name) delete[] name;
 }
 
-// The flags are those of CWorld__PlayVoiceOver. The line ANT_310 also starts step 22 of the first player's scripted moves.
+// The flags are those of CWorld__PlayVoiceOver. The line ANT_310 also makes the first player listen, with black bars.
 void Sound__PlayVoiceOverFlags(ts_Actor* ts, int thread) {
     int flags = ts_PopInt(ts, thread);
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
     VoiceOverDB__Play(&gVoiceOver, name, flags);
-    if (!strcasecmp(name, "ANT_310")) AvatarInteractState__Start(&gWorld->GetPlayer(0)->interactMode.state, 22);
+    if (!strcasecmp(name, "ANT_310")) AvatarInteractState__Start(&gWorld->GetPlayer(0)->interactMode.state, AVATAR_INTERACT_LISTEN);
     if (owned && name) delete[] name;
 }
 
@@ -156,12 +156,12 @@ void Sound__IsVoiceOverPlaying(ts_Actor* ts, int thread) {
 
 void Sound__Kill2DSfxLoop(ts_Actor* ts, int thread) {
     S32 handle = ts_PopInt(ts, thread);
-    if (handle) SfxLoop__Stop(&handle);
+    if (handle) Sound__StopHandle(&handle);
 }
 
 void Sound__Kill3DSfxLoop(ts_Actor* ts, int thread) {
     S32 handle = ts_PopInt(ts, thread);
-    if (handle) SfxLoop__Stop(&handle);
+    if (handle) Sound__StopHandle(&handle);
 }
 
 void Sound__ChangePitch(ts_Actor* ts, int thread) {

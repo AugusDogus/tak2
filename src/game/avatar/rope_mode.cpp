@@ -102,7 +102,7 @@ AvatarModeRope::AvatarModeRope(CAvatar* avatar) : AvatarMode(avatar), state(avat
 
 AvatarModeRope::~AvatarModeRope()
 {
-    if (sound) SfxLoop__Stop(&sound);
+    if (sound) Sound__StopHandle(&sound);
 }
 
 void AvatarModeRope::Init()
@@ -210,7 +210,7 @@ static inline void RestoreCamera(void* viewOrCamera, AvatarModeRope* self)
 void AvatarModeRope::End()
 {
     AvatarModeRope__ReleaseRope(this);
-    SfxLoop__Stop(&sound);
+    Sound__StopHandle(&sound);
     AvatarRopeState__StopSound(&state);
     HintTable__Show(&gGame->hints, HINT_NONE, 0.0f, 0);
     RestoreCamera(avatar->camera, this);
@@ -279,7 +279,7 @@ void AvatarModeRope__AfterSteps(AvatarModeRope* self)
     if (swing == self->swingState) return;
     if (!Sound__IsHandlePlaying(self->sound)) {
         S32* sound = &self->sound;
-        SfxLoop__Stop(sound);
+        Sound__StopHandle(sound);
         CAvatar* avatar = self->avatar;
         Sound__Play3D("rope_creaks", &avatar->CActor::pos, &avatar->vel, sound);
     }
@@ -420,7 +420,7 @@ static inline void Creak(AvatarModeRope* self)
 {
     if (!Sound__IsHandlePlaying(self->sound)) {
         S32* sound = &self->sound;
-        SfxLoop__Stop(sound);
+        Sound__StopHandle(sound);
         Sound__Play3D("rope_creaks", &self->avatar->CActor::pos, &self->avatar->vel, sound);
     }
 }
@@ -762,7 +762,7 @@ AvatarRopeState::AvatarRopeState(CAvatar* avatar, AvatarModeRope* mode)
 
 AvatarRopeState::~AvatarRopeState()
 {
-    if (sound) SfxLoop__Stop(&sound);
+    if (sound) Sound__StopHandle(&sound);
 }
 
 void AvatarRopeState::Init()

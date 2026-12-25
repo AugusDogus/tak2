@@ -33,7 +33,7 @@ CVolTrigger::CVolTrigger() : CSimple(*kClass_VolTrigger) {}
 
 CVolTrigger::~CVolTrigger()
 {
-    SfxLoop__Stop(&sound);
+    Sound__StopHandle(&sound);
     if (topEmitter) ParticleEmitter__Kill(topEmitter);
     if (bottomEmitter) ParticleEmitter__Kill(bottomEmitter);
     if (swooshes) SwooshGenerator__Remove(swooshes);
@@ -258,7 +258,7 @@ void CVolTrigger__UpdraftLeft(CVolTrigger* self, CAvatar* avatar)
 {
     Vec3f none;
     ZeroVec(none);
-    SfxLoop__Stop(&self->sound);
+    Sound__StopHandle(&self->sound);
     CAvatar__SetUpdraft(avatar, -1.0f, 0.0f, 0.0f, &none);
 }
 
@@ -317,7 +317,7 @@ void CVolTrigger__StepGeyser(CVolTrigger* self, float dt)
     }
     switch (self->phase) {
     case kGeyserBottom:
-        SfxLoop__Stop(&self->sound);
+        Sound__StopHandle(&self->sound);
         EmitterOff(self->topEmitter);
         EmitterOff(self->bottomEmitter);
         if (self->phaseTime >= self->triggerDelay) {

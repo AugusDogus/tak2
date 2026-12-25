@@ -106,7 +106,7 @@ void TempAvatarPlaySfx(CAvatar* self, int thread)
     char* name = ts_PopString(self->ts, thread, &owned);
     float volume = ts_PopFloat(self->ts, thread);
     int keep = ts_PopInt(self->ts, thread);
-    SfxLoop__Stop(&self->scriptSound);
+    Sound__StopHandle(&self->scriptSound);
     if (Sfx__Play3D(name, self, volume, 0.0f, (int*)&self->scriptSound) && !keep) {
         if (self->scriptSound) VoiceHandle__Destroy((VoiceHandle*)self->scriptSound, 3);
         self->scriptSound = keep;
@@ -179,7 +179,7 @@ void AvatarShowParticleEffect(CAvatar* self, int thread)
     owned = 0;
 }
 
-void AvatarStopLoopSfx(CAvatar* self, int thread) { SfxLoop__Stop(&self->scriptSound); }
+void AvatarStopLoopSfx(CAvatar* self, int thread) { Sound__StopHandle(&self->scriptSound); }
 
 void AvatarAdjustHealth(CAvatar* self, int thread) { CAvatar__AdjustHealth(self, ts_PopFloat(self->ts, thread)); }
 }

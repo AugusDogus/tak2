@@ -232,7 +232,7 @@ extern "C" void AvatarBoardState__Finish(AvatarBoardState* self)
     BoardMeter__Destroy(self->avatar->playerIndex);
     Sound__SetHandleVolume(self->sounds[BOARD_LOOP_POWDER], 0.0f);
     Sound__SetHandleVolume(self->sounds[BOARD_LOOP_ROCK], 0.0f);
-    SfxLoop__Stop(&self->sounds[BOARD_LOOP_TURBO]);
+    Sound__StopHandle(&self->sounds[BOARD_LOOP_TURBO]);
 }
 
 // Once per frame: runs the ride only while the player controls the avatar, updates the adrenaline meter, turns the board
@@ -489,7 +489,7 @@ void AvatarBoardState::Step(F32 dt)
             if (boosting) {
                 boostTime = 0.0f;
                 MotionBlur__Reset(&gDisplayShake);
-                SfxLoop__Stop(&sounds[BOARD_LOOP_TURBO]);
+                Sound__StopHandle(&sounds[BOARD_LOOP_TURBO]);
                 if (avatar->turboTrailEmitter) Emitter__Deactivate(avatar->turboTrailEmitter);
                 boosting = 0;
             }

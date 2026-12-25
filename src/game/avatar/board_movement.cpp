@@ -308,7 +308,7 @@ void AvatarBoardState__GrindRail(AvatarBoardState* s, float dt)
         }
         s->tracker.state = RAIL_LEAVING;
         SetRail(s->tracker, 0);
-        SfxLoop__Stop(&s->sounds[BOARD_LOOP_RAIL]);
+        Sound__StopHandle(&s->sounds[BOARD_LOOP_RAIL]);
         CAvatar__StartAnimation(s->avatar, BOARD_ANIM_LEAVE_RAIL, 0, 0, 0, 1);
     } else {
         s->avatar->CActor::pos = Rail__EvaluateAtDistance(rail, s->railPosition);

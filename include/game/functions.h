@@ -5514,7 +5514,6 @@ int Sound__IsHandlePlaying(S32 handle);
 int Sound__SetHandleVolume(S32 handle, float volume);
 int Sound__SetHandlePitch(S32 handle, float pitch);
 int Sound__SetHandleEffectSend(S32 handle, float reverb, float dry);
-void SfxLoop__Stop(S32* handle);
 void Sound__ReleaseHandle(S32* handle);
 SfxEnvPlayer* Sound__GetEnvPlayer();
 SfxPlayer* Sound__GetHandlePlayer(S32 handle);
@@ -7284,7 +7283,6 @@ void SoundDriver__AxFrameCallback();
 void SoundDriver__AxVoiceLostCallback(_AXVPB* voice);
 void SoundDriver__SetMasterVolume(float volume);
 float SoundDriver__GetMasterVolume();
-void SoundDriver__SetOutputModeGain(int mode);
 int SoundChannel__Start(SoundChannel* self, int highPriority);
 int SoundChannel__Stop(SoundChannel* self, int unused);
 int SoundChannel__IsPlaying(SoundChannel* self);
@@ -7590,8 +7588,6 @@ int Sound__ComputePanAndVolume(Mtx44* view, Vec3f* pos, float* pan, float* volum
 float Sound__VolumeToLog(float volume);
 int Sound__VolumeToLogHundredths(float volume);
 void VoiceReclaim__ConstructStatics(int construct, int priority);
-int SoundFlags__Test(SampleFormat* format, int mask);
-void SoundFlags__Set(SampleFormat* format, int mask, int on);
 void SoundListener__Destroy(SoundListener* self, int flags);
 int SoundDriver__ReturnsZero(SoundDriver* self);
 void SoundDriver__BeginEnvironments(SoundDriver* self);
@@ -10281,5 +10277,9 @@ void DinkMeters__SetUpWinnerTexts(DinkMeters* self);
 void DinkMeters__ShowWinner(DinkMeters* self, int player);
 int MenuInput__SelectKeyPressed(int player);
 void MenuPage__OnSelectKey(MenuPage* self);
+void Sound__StopHandle(S32* handle);
+void SoundDriver__SetPanScaleForMode(int mode);
+int SampleFormat__HasFlag(SampleFormat* format, int mask);
+void SampleFormat__SetFlag(SampleFormat* format, int mask, int on);
 }
 #endif

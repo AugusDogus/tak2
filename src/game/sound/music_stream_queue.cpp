@@ -52,7 +52,7 @@ extern "C" void MusicStreamQueue__CopyTracks(MusicStreamQueue* self)
             for (int k = 0; k < track.partCount; k++) {
                 MusicTrackPart* part = &track.parts[k];
                 MusicTrackPartDef* partDef = &def->parts[k];
-                part->kind = kStreamDelay;
+                part->unk_00 = 2;
                 strncpy(part->name, partDef->name, sizeof(part->name) - 1);
                 part->unk_88 = partDef->unk_44;
                 part->unk_44 = partDef->unk_40;

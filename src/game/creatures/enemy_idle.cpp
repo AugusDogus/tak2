@@ -29,7 +29,7 @@ void CEnemy__UpdateState(CEnemy* self)
             ParticleEmitter__Kill(self->effects[0]);
             self->effects[0] = 0;
         }
-        if (self->loopSounds[0] != 0) SfxLoop__Stop(&self->loopSounds[0]);
+        if (self->loopSounds[0] != 0) Sound__StopHandle(&self->loopSounds[0]);
     }
     CEnemy__UpdateTarget(self);
     switch (self->state) {
@@ -197,7 +197,7 @@ void CEnemy__FollowPathHappy(CEnemy* self)
         CEnemy__SetPhase(self, 3);
         follower.reverseAtEnd = 0;
         follower.dropOnGround = 0;
-        SfxLoop__Stop(&self->loopSounds[0]);
+        Sound__StopHandle(&self->loopSounds[0]);
         Sfx__Play3D("happy_floating_loop", self, 1.0f, 0.0f, &self->loopSounds[0]);
         break;
     }
@@ -667,7 +667,7 @@ void CEnemy__IdleAngler(CEnemy* self)
         switch (self->statePhase) {
         case kPhaseStart:
             if (self->phasingState == ENEMY_INVISIBLE) {
-                SfxLoop__Stop(&self->loopSounds[0]);
+                Sound__StopHandle(&self->loopSounds[0]);
                 Sfx__Play3DDefault("angler_glow_loop", self, &self->loopSounds[0]);
                 if (self->teleportPoints != 0) {
                     CEnemy__TurnToward(self, *self->namedPoints[self->namedPoint]);
@@ -687,7 +687,7 @@ void CEnemy__IdleAngler(CEnemy* self)
                 if (self->phasingState == ENEMY_INVISIBLE) {
                     Vec3f point(self->CActor::pos);
                     AddY(point, 0.8f);
-                    SfxLoop__Stop(&self->loopSounds[0]);
+                    Sound__StopHandle(&self->loopSounds[0]);
                     CEnemy__StartPhasing(self, ENEMY_OPAQUE);
                     SpawnEnemyEffect("NMAnglerFadeIn", &point);
                     CEnemy__SetState(self, ENEMY_STATE_SPECIAL);

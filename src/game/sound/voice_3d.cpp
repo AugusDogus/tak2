@@ -90,7 +90,8 @@ extern "C" void Voice3D__SetRange(Voice3D* self, float range)
     Voice3D__ApplySpatialization(self);
 }
 
-// The first update comes after a random time of half an interval to a whole one, so that voices started together do not all update at once.
+// The first update is meant to come after a random time of half an interval to a whole one. A slip of the original: now is not
+// added, so that it comes with the next SoundGroup__Update.
 int Voice3D::PlayChannel(int now)
 {
     int playing = Voice::PlayChannel(now);

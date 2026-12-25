@@ -148,7 +148,7 @@ void AvatarBoardState::Begin()
     unk_A20 = 0.0f;
     unk_A24 = 0.0f;
     adrenaline = 0.0f;
-    SfxLoop__Stop(&sounds[BOARD_LOOP_TURBO]);
+    Sound__StopHandle(&sounds[BOARD_LOOP_TURBO]);
     isJujuJunior = 0;
     Bone* bone;
     if (Skeleton__FindBoneByName(avatar->ts->skeleton, &bone, "jujujuniorsnowb")) isJujuJunior = 1;
@@ -184,14 +184,14 @@ void AvatarBoardState::Begin()
 void AvatarBoardState::End()
 {
     AvatarTrickTracker__Clear(&tracker);
-    if (sounds[BOARD_LOOP_WIND]) SfxLoop__Stop(&sounds[BOARD_LOOP_WIND]);
-    if (sounds[BOARD_LOOP_WIND2]) SfxLoop__Stop(&sounds[BOARD_LOOP_WIND2]);
-    if (sounds[BOARD_LOOP_POWDER]) SfxLoop__Stop(&sounds[BOARD_LOOP_POWDER]);
-    if (sounds[BOARD_LOOP_ROCK]) SfxLoop__Stop(&sounds[BOARD_LOOP_ROCK]);
-    if (sounds[BOARD_LOOP_3]) SfxLoop__Stop(&sounds[BOARD_LOOP_3]);
-    if (sounds[BOARD_LOOP_RAIL]) SfxLoop__Stop(&sounds[BOARD_LOOP_RAIL]);
-    if (sounds[BOARD_LOOP_GLIDE]) SfxLoop__Stop(&sounds[BOARD_LOOP_GLIDE]);
-    if (sounds[BOARD_LOOP_TURBO]) SfxLoop__Stop(&sounds[BOARD_LOOP_TURBO]);
+    if (sounds[BOARD_LOOP_WIND]) Sound__StopHandle(&sounds[BOARD_LOOP_WIND]);
+    if (sounds[BOARD_LOOP_WIND2]) Sound__StopHandle(&sounds[BOARD_LOOP_WIND2]);
+    if (sounds[BOARD_LOOP_POWDER]) Sound__StopHandle(&sounds[BOARD_LOOP_POWDER]);
+    if (sounds[BOARD_LOOP_ROCK]) Sound__StopHandle(&sounds[BOARD_LOOP_ROCK]);
+    if (sounds[BOARD_LOOP_3]) Sound__StopHandle(&sounds[BOARD_LOOP_3]);
+    if (sounds[BOARD_LOOP_RAIL]) Sound__StopHandle(&sounds[BOARD_LOOP_RAIL]);
+    if (sounds[BOARD_LOOP_GLIDE]) Sound__StopHandle(&sounds[BOARD_LOOP_GLIDE]);
+    if (sounds[BOARD_LOOP_TURBO]) Sound__StopHandle(&sounds[BOARD_LOOP_TURBO]);
 }
 
 void AvatarBoardState::AvatarBoardState_v31() {}
@@ -211,12 +211,12 @@ void AvatarBoardState__LeaveGround(AvatarBoardState* self)
     if (tricks->state == RAIL_RIDING) {
         tricks->state = RAIL_LEAVING;
         tricks->rail = 0;
-        SfxLoop__Stop(&self->sounds[BOARD_LOOP_RAIL]);
+        Sound__StopHandle(&self->sounds[BOARD_LOOP_RAIL]);
         CAvatar__StartAnimation(self->avatar, BOARD_ANIM_LEAVE_RAIL, 0, 0, 0, 1);
     }
-    SfxLoop__Stop(&self->sounds[BOARD_LOOP_POWDER]);
-    SfxLoop__Stop(&self->sounds[BOARD_LOOP_ROCK]);
-    SfxLoop__Stop(&self->sounds[BOARD_LOOP_GLIDE]);
+    Sound__StopHandle(&self->sounds[BOARD_LOOP_POWDER]);
+    Sound__StopHandle(&self->sounds[BOARD_LOOP_ROCK]);
+    Sound__StopHandle(&self->sounds[BOARD_LOOP_GLIDE]);
     Sfx__Play3DDefault("jump", self->avatar, 0);
     BoardCamera__StartRise(FindCamera_BoardRide(&self->avatar->camera->stack, kBoardCam));
 }

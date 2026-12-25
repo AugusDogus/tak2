@@ -514,7 +514,7 @@ int CCatapult__WindUp(CCatapult* self)
             if (!(self->tension > 0.25f)) {
                 self->tension = 0.25f;
                 self->latched = 1;
-                SfxLoop__Stop(&self->tensionSound);
+                Sound__StopHandle(&self->tensionSound);
                 Sound__Play3DAtPosWithVolumePitch("cata_latch2", &self->CActor::pos, 0.9f, 0.0f, 0);
                 self->tensionPitch = 0.0f;
             } else {
@@ -529,7 +529,7 @@ int CCatapult__WindUp(CCatapult* self)
 // Relaxes the arm after a shot.
 void CCatapult__Relax(CCatapult* self)
 {
-    if (self->tensionSound) SfxLoop__Stop(&self->tensionSound);
+    if (self->tensionSound) Sound__StopHandle(&self->tensionSound);
     self->tension += gTime.dt;
     if (self->tension > 1.0f) self->tension = 1.0f;
     self->latched = 0;

@@ -202,7 +202,7 @@ void Game__ChangeMusic(ts_Actor* ts, int thread) {
     if (strlen(name)) {
         StreamQueue__ClearPending(&gSound->music);
         StreamQueue__FadeOut(&gSound->music, 1.0f);
-        MusicStreamQueue__Queue(&gSound->music, name, 1, 0.1f, 0.0f);
+        gSound->music.Queue(name, 1, 0.1f, 0.0f);
     }
 }
 

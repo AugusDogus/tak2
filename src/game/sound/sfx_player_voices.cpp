@@ -76,7 +76,7 @@ void SfxPlayer__StopAllVoices(SfxPlayer* self)
 
 }
 
-// Closes the player: it is done when its last voice ends. 0 if it was closed already.
+// Closes the player: it is done when its last voice that is not looped ends. 0 if it was closed already.
 int SfxPlayer::Finish()
 {
     if (state != kPlayerOpen) return 0;

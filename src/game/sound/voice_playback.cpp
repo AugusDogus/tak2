@@ -88,7 +88,7 @@ extern "C" void Voice__SetHandle(Voice* self, VoiceHandle* handle) { self->handl
 
 extern "C" VoiceHandle* Voice__GetHandle(Voice* self) { return self->handle; }
 
-// Starts the channel, from the beginning if it was playing; 0 without a channel.
+// Starts the channel; one that was playing is stopped first, but not set back to its beginning. 0 without a channel.
 int Voice::PlayChannel(int now)
 {
     if (state == kVoiceFinished || !channel) {
@@ -153,7 +153,7 @@ void Voice::ApplyVolume()
     if (channel) SoundChannel__SetVolume(channel, ComputeVolume());
 }
 
-// The channel can only switch the sends on or off, so small differences do not count.
+// Leaves the channel alone if it has these sends already. Its own are only 0 or 1, so anything in between is always set again.
 void Voice::ApplyEffectSend()
 {
     if (channel) {

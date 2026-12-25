@@ -57,14 +57,14 @@ AvatarBoardState::AvatarBoardState(CAvatar* avatar, AvatarModeBoard* mode)
 
 AvatarBoardState::~AvatarBoardState()
 {
-    SfxLoop__Stop(&sounds[BOARD_LOOP_WIND]);
-    SfxLoop__Stop(&sounds[BOARD_LOOP_WIND2]);
-    SfxLoop__Stop(&sounds[BOARD_LOOP_POWDER]);
-    SfxLoop__Stop(&sounds[BOARD_LOOP_ROCK]);
-    SfxLoop__Stop(&sounds[BOARD_LOOP_3]);
-    SfxLoop__Stop(&sounds[BOARD_LOOP_RAIL]);
-    SfxLoop__Stop(&sounds[BOARD_LOOP_GLIDE]);
-    SfxLoop__Stop(&sounds[BOARD_LOOP_TURBO]);
+    Sound__StopHandle(&sounds[BOARD_LOOP_WIND]);
+    Sound__StopHandle(&sounds[BOARD_LOOP_WIND2]);
+    Sound__StopHandle(&sounds[BOARD_LOOP_POWDER]);
+    Sound__StopHandle(&sounds[BOARD_LOOP_ROCK]);
+    Sound__StopHandle(&sounds[BOARD_LOOP_3]);
+    Sound__StopHandle(&sounds[BOARD_LOOP_RAIL]);
+    Sound__StopHandle(&sounds[BOARD_LOOP_GLIDE]);
+    Sound__StopHandle(&sounds[BOARD_LOOP_TURBO]);
     AvatarTrickTracker__dtor(&tracker, 2);
 }
 
@@ -227,7 +227,7 @@ void AvatarBoardState::Place(Vec3f* pos, float heading)
     warningText.Hide();
     warningText.Draw();
     wrongWayTime = 0.0f;
-    SfxLoop__Stop(&sounds[BOARD_LOOP_RAIL]);
+    Sound__StopHandle(&sounds[BOARD_LOOP_RAIL]);
     BoardMeter__Create(avatar->playerIndex);
     hasBeenGrounded = 0;
     airTime = 0.0f;

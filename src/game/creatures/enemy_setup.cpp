@@ -96,8 +96,8 @@ CEnemy::~CEnemy()
     }
     if (group != 0) CEnemy__LeaveGroup(this);
     if (spawner != 0) spawner = 0;
-    SfxLoop__Stop(&loopSounds[0]);
-    SfxLoop__Stop(&loopSounds[1]);
+    Sound__StopHandle(&loopSounds[0]);
+    Sound__StopHandle(&loopSounds[1]);
     if (effects[0] != 0) ParticleEmitter__Kill(effects[0]);
     if (effects[1] != 0) ParticleEmitter__Kill(effects[1]);
 }

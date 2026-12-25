@@ -117,7 +117,7 @@ extern "C" int SoundChannel__SetSampleRate(SoundChannel* self, int rate)
     return 1;
 }
 
-// The hardware only switches the two paths on or off: on for a send above 0.
+// The driver only switches the two paths on or off: on for a send above 0.
 extern "C" int SoundChannel__SetEffectSend(SoundChannel* self, float reverb, float dry)
 {
     SoundSample* sample = self->sample;

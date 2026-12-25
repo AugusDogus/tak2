@@ -57,7 +57,7 @@ enum VoiceState {
 // SfxPlayer::state
 enum SfxPlayerState {
     kPlayerOpen = 0,
-    kPlayerFinishing = 1,       // waits for its voices to end
+    kPlayerFinishing = 1,       // waits for its voices that are not looped to end
     kPlayerDone = 2             // CSoundMgr deletes it
 };
 
@@ -352,7 +352,7 @@ SIZE_CHECK(SoundBank, 0x10);
 // ---------------------------------------------------------------------------------------------
 // Driver
 
-// Ear of a view, vtable 0x80382A20. The function names call it a level scope. Descriptive name.
+// Ear of a view, vtable 0x80382A20. Descriptive name.
 class SoundListener {
 public:
     GP(Mtx44) view;
@@ -401,7 +401,7 @@ public:
     S32 outputMode;             // 0x08, 1: stereo
     S32 listenerCount;
     GP(SoundListener) listeners[4];         // 0x10
-    char path[0x40];            // 0x20
+    char path[0x40];            // 0x20, copy of CSoundMgr::path, never read
     // vtable pointer at 0x60
 
     SoundDriver();
@@ -553,7 +553,7 @@ public:
     virtual int Play() = 0;                             // slot 1
     virtual int Stop(int unused) = 0;                        // slot 2
     virtual int Update() = 0;                           // slot 3, 0 when the stream has ended
-    virtual int GetPosition() = 0;                      // slot 4, samples or nibbles played, negative before the start
+    virtual int GetPosition() = 0;                      // slot 4, samples (DvdStream) or nibbles (AxStream, -1 before the start) played
     virtual int ReturnsOne() = 0;                       // slot 5, no callers; both kinds return 1
     virtual int SetVolume(float volume) = 0;            // slot 6
     virtual int SetEffectSend(float reverb, float dry); // slot 7, 0x8026B660
@@ -604,7 +604,7 @@ public:
     Voice(SfxPlayer* player, SoundDef* def);
     virtual ~Voice();                                   // slot 0, 0x80268434
     virtual int GetKind() = 0;                          // slot 1, SoundKind
-    virtual int Start();                                // slot 2, 0x80268614, 0: out of range
+    virtual int Start();                                // slot 2, 0x80268614, 0: cannot be heard
     virtual void Update(unsigned now);                  // slot 3, 0x8026865C
     virtual int PlayChannel(int now);                   // slot 4, 0x80268854
     virtual void RandomizeVariation();                  // slot 5, 0x80268A1C
@@ -670,7 +670,7 @@ public:
     SfxPlayer(const char* name, SoundDriver* driver, SoundGroup* group);
     virtual int GetKind() = 0;                          // slot 0, SoundKind
     virtual VoiceHandle* CreateVoiceForSound(const char* name);                     // slot 1, 0x80264854
-    virtual int Finish();                               // slot 2, 0x80264B68, no new voices: ends with the last one
+    virtual int Finish();                               // slot 2, 0x80264B68, the player ends with its last voice that is not looped
     virtual void Update();                              // slot 3, 0x80264BB8
     virtual ~SfxPlayer();                               // slot 4, 0x802647F4
 };
@@ -711,7 +711,7 @@ struct Sound3DParams {
     S32 updateInterval;         // ms
     GP(SoundOcclusion) occlusion;           // 0x20
     S32 loopOcclusionDelay;     // ms between the tests of a looped voice
-    S32 occlusionDelay;         // 0x28, the same for other voices, 0: test once
+    S32 occlusionDelay;         // 0x28, the same for other voices, 0: test at every update
 
     Sound3DParams();
 };
@@ -915,7 +915,7 @@ public:
     F32 pitch;
     F32 panReductionOffset;
     F32 innerRadiusOffset;      // 0x50
-    S32 minDelay, maxDelay;     // ms between plays, both 0: looped
+    S32 minDelay, maxDelay;     // ms between plays, not used if one of them is 0
     U32 nextPlay;               // 0x5C, ms
 
     EnvSoundEmitter(int id, const char* name, const Vec3f* pos, float range, float volume, float pitch, float panReductionOffset,
@@ -1108,7 +1108,7 @@ public:
     S32 fadeMode;               // 0x50, StreamFadeMode
     FadeInCurve fadeIn;         // 0x54
     FadeOutCurve fadeOut;       // 0x68
-    S32 cycle;                  // 0x7C, started requests go to the end of the queue
+    S32 cycle;                  // 0x7C, started requests go to the end of the queue; a looped one always stays at its head
     GP(Stream) stream;          // 0x80
     S32 paused;
     S32 delayFrames;            // 0x88
@@ -1134,9 +1134,9 @@ OFFSET_CHECK(StreamQueue, fadeIn, 0x54);
 OFFSET_CHECK(StreamQueue, stream, 0x80);
 OFFSET_CHECK(StreamQueue, requests, 0xA0);
 
-// Part of a MusicTrack. No code reads the two numbers. Descriptive name.
+// Part of a MusicTrack. No code reads it. Descriptive name.
 struct MusicTrackPart {
-    S32 kind;
+    S32 unk_00;                 // always 2
     char name[0x40];
     S32 unk_44;
     char unk_48[0x40];
@@ -1382,7 +1382,7 @@ public:
     NodePool<SoundGroup3D> pool3D;         // 0x1A8
     NodePool<SoundGroupAlias> aliasPool;   // 0x1B8
     List<SfxPlayer> players;           // 0x1C8
-    char path[0x40];            // 0x1D8, copied to SoundDriver::path
+    char path[0x40];            // 0x1D8, directory of the language ("english\"), added to the path of the dialog
 
     CSoundMgr();
     ~CSoundMgr();                           // 0x8025B014
@@ -1490,7 +1490,7 @@ extern S32 gSoundOcclusionEnabled;                                // occlusion o
 
 extern F32 gSoundOutputRate;                                // output rate in Hz, 32000
 extern F32 gSoundPitchOffset;                                // semitones added to every pitch, 0
-extern F32 gSoundPanScale;                                // scale of every pan, set by SoundDriver__SetOutputModeGain
+extern F32 gSoundPanScale;                                // scale of every pan, set by SoundDriver__SetPanScaleForMode
 extern const S32 kMixSilence;                               // -904, silence of the MIX library, in 0.1 dB
 extern const S32 kMixPanCenter;                             // 64: pan in the middle
 extern const S32 kMixSurroundPanFront;                      // 127: surround pan at the front

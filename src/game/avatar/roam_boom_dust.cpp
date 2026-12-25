@@ -257,7 +257,7 @@ void AvatarRoamBoomDust__UpdatePuffs(AvatarRoamBoomDust* self, float dt)
     }
     if (self->fuseSound) {
         self->fuseSoundTime -= dt;
-        if (self->fuseSoundTime < 0.0f) SfxLoop__Stop(&self->fuseSound);
+        if (self->fuseSoundTime < 0.0f) Sound__StopHandle(&self->fuseSound);
     }
 }
 }

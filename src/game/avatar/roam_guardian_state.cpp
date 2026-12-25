@@ -147,7 +147,7 @@ void AvatarRoamGuardian__DropFireball(AvatarRoamGuardian* self)
     self->fireball = -1;
     self->avatar->heldWeapon = HOLDS_NOTHING;
     if (self->fireSound) {
-        if (Sound__IsHandlePlaying(self->fireSound)) SfxLoop__Stop((S32*)&self->fireSound);
+        if (Sound__IsHandlePlaying(self->fireSound)) Sound__StopHandle((S32*)&self->fireSound);
         Sound__ReleaseHandle((S32*)&self->fireSound);
         self->fireSound = 0;
     }

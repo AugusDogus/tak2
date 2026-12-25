@@ -111,7 +111,7 @@ void AvatarRoamSheep::End()
     Bone* spine;
     Skeleton__FindBoneByName(avatar->ts->skeleton, &spine, "spine1");
     Bone__SetScale(spine, 1.0f);
-    if (sound) SfxLoop__Stop((S32*)&sound);
+    if (sound) Sound__StopHandle((S32*)&sound);
     if (avatar->held) {
         Sheep(avatar)->pushHint = savedPushHint;
         if ((flags & (SHEEP_LET_GO | SHEEP_IS_ON)) != SHEEP_LET_GO)

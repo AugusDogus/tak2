@@ -76,7 +76,7 @@ extern "C" void CEnemy__IdleSpiderAngler(CEnemy* self)
         switch (self->statePhase) {
         case kPhaseStart:
             if (self->phasingState == ENEMY_INVISIBLE) {
-                SfxLoop__Stop(&self->loopSounds[0]);
+                Sound__StopHandle(&self->loopSounds[0]);
                 Sfx__Play3D("spiderAngler_glow_loop", self, 1.0f, 0.0f, &self->loopSounds[0]);
                 self->stateValue = 1.0f;
                 if (self->teleportPoints) {
@@ -95,7 +95,7 @@ extern "C" void CEnemy__IdleSpiderAngler(CEnemy* self)
         case kPhaseRun:
             if (self->targetDistSq < self->alertDistSq) {
                 if (self->phasingState == ENEMY_INVISIBLE) {
-                    SfxLoop__Stop(&self->loopSounds[0]);
+                    Sound__StopHandle(&self->loopSounds[0]);
                     Vec3f p;
                     Vec3f& at = p;
                     p = self->CActor::pos;
@@ -156,8 +156,8 @@ extern "C" void CEnemy__IdleOctopus(CEnemy* self)
         self->vel = Vec3f(0.0f, 0.0f, 0.0f);
         self->gravity = -9.0f;
         CEnemy__StopWeapon(self);
-        SfxLoop__Stop(&self->loopSounds[0]);
-        SfxLoop__Stop(&self->loopSounds[1]);
+        Sound__StopHandle(&self->loopSounds[0]);
+        Sound__StopHandle(&self->loopSounds[1]);
         RemoveEffect(self->effects[0]);
         CEnemy__SetBox(self, 0.9f, 1.0f, 0.9f, 0.3f);
         CActor__StartAnimation(self, 0x100, 1, 0, 0);

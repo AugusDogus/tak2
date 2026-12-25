@@ -170,7 +170,7 @@ AvatarModeRoam::AvatarModeRoam(CAvatar* avatar)
 AvatarModeRoam::~AvatarModeRoam()
 {
     delete[] sampleDirections;
-    if (slideSound) SfxLoop__Stop(&slideSound);
+    if (slideSound) Sound__StopHandle(&slideSound);
 }
 
 // Gives the avatar the values that this mode computes, and prepares the states. The toes are only looked up in levels

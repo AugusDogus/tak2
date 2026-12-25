@@ -168,7 +168,7 @@ extern "C" int SoundGroup__ReclaimVoice(SoundGroup* self, Voice* candidate)
     return 1;
 }
 
-// Empty; called with the voice that loses its channel.
+// Empty; called with the voice that loses its channel, 0 if there is none.
 extern "C" void SoundGroup__OnReclaim(SoundGroup* self, Voice* voice) {}
 
 // Releases all voices.

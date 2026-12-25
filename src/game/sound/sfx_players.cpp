@@ -195,7 +195,7 @@ VoiceHandle* ActorSfxPlayer::CreateVoiceForSound(const char* sound)
     return 0;
 }
 
-// Gives up the handle of a sound that ends by itself. A looped sound keeps it, so that it can be stopped.
+// Gives up the handle of a sound that ends by itself. A looped sound keeps it until it is stopped.
 extern "C" void ActorSfxPlayer__ReleaseUnlessLooped(ActorSfxPlayer* self, VoiceHandle* handle)
 {
     if (handle) {

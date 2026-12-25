@@ -52,8 +52,8 @@ static inline void TakeHit(CEnemy* self) {
 }
 
 static inline void StopLoops(CEnemy* self) {
-    SfxLoop__Stop(&self->loopSounds[0]);
-    SfxLoop__Stop(&self->loopSounds[1]);
+    Sound__StopHandle(&self->loopSounds[0]);
+    Sound__StopHandle(&self->loopSounds[1]);
     RemoveEffect(self->effects[0]);
 }
 

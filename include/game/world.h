@@ -205,7 +205,7 @@ public:
     S32 unk_38C8;
     F32 unk_38CC;
     char unk_38D0[8];
-    S32 voiceOverLocked;                      // 0x38D8, the voice-over that runs has VOICE_YIELDS: one without that flag stops it
+    S32 voiceOverYields;                      // 0x38D8, the last voice-over had kVoiceOverYields: one without that flag stops it
     S32 inputDisabled;                        // 0x38DC, Camera__DisableUserInputMaster
     S32 surfaceHot;                           // 0x38E0, numbers of the surface types with these names
     S32 surfaceLava;                          // 0x38E4

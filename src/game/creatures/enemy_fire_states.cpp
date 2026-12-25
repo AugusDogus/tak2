@@ -15,7 +15,7 @@ void CEnemy__StateOnFire(CEnemy* self)
         self->envActive = 1;
         self->envActiveLocked = 1;
         CSimple__UpdateCollisionMask(self);
-        if (self->loopSounds[0]) SfxLoop__Stop(&self->loopSounds[0]);
+        if (self->loopSounds[0]) Sound__StopHandle(&self->loopSounds[0]);
         Sfx__Play3D("on_fire_loop", self, 1.0f, 0.0f, &self->loopSounds[0]);
         Sfx__Play3D("ignite_fire", self, 1.0f, 0.0f, 0);
     }

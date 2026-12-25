@@ -19,5 +19,5 @@ AvatarRoamSheep::AvatarRoamSheep(CAvatar* owner, AvatarModeRoam* mode)
 
 AvatarRoamSheep::~AvatarRoamSheep()
 {
-    if (sound) SfxLoop__Stop((S32*)&sound);
+    if (sound) Sound__StopHandle((S32*)&sound);
 }

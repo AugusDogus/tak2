@@ -657,7 +657,7 @@ extern "C" int CMissile__IsTargetAlive(CMissile* self)
 extern "C" void CMissile__StopFlySound(CMissile* self)
 {
     if (self->sound) {
-        if (Sound__IsHandlePlaying(self->sound)) SfxLoop__Stop(&self->sound);
+        if (Sound__IsHandlePlaying(self->sound)) Sound__StopHandle(&self->sound);
         Sound__ReleaseHandle(&self->sound);
         self->sound = 0;
     }

@@ -60,7 +60,7 @@ AvatarModeZipline::AvatarModeZipline(CAvatar* avatar) : AvatarMode(avatar), stat
 
 AvatarModeZipline::~AvatarModeZipline()
 {
-    if (sound) SfxLoop__Stop(&sound);
+    if (sound) Sound__StopHandle(&sound);
 }
 
 void AvatarModeZipline::Init() { state.Init(); }
@@ -106,7 +106,7 @@ AvatarState* AvatarModeZipline::Begin()
 void AvatarModeZipline::End()
 {
     AvatarModeZipline__LetGo(this);
-    SfxLoop__Stop(&sound);
+    Sound__StopHandle(&sound);
     if (effect) {
         ParticleEmitter__Kill((U32)effect);
         effect = 0;

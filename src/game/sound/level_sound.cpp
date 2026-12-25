@@ -26,7 +26,7 @@ extern "C" int CWorld__InitSound(CWorld* self) {
     return 1;
 }
 
-// How the first 20 surface types change a sound behind them (volume, pitch), and the environment sounds of the level.
+// How the first 20 surface types change a sound behind them (volume, doppler pitch), and the environment sounds of the level.
 extern "C" void CWorld__InitSoundOcclusion(CWorld* self) {
     Sfx__SetSurfaceOcclusion(0, 0.5f, 1.0f);
     Sfx__SetSurfaceOcclusion(1, 0.75f, 1.0f);
@@ -92,7 +92,7 @@ extern "C" void CWorld__StartMusic(CWorld* self, int restart) {
 static inline int NumVoiceOvers(CSoundMgr* sound) { return (sound->dialog.stream != 0) + sound->dialog.requests.count; }
 
 // Plays a voice-over line; returns 0 if the flags forbid it. Counts the line and lowers the music.
-// voiceOverLocked says that the last line had kVoiceOverYields; a line that stops such a one ignores its own limit.
+// voiceOverYields says that the last line had kVoiceOverYields; a line that stops such a one ignores its own limit.
 extern "C" int CWorld__PlayVoiceOver(CWorld* self, const char* name, unsigned flags) {
     int play = 1;
     int stop = 0;
@@ -103,7 +103,7 @@ extern "C" int CWorld__PlayVoiceOver(CWorld* self, const char* name, unsigned fl
     int scope = value & kVoiceOverScopeMask;
     int newScope = 0;
     if (flags == 0) flags = kVoiceOverInterrupt;
-    if (self->voiceOverLocked && !(flags & kVoiceOverYields)) {
+    if (self->voiceOverYields && !(flags & kVoiceOverYields)) {
         stop = 1;
     } else if (flags & kVoiceOverOnce) {
         if (scope == kVoiceOverScopeGame && count > 0) play = 0;
@@ -142,8 +142,8 @@ extern "C" int CWorld__PlayVoiceOver(CWorld* self, const char* name, unsigned fl
             if (entry) entry->value = value;
             else PersistentData__SetValue(&gGame->persistentData, "voiceover", name, -1, value);
         }
-        if (flags & kVoiceOverYields) self->voiceOverLocked = 1;
-        else self->voiceOverLocked = 0;
+        if (flags & kVoiceOverYields) self->voiceOverYields = 1;
+        else self->voiceOverYields = 0;
         if (!(flags & kVoiceOverNoDucking)) CWorld__DuckVolume(self, 0.5f, 0.6f, 1, 0);
         return 1;
     }
@@ -157,7 +157,7 @@ extern "C" void CWorld__ResetVoiceOverCounts(CWorld* self, int scope) {
         int value = entry->value & kVoiceOverScopeMask;
         if (value == scope) entry->value = value;
     }
-    self->voiceOverLocked = 0;
+    self->voiceOverYields = 0;
 }
 
 // Lowers the music or the sound effects to a part of their volume until the voice-over ends.

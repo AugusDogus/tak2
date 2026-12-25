@@ -91,7 +91,7 @@ void AvatarRopeState__Swing(AvatarRopeState* self)
 
 static inline void StopClimbing(AvatarRopeState* self)
 {
-    if (self->gear != ROPE_GEAR_IDLE && self->sound) SfxLoop__Stop(&self->sound);
+    if (self->gear != ROPE_GEAR_IDLE && self->sound) Sound__StopHandle(&self->sound);
     self->gear = ROPE_GEAR_IDLE;
     if (self->mode->rope->slippery) self->mode->speed = -self->mode->RopeSlipperySlipRate;
     else self->mode->speed = 0.0f;
@@ -105,7 +105,7 @@ void AvatarRopeState::Climb(float x, float y)
     else mode->headingRate = 0.0f;
     if (!jumpingOff && !swinging) {
         if (!(y <= 0.2f)) {
-            if (gear != ROPE_GEAR_UP && sound) SfxLoop__Stop(&sound);
+            if (gear != ROPE_GEAR_UP && sound) Sound__StopHandle(&sound);
             gear = ROPE_GEAR_UP;
             if (mode->rope->slippery)
                 mode->speed = ((y - 0.2f) * mode->RopeSlipperyMaxAscentRate -
@@ -133,4 +133,4 @@ void AvatarRopeState::Climb(float x, float y)
 }
 
 // Stops the sound of climbing down.
-void AvatarRopeState__StopSound(AvatarRopeState* self) { if (self->sound) SfxLoop__Stop(&self->sound); }
+void AvatarRopeState__StopSound(AvatarRopeState* self) { if (self->sound) Sound__StopHandle(&self->sound); }

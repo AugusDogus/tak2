@@ -393,7 +393,7 @@ void CEnemy::HandleEvent(int id, void* data, CActor* from)
             EnemyGroup__ReleaseAttackPoint(group, this);
             CEnemy__LeaveGroup(this);
         }
-        if (loopSounds[0]) SfxLoop__Stop(&loopSounds[0]);
+        if (loopSounds[0]) Sound__StopHandle(&loopSounds[0]);
         CProtagonist__DisableCollision(this);
         CSimple__DestroyShadow(this);
         CEnemy__SetState(this, ENEMY_STATE_CARRIED_OFF);

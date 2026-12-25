@@ -93,7 +93,7 @@ void CEnemy__DyingHappy(CEnemy* self)
     if (self->busy) return;
     switch (self->statePhase) {
     case kPhaseStart:
-        SfxLoop__Stop(&self->loopSounds[0]);
+        Sound__StopHandle(&self->loopSounds[0]);
         v.Set(0.0f, 4.0f, -2.0f);
         v = v * self->Rot();
         CActor__StartAnimation(self, 0x300, 1, 0, 0);
@@ -133,7 +133,7 @@ void CEnemy__DyingHappy(CEnemy* self)
         break;
     case kPhaseEnd:
         RemoveEffect(self->effects[0]);
-        SfxLoop__Stop(&self->loopSounds[0]);
+        Sound__StopHandle(&self->loopSounds[0]);
         v = self->Pos();
         if (self->path) {
             self->patrol = 1;
@@ -164,8 +164,8 @@ void CEnemy__DyingSpawner(CEnemy* self)
     if (self->busy) return;
     switch (self->statePhase) {
     case kPhaseStart:
-        SfxLoop__Stop(&self->loopSounds[0]);
-        SfxLoop__Stop(&self->loopSounds[1]);
+        Sound__StopHandle(&self->loopSounds[0]);
+        Sound__StopHandle(&self->loopSounds[1]);
         self->envActive = 1;
         self->envActiveLocked = 1;
         CSimple__UpdateCollisionMask(self);
@@ -243,7 +243,7 @@ void CEnemy__DyingPuffer(CEnemy* self)
             self->wantedYaw = 0.0f;
             self->turnTime = 0.0f;
             CActor__StartAnimation(self, 0x600, 1, 0, 0);
-            SfxLoop__Stop(&self->loopSounds[0]);
+            Sound__StopHandle(&self->loopSounds[0]);
             Sfx__Play3DDefault("puffer_dead_spin_loop", self, &self->loopSounds[0]);
             CEnemy__SetPhase(self, kPhaseRun);
             self->vel = v;
@@ -251,7 +251,7 @@ void CEnemy__DyingPuffer(CEnemy* self)
         }
         break;
     case kPhaseRun:
-        SfxLoop__Stop(&self->loopSounds[0]);
+        Sound__StopHandle(&self->loopSounds[0]);
         self->gravity = -9.81f;
         ZeroVec(v);
         self->vel = v;
@@ -371,8 +371,8 @@ void CEnemy__DyingOctopus(CEnemy* self)
     case kPhaseStart:
         CActor__RemoveMissiles(self);
         CFighter__EnableWeapon(self, 0);
-        SfxLoop__Stop(&self->loopSounds[0]);
-        SfxLoop__Stop(&self->loopSounds[1]);
+        Sound__StopHandle(&self->loopSounds[0]);
+        Sound__StopHandle(&self->loopSounds[1]);
         self->respawnTime = gTime.prevTime + 0.25f;
         v = self->Pos() - self->goal;
         NormFast(v);

@@ -47,7 +47,7 @@ static inline int MixerInput(float volume) { return kMixSilence * Sound__VolumeT
 int SoundDriverGcn::SetOutputMode(int mode)
 {
     if (!SoundDriver::SetOutputMode(mode)) return 0;
-    SoundDriver__SetOutputModeGain(outputMode);
+    SoundDriver__SetPanScaleForMode(outputMode);
     if (mode == 0) {
         OSSetSoundMode(kSoundModeMono);
         MIXSetSoundMode(kSoundModeMono);
@@ -118,7 +118,7 @@ Stream* SoundDriverGcn::OpenStream(const char* name, SampleFormat* format, int l
     return stream;
 }
 
-// Copies the sample data behind the .dsp header to the top of the used ARAM. Two samples to a byte.
+// Copies the sample data behind the .dsp header to the top of the used ARAM. The header counts nibbles.
 SoundSample* SoundDriverGcn::CreateSample(SoundBank* bank, void* data, int size)
 {
     DspAdpcmHeader* header = (DspAdpcmHeader*)data;
@@ -310,7 +310,7 @@ extern "C" void SoundDriver__SetMasterVolume(float volume)
 extern "C" float SoundDriver__GetMasterVolume() { return gMasterVolume; }
 
 // Sets how far a pan moves a sound to the side: not at all in mono, and to the other side in mode 2.
-extern "C" void SoundDriver__SetOutputModeGain(int mode)
+extern "C" void SoundDriver__SetPanScaleForMode(int mode)
 {
     switch (mode) {
     case 0:

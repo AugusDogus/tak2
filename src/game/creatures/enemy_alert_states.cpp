@@ -160,9 +160,9 @@ extern "C" void CEnemy__AlertOctopus(CEnemy* self)
         self->turnTime = 0.0f;
         if (self->effects[0] == 0) {
             self->effects[0] = ParticleEmitter__Create("OctoHover", &self->CActor::pos, 0, 0, 0, 0, 0, 0, -1);
-            SfxLoop__Stop(&self->loopSounds[0]);
+            Sound__StopHandle(&self->loopSounds[0]);
             Sfx__Play3D("octopus_rumble_loop", self, 0.0f, 0.0f, &self->loopSounds[0]);
-            SfxLoop__Stop(&self->loopSounds[1]);
+            Sound__StopHandle(&self->loopSounds[1]);
             Sfx__Play3D("octopus_spin_loop", self, 0.0f, 0.0f, &self->loopSounds[1]);
         }
         CActor__StartAnimation(self, 0xB00, 0, 0, 0);

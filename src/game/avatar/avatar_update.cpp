@@ -281,7 +281,7 @@ void CAvatar__Kill(CAvatar* self, int notify)
     }
     if (self->guises.current != GUISE_GUARDIAN) CAvatar__EndTransformations(self, 0);
     if (self->powerSound) {
-        SfxLoop__Stop(&self->powerSound);
+        Sound__StopHandle(&self->powerSound);
         self->powerSound = 0;
     }
     if (notify) CEventDispatcher__SendToAll(&gEvents, EVENT_TO_LEVEL | EVENT_TO_GAME | 0x39, &player, self);
@@ -442,7 +442,7 @@ void CAvatar__FadePowerSound(CAvatar* self, int on)
         self->powerSoundVolume = MaxN(self->powerSoundVolume - 0.05f, 0.0f);
         Sound__SetHandleVolume(sound, self->powerSoundVolume);
         if (self->powerSoundVolume > 0.0f) return;
-        SfxLoop__Stop(&self->powerSound);
+        Sound__StopHandle(&self->powerSound);
         self->powerSound = 0;
     }
 }

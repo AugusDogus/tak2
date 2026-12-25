@@ -37,7 +37,7 @@ SIZE_CHECK(PowerCannonRecord, 0x20);
 static inline void StopTurnSound(CPowerCannon* self)
 {
     if (self->turnSound) {
-        SfxLoop__Stop(&self->turnSound);
+        Sound__StopHandle(&self->turnSound);
         self->turnSound = 0;
     }
 }
@@ -212,7 +212,7 @@ void CPowerCannon::PreUpdate()
     if ((turnInput != 0.0f || tiltInput != 0.0f) && !turnSound) {
         Sfx__Play3DDefault("cannon_turn", this, &turnSound);
     } else if (turnInput == 0.0f && tiltInput == 0.0f && turnSound) {
-        SfxLoop__Stop(&turnSound);
+        Sound__StopHandle(&turnSound);
         turnSound = 0;
     }
     float turnSpeed = turnInput * 0.9f;

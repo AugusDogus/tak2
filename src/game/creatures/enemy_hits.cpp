@@ -652,7 +652,7 @@ int CEnemy__HandleBlast(CEnemy* self, BlastEvent* blast)
     if (self->phasing != 0 && self->phasingState != ENEMY_OPAQUE) {
         if (self->kind != ENEMY_SPIDER) self->phasing = 0;
         CEnemy__StartPhasing(self, ENEMY_OPAQUE);
-        SfxLoop__Stop(&self->loopSounds[0]);
+        Sound__StopHandle(&self->loopSounds[0]);
         if (self->kind == ENEMY_STALKER || Kind(self) == ENEMY_ANGLER || self->kind == ENEMY_SPIDER_ANG ||
             Kind(self) == ENEMY_SPIDER)
             CEnemy__SetState(self, ENEMY_STATE_STUNNED);

@@ -91,7 +91,7 @@ CAvatar::~CAvatar()
     if (input && input->owned) delete input;
     Task__KillMatching(0x1B000000, 0xFF000000);
     if (powerSound) {
-        SfxLoop__Stop(&powerSound);
+        Sound__StopHandle(&powerSound);
         powerSound = 0;
     }
     if (tether) {
@@ -104,9 +104,9 @@ CAvatar::~CAvatar()
     JujuGauge__Destroy(playerIndex);
     if (gGame->guise) GuiseIcon__Destroy();
     if (ts->skeleton == gLoadingTak.skeleton) ts->skeleton = 0;
-    SfxLoop__Stop(&spiritSound.id);
-    SfxLoop__Stop(&spiritRumble.id);
-    SfxLoop__Stop(&scriptSound);
+    Sound__StopHandle(&spiritSound.id);
+    Sound__StopHandle(&spiritRumble.id);
+    Sound__StopHandle(&scriptSound);
     for (int i = 0; i < cameraOverrides.Count(); i++) {
         AvatarCameraOverride* first = cameraOverrides[0];
         cameraOverrides.RemoveAt(0);

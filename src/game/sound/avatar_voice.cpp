@@ -38,7 +38,7 @@ int AvatarVoice__SayStream(AvatarVoice* self, const char* name, int priority, fl
 // Forgets a sound that has ended. Returns 1 while the voice speaks.
 int AvatarVoice__PollSound(AvatarVoice* self) {
     if (self->sound) {
-        if (!Sound__IsHandlePlaying(self->sound)) SfxLoop__Stop(&self->sound);
+        if (!Sound__IsHandlePlaying(self->sound)) Sound__StopHandle(&self->sound);
     }
     int speaking = 0;
     if (self->sound != 0 || self->streaming != 0) speaking = 1;
@@ -48,7 +48,7 @@ int AvatarVoice__PollSound(AvatarVoice* self) {
 // Returns 1 if the voice was speaking.
 int AvatarVoice__Stop(AvatarVoice* self) {
     int speaking = AvatarVoice__PollSound(self);
-    SfxLoop__Stop(&self->sound);
+    Sound__StopHandle(&self->sound);
     if (self->streaming) StreamQueue__FadeOut(&gSound->dialog, 0.0f);    // fade out in no time
     return speaking;
 }

@@ -11,7 +11,7 @@ struct RayMeshPair;
 // Effect of one surface type on a sound behind it. Descriptive name.
 struct SurfaceOcclusion {
     F32 volume;
-    F32 pitch;
+    F32 pitch;                  // factor of the doppler pitch only
 };
 SIZE_CHECK(SurfaceOcclusion, 0x8);
 

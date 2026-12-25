@@ -114,7 +114,7 @@ int Audio__SetMasterDialogVolume(CSoundMgr* self, float volume) {
 // The master volume of the dialog.
 float Audio__GetMasterDialogVolume(CSoundMgr* self) { return self->dialog.volume; }
 
-// SoundDriver::outputMode, 1: stereo.
+// 0: mono, 1: stereo, from the setting of the console.
 int Audio__GetOutputMode(CSoundMgr* self) { return self->driver->GetOutputMode(); }
 
 void Audio__SetOutputMode(CSoundMgr* self, int mode) { self->driver->SetOutputMode(mode); }
@@ -277,7 +277,7 @@ SfxPlayer* Audio__FindSfxPlayer(CSoundMgr* self, const char* name) {
     return 0;
 }
 
-// Deletes a player, or lets it end with its last voice if finishVoices is set.
+// Deletes a player, or lets it end with its last voice that is not looped if finishVoices is set.
 int Audio__DestroySfxPlayer(CSoundMgr* self, SfxPlayer* player, int finishVoices) {
     if (!player) return 0;
     if (finishVoices == 0) self->players.Delete(player);

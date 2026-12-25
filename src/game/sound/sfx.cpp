@@ -56,7 +56,7 @@ void Sfx__SetOcclusionEnabled(int on)
     Sfx__ApplyOcclusion(gSfxEnvPlayer);
 }
 
-// Sets how much of a sound's volume and pitch passes through a surface of this type.
+// Sets the factors of volume and doppler pitch for a sound behind a surface of this type.
 void Sfx__SetSurfaceOcclusion(int surface, float volume, float pitch)
 {
     SurfaceOcclusion effect;
@@ -95,7 +95,7 @@ int Sound__RegisterEnvSoundTables(DatabaseFile* database)
     return 1;
 }
 
-// Builds the search trees of the environment player, after its sounds and zones have been added.
+// Builds the grids of the environment player, after its sounds and zones have been added.
 int Sound__BuildEnvSoundGrids()
 {
     if (gSfxEnvPlayer) {
@@ -223,7 +223,7 @@ int Sound__SetHandleEffectSend(S32 handle, float reverb, float dry)
 }
 
 // Stops the sound and releases the handle.
-void SfxLoop__Stop(S32* handle)
+void Sound__StopHandle(S32* handle)
 {
     if (*handle) {
         SfxPlayer* player = Sound__GetHandlePlayer(*handle);
