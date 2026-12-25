@@ -2,12 +2,6 @@
 #include "game/functions.h"
 #include "game/sound.h"
 
-static inline Voice* FirstVoice(SfxPlayer* player) { return SoundGroup__FirstVoiceForPlayer(player->group, player); }
-static inline Voice* NextVoice(SfxPlayer* player, Voice* voice)
-{
-    return SoundGroup__NextVoiceForPlayer(player->group, player, voice);
-}
-
 // Makes a voice for a sound of the loaded banks, 0 if there is none. It is silent until SfxPlayer__StartVoice.
 VoiceHandle* SfxPlayer::CreateVoiceForSound(const char* name)
 {

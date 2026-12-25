@@ -1,14 +1,7 @@
 // Sound groups: voices that share a limited number of channels, their second names, and the 2D and 3D kinds.
 #include "game/functions.h"
-#include "game/offset.h"
 #include "game/sound.h"
 #include "game/inline/placement_new.h"
-
-extern "C" {
-extern const char soundGroupVtable[] asm("_vt.10SoundGroup");
-extern const char soundGroup2DVtable[] asm("_vt.12SoundGroup2D");
-extern const char soundGroup3DVtable[] asm("_vt.12SoundGroup3D");
-}
 
 // The voices of the pools are constructed only if there was memory for them.
 static inline Voice* ConstructVoice(Voice2D* voice, SfxPlayer* player, SoundDef* def)
@@ -22,32 +15,24 @@ static inline Voice* ConstructVoice(Voice3D* voice, SfxPlayer* player, SoundDef*
     return new (voice) Voice3D(player, def);
 }
 
-// Constructor of SoundGroupAlias.
-extern "C" SoundGroupAlias* SoundGroupAlias__Construct(SoundGroupAlias* self, const char* name, SoundGroup* group)
+SoundGroupAlias::SoundGroupAlias(const char* name, SoundGroup* group)
 {
-    strncpy(self->name, name, sizeof(self->name) - 1);
-    self->group = group;
-    self->name[sizeof(self->name) - 1] = 0;
-    return self;
+    strncpy(this->name, name, sizeof(this->name) - 1);
+    this->group = group;
+    this->name[sizeof(this->name) - 1] = 0;
 }
 
 extern "C" const char* SoundGroupAlias__GetName(SoundGroupAlias* self) { return self->name; }
 
 extern "C" SoundGroup* SoundGroupAlias__GetGroup(SoundGroupAlias* self) { return self->group; }
 
-// Constructor of SoundGroup.
-extern "C" SoundGroup* SoundGroup__Construct(SoundGroup* self, const char* name, SoundDriver* driver, int maxChannels, VoiceReclaim* reclaim)
+SoundGroup::SoundGroup(const char* name, SoundDriver* driver, int maxChannels, VoiceReclaim* reclaim) : driver(driver), reclaim(reclaim)
 {
-    OFF(const char*, self, 0x64) = soundGroupVtable;
-    self->driver = driver;
-    self->reclaim = reclaim;
-    new (&self->voices) List<Voice>;
-    strncpy(self->name, name, sizeof(self->name) - 1);
-    self->name[sizeof(self->name) - 1] = 0;
-    self->maxChannels = maxChannels;
-    self->peakChannels = 0;
-    self->reclaimCount = 0;
-    return self;
+    strncpy(this->name, name, sizeof(this->name) - 1);
+    this->name[sizeof(this->name) - 1] = 0;
+    this->maxChannels = maxChannels;
+    peakChannels = 0;
+    reclaimCount = 0;
 }
 
 SoundGroup::~SoundGroup()
@@ -193,14 +178,8 @@ extern "C" void SoundGroup__ReleaseAllVoices(SoundGroup* self)
     while ((voice = self->voices.head) != 0) SoundGroup__ReleaseVoice(self, voice);
 }
 
-// Constructor of SoundGroup2D.
-extern "C" SoundGroup2D* SoundGroup2D__Construct(SoundGroup2D* self, const char* name, SoundDriver* driver, int maxChannels, VoiceReclaim* reclaim)
-{
-    SoundGroup__Construct(self, name, driver, maxChannels, reclaim);
-    OFF(const char*, self, 0x64) = soundGroup2DVtable;
-    new (&self->pool) NodePool<Voice2D>(8, 8);
-    return self;
-}
+SoundGroup2D::SoundGroup2D(const char* name, SoundDriver* driver, int maxChannels, VoiceReclaim* reclaim)
+    : SoundGroup(name, driver, maxChannels, reclaim), pool(8, 8) {}
 
 SoundGroup2D::~SoundGroup2D() { SoundGroup__ReleaseAllVoices(this); }
 
@@ -214,14 +193,8 @@ Voice* SoundGroup2D::NewVoice(SfxPlayer* player, SoundDef* def)
 
 void SoundGroup2D::FreeVoice(Voice* voice) { pool.Free((Voice2D*)voice); }
 
-// Constructor of SoundGroup3D.
-extern "C" SoundGroup3D* SoundGroup3D__Construct(SoundGroup3D* self, const char* name, SoundDriver* driver, int maxChannels, VoiceReclaim* reclaim)
-{
-    SoundGroup__Construct(self, name, driver, maxChannels, reclaim);
-    OFF(const char*, self, 0x64) = soundGroup3DVtable;
-    new (&self->pool) NodePool<Voice3D>(8, 8);
-    return self;
-}
+SoundGroup3D::SoundGroup3D(const char* name, SoundDriver* driver, int maxChannels, VoiceReclaim* reclaim)
+    : SoundGroup(name, driver, maxChannels, reclaim), pool(8, 8) {}
 
 SoundGroup3D::~SoundGroup3D() { SoundGroup__ReleaseAllVoices(this); }
 

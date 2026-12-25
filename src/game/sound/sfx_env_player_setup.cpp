@@ -1,41 +1,28 @@
 // SfxEnvPlayer, the player of the environment sounds: its life and the entry of the emitters of a level.
 #include "game/functions.h"
-#include "game/offset.h"
 #include "game/query.h"
 #include "game/sound.h"
 #include "math/geom.h"
-#include "game/inline/placement_new.h"
-
-extern "C" {
-extern const char sfxEnvPlayerVtable[] asm("_vt.12SfxEnvPlayer");
 
 // Returns a double: the original converts the range back to float.
 static inline double RangeOf(const EnvSoundDef* def) { return def->range; }
 
-// Constructor.
-SfxEnvPlayer* SfxEnvPlayer__Construct(SfxEnvPlayer* self, const char* name, SoundDriver* driver, SoundGroup* group)
+SfxEnvPlayer::SfxEnvPlayer(const char* name, SoundDriver* driver, SoundGroup* group) : Sfx3DPlayer(name, driver, group)
 {
-    Sfx3DPlayer__Construct(self, name, driver, group);
-    OFF(const char*, self, 0x3C) = sfxEnvPlayerVtable;
-    new (&self->mixer) AmbientMixer;
-    new (&self->points) List<EnvSoundPoint>;
-    self->zones = 0;
-    self->foundZones = 0;
-    self->foundCapacity = 0;
-    self->nextZoneId = 0;
-    self->defaultEnvironment = 0;
-    self->environment = 0;
-    self->defaultReverbGain = 1.0f;
-    self->emitters = 0;
-    self->reverbGain = 1.0f;
-    self->nextEmitterId = 0;
-    for (int i = 0; i < 4; i++) SfxEnvPlayer__InitSourceLists(self, &self->sources[i]);
-    self->nextUpdate = 0;
-    self->paused = 0;
-    self->skipUpdate = 1;
-    return self;
-}
-
+    zones = 0;
+    foundZones = 0;
+    foundCapacity = 0;
+    nextZoneId = 0;
+    defaultEnvironment = 0;
+    environment = 0;
+    defaultReverbGain = 1.0f;
+    emitters = 0;
+    reverbGain = 1.0f;
+    nextEmitterId = 0;
+    for (int i = 0; i < 4; i++) SfxEnvPlayer__InitSourceLists(this, &sources[i]);
+    nextUpdate = 0;
+    paused = 0;
+    skipUpdate = 1;
 }
 
 SfxEnvPlayer::~SfxEnvPlayer() { SfxEnvPlayer__Clear(this); }

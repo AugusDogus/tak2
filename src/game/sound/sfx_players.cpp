@@ -1,16 +1,7 @@
 // Sound players: Sfx2DPlayer, Sfx3DPlayer and ActorSfxPlayer, the settings of 3D sounds, and the start of their base SfxPlayer.
 #include "game/functions.h"
-#include "game/offset.h"
 #include "game/sound.h"
 #include "math/mtx.h"
-#include "game/inline/placement_new.h"
-
-extern "C" {
-extern const char actorSfxPlayerVtable[] asm("_vt.14ActorSfxPlayer");
-extern const char sfx3DPlayerVtable[] asm("_vt.11Sfx3DPlayer");
-extern const char sfx2DPlayerVtable[] asm("_vt.11Sfx2DPlayer");
-extern const char sfxPlayerVtable[] asm("_vt.9SfxPlayer");
-}
 
 static inline Voice* FirstVoice(SfxPlayer* player) { return SoundGroup__FirstVoiceForPlayer(player->group, player); }
 static inline Voice* NextVoice(SfxPlayer* player, Voice* voice)
@@ -26,20 +17,19 @@ static inline void StopVoice(Voice* voice)
     delete handle;
 }
 
-extern "C" Sound3DParams* Sound3DParams__SetDefaults(Sound3DParams* self)
+Sound3DParams::Sound3DParams()
 {
-    self->reverb = 1.0f;
-    self->dry = 1.0f;
-    self->range = 50.0f;
-    self->panScale = 0.9f;
-    self->unk_10 = 0.9f;
-    self->doppler = 0;
-    self->speedOfSound = 343.0f;
-    self->updateInterval = 33;
-    self->occlusion = 0;
-    self->occlusionDelay = 0;
-    self->loopOcclusionDelay = 200;
-    return self;
+    reverb = 1.0f;
+    dry = 1.0f;
+    range = 50.0f;
+    panScale = 0.9f;
+    unk_10 = 0.9f;
+    doppler = 0;
+    speedOfSound = 343.0f;
+    updateInterval = 33;
+    occlusion = 0;
+    occlusionDelay = 0;
+    loopOcclusionDelay = 200;
 }
 
 extern "C" float Sound3DParams__GetReverb(Sound3DParams* self) { return self->reverb; }
@@ -51,13 +41,7 @@ extern "C" void Sound3DParams__SetOcclusion(Sound3DParams* self, SoundOcclusion*
 // ---------------------------------------------------------------------------------------------
 // Sfx2DPlayer
 
-// Constructor.
-extern "C" Sfx2DPlayer* Sfx2DPlayer__Construct(Sfx2DPlayer* self, const char* name, SoundDriver* driver, SoundGroup* group)
-{
-    SfxPlayer__Construct(self, name, driver, group);
-    OFF(const char*, self, 0x3C) = sfx2DPlayerVtable;
-    return self;
-}
+Sfx2DPlayer::Sfx2DPlayer(const char* name, SoundDriver* driver, SoundGroup* group) : SfxPlayer(name, driver, group) {}
 
 Sfx2DPlayer::~Sfx2DPlayer() {}
 
@@ -80,15 +64,10 @@ extern "C" Voice2D* Sfx2DPlayer__GetVoice(Sfx2DPlayer* self, VoiceHandle* handle
 // ---------------------------------------------------------------------------------------------
 // Sfx3DPlayer
 
-// Constructor.
-extern "C" Sfx3DPlayer* Sfx3DPlayer__Construct(Sfx3DPlayer* self, const char* name, SoundDriver* driver, SoundGroup* group)
+Sfx3DPlayer::Sfx3DPlayer(const char* name, SoundDriver* driver, SoundGroup* group) : SfxPlayer(name, driver, group)
 {
-    SfxPlayer__Construct(self, name, driver, group);
-    OFF(const char*, self, 0x3C) = sfx3DPlayerVtable;
-    new (&self->params) Sound3DParams;
-    Sfx3DPlayer__ClearFrame(self);
-    Sfx3DPlayer__SetFrameVelocity(self, 0);
-    return self;
+    Sfx3DPlayer__ClearFrame(this);
+    Sfx3DPlayer__SetFrameVelocity(this, 0);
 }
 
 Sfx3DPlayer::~Sfx3DPlayer() {}
@@ -202,13 +181,7 @@ extern "C" Voice3D* Sfx3DPlayer__GetVoice(Sfx3DPlayer* self, VoiceHandle* handle
 // ---------------------------------------------------------------------------------------------
 // ActorSfxPlayer
 
-// Constructor.
-extern "C" ActorSfxPlayer* ActorSfxPlayer__Construct(ActorSfxPlayer* self, const char* name, SoundDriver* driver, SoundGroup* group)
-{
-    Sfx3DPlayer__Construct(self, name, driver, group);
-    OFF(const char*, self, 0x3C) = actorSfxPlayerVtable;
-    return self;
-}
+ActorSfxPlayer::ActorSfxPlayer(const char* name, SoundDriver* driver, SoundGroup* group) : Sfx3DPlayer(name, driver, group) {}
 
 ActorSfxPlayer::~ActorSfxPlayer()
 {
@@ -273,18 +246,15 @@ extern "C" Voice* ActorSfxPlayer__FindPlayingVoice(ActorSfxPlayer* self, const c
 // ---------------------------------------------------------------------------------------------
 // SfxPlayer
 
-// Constructor.
-extern "C" SfxPlayer* SfxPlayer__Construct(SfxPlayer* self, const char* name, SoundDriver* driver, SoundGroup* group)
+SfxPlayer::SfxPlayer(const char* name, SoundDriver* driver, SoundGroup* group)
 {
-    self->driver = driver;
-    OFF(const char*, self, 0x3C) = sfxPlayerVtable;
-    self->group = group;
-    strncpy(self->name, name, sizeof(self->name) - 1);
-    self->name[sizeof(self->name) - 1] = 0;
-    self->state = kPlayerOpen;
-    self->volume = 1.0f;
-    self->pitch = 0.0f;
-    return self;
+    this->driver = driver;
+    this->group = group;
+    strncpy(this->name, name, sizeof(this->name) - 1);
+    this->name[sizeof(this->name) - 1] = 0;
+    state = kPlayerOpen;
+    volume = 1.0f;
+    pitch = 0.0f;
 }
 
 SfxPlayer::~SfxPlayer() { SfxPlayer__StopAllVoices(this); }

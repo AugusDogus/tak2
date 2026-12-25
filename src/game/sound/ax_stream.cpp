@@ -7,8 +7,6 @@ int DVDCancel(DvdCommandBlock* block);
 int DVDClose(DvdFileInfo* file);
 }
 
-inline Stream::~Stream() {}
-
 AxStream::~AxStream()
 {
     driver->axStream = 0;

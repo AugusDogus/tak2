@@ -1,20 +1,8 @@
 // Voice2D: a voice with a fixed pan.
 #include "game/functions.h"
-#include "game/offset.h"
 #include "game/sound.h"
 
-extern "C" {
-extern const char voice2DVtable[] asm("_vt.7Voice2D");
-}
-
-// Constructor.
-extern "C" Voice2D* Voice2D__Construct(Voice2D* self, SfxPlayer* player, SoundDef* def)
-{
-    Voice__Construct(self, player, def);
-    OFF(const char*, self, 0x54) = voice2DVtable;
-    self->pan = 0.0f;
-    return self;
-}
+Voice2D::Voice2D(SfxPlayer* player, SoundDef* def) : Voice(player, def) { pan = 0.0f; }
 
 Voice2D::~Voice2D() {}
 

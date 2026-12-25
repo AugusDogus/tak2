@@ -1,37 +1,29 @@
 // Voice, one started sound of a player: constructor, destructor and the simple accessors.
 #include "game/functions.h"
-#include "game/offset.h"
 #include "game/sound.h"
 
-extern "C" {
-extern const char voiceVtable[] asm("_vt.5Voice");
-}
-
-// Constructor.
-extern "C" Voice* Voice__Construct(Voice* self, SfxPlayer* player, SoundDef* def)
+Voice::Voice(SfxPlayer* player, SoundDef* def)
 {
-    self->state = kVoiceNew;
-    self->channel = 0;
-    self->paused = 0;
-    self->player = player;
-    self->def = def;
-    OFF(const char*, self, 0x54) = voiceVtable;
-    self->randomVolume = 1.0f;
-    self->randomPitch = 0.0f;
-    self->volume = 1.0f;
-    self->reverb = 0.0f;
-    self->dry = 1.0f;
-    self->pitch = 0.0f;
-    self->oneShot = Voice__IsSampleLooped(self) ^ 1;
-    self->looped = Voice__IsSampleLooped(self);
-    self->retryDelay = 1000;
-    self->locked = 0;
-    self->nextRetry = 0;
-    self->handle = 0;
-    self->nextUpdate = 0;
-    self->next = 0;
-    self->prev = 0;
-    return self;
+    state = kVoiceNew;
+    channel = 0;
+    paused = 0;
+    this->player = player;
+    this->def = def;
+    randomVolume = 1.0f;
+    randomPitch = 0.0f;
+    volume = 1.0f;
+    reverb = 0.0f;
+    dry = 1.0f;
+    pitch = 0.0f;
+    oneShot = Voice__IsSampleLooped(this) ^ 1;
+    looped = Voice__IsSampleLooped(this);
+    retryDelay = 1000;
+    locked = 0;
+    nextRetry = 0;
+    handle = 0;
+    nextUpdate = 0;
+    next = 0;
+    prev = 0;
 }
 
 Voice::~Voice() { Voice__StopChannel(this); }

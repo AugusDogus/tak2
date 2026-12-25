@@ -1,6 +1,5 @@
 // SoundBank, a loaded bank file: its tables, the search for a sound by name, the random ranges of a sound.
 #include "game/functions.h"
-#include "game/offset.h"
 #include "game/sound.h"
 
 enum {
@@ -8,33 +7,20 @@ enum {
     kSoundBankVersion = 0x1004
 };
 
-extern "C" {
-extern const char soundBankVtable[] asm("_vt.9SoundBank");
-
-extern const S32 lbl_804070AC;          // 0x10000
-extern const S32 lbl_804070B0;          // 0x20000
-extern const S32 lbl_804070B4;          // 0x10000000
-
-void* CopyBytes(void*, const void*, unsigned) asm("memcpy");   // a call without varargs flag
-}
-
 // Sets the format of an ADPCM sample from the head of its data.
 extern "C" void SoundDriver__InitSampleFormat(SampleFormat* format, DspAdpcmHeader* header)
 {
     format->rate = header->sampleRate;
-    SoundFlags__Set(format, lbl_804070B0, 0);
-    SoundFlags__Set(format, lbl_804070AC, 1);
-    SoundFlags__Set(format, lbl_804070B4, 1);
+    format->SetFlag(kSampleFlag20000, 0);
+    format->SetFlag(kSampleFlag10000, 1);
+    format->SetFlag(kSampleFlag10000000, 1);
 }
 
-// Constructor.
-extern "C" SoundBank* SoundBank__Construct(SoundBank* self, SoundDriver* driver)
+SoundBank::SoundBank(SoundDriver* driver)
 {
-    OFF(const char*, self, 0xC) = soundBankVtable;
-    self->driver = driver;
-    self->unloaded = 0;
-    self->data = 0;
-    return self;
+    this->driver = driver;
+    unloaded = 0;
+    data = 0;
 }
 
 SoundBank::~SoundBank()

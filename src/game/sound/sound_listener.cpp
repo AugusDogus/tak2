@@ -1,10 +1,7 @@
 // SoundListener, the ear of a view: its position and its smoothed velocity.
 #include "game/functions.h"
 #include "game/engine.h"
-#include "game/offset.h"
 #include "game/sound.h"
-
-extern "C" const char soundListenerVtable[] asm("_vt.13SoundListener");
 
 // The rotation part of a matrix times a column vector.
 static inline Vec3f MulCol(const Mtx44& m, const Vec3f& v)
@@ -14,16 +11,13 @@ static inline Vec3f MulCol(const Mtx44& m, const Vec3f& v)
                  v.x * m.m[2][0] + v.y * m.m[2][1] + v.z * m.m[2][2]);
 }
 
-// Constructor.
-extern "C" SoundListener* SoundListener__Construct(SoundListener* self, Mtx44* view)
+SoundListener::SoundListener(Mtx44* view)
 {
-    OFF(const char*, self, 0x24) = soundListenerVtable;
-    self->view = view;
-    ZeroVec(self->pos);
-    self->time = 0.0f;
-    ZeroVec(self->vel);
-    self->speed = 0.0f;
-    return self;
+    this->view = view;
+    ZeroVec(pos);
+    time = 0.0f;
+    ZeroVec(vel);
+    speed = 0.0f;
 }
 
 // Takes the place of the eye from the view matrix. A jump of more than 30 units counts as a cut: the velocity becomes 0.

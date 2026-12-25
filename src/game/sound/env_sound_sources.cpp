@@ -1,43 +1,31 @@
 // Sources of the environment sounds: zones with a reverb and a background sound, emitters at a fixed place, and sounds that
 // a spawner scatters around the listener.
 #include "game/functions.h"
-#include "game/offset.h"
 #include "game/sound.h"
 #include "math/geom.h"
-
-extern "C" {
-extern const char EnvZone__vtable[];       // vtable of EnvZone
-extern const char EnvSoundEmitter__zoneVtable[];       // vtable of the ZoneSphere in an EnvSoundEmitter
-extern const char envSoundSourceVtable[] asm("_vt.14EnvSoundSource");
-extern const char envSoundEmitterVtable[] asm("_vt.15EnvSoundEmitter");
-}
 
 static inline float Product(const Vec3f& v) { return v.x * v.y * v.z; }
 static inline float SmallestOf(float a, float b, float c) { return MinN(MinN(a, b), c); }
 
-// Constructor of EnvZone. The reverb falls off from innerRadius to the corners of the box; falloff 0 to 1 is the part of the
-// way from the nearest side to the corner that it takes.
-extern "C" EnvZone* EnvZone__Construct(EnvZone* self, int id, const ObbShape* box, int environment, float reverbGain,
-                                       const AmbientTrack* ambient, float falloff)
+// The reverb falls off from innerRadius to the corners of the box; falloff 0 to 1 is the part of the way from the nearest side
+// to the corner that it takes.
+EnvZone::EnvZone(int id, const ObbShape* box, int environment, float reverbGain, const AmbientTrack* ambient, float falloff) : ZoneBox(id, *box)
 {
-    ZoneBox__ctor(self, id, (const ObbShape*)box);
-    OFF(const char*, self, 4) = EnvZone__vtable;
-    self->environment = environment;
-    self->reverbGain = reverbGain;
-    AmbientTrack__Copy(&self->ambient, ambient);
+    this->environment = environment;
+    this->reverbGain = reverbGain;
+    AmbientTrack__Copy(&this->ambient, ambient);
     const Vec3f& half = box->Half();
-    self->volume = Product(half);
+    volume = Product(half);
     float side = SmallestOf(half.x, half.y, half.z);
     float corner = half.Length();
-    self->innerRadius = (corner - side) * (1.0f - falloff) + side;
-    float width = corner - self->innerRadius;
+    innerRadius = (corner - side) * (1.0f - falloff) + side;
+    float width = corner - innerRadius;
     if (__builtin_fabsf(width) < 0.0000001f) {
-        self->hasFalloff = 0;
+        hasFalloff = 0;
     } else {
-        self->hasFalloff = 1;
-        self->falloffScale = 1.0f / width;
+        hasFalloff = 1;
+        falloffScale = 1.0f / width;
     }
-    return self;
 }
 
 // Reverb gain at a place.
@@ -64,15 +52,12 @@ int RandomSoundSpawner::Spawn(SoundListener* listener, unsigned now, EnvSoundSpa
     return 1;
 }
 
-// Constructor of EnvSoundSource.
-extern "C" EnvSoundSource* EnvSoundSource__Construct(EnvSoundSource* self, const char* name)
+EnvSoundSource::EnvSoundSource(const char* name)
 {
-    OFF(const char*, self, 0x28) = envSoundSourceVtable;
-    strncpy(self->name, name, sizeof(self->name) - 1);
-    self->name[sizeof(self->name) - 1] = 0;
-    self->voice = 0;
-    self->enabled = 1;
-    return self;
+    strncpy(this->name, name, sizeof(this->name) - 1);
+    this->name[sizeof(this->name) - 1] = 0;
+    voice = 0;
+    enabled = 1;
 }
 
 EnvSoundSource::~EnvSoundSource() { EnvSoundSource::StopVoice(); }
@@ -89,25 +74,19 @@ void EnvSoundSource::StopVoice()
     }
 }
 
-// Constructor of EnvSoundEmitter. The delays between two plays are in seconds, both 0 for a looped sound.
-extern "C" EnvSoundEmitter* EnvSoundEmitter__Construct(EnvSoundEmitter* self, int id, const char* name, const Vec3f* pos, float range,
-                                                       float volume, float pitch, float panReductionOffset, float innerRadiusOffset,
-                                                       int minDelay, int maxDelay)
+// The delays between two plays are in seconds, both 0 for a looped sound.
+EnvSoundEmitter::EnvSoundEmitter(int id, const char* name, const Vec3f* pos, float range, float volume, float pitch, float panReductionOffset,
+                                 float innerRadiusOffset, int minDelay, int maxDelay)
+    : EnvSoundSource(name), ZoneSphere(id, *pos, range)
 {
-    EnvSoundSource__Construct(self, name);
-    ZoneSphere__ctor((ZoneSphere*)((char*)self + 0x2C), id, (const Vec3f*)pos, range);
-    OFF(const char*, self, 0x30) = EnvSoundEmitter__zoneVtable;
-    OFF(const char*, self, 0x28) = envSoundEmitterVtable;
-    self->volume = volume;
-    self->pitch = pitch;
-    self->panReductionOffset = panReductionOffset;
-    self->innerRadiusOffset = innerRadiusOffset;
-    self->minDelay = minDelay * 1000;
-    self->maxDelay = maxDelay * 1000;
-    if (self->IsTimed())
-        DebugPrintf("Found a min/max trigger time for source %s [%d %d]\n", name, self->minDelay, self->maxDelay);
-    self->nextPlay = 0;
-    return self;
+    this->volume = volume;
+    this->pitch = pitch;
+    this->panReductionOffset = panReductionOffset;
+    this->innerRadiusOffset = innerRadiusOffset;
+    this->minDelay = minDelay * 1000;
+    this->maxDelay = maxDelay * 1000;
+    if (IsTimed()) DebugPrintf("Found a min/max trigger time for source %s [%d %d]\n", name, this->minDelay, this->maxDelay);
+    nextPlay = 0;
 }
 
 // Whether an emitter should play now. A timed one that has not played for longer than twice its maximum delay waits for a

@@ -1,21 +1,47 @@
 // SoundDriverGcn, continued from sound_driver_gcn.cpp: output mode, streams, samples in ARAM, reverb, hardware voices and the audio interrupt.
 #include "game/functions.h"
 #include "game/sound.h"
-#include "game/offset.h"
 
 enum { kSoundModeMono = 0, kSoundModeStereo = 1 };          // of OSSetSoundMode and MIXSetSoundMode
 
 extern "C" {
-extern ReverbSettings gReverbPresets[24];                     // by EaxEnvironment
-extern AxVoiceSrc gAxVoiceSrc;                             // scratch for AXSetVoiceSrc
-extern S32 kMixPanCenter;                                    // 64: pan in the middle
-extern S32 kMixSurroundPanFront;                                    // 127: surround pan at the front
+extern const S32 kMixPanCenter;                                    // 64: pan in the middle
+extern const S32 kMixSurroundPanFront;                                    // 127: surround pan at the front
 
-void DCStoreRange(void* start, int size);
-void DCInvalidateRange(void* start, int size);
+void DCStoreRange(void* start, unsigned size);
+void DCInvalidateRange(void* start, unsigned size);
 int OSEnableInterrupts();
 void OSRestoreInterrupts(int enabled);
 }
+
+AxVoiceSrc gAxVoiceSrc = { 1, 0, 0, { 0, 0, 0, 0 } };       // scratch for AXSetVoiceSrc
+
+ReverbSettings gReverbPresets[24] = {                       // by EaxEnvironment: coloration, mix, time, damping, delay
+    { 0.1f, 0.0f, 0.01f, 0.0f, 0.0f },      // kEaxNone
+    { 0.1f, 0.0f, 0.01f, 0.0f, 0.0f },      // 1, no name
+    { 0.1f, 0.0f, 0.01f, 0.1f, 0.0f },      // kEaxPaddedCell
+    { 0.1f, 0.0f, 0.01f, 0.1f, 0.0f },      // kEaxRoom
+    { 0.52f, 0.7f, 0.51f, 0.34f, 0.01f },   // kEaxBathroom
+    { 0.1f, 0.0f, 0.01f, 0.1f, 0.0f },      // kEaxLivingRoom
+    { 0.83f, 0.5f, 0.51f, 1.0f, 0.01f },    // kEaxStoneRoom
+    { 0.1f, 0.0f, 0.01f, 0.1f, 0.0f },      // kEaxAuditorium
+    { 0.1f, 0.0f, 0.01f, 0.1f, 0.0f },      // kEaxConcertHall
+    { 0.96f, 0.6f, 2.86f, 0.73f, 0.07f },   // kEaxCave
+    { 0.1f, 0.0f, 0.01f, 0.1f, 0.0f },      // kEaxArena
+    { 0.95f, 0.6f, 1.86f, 0.56f, 0.05f },   // kEaxHangar
+    { 1.0f, 0.87f, 0.16f, 1.0f, 0.0f },     // kEaxCarpetedHallway
+    { 0.1f, 0.0f, 0.01f, 0.1f, 0.0f },      // kEaxHallway
+    { 0.96f, 0.35f, 1.96f, 0.73f, 0.03f },  // kEaxStoneCorridor
+    { 0.1f, 0.0f, 0.01f, 0.1f, 0.0f },      // kEaxAlley
+    { 0.81f, 1.0f, 0.51f, 0.75f, 0.03f },   // kEaxForest
+    { 0.1f, 0.0f, 0.01f, 0.1f, 0.0f },      // kEaxCity
+    { 0.1f, 0.0f, 0.01f, 0.1f, 0.0f },      // kEaxMountains
+    { 0.83f, 0.41f, 0.51f, 0.85f, 0.02f },  // kEaxQuarry
+    { 0.1f, 0.0f, 0.01f, 0.1f, 0.0f },      // kEaxPlain
+    { 0.1f, 0.0f, 0.01f, 0.1f, 0.0f },      // kEaxParkingLot
+    { 0.1f, 0.0f, 0.01f, 0.1f, 0.0f },      // kEaxSewerPipe
+    { 0.1f, 0.0f, 0.01f, 0.1f, 0.0f },      // kEaxUnderwater
+};
 
 static inline void SetRatio(AxVoiceSrc& src, float ratio)
 {

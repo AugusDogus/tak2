@@ -4,33 +4,21 @@
 #include "math/geom.h"
 #include "game/inline/placement_new.h"
 
-// The destructor of the manager contains this one.
-inline DialogStreamQueue::~DialogStreamQueue() {}
+CSoundMgr* gSound = 0;
 
 // The word has no known meaning; the manager sets it in its pools.
 template <class T> static inline void SetPoolWord(NodePool<T>* pool, int value) { pool->unk_0C = value; }
 
-extern "C" {
-// Constructor.
-CSoundMgr* CSoundMgr__ctor(CSoundMgr* self) {
-    new (&self->music) MusicStreamQueue;
-    new (&self->dialog) DialogStreamQueue;
-    new (&self->groups) RingRef<SoundGroup>(8, 4);
-    new (&self->aliases) RingRef<SoundGroupAlias>(8, 4);
-    new (&self->pool2D) NodePool<SoundGroup2D>(4, 8);
-    new (&self->pool3D) NodePool<SoundGroup3D>(8, 16);
-    new (&self->aliasPool) NodePool<SoundGroupAlias>(4, 8);
-    new (&self->players) List<SfxPlayer>;
-    self->groups.r->f14 = 1;
-    self->aliases.r->f14 = 1;
-    SetPoolWord(&self->pool2D, 1);
-    SetPoolWord(&self->pool3D, 1);
-    SetPoolWord(&self->aliasPool, 1);
-    self->paused = 0;
-    StreamQueue__SetPath(&self->music, "music");
-    StreamQueue__SetPath(&self->dialog, "dialog");
-    return self;
-}
+CSoundMgr::CSoundMgr() : groups(8, 4), aliases(8, 4), pool2D(4, 8), pool3D(8, 16), aliasPool(4, 8)
+{
+    groups.r->f14 = 1;
+    aliases.r->f14 = 1;
+    SetPoolWord(&pool2D, 1);
+    SetPoolWord(&pool3D, 1);
+    SetPoolWord(&aliasPool, 1);
+    paused = 0;
+    StreamQueue__SetPath(&music, "music");
+    StreamQueue__SetPath(&dialog, "dialog");
 }
 
 CSoundMgr::~CSoundMgr() { Audio__Shutdown(this); }

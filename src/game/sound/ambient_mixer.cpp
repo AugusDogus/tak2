@@ -5,27 +5,15 @@
 static inline float Seconds(unsigned ms) { return (float)ms * 0.001f; }
 static inline int HasSound(AmbientTrack* track) { return AmbientTrack__IsEmpty(track) == 0; }
 
-inline FadeCurve::~FadeCurve() {}
-inline FadeInCurve::~FadeInCurve() {}
-inline FadeOutCurve::~FadeOutCurve() {}
-
-extern "C" {
-
-// Constructor.
-AmbientMixer* AmbientMixer__Construct(AmbientMixer* self)
+AmbientMixer::AmbientMixer()
 {
-    ConstructFade(&self->fadeIn, FadeInCurve__vtable);
-    ConstructFade(&self->fadeOut, FadeOutCurve__vtable);
-    self->player = 0;
-    self->right = 0;
-    self->left = 0;
-    AmbientTrack__Reset(&self->current);
-    AmbientTrack__Reset(&self->pending);
-    self->nextTrigger = 0;
-    self->state = kAmbientIdle;
-    return self;
-}
-
+    player = 0;
+    right = 0;
+    left = 0;
+    AmbientTrack__Reset(&current);
+    AmbientTrack__Reset(&pending);
+    nextTrigger = 0;
+    state = kAmbientIdle;
 }
 
 AmbientMixer::~AmbientMixer() { AmbientMixer__StopVoices(this); }
@@ -171,18 +159,21 @@ unsigned AmbientMixer__ComputeNextTriggerTime(AmbientMixer* self, unsigned now)
     return now + Random__IntRange(minDelay, maxDelay);
 }
 
-// Constructor from a record of the zone table.
-AmbientTrack* AmbientTrack__InitFromDef(AmbientTrack* self, const EnvZoneDef* def)
-{
-    strcpy(self->name, def->ambientName);
-    self->stereo = def->flags & 1;
-    self->volume = def->ambientVolume;
-    self->minDelay = def->minDelay;
-    self->maxDelay = def->maxDelay;
-    self->fadeIn = def->fadeIn;
-    self->fadeOut = def->fadeOut;
-    return self;
 }
+
+// Takes the sound of a record of the zone table.
+AmbientTrack::AmbientTrack(const EnvZoneDef* def)
+{
+    strcpy(name, def->ambientName);
+    stereo = def->flags & 1;
+    volume = def->ambientVolume;
+    minDelay = def->minDelay;
+    maxDelay = def->maxDelay;
+    fadeIn = def->fadeIn;
+    fadeOut = def->fadeOut;
+}
+
+extern "C" {
 
 // No sound.
 void AmbientTrack__Reset(AmbientTrack* self)

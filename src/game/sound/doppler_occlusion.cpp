@@ -1,6 +1,5 @@
 // What the listener hears of a 3D sound: doppler shift, occlusion by the surfaces in between, volume and pan.
 #include "game/functions.h"
-#include "game/offset.h"
 #include "game/sound.h"
 #include "math/geom.h"
 
@@ -45,17 +44,7 @@ extern "C" float Sound__ComputeDopplerFrequency(Vec3f* source, Vec3f* sourceVel,
     return Sound__DopplerBothMoving(source, sourceVel, listener, listenerVel, frequency, speedOfSound);
 }
 
-extern "C" {
-extern const char soundOcclusionVtable[] asm("_vt.14SoundOcclusion");
-}
-
-// Constructor of SoundOcclusion.
-extern "C" SoundOcclusion* SoundOcclusion__Construct(SoundOcclusion* self)
-{
-    OFF(const char*, self, 0x800) = soundOcclusionVtable;
-    SoundOcclusion__ResetSurfaces(self);
-    return self;
-}
+SoundOcclusion::SoundOcclusion() { SoundOcclusion__ResetSurfaces(this); }
 
 SoundOcclusion::~SoundOcclusion() {}
 

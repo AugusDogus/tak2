@@ -2,13 +2,7 @@
 #include "game/functions.h"
 #include "game/sound.h"
 
-extern "C" {
-extern S32 gDialogStreamKind;                    // kStreamAx, the kind of all speech
-}
-
-inline FadeCurve::~FadeCurve() {}
-inline FadeInCurve::~FadeInCurve() {}
-inline FadeOutCurve::~FadeOutCurve() {}
+S32 gDialogStreamKind = kStreamAx;                  // the kind of all speech
 
 StreamQueue::~StreamQueue()
 {

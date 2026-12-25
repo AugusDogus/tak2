@@ -1,0 +1,69 @@
+#ifndef GAME_INLINE_SOUND_CLASSES_H
+#define GAME_INLINE_SOUND_CLASSES_H
+// The inline members of the sound classes. The sound unit has the copies of them, in this order.
+#include "game/sound.h"
+#include "game/functions.h"
+#include "game/inline/sound_driver.h"
+
+inline SoundListener::~SoundListener() {}
+
+inline int SoundDriver::SoundDriver_v12() { return 0; }
+inline void SoundDriver::BeginEnvironments() {}
+inline void SoundDriver::AddEnvironment(int env) {}
+inline void SoundDriver::EndEnvironments() {}
+inline int SoundDriver::GetMusicTrackCount() { return 0; }
+inline MusicTrackDef* SoundDriver::GetMusicTrackDef(int i) { return 0; }
+inline void SoundDriver::SuspendForMovie() {}
+inline void SoundDriver::ResumeAfterMovie() {}
+
+inline SoundSample::~SoundSample() {}
+
+inline Stream::Stream(const char* n)
+{
+    strncpy(name, n, sizeof(name) - 1);
+    name[sizeof(name) - 1] = 0;
+}
+inline Stream::~Stream() {}
+inline int Stream::SetEffectSend(float reverb, float dry) { return 1; }
+
+inline int Sfx2DPlayer::GetKind() { return kSound2D; }
+inline int Sfx3DPlayer::GetKind() { return kSound3D; }
+
+inline EnvZone::~EnvZone() {}
+inline int EnvZone::IsActive() { return 1; }
+
+inline EnvSoundSpawner::~EnvSoundSpawner() {}
+inline RandomSoundSpawner::~RandomSoundSpawner() {}
+
+inline EnvSoundEmitter::~EnvSoundEmitter() {}
+inline int EnvSoundEmitter::GetKind() { return 0; }
+inline int EnvSoundEmitter::IsActive() { return enabled; }
+
+inline int EnvSoundPoint::GetKind() { return 1; }
+
+inline FadeCurve::FadeCurve() : scale(1.0f), start(0.0f) {}
+inline FadeCurve::~FadeCurve() {}
+inline void FadeCurve::SetStart(float now) { start = now; }
+inline TimedCurve::TimedCurve() : length(1.0f) {}
+inline TimedCurve::~TimedCurve() {}
+inline FadeOutCurve::FadeOutCurve() {}
+inline FadeOutCurve::~FadeOutCurve() {}
+inline FadeInCurve::FadeInCurve() {}
+inline FadeInCurve::~FadeInCurve() {}
+
+inline DialogStreamQueue::~DialogStreamQueue() {}
+
+inline void SoundOcclusion::End() {}
+
+inline int DvdStream::GetError() { return error; }
+
+inline int AxStream::GetError() { return error; }
+// Only on or off: each part is sent if its level is above 0.
+inline int AxStream::SetEffectSend(float reverb, float dry)
+{
+    return SoundDriverGcn__ApplyReverbSend(gSoundDriver, voice, reverb > 0.0f, dry > 0.0f);
+}
+
+inline SineCurve::~SineCurve() {}
+
+#endif

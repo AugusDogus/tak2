@@ -1,11 +1,9 @@
 // Samples in ARAM and the channels that play them on a hardware voice.
 #include "game/functions.h"
 #include "game/sound.h"
-#include "game/offset.h"
 
 extern "C" {
-extern const char soundSampleDataVtable[] asm("_vt.15SoundSampleData");
-extern S32 kSampleDriverChannels;                                    // 0x10, flag of a SampleFormat: the driver keeps the channels
+extern const S32 kSampleDriverChannels;                                    // 0x10, flag of a SampleFormat: the driver keeps the channels
 }
 
 extern "C" int SoundChannel__Start(SoundChannel* self, int highPriority)
@@ -124,16 +122,15 @@ extern "C" int SoundChannel__SetEffectSend(SoundChannel* self, float reverb, flo
 // Milliseconds before the sound starts.
 extern "C" int SoundChannel__GetStartDelay(SoundChannel* self) { return 0; }
 
-extern "C" SoundChannel* SoundChannel__Construct(SoundChannel* self, SoundSample* sample, AxVoiceNode* node)
+SoundChannel::SoundChannel(SoundSample* sample, AxVoiceNode* node)
 {
-    self->volume = 0.0f;
-    self->pan = 64.0f;          // middle of the hardware's range, not of SoundChannel__SetPan's
-    self->paused = 0;
-    self->sampleRate = sample->format.rate;
-    self->sample = sample;
-    self->node = node;
-    self->unk_18 = 0;
-    return self;
+    volume = 0.0f;
+    pan = 64.0f;                // middle of the hardware's range, not of SoundChannel__SetPan's
+    paused = 0;
+    sampleRate = sample->format.rate;
+    this->sample = sample;
+    this->node = node;
+    unk_18 = 0;
 }
 
 SoundChannel::~SoundChannel()
@@ -146,12 +143,12 @@ extern "C" SoundChannel* SoundChannel__Create(SoundSample* sample, const char* n
 {
     AxVoiceNode* node = SoundDriverGcn__AcquireAxVoice(sample->ref->driver, sample);
     if (!node) return 0;
-    SoundChannel* channel = SoundChannel__Construct((SoundChannel*)::operator new(sizeof(SoundChannel)), sample, node);
+    SoundChannel* channel = new SoundChannel(sample, node);
     if (!channel) {
         SoundDriverGcn__ReleaseAxVoice(sample->ref->driver, node);
         return 0;
     }
-    if (SoundFlags__Test(&sample->format, kSampleDriverChannels)) SoundDriver__LinkActiveChannel(sample->ref, channel);
+    if (sample->format.HasFlag(kSampleDriverChannels)) SoundDriver__LinkActiveChannel(sample->ref, channel);
     else sample->channels.AddHead(channel);
     return channel;
 }
@@ -173,47 +170,39 @@ extern "C" int SoundSample__ResumeChannels(SoundSample* sample)
     return 1;
 }
 
-// SoundSampleData as its constructor sees it: the store of the vtable must be one to a member.
-struct SampleVtable {
-    char members[0x50];
-    GP(const char) vtable;
-};
-
 // Nibble address of the driver's silent block, behind the header byte of its first ADPCM frame.
 static inline U32 SilenceAddress(SoundSampleData* self) { return (self->ref->driver->aramSilence << 1) + 2; }
 
 // Turns the .dsp header into voice addresses and copies the decoder state.
 // aram: address of the sample data in bytes; the voice counts in nibbles.
-extern "C" SoundSampleData* SoundSampleData__Construct(SoundSampleData* self, SoundDriverRef* ref, const DspAdpcmHeader* header, U32 aram, const SampleFormat* format)
+SoundSampleData::SoundSampleData(SoundDriverRef* ref, const DspAdpcmHeader* header, U32 aram, const SampleFormat* format)
 {
-    ((SampleVtable*)self)->vtable = soundSampleDataVtable;
-    self->ref = ref;
-    self->format.Set(kDefaultSampleFlags, 22050);
-    self->format = *format;
+    this->ref = ref;
+    this->format.Set(kDefaultSampleFlags, 22050);
+    this->format = *format;
     aram *= 2;
-    self->start = aram;
-    self->addr.loop = header->loop;
-    self->addr.format = 0;
+    start = aram;
+    addr.loop = header->loop;
+    addr.format = 0;
     if (header->loop) {
-        self->addr.loopHi = (header->loopStart + aram) >> 16;
-        self->addr.loopLo = header->loopStart + aram;
+        addr.loopHi = (header->loopStart + aram) >> 16;
+        addr.loopLo = header->loopStart + aram;
     } else {
-        self->addr.loopHi = SilenceAddress(self) >> 16;
-        self->addr.loopLo = SilenceAddress(self);
+        addr.loopHi = SilenceAddress(this) >> 16;
+        addr.loopLo = SilenceAddress(this);
     }
-    self->addr.endHi = (header->loopEnd + aram) >> 16;
-    self->addr.endLo = header->loopEnd + aram;
-    self->addr.curHi = (header->current + aram) >> 16;
-    self->addr.curLo = header->current + aram;
-    self->adpcm.coefs = header->coefs;
-    self->adpcm.gain = header->gain;
-    self->adpcm.predScale = header->predScale;
-    self->adpcm.yn1 = header->yn1;
-    self->adpcm.yn2 = header->yn2;
-    self->adpcmLoop.predScale = header->loopPredScale;
-    self->adpcmLoop.yn1 = header->loopYn1;
-    self->adpcmLoop.yn2 = header->loopYn2;
-    return self;
+    addr.endHi = (header->loopEnd + aram) >> 16;
+    addr.endLo = header->loopEnd + aram;
+    addr.curHi = (header->current + aram) >> 16;
+    addr.curLo = header->current + aram;
+    adpcm.coefs = header->coefs;
+    adpcm.gain = header->gain;
+    adpcm.predScale = header->predScale;
+    adpcm.yn1 = header->yn1;
+    adpcm.yn2 = header->yn2;
+    adpcmLoop.predScale = header->loopPredScale;
+    adpcmLoop.yn1 = header->loopYn1;
+    adpcmLoop.yn2 = header->loopYn2;
 }
 
 SoundSampleData::~SoundSampleData() {}

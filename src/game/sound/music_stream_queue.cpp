@@ -1,22 +1,8 @@
 // MusicStreamQueue, the queue of the music streams, and its table of the music tracks that the driver defines.
 #include "game/functions.h"
-#include "game/offset.h"
 #include "game/sound.h"
-#include "game/inline/placement_new.h"
 
-extern "C" {
-extern const char musicStreamQueueVtable[] asm("_vt.16MusicStreamQueue");
-}
-
-// Constructor.
-extern "C" MusicStreamQueue* MusicStreamQueue__Construct(MusicStreamQueue* self)
-{
-    StreamQueue__Construct(self);
-    OFF(const char*, self, 0xB0) = musicStreamQueueVtable;
-    Array<MusicTrack>* tracks = new (&self->tracks) Array<MusicTrack>(8, 4);
-    tracks->f14 = 1;
-    return self;
-}
+MusicStreamQueue::MusicStreamQueue() : tracks(8, 4) { tracks.f14 = 1; }
 
 MusicStreamQueue::~MusicStreamQueue()
 {

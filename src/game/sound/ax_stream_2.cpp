@@ -1,26 +1,18 @@
 // AxStream, a .dsp file that plays from two ARAM buffers while the disc refills them, and SoundBankGcn, the bank of the GameCube driver.
 #include "game/functions.h"
 #include "game/files.h"
-#include "game/offset.h"
 #include "game/sound.h"
 
 const int kStreamAram = 0xF00000;       // ARAM address of the first buffer
 const int kBufferSize = 0x4000;
 
 extern "C" {
-extern const char axStreamVtable[] asm("_vt.8AxStream");
-extern const char soundBankGcnVtable[] asm("_vt.12SoundBankGcn");
-extern const char streamVtable[] asm("_vt.6Stream");
-
 int DVDGetDriveStatus();
 int DVDConvertPathToEntrynum(const char* path);
 int DVDReadAsyncPrio(DvdFileInfo* file, void* dest, unsigned size, unsigned offset, void (*callback)(int result, DvdFileInfo* file), int priority);
 void DCFlushRange(void* start, unsigned size);
 void DCInvalidateRange(void* start, unsigned size);
 }
-
-// Volume (0 to 1) in 0.1 dB, the unit of the MIX library.
-static inline int MixerInput(float volume) { return kMixSilence * Sound__VolumeToLogHundredths(volume) / -10000; }
 
 int AxStream::Stop(int unused)
 {
@@ -65,15 +57,6 @@ int AxStream::SetVolume(float volume)
     return 1;
 }
 
-// Constructor of the base class Stream.
-static inline void ConstructBase(AxStream* self, const char* name)
-{
-    OFF(const char*, self, 0x28) = streamVtable;
-    strncpy(self->name, name, sizeof(self->name) - 1);
-    self->name[sizeof(self->name) - 1] = 0;
-    self->opened = 0;
-}
-
 // Opens the file for one of the buffers; 0 on failure.
 static inline int OpenBuffer(AxStream* self, int i)
 {
@@ -100,34 +83,34 @@ static inline int OpenBuffer(AxStream* self, int i)
 }
 
 // Opens the file once for each buffer, sets up the voice and starts to read the header. opened is 1 on success.
-static inline void Construct(AxStream* self, const char* name, const char* path)
+// A looped stream is not supported.
+AxStream::AxStream(const char* name, const char* path, int looped) : Stream(name)
 {
-    ConstructBase(self, name);
-    self->headerRead = 0;
-    self->ready = 0;
-    self->playWhenReady = 0;
-    self->playing = 0;
-    self->voice = 0;
-    self->error = 0;
-    self->readsPending = 0;
-    OFF(const char*, self, 0x28) = axStreamVtable;
-    memset(&self->buffers[0], 0, sizeof(AxStreamBuffer));
-    memset(&self->buffers[1], 0, sizeof(AxStreamBuffer));
+    opened = 0;
+    headerRead = 0;
+    ready = 0;
+    playWhenReady = 0;
+    playing = 0;
+    voice = 0;
+    error = 0;
+    readsPending = 0;
+    memset(&buffers[0], 0, sizeof(AxStreamBuffer));
+    memset(&buffers[1], 0, sizeof(AxStreamBuffer));
 
     char dvdPath[0x100];
     Path__ToForwardSlashes(path, dvdPath);
-    self->entry = DVDConvertPathToEntrynum(dvdPath);
-    if (self->entry == -1) return;
-    if (!OpenBuffer(self, 0)) return;
-    if (!OpenBuffer(self, 1)) return;
-    self->voice = AXAcquireVoice(31, AxStream__OnVoiceLost, self);
-    if (!self->voice) return;
+    entry = DVDConvertPathToEntrynum(dvdPath);
+    if (entry == -1) return;
+    if (!OpenBuffer(this, 0)) return;
+    if (!OpenBuffer(this, 1)) return;
+    voice = AXAcquireVoice(31, AxStream__OnVoiceLost, this);
+    if (!voice) return;
 
-    self->filePos = 0;
-    self->fileEnd = self->buffers[0].file.length;
-    AxStream__ReadChunk(&self->buffers[0], sizeof(DspAdpcmHeader));
+    filePos = 0;
+    fileEnd = buffers[0].file.length;
+    AxStream__ReadChunk(&buffers[0], sizeof(DspAdpcmHeader));
     // Silent in both auxiliary buses, in the middle and in front.
-    MIXInitChannel(self->voice, 0, MixerInput(SoundDriver__GetMasterVolume()), -904, -904, 0x40, 0x7F, 0);
+    MIXInitChannel(voice, 0, MixerInput(SoundDriver__GetMasterVolume()), -904, -904, 0x40, 0x7F, 0);
 
     // The voice loops over both buffers. Addresses count nibbles; the first two are the header of the ADPCM frame.
     AxVoiceAddr addr;
@@ -139,20 +122,13 @@ static inline void Construct(AxStream* self, const char* name, const char* path)
     addr.endLo = 0xFFFF;
     addr.curHi = 0x1E0;
     addr.curLo = 2;
-    AXSetVoiceType(self->voice, 1);
-    AXSetVoiceAddr(self->voice, &addr);
-    AXSetVoiceSrcType(self->voice, 1);
-    AXSetVoiceState(self->voice, kAxVoiceStop);
-    self->voicePos = 0;
-    self->position = -1;
-    self->opened = 1;
-}
-
-// Constructor. A looped stream is not supported.
-extern "C" AxStream* AxStream__Construct(AxStream* self, const char* name, const char* path, int looped)
-{
-    Construct(self, name, path);
-    return self;
+    AXSetVoiceType(voice, 1);
+    AXSetVoiceAddr(voice, &addr);
+    AXSetVoiceSrcType(voice, 1);
+    AXSetVoiceState(voice, kAxVoiceStop);
+    voicePos = 0;
+    position = -1;
+    opened = 1;
 }
 
 // Reads the next bytes of the file into the buffer, or fills it with silence after the end.
@@ -288,13 +264,6 @@ extern "C" void Path__ToForwardSlashes(const char* path, char* out)
     *out = 0;
 }
 
-// Constructor.
-extern "C" SoundBankGcn* SoundBankGcn__Construct(SoundBankGcn* self, SoundDriverGcn* driver)
-{
-    SoundBank__Construct(self, driver);
-    OFF(const char*, self, 0xC) = soundBankGcnVtable;
-    self->aramMark = driver->aramTop;
-    return self;
-}
+SoundBankGcn::SoundBankGcn(SoundDriverGcn* driver) : SoundBank(driver) { aramMark = driver->aramTop; }
 
 SoundBankGcn::~SoundBankGcn() {}

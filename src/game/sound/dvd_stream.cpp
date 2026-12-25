@@ -2,16 +2,12 @@
 #include "game/functions.h"
 #include "game/files.h"
 #include "game/sound.h"
-#include "game/offset.h"
 
 enum { kDvdResultCanceled = -3 };       // DVD_RESULT_CANCELED
 
 extern "C" {
-extern S32 lbl_804057A4;                    // never read
 extern DvdFileInfo gDvdStreamFile;            // file of the stream
 extern DvdCommandBlock gDvdStreamStatusBlock;        // for the status requests
-extern const char dvdStreamVtable[] asm("_vt.9DvdStream");
-extern const char streamVtable[] asm("_vt.6Stream");
 
 int DVDCancel(DvdCommandBlock* block);
 int DVDClose(DvdFileInfo* file);
@@ -19,9 +15,9 @@ int DVDGetDriveStatus();
 int DVDConvertPathToEntrynum(const char* path);
 }
 
-extern "C" void fn_80262DAC(int value) { lbl_804057A4 = value; }
+S32 lbl_804057A4 = 0;           // never read
 
-inline Stream::~Stream() {}
+extern "C" void fn_80262DAC(int value) { lbl_804057A4 = value; }
 
 DvdStream::~DvdStream()
 {
@@ -102,41 +98,36 @@ int DvdStream::SetVolume(float level)
     return 1;
 }
 
-// Constructor. Stream::opened tells whether the file could be opened.
-extern "C" DvdStream* DvdStream__Construct(DvdStream* self, const char* path, int looped)
+// Stream::opened tells whether the file could be opened.
+DvdStream::DvdStream(const char* path, int looped) : Stream(path)
 {
     char dvdPath[256];
-    OFF(const char*, self, 0x28) = streamVtable;
-    strncpy(self->name, path, sizeof(self->name) - 1);
-    self->name[sizeof(self->name) - 1] = 0;
-    OFF(const char*, self, 0x28) = dvdStreamVtable;
     DvdStream__ConvertPath((const unsigned char*)path, (unsigned char*)dvdPath);
-    self->statusPending = 0;
-    self->looped = looped;
-    self->playing = 0;
-    self->prepared = 0;
-    self->fileOpen = 0;
-    self->error = 0;
-    self->statusReady = 0;
-    self->prepareResult = 0;
-    self->streamStatus = 0;
-    self->volume = 128;
-    self->entry = DVDConvertPathToEntrynum(dvdPath);
-    if (self->entry == -1) {
-        self->opened = 0;
-        return self;
+    statusPending = 0;
+    this->looped = looped;
+    playing = 0;
+    prepared = 0;
+    fileOpen = 0;
+    error = 0;
+    statusReady = 0;
+    prepareResult = 0;
+    streamStatus = 0;
+    volume = 128;
+    entry = DVDConvertPathToEntrynum(dvdPath);
+    if (entry == -1) {
+        opened = 0;
+        return;
     }
-    int ok = DVDFastOpen(self->entry, &gDvdStreamFile);
+    int ok = DVDFastOpen(entry, &gDvdStreamFile);
     if (ok) {
-        self->fileOpen = 1;
-        gDvdStreamStatusBlock.userData = self;
-        gDvdStreamFile.block.userData = self;
-        self->preparing = 1;
+        fileOpen = 1;
+        gDvdStreamStatusBlock.userData = this;
+        gDvdStreamFile.block.userData = this;
+        preparing = 1;
         ok = DVDPrepareStreamAsync(&gDvdStreamFile, 0, 0, DvdStream__PrepareCallback);
     }
-    if (!ok) self->opened = ok;
-    else self->opened = 1;
-    return self;
+    if (!ok) opened = ok;
+    else opened = 1;
 }
 
 extern "C" void DvdStream__PrepareCallback(int result, DvdFileInfo* file)

@@ -2,25 +2,14 @@
 // is the constructor of StreamQueue.
 #include "game/functions.h"
 #include "game/files.h"
-#include "game/offset.h"
 #include "game/sound.h"
-#include "game/inline/placement_new.h"
 
-extern "C" {
-extern const char soundDriverVtable[] asm("_vt.11SoundDriver");
-extern const char streamQueueVtable[] asm("_vt.11StreamQueue");
-}
-
-// Constructor.
-extern "C" SoundDriver* SoundDriver__Construct(SoundDriver* self)
+SoundDriver::SoundDriver() : banks(40, 8)
 {
-    OFF(const char*, self, 0x60) = soundDriverVtable;
-    new (&self->banks) RingRef<SoundBank>(40, 8);
-    self->banks.r->f14 = 1;
-    self->outputMode = 1;
-    self->listenerCount = 0;
-    for (int i = 0; i < 4; i++) self->listeners[i] = 0;
-    return self;
+    banks.r->f14 = 1;
+    outputMode = 1;
+    listenerCount = 0;
+    for (int i = 0; i < 4; i++) listeners[i] = 0;
 }
 
 SoundDriver::~SoundDriver()
@@ -255,27 +244,21 @@ SoundDef* SoundDriver::FindSound(const char* name, GP(SoundBank)* bank)
     return 0;
 }
 
-// Constructor of StreamQueue.
-extern "C" StreamQueue* StreamQueue__Construct(StreamQueue* self)
+StreamQueue::StreamQueue()
 {
-    OFF(const char*, self, 0xB0) = streamQueueVtable;
-    ConstructFade(&self->fadeIn, FadeInCurve__vtable);
-    ConstructFade(&self->fadeOut, FadeOutCurve__vtable);
-    new (&self->requests) List<StreamRequest>;
-    self->driver = 0;
-    self->hasPath = 0;
-    self->path[0] = 0;
-    self->volume = 1.0f;
-    self->stream = 0;
-    self->onStart = 0;
-    self->onStop = 0;
-    self->user = 0;
-    self->started = 0;
-    self->cycle = 0;
-    self->paused = 0;
-    self->delayFrames = 0;
-    self->trackVolume = 1.0f;
-    self->fadeMode = kStreamSteady;
-    self->nextUpdate = 0;
-    return self;
+    driver = 0;
+    hasPath = 0;
+    path[0] = 0;
+    volume = 1.0f;
+    stream = 0;
+    onStart = 0;
+    onStop = 0;
+    user = 0;
+    started = 0;
+    cycle = 0;
+    paused = 0;
+    delayFrames = 0;
+    trackVolume = 1.0f;
+    fadeMode = kStreamSteady;
+    nextUpdate = 0;
 }

@@ -1,40 +1,31 @@
 // Voice3D, a sound at a place in the world: its position and velocity, and the volume, pan, doppler pitch and occlusion that follow from them.
 #include "game/functions.h"
-#include "game/offset.h"
 #include "game/sound.h"
 #include "math/geom.h"
 #include "math/mtx.h"
 
-extern "C" {
-extern const char voice3DVtable[] asm("_vt.7Voice3D");
-}
-
 static inline bool IsZero(float f) { return !(Abs(f) >= 0.0000001f); }
 static inline Sound3DParams* GetParams(Voice3D* voice) { return Sfx3DPlayer__GetParams(Voice3D__GetPlayer(voice)); }
 
-// Constructor.
-extern "C" Voice3D* Voice3D__Construct(Voice3D* self, SfxPlayer* player, SoundDef* def)
+Voice3D::Voice3D(SfxPlayer* player, SoundDef* def) : Voice(player, def)
 {
-    Voice__Construct(self, player, def);
-    OFF(const char*, self, 0x54) = voice3DVtable;
-    self->pos.Zero();
-    self->vel.Zero();
-    self->posSource = 0;
-    self->velSource = 0;
-    self->worldPos.Zero();
-    self->worldVel.Zero();
-    self->range = 0.0f;
-    self->distanceGain = 0.0f;
-    self->pan = 0.0f;
-    self->dopplerPitch = 0.0f;
-    self->occlusionVolume = 1.0f;
-    self->occlusionPitch = 1.0f;
-    self->nextOcclusionTest = 1;
-    self->reverb = Sound3DParams__GetReverb(GetParams(self));
-    self->dry = Sound3DParams__GetDry(GetParams(self));
-    self->panReductionOffset = 0.0f;
-    self->innerRadiusOffset = 0.0f;
-    return self;
+    pos.Zero();
+    vel.Zero();
+    posSource = 0;
+    velSource = 0;
+    worldPos.Zero();
+    worldVel.Zero();
+    range = 0.0f;
+    distanceGain = 0.0f;
+    pan = 0.0f;
+    dopplerPitch = 0.0f;
+    occlusionVolume = 1.0f;
+    occlusionPitch = 1.0f;
+    nextOcclusionTest = 1;
+    reverb = Sound3DParams__GetReverb(GetParams(this));
+    dry = Sound3DParams__GetDry(GetParams(this));
+    panReductionOffset = 0.0f;
+    innerRadiusOffset = 0.0f;
 }
 
 Voice3D::~Voice3D() {}

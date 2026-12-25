@@ -1,13 +1,16 @@
 // SoundDriverGcn, the sound hardware of the GameCube: creation, start and end, and sample rate. sound_driver_gcn_2.cpp has the rest.
 #include "game/functions.h"
 #include "game/sound.h"
-#include "game/offset.h"
 
 extern "C" {
-void DCStoreRange(void* start, int size);
-
-extern const char soundDriverGcnVtable[] asm("_vt.14SoundDriverGcn");
+void DCStoreRange(void* start, unsigned size);
 }
+
+F32 gSoundOutputRate = 32000.0f;
+SoundDriverGcn* gSoundDriver = 0;
+F32 gMasterVolume = 1.0f;
+F32 gSoundPitchOffset = 0.0f;
+F32 gSoundPanScale = 1.0f;
 
 // AXFX hook: allocates memory for the reverb.
 extern "C" void* SoundDriver__ReverbAlloc(int size)
@@ -41,26 +44,11 @@ extern "C" SoundDriver* SoundDriver__Create(int arg, const char* path)
     return driver;
 }
 
-template <class T> static inline void InitList(List<T>* list)
+SoundDriverGcn::SoundDriverGcn() : channels(0), usedNodes(0), freeNodes(0)
 {
-    list->tail = 0;
-    list->head = 0;
-    list->owns = 0;
-    list->count = 0;
-}
-
-// Constructor of SoundDriverGcn.
-extern "C" SoundDriverGcn* SoundDriverGcn__Construct(SoundDriverGcn* self)
-{
-    SoundDriver__Construct(self);
-    OFF(const char*, self, 0x60) = soundDriverGcnVtable;
-    InitList(&self->channels);
-    InitList(&self->usedNodes);
-    InitList(&self->freeNodes);
-    self->ref = 0;
-    self->axStream = 0;
-    self->outputMode = self->SoundDriverGcn::GetOutputMode();
-    return self;
+    ref = 0;
+    axStream = 0;
+    outputMode = SoundDriverGcn::GetOutputMode();
 }
 
 SoundDriverGcn::~SoundDriverGcn()
