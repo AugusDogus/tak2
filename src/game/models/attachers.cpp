@@ -281,23 +281,18 @@ U32 Attacher__AttachEmitterToBone(const char* effect, CActor* actor, Bone* bone,
     return 0;
 }
 
-// Attaches a wind to a bone. Dropped by the linker of the original, which kept its constants. The code is a guess.
-U32 Attacher__Dropped4(U32 wind, CActor* actor, Bone* bone, float life, float t)
+// Dropped by the linker of the original, which kept its constants. The code is a guess: something must have attached winds to
+// bones, as no other code sets kAttacherWind.
+U32 Attacher__Dropped4(U32 wind, CActor* actor, Bone* bone)
 {
     Attacher* self = Attacher__Alloc();
     if (!self) return 0;
-    Vec3f start = CActor__GetBoneStartPos(actor, bone->b.id);
-    Vec3f end = CActor__GetBonePos(actor, bone->b.id);
-    self->pos = start + (end - start) * t;
-    self->bone = bone;
     Mtx44 inverse;
     inverse.Mul(bone->world, actor->ts->mtx);
     inverse.Invert();
     self->local = inverse.Transform(self->pos);
     self->wind = wind;
     self->flags = kAttacherWind;
-    self->owner = actor;
-    self->life = life;
     return self->id;
 }
 

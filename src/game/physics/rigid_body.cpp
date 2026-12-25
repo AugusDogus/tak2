@@ -15,7 +15,7 @@ static inline void SetFrame(ObbShape& box, Mtx33* rot, Vec3f* pos)
     box.pos = pos;
 }
 
-// Retail has only the constants: its linker dropped this constructor, which nothing uses.
+// Dropped by the linker of the original, which kept its constants. The code is a guess after the constructor below.
 CRigidBody::CRigidBody() : CProtagonist(kClass_RigidBody[0])
 {
     mass = 1.0f;
