@@ -1,5 +1,4 @@
 // Evaluation of a KeyCurve: a value over time, with a cubic Bezier segment between each two keys.
-#define OWNS_801C6F7C
 #include "game/functions.h"
 #include "game/path.h"
 
@@ -25,9 +24,10 @@ extern "C" void KeyCurveReader__Start(KeyCurveReader* reader, KeyCurve* curve)
     reader->timesValid = 0;
 }
 
-// Value of the curve at a time; before the first and after the last key it is the value of that key.
+// Value of the curve at a time; before the first and after the last key it is the value of that key. The second argument, the
+// name of the channel, is not used.
 // Within a segment the time is a Bezier function too: it is inverted with a table of 10 samples and linear interpolation.
-extern "C" float KeyCurveReader__Evaluate(KeyCurveReader* reader, float time)
+extern "C" float KeyCurveReader__Evaluate(KeyCurveReader* reader, const char*, float time)
 {
     KeyCurve* curve = reader->curve;
     if (time <= curve->startTime) return curve->keys[0].value;

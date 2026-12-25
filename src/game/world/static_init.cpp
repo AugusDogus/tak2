@@ -1,5 +1,4 @@
 // Static objects of the game code: the game itself, the collision layers, the class ids and the tables of a few modules.
-#define OWNS_8017FF88
 #include "game/functions.h"
 #include "game/array.h"
 #include "game/avatar.h"
@@ -98,7 +97,7 @@ extern "C" void StaticInit__GameMgrAndLayers(int init, int priority)
                 p++;
             } while (i-- != 0);
         }
-        CGameMgr__ctor((char*)&gGameMgrStatic);
+        CGameMgr__ctor(&gGameMgrStatic);
         {
             ControllerMap* p = lbl_803C4CB4;
             int i = 3;
@@ -226,6 +225,6 @@ extern "C" void StaticInit__GameMgrAndLayers(int init, int priority)
             ControllerMap* p = lbl_803C4CB4 + 4;
             while (p != lbl_803C4CB4) --p;
         }
-        CGameMgr__dtor((char*)&gGameMgrStatic, 2);
+        CGameMgr__dtor(&gGameMgrStatic, 2);
     }
 }

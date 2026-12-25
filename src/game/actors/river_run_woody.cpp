@@ -30,7 +30,7 @@ PathManager* GetPathManager() asm("GetPathMgr");
 Path* FindPath(PathManager* paths, const char* name, int group) asm("PathManager__FindPath");
 }
 
-static inline CAvatar* NearestAvatar(Vec3f* point, F32* distance) { return (CAvatar*)CWorld__FindNearestPlayer(gWorld, point, distance); }
+static inline CAvatar* NearestAvatar(Vec3f* point, F32* distance) { return CWorld__FindNearestPlayer(gWorld, point, distance); }
 
 static inline bool IsRemoved(CActor* actor)
 {

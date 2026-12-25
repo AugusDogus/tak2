@@ -368,7 +368,7 @@ void CPlant::Actor_v12()
             if (soundDelay == 0.0f && LenSq(tipVel) > 0.2f * 0.2f) {
                 float volume = tipVel.Length() * 0.25f;
                 if (volume > 1.0f) volume = 1.0f;
-                SfxPlayer* player = gWorld->environmentSounds;
+                SfxPlayer* player = gWorld->plantSounds;
                 if (player) {
                     VoiceHandle* voice = player->CreateVoiceForSound(params->touchedSound);
                     if (voice) {

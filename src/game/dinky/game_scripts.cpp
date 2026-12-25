@@ -9,17 +9,6 @@
 #include "game/menu.h"
 #include "game/world.h"
 
-// Values of CGameMgr::characters, the names are from the table lbl_8039A314.
-enum PlayerCharacter {
-    CHARACTER_JB = 2,
-    CHARACTER_LOK = 3,
-    CHARACTER_JIBOLBA = 4,
-    CHARACTER_FLORA = 5,
-    CHARACTER_FAUNA = 6,
-    CHARACTER_DEADJUJU = 7,
-    CHARACTER_TLALOC = 8
-};
-
 // Scales a matrix along its own axes.
 static inline void PreScale(Mtx44& mtx, float scale) {
     Mtx44 s;

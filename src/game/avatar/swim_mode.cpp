@@ -208,7 +208,7 @@ AvatarState* AvatarModeSwim::Begin()
     underWater = unk_560 == SWIM_ENTERED ||
                  (unk_560 == SWIM_FREE && surfaceHeight - avatar->feet.y < tuning.depths->BobThreshold);
     avatar->waterMaterial->Get(&material);
-    if (material != WATER_NONE) unk_5C8 = Water__GetPoolLevel((char*)gWater, material);
+    if (material != WATER_NONE) unk_5C8 = Water__GetPoolLevel(gWater, material);
     unk_5C0 = 0.0f;
     wantedPitch = pitch;
     yawIsTarget = 0;
@@ -293,7 +293,7 @@ void AvatarModeSwim__TrackWaterLevel(AvatarModeSwim* self)
     S32 value;
     self->avatar->waterMaterial->Get(&value);
     int pool = value;
-    if (pool == self->material) self->unk_5C0 = Water__GetPoolLevel((char*)gWater, pool) - self->unk_5C8;
+    if (pool == self->material) self->unk_5C0 = Water__GetPoolLevel(gWater, pool) - self->unk_5C8;
 }
 
 // Start of a time step: the acceleration from the wanted velocity in body space, with separate drag forward and across, and the
@@ -408,7 +408,7 @@ void AvatarModeSwim__EndStep(AvatarModeSwim* self, float dt)
     a = self->avatar->feet;
     if (depth < self->depth) a.y = self->surfaceHeight - self->depth;
     self->avatar->waterMaterial->Get(&self->material);
-    if (self->material != WATER_NONE) self->unk_5C8 = Water__GetPoolLevel((char*)gWater, self->material);
+    if (self->material != WATER_NONE) self->unk_5C8 = Water__GetPoolLevel(gWater, self->material);
     self->unk_5C0 = 0.0f;
 }
 }

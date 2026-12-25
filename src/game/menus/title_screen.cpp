@@ -57,7 +57,7 @@ void TitleScreen::TitleScreen_v126() {
         FadeOut();
         gGame->menuScreen = 0;
         gGame->templeEnterWay = 0;
-        gGame->unk_00C8 = 0;
+        gGame->choosingPlayers = 0;
         gGame->dinkyLevel = LEVEL_D_PHNX;
     } else {
         CWorld__SetupMainMenu(gWorld);

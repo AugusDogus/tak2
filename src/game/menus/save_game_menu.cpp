@@ -9,13 +9,6 @@
 
 enum { kSaveFailed = 14 };          // status after which the screen says that the data may be corrupted
 
-// Values of DateTime::valid, which is the order of the date here. DateTime::unk_18 is set for a 12 hour clock.
-enum DateOrder {
-    kYearMonthDay = 0,
-    kMonthDayYear = 1,
-    kDayMonthYear = 2
-};
-
 static inline void StopDialog() {
     StreamQueue__FadeOut(&gSound->dialog, 0.0f);
     StreamQueue__Kill(&gSound->dialog);
@@ -62,18 +55,18 @@ void LoadGameMenu::MemoryCardMenu_v140() {
         int morning;
         if (date.hour < 12) {
             morning = 1;
-            if (date.unk_18 && date.hour == 0) date.hour = 12;
+            if (date.twelveHours && date.hour == 0) date.hour = 12;
         } else {
             morning = 0;
-            if (date.unk_18 && date.hour > 12) date.hour -= 12;
+            if (date.twelveHours && date.hour > 12) date.hour -= 12;
         }
-        if (date.unk_18) {
+        if (date.twelveHours) {
             if (morning) sprintf(time, "%02d:%02d:%02d AM", date.hour, date.minute, date.second);
             else sprintf(time, "%02d:%02d:%02d PM", date.hour, date.minute, date.second);
         } else {
             sprintf(time, "%02d:%02d:%02d", date.hour, date.minute, date.second);
         }
-        switch (date.valid) {
+        switch (date.dateOrder) {
         case kYearMonthDay:
             games.descriptionHints.SetHint(0, CMenuItem__Printf("%s\n%04d/%02d/%02d", time, date.year, date.month, date.day),
                                            gWorld->hud->textures, kNoImage);
@@ -91,7 +84,7 @@ void LoadGameMenu::MemoryCardMenu_v140() {
         games.descriptionHints.SetHintScale(0, 0.7f, 0.7f);
         games.descriptionHints.SetIconAlpha(0, 0.0f);
         games.descriptionHints.hints[0].label.SetJustify(0.5f);
-        if (date.unk_18) games.descriptionHints.SetHintOffset(0, -20.0f, 100.0f);
+        if (date.twelveHours) games.descriptionHints.SetHintOffset(0, -20.0f, 100.0f);
         else games.descriptionHints.SetHintOffset(0, 0.0f, 100.0f);
     }
     games.descriptionHints.SetTreeColor(1.0f, 1.0f, 1.0f, 1.0f);
@@ -99,7 +92,7 @@ void LoadGameMenu::MemoryCardMenu_v140() {
 
 // First action of the task: checks the card and opens the list of games, or goes straight on to the save when autosaving.
 void SaveGameMenu::MemoryCardMenu_v142() {
-    if (!gWorld->saveMenuShown) {
+    if (!gWorld->autosaving) {
         Task__SleepSteps(0);
         gEngine->resetBlocked = 1;
         ShowAccessing();
@@ -108,7 +101,7 @@ void SaveGameMenu::MemoryCardMenu_v142() {
         gEngine->resetBlocked = 0;
         if (!status) {
             CGameMgr* game = gGame;
-            game->unk_00E0 = 1;
+            game->cardUsable = 1;
             status = SaveGame__ScanStorageSlots(game->saveGame);
             if (status == CARD_OK || status == CARD_NO_FILE) {
                 status = gMemoryCard->MountSlot(0);
@@ -136,11 +129,11 @@ void SaveGameMenu::MemoryCardMenu_v142() {
         gEngine->resetBlocked = 0;
         if (status) {
             ShowStatus("", "PROBLEM:  Autosave failed.");
-            gGame->unk_00E0 = 0;
+            gGame->cardUsable = 0;
             return;
         }
         CGameMgr* game = gGame;
-        game->unk_00E0 = 1;
+        game->cardUsable = 1;
         status = SaveGame__ScanStorageSlots(game->saveGame);
         if (status == CARD_NO_FILE) {
             SaveGame__GetCardDataSize(gGame->saveGame);
@@ -169,7 +162,7 @@ void SaveGameMenu::MemoryCardMenu_v147() {
     case kGame3: save->slot = 2; break;
     }
     gEngine->resetBlocked = 1;
-    if (!gWorld->saveMenuShown) {
+    if (!gWorld->autosaving) {
         float timeLeft = 1.5f;
         ShowAccessing();
         int status = gMemoryCard->MountSlot(0);
@@ -236,11 +229,11 @@ void SaveGameMenu::MemoryCardMenu_v147() {
         gEngine->resetBlocked = 0;
         if (status) {
             ShowStatus("", "PROBLEM:  Autosave failed.");
-            gGame->unk_00E0 = 0;
+            gGame->cardUsable = 0;
             return;
         }
         ShowStatus("", "Autosave completed.");
-        gGame->unk_00E0 = 1;
+        gGame->cardUsable = 1;
         Task__SleepSeconds(3.0f);
         statusPanel.Transition(0.2f, 0);
         gWorld->hud->messageOpen = 0;
@@ -331,18 +324,18 @@ void SaveGameMenu::MemoryCardMenu_v140() {
         int morning;
         if (date.hour < 12) {
             morning = 1;
-            if (date.unk_18 && date.hour == 0) date.hour = 12;
+            if (date.twelveHours && date.hour == 0) date.hour = 12;
         } else {
             morning = 0;
-            if (date.unk_18 && date.hour > 12) date.hour -= 12;
+            if (date.twelveHours && date.hour > 12) date.hour -= 12;
         }
-        if (date.unk_18) {
+        if (date.twelveHours) {
             if (morning) sprintf(time, "%02d:%02d:%02d AM", date.hour, date.minute, date.second);
             else sprintf(time, "%02d:%02d:%02d PM", date.hour, date.minute, date.second);
         } else {
             sprintf(time, "%02d:%02d:%02d", date.hour, date.minute, date.second);
         }
-        switch (date.valid) {
+        switch (date.dateOrder) {
         case kYearMonthDay:
             games.descriptionHints.SetHint(0, CMenuItem__Printf("%s\n%04d/%02d/%02d", time, date.year, date.month, date.day),
                                            gWorld->hud->textures, kNoImage);
@@ -360,7 +353,7 @@ void SaveGameMenu::MemoryCardMenu_v140() {
         games.descriptionHints.SetHintScale(0, 0.7f, 0.7f);
         games.descriptionHints.SetIconAlpha(0, 0.0f);
         games.descriptionHints.hints[0].label.SetJustify(0.5f);
-        if (date.unk_18) games.descriptionHints.SetHintOffset(0, -20.0f, 100.0f);
+        if (date.twelveHours) games.descriptionHints.SetHintOffset(0, -20.0f, 100.0f);
         else games.descriptionHints.SetHintOffset(0, 0.0f, 100.0f);
     }
     games.descriptionHints.SetTreeColor(1.0f, 1.0f, 1.0f, 1.0f);

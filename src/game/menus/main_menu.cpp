@@ -188,12 +188,12 @@ void MainMenu::Choose(int id) {
         if (lbl_803C64B4.unk_1C == LEVEL_D_TMPL) {
             gGame->menuDevice = -1;
             gGame->templeEnterWay = 1;
-            gGame->unk_00C8 = 0;
+            gGame->choosingPlayers = 0;
             lbl_803C64B4.level = LEVEL_D_TMPL;
             gWorld->setup->state = SETUP_LEVEL;
             CWorld__LeaveLevel_800680E4(gWorld, lbl_803C64B4.level, 0);
         } else {
-            gGame->unk_00C8 = 1;
+            gGame->choosingPlayers = 1;
             int askPlayers = (gLevels[lbl_803C64B4.unk_1C].flags >> 6) & 1;     // bit LEVEL_ONE_OR_TWO_PLAYERS
             if (askPlayers) {
                 gGame->menuScreen = kScreenExtras;
@@ -224,7 +224,7 @@ void MainMenu::Choose(int id) {
         break;
     case kOptions:
         Hide();
-        gGame->unk_00EC = 1;
+        gGame->optionsFromMainMenu = 1;
         gWorld->hud->audioOptions.Setup();
         Sfx__Play2D("menu_entry", 1.0f, 0, 0.0f);
         break;

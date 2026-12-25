@@ -1,5 +1,4 @@
 // CGameMgr, the application of the game: construction, destruction and the settings it gives to the engine.
-#define OWNS_8004FFCC
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/devices.h"
@@ -45,7 +44,7 @@ CGameMgr::CGameMgr() {
     unlockDinkyGames = 0;
     unlockCharacters = 0;
     unk_0100 = 0;
-    unk_0150 = 0;
+    permanentDataLoaded = 0;
     unk_0104 = 1;
     lbl_80405760 = 1;
 }

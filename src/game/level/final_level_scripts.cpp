@@ -33,14 +33,6 @@ enum {
     kWeaponGroundPound = 0x67
 };
 
-// CGameMgr::guise: the animal spirit that the avatar can call.
-enum SpiritAnimal {
-    SPIRIT_JAGUAR = 1,
-    SPIRIT_DRAGON = 2,
-    SPIRIT_PIRANHA = 4,
-    SPIRIT_EAGLE = 8
-};
-
 enum {
     EVENT_EAGLE_ATTACK = 0x13D,         // the sender is the eagle, the receiver its target
     EVENT_FIND_AIM_TARGET = 0x13E       // data: AimQuery

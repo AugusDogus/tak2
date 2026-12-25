@@ -1,5 +1,4 @@
 // The frame of a running level (CWorld): update, volume fades, events, field of view, level data, leaving and pausing.
-#define OWNS_80066D60
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/camera.h"
@@ -37,39 +36,18 @@ enum {
     EVENT_AVATAR_RESET = EVENT_TO_GAME | EVENT_TO_LEVEL | 0x39     // data: player number
 };
 
-// The two fields of view of CWorld as the array that Update reads; through the two members the code differs.
-struct WorldFieldsOfView {
-    char unk_0000[0x1C08];
-    F32 fieldsOfView[2];
-};
-OFFSET_CHECK(CWorld, fieldOfView, 0x1C08);
-
 extern "C" {
 extern char lbl_803E0370[];
 extern const char* lbl_8039AA7C[4];     // movies that run when nobody touches the main menu
-extern F32 lbl_8040506C;                // moves to 0 by 1 per second
+extern F32 lbl_8040506C;                // seconds until a plant may drop feathers again
 extern F32 lbl_80404F6C;                // phase of the field of view under water
-extern DatabaseTable* lbl_804057B4;     // paths of the level
 
 int FmvQueue_Update(FmvQueue* movies, S32* done) asm("FmvQueue__PlayNextIdle");
-void UpdateLevelObjects(List<LevelObject>* objects, CCameraMgr* camera) asm("LevelObjectList__UpdateAll");
 void UpdateProjectedShadows(void* shadows, CCameraMgr* camera) asm("Render__UpdateObjects");
 void UpdateGroundDecals(GroundDecalMgr* decals, CCameraMgr* camera) asm("GroundDecalMgr__Update");
-void UpdateSplashes(CSplashMgr* splashes, CCameraMgr* camera) asm("Water__UpdatePools");
-PathManager* PathMgr() asm("GetPathMgr");
-int AddPathGroup(PathManager* paths, const char* name, unsigned mask, int kind) asm("PathManager__AddGroup");
-int LoadPaths(PathManager* paths, DatabaseTable* table) asm("PathManager__LoadPaths");
 int LoadLevelDatabase(LoadContext* context, const char* path, int) asm("LoadContext__LoadWorldDatabase");
 int LoadCollision(CCollisionMgr* collision, DatabaseFile* database) asm("CCollisionMgr__Load");
 void SetDefaultSurface(SurfaceMap* map, const char* name) asm("SurfaceMap__SetDefaultSurfaceByName");
-
-void CWorld__UpdateVolumeFade(CWorld* self, float dt);
-void CWorld__ApplyFieldOfView(CWorld* self, void* data);
-char* CWorld__GetLevelPath(CWorld* self, char* path);
-void CWorld__LeaveLevel_800680E4(CWorld* self, int level, int fade);
-void CWorld__ApplyPause(CWorld* self);
-char* CWorld__GetLevelDir(CWorld* self);
-void CWorld__UpdateGameSpeed(CWorld* self);
 }
 
 static inline void MoveToZero(F32& v, float d) {
@@ -99,14 +77,14 @@ int CWorld::Update() {
     if (leaving) CWorld__UpdateVolumeFade(this, 0.1f);
     else CWorld__UpdateVolumeFade(this, dt);
     CWorld__UpdateDucking(this);
-    Environment__Update((char*)environment);
+    Environment__Update(environment);
     HintTable__Update((char*)&gGame->hints, gTime.dt);
     ScrollingBanner__Update(&banner, gTime.dt);
     UiAnimator__UpdateAll((float)gTime.delta * 0.001f);
     CWorld__UpdateScreenTint(this, gTime.dt);
     Plant__RefreshParameters();
     Task__UpdateAll(gTime.mode == Clock::kPaused, (float)gTime.delta * 0.001f, gTime.dt);
-    if (gWorld->updateActors) CActorMgr__Advance(gActorMgr);
+    if (gWorld->updating[kWorldActors]) CActorMgr__Advance(gActorMgr);
     CutscenePlayer__Update((char*)gGame->cutscenePlayer);
     if (script && !paused) LevelScript__Update((char*)script);
     if (leaving) {
@@ -143,7 +121,7 @@ int CWorld::Update() {
         }
     }
     if (!done) {
-        if (gWorld->updateCameras) {
+        if (gWorld->updating[kWorldCameras]) {
             for (unsigned i = 0; i < setup->numViews; i++) {
                 CCameraMgr__Update(&gCameraMgr[i]);
                 if (setup->numPlayers > setup->numViews) CCameraMgr__Update(&gCameraMgr[1]);
@@ -169,8 +147,8 @@ int CWorld::Update() {
                     float slowPhase = phase * 0.33f;
                     float fast = sinf(phase);
                     float slow = sinf(slowPhase);
-                    // For the second view this reads previousFieldOfView, as in the original.
-                    Gfx__SetFov(slow * amplitude + (fast * amplitude + ((WorldFieldsOfView*)this)->fieldsOfView[i]));
+                    // A bug: for the second view this is the field of view before the last change.
+                    Gfx__SetFov(slow * amplitude + (fast * amplitude + fieldOfView[i]));
                 }
                 if (gCameraMgr[i].stack.CurrentId() == kFollowCam && ControllerMap__IsHeld(controls, kActionFollowCameraTest, 0))
                     fn_800F6478(&followCameras[i]);
@@ -178,12 +156,12 @@ int CWorld::Update() {
         }
         CCameraMgr* camera = gCameraMgr;
         Projection__Set(gScreenWidth.fov, 1.3333334f, gScreenWidth.nearZ, gScreenWidth.farZ);
-        UpdateLevelObjects(&levelObjects, camera);
+        LevelObjectList__UpdateAll(&levelObjects, camera->view);
         UpdateProjectedShadows(gShadows, camera);
         UpdateGroundDecals(gWorldFx40, camera);
         DisplayShake__Update(lbl_803E0370);
-        if (gWater) Water__Update(gWater, camera);
-        if (gSplashes) UpdateSplashes(gSplashes, camera);
+        if (gWater) Water__Update(gWater, &camera->view);
+        if (gSplashes) Water__UpdatePools(gSplashes, camera);
         LeafSystem__Update(gWorldFx612, &camera->view, 0);
         hud->Draw();
         CWorld__DrawMenus(this);
@@ -197,7 +175,7 @@ int CWorld::Update() {
         RenderSystem__Update();
         Profiler__Stop(PROFILE_ENGINE_ADVANCE);
         CWorld__DebugProbes(this);
-        if (PathMgr()) PathManager__DebugDraw(PathMgr());
+        if (GetPathMgr()) PathManager__DebugDraw(GetPathMgr());
         MenuItem__DrawQueued();
         Profiler__Start(PROFILE_RENDER_MANAGER);
         Render__DrawFrame();
@@ -215,8 +193,8 @@ int CWorld::Update() {
 }
 
 extern "C" {
-// Ends the level at once.
-void CWorld__EndLevel(CWorld* self) {
+// Ends the level at once. The caller passes five more values, which are not used.
+void CWorld__EndLevel(CWorld* self, int, int, int, int, int) {
     CPersistentData__SetInt(&gGame->persistentData, "bossFightRunning", 0);
     self->done = 1;
 }
@@ -316,7 +294,7 @@ void CWorld::HandleEvent(int id, void* data, CActor* sender) {
         break;
     case EVENT_RESET_VIEW:
         SceneLights__Reset();
-        WorldLighting__Apply((char*)&lighting[viewLighting[0]], 1);
+        WorldLighting__Apply(&lighting[viewLighting[0]], 1);
         View__Init(&((Scene*)SceneMgr__GetScene(views[0]))->view);
         unk_1BBC = 15.0f;
         break;
@@ -326,24 +304,24 @@ void CWorld::HandleEvent(int id, void* data, CActor* sender) {
 extern "C" {
 // Gives the field of view to every scene that is drawn on the screen.
 void CWorld__ApplyFieldOfView(CWorld* self, void*) {
-    Gfx__SetFov(self->fieldOfView);
+    Gfx__SetFov(self->fieldOfView[0]);
     for (Scene* scene = (Scene*)SceneMgr__FindSceneByType(kSceneScreen); scene;
          scene = (Scene*)SceneMgr__FindSceneInListByType(scene, kSceneScreen))
-        scene->view.SetFov(self->fieldOfView);
+        scene->view.SetFov(self->fieldOfView[0]);
 }
 
 // Changes the field of view, in degrees; returns the old one.
 float CWorld__SetFieldOfView(CWorld* self, float fov) {
-    float old = self->fieldOfView;
-    self->fieldOfView = fov;
-    self->previousFieldOfView = old;
+    float old = self->fieldOfView[0];
+    self->fieldOfView[0] = fov;
+    self->fieldOfView[1] = old;
     CEventDispatcher__Send((char*)&gEvents, EVENT_FIELD_OF_VIEW, 0, 0, 0);
-    return self->previousFieldOfView;
+    return self->fieldOfView[1];
 }
 
 // Loads the database, collision, surface types and paths of the level. The paths are put into groups by the start of
 // their name; the level decides which groups there are. 0 if the level has no data.
-int CWorld__LoadLevelData(CWorld* self) {
+int CWorld__LoadLevelData(CWorld* self, int) {
     char path[0x100];
     CWorld__GetLevelPath(self, path);
     strcat(path, CWorld__GetLevelDir(self));
@@ -353,80 +331,80 @@ int CWorld__LoadLevelData(CWorld* self) {
     SurfaceType__Load(gSurfaces, gDataPath.database, table);
     SurfacePairMap__Build(gSurfaceMaterials, gSurfaces);
     SetDefaultSurface(gWorldObj410, "asphalt");
-    lbl_804057B4 = (DatabaseTable*)dblFindSection(kChunkPaths, "1000", gDataPath.database, 0);
+    lbl_804057B4 = (PathDataTable*)dblFindSection(kChunkPaths, "1000", gDataPath.database, 0);
     PathManager__CreateInstance();
     switch (self->setup->level) {
     case LEVEL_DRMTWR:
-        AddPathGroup(PathMgr(), "guardian_idle", 0x20, kPathKindCopied);
-        AddPathGroup(PathMgr(), "guardian_return", 0x40, kPathKindCopied);
-        AddPathGroup(PathMgr(), "shot_curve", 0x80, kPathKindBezier);
+        PathManager__AddGroup(GetPathMgr(), "guardian_idle", 0x20, kPathKindCopied);
+        PathManager__AddGroup(GetPathMgr(), "guardian_return", 0x40, kPathKindCopied);
+        PathManager__AddGroup(GetPathMgr(), "shot_curve", 0x80, kPathKindBezier);
         break;
     case LEVEL_ST1RR1:
     case LEVEL_ST1RR2:
     case LEVEL_ST2RR3:
     case LEVEL_D_KUALIFIER:
     case LEVEL_D_KRASHKOURSE:
-        AddPathGroup(PathMgr(), "camera", 0x20, kPathKindBezier);
-        AddPathGroup(PathMgr(), "target", 0x40, kPathKindBezier);
-        AddPathGroup(PathMgr(), "Acamera", 0x80, kPathKindBezier);
-        AddPathGroup(PathMgr(), "Atarget", 0x100, kPathKindBezier);
-        AddPathGroup(PathMgr(), "Bcamera", 0x200, kPathKindBezier);
-        AddPathGroup(PathMgr(), "Btarget", 0x400, kPathKindBezier);
-        AddPathGroup(PathMgr(), "Atiki", 0x800, kPathKindBezier);
-        AddPathGroup(PathMgr(), "emit_", 0x1000, kPathKindBezier);
+        PathManager__AddGroup(GetPathMgr(), "camera", 0x20, kPathKindBezier);
+        PathManager__AddGroup(GetPathMgr(), "target", 0x40, kPathKindBezier);
+        PathManager__AddGroup(GetPathMgr(), "Acamera", 0x80, kPathKindBezier);
+        PathManager__AddGroup(GetPathMgr(), "Atarget", 0x100, kPathKindBezier);
+        PathManager__AddGroup(GetPathMgr(), "Bcamera", 0x200, kPathKindBezier);
+        PathManager__AddGroup(GetPathMgr(), "Btarget", 0x400, kPathKindBezier);
+        PathManager__AddGroup(GetPathMgr(), "Atiki", 0x800, kPathKindBezier);
+        PathManager__AddGroup(GetPathMgr(), "emit_", 0x1000, kPathKindBezier);
         break;
     case LEVEL_D_VINE:
-        AddPathGroup(PathMgr(), "treecurve", 0x20, kPathKindBezier);
+        PathManager__AddGroup(GetPathMgr(), "treecurve", 0x20, kPathKindBezier);
         break;
     case LEVEL_D_SNOW:
     case LEVEL_D_SANDAIR:
     case LEVEL_D_SNOWTRICK:
-        AddPathGroup(PathMgr(), "rail", 0x20, kPathKindBezier);
-        AddPathGroup(PathMgr(), "TheRightWay", 0x40, kPathKindBezier);
+        PathManager__AddGroup(GetPathMgr(), "rail", 0x20, kPathKindBezier);
+        PathManager__AddGroup(GetPathMgr(), "TheRightWay", 0x40, kPathKindBezier);
         break;
     case LEVEL_D_MUMMY:
-        AddPathGroup(PathMgr(), "TheRightWay", 0x20, kPathKindBezier);
-        AddPathGroup(PathMgr(), "ppath", 0x40, kPathKindBezier);
+        PathManager__AddGroup(GetPathMgr(), "TheRightWay", 0x20, kPathKindBezier);
+        PathManager__AddGroup(GetPathMgr(), "ppath", 0x40, kPathKindBezier);
         break;
     case LEVEL_D_TMPL:
-        AddPathGroup(PathMgr(), "path_openshot", 0x20, kPathKindBezier);
+        PathManager__AddGroup(GetPathMgr(), "path_openshot", 0x20, kPathKindBezier);
         break;
     case LEVEL_HOLONED:
     case LEVEL_HOLOJIM:
     case LEVEL_HOLOBRAD:
     case LEVEL_HOLOPLAY:
-        AddPathGroup(PathMgr(), "path", 0x20, kPathKindBezier);
-        AddPathGroup(PathMgr(), "AnmlBound", 0x40, kPathKindBezier);
+        PathManager__AddGroup(GetPathMgr(), "path", 0x20, kPathKindBezier);
+        PathManager__AddGroup(GetPathMgr(), "AnmlBound", 0x40, kPathKindBezier);
         break;
     case LEVEL_PLNTRM1A:
     case LEVEL_PLNTRM1B:
-        AddPathGroup(PathMgr(), "path", 0x20, kPathKindBezier);
-        AddPathGroup(PathMgr(), "charge", 0x40, kPathKindBezier);
+        PathManager__AddGroup(GetPathMgr(), "path", 0x20, kPathKindBezier);
+        PathManager__AddGroup(GetPathMgr(), "charge", 0x40, kPathKindBezier);
         break;
     case LEVEL_HOLOJON:
-        AddPathGroup(PathMgr(), "path", 0x20, kPathKindBezier);
-        AddPathGroup(PathMgr(), "holojon", 0x40, kPathKindBezier);
+        PathManager__AddGroup(GetPathMgr(), "path", 0x20, kPathKindBezier);
+        PathManager__AddGroup(GetPathMgr(), "holojon", 0x40, kPathKindBezier);
         break;
     case LEVEL_ST2RAA:
     case LEVEL_ST2RAB:
     case LEVEL_ANMLPZZL:
-        AddPathGroup(PathMgr(), "camera", 0x20, kPathKindBezier);
-        AddPathGroup(PathMgr(), "target", 0x40, kPathKindBezier);
-        AddPathGroup(PathMgr(), "Acamera", 0x80, kPathKindBezier);
-        AddPathGroup(PathMgr(), "Atarget", 0x100, kPathKindBezier);
-        AddPathGroup(PathMgr(), "Bcamera", 0x200, kPathKindBezier);
-        AddPathGroup(PathMgr(), "Btarget", 0x400, kPathKindBezier);
-        AddPathGroup(PathMgr(), "squirrel", 0x800, kPathKindBezier);
-        AddPathGroup(PathMgr(), "bear", 0x1000, kPathKindBezier);
-        AddPathGroup(PathMgr(), "Boulder", 0x2000, kPathKindBezier);
+        PathManager__AddGroup(GetPathMgr(), "camera", 0x20, kPathKindBezier);
+        PathManager__AddGroup(GetPathMgr(), "target", 0x40, kPathKindBezier);
+        PathManager__AddGroup(GetPathMgr(), "Acamera", 0x80, kPathKindBezier);
+        PathManager__AddGroup(GetPathMgr(), "Atarget", 0x100, kPathKindBezier);
+        PathManager__AddGroup(GetPathMgr(), "Bcamera", 0x200, kPathKindBezier);
+        PathManager__AddGroup(GetPathMgr(), "Btarget", 0x400, kPathKindBezier);
+        PathManager__AddGroup(GetPathMgr(), "squirrel", 0x800, kPathKindBezier);
+        PathManager__AddGroup(GetPathMgr(), "bear", 0x1000, kPathKindBezier);
+        PathManager__AddGroup(GetPathMgr(), "Boulder", 0x2000, kPathKindBezier);
         break;
     }
-    AddPathGroup(PathMgr(), "platform", 1, kPathKindBezier);
-    AddPathGroup(PathMgr(), "water", 2, kPathKindBezier);
-    AddPathGroup(PathMgr(), "GM-", 4, kPathKindBezier);
-    AddPathGroup(PathMgr(), "GM_", 8, kPathKindBezier);
-    AddPathGroup(PathMgr(), "path", 0x10, kPathKindBezier);
-    LoadPaths(PathMgr(), lbl_804057B4);
+    PathManager__AddGroup(GetPathMgr(), "platform", 1, kPathKindBezier);
+    PathManager__AddGroup(GetPathMgr(), "water", 2, kPathKindBezier);
+    PathManager__AddGroup(GetPathMgr(), "GM-", 4, kPathKindBezier);
+    PathManager__AddGroup(GetPathMgr(), "GM_", 8, kPathKindBezier);
+    PathManager__AddGroup(GetPathMgr(), "path", 0x10, kPathKindBezier);
+    PathManager__LoadPaths(GetPathMgr(), lbl_804057B4);
     LightMgr__LoadLevelLights(&lbl_803D617C);
     lbl_803D617C.enabled = 0;
     return 1;

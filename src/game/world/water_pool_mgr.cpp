@@ -1,5 +1,4 @@
 // Manager of the water pools (gSplashes): loads the pools of a level and passes on what happens to one of them.
-#define OWNS_802FA7AC
 #include "game/functions.h"
 #include "game/camera.h"
 #include "game/engine.h"
@@ -29,22 +28,6 @@ struct WaterPoolRecord {
 SIZE_CHECK(WaterPoolRecord, 0x60);
 
 extern "C" {
-void Water__ResetPoolDef(WaterPoolDef* def);
-int Water__LoadPoolDef(const char* directory, const char* name, WaterPoolDef* def);
-WaterPool* Water__AddPool(CSplashMgr* self, WaterPoolDef* def, const char* name);
-WaterPool* Water__AddPoolFromFile(CSplashMgr* self, const char* directory, const char* name);
-int Water__FindPoolByName(CSplashMgr* self, const char* name);
-WaterPool* WaterPool__Construct(void* memory);
-void WaterPool__Destroy(WaterPool* self, int flags);
-void WaterPool__Update(WaterPool* self, float dt, CCameraMgr* camera);
-int WaterPool__InitFromFile(WaterPool* self, const char* directory, const char* name);
-int WaterPool__Init(WaterPool* self, const WaterPoolDef* def, const char* name);
-void WaterPoolDef__SetDefaults(WaterPoolDef* def);
-int Water__ExecutePoolScript(const char* directory, const char* name, WaterPoolDef* def);
-int WaterPool__CastSegment(WaterPool* self, const Segment* seg, Vec3f* hit);
-void Water__JoinPath(const char* directory, const char* name, char* out);
-void WaterPool__StartRing(WaterPool* self, Vec3f pos);
-
 SpriteEffect* SpriteEffect_Construct(void* memory, const char* name, const char* directory) asm("SpriteEffect__ctor");
 
 // Constructor. Both lists own their elements.
@@ -74,7 +57,7 @@ extern "C" {
 // Adds a pool made from settings. A water surface with the same name shows its ripples.
 WaterPool* Water__AddPool(CSplashMgr* self, WaterPoolDef* def, const char* name)
 {
-    WaterPool* pool = WaterPool__Construct(operator new(sizeof(WaterPool)));
+    WaterPool* pool = WaterPool__Construct((WaterPool*)operator new(sizeof(WaterPool)));
     if (!WaterPool__Init(pool, def, name)) {
         Destroy(pool);
         return 0;
@@ -85,7 +68,7 @@ WaterPool* Water__AddPool(CSplashMgr* self, WaterPoolDef* def, const char* name)
     }
     strcpy(pool->name, name);
     int id = Water__FindPoolByName(gSplashes, name);
-    WaterMesh* surface = (WaterMesh*)Water__FindSurfaceByName((int)gWater, name);
+    WaterMesh* surface = Water__FindSurfaceByName(gWater, name);
     if (surface) surface->pool = id;
     pool->id = id;
     return pool;
@@ -94,7 +77,7 @@ WaterPool* Water__AddPool(CSplashMgr* self, WaterPoolDef* def, const char* name)
 // The same with the settings of a .var file. A pool whose file fails is not deleted.
 WaterPool* Water__AddPoolFromFile(CSplashMgr* self, const char* directory, const char* name)
 {
-    WaterPool* pool = WaterPool__Construct(operator new(sizeof(WaterPool)));
+    WaterPool* pool = WaterPool__Construct((WaterPool*)operator new(sizeof(WaterPool)));
     if (!WaterPool__InitFromFile(pool, directory, name)) return 0;
     if (!self->pools.Add(pool)) {
         Destroy(pool);
@@ -103,7 +86,7 @@ WaterPool* Water__AddPoolFromFile(CSplashMgr* self, const char* directory, const
     pool->name = new char[strlen(name) + 1];
     strcpy(pool->name, name);
     int id = Water__FindPoolByName(gSplashes, name);
-    WaterMesh* surface = (WaterMesh*)Water__FindSurfaceByName((int)gWater, name);
+    WaterMesh* surface = Water__FindSurfaceByName(gWater, name);
     if (surface) surface->pool = id;
     pool->id = id;
     return pool;
@@ -184,7 +167,7 @@ int Water__CastSegmentPools(CSplashMgr* self, const Segment* seg, Vec3f* hit, Ve
 void Water__AddWakeActor(CSplashMgr* self, WaterPoolFloater* floater)
 {
     unsigned count = self->pools.Count();
-    for (unsigned i = 0; i < count; i++) WaterPool__AddWakeActor(self->pools.Get(i), (int)floater);
+    for (unsigned i = 0; i < count; i++) WaterPool__AddWakeActor(self->pools.Get(i), floater);
 }
 
 // Starts a ring at a point of a pool.

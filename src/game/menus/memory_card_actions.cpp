@@ -158,7 +158,7 @@ void MemoryCardMenu::HardReset() {
 // The slot of the picked game counts as invalid until the new save is written.
 void MemoryCardMenu::ConfirmOverwrite() {
     SaveGame* save = gGame->saveGame;
-    SaveGame__SetSlotError(save, (char*)(games.games.GetSelectedId() - kGame1), 1);
+    SaveGame__SetSlotError(save, games.games.GetSelectedId() - kGame1, 1);
     confirmList.Transition(0.2f, 0);
     StartAction(&MemoryCardMenu::MemoryCardMenu_v147);
 }

@@ -232,20 +232,20 @@ static inline void NextPart(SurfaceMap* map)
     if (map->last <= 0x7FFFFFFE) map->last = map->last + 1;
     else {
         map->last = 0;
-        map->full = 0;
+        map->ordered = 0;
     }
     if (map->first <= 0x7FFFFFFE) map->first = map->first + 1;
     else {
         map->first = 0;
-        map->full = 1;
+        map->ordered = 1;
     }
-    map->unk_08 = map->last;
+    map->newestPart = map->last;
 }
 static inline void SetCurrentSurface(SurfaceMap* map, int surface)
 {
     NextPart(map);
-    if (surface >= 0) map->table[map->unk_08 & 63] = surface;
-    else map->table[map->unk_08 & 63] = map->defaultSurface;
+    if (surface >= 0) map->table[map->newestPart & 63] = surface;
+    else map->table[map->newestPart & 63] = map->defaultSurface;
     map->ActorInterface_v13(map->ActorInterface_v12());
 }
 

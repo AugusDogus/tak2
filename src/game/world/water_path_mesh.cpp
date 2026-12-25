@@ -1,5 +1,4 @@
 // Water surfaces, second part: normals, waves and drawing of a WaterMesh, and the WaterPathMesh that lies between two paths.
-#define OWNS_802E4EA4
 #include "game/functions.h"
 #include "game/engine.h"
 #include "game/path.h"
@@ -122,12 +121,12 @@ void WaterMesh::Draw(Instance* inst, Mtx44* mtx, float distance)
     WaterPool* ripplePool;
     int rippleCount = 0;
     if (pool != -1) {
-        ripplePool = (WaterPool*)Water__GetPool(gSplashes, pool);
+        ripplePool = Water__GetPool(gSplashes, pool);
         rippleCount = ripplePool->ripples.Count();
     }
     if (flags & kWaterMesh_NoDraw) return;
     fn_802B7F40((int)textures, 0);
-    Mtx44 unused;       // takes stack space in the original
+    Mtx44 unused;       // only takes stack space
     LayerMatrices matrices;
     matrices.m[0].SetIdentity();
     matrices.m[1].SetIdentity();

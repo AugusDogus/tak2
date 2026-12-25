@@ -397,7 +397,7 @@ void AvatarRoamFlea::AfterSteps()
         line.a = flea->pos;
         line.b = flea->pos;
         AddY(line.a, 5.0f);
-        if ((Water__CastSegment(gWater, &line, &hit, 0) || Water__CastSegmentPools(gSplashes, &line, &hit, 0) != -1) && hit.pos.y > flea->pos.y) {
+        if ((Water__CastSegment(gWater, &line, &hit, 0) || Water__CastSegmentPools(gSplashes, &line, &hit.pos, 0) != -1) && hit.pos.y > flea->pos.y) {
             ParticleEffect__Spawn("SplashSm", &hit.pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
             Sfx__Play3D("water_exit", flea, 0.5f, 0.0f, 0);
             step = FLEA_ENDING;

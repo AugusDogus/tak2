@@ -4,7 +4,6 @@
 #include "game/actor_mgr.h"
 #include "game/actor_types.h"
 #include "game/missile.h"
-#include "game/offset.h"
 #include "game/pickups.h"
 #include "game/save.h"
 #include "game/script.h"
@@ -18,12 +17,6 @@ enum SavedActorKind {
     SAVED_AVATAR = 1,
     SAVED_MISSILE = 2,
     SAVED_SIMPLE = 3
-};
-
-// SavedActor::flags
-enum {
-    SAVED_RESTORED = 4,
-    SAVED_NON_PROTAGONIST = 8
 };
 
 enum { SAVE_GAME_ANY = SAVE_GAME_RESPAWN | SAVE_GAME_STATE | SAVE_GAME_NO_STATE };
@@ -64,14 +57,11 @@ static inline int IsDead(CActor* actor)
 // Size of the text from the level file that an actor was created from, rounded up to 16.
 static inline int LevelDataSize(SaveGame* self, CActor* actor)
 {
-    int index = Environment__FindActor((char*)(Environment*)self->environment, actor);
-    int size = Environment__GetSettingsSize((char*)(Environment*)self->environment, index);
-    size += ((Environment__GetSettingsSize((char*)(Environment*)self->environment, index) ^ 0xF) + 1) & 0xF;
+    int index = Environment__FindActor(self->environment, (CSimple*)actor);
+    int size = Environment__GetSettingsSize(self->environment, index);
+    size += ((Environment__GetSettingsSize(self->environment, index) ^ 0xF) + 1) & 0xF;
     return size;
 }
-
-// Number of actors in the environment.
-static inline S32& EnvironmentCount(SaveGame* self) { return OFF(S32, (Environment*)self->environment, 4); }
 
 static inline void DeleteEnvActor(SaveGame* self, CActor* actor)
 {
@@ -109,7 +99,7 @@ extern "C" int SaveGame__GetActorsSize(SaveGame* self)
             if (AnimScript__HasThreads(actor->ts)) {
                 if (SaveGame__SavesActorState(self, actor)) {
                     size += actor->Actor_v22();
-                    if (IsType(actor, kClass_Simple) && (actor->saveKey & SAVE_GAME_RESPAWN) && EnvironmentCount(self))
+                    if (IsType(actor, kClass_Simple) && (actor->saveKey & SAVE_GAME_RESPAWN) && self->environment->loaded)
                         size += LevelDataSize(self, actor);
                 }
                 size += sizeof(SavedActor);
@@ -120,7 +110,7 @@ extern "C" int SaveGame__GetActorsSize(SaveGame* self)
         case SAVED_SIMPLE:
             if (SaveGame__SavesActorState(self, actor)) {
                 if (self->checkpoint == 0) size += actor->Actor_v22();
-                if (IsType(actor, kClass_Simple) && (actor->saveKey & SAVE_GAME_RESPAWN) && EnvironmentCount(self))
+                if (IsType(actor, kClass_Simple) && (actor->saveKey & SAVE_GAME_RESPAWN) && self->environment->loaded)
                     size += LevelDataSize(self, actor);
             }
             size += sizeof(SavedActor);
@@ -156,10 +146,10 @@ extern "C" void SaveGame__SaveActors(SaveGame* self, SavedPickup* pickups, Saved
                 pickups->pos = actor->pos;
                 pickups->kind = pickup->kind;
                 pickups->scale = pickup->scale;
-                pickups->unk_20 = pickup->id;
+                pickups->id = pickup->id;
                 pickups->phases = SaveGame__GetActorPhases((char*)self, actor);
-                pickups->unk_24 = pickup->visibilitySet;
-                pickups->unk_29 = *(volatile S32*)&pickup->takes;     // volatile: the whole word is read
+                pickups->visibilitySet = pickup->visibilitySet;
+                pickups->takes = *(volatile S32*)&pickup->takes;     // volatile: the whole word is read
                 pickups++;
                 if (self->checkpoint == 0)
                     CmdCon__Print(gConsole, "Saving Pickup   -> %25s, %30s, id=%lx\n", pickup->name, actor->ts->actorInfo.name,
@@ -192,9 +182,9 @@ extern "C" char* SaveGame__SerializeActor(SaveGame* self, char* data, CActor* ac
     if (save) {
         memset(saved->name, 0, 0x20);
         saved->key = actor->saveKey;
-        saved->link = -1;
-        saved->unk_34 = 0;
-        saved->unk_36 = 0;
+        saved->visibilitySet = -1;
+        saved->settingsSize = 0;
+        saved->settingsUsed = 0;
         for (int i = 0; i <= 3; i++) saved->anims[i] = AnimScript__GetThreadSource(actor->ts, i);
         saved->kind = kind;
         saved->dataSize = 0;
@@ -209,23 +199,23 @@ extern "C" char* SaveGame__SerializeActor(SaveGame* self, char* data, CActor* ac
             char* name = simple->name;
             if (IsType(actor, kClass_Simple) && (actor->saveKey & SAVE_GAME_RESPAWN)) {
                 DebugPrintf("Respawner found - %s, %s, id = %lx\n", name, actor->ts->info->name, actor->saveKey);
-                if (EnvironmentCount(self)) {
-                    int index = Environment__FindActor((char*)(Environment*)self->environment, actor);
-                    int size = Environment__GetSettingsSize((char*)(Environment*)self->environment, index);
-                    saved->unk_36 = size;
-                    saved->unk_34 = Align16(size);
-                    saved->dataSize += saved->unk_34;
-                    Environment__CopySettings((Environment*)self->environment, index, data);
+                if (self->environment->loaded) {
+                    int index = Environment__FindActor(self->environment, (CSimple*)actor);
+                    int size = Environment__GetSettingsSize(self->environment, index);
+                    saved->settingsUsed = size;
+                    saved->settingsSize = Align16(size);
+                    saved->dataSize += saved->settingsSize;
+                    Environment__CopySettings(self->environment, index, data);
                     DebugPrintf("Found Env Source Data\n");
                 } else
                     DebugPrintf("Did not find Env Source data for this respawner\n");
             }
             if (IsType(actor, kClass_Simple)) {
                 if (strcmp(name, simple->modelName)) strcpy(saved->name, simple->modelName);
-                saved->link = simple->visibilitySet;
+                saved->visibilitySet = simple->visibilitySet;
             }
             if (self->checkpoint == 0) {
-                saved->dataSize += actor->Actor_v23(start + saved->unk_34, 1);
+                saved->dataSize += actor->Actor_v23(start + saved->settingsSize, 1);
                 actor->Actor_v22();
             }
             CmdCon__Print(gConsole, "Saving Env Actor-> %25s, %30s, id=%lx\n", name, actor->ts->actorInfo.name, actor->saveKey);
@@ -233,10 +223,10 @@ extern "C" char* SaveGame__SerializeActor(SaveGame* self, char* data, CActor* ac
         data = start + saved->dataSize;
     } else {
         if (SaveGame__SavesActorState(self, actor)) {
-            actor->restoreArg = self->unk_14;
+            actor->restoreArg = self->restoreArg;
             CmdCon__Print(gConsole, "Loading Env Actor-> %25s, %30s, id=%lx\n", simple->name, actor->ts->actorInfo.name,
                           actor->saveKey);
-            actor->Actor_v23(data + saved->unk_34, 0);
+            actor->Actor_v23(data + saved->settingsSize, 0);
             if ((saved->flags & SAVED_NON_PROTAGONIST) && Cast__IsProtagonist(actor)) CProtagonist__DisableCollision((CProtagonist*)actor);
         }
         data += saved->dataSize;
@@ -271,7 +261,7 @@ extern "C" void SaveGame__RestoreActors(SaveGame* self, SavedPickup* pickups, Sa
                     SavedPickup* saved = SaveGame__FindSavedPickup(self, self->record->numPickups, pickups, actor);
                     if (saved) {
                         actor->pos = saved->pos;
-                        CPickup__SetTakes((CPickup*)actor, saved->unk_29);
+                        CPickup__SetTakes((CPickup*)actor, saved->takes);
                         saved->key = -1;
                         Vec3f& scale = simple->scale;
                         if (scale.x == 1.0f && scale.y == 1.0f && scale.z == 1.0f) {
@@ -285,7 +275,7 @@ extern "C" void SaveGame__RestoreActors(SaveGame* self, SavedPickup* pickups, Sa
                 }
                 break;
             case SAVED_AVATAR:
-                if (self->unk_4C) break;
+                if (self->keepPlayer) break;
             case SAVED_MISSILE:
             case SAVED_SIMPLE: {
                 SavedActor* saved = SaveGame__FindSavedActor(self, self->record->numActors, actors, actor);
@@ -334,10 +324,10 @@ extern "C" void SaveGame__CreateMissingActors(SaveGame* self, U32 stateMask)
     U32 i;
     for (i = 0; i < self->record->numPickups; i++, savedPickup++) {
         if (SaveGame__FindActor(self, savedPickup->key) || !(savedPickup->phases & phaseBit) || !(savedPickup->key & stateMask)) continue;
-        CPickup* pickup = new CPickup(savedPickup->kind, savedPickup->pos, savedPickup->unk_24);
-        pickup->id = savedPickup->unk_20;
+        CPickup* pickup = new CPickup(savedPickup->kind, savedPickup->pos, savedPickup->visibilitySet);
+        pickup->id = savedPickup->id;
         pickup->saveKey = savedPickup->key;
-        CPickup__SetTakes(pickup, savedPickup->unk_29);
+        CPickup__SetTakes(pickup, savedPickup->takes);
         Vec3f& scale = pickup->scale;
         if (scale.x == 1.0f && scale.y == 1.0f && scale.z == 1.0f) {
             U16 flags = pickup->ts->flags;
@@ -352,24 +342,24 @@ extern "C" void SaveGame__CreateMissingActors(SaveGame* self, U32 stateMask)
             switch (saved->kind) {
             case SAVED_PICKUP: {
                 Vec3f origin(0.0f, 0.0f, 0.0f);
-                CPickup* pickup = new CPickup(saved->type, origin, saved->link);
+                CPickup* pickup = new CPickup(saved->type, origin, saved->visibilitySet);
                 created = pickup;
-                // A bug of the original: this is the record after the last pickup, not that of this one.
-                pickup->id = savedPickup->unk_20;
+                // A bug: this is the record after the last pickup, not that of this one.
+                pickup->id = savedPickup->id;
                 pickup->saveKey = saved->key;
-                CPickup__SetTakes(pickup, savedPickup->unk_29);
+                CPickup__SetTakes(pickup, savedPickup->takes);
                 SaveGame__PrintActor(self, "- Creating Pickup -", (char*)pickup);
                 break;
             }
             case SAVED_SIMPLE: {
                 CSimple* simple;
-                if (saved->unk_34) {
-                    simple = (CSimple*)Environment__CreateActorFromSettings((char*)(Environment*)self->environment, (char*)(saved + 1), saved->unk_36);
+                if (saved->settingsSize) {
+                    simple = Environment__CreateActorFromSettings(self->environment, (char*)(saved + 1), saved->settingsUsed);
                     simple->saveKey = saved->key;
                 } else {
                     char name[0x20];
                     name[0] = 0;
-                    simple = (CSimple*)CreateActorByTypeName((const char*)ActorTypeNameFromId(saved->type));
+                    simple = CreateActorByTypeName(ActorTypeNameFromId(saved->type));
                     SetPos(simple, saved->pos);
                     Mtx33 rot;
                     rot.SetRotY(0.0f);
@@ -379,7 +369,7 @@ extern "C" void SaveGame__CreateMissingActors(SaveGame* self, U32 stateMask)
                         CSimple__SetName(simple, saved->name);
                         CSimple__SetModelName(simple, saved->name);
                     }
-                    int visibilitySet = saved->link;
+                    int visibilitySet = saved->visibilitySet;
                     if (visibilitySet < 0) visibilitySet = -1;
                     simple->visibilitySet = visibilitySet;
                     if (!simple->Simple_v45()) {
@@ -388,7 +378,7 @@ extern "C" void SaveGame__CreateMissingActors(SaveGame* self, U32 stateMask)
                     }
                     if (name[0]) strcpy(simple->name, name);
                     simple->saveKey = saved->key;
-                    simple->category |= GetTypeLayers((const char*)ActorTypeNameFromId(saved->type));
+                    simple->category |= GetTypeLayers(ActorTypeNameFromId(saved->type));
                     created = simple;
                 }
                 SaveGame__PrintActor(self, "- Creating Env Actor -", (char*)simple);

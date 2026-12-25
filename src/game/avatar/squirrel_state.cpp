@@ -428,12 +428,12 @@ void AvatarRoamSquirrel__ComputeGlide(AvatarRoamSquirrel* self) { self->glide.va
 // Looks for a path of the group "squirrel" less than 1 unit from the avatar. Returns 1, the path and the distance along it.
 int AvatarRoamSquirrel__FindClimbPath(AvatarRoamSquirrel* self, GP(Path)* out, F32* time)
 {
-    if (PathManager__FindFirstPath((char*)GetPathManager(), "squirrel")) {
+    if (PathManager__FindFirstPath(GetPathManager(), "squirrel")) {
         Path* path;
         {
             Vec3f pos = self->avatar->pos;
             PathManager* paths = GetPathManager();
-            path = (Path*)PathManager__FindNearestPath(paths, &pos, PathManager__GetGroupMask((char*)GetPathManager(), "squirrel"));
+            path = PathManager__FindNearestPath(paths, &pos, PathManager__GetGroupMask(GetPathManager(), "squirrel"));
         }
         if (path) {
             DrawCurve(path);

@@ -140,7 +140,7 @@ int CGameMgr::Init()
     fn_80099628();
     Script__RegisterGameNatives();
     dinkyTemple = new DinkyTemple;
-    CGameMgr__ResetCharacters((char*)this);
+    CGameMgr__ResetCharacters(this);
     saveGame = (SaveGame*)SaveGame__ctor((char*)Heap_New(sizeof(SaveGame)));
     cutscenePlayer = new CutscenePlayer;
     nextIdleMovie = 0;
@@ -150,8 +150,8 @@ int CGameMgr::Init()
     CGameMgr__LoadPermanentData(this);
     DiscErrorThread__Stop();
     LoadingScreen__StartThread(&loadingScreen);
-    unk_00E0 = 1;
-    unk_00EC = 0;
+    cardUsable = 1;
+    optionsFromMainMenu = 0;
     twoPlayers = zero;
     gMemoryCard->Initialize("jjgcn.ico", "Bigjuj0_2003.hdr", 1);
     SetGameTitle("Tak 2: The Staff of Dreams");
@@ -220,7 +220,7 @@ void CGameMgr::SetMode(int mode)
         currentState = new CWorld(this, &setup);
         if (lbl_803C64B4.level == LEVEL_INTRO && setup.state == SETUP_MAIN_MENU) {
             lbl_803C64B4.level = LEVEL_TAK2_INTRO;
-            CWorld__NewGame(currentState, 0);
+            CWorld__NewGame((CWorld*)(AppState*)currentState, 0);
         }
         while (gLevels[lbl_803C64B4.level].flags & LEVEL_IS_MOVIE) {
             DefaultFont__Load("fonts\\karavan");
@@ -327,7 +327,7 @@ void CGameMgr__LoadPermanentData(CGameMgr* self)
     Database__FinalizeRegistration();
     gGfxContext->keepMaterials = 0;
     VoiceOverDB__Load(&gVoiceOver, "VoiceOvr/VoiceOverDB.tup");
-    self->unk_0150 = one;
+    self->permanentDataLoaded = one;
 }
 
 // Loads a database that stays in memory.

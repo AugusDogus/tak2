@@ -1,5 +1,4 @@
 // Cells of a water pool (WaterPoolSurface): destructor, height of the water and segment tests. Then the wave generators.
-#define OWNS_802FA7AC
 #include "game/functions.h"
 #include "game/offset.h"
 #include "game/water.h"
@@ -7,17 +6,7 @@
 inline RenderEffect::~RenderEffect() {}
 inline RenderBounds::~RenderBounds() {}
 
-extern "C" {
-void WaterPoolSurface__FreeInstance(WaterPoolSurface* self);
-float WaterPoolSurface__GetHeight(WaterPoolSurface* self, float x, float z);
-void WaterPoolSurface__CastSegmentTriangle(const Segment* seg, const Vec3f* a, const Vec3f* b, const Vec3f* c, Vec3f* hit, F32* best);
-int WaterPoolSurface__CastLocalSegment(WaterPoolSurface* self, const Segment* seg, const Vec3f* dir, Vec3f* hit);
-void WaterPoolSurface__ClearPhysics(WaterPoolSurface* self);
-float WaterPoolSurface__SamplePhysicsHeight(WaterPoolSurface* self, float x, float z);
-float WaterPool__GetRingHeight(WaterPool* self, float time, float x, float z);
-}
-
-// Returns the vector by value, as the original does.
+// Returns a copy that is not used; the code needs it.
 static inline Vec3f SetXYZ(Vec3f& v, float x, float y, float z) { v.Set(x, y, z); return v; }
 static inline void Transform(const Mtx44& m, Vec3f& out, const Vec3f& v)
 {

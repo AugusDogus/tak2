@@ -1,6 +1,5 @@
 // Objects of the level file that are not actors: water, sounds, start positions and wind. Each stands at an instance of the
 // level and reads the name of it first, then its settings.
-#define OWNS_80086B0C
 #include "game/functions.h"
 #include "math/geom.h"
 #include "game/files.h"
@@ -33,7 +32,7 @@ int Environment__InitializeTypeProperties(const char* name, int, int)
     EnvironmentObjectType* found = 0;
     EnvironmentObjectType* type = lbl_803A0248;
     EnvironmentObjectType* end = type + kNumEnvironmentObjectTypes;
-    // The original compares the addresses as signed numbers.
+    // The addresses are compared as signed numbers.
     for (; (int)type < (int)end; type++)
         if (strcasecmp(type->name, name) == 0) {
             found = type;

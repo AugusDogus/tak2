@@ -231,6 +231,8 @@ extern S32 lbl_804057D0;            // console "paths" drawSegments
 extern S32 lbl_804057D4;            // console "paths" drawSplines
 extern F32 lbl_804057D8;            // console "paths" arcLength, step of drawSplines
 extern S32 lbl_804057B0;            // profiler section of the path queries
+extern GP(PathDataTable) lbl_804057B4;  // paths of the level, for PathManager__LoadPaths
+extern Vec3f lbl_803D5768;          // set by the constructor of SplinePath, never read
 }
 
 #endif

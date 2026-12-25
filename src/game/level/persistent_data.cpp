@@ -4,7 +4,6 @@
 #include "game/functions.h"
 #include "game/actor_mgr.h"
 #include "game/actor_types.h"
-#include "game/offset.h"
 #include "game/save.h"
 #include "game/simple.h"
 #include "game/world.h"
@@ -48,9 +47,6 @@ int PersistentData__CalcSaveSize(PersistentData* self);
 
 enum { MATCH_ENTRY = MATCH_NAME | MATCH_KEY | MATCH_LEVEL };
 
-// The destination of the last warp.
-static inline GP(PersistentEntry)& Warp(PersistentData* self) { return OFF(GP(PersistentEntry), self, 0); }
-
 PersistentData::PersistentData() { PersistentData__Clear(this); }
 
 PersistentData::~PersistentData() {}
@@ -58,8 +54,8 @@ PersistentData::~PersistentData() {}
 extern "C" {
 void PersistentData__Clear(PersistentData* self)
 {
-    self->unk_0000 = 0;
-    self->unk_0004 = 0;
+    self->warp = 0;
+    self->lastWarp = 0;
     self->count = 0;
     memset(self->entries, 0, sizeof(self->entries));
 }
@@ -67,16 +63,16 @@ void PersistentData__Clear(PersistentData* self)
 // Remembers a warp destination if it is new, and takes the players there.
 void PersistentData__WarpTo(PersistentData* self, int level, const char* key, int value)
 {
-    if ((Warp(self) = PersistentData__FindFirst(self, "warp", key, level, 0, MATCH_ENTRY)) == 0) {
+    if ((self->warp = PersistentData__FindFirst(self, "warp", key, level, 0, MATCH_ENTRY)) == 0) {
         PersistentData__SetValue(&gGame->persistentData, "warp", key, level, value);
-        Warp(self) = PersistentData__FindFirst(self, "warp", key, level, 0, MATCH_ENTRY);
+        self->warp = PersistentData__FindFirst(self, "warp", key, level, 0, MATCH_ENTRY);
     }
-    if (Warp(self)->level == gWorld->GetLevel()) {
+    if (self->warp->level == gWorld->GetLevel()) {
         CWorld__RespawnPlayer(gWorld, 0);
     } else {
-        SaveGame__CancelRestore(gGame->saveGame, Warp(self)->level);
+        SaveGame__CancelRestore(gGame->saveGame, self->warp->level);
         CWorld__StartVolumeFade(gWorld, 1, 0.5f);
-        CWorld__LeaveLevel_800680E4(gWorld, Warp(self)->level, 0);
+        CWorld__LeaveLevel_800680E4(gWorld, self->warp->level, 0);
     }
 }
 
@@ -92,10 +88,10 @@ void PersistentData__GetWarpPosition(PersistentData* self, Vec3f* pos, F32* yaw)
         CSimple* actor = (CSimple*)(CActor*)node->actor;
         node = gActorMgr->all.Next(node);
         if (IsType(actor, kClass_Simple) && actor->actorType == ACTOR_WARP_SHRINE &&
-            !strcasecmp(Warp(self)->key, actor->ts->info->name)) {
+            !strcasecmp(self->warp->key, actor->ts->info->name)) {
             *pos = actor->pos;
             *yaw = actor->angles.y;
-            if (Warp(self)->value & kWarpEntryPoint) return;
+            if (self->warp->value & kWarpEntryPoint) return;
             float x = pos->x;
             pos->x = sinf(*yaw) * 3.0f + x;
             float z = pos->z;

@@ -1,5 +1,4 @@
 // Water pools: wakes behind things that float in a pool, the noise of the surface, ripples and floaters.
-#define OWNS_802FFC48
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/water.h"
@@ -11,9 +10,6 @@ extern "C" {
 extern S32 lbl_80405980;                // changes between 0 and 1 with every update; nothing in this file reads it
 extern char lbl_803E3BFC[];             // tables of the noise
 extern char lbl_803736A8[], lbl_80344EA0[];     // vtables of ObbObbPair and PooledObject
-
-void WaterRipple__dtor(WaterRipple* self, int flags);
-void WaterRipple__SetPool(WaterRipple* self, WaterPool* pool);
 }
 
 // ObbObbPair with an inline destructor, for a test on the stack.

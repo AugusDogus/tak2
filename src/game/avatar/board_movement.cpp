@@ -311,7 +311,7 @@ void AvatarBoardState__ApproachRail(AvatarBoardState* s, float dt)
 void AvatarBoardState__FindRail(AvatarBoardState* s, float dt)
 {
     Vec3f at, d;
-    Path* rail = FindNearestPath(GetPathManager(), s->avatar->CActor::pos, PathManager__GetGroupMask((char*)GetPathManager(), "rail"));
+    Path* rail = FindNearestPath(GetPathManager(), s->avatar->CActor::pos, PathManager__GetGroupMask(GetPathManager(), "rail"));
     if (rail) {
         float t = rail->GetNearestDistance(s->avatar->CActor::pos);
         at = Rail__EvaluateAtDistance(rail, t);

@@ -69,7 +69,7 @@ void AvatarWeapons__Init(AvatarWeapons* self, WeaponRegistry* registry)
 {
     if (registry) {
         self->inventory.registry = registry;
-        fn_8011DA38(self, (U16)((CWorld*)CWorld__GetInstance())->setup->level);
+        fn_8011DA38(self, (U16)CWorld__GetInstance()->setup->level);
     }
     self->launch = 0;
     self->collisionEnabled = 0;

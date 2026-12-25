@@ -4,6 +4,7 @@
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/actor.h"
+#include "game/array.h"
 #include "game/camera.h"
 #include "game/check.h"
 #include "game/collision.h"
@@ -21,20 +22,19 @@
 class CAvatar;
 class CGameMgr;
 class NapalmManager;
-class SfxEnvPlayer;
-struct Environment;
-struct LoadedModel;
+class CSimple;
+class Sfx3DPlayer;
 struct SplashSpawner;
 
 // Surface types of the level geometry by part number (name from the recovered functions). gWorldObj410 points to it.
 class SurfaceMap : public ActorInterface {
 public:
     S32 defaultSurface;           // 0x04, for parts that are not in the table
-    S32 unk_08;                   // result of slot 12
+    S32 newestPart;               // 0x08, part number of the surface that was added last
     S32 currentPart;              // 0x0C, for a part number below 0
-    S32 last;                     // 0x10, range of part numbers in the table, which is a ring
+    S32 last;                     // 0x10, the table is a ring that holds the parts first to last
     S32 first;                    // 0x14
-    S32 full;                     // 0x18
+    S32 ordered;                  // 0x18, 0 while the part numbers run over: then last is below first
     S32 table[64];                // 0x1C
 
     SurfaceMap();                                                                   // 0x802577A0
@@ -60,9 +60,30 @@ struct ScrollingBanner {
     F32 height;                   // 0x10
     GP(TextItem) text;            // 0x14
 
-    ScrollingBanner();            // 0x80057EF0
+    ScrollingBanner();            // 0x80057EF0, the destructor is ScrollingBanner__dtor
 };
 SIZE_CHECK(ScrollingBanner, 0x18);
+
+// An actor of the level file and its settings there. An actor reads them in four passes: when it is created, for its AI script,
+// when that starts, and when all others exist.
+struct EnvironmentActor {
+    enum { kNumPasses = 4 };
+
+    GP(CSimple) actor;
+    GP(char) settings[kNumPasses];    // 0x04, what each pass read, in the level file
+    S32 settingsSize[kNumPasses];     // 0x14, bytes
+};
+SIZE_CHECK(EnvironmentActor, 0x24);
+
+// The actors of the level file (name from the recovered functions).
+struct Environment {
+    GP(Array<EnvironmentActor>) actors;
+    S32 loaded;                   // 0x04, the settings are in memory, only while the level loads
+
+    Environment();                // 0x800879A0
+    ~Environment();               // 0x800879AC
+};
+SIZE_CHECK(Environment, 0x8);
 
 // Bits of CWorld::duckFlags: a volume goes down, waits for the end of the voice-over, and comes back.
 enum DuckFlag {
@@ -72,6 +93,12 @@ enum DuckFlag {
     DUCK_SFX_DOWN = 0x8,
     DUCK_SFX_WAIT = 0x10,
     DUCK_SFX_UP = 0x20
+};
+
+// Index in CWorld::updating.
+enum WorldPart {
+    kWorldActors = 0,
+    kWorldCameras = 1
 };
 
 // A running level with its players, cameras, menus and managers (name from the recovered functions). gWorld points to it.
@@ -95,8 +122,7 @@ public:
     Vec3f unk_0074[kMaxPlayers][20];
     F32 unk_0254[kMaxPlayers][20];
     S32 unk_02F4[kMaxPlayers][20];
-    S32 updateActors;                         // 0x0394
-    S32 updateCameras;                        // 0x0398
+    S32 updating[2];                          // 0x0394, by WorldPart: 0 makes that part stand still
     GP(CGameMgr) game;                        // 0x039C
     GP(GameSetup) setup;                      // 0x03A0
     S32 pausePending;                         // 0x03A4, the next three are for CWorld__ApplyPause
@@ -115,7 +141,7 @@ public:
     GP(CAvatar) players[kMaxPlayers];         // 0x03DC
     U32 numPlayers;                           // 0x03E4
     S32 unk_03E8[2];
-    GP(LoadedModel) playerModels[2];          // 0x03F0
+    GP(ModelRef) playerModels[2];             // 0x03F0
     U32 numPlayerModels;                      // 0x03F8
     F32 gameSpeed;                            // 0x03FC, requested speed of gTime
     F32 smoothing;                            // 0x0400, requested weight for Clock::SetSmoothing
@@ -128,7 +154,7 @@ public:
     CCollisionMgr collision;                  // 0x0534
     CSurfaceTable surfaces;                   // 0x1638
     SurfacePairMap surfaceMaterials;          // 0x164C
-    char unk_1674[0x10];                      // list
+    List<LevelObject> unk_1674;               // empty; the type of its elements is not known
     WorldLighting lighting[2];                // 0x1684, settings light and light2
     S32 viewLighting[2];                      // 0x1AD4, index in lighting for each view
     S32 currentLighting;                      // 0x1ADC
@@ -136,19 +162,18 @@ public:
     LightGlowSet lightGlows;                  // 0x1B58
     List<LevelObject> levelObjects;           // 0x1BAC
     F32 unk_1BBC;
-    F32 effectSpeedX;                         // 0x1BC0, the next seven are for the water surface of CWorld__SetScreenEffect
+    F32 effectSpeedX;                         // 0x1BC0, the next seven are for CWorld__ApplyScreenTint; per second
     F32 effectSpeedY;                         // 0x1BC4
-    F32 effectX;                              // 0x1BC8
-    F32 effectY;                              // 0x1BCC
+    F32 effectX;                              // 0x1BC8, width of the edge
+    F32 effectY;                              // 0x1BCC, radius of the middle
     F32 effectTimeLeft;                       // 0x1BD0
-    U32 effectColor1;                         // 0x1BD4
-    U32 effectColor2;                         // 0x1BD8
+    U32 effectColor1;                         // 0x1BD4, of the whole screen
+    U32 effectColor2;                         // 0x1BD8, of the middle
     char unk_1BDC[0xC];
     S32 shadowTexture;                        // 0x1BE8
     S32 squareShadowTexture;                  // 0x1BEC
     ScrollingBanner banner;                   // 0x1BF0
-    F32 fieldOfView;                          // 0x1C08, tunable FieldOfView of Display
-    F32 previousFieldOfView;                  // 0x1C0C
+    F32 fieldOfView[2];                       // 0x1C08, the current one (tunable FieldOfView of Display) and the one before
     CCameraMgr cameraMgrs[kMaxPlayers];       // 0x1C10, gCameraMgr points to the first
     TakFreeCamera freeCameras[kMaxPlayers];   // 0x1DD0
     TakTetherCamera tetherCameras[kMaxPlayers];           // 0x25F0
@@ -175,13 +200,13 @@ public:
     GP(MainMenu) mainMenu;                    // 0x3878, only in the main menu level
     GP(LoadGameMenu) loadMenu;                // 0x387C
     GP(SaveGameMenu) saveMenu;                // 0x3880
-    S32 saveMenuShown;                        // 0x3884
+    S32 autosaving;                           // 0x3884, the save menu saves without a list of games; nothing sets it to 1
     S32 inGame;                               // 0x3888, the memory card menus offer to go on without a save
     GP(PauseMenu) hud;                        // 0x388C, the menus and displays of a running level
     char unk_3890[8];
     S32 unk_3898;
     F32 unk_389C[2];
-    GP(SfxEnvPlayer) environmentSounds;       // 0x38A4
+    GP(Sfx3DPlayer) plantSounds;              // 0x38A4
     char unk_38A8[4];
     S32 quit;                                 // 0x38AC, set when the level ends for good, never read
     S32 backToIntro;                          // 0x38B0, Exit returns kIntroMovies instead of kLevel
@@ -193,13 +218,13 @@ public:
     S32 unk_38C8;
     F32 unk_38CC;
     char unk_38D0[8];
-    S32 voiceOverLocked;                      // 0x38D8, the voice-over that runs is not to be interrupted
+    S32 voiceOverLocked;                      // 0x38D8, the voice-over that runs has VOICE_YIELDS: one without that flag stops it
     S32 inputDisabled;                        // 0x38DC, Camera__DisableUserInputMaster
-    GP(char) surfaceHot;                      // 0x38E0, surface types by name
-    GP(char) surfaceLava;                     // 0x38E4
-    GP(char) surfaceSlow;                     // 0x38E8
-    GP(char) surfaceIceSlide;                 // 0x38EC
-    GP(char) surfaceMud;                      // 0x38F0
+    S32 surfaceHot;                           // 0x38E0, numbers of the surface types with these names
+    S32 surfaceLava;                          // 0x38E4
+    S32 surfaceSlow;                          // 0x38E8
+    S32 surfaceIceSlide;                      // 0x38EC
+    S32 surfaceMud;                           // 0x38F0
     GP(LevelScript) script;                   // 0x38F4
     GP(Environment) environment;              // 0x38F8
     GP(SplashSpawner) splashes;               // 0x38FC, makes the splashes of the scripts and pickups
@@ -238,7 +263,7 @@ OFFSET_CHECK(CWorld, followCameras, 0x2D18);
 OFFSET_CHECK(CWorld, stickCameras, 0x3768);
 OFFSET_CHECK(CWorld, mainMenu, 0x3878);
 OFFSET_CHECK(CWorld, hud, 0x388C);
-OFFSET_CHECK(CWorld, environmentSounds, 0x38A4);
+OFFSET_CHECK(CWorld, plantSounds, 0x38A4);
 OFFSET_CHECK(CWorld, surfaceHot, 0x38E0);
 OFFSET_CHECK(CWorld, fadeInFrame, 0x3910);
 
@@ -295,6 +320,19 @@ struct LoadingScreen {
 };
 SIZE_CHECK(LoadingScreen, 1);
 
+// CGameMgr::characters. The names are those of the models (lbl_8039A314).
+enum PlayerCharacter {
+    CHARACTER_DAVE = 0,               // Tak
+    CHARACTER_DAVE2 = 1,
+    CHARACTER_JB = 2,
+    CHARACTER_LOK = 3,
+    CHARACTER_JIBOLBA = 4,
+    CHARACTER_FLORA = 5,
+    CHARACTER_FAUNA = 6,
+    CHARACTER_DEADJUJU = 7,
+    CHARACTER_TLALOC = 8
+};
+
 // The game, the static object gGameMgrStatic (name from the recovered functions). gGame points to it.
 class CGameMgr : public GameApp {
 public:
@@ -308,24 +346,24 @@ public:
     S32 unlockCharacters;             // 0x00BC
     S32 menuDevice;                   // 0x00C0, input device that has the menu, -1 for any
     S32 templeEnterWay;               // 0x00C4, DinkyTemple__SetTempleEnterWay
-    S32 unk_00C8;
-    S32 unk_00CC;
+    S32 choosingPlayers;              // 0x00C8, a Dinky game was chosen in the main menu: screen 1 asks for one or two players
+    S32 gameOverShown;                // 0x00CC, the message at the end of a Dinky game is open; never read
     char unk_00D0[0xC];
     GP(DinkyTemple) dinkyTemple;      // 0x00DC
-    S32 unk_00E0;
+    S32 cardUsable;                   // 0x00E0, the memory card could be mounted; never read
     F32 idleTime;                     // 0x00E4, seconds without input in the main menu
     S32 moviePlaying;                 // 0x00E8
-    S32 unk_00EC;
+    S32 optionsFromMainMenu;          // 0x00EC, the options menu returns to the main menu, not to the pause menu
     S32 twoPlayers;                   // 0x00F0
-    S32 characters[2];                // 0x00F4, chosen character of each player
+    S32 characters[2];                // 0x00F4, PlayerCharacter of each player
     S32 nextIdleMovie;                // 0x00FC, 0 to 3
     S32 unk_0100;
-    S32 unk_0104;
+    S32 unk_0104;                     // 1 at the start, switched by a combination of buttons in the pause menu; never read
     S32 unk_0108;
     S32 unk_010C;
     GP(AppState) currentState;        // 0x0110
     GameSetup setup;                  // 0x0114
-    S32 unk_0150;
+    S32 permanentDataLoaded;          // 0x0150, never read
     S32 unk_0154;
     S32 unk_0158;
     PersistentData persistentData;    // 0x015C
@@ -337,7 +375,7 @@ public:
     S32 unk_54AC;
     S32 unk_54B0;
     GP(void) guiseData;               // 0x54B4, database with the model of the guise
-    S32 guise;                        // 0x54B8, -1 for none
+    S32 guise;                        // 0x54B8, SpiritAnimal, -1 before the first level
 
     CGameMgr();                                       // 0x80052B88
     virtual ~CGameMgr();                              // slot 0, 0x80052D04
@@ -372,6 +410,10 @@ extern CGameMgr gGameMgrStatic;
 extern GP(CGameMgr) gGame;
 extern GP(SurfaceMap) gWorldObj410;   // &gWorld->surfaceMap
 extern GP(CameraLOD) gWorldObj3818;   // &gWorld->actorLod
+extern S32 lbl_80404EE4;              // either of these two skips the title screen
+extern S32 lbl_80404EE8;
+extern S32 lbl_80404F00;              // the loading screen is up
+extern const char* lbl_8039A314[];    // names of the player models, by PlayerCharacter
 }
 
 #endif

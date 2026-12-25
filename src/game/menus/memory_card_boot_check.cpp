@@ -86,7 +86,7 @@ void MemoryCardBootCheck::MemoryCardMenu_v142() {
         return;
     }
     CGameMgr* game = gGame;
-    game->unk_00E0 = 1;
+    game->cardUsable = 1;
     engine->resetBlocked = 1;
     status = SaveGame__ScanStorageSlots(game->saveGame);
     if (status != CARD_OK && status != CARD_NO_FILE) {
@@ -159,7 +159,7 @@ void MemoryCardBootCheck::SetupCardStatus(int status) {
         blocks = BlocksOfSlot(0);
         errorList.SetMessage(CMenuItem__Printf("No Memory Card found in Slot A.", blocks, allBlocks));
         errorList.frame.HideTitleBar();
-        gGame->unk_00E0 = missing;
+        gGame->cardUsable = missing;
         break;
     case CARD_WRONG_DEVICE:
         errorList.ClearItems();

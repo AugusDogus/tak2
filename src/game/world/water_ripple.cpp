@@ -1,13 +1,10 @@
 // Ripples of a water pool: textures such as splash rings that turn, grow, fade and drift with the pool.
-#define OWNS_802FFC48
 #include "game/functions.h"
 #include "game/water.h"
 
 extern "C" {
 extern S32 lbl_80405F88;                // random seed
 extern const F32 lbl_80406F70;          // pi / 2
-
-void WaterRipple__UpdateMatrix(WaterRipple* self);
 }
 
 // Clears what the constructor sets again afterwards, but also some members that it has set before.
@@ -30,7 +27,7 @@ static inline unsigned Smallest(unsigned a, unsigned b) { if (a < b) return a; r
 extern "C" {
 // Constructor. `texture` is an index until the ripple gets its pool. Times are in seconds, angles in degrees with a random part of up
 // to angleVar and spinVar. The size goes from size0 to size1 during growTime, stays during holdTime and goes to size2 until the end; the
-// alpha does the same. But the original clears shrinkRate and the times and rates of the alpha again: the size stays after growTime
+// alpha does the same. But Reset clears shrinkRate and the times and rates of the alpha again: the size stays after growTime
 // and the alpha is always alpha0.
 WaterRipple* WaterRipple__ctor(WaterRipple* self, int texture, Vec3f* pos, float life, float angle, float angleVar, float spin, float spinVar,
                          float growTime, float holdTime, float size0, S32 blendMode, float size1, float size2, float fadeInTime,
@@ -73,7 +70,7 @@ void WaterRipple__UpdateMatrix(WaterRipple* self)
     PORT_TEMP0(Mtx44, m);
     m.SetIdentity();
     m.RotateX(lbl_80406F70);
-    Mtx44 frame = ((WaterMesh*)Water__FindPoolByNumber(gWater, self->pool->id))->instance->mtx;
+    Mtx44 frame = (Water__FindPoolByNumber(gWater, self->pool->id))->instance->mtx;
     Vec3f origin = frame.Pos();
     Vec3f d = origin - self->pos;
     frame.SetIdentity();
@@ -94,7 +91,7 @@ void WaterRipple__UpdateMatrix(WaterRipple* self)
 void WaterRipple__SetPool(WaterRipple* self, WaterPool* pool)
 {
     self->pool = pool;
-    WaterMesh* mesh = (WaterMesh*)Water__FindPoolByNumber(gWater, pool->id);
+    WaterMesh* mesh = Water__FindPoolByNumber(gWater, pool->id);
     if (mesh) self->texture = TextureSet__GetTexture(mesh->textures, self->texture);
     WaterRipple__UpdateMatrix(self);
 }

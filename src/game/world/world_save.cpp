@@ -1,5 +1,4 @@
 // The event target of the avatars, and the part of a save record that belongs to the level.
-#define OWNS_8006B2F0
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/events.h"

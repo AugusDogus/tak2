@@ -126,7 +126,7 @@ Vec3f SurfaceMap::ActorInterface_v08(const Vec3f& point)
 }
 Vec3f SurfaceMap::ActorInterface_v09(const Vec3f& dir) { return dir; }
 Vec3f SurfaceMap::ActorInterface_v10(const Vec3f& dir) { return dir; }
-int SurfaceMap::ActorInterface_v12() { return unk_08; }
+int SurfaceMap::ActorInterface_v12() { return newestPart; }
 void SurfaceMap::ActorInterface_v13(int value) { currentPart = value; }
 
 // Surface type of a part of the geometry; a part below 0 stands for currentPart.
@@ -136,8 +136,8 @@ int SurfaceMap::ActorInterface_v11(const Vec3f& point, const Vec3f& dir, int par
         part = currentPart;
         if (part < 0) return defaultSurface;
     }
-    // With `full` the table holds the parts from first to last; without it the range wraps around.
-    if (full ? (part < first || part > last) : (part < first && part > last)) return defaultSurface;
+    // The table holds the parts from first to last. While the numbers run over, last is below first.
+    if (ordered ? (part < first || part > last) : (part < first && part > last)) return defaultSurface;
     return table[part & 63];
 }
 

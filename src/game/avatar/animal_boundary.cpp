@@ -64,7 +64,7 @@ int AvatarItemUse__IsInsideBoundary(AvatarItemUse* self)
 {
     int inside = 1;
     if (self->item) {
-        Path__SetMeasureHeight(self->item, 0);
+        Path__SetMeasureHeight((Path*)(void*)self->item, 0);
         float near = Boundary(self)->GetNearestDistance(self->avatar->CActor::pos);
         Vec3f at = Boundary(self)->EvaluateAtDistance(near);
         Vec3f toNear = at - self->avatar->CActor::pos;

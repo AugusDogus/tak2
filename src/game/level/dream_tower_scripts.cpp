@@ -110,7 +110,7 @@ void Simple__CreateSplash(ts_Actor* ts, int thread) {
     Vec3f pos = self->Pos() + offset * self->Rot();
     VerticalSegment ray(pos, 5.0f);
     WaterHit hit;
-    if (Water__CastSegment(gWater, &ray, &hit, 0) || Water__CastSegmentPools(gSplashes, &ray, &hit, 0) != -1) {
+    if (Water__CastSegment(gWater, &ray, &hit, 0) || Water__CastSegmentPools(gSplashes, &ray, &hit.pos, 0) != -1) {
         if (gLevels[gWorld->setup->level].water == 2) hit.pos.y += 0.1f;
         SplashSpawner__Spawn(gWorld->splashes, kind, &hit.pos);
     }
@@ -201,7 +201,7 @@ void DreamTower__MoveSplineToCamera(ts_Actor* ts, int thread) {
     Mtx44 place;
     CameraList__Find(&player->camera->stack, kSpectatorCam)->ComputeMatrix(&view);
     Matrix__InvertAffine(&view, &place);
-    CopiedBezierPath__Transform((int)path, &place);
+    CopiedBezierPath__Transform((CopiedBezierPath*)path, &place);
 }
 
 // Turns the fall of the player on or off: a wind from below, an updraft that reaches 10 up and down, and no shadow.

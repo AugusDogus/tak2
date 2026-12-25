@@ -1,5 +1,4 @@
 // The base of all paths, the groups that paths are sorted into by the start of their name, and the manager of the paths of a level.
-#define OWNS_8026BA3C
 #include "game/functions.h"
 #include "math/geom.h"
 #include "game/path.h"
@@ -10,12 +9,6 @@ extern const char _ctype_[];            // character classes of the C library; b
 extern GP(char) lbl_804057DC[1];        // names of the only paths to draw, no limit if the first is 0; never set
 
 int CreateBoolVariable(CConsole* console, const char* section, const char* name, S32* value, int, int, int) asm("VarBool__Create");
-
-int Path__ComparePrefix(const char* a, const char* b);
-int PathManager__AddGroup(PathManager* self, const char* name, unsigned mask, int kind);
-PathGroup* PathGroup__Construct(PathGroup* self, const char* name, unsigned mask, int kind);
-void PathGroup__Destroy(PathGroup* self, int flags);
-void PathGroup__AddPath(PathGroup* self, PathData* data, SplinePath* track);
 }
 
 // ---- Path ----

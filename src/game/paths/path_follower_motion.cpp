@@ -1,5 +1,4 @@
 // PathFollower: speed, movement along the path, orientation, random paths between two bounding paths, saving.
-#define OWNS_801FD57C
 #include "game/functions.h"
 #include "game/floater.h"
 #include "game/offset.h"
@@ -14,14 +13,6 @@ extern S32 lbl_80405F88;                // random seed
 extern S32 lbl_803D6A94[];              // number of the frame that is drawn, compare InstanceInfo::drawnFrame
 extern char gAttrReader[];              // reader of the level settings
 
-PathManager* PathManager_Get() asm("GetPathMgr");
-BezierPath* FindPath(PathManager* manager, const char* name, int groups) asm("PathManager__FindPath");
-BezierPath* BezierPath_ctor(void* memory, const char* name, Vec3f* points, int count, int forceOpen) asm("BezierPath__Construct");
-
-void PathFollower__WrapDistance(PathFollower* self);
-void PathFollower__MakeRandomPath(PathFollower* self);
-void PathFollower__SetPathFromPoints(PathFollower* self, Vec3f* points, int count, int forceOpen);
-int PathFollower__GetSaveSize(PathFollower* self);
 }
 
 // Speeds below this one (30 miles per hour in metres per second) are slow enough for any turn.
@@ -36,6 +27,9 @@ enum PathFollowerState {
     kPathRunBack = 3,
     kPathBrakeAtStart = 4
 };
+
+// All paths are SplinePaths.
+static inline SplinePath* Spline(Path* path) { return (SplinePath*)path; }
 
 void PathFollower::SetDistanceFromT(F32 t)
 {
@@ -71,11 +65,11 @@ Vec3f PathFollower::PathFollower_v06()
                 GetHitNormal(*ray, up);
             } else {
                 float y = Y(pos);
-                SetY(pos, y - SplinePath__GetHeightAboveGround(path));
+                SetY(pos, y - SplinePath__GetHeightAboveGround(Spline(path)));
             }
         } else {
             float y = Y(pos);
-            SetY(pos, y - SplinePath__GetHeightAboveGround(path));
+            SetY(pos, y - SplinePath__GetHeightAboveGround(Spline(path)));
         }
     }
     return up;
@@ -121,8 +115,8 @@ void PathFollower::PathFollower_v08(F32 step)
         }
     }
     if (constantSpeed) {
-        pos = SplinePath__EvaluateAtDistance(path, distance);
-        dir = SplinePath__GetTangentAtDistance(path, distance);
+        pos = SplinePath__EvaluateAtDistance(Spline(path), distance);
+        dir = SplinePath__GetTangentAtDistance(Spline(path), distance);
     } else {
         pos = path->EvaluateAtDistance(distance);
         dir = path->GetTangentAtDistance(distance);
@@ -177,9 +171,9 @@ int PathFollower::PathFollower_v04(F32 dt)
         break;
     }
     if (constantSpeed) {
-        pos = SplinePath__EvaluateAtDistance(path, distance);
-        if (speed < 0.0f) dir = -SplinePath__GetTangentAtDistance(path, distance);
-        else dir = SplinePath__GetTangentAtDistance(path, distance);
+        pos = SplinePath__EvaluateAtDistance(Spline(path), distance);
+        if (speed < 0.0f) dir = -SplinePath__GetTangentAtDistance(Spline(path), distance);
+        else dir = SplinePath__GetTangentAtDistance(Spline(path), distance);
     } else {
         pos = path->EvaluateAtDistance(distance);
         if (speed < 0.0f) dir = -path->GetTangentAtDistance(distance);
@@ -261,11 +255,11 @@ void PathFollower__SetupBoundingMatePaths(PathFollower* self)
     BezierPath* path = (BezierPath*)(Path*)self->path;
     self->boundPaths[0] = path;
     sprintf(name, "%sMate", (char*)path->name);
-    BezierPath* mate = FindPath(PathManager_Get(), name, PathManager::kAllGroups);
+    BezierPath* mate = (BezierPath*)PathManager__FindPath(GetPathMgr(), name, PathManager::kAllGroups);
     self->boundPaths[1] = mate;
     if (!mate) {
         sprintf(name, "%s_Mate", (char*)self->path->name);
-        mate = FindPath(PathManager_Get(), name, PathManager::kAllGroups);
+        mate = (BezierPath*)PathManager__FindPath(GetPathMgr(), name, PathManager::kAllGroups);
         self->boundPaths[1] = mate;
         if (!mate) {
             self->boundPaths[0] = 0;
@@ -338,7 +332,7 @@ void PathFollower__MakeRandomPath(PathFollower* self)
     d *= length;
     points[total - 3] = points[total - 4] + d;
     PathFollower__SetPathFromPoints(self, points, total, 0);
-    BezierPath__MeasureSegments(self->ownPath);
+    BezierPath__MeasureSegments((BezierPath*)(Path*)self->ownPath);
     delete points;
 }
 }
@@ -442,7 +436,7 @@ extern "C" {
 void PathFollower__SetPathFromPoints(PathFollower* self, Vec3f* points, int count, int forceOpen)
 {
     delete self->ownPath;
-    BezierPath* path = BezierPath_ctor(Heap_New(sizeof(BezierPath)), "From scratch", points, count, forceOpen);
+    BezierPath* path = new BezierPath("From scratch", points, count, forceOpen);
     self->ownPath = path;
     self->path = path;
     self->pos = *points;

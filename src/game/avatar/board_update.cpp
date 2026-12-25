@@ -49,7 +49,7 @@ void AvatarBoardState__ApplyTrickResult(AvatarBoardState* self, TrickResult* res
 void AvatarBoardState__RotateModel(AvatarBoardState* self, const Vec3f& angles);
 void AvatarBoardState__UpdateAnimation(AvatarBoardState* self, float dt);
 
-char* PathMgr() asm("GetPathMgr");
+PathManager* PathMgr() asm("GetPathMgr");
 void SendEvent(CEventDispatcher*, int id, F32* data, void* sender, void* to) asm("CEventDispatcher__SendTo");
 void DrawDebugLine(const Vec3f& a, const Vec3f& b, int color) asm("DebugDraw__Line_801BDA74");
 int SpawnEffect(const char* name, Vec3f* pos, Vec3f* dir, F32* speed, int, float, float, int, float, float, int, int, int, int)
@@ -274,7 +274,7 @@ void AvatarBoardState::Think()
         flipped ^= 1;
     }
     if ((avatar->ts->threads[0]->label & 0xff00) == 0x1900) tracker.enabled = 1;
-    Path* path = (Path*)PathManager__FindPath(PathMgr(), "TheRightWay", PathManager__GetGroupMask(PathMgr(), "TheRightWay"));
+    Path* path = PathManager__FindPath(PathMgr(), "TheRightWay", PathManager__GetGroupMask(PathMgr(), "TheRightWay"));
     if (path) {
         float distance = path->GetNearestDistance(avatar->pos);
         Vec3f point = path->EvaluateAtDistance(distance);
@@ -430,7 +430,7 @@ void AvatarBoardState::Step(F32 dt)
         ((SplinePath*)Rail__GetOtherPath((char*)path))->DebugDraw();
         lbl_80405154 += lbl_80405158 * dt;
         if (lbl_80405154 > CPath__GetLength(path)) lbl_80405154 = 0.0f;
-        if (lbl_80405154 > CPath__GetLength(Rail__GetOtherPath((char*)path))) lbl_80405154 = 0.0f;
+        if (lbl_80405154 > CPath__GetLength((SplinePath*)Rail__GetOtherPath((char*)path))) lbl_80405154 = 0.0f;
         {
             Vec3f point, dir;
             point = rail->EvaluateAtDistance(lbl_80405154);

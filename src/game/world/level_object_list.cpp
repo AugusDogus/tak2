@@ -1,5 +1,4 @@
 // The list of the level objects that are drawn each frame, such as the light glows and the lens flare (CWorld::levelObjects).
-#define OWNS_802F5764
 #include "game/functions.h"
 #include "game/light.h"
 #include "game/list.h"

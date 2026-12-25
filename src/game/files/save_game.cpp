@@ -38,13 +38,6 @@ void SaveGame__CreateMissingActors(SaveGame* self, U32 stateMask);
 void SaveGame__PackRecord(SaveGame* self, int levelKey);
 }
 
-// Values of SaveGame::unk_14, which the restore entry points of the actor scripts receive.
-enum {
-    kRestoreMissingActors = 1,
-    kRestoreCheckpoint = 2,
-    kRestoreCard = 4
-};
-
 static inline int Align16(int n) { return n + (((n ^ 0xF) + 1) & 0xF); }
 
 // A pointer, not the member itself, so that the calls stay virtual.
@@ -66,9 +59,9 @@ extern "C" SaveGame* SaveGame__ctor(SaveGame* self)
     self->fileName = 0;
     self->numFileNames = 0;
     self->level = -1;
-    self->unk_4C = 0;
+    self->keepPlayer = 0;
     self->checkpoint = 0;
-    self->unk_14 = 0;
+    self->restoreArg = 0;
     self->dataUsed = fn_80070F98(self);
     self->environment = 0;
     self->numValidSlots = -1;
@@ -86,7 +79,7 @@ extern "C" void SaveGame__Reset(SaveGame* self)
     self->record = 0;
     self->unpacked = 0;
     self->unk_24 = 0;
-    self->unk_4C = 0;
+    self->keepPlayer = 0;
     self->checkpoint = 0;
     self->dataUsed = fn_80070F98(self);
     self->numValidSlots = -1;
@@ -278,16 +271,16 @@ extern "C" void SaveGame__SaveCheckpoint(SaveGame* self, Environment* environmen
     self->environment = environment;
     SaveGame__FreeUnpacked(self);
     LevelRequest* request = &lbl_803C64B4;
-    int old4C = self->unk_4C;
+    int keptPlayer = self->keepPlayer;
     int oldCheckpoint = self->checkpoint;
     int oldLevel = request->level;
     request->level = SAVE_KEY_CHECKPOINT;
-    self->unk_4C = 0;
+    self->keepPlayer = 0;
     self->checkpoint = 1;
     self->record = &self->records[2];
     SaveGame__AllocUnpacked(self, SaveGame__LayoutRecord(self));
     SaveGame__BuildRecord(self);
-    self->unk_4C = old4C;
+    self->keepPlayer = keptPlayer;
     self->checkpoint = oldCheckpoint;
     request->level = oldLevel;
     SaveGame__FreeUnpacked(self);
@@ -300,9 +293,9 @@ extern "C" void SaveGame__RestoreForReset(SaveGame* self)
     int oldLevel = request->level;
     int off = 0;
     request->level = SAVE_KEY_CHECKPOINT;
-    self->unk_4C = off;
+    self->keepPlayer = off;
     self->checkpoint = 1;
-    self->unk_14 = kRestoreCheckpoint;
+    self->restoreArg = kRestoreCheckpoint;
     SaveGame__ApplyRecord(self);
     self->checkpoint = off;
     request->level = oldLevel;
@@ -320,17 +313,17 @@ extern "C" void SaveGame__RespawnActors(SaveGame* self)
     SaveRecord* record = self->records;
     SaveGame__FreeUnpacked(self);
     int index = SaveGame__GetRecordIndex(self, request->level);
-    self->unk_4C = on;
+    self->keepPlayer = on;
     self->checkpoint = off;
     record += index;
     self->record = record;
     SaveGame__AllocUnpacked(self, record->size);
     Compress__GetUnpackedSize(self->packed + self->record->packedOffset);
     self->unpacked = Compress__UnpackBlock(self->packed + self->record->packedOffset, self->unpacked);
-    self->unk_14 = kRestoreMissingActors;
+    self->restoreArg = kRestoreMissingActors;
     SaveGame__CreateMissingActors(self, SAVE_GAME_RESPAWN);
     SaveGame__DeleteUnsavedActors(self);
-    self->unk_4C = off;
+    self->keepPlayer = off;
     SaveGame__FreeUnpacked(self);
     ActorList__DeleteDying(&gActorMgr->all);
     request->level = oldLevel;
@@ -347,7 +340,7 @@ extern "C" void SaveGame__SaveBookmark(SaveGame* self)
         SaveGame__SetLevel(self, request->level);
         CAvatar* player = gWorld->GetPlayer(0);
         SaveGame__SetHealth(self, player->health / player->maxHealth);
-        self->unk_4C = 1;
+        self->keepPlayer = 1;
         SaveGame__AllocUnpacked(self, SaveGame__LayoutRecord(self));
         SaveGame__BuildRecord(self);
     }
@@ -482,7 +475,7 @@ extern "C" int SaveGame__ReadDataFromCard(SaveGame* self)
     if (error) return error;
     if (SaveGame__VerifySmallBlockHash(self, self->file, self->records) && SaveGame__VerifyDataHash(self, self->file, self->data)) {
         self->unpacked = Compress__UnpackBlock(self->packed + self->record->packedOffset, self->unpacked);
-        self->unk_14 = kRestoreCard;
+        self->restoreArg = kRestoreCard;
         return CARD_OK;
     }
     return CARD_DAMAGED_FILE;
@@ -531,9 +524,9 @@ extern "C" void SaveGame__ApplyRecord(SaveGame* self)
     FollowCamera__Reset((FollowCamera*)CameraList__Find(stack, kFollowCam));
     CCameraMgr__Update(cameras);
     CCameraMgr__SetBlendTime(cameras, 0.5f);
-    if (self->unk_4C == 0) fn_80070A14(gWorld);
+    if (self->keepPlayer == 0) fn_80070A14(gWorld);
     IdGenerator__SetNext((char*)&gScriptSystem, self->record->nextScriptId);
-    if (self->unk_4C == 0 && self->checkpoint == 0) {
+    if (self->keepPlayer == 0 && self->checkpoint == 0) {
         GameSetup* setup = &gGame->setup;
         CInputMgr* input = gInput;
         setup->stereo = self->record->stereo;
@@ -546,7 +539,7 @@ extern "C" void SaveGame__ApplyRecord(SaveGame* self)
         CSoundMgr* sound = gSound;
         Audio__SetMasterDialogVolume(sound, Audio__GetMasterSfxVolume(sound));
     }
-    self->unk_4C = 0;
+    self->keepPlayer = 0;
     SaveGame__FreeUnpacked(self);
     ActorList__DeleteDying(&gActorMgr->all);
     int i = 0;      // a for loop would read gWorld less often

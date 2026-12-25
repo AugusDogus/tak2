@@ -58,7 +58,7 @@ void PathCamera::ComputeMatrix(Mtx44* out)
     distance += speed * gTime.dt;
     if (distance >= CPath__GetLength(path)) {
         if (Path__IsClosed(path)) {
-            distance = SplinePath__WrapDistance(path, distance);
+            distance = SplinePath__WrapDistance((SplinePath*)(Path*)path, distance);
             active = 1;
         } else {
             active = 0;
@@ -127,7 +127,7 @@ void SidePathCamera::ComputeMatrix(Mtx44* out)
         distance = 0.0f;
     }
     if (distance >= CPath__GetLength(path)) {
-        if (Path__IsClosed(path)) distance = SplinePath__WrapDistance(path, distance);
+        if (Path__IsClosed(path)) distance = SplinePath__WrapDistance((SplinePath*)(Path*)path, distance);
         else distance = CPath__GetLength(path);
     }
     Vec3f at;

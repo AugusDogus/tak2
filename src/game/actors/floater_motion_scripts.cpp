@@ -44,7 +44,7 @@ void Floater__GetPathPointFromT(ts_Actor* ts, int thread) {
 void Floater__GetPathPointFromDistance(ts_Actor* ts, int thread) {
     float distance = ts_PopFloat(ts, thread);
     Path* path = (Path*)ts_PopInt(ts, thread);
-    distance = SplinePath__WrapDistance(path, distance);
+    distance = SplinePath__WrapDistance((SplinePath*)path, distance);
     Vec3f point = path->EvaluateAtDistance(distance);
     PushVec(ts, thread, point);
 }
@@ -61,7 +61,7 @@ void Floater__GetPathHeadingOrPitchFromDistance(ts_Actor* ts, int thread) {
     int heading = ts_PopInt(ts, thread) != 0;
     float distance = ts_PopFloat(ts, thread);
     Path* path = (Path*)ts_PopInt(ts, thread);
-    distance = SplinePath__WrapDistance(path, distance);
+    distance = SplinePath__WrapDistance((SplinePath*)path, distance);
     Vec3f dir = path->GetTangentAtDistance(distance);
     float angle;
     if (heading) {

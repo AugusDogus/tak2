@@ -1,5 +1,4 @@
 // PathFollower: creation, and how it gets its path from the level settings or by name.
-#define OWNS_801F8C58
 #include "game/functions.h"
 #include "game/floater.h"
 #include "game/path.h"
@@ -7,8 +6,6 @@
 
 extern "C" {
 extern char gAttrReader[];              // reader of the level settings
-
-PathManager* PathMgr() asm("GetPathMgr");
 }
 
 // What the reader returns when an actor has no settings.
@@ -92,10 +89,10 @@ void PathFollower::PathFollower_v02(const char* name, F32 initSpeed, F32 targetS
     if (!name || !*name) return;
     if (!strcasecmp(name, "none")) return;
     if (strcasecmp(name, "random")) {
-        Path* found = (Path*)PathManager__FindPath(PathMgr(), name, PathManager::kAllGroups);
+        Path* found = PathManager__FindPath(GetPathMgr(), name, PathManager::kAllGroups);
         path = found;
         if (found) goto settings;
-        if (orFirstPath) path = PathMgr()->circuit;
+        if (orFirstPath) path = GetPathMgr()->circuit;
     }
     if (path == 0) {
         CmdCon__PrintNotify(gConsole, "Could not find path \"%s\"\n", name);

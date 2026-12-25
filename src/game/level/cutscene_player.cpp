@@ -216,11 +216,11 @@ extern "C" int CutsceneCommand__ReadCurve(CutsceneCommand* self)
     }
     int n = self->numCurves;
     if (found < n) {
-        KeyCurveReader__Start(&self->curves[found].reader, curve);
+        KeyCurveReader__Start(&self->curves[found].reader, (KeyCurve*)curve);
         return 1;
     }
     if (n >= self->maxCurves) return 0;
-    KeyCurveReader__Start(&self->curves[n].reader, curve);
+    KeyCurveReader__Start(&self->curves[n].reader, (KeyCurve*)curve);
     self->curves[self->numCurves].type = type;
     int count = ++self->numCurves;
     if (self->type == COMMAND_CAMERA && (self->player->flags & CUTSCENE_CAMERA_FROM_VIEW))

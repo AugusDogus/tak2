@@ -1,5 +1,4 @@
 // Water pools: the physics grid of a cell, the pool itself (creation, update, segment tests, rings) and its settings.
-#define OWNS_802FA7AC
 #include "game/functions.h"
 #include "game/camera.h"
 #include "game/variables.h"
@@ -17,8 +16,6 @@ extern const char lbl_8036E640[];    // vtable of WaterPoolFloater
 extern char lbl_803E752C[];          // buffer for the names of settings, 100 characters
 
 float SampleFloatMap(WaterPoolFloatMap* map, float x, float z) asm("Bilinear__SampleFloatGrid");
-int AddWaterSurface(CWaterMgr* self, const WaterPoolDef* def, const char* name, int cellX, int cellZ) asm("Water__AddPoolSurface");
-void WaterPoolSurface_Update(WaterPoolSurface* self, float dt, CCameraMgr* camera) asm("WaterPoolSurface__Update");
 
 int BindInt(CConsole* self, const char* context, const char* name, S32* target, int hex, int flags, int isSigned,
             int changeEvent, EventHandler* listener) asm("VarInt__Create");
@@ -28,19 +25,6 @@ int BindString(CConsole* self, const char* context, const char* name, char* targ
                EventHandler* listener) asm("VarString__Create");
 int BindVector(CConsole* self, const char* context, const char* name, Vec3f* target, int normalize, int flags, int changeEvent,
                EventHandler* listener) asm("VarVector__Create");
-
-int WaterPoolSurface__CastSegment(WaterPoolSurface* self, const Segment* seg, Vec3f* hit);
-void WaterPoolSurface__SplatPhysicsHeight(WaterPoolSurface* self, const Vec3f* pos, float height);
-void WaterCell__SetPhysicsHeight(WaterPoolSurface* self, int x, int z, float height);
-int WaterPool__AddCell(WaterPool* self, int unused, const WaterPoolDef* def, const char* name, int cellX, int cellZ);
-void WaterPoolDef__SetDefaults(WaterPoolDef* def);
-int Water__ExecutePoolScript(const char* directory, const char* name, WaterPoolDef* def);
-void WaterPoolDef__BindVariables(const char* section, WaterPoolDef* def);
-char* Water__FormatLayerKey(const char* prefix, int i, const char* suffix);
-char* Water__FormatCellKey(const char* prefix, int i, int j, const char* suffix);
-void Water__JoinPath(const char* directory, const char* name, char* out);
-void WaterPool__StepWaves(WaterPool* self, float dt);
-void WaterPool__StepRipples(WaterPool* self, float dt);
 }
 
 static inline F32& ValueAt(WaterPoolFloatMap& map, int i) { return ((F32*)map.data)[i]; }
@@ -204,7 +188,7 @@ void WaterPool__Update(WaterPool* self, float dt, CCameraMgr* camera)
     WaterPool__StepWaves(self, dt);
     WaterPool__StepRipples(self, dt);
     WaterPool__UpdateFloaters(self);
-    for (unsigned i = 0; i < count; i++) WaterPoolSurface_Update(self->surfaces.At(i), dt, camera);
+    for (unsigned i = 0; i < count; i++) WaterPoolSurface__Update(self->surfaces.At(i), dt, &camera->view);
 }
 
 // Sets a pool of one cell up from its settings file; 0 if that fails.
@@ -228,10 +212,9 @@ int WaterPool__AddCell(WaterPool* self, int unused, const WaterPoolDef* def, con
     self->spriteFlowX = 0.0f;
     self->spriteFlowZ = 0.0f;
     self->angle = def->angle;
-    AddWaterSurface(gWater, def, name, cellX, cellZ);
+    Water__AddPoolSurface(gWater, def, name, cellX, cellZ);
     return 1;
 }
-
 }
 
 static inline void SetBox(WaterPoolVolume& volume, const Vec3f& lo, const Vec3f& hi)

@@ -400,14 +400,14 @@ void PauseMenu::OnResult(int id) {
             CAvatar__SetHealth(player2, 1.0f);
         }
         CloseMessage();
-        gGame->unk_00CC = 0;
+        gGame->gameOverShown = 0;
         pauseList.Transition(0.2f, 0);
         messageOpen = 0;
         RESUME_GAME();
         break;
     case kEndDinkyGame:
         optionsList.Transition(0.2f, 0);
-        gGame->unk_00CC = 0;
+        gGame->gameOverShown = 0;
         CWorld__LeaveLevel_80070AF0(gWorld);
         break;
     case kCloseChoice:
@@ -531,7 +531,7 @@ void PauseMenu::OnResult(int id) {
     case kOptions:
         messageOpen = 1;
         pauseList.Transition(0.2f, 0);
-        gGame->unk_00EC = 0;
+        gGame->optionsFromMainMenu = 0;
         audioOptions.Setup();
         Sfx__Play2D("menu_entry", 1.0f, 0, 0.0f);
         break;
@@ -579,8 +579,8 @@ void PauseMenu::OnResult(int id) {
             RESUME_GAME();
         } else {
             messageOpen = 0;
-            CWorld* world = (CWorld*)CWorld__GetInstance();
-            CWorld__EndLevel((char*)world, 3, 0, 0, 0, 0);
+            CWorld* world = CWorld__GetInstance();
+            CWorld__EndLevel(world, 3, 0, 0, 0, 0);
             CloseMessage();
             CWorld__LeaveLevel_800680E4(world, world->setup->level, -1);
         }
@@ -777,7 +777,7 @@ extern "C" void PauseMenu__OpenWarpDialog(PauseMenu* menu, CActor* shrine) {
         menu->warpIndex = 0;
         for (e = PersistentData__FindFirst(&gGame->persistentData, "warp", "", 0, 0, MATCH_NAME); e; e = PersistentData__FindNext(&gGame->persistentData, "warp", "", 0, 0, MATCH_NAME, e)) {
             if (e != menu->warpHere && (e->value & kWarpUnlocked)) {
-                if (e == (PersistentEntry*)gGame->persistentData.unk_0004) menu->warpIndex = menu->warpCount;
+                if (e == gGame->persistentData.lastWarp) menu->warpIndex = menu->warpCount;
                 menu->warps[menu->warpCount++] = e;
             }
         }

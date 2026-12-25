@@ -1,5 +1,4 @@
 // Parts of CWorld: the title screen, the debug probes, the light of each view, and the start of the players in a level.
-#define OWNS_8006B2F0
 #include "game/functions.h"
 #include "game/actor_mgr.h"
 #include "game/avatar.h"
@@ -13,21 +12,9 @@
 extern "C" {
 extern Id16 kProbeLineId asm("kClass_64000000");
 extern Id16 kProbeBoxId asm("lbl_803C5CBC");
-extern S32 lbl_80404EE4;                // either of these two skips the title screen
-extern S32 lbl_80404EE8;
-extern S32 lbl_80404F00;                // the loading screen is up
 extern F32 lbl_803A9394[];              // far clip distance
 
-void CWorld__ApplyLighting(CWorld* self, int player);
-void CWorld__RespawnPlayer(CWorld* self, int player);
-void CWorld__StartMusic(CWorld* self, int restart);
-void DebugOverlay__SetLine(int line, const char* text);
 
-// Like CCollisionMgr::Cast, but only with the actors of a list and the static world.
-// Draws a cross and the normal at a point; the colours are for the front, the back and the cross.
-void DrawPoint(const Vec3f* pos, const Vec3f* normal, int front, int back, int cross, float size) asm("DebugDraw__SurfacePoint");
-// Position and heading at the door that the entry names.
-void FindDoor(GP(void)* entry, Vec3f* pos, F32* heading) asm("PersistentData__GetWarpPosition");
 
 // The menus of the level, and the title screen of the main menu world.
 void CWorld__UpdateMenus(CWorld* self) {
@@ -218,7 +205,7 @@ extern "C" void CWorld__DebugProbes(CWorld* self) {
             }
             if (surface == 0xFF) DebugOverlay__SetLine(4, CMenuItem__Printf("Material: %s", "Invalid Surface"));
             else DebugOverlay__SetLine(4, CMenuItem__Printf("Material: %s", gSurfaces->GetEntryName(surface)));
-            DrawPoint(&h.pos, &h.normal, 5, 1, 3, 1.0f);
+            DebugDraw__SurfacePoint(h.pos, h.normal, 5, 1, 3, 1.0f);
         }
     }
     if (self->debugBoxTest) {
@@ -272,10 +259,10 @@ extern "C" void CWorld__DebugProbes(CWorld* self) {
 }
 
 extern "C" {
-// Registers the weapons.
+// Registers the weapons that belong to the level.
 int CWorld__LoadWeapons(CWorld* self) { return WeaponRegistry__AddLevelWeapons((char*)&self->weapons); }
 
-// Scene callback, before a view is drawn: switches to the light of that view.
+// Frame hook before each scene is drawn: switches to the light of its view.
 int CWorld__SelectViewLighting(CWorld* self) {
     int view = lbl_803D6A44[0]->handle;
     int count = self->numViews;
@@ -286,15 +273,15 @@ int CWorld__SelectViewLighting(CWorld* self) {
     return 1;
 }
 
-// Uses the light settings of view i.
-void CWorld__ApplyLighting(CWorld* self, int i) {
-    if (self->viewLighting[i] != self->currentLighting) {
-        WorldLighting__Apply((char*)&self->lighting[self->viewLighting[i]], 1);
-        self->currentLighting = self->viewLighting[i];
+// Uses the light settings of a view.
+void CWorld__ApplyLighting(CWorld* self, int view) {
+    if (self->viewLighting[view] != self->currentLighting) {
+        WorldLighting__Apply(&self->lighting[self->viewLighting[view]], 1);
+        self->currentLighting = self->viewLighting[view];
     }
 }
 
-// The other scene callback, does nothing.
+// Frame hook after the sprites, does nothing.
 int fn_8006CBD8() { return 1; }
 }
 
@@ -303,81 +290,81 @@ static inline int IsSplitScreen(int level) {
     if ((gLevels[level].flags & LEVEL_SPLIT_SCREEN) || (gLevels[level].flags & LEVEL_SPLIT_SIDE_BY_SIDE)) split = 1;
     return split;
 }
-// The sum is formed with integers, the original adds the offset first.
+// &gCameraMgr[i], summed as integers with the offset first: the code needs this order.
 static inline CCameraMgr* PlayerCamera(int i) {
     char* offset = (char*)(i * sizeof(CCameraMgr));
     offset += (int)(CCameraMgr*)gCameraMgr;
     return (CCameraMgr*)offset;
 }
-// An entry of the persistent data says through which door the player comes.
-static inline int HasEntry(const PersistentData& data) { int r = 1; if (data.unk_0000 == 0) r = 0; return r; }
+// Whether the player comes from a warp.
+static inline int HasWarp(const PersistentData& data) { int r = 1; if (data.warp == 0) r = 0; return r; }
 
-// Puts a player into the level: at the door it comes through, or at its last safe place with at least 75 % health and full
+// Puts a player into the level: at the destination of its warp, or at its last safe place with at least 75 % health and full
 // juju. Resets its cameras, chooses the one of the level, and fades in unless the loading screen is up.
-extern "C" void CWorld__RespawnPlayer(CWorld* self, int i) {
-    if (HasEntry(gGame->persistentData)) {
-        FindDoor((GP(void)*)&gGame->persistentData, &self->startPos[i], &self->startRot[i]);
-        gGame->persistentData.unk_0000 = 0;
-        CAvatar__PlaceAt(self->players[i], &self->startPos[i], self->startRot[i]);
-        self->banjoCameras[i].BanjoCamera_v05(0);
-        FollowCamera__Reset(&self->followCameras[i]);
-        BoardCamera__Reset(&self->boardCameras[i]);
-        PlayerCamera(i)->SetMode(kFollowCam);
+extern "C" void CWorld__RespawnPlayer(CWorld* self, int player) {
+    if (HasWarp(gGame->persistentData)) {
+        PersistentData__GetWarpPosition(&gGame->persistentData, &self->startPos[player], &self->startRot[player]);
+        gGame->persistentData.warp = 0;
+        CAvatar__PlaceAt(self->players[player], &self->startPos[player], self->startRot[player]);
+        self->banjoCameras[player].BanjoCamera_v05(0);
+        FollowCamera__Reset(&self->followCameras[player]);
+        BoardCamera__Reset(&self->boardCameras[player]);
+        PlayerCamera(player)->SetMode(kFollowCam);
     } else {
-        if (!CAvatar__ReturnToSafePlace(self->players[i])) CAvatar__PlaceAt(self->players[i], &self->startPos[i], self->startRot[i]);
-        int dead = self->players[i]->health == 0.0f;
-        CAvatar__SetHealth(self->players[i], Max(self->players[i]->health, self->players[i]->maxHealth * 0.75f));
+        if (!CAvatar__ReturnToSafePlace(self->players[player])) CAvatar__PlaceAt(self->players[player], &self->startPos[player], self->startRot[player]);
+        int dead = self->players[player]->health == 0.0f;
+        CAvatar__SetHealth(self->players[player], Max(self->players[player]->health, self->players[player]->maxHealth * 0.75f));
         if (dead && !(gLevels[self->setup->level].flags & LEVEL_DINKY_GAME)) gWorld->hud->ShowHealth(0);
-        self->players[i]->inventory->slots[AVATAR_ITEM_JUJU].max = self->players[i]->inventory->slots[AVATAR_ITEM_JUJU].amount = 1000.0f;
-        CAvatar__CallMode_v04(self->players[i]);
-        self->banjoCameras[i].BanjoCamera_v05(0);
-        FollowCamera__Reset(&self->followCameras[i]);
+        self->players[player]->inventory->slots[AVATAR_ITEM_JUJU].max = self->players[player]->inventory->slots[AVATAR_ITEM_JUJU].amount = 1000.0f;
+        CAvatar__CallMode_v04(self->players[player]);
+        self->banjoCameras[player].BanjoCamera_v05(0);
+        FollowCamera__Reset(&self->followCameras[player]);
         switch (self->setup->level) {
         case LEVEL_ST1RR1:
         case LEVEL_ST1RR2:
         case LEVEL_ST2RR3:
         case LEVEL_D_KUALIFIER:
         case LEVEL_D_KRASHKOURSE:
-            PlayerCamera(i)->SetMode(kFlexibleCam);
+            PlayerCamera(player)->SetMode(kFlexibleCam);
             break;
         case LEVEL_D_SNOW:
         case LEVEL_D_SANDAIR:
         case LEVEL_D_SNOWTRICK:
-            PlayerCamera(i)->SetMode(kBoardCam);
+            PlayerCamera(player)->SetMode(kBoardCam);
             break;
         case LEVEL_D_FROGGER:
-            AvatarInventory__AddItem(self->players[i]->inventory, AVATAR_ITEM_FROG, 0, 1.0f);
-            self->players[i]->inventory->unk_208 = AVATAR_ITEM_FROG;
-            PlayerCamera(i)->SetMode(kFollowCam);
+            AvatarInventory__AddItem(self->players[player]->inventory, AVATAR_ITEM_FROG, 0, 1.0f);
+            self->players[player]->inventory->unk_208 = AVATAR_ITEM_FROG;
+            PlayerCamera(player)->SetMode(kFollowCam);
             break;
         case LEVEL_D_VINE:
-            PlayerCamera(i)->SetMode(kStickCam);
+            PlayerCamera(player)->SetMode(kStickCam);
             break;
         case LEVEL_DRMTWR:
         case LEVEL_DRMFORT:
         case LEVEL_D_MUMMY:
         case LEVEL_D_HEAD:
         case LEVEL_D_FRENZY:
-            PlayerCamera(i)->SetMode(kSpectatorCam);
+            PlayerCamera(player)->SetMode(kSpectatorCam);
             break;
         // These have the same camera as the other levels.
         case LEVEL_ST2RWA:
         case LEVEL_ST2RWB:
         case LEVEL_ST2RWC:
-            PlayerCamera(i)->SetMode(kFollowCam);
+            PlayerCamera(player)->SetMode(kFollowCam);
             break;
         case LEVEL_ST2RAA:
         case LEVEL_ST2RAB:
         case LEVEL_D_DART:
-            PlayerCamera(i)->SetMode(kFollowCam);
+            PlayerCamera(player)->SetMode(kFollowCam);
             break;
         default:
-            PlayerCamera(i)->SetMode(kFollowCam);
+            PlayerCamera(player)->SetMode(kFollowCam);
             break;
         }
         if (lbl_80404F00) return;
         int view = 0;
-        if (IsSplitScreen(self->setup->level)) view = self->views[i];
+        if (IsSplitScreen(self->setup->level)) view = self->views[player];
         if (!gGame->IsTwoPlayerLevel(self->setup->level) || IsSplitScreen(self->setup->level)) {
             if (self->setup->level == LEVEL_ARENA) Fade__StartInPreset(2, 0, view);
             else Fade__StartInPreset(CPersistentData__GetInt((char*)&gGame->persistentData, "last_fade"), 0, view);

@@ -271,7 +271,7 @@ extern "C" void Scene__Render(Scene* scene, int keepCamera)
     Scene__UpdatePartitionVolumes(scene, 1);
     Distort__UpdateAll(&lbl_803D5FB8);
     Profiler__Start(PROFILE_WALK_SCENE_TREE);
-    SceneTree__Render(scene->root);
+    SceneTree__Render((SceneNode*)(void*)scene->root);
     Profiler__Stop(PROFILE_WALK_SCENE_TREE);
 
     HwLight__UpdateViewPositions();
@@ -312,7 +312,7 @@ extern "C" void Scene__Render(Scene* scene, int keepCamera)
     if (lbl_803D6C28[0]) {
         MatrixStack__Select(kMatrixStack_Model);
         MatrixStack__Load(&lbl_803D5FB8);
-        SceneTree__DebugDrawBounds(scene->root);
+        SceneTree__DebugDrawBounds((SceneNode*)(void*)scene->root);
     }
     SceneTree__SetFrustum(scene->root, 0);
 }

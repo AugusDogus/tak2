@@ -1,21 +1,10 @@
 // Paths along cubic Bezier curves, and those that take their distances from a part of another path, the track.
-#define OWNS_8026BA3C
 #include "game/functions.h"
 #include "math/geom.h"
 #include "game/path.h"
 
 enum { kDebugYellow = 5 };              // colour of the debug lines
 enum { kDefaultInitPriority = 0xFFFF };
-
-extern "C" {
-extern Vec3f lbl_803D5768;              // set by the constructor of SplinePath
-
-float CPath__GetLength(Path* self);
-int Path__IsClosed(Path* self);
-float SplinePath__WrapDistance(SplinePath* self, float distance);
-int SplinePath__FindSegment(SplinePath* self, float distance);
-int SplinePath__FindNearestControlPoint(SplinePath* self, Vec3f p);
-}
 
 // IsZero of math/vec.h with the second number in memory, which the code of EvaluateAtDistance needs.
 static inline bool IsZeroRef(float f, const float& ref)

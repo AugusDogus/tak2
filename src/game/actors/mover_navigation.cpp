@@ -183,7 +183,7 @@ extern "C" float CMover__AdjustHeadingToAvoidObstacles(CMover* self, float yaw, 
                 blocked = !Cast(q, hit);
                 if (!blocked) {
                     WaterHit water;
-                    if (Water__CastSegment(gWater, &s, &water, 0) || Water__CastSegmentPools(gSplashes, &s, &water, 0) != -1) {
+                    if (Water__CastSegment(gWater, &s, &water, 0) || Water__CastSegmentPools(gSplashes, &s, &water.pos, 0) != -1) {
                         if (hit.pos.y < water.pos.y) blocked = true;
                     }
                     if (!blocked) return angle;
@@ -234,7 +234,7 @@ extern "C" float CMover__FindBestEscapeAngle(CMover* self, int n, float len, flo
             blocked[i] = !Cast(q, hit);
             if (!blocked[i]) {
                 WaterHit water;
-                if (Water__CastSegment(gWater, &s, &water, 0) || Water__CastSegmentPools(gSplashes, &s, &water, 0) != -1) {
+                if (Water__CastSegment(gWater, &s, &water, 0) || Water__CastSegmentPools(gSplashes, &s, &water.pos, 0) != -1) {
                     groundY = hit.pos.y;
                     if (groundY < water.pos.y) blocked[i] = 1;
                 }
@@ -476,7 +476,7 @@ extern "C" float CMover__UpdateBuoyancy(CMover* self)
     bottom.y = self->ts->box.lo.y;
     top.y += 1000.0f;
     Segment s(bottom, top);
-    if (Water__CastSegment(gWater, &s, &water, 0) || Water__CastSegmentPools(gSplashes, &s, &water, 0) != -1) {
+    if (Water__CastSegment(gWater, &s, &water, 0) || Water__CastSegmentPools(gSplashes, &s, &water.pos, 0) != -1) {
         if (Y(water.pos) < self->ts->box.hi.y)
             self->percentSubmerged = 1.0f - (self->ts->box.hi.y - Y(water.pos)) / (self->ts->box.hi.y - self->ts->box.lo.y);
         else

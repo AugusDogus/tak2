@@ -162,7 +162,7 @@ void CSimple__AlignWithGround(CSimple* self, float front, float back)
             blocked SET bit; \
         } else { \
             WaterHit water; \
-            if (Water__CastSegment(gWater, &seg, &water, 0) || Water__CastSegmentPools(gSplashes, &seg, &water, 0) != -1) { \
+            if (Water__CastSegment(gWater, &seg, &water, 0) || Water__CastSegmentPools(gSplashes, &seg, &water.pos, 0) != -1) { \
                 if (!(hit.pos.y >= water.pos.y)) blocked = bit; \
             } else { \
                 for (int i = 0; i < self->avoidedSurfaces.Count(); i++) \

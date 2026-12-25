@@ -591,7 +591,7 @@ int CAvatar::Actor_v23(void* data, int save)
         fn_8011A864(inventory);
         Actor_v17();
         Actor_v20();
-        FollowCamera__Reset(&((CWorld*)CWorld__GetInstance())->followCameras[playerIndex]);
+        FollowCamera__Reset(&CWorld__GetInstance()->followCameras[playerIndex]);
         CActor__ResetChains(this);
         CAvatar__Kill(this, 0);
         health = savedHealth;           // the calls above change it

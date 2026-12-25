@@ -19,7 +19,7 @@ extern "C" int CWorld__InitSound(CWorld* self) {
     Audio__CreateSoundGroupAlias(gSound, "EnvironmentalAI", Sfx__Get3DGroupName());
     Audio__CreateSoundGroup3D(gSound, "Plants", 4, kReclaimQuietest);
     Sfx3DPlayer* plants = Audio__CreateSfx3DPlayer(gSound, "plants", "Plants");
-    self->environmentSounds = (SfxEnvPlayer*)plants;
+    self->plantSounds = plants;
     Sfx3DPlayer__GetParams(plants)->range = 40.0f;
     Audio__PushLevelScope(gSound, &gCameraMgr->view);
     if (self->setup->numPlayers == 2) Audio__PushLevelScope(gSound, &gCameraMgr[1].view);
@@ -57,8 +57,8 @@ extern "C" void CWorld__InitSoundOcclusion(CWorld* self) {
 // Undoes CWorld__InitSound.
 extern "C" void CWorld__ShutdownSound(CWorld* self) {
     Audio__StopAll(gSound, 1);
-    Audio__DestroySfxPlayer(gSound, self->environmentSounds, 0);
-    self->environmentSounds = 0;
+    Audio__DestroySfxPlayer(gSound, self->plantSounds, 0);
+    self->plantSounds = 0;
     Audio__DestroySoundGroup(gSound, "Plants");
     Audio__DestroySoundGroup(gSound, "EnvironmentalAI");
     Sfx__Shutdown3D();

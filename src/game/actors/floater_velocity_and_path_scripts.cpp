@@ -216,7 +216,7 @@ void Floater__SetPathSetAtEndPoint(ts_Actor* ts, int thread) {
 void Floater__GetPathAndDistance(ts_Actor* ts, int thread) {
     PathFollower& follower = *PopFloater(ts, thread);
     float distance = 0.0f;
-    if (follower.path) distance = SplinePath__WrapDistance(follower.path, follower.distance);
+    if (follower.path) distance = SplinePath__WrapDistance((SplinePath*)(Path*)follower.path, follower.distance);
     ts_PushInt(ts, thread, (int)(Path*)follower.path);
     ts_PushFloat(ts, thread, distance);
 }
@@ -242,7 +242,7 @@ void Floater__SetPathAndDistanceActor(ts_Actor* ts, int thread) {
 // Pushes the index of the segment of the path that the floater is on.
 void Floater__GetPathCurrentSegment(ts_Actor* ts, int thread) {
     PathFollower& follower = *Self(ts);
-    Path* path = follower.path;
+    SplinePath* path = (SplinePath*)(Path*)follower.path;
     ts_PushInt(ts, thread, SplinePath__FindSegment(path, SplinePath__WrapDistance(path, follower.distance)));
 }
 

@@ -76,7 +76,7 @@ void Game__QuitGame() {
         SfxEnvPlayer__Pause(Sound__GetEnvPlayer());
         for (unsigned int i = 0; i < gWorld->setup->numPlayers;) gInput->GetPlayerDevice(i++)->StopRumble(1);
         CWorld__SetPlayerControl(gWorld, 0);
-        gGame->unk_00CC = 1;
+        gGame->gameOverShown = 1;
         gGame->menuDevice = 0;
         gWorld->hud->OpenMessage("Game Over", "Restart the Game or Quit?", "Restart", "Quit", 0x16B, 0x16C,
                                  (PauseMenu::ResultFunction)PauseMenu__ResultCallback, 0, 1);

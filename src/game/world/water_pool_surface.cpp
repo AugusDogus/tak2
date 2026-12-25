@@ -1,5 +1,4 @@
 // Surface of a water pool: sampling of its quadtree of heights, normals, texture coordinates, triangle strips and drawing.
-#define OWNS_802FFC48
 #include "game/functions.h"
 #include "game/water.h"
 
@@ -40,13 +39,9 @@ extern const U16 lbl_8038B72C[], lbl_8038B736[], lbl_8038B740[];     // four
 
 extern S32 lbl_804060D4;                // vertices written so far
 extern Mtx44 lbl_803E74EC;              // from the space of the surface that is drawn to the view
-extern F32 lbl_80405984;                // 0.5, passed to the copy of the screen
+extern F32 lbl_80405984;                // 0.5, passed to TextureMgr__CaptureScreenTexture, which does not use it
 
-float fmodf(float, float);
 int GetPoolShade(WaterPoolByteMap* map, float x, float z) asm("Bilinear__SampleByteGrid");
-
-void WaterPoolSurface__SetVertex(WaterPoolSurface* self, int vertex, Vec3f* pos, Vec3f* normal);
-void fn_803040DC(WaterPoolSurface* self, Instance* inst, Mtx44* mtx, float distance);
 }
 
 static inline float ClampLoose(float v, float lo, float hi)
@@ -144,7 +139,7 @@ void WaterPoolSurface__SetSpecularTexCoord(WaterPoolSurface* self, int layer, in
     Vec3f mirrored = *normal * (2.0f * Dot(*normal, self->layers[layer].light)) - self->layers[layer].light;
     float cosine = Dot(mirrored, *toEye);
     Vec3f across = Cross(mirrored, *toEye);
-    float unused = Dot(across, *normal);    // the original computes it
+    float unused = Dot(across, *normal);    // computed, but not used
     float shine = 2.0f * (cosine * cosine - 0.75f);
     float u = Clamp(shine, 0.0f, 1.0f);
     self->layerVertices[layer].TexCoord(vertex).Set(u, u);
@@ -191,7 +186,7 @@ void WaterPoolSurface__SetVertex(WaterPoolSurface* self, int vertex, Vec3f* pos,
         switch (self->layers[i].mapType) {
         case kPoolMap_Screen: {
             const Mtx44& view = lbl_803E74EC;
-            const Mtx44& projection = *(Mtx44*)MatrixStack__GetTop(kMatrixStack_Projection);
+            const Mtx44& projection = *MatrixStack__GetTop(kMatrixStack_Projection);
             point = *pos;
             point.x += bent.x;
             point.z += bent.z;
@@ -641,7 +636,7 @@ extern "C" {
 void WaterPoolSurface__DrawLayers(WaterPoolSurface* self, Instance* inst, Mtx44* mtx)
 {
     int screen = 0;
-    WaterPool__InitRippleTree((char*)self);
+    WaterPool__InitRippleTree(self);
     WaterPoolSurface__SampleHeights(self);
     PORT_TEMP0(Mtx44, texMtx[8]);
     for (int i = 0; i < self->layerCount; i++) {

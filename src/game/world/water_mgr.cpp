@@ -1,5 +1,4 @@
 // Manager of the water surfaces (gWater): the list of surfaces, what makes waves in them, the update and segment tests.
-#define OWNS_802DC628
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/engine.h"
@@ -7,8 +6,6 @@
 #include "game/water.h"
 
 inline void* operator new(unsigned, void* p) { return p; }
-
-enum { kProfileAnimatedHeightFields = 15 };
 
 // Nearest hit of a segment with a water surface.
 struct WaterHit {
@@ -22,15 +19,6 @@ SIZE_CHECK(WaterHit, 0x20);
 extern "C" {
 extern const S32 lbl_80407108;      // 0
 extern const F32 kDegreesPerRadian asm("lbl_80406F8C");
-
-int Water__AddSurface(CWaterMgr* self, WaterMesh* mesh);
-WaterMesh* Water__FindPoolByNumber(CWaterMgr* self, int pool);
-void Water__RemoveInteractingActor(CWaterMgr* self, CActor* actor);
-void WaterSurface__SetDefaults(CWaterMgr* self, WaterSurfaceDef* def);
-int WaterSurface__LoadSettings(CWaterMgr* self, const char* directory, char* name, WaterSurfaceDef* def);
-WaterMesh* WaterSurface__Create(CWaterMgr* self, WaterSurfaceDef* def, int fromPool);
-void WaterSurface__JoinPath(CWaterMgr* self, const char* directory, const char* name, char* out);
-int MaterialLayer__ParseTevMode(CWaterMgr* self, const char* method);
 }
 
 static inline bool IsNegligible(float f) { return __builtin_fabsf(f) < 1e-7f; }
@@ -128,7 +116,7 @@ int Water__LoadSurface(CWaterMgr* self, const char* directory, char* name)
 }
 
 // Makes a surface for one cell of a water pool, from the settings of the pool.
-int Water__AddPoolSurface(CWaterMgr* self, WaterPoolDef* pool, const char* name, int cellX, int cellZ)
+int Water__AddPoolSurface(CWaterMgr* self, const WaterPoolDef* pool, const char* name, int cellX, int cellZ)
 {
     WaterSurfaceDef def;
     WaterSurface__SetDefaults(self, &def);
@@ -262,7 +250,7 @@ void Water__Update(CWaterMgr* self, Mtx44* view)
 {
     float dt = gTime.dt;
     if (gTime.mode == Clock::kPaused) return;
-    Profiler__Start(kProfileAnimatedHeightFields);
+    Profiler__Start(PROFILE_ANIMATED_HEIGHT_FIELDS);
     for (WaterActor* node = self->actors.head; node; node = node->next) {
         Vec3f copy = node->actor->vel;
         Vec3f& vel = copy;
@@ -283,14 +271,14 @@ void Water__Update(CWaterMgr* self, Mtx44* view)
         }
     }
     for (WaterMesh* mesh = self->surfaces.head; mesh; mesh = mesh->next) WaterMesh__Update(mesh, dt, view);
-    Profiler__Stop(kProfileAnimatedHeightFields);
+    Profiler__Stop(PROFILE_ANIMATED_HEIGHT_FIELDS);
 }
 
 // Nearest hit of a segment with a surface; returns whether there is one. flow may be 0.
 int Water__CastSegment(CWaterMgr* self, const Segment* segment, WaterHit* hit, Vec3f* flow)
 {
     WaterHit found;
-    Profiler__Start(kProfileAnimatedHeightFields);
+    Profiler__Start(PROFILE_ANIMATED_HEIGHT_FIELDS);
     hit->mesh = 0;
     hit->t = 100000.0f;
     for (WaterMesh* mesh = self->surfaces.head; mesh; mesh = mesh->next) {
@@ -299,7 +287,7 @@ int Water__CastSegment(CWaterMgr* self, const Segment* segment, WaterHit* hit, V
             if (found.t < hit->t) *hit = *f;
         }
     }
-    Profiler__Stop(kProfileAnimatedHeightFields);
+    Profiler__Stop(PROFILE_ANIMATED_HEIGHT_FIELDS);
     int any = 1;
     if (!hit->mesh) any = 0;
     return any;
@@ -309,7 +297,7 @@ int Water__CastSegment(CWaterMgr* self, const Segment* segment, WaterHit* hit, V
 int Water__CastSegmentGetPool(CWaterMgr* self, const Segment* segment, WaterHit* hit)
 {
     WaterHit found;
-    Profiler__Start(kProfileAnimatedHeightFields);
+    Profiler__Start(PROFILE_ANIMATED_HEIGHT_FIELDS);
     hit->mesh = 0;
     hit->t = 100000.0f;
     for (WaterMesh* mesh = self->surfaces.head; mesh; mesh = mesh->next) {
@@ -318,7 +306,7 @@ int Water__CastSegmentGetPool(CWaterMgr* self, const Segment* segment, WaterHit*
             if (found.t < hit->t) *hit = *f;
         }
     }
-    Profiler__Stop(kProfileAnimatedHeightFields);
+    Profiler__Stop(PROFILE_ANIMATED_HEIGHT_FIELDS);
     if (hit->mesh) return hit->mesh->pool;
     return -1;
 }

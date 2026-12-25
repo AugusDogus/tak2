@@ -412,7 +412,7 @@ void CAvatar__PlaceAt(CAvatar* self, Vec3f* pos, float heading)
     }
     self->Actor_v17();
     self->Actor_v20();
-    FollowCamera__Reset(&((CWorld*)CWorld__GetInstance())->followCameras[self->playerIndex]);
+    FollowCamera__Reset(&CWorld__GetInstance()->followCameras[self->playerIndex]);
     CActor__ResetChains(self);
 }
 

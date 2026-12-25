@@ -1,6 +1,5 @@
 // WaterPoolSurface: the quadtree that gives finer cells around the floaters, the update for one frame and the height of
 // the lasting swells.
-#define OWNS_8030531C
 #include "game/functions.h"
 #include "game/water.h"
 
@@ -32,10 +31,6 @@ extern "C" {
 // Constant here, a variable in math/geom.h: the code of this file needs it so.
 extern const F32 kTwoPi asm("lbl_80406F6C");
 extern const F32 kHalfPi asm("lbl_80406F70");
-
-int WaterPool__GetOrCreateChildNode(WaterPoolSurface* self, int node, int quad);
-int WaterPool__RefineRect(WaterPoolSurface* self, int node, float centerX, float centerZ, float half, int depth, float minX, float minZ,
-                float maxX, float maxZ);
 }
 
 extern "C" {
@@ -256,8 +251,8 @@ float WaterPoolSurface__DistToSwellSegment(WaterPoolSurface* self, WaterPoolSwel
     return LenXZ(p - nearest);
 }
 
-// Horizontal distance of (x, 0, z) from the arc of a swell, whose angles go from +x to +z. Beyond the ends of the arc the
-// original measures from (sin, 0, cos) of the nearer angle, without the centre and the radius.
+// Horizontal distance of (x, 0, z) from the arc of a swell, whose angles go from +x to +z. Beyond the ends of the arc it
+// measures from (sin, 0, cos) of the nearer angle, without the centre and the radius.
 float WaterPoolSurface__DistToSwellArc(WaterPoolSurface* self, WaterPoolSwell* swell, float x, float z)
 {
     Vec3f nearest;

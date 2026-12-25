@@ -116,7 +116,7 @@ void LevelScript::SaveState(char* data, int save)
 extern "C" CSimple* Simple__CreateFromType(const char* type, const char* model, const char* modelPath, const char* script, const Vec3f& pos,
                                 float yaw, int visibilitySet)
 {
-    CSimple* actor = (CSimple*)CreateActorByTypeName(type);
+    CSimple* actor = CreateActorByTypeName(type);
     if (!actor) return 0;
     Mtx33 rot;
     rot.SetRotY(yaw);

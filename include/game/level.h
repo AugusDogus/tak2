@@ -121,6 +121,15 @@ struct LevelInfo {
 SIZE_CHECK(LevelInfo, 0x34);
 OFFSET_CHECK(LevelInfo, flags, 0x20);
 
+// CGameMgr::guise, the animal spirit that the avatar can call or has become.
+enum SpiritAnimal {
+    SPIRIT_NONE = 0,
+    SPIRIT_JAGUAR = 1,
+    SPIRIT_DRAGON = 2,
+    SPIRIT_PIRANHA = 4,
+    SPIRIT_EAGLE = 8
+};
+
 // Values of GameSetup::state.
 enum GameSetupState {
     SETUP_TITLE = 1,              // main menu level, the title screen waits for START

@@ -1,7 +1,8 @@
 // Water surfaces (WaterMesh): creation, baked shadows, settings, per-frame animation and segment tests.
-#define OWNS_802DF6A0
 #include "game/functions.h"
+#include "game/files.h"
 #include "game/lodbounds.h"
+#include "game/path.h"
 #include "game/query.h"
 #include "game/water.h"
 
@@ -33,31 +34,20 @@ extern "C" {
 extern S32 lbl_803D6A94[];          // number of the current frame
 extern char lbl_803E3BFC[];         // state of the noise generator
 extern const F32 kTwoPi asm("lbl_80406F6C");    // the code needs it const, math/geom.h has it as a variable
-float floorf(float);
-float fmodf(float, float);
-
-int WaterMesh__TryGetCell(WaterMesh* self, int x, int y, WaterCellChange* change);
-Vec3f WaterMesh__GetCellWorldPos(WaterMesh* self, int x, int y);
-int WaterMesh__IsPointInCell(WaterMesh* self, const Segment* seg, int x, int y, WaterHit* hit);
-int WaterMesh__CastSegmentTriangle(WaterMesh* self, const Segment* seg, const Vec3f* a, const Vec3f* b, const Vec3f* c, WaterHit* hit);
-int WaterMesh__InitColumns(WaterMesh* self, int xa, int xb);
-int WaterMesh__CreateInstance(WaterMesh* self, int isSeeThru, int isVisible);
-void WaterMesh__FillVertexColors(WaterMesh* self, Color* color);
-void WaterMesh__InitCells(WaterMesh* self);
 }
 
-static inline WaterCell* GetCell(WaterMesh* self, int x, int y) { return (WaterCell*)WaterMesh__GetCell(self, x, y); }
+static inline WaterCell* GetCell(WaterMesh* self, int x, int y) { return WaterMesh__GetCell(self, x, y); }
 
 extern "C" {
 // Spreads the surface between the two paths of its settings; 0 if one is missing.
 int WaterPathMesh__BindPath(CWaterMgr* self, WaterPathMesh* mesh, WaterSurfaceDef* def)
 {
-    char* paths = GetPathMgr((char*)self);
+    PathManager* paths = GetPathMgr();
     if (!paths) return 0;
-    int a = PathManager__FindPath(paths, def->sidePathA, -1);
-    int b = PathManager__FindPath(paths, def->sidePathB, -1);
+    Path* a = PathManager__FindPath(paths, def->sidePathA, PathManager::kAllGroups);
+    Path* b = PathManager__FindPath(paths, def->sidePathB, PathManager::kAllGroups);
     if (!a || !b) return 0;
-    return WaterPathMesh__SpreadBetweenPaths(mesh, (void*)a, (void*)b);
+    return WaterPathMesh__SpreadBetweenPaths(mesh, a, b);
 }
 }
 
@@ -271,7 +261,7 @@ void Water__BakeShadows(CWaterMgr* self, WaterMesh* mesh, WaterSurfaceDef* def)
 }
 
 // Stops the waves of every cell that has something up to 1.5 units above it.
-void Water__AutoFindSurfaces(CWaterMgr* self, WaterMesh* mesh)
+void Water__AutoFindSurfaces(CWaterMgr* self, WaterMesh* mesh, WaterSurfaceDef*)
 {
     WaterCellChange change;
     change.mask = kCellChange_Stiffness;
@@ -405,7 +395,7 @@ int WaterMesh__SetupMaterial(WaterMesh* self, Color* color, const char* textureF
     if (textureFile) {
         void* file = (void*)dblLoad(textureFile, 0, 0);
         if (!file) return 0;
-        self->textures = (TextureSet*)dblFindSection(0x82, "1000", file, 0);
+        self->textures = (TextureSet*)dblFindSection(kChunkTextures, "1000", file, 0);
         if (!self->textures) return 0;
         self->material->count = count;
         self->stageCount = count;
@@ -837,11 +827,11 @@ void WaterMesh__Update(WaterMesh* self, float dt, Mtx44* view)
                     if (self->layers[k].uFlow != 0.0f) uv.x += self->layers[k].uFlow * self->layers[k].uTime;
                     if (self->layers[k].vFlow != 0.0f) AddV(uv, self->layers[k].vFlow * self->layers[k].vTime);
                     if (self->layers[k].mapType == kWaterMap_Specular)
-                        WaterMesh__GetSpecularCoord(self, x, y, &localCamera, &self->layers[k], &uv.x);
+                        WaterMesh__GetSpecularCoord(self, x, y, &localCamera, &self->layers[k], &uv);
                     else if (self->layers[k].mapType == kWaterMap_Environment)
-                        WaterMesh__GetEnvironmentCoord((char*)self, cell, (char*)&localCamera, &self->layers[k], &uv.x);
+                        WaterMesh__GetEnvironmentCoord(self, cell, &localCamera, &self->layers[k], &uv);
                     else if (self->layers[k].mapType == kWaterMap_Turbulence)
-                        WaterMesh__GetTurbulenceCoord((char*)self, (char*)cell, (char*)&self->layers[k], &uv.x);
+                        WaterMesh__GetTurbulenceCoord(self, cell, &self->layers[k], &uv);
                     else if (self->layers[k].coordMode == 2)
                         WaterMesh__GetHeightCoord(self, x, y, cell, &self->layers[k], &uv);
                     if (self->layers[k].uSignal.IsOn() || self->layers[k].vSignal.IsOn()) {
@@ -1012,7 +1002,7 @@ static inline Vec4f GridPos(WaterMesh* self, int x, int y)
     Vec4f r((float)x * self->dx, (float)y * self->dy, 0.0f, 0.0f);
     return r;
 }
-// Returns the vector by value, as the original does.
+// Returns a copy that is not used; the code needs it.
 static inline Vec3f SetXYZ(Vec3f& v, const Vec4f& p) { v.Set(p.x, p.y, p.z); return v; }
 
 extern "C" {

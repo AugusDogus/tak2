@@ -1,5 +1,4 @@
 // The scene tree of a level file: drawing its nodes, the debug view of their boxes, and the pointers of a loaded tree.
-#define OWNS_8028201C
 #include "game/functions.h"
 #include "game/files.h"
 #include "game/model.h"
@@ -49,7 +48,7 @@ void SceneTree__Render(SceneNode* node)
         SceneMgr__QueueNode(node, flags);
         break;
     case kNodeGroup:
-        lbl_80406010 = Frustum__IsAABBVisible(node->bounds, ((unsigned)flags >> 29) & 1);
+        lbl_80406010 = Frustum__IsAABBVisible(node->bounds, ((unsigned)flags >> 29) & 1);     // kNodeSky
         break;
     case 2:
     case 3:
@@ -69,7 +68,7 @@ void SceneTree__DebugDrawBounds(SceneNode* node)
             AABB__DebugDraw(&node->instance->box);
             break;
         case kNodeGroup:
-            lbl_80406014 = Frustum__IsAABBVisible(node->bounds, (node->flags >> 29) & 1);
+            lbl_80406014 = Frustum__IsAABBVisible(node->bounds, (node->flags >> 29) & 1);     // kNodeSky
             if (lbl_80406014 == 0) return;
             AABB__DebugDraw(node->bounds);
             break;

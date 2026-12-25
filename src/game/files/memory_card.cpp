@@ -3,7 +3,6 @@
 #include "game/functions.h"
 #include "game/array.h"
 #include "game/files.h"
-#include "game/offset.h"
 #include "game/save.h"
 
 // Results of the CARD library.
@@ -19,26 +18,12 @@ enum CardError {
     kCardFatalError = -128
 };
 
-// The values of CardResult that the header does not list.
-enum {
-    kResultNoCard = 1,              // also for unknown errors
-    kResultBroken = 3,              // needs formatting
-    kResultIoError = 6,
-    kResultWrongEncoding = 9,       // formatted for another region
-    kResultWrongDevice = 10
-};
-
 enum {
     kBlockSize = 0x2000,
     kBlockShift = 13,
     kMaxBlocks = 8,                 // blocks that MemoryCard::work holds
     kMaxFileName = 31,
     kDataOverhead = 0x40            // a CardStamp before and after the data
-};
-
-// Buffers the CARD library works with while a card is mounted, 0xA000 bytes per slot.
-struct CardWorkAreas {
-    GP(char) areas[2];
 };
 
 struct CalendarTime {
@@ -112,11 +97,11 @@ DateTime MemoryCard::GetCurrentDateTime() {
     date.year = now.year;
     date.month = now.mon + 1;
     date.day = now.mday;
-    date.unk_18 = 0;
+    date.twelveHours = 0;
     date.hour = now.hour;
     date.minute = now.min;
     date.second = now.sec;
-    date.valid = 1;
+    date.dateOrder = kMonthDayYear;
     return date;
 }
 
@@ -183,7 +168,7 @@ int MemoryCard::MountSlot(int slot) {
         results[slot] = CARD_WRONG_SECTOR_SIZE;
         return CARD_WRONG_SECTOR_SIZE;
     }
-    error = CARDMount(slot, OFF(CardWorkAreas, this, 0x54).areas[slot], 0);
+    error = CARDMount(slot, workAreas[slot], 0);
     if (error == kCardReady || error == kCardBroken) {
         error = CARDCheck(slot);
         result = MemoryCard__TranslateCardResult(this, error);
@@ -541,13 +526,13 @@ int MemoryCard::GetCapacityInSlot(int slot, S32* blocks) {
 extern "C" int MemoryCard__TranslateCardResult(MemoryCard* card, int error) {
     switch (error) {
     case kCardReady: return CARD_OK;
-    case kCardNoCard: return kResultNoCard;
-    case kCardWrongDevice: return kResultWrongDevice;
+    case kCardNoCard: return CARD_NO_CARD;
+    case kCardWrongDevice: return CARD_WRONG_DEVICE;
     case kCardIoError:
-    case kCardFatalError: return kResultIoError;
-    case kCardBroken: return kResultBroken;
-    case kCardWrongEncoding: return kResultWrongEncoding;
+    case kCardFatalError: return CARD_IO_ERROR;
+    case kCardBroken: return CARD_BROKEN;
+    case kCardWrongEncoding: return CARD_WRONG_ENCODING;
     case kCardNoFile: return CARD_NO_FILE;
-    default: return kResultNoCard;
+    default: return CARD_NO_CARD;
     }
 }

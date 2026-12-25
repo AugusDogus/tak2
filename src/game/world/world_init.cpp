@@ -1,5 +1,4 @@
 // Start of a level (CWorld): views, cameras, gravity, effects, controllers and players. The speed of the game is at the end.
-#define OWNS_80066D60
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/camera.h"
@@ -31,38 +30,27 @@ OFFSET_CHECK(LevelEmitter, effect, 0x24);
 enum { kChunkEmitters = 0x90, kChunk91 = 0x91 };
 
 extern "C" {
-extern const char* lbl_8039A314[];      // model names of the characters
 extern AvatarInventory lbl_803C57EC[2]; // per player
 extern char lbl_803E0300[];             // second record of the surface pairs
 
 int CreateScene(CCameraMgr* camera, int type, int texture) asm("SceneMgr__CreateScene");
 void SetupBanjoCamera(TakBanjoCamera* camera, CActor* target, float height, float radius, float leadDistance) asm("TakBanjoCamera__SetTarget");
 TitleScreen* CurrentMenuPage() asm("MenuPage__GetFirst");
-void SetMeshLODView(MeshLOD* lod, int index, CCameraMgr* camera) asm("MeshLOD__SetView");
 int LoadLightGlowTextures(LightGlowSet* glows, const char* database) asm("LightGlowSet__LoadTextures");
 int LoadLensFlareTextures(LensFlare* flare, const char* database) asm("LensFlare__LoadTextures");
 S32 LoadProjectedTexture(void* shadows, LoadContext* context, const char* name) asm("Render__CreateObjectFromDbl");
 void SetParticleRayCast(int (*cast)(const Vec3f*, const Vec3f*, Vec3f*, Vec3f*, int*, int, int)) asm("ParticleMgr__SetCollideCallback");
-PathManager* PathMgr() asm("GetPathMgr");
-int SetEmitterPath(int emitter, int path) asm("Emitter__SetPath");
 int CreateEmitter(const char* effect, Vec3f* pos, Vec3f* vel, int, int, int, int active, int group, int) asm("ParticleEmitter__Create");
-void SetControllerDevice(char* map, InputDevice* device) asm("ControllerMap__SetDevice");
 void SetupAvatarInput(AvatarInput* input, char* map, int enabled, int owned) asm("AvatarInput__Init");
 int SetupAvatar(CAvatar* avatar, const char* model, const char* directory, ModelRef* ref, int isPlayer, AvatarInput* input, int index,
                 WeaponRegistry* weapons, CCameraMgr* camera) asm("CAvatar__Init");
-
-char* CWorld__GetLevelPath(CWorld* self, char* path);
-char* CWorld__GetLevelFilePath(CWorld* self, char* path, const char* file);
-char* CWorld__GetLevelDir(CWorld* self);
-void CWorld__CreateEmitters(CWorld* self);
-void fn_8006A560(CWorld* self);
 }
 
 static inline bool HasSplitScreen(int level) {
     return (gLevels[level].flags & LEVEL_SPLIT_SCREEN) || (gLevels[level].flags & LEVEL_SPLIT_SIDE_BY_SIDE);
 }
 
-// The offset has to come first in the sum for the code to come out right.
+// &gCameraMgr[i], summed as integers with the offset first: the code needs this order.
 static inline CCameraMgr* PlayerCamera(int i) {
     char* camera = (char*)(i * sizeof(CCameraMgr));
     camera += (int)gCameraMgr;
@@ -75,15 +63,15 @@ extern "C" {
 // Loads the two sets of lights and creates a scene for each view.
 int CWorld__InitViews(CWorld* self) {
     char path[0x80];
-    WorldLighting__Load((char*)&self->lighting[0], CWorld__GetLevelFilePath(self, path, "light"), "light", -1);
-    WorldLighting__Apply((char*)&self->lighting[0], 0);
+    WorldLighting__Load(&self->lighting[0], CWorld__GetLevelFilePath(self, path, "light"), "light", -1);
+    WorldLighting__Apply(&self->lighting[0], 0);
     self->currentLighting = 0;
-    WorldLighting__Load((char*)&self->lighting[1], CWorld__GetLevelFilePath(self, path, "light2"), "light2", -1);
+    WorldLighting__Load(&self->lighting[1], CWorld__GetLevelFilePath(self, path, "light2"), "light2", -1);
     if (self->setup->numPlayers == 2 && HasSplitScreen(self->setup->level)) {
         self->views[0] = CreateScene(&gCameraMgr[0], kSceneScreen, 0);
         self->views[1] = CreateScene(&gCameraMgr[1], kSceneScreen, 0);
         if (gLevels[self->setup->level].flags & LEVEL_SPLIT_SIDE_BY_SIDE) {
-            // Sets the first view twice, as in the original. No level has this flag.
+            // A bug: this sets the first view twice. No level has the flag.
             View__SetViewportRect(SceneView(self->views[0]), 0.0f, 0.0f, 0.5f, 1.0f);
             View__SetViewportRect(SceneView(self->views[0]), 0.0f, 0.0f, 0.5f, 1.0f);
         } else {
@@ -106,13 +94,13 @@ int CWorld__InitViews(CWorld* self) {
 // Gives every player his cameras and chooses the one the level starts with.
 int CWorld__InitCameras(CWorld* self) {
     char* section = "Display";
-    self->fieldOfView = gScreenWidth.fov;
-    self->previousFieldOfView = gScreenWidth.fov;
+    self->fieldOfView[0] = gScreenWidth.fov;
+    self->fieldOfView[1] = gScreenWidth.fov;
     CmdCon__RemoveContext(gConsole, section);
-    CConsole__BindFloat(1.0f, gConsole, section, "FieldOfView", &self->fieldOfView, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "FieldOfView", &self->fieldOfView[0], 0, 0, -1, 0);
     CConsole__ExecFile(gConsole, section);
-    if (self->setup->numPlayers == 2) self->fieldOfView *= 0.8f;
-    Gfx__SetFov(self->fieldOfView);
+    if (self->setup->numPlayers == 2) self->fieldOfView[0] *= 0.8f;
+    Gfx__SetFov(self->fieldOfView[0]);
     CmdCon__RemoveContext(gConsole, section);
     for (unsigned i = 0; i < self->setup->numPlayers; i++) {
         PlayerCamera(i)->stack.Add(&self->banjoCameras[i]);
@@ -235,13 +223,13 @@ int CWorld__InitCameras(CWorld* self) {
     CameraLOD__Initialize(&self->actorLod, gCameraMgr, "ActorLOD");
     if (self->setup->numViews == 2) CameraLOD__SetCamera(&self->actorLod, 1, &gCameraMgr[1]);
     MeshLOD__Initialize(&lbl_803D61C4, self->setup->numViews, "MeshLOD");
-    SetMeshLODView(&lbl_803D61C4, 0, gCameraMgr);
-    if (self->setup->numViews == 2) SetMeshLODView(&lbl_803D61C4, 1, &gCameraMgr[1]);
+    MeshLOD__SetView(&lbl_803D61C4, 0, &gCameraMgr->view);
+    if (self->setup->numViews == 2) MeshLOD__SetView(&lbl_803D61C4, 1, &gCameraMgr[1].view);
     return 1;
 }
 
 // Sets the gravity and gives the pairs of surfaces their records.
-int CWorld__InitPhysics() {
+int CWorld__InitPhysics(CWorld*) {
     Vec3f gravity(0.0f, -9.81f, 0.0f);
     Physics__SetGravity(gravity);
     TableSet__AddRecord((char*)gSurfaceMaterials, (char*)&lbl_803D3C58);
@@ -340,8 +328,8 @@ int CWorld__LoadEffects(CWorld* self) {
     LeafSystem* leaves = LeafSystem__Construct((LeafSystem*)::operator new(sizeof(LeafSystem)));
     gWorldFx612 = leaves;
     LeafSystem__Init(leaves);
-    gWater = (CWaterMgr*)Water__ctor(::operator new(sizeof(CWaterMgr)));
-    gSplashes = (CSplashMgr*)Water__Construct((char*)::operator new(sizeof(CSplashMgr)));
+    gWater = Water__ctor((CWaterMgr*)::operator new(sizeof(CWaterMgr)));
+    gSplashes = Water__Construct((CSplashMgr*)::operator new(sizeof(CSplashMgr)));
     CWorld__SetScreenEffect(gLevels[self->setup->level].screenEffect);
     return 1;
 }
@@ -358,8 +346,8 @@ void CWorld__CreateEmitters(CWorld*) {
                 int emitter = CreateEmitter(effect, &def->pos, 0, 0, 0, 0, 1, group, -1);
                 char* pathName = (char*)def + (strlen(effect) + 0x25);      // behind the end of effect
                 if (*pathName) {
-                    int path = PathManager__FindPath(PathMgr(), pathName, -1);
-                    if (path) SetEmitterPath(emitter, path);
+                    Path* path = PathManager__FindPath(GetPathMgr(), pathName, PathManager::kAllGroups);
+                    if (path) Emitter__SetPath(emitter, path);
                 }
                 Emitter__SetDistances(emitter, def->nearDist, def->farDist);
             }
@@ -376,13 +364,13 @@ void fn_8006A560(CWorld*) {
 
 // Gives a player the controller with his number if there is one.
 static inline void AssignController(int player) {
-    char* controls = ControllerMap__Get(player);
+    ControllerMap* controls = (ControllerMap*)ControllerMap__Get(player);
     if (gInput->HasDevice(player)) {
         InputDevice* device = gInput->GetPlayerDevice(player);
-        SetControllerDevice(controls, device);
+        ControllerMap__SetDevice(controls, device);
         device->stickIsDpad = 1;
     } else
-        SetControllerDevice(controls, 0);
+        ControllerMap__SetDevice(controls, 0);
 }
 
 extern "C" {
@@ -392,10 +380,10 @@ int CWorld__InitControllers(CWorld* self) {
     if (self->setup->numPlayers > 1) AssignController(1);
     int on = 1;
     InputDevice* device = gInput->GetPlayerDevice(2);
-    SetControllerDevice(ControllerMap__Get(2), device);
+    ControllerMap__SetDevice((ControllerMap*)ControllerMap__Get(2), device);
     device->stickIsDpad = on;
     device = gInput->GetPlayerDevice(3);
-    SetControllerDevice(ControllerMap__Get(3), device);
+    ControllerMap__SetDevice((ControllerMap*)ControllerMap__Get(3), device);
     device->stickIsDpad = on;
     return 1;
 }
@@ -413,8 +401,8 @@ int CWorld__CreatePlayer(CWorld* self, int character, int isPlayer) {
     ModelRef ref;
     if (strcasecmp(model, "dave") == 0) ref = *(ModelRef*)CGameMgr__GetGuiseModel((char*)gGame);
     else ref = *LoadContext__LoadModel(&gDataPath, model, 0, 0);
-    self->playerModels[self->numPlayerModels] = (LoadedModel*)new ModelRef;
-    *(ModelRef*)self->playerModels[self->numPlayerModels] = ref;
+    self->playerModels[self->numPlayerModels] = new ModelRef;
+    *self->playerModels[self->numPlayerModels] = ref;
     AvatarInput* input = AvatarInput__ctor(new AvatarInput);
     SetupAvatarInput(input, ControllerMap__Get(self->numPlayers), 1, 1);
     self->players[self->numPlayers] = new CAvatar(&lbl_803C57EC[self->numPlayers]);

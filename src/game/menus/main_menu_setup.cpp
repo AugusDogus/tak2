@@ -136,7 +136,7 @@ extern "C" void MainMenu__Setup(MainMenu* self) {
         self->AddItem("Extras", kExtras);
         break;
     case kScreenExtras:
-        if (gGame->unk_00C8) {          // on the way to a Dinky game
+        if (gGame->choosingPlayers) {          // on the way to a Dinky game
             self->AddItem("One Player Game", kOnePlayerGame);
             self->AddItem("Two Player Game", kTwoPlayerGame);
         } else {
@@ -282,7 +282,7 @@ void MainMenu::OnCancel() {
     if (gGame->menuScreen == kScreenStory) gGame->menuScreen = kScreenPreviews;
     if (gGame->menuScreen == kScreenOtherCutscenes || gGame->menuScreen == kScreenArtAndMusic)
         gGame->menuScreen = kScreenPreviews;
-    gGame->unk_00C8 = 0;
+    gGame->choosingPlayers = 0;
     gGame->menuScreen--;
     gWorld->mainMenu->Setup();
 }

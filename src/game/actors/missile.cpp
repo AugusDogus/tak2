@@ -354,7 +354,7 @@ void CMissile::Actor_v14()
     WaterHit waterHit;
     Segment move(pos, lastPosition);
     if (checkWater) {
-        if (Water__CastSegment(gWater, &move, &waterHit, 0) || Water__CastSegmentPools(gSplashes, &move, &waterHit, 0) != -1) {
+        if (Water__CastSegment(gWater, &move, &waterHit, 0) || Water__CastSegmentPools(gSplashes, &move, &waterHit.pos, 0) != -1) {
             Vec3f* point = &waterHit.pos;
             SplashSpawner__Spawn(gWorld->splashes, 2, point);
             Sfx__Play3DAtPos("water_splash", point, 0);

@@ -32,7 +32,7 @@ SIZE_CHECK(SavedFloaterMove, 0x50);
 extern "C" {
 extern const S32 lbl_80407070;      // CProtagonist::pushHint: 2
 
-void* PathMgr() asm("GetPathMgr");
+PathManager* PathMgr() asm("GetPathMgr");
 
 int CFloater__MoveToPosOnAxes(CFloater* self, Vec3f* to, float seconds, int axes);
 void CFloater__SetMovingToPos(CFloater* self, int moving);
@@ -393,7 +393,7 @@ int CFloater::Actor_v23(void* record, int save) {
             saved->move = *move;
             size += sizeof(SavedFloaterMove);
         }
-        if (head->hasPath) size += PathFollower__SaveRestore((PathFollower*)this, (char*)record + size, save);
+        if (head->hasPath) size += PathFollower__SaveRestore(this, (PathFollowerRecord*)((char*)record + size), save);
         return size;
     } else {
         moveSpeed = head->moveSpeed;
@@ -408,13 +408,13 @@ int CFloater::Actor_v23(void* record, int save) {
             size += sizeof(SavedFloaterMove);
         }
         if (head->hasPath) {
-            int group = PathManager__GetMaskOfPath(PathMgr(), (int)PathOf(*this));
+            int group = PathManager__GetMaskOfPath(PathMgr(), PathOf(*this));
             if (group) {
                 Vec3f p = CActor::pos;
-                Path* nearest = (Path*)PathManager__FindNearestPath(PathMgr(), &p, group);
+                Path* nearest = PathManager__FindNearestPath(PathMgr(), &p, group);
                 if (nearest != 0 && nearest != PathOf(*this)) PathFollower_v11(nearest);
             }
-            size += PathFollower__SaveRestore((PathFollower*)this, (char*)record + size, save);
+            size += PathFollower__SaveRestore(this, (PathFollowerRecord*)((char*)record + size), save);
         }
         return size;
     }

@@ -430,9 +430,9 @@ SurfaceMap::SurfaceMap()
 {
     defaultSurface = 0;
     first = -64;
-    unk_08 = -1;
+    newestPart = -1;
     last = -1;
-    full = 1;
+    ordered = 1;
     for (int i = 0; i < 64; i++) table[i] = -1;
 }
 

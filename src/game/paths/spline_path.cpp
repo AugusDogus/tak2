@@ -1,5 +1,4 @@
 // Path along the straight segments between its knots: places and directions by distance, and the nearest place to a point.
-#define OWNS_8026BA3C
 #include "game/functions.h"
 #include "math/geom.h"
 #include "game/offset.h"
@@ -10,24 +9,14 @@
 enum DebugColor { kDebugRed = 0, kDebugGreen = 1, kDebugCyan = 3 };
 
 extern "C" {
-// Bounds of the knots of all paths created so far, and the square around them. Nothing else in the game reads these.
+// Bounds of the knots of all paths created so far, and the square around them; lbl_803D5768 moves the middle of the shorter side to
+// that of the longer one. Nothing else in the game reads these.
 extern F32 lbl_804057B8;        // highest x
 extern F32 lbl_804057BC;        // lowest x
 extern F32 lbl_804057C0;        // highest z
 extern F32 lbl_804057C4;        // lowest z
 extern F32 lbl_804057C8;        // end of the longer side
 extern F32 lbl_804057CC;        // start of the longer side
-extern Vec3f lbl_803D5768;      // moves the middle of the shorter side to that of the longer one
-
-int Path__IsClosed(Path* self);
-void Path__SetMeasureHeight(Path* self, int measureHeight);
-float Path__DistanceSquared(Path* self, const Vec3f* a, const Vec3f* b);
-float Path__DistanceSquaredToSegment(Path* self, const Vec3f* p, const Vec3f* a, const Vec3f* b, F32* along);
-float SplinePath__WrapDistance(SplinePath* self, float distance);
-int SplinePath__FindSegment(SplinePath* self, float distance);
-int SplinePath__FindNearestControlPoint(SplinePath* self, Vec3f p);
-int SplinePath__FindNearestControlPointInRange(SplinePath* self, Vec3f p, int axis, float limit);
-void SplinePath__BuildSegments(SplinePath* self);
 }
 
 static inline int Round(float f) { return (int)(f + 0.5f); }

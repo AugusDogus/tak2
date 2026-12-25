@@ -1,15 +1,9 @@
 // WaterMesh: the cells of a water surface, their texture coordinates for the different kinds of maps, and the impulses that
 // start waves.
-#define OWNS_8030531C
 #include "game/functions.h"
 #include "game/water.h"
 
 extern "C" {
-float floorf(float);
-
-void WaterMesh__SplitGridCoord(S32* cell, S32* nextCell, F32* fraction, float pos, float cellsPerUnit);
-void WaterMesh__SetCellImpulse(WaterMesh* self, int x, int y, float height);
-
 // Colour from four integers 0..255, as the settings have them.
 Color Color__PackFromInt4(CWaterMgr* self, S32* rgba)
 {

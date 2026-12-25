@@ -220,7 +220,7 @@ void PauseMenu::ShowAutosaveDisabled() {
     if (result != CARD_NO_CARD) return;
     CGameMgr* game = gGame;
     messageOpen = result;
-    game->unk_00E0 = 0;
+    game->cardUsable = 0;
     if (messageBox.IsOpen()) return;
     if (gTime.mode == Clock::kPaused) return;
     messageBox.Init(textures, 9, 0, 1, 1);

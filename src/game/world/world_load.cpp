@@ -1,6 +1,5 @@
 // CWorld, a running level: construction, destruction and loading, the split of the screen, player control and the update of
 // the menus.
-#define OWNS_80064218
 #include "game/functions.h"
 #include "game/actor_mgr.h"
 #include "game/avatar.h"
@@ -31,36 +30,25 @@ extern S32 gVirtualPool[];                  // heap in virtual memory
 extern char lbl_803E0300[];                 // a record of gSurfaceMaterials
 extern char lbl_803E0370[];                 // shake of the screen
 extern EventNameEntry lbl_8039AA98[];       // SpawnGremlin, Go, Stop, NewState, Activate, Deactivate; ends with a null name
-extern S32 lbl_80404EE4;                    // either of these two skips the title screen
-extern S32 lbl_80404EE8;
 extern S32 lbl_80405684;                    // 1 while a level is loaded or removed, never read
 extern S32 lbl_804058C8;                    // 0 while a level loads: new texture animations are off
-// Events of the actors, 0 for none.
-extern S32 lbl_804056E8;                    // an actor landed, sent to itself
+// Ids of events that the actors send, 0 for none.
+extern S32 lbl_804056E8;                    // a mover ran straight into a wall, sent to itself
 extern S32 lbl_804056EC;                    // a CSimple is destroyed, sent to itself
-extern S32 lbl_804056F0;
-extern S32 lbl_804056F4;
-extern S32 lbl_804056F8;
-extern S32 lbl_804056FC;
+extern S32 lbl_804056F0;                    // a CSimple was hit by a weapon, sent to itself
+extern S32 lbl_804056F4;                    // and to the attacker
+extern S32 lbl_804056F8;                    // a CSimple touched something, sent to itself
+extern S32 lbl_804056FC;                    // and to the other actor
 extern S32 lbl_80405700;                    // a protagonist stepped onto a CSimple
 extern S32 lbl_80405704;                    // and left it
-extern S32 lbl_80405708;                    // added to CActor::deathEvents of a mount
+extern S32 lbl_80405708;                    // groups that hear of the removal of an ignored actor, for CActor::deathEvents
 extern S32 lbl_8040570C;                    // mask for the comparison with the next one
 extern S32 lbl_8040576C;                    // an actor is removed: CSimple::ignoredActor is cleared
 
 // Bind a value to a console variable. These calls do not set the limits, which are the last arguments.
 int RegisterVec3(CConsole* console, char* context, char* name, Vec3f* value, int, int, int, int) asm("VarVector__Create");
 int RegisterFloat(CConsole* console, char* context, char* name, F32* value, int, int, int, int) asm("VarRealUnit__CreateWithUnit");
-
-void CWorld__LoadStartPositions(CWorld* self);
-void CWorld__SetPlayerControl(CWorld* self, int enable);
 }
-
-// CWorld::updateActors and updateCameras as an array.
-struct UpdateSwitches {
-    char unk_000[0x394];
-    S32 on[2];
-};
 
 inline void* operator new(unsigned, void* p) { return p; }
 
@@ -110,7 +98,7 @@ CWorld* CWorld__ctor(CWorld* self, CGameMgr* game, GameSetup* setup) {
     new (&self->collision) CCollisionMgr;
     SurfaceType__Construct((char*)&self->surfaces);
     SurfacePairMap__Construct((char*)&self->surfaceMaterials);
-    new (self->unk_1674) List<LevelObject>;
+    new (&self->unk_1674) List<LevelObject>;
     CONSTRUCT(Lighting, lighting);
     LensFlare__Construct(&self->lensFlare);
     LevelAlo__Construct(&self->lightGlows);
@@ -219,7 +207,7 @@ CWorld* CWorld__ctor(CWorld* self, CGameMgr* game, GameSetup* setup) {
     return self;
 }
 
-// Destructor. The code comes out right only with a const parameter.
+// Destructor. The code needs the const parameter.
 void CWorld__dtor(CWorld* self, const int flags) {
     OFF(void*, self, 0x1C) = lbl_8036E668;
     OFF(void*, self, 0) = lbl_8036E688;
@@ -240,7 +228,7 @@ void CWorld__dtor(CWorld* self, const int flags) {
     CutscenePlayer__Unload((char*)gGame->cutscenePlayer, 0);
     if (gWater) Water__dtor(gWater, 3);
     gWater = 0;
-    if (gSplashes) CSplashMgr__dtor((char*)gSplashes, 3);
+    if (gSplashes) CSplashMgr__dtor(gSplashes, 3);
     gSplashes = 0;
     if (gTracks) {
         TireTrackMgr__FreeAllPieces(gTracks);
@@ -329,7 +317,7 @@ void CWorld__dtor(CWorld* self, const int flags) {
     LightGlowSet__Destroy(&self->lightGlows, 2);
     LensFlare__Destroy(&self->lensFlare, 2);
     DESTROY(Lighting, lighting);
-    ((List<LevelObject>*)self->unk_1674)->~List();
+    self->unk_1674.~List();
     SurfacePairMap__Destroy((char*)&self->surfaceMaterials, 2);
     SurfaceType__Destroy((char*)&self->surfaces, 2);
     CCollisionMgr__dtor(&self->collision, 2);
@@ -413,7 +401,7 @@ int CWorld__Load(CWorld* self) {
     gActorMgr = new CActorMgr;
     Profiler__InitStageTimingBars((char*)gActorMgr);
     LoadIdleCallback();
-    self->environment = (Environment*)Environment__ctor((char*)::operator new(8));
+    self->environment = Environment__ctor((Environment*)::operator new(sizeof(Environment)));
     self->splashes = new SplashSpawner;
     gTuning = (TuningTableList*)TuningTableList__Construct((char*)::operator new(sizeof(TuningTableList)));
     LoadContext__Clear(&gDataPath);
@@ -452,16 +440,16 @@ int CWorld__Load(CWorld* self) {
     LoadIdleCallback();
     if (!CWorld__LoadEffects(self)) return 0;
     LoadIdleCallback();
-    if (!CWorld__LoadWeapons((char*)self)) return 0;
+    if (!CWorld__LoadWeapons(self)) return 0;
     LoadIdleCallback();
     CWorld__InitSoundOcclusion(self);
     LoadIdleCallback();
     TableSet__Load(gSurfaceMaterials, "tables\\SurfSurf.tbd");
-    self->surfaceHot = (char*)CSurfaceTable__FindType(gSurfaces, "Hot", -1);
-    self->surfaceLava = (char*)CSurfaceTable__FindType(gSurfaces, "Lava", -1);
-    self->surfaceSlow = (char*)CSurfaceTable__FindType(gSurfaces, "Slow", -1);
-    self->surfaceIceSlide = (char*)CSurfaceTable__FindType(gSurfaces, "IceSlide", -1);
-    self->surfaceMud = (char*)CSurfaceTable__FindType(gSurfaces, "Mud", -1);
+    self->surfaceHot = CSurfaceTable__FindType(gSurfaces, "Hot", -1);
+    self->surfaceLava = CSurfaceTable__FindType(gSurfaces, "Lava", -1);
+    self->surfaceSlow = CSurfaceTable__FindType(gSurfaces, "Slow", -1);
+    self->surfaceIceSlide = CSurfaceTable__FindType(gSurfaces, "IceSlide", -1);
+    self->surfaceMud = CSurfaceTable__FindType(gSurfaces, "Mud", -1);
     LoadIdleCallback();
     SurfSurf__CopyNames(&lbl_803D3C58);
     CollPartRecord__CopyNames(lbl_803E0300);
@@ -515,7 +503,7 @@ int CWorld__Load(CWorld* self) {
     if (self->setup->level == LEVEL_HOLOJIM || self->setup->level == LEVEL_HOLOCHRIS) self->napalm = new NapalmManager;
     for (unsigned i = 0; i < self->numPlayers; i++) {
         CAvatar* player = self->players[i];
-        if (player) Water__AddInteractingActor((char*)gWater, (int)player, 15.0f, 0.6f);
+        if (player) Water__AddInteractingActor(gWater, player, 15.0f, 0.6f);
     }
     LoadIdleCallback();
     if (!CWorld__InitCameras(self)) return 0;
@@ -535,7 +523,7 @@ int CWorld__Load(CWorld* self) {
     LoadIdleCallback();
     SaveGame__SaveCheckpoint((char*)gGame->saveGame, (int)self->environment);
     LoadIdleCallback();
-    OFF(S32, self->environment, 4) = 0;
+    self->environment->loaded = 0;
     VariableContext__CloseWorldDbv(CWorld__GetLevelDir(self));
     fn_802752B8(0);
     lbl_80405684 = 0;
@@ -551,7 +539,7 @@ int CWorld__Load(CWorld* self) {
         else SceneMgr__SetSceneEnabled(self->views[i], 1);
         SceneMgr__InitSceneBuckets(self->views[i]);
     }
-    WorldLighting__Apply((char*)self->lighting, 1);
+    WorldLighting__Apply(self->lighting, 1);
     CWorld__ApplyPendingSave(self);
     TextureAnim__SetAllEnabled(1);
     lbl_804058C8 = 1;
@@ -577,7 +565,7 @@ int CWorld__Load(CWorld* self) {
         UiAnimator__SetKey(&self->hud->unk_6CF38.anims->treeColor.a, 5.0f, 0.0f);
         UiAnimator__Restart(&self->hud->unk_6CF38.anims->treeColor.a, 0);
     }
-    for (i = 0; i < 2; i++) ((UpdateSwitches*)(void*)self)->on[i] = 1;
+    for (i = 0; i < 2; i++) self->updating[i] = 1;
     lbl_803D617C.enabled = 1;
     LightMgr__Update(&lbl_803D617C);
     char* light = (char*)SceneLights__GetShadowLight();
@@ -593,10 +581,10 @@ int CWorld__Load(CWorld* self) {
 }
 
 // The running level.
-void* CWorld__GetInstance() { return gWorldAlias; }
+CWorld* CWorld__GetInstance() { return gWorldAlias; }
 
 // The player nearest to a point, and the distance.
-char* CWorld__FindNearestPlayer(CWorld* self, Vec3f* point, float* distance) {
+CAvatar* CWorld__FindNearestPlayer(CWorld* self, Vec3f* point, float* distance) {
     float nearest = 1e12f;
     CAvatar* best = 0;
     for (int i = 0; i < (int)self->setup->numPlayers; i++) {
@@ -609,7 +597,7 @@ char* CWorld__FindNearestPlayer(CWorld* self, Vec3f* point, float* distance) {
         }
     }
     *distance = nearest;
-    return (char*)best;
+    return best;
 }
 
 // Reads the start positions and headings of the players from the variable file "player" of the level.
@@ -667,7 +655,7 @@ void CWorld__DrawMenus(CWorld* self) {
 }
 
 // Updates the Dinky Temple, with the same choice of animators as CWorld__DrawMenus.
-void CWorld__UpdateDinkyTemple() {
+void CWorld__UpdateDinkyTemple(CWorld*) {
     if (gTime.mode == Clock::kPaused) UiAnimator__SetMinLayer(0);
     else UiAnimator__SetMinLayer(-1);
     gGame->dinkyTemple->Update();

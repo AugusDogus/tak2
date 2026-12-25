@@ -1,5 +1,4 @@
 // Small members of many classes (states, shapes, queries, the save game) that the game's source had inline in its headers.
-#define OWNS_8017FF88
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/collision.h"
@@ -17,8 +16,6 @@ extern "C" {
 extern char lbl_80344EA0[];         // vtable of PooledObject
 extern S32 lbl_80404EE0;            // value of CGameMgr::GameApp_v03, 1 at the start
 extern const F32 lbl_80406F90;      // square root of 2
-
-void SaveGame_SetSlotError(SaveGame* self, int slot, int error) asm("SaveGame__SetSlotError");
 }
 
 // Destroys a member without a virtual call.
@@ -203,7 +200,7 @@ const char* CQuerySphere::GetTypeName() { return "Sphere"; }
 // ---- Save game ----
 
 // Marks a save slot as not valid.
-extern "C" void SaveGame__MarkSlotInvalid(SaveGame* self, int slot) { SaveGame_SetSlotError(self, slot, 1); }
+extern "C" void SaveGame__MarkSlotInvalid(SaveGame* self, int slot) { SaveGame__SetSlotError(self, slot, 1); }
 
 extern "C" void SaveGame__SetAnyValid(SaveGame* self, int anyValid) { self->anyValid = anyValid; }
 

@@ -30,8 +30,8 @@ class PersistentData {
 public:
     enum { kMaxEntries = 0x140 };
 
-    S32 unk_0000;
-    S32 unk_0004;
+    GP(PersistentEntry) warp;             // the warp destination, 0 once the player is there
+    GP(PersistentEntry) lastWarp;         // 0x0004, preselected in the warp dialog; nothing sets it
     S32 count;                            // 0x0008
     PersistentEntry entries[kMaxEntries]; // 0x000C
     // vtable pointer at 0x500C
@@ -44,32 +44,39 @@ public:
 SIZE_CHECK(PersistentData, 0x5010);
 OFFSET_CHECK(PersistentData, entries, 0xC);
 
+// DateTime::dateOrder, how the date is printed.
+enum DateOrder {
+    kYearMonthDay = 0,
+    kMonthDayYear = 1,
+    kDayMonthYear = 2
+};
+
 // Date and time of a save.
 struct DateTime {
     S32 year;
     S32 month;            // 1 to 12
     S32 day;
-    S32 hour;
+    S32 hour;             // 0x0C, 0 to 23
     S32 minute;
     S32 second;
-    S32 unk_18;
-    S32 valid;            // 0x1C
+    S32 twelveHours;      // 0x18, print the time with AM or PM
+    S32 dateOrder;        // 0x1C, DateOrder
 };
 SIZE_CHECK(DateTime, 0x20);
 
 // Results of the memory card functions.
 enum CardResult {
     CARD_OK = 0,
-    CARD_NO_CARD = 1,
+    CARD_NO_CARD = 1,         // also for unknown errors
     CARD_NO_FILE = 2,         // the save file does not exist
-    CARD_BROKEN = 3,          // needs to be formatted
+    CARD_BROKEN = 3,          // the card needs formatting
     CARD_NO_SPACE = 4,
     CARD_NO_ENTRY = 5,        // no free directory entry
     CARD_IO_ERROR = 6,
     CARD_DAMAGED_FILE = 7,
     CARD_WRONG_SECTOR_SIZE = 8,
-    CARD_WRONG_ENCODING = 9,  // needs to be formatted
-    CARD_WRONG_DEVICE = 10,
+    CARD_WRONG_ENCODING = 9,  // formatted for another region
+    CARD_WRONG_DEVICE = 10,   // not a memory card
     CARD_BAD_ARGUMENT = 11,
     CARD_NOT_INITIALISED = 12,
     CARD_READY = 13           // state of a slot after a complete read or write
@@ -163,7 +170,8 @@ SIZE_CHECK(CardFile, 0x14);
 // Save file on a GameCube memory card (name from the matched functions). Part of the engine at 0x700, gMemoryCard points to it.
 class MemoryCard : public StorageDevice {
 public:
-    char text[0x4C];      // 0x10, buffer of fileName and banner
+    char text[0x44];      // 0x10, buffer of fileName and banner
+    GP(char) workAreas[2]; // 0x54, 0xA000 bytes for each slot, for the CARD library while a card is mounted
     S32 slot;             // 0x5C, slot of the functions without a slot argument
     GP(char) banner;      // 0x60, name of the file with banner and icon
     GP(char) fileName;    // 0x64
@@ -206,6 +214,7 @@ public:
     virtual int GetFileBlocks(int slot, int size);                                      // slot 28, 0x801AED80
 };
 SIZE_CHECK(MemoryCard, 0x118);
+OFFSET_CHECK(MemoryCard, workAreas, 0x54);
 OFFSET_CHECK(MemoryCard, slot, 0x5C);
 OFFSET_CHECK(MemoryCard, file, 0x74);
 OFFSET_CHECK(MemoryCard, comment, 0xF4);
@@ -213,29 +222,36 @@ OFFSET_CHECK(MemoryCard, comment, 0xF4);
 // Pickup in a save record (descriptive name).
 struct SavedPickup {
     Vec3f pos;
-    S32 key;              // 0x0C, word 0x108 of the actor, -1 once restored
+    S32 key;              // 0x0C, CActor::saveKey, -1 once restored
     S32 kind;             // 0x10
     Vec3f scale;          // 0x14
-    S32 unk_20;
-    S32 unk_24;
+    S32 id;               // 0x20, CPickup::id
+    S32 visibilitySet;    // 0x24, CSimple::visibilitySet
     U8 phases;            // 0x28, bit per phase in which it exists
-    U8 unk_29;
+    U8 takes;             // 0x29, CPickup::takes
     char unk_2A[2];
 };
 SIZE_CHECK(SavedPickup, 0x2C);
 
-// Other actor in a save record, followed by dataSize bytes of its own (descriptive name).
+// SavedActor::flags
+enum SavedActorFlag {
+    SAVED_RESTORED = 4,
+    SAVED_NON_PROTAGONIST = 8     // CProtagonist::nonProtagonist
+};
+
+// Other actor in a save record, followed by dataSize bytes of its own: its settings from the level file, then its state
+// (descriptive name).
 struct SavedActor {
-    S32 key;              // word 0x108 of the actor
-    U32 flags;            // 0x04, 4: restored
+    S32 key;              // CActor::saveKey
+    U32 flags;            // 0x04, SavedActorFlag
     S32 dataSize;         // 0x08
     S32 type;             // 0x0C, actor type id
     U32 kind;             // 0x10
     S32 anims[4];         // 0x14
     Vec3f pos;            // 0x24
-    S32 link;             // 0x30
-    U16 unk_34;
-    U16 unk_36;
+    S32 visibilitySet;    // 0x30, CSimple::visibilitySet
+    U16 settingsSize;     // 0x34, bytes of the settings, rounded up to 16
+    U16 settingsUsed;     // 0x36, before rounding
     U8 phases;            // 0x38
     char name[0x27];      // 0x39
 };
@@ -318,6 +334,13 @@ enum SaveRecordKey {
     SAVE_KEY_CHECKPOINT = 99
 };
 
+// SaveGame::restoreArg, which the restore entry points of the actor scripts receive.
+enum RestoreArg {
+    kRestoreMissingActors = 1,
+    kRestoreCheckpoint = 2,
+    kRestoreCard = 4
+};
+
 // The save game: builds, reads and writes save records (name from the script functions SaveGame__*).
 class SaveGame {
 public:
@@ -326,7 +349,7 @@ public:
     U32 dataUsed;                 // 0x08, bytes of file->data
     S32 unk_0C;
     U32 numFileNames;             // 0x10
-    S32 unk_14;
+    S32 restoreArg;               // 0x14, RestoreArg
     GP(char) unpacked;            // 0x18, the record being built or read
     GP(char) packed;              // 0x1C
     GP(SaveRecord) record;        // 0x20
@@ -340,7 +363,7 @@ public:
     GP(SaveFile) file;            // 0x40
     S32 numValidSlots;            // 0x44
     S32 slot;                     // 0x48, last valid or chosen save slot
-    S32 unk_4C;
+    S32 keepPlayer;               // 0x4C, do not restore the avatar, the settings and the volumes
     S32 checkpoint;               // 0x50, working on the checkpoint record: only actors with the reset flag
     S32 saveLevel;                // 0x54, a save records the current level, otherwise the bookmark is used
     S32 unk_58;

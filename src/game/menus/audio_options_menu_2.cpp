@@ -379,7 +379,7 @@ void AudioOptionsMenu::OnCancel() {
             gInput->GetPlayerDevice(i)->rumbleOn = oldRumble[i];
         }
     }
-    if (gGame->unk_00EC) {              // opened from the main menu
+    if (gGame->optionsFromMainMenu) {              // opened from the main menu
         Audio__Resume(gSound, 1);
         gGame->menuScreen = kScreenMain;
         gWorld->mainMenu->Setup();
@@ -424,7 +424,7 @@ void AudioOptionsMenu::OnSelect() {
                 gGame->setup.rumble[i] = rumble[i];
             }
         }
-        if (gGame->unk_00EC) {          // opened from the main menu
+        if (gGame->optionsFromMainMenu) {          // opened from the main menu
             gGame->menuScreen = kScreenMain;
             Audio__Resume(gSound, 1);
             gWorld->mainMenu->Setup();

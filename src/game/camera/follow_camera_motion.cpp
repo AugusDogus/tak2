@@ -327,7 +327,7 @@ extern "C" int FollowCamera__LoadSettings(FollowCamera* self, const char* file)
 void FollowCamera::Camera_v03()
 {
     char file[256];
-    GameSetup* setup = ((CWorld*)CWorld__GetInstance())->setup;
+    GameSetup* setup = CWorld__GetInstance()->setup;
     CWorld__GetInstance();
     const char* level = gLevels[setup->level].name;
     strcpy(file, "worlds\\");

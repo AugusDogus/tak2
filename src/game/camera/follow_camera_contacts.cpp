@@ -48,7 +48,7 @@ extern "C" int FollowCamera__FindPushOut(FollowCamera* self, const Vec3f* p, flo
             seg.a.y += 0.75f;
             seg.b.y -= 0.75f;
         }
-        if (Water__CastSegment(gWater, &seg, &hit, 0) || Water__CastSegmentPools(gSplashes, &seg, &hit, 0) != -1) {
+        if (Water__CastSegment(gWater, &seg, &hit, 0) || Water__CastSegmentPools(gSplashes, &seg, &hit.pos, 0) != -1) {
             inWater = 1;
             rise = r - (p->y - hit.pos.y);
             if (rise < 0.0f) rise = 0.0f;

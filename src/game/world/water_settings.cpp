@@ -1,5 +1,4 @@
 // Settings of the water surfaces: defaults, the variables of the files water%d.var, and how a surface is made from them.
-#define OWNS_802DC628
 #include "game/functions.h"
 #include "game/variables.h"
 #include "game/water.h"
@@ -35,20 +34,6 @@ int BindStringVar(CConsole* console, const char* context, const char* name, char
                   int changeEvent, EventHandler* listener) asm("VarString__Create");
 int BindBoolVar(CConsole* console, const char* context, const char* name, S32* target, int flags,
                 int changeEvent, EventHandler* listener) asm("VarBool__Create");
-
-void WaterSurface__ResetLayer(CWaterMgr* self, WaterLayerDef* layer);
-void WaterSurface__BindSettings(CWaterMgr* self, const char* context, WaterSurfaceDef* def);
-void WaterSurface__BindLayer(CWaterMgr* self, const char* context, int index, WaterLayerDef* layer);
-void WaterSurface__BindSignal(CWaterMgr* self, const char* context, const char* name, WaterSignalDef* signal);
-void WaterSurface__JoinPath(CWaterMgr* self, const char* directory, const char* name, char* out);
-char* WaterSurface__SignalVarName(CWaterMgr* self, const char* name, const char* suffix, char* out);
-char* WaterSurface__LayerVarName(CWaterMgr* self, const char* name, int index, char* out);
-int Water__SetupMaterial(CWaterMgr* self, WaterMesh* mesh, WaterSurfaceDef* def);
-int Water__SetupSurfaceWaves(CWaterMgr* self, WaterMesh* mesh, WaterSurfaceDef* def);
-int Water__SetupLayerSignals(CWaterMgr* self, WaterMesh* mesh, WaterSurfaceDef* def);
-int Water__SetupLODs(CWaterMgr* self, WaterMesh* mesh, WaterSurfaceDef* def);
-int Water__SetupPhysics(CWaterMgr* self, WaterMesh* mesh, WaterSurfaceDef* def);
-int MaterialLayer__Parse(CWaterMgr* self, WaterLayerDef* def, WaterLayerParams* params);
 }
 
 static inline bool IsNegligible(float f) { return __builtin_fabsf(f) < 1e-7f; }
@@ -162,7 +147,7 @@ WaterMesh* WaterSurface__Create(CWaterMgr* self, WaterSurfaceDef* def, int fromP
         return 0;
     }
     if (kind == kMeshKind_Path) {
-        if (!WaterPathMesh__BindPath(self, mesh, def)) {
+        if (!WaterPathMesh__BindPath(self, (WaterPathMesh*)mesh, def)) {
             delete mesh;
             return 0;
         }

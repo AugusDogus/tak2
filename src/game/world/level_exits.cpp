@@ -1,17 +1,11 @@
 // CWorld: what happens at the end of a level, the ways back to the main menu, and the start of a new game.
-#define OWNS_80070A14
 #include "game/functions.h"
 #include "game/level.h"
 #include "game/menu.h"
 #include "game/world.h"
 
 extern "C" {
-extern S32 lbl_80404EE4;
-extern S32 lbl_80404EE8;
 extern ControllerMap lbl_803C57EC[2];
-
-void SaveGame__Reset(SaveGame* self);
-void SaveGame__ApplyRecord(SaveGame* self);
 }
 
 // Forgets the time without input and starts loading a level.
@@ -53,7 +47,7 @@ extern "C" void CWorld__OpenLoadMenu(CWorld* self)
     self->loadMenu->StartFirstAction();
 }
 
-// Leaves the level. A Dinky game returns to the Dinky Temple unless CGameMgr::unk_00C8 is set, all others to the main menu.
+// Leaves the level. A Dinky game returns to the Dinky Temple unless CGameMgr::choosingPlayers is set, all others to the main menu.
 extern "C" void CWorld__LeaveLevel_80070AF0(CWorld* self)
 {
     if (!(gLevels[self->setup->level].flags & LEVEL_DINKY_GAME)) {
@@ -66,17 +60,17 @@ extern "C" void CWorld__LeaveLevel_80070AF0(CWorld* self)
     GameSetup* setup = self->setup;
     CGameMgr* game = gGame;
     int level = setup->level;
-    if ((gLevels[level].flags & LEVEL_DINKY_GAME) && game->unk_00C8 == 0 && level != LEVEL_D_TMPL) {
+    if ((gLevels[level].flags & LEVEL_DINKY_GAME) && game->choosingPlayers == 0 && level != LEVEL_D_TMPL) {
         setup->state = SETUP_LEVEL;
         gRequestedLevel[0] = LEVEL_D_TMPL;
-        CGameMgr__ResetCharacters((char*)game);
+        CGameMgr__ResetCharacters(game);
         StartLevel(self, gGame, LEVEL_D_TMPL);
     } else {
         fn_80053EC8((char*)game);
         game = gGame;
-        game->unk_00C8 = 0;
+        game->choosingPlayers = 0;
         gRequestedLevel[0] = LEVEL_INTRO;
-        CGameMgr__ResetCharacters((char*)game);
+        CGameMgr__ResetCharacters(game);
         StartLevel(self, gGame, LEVEL_INTRO);
     }
 }
@@ -99,7 +93,7 @@ extern "C" void CWorld__GoToMainMenu(CWorld* self)
 extern "C" void CWorld__OpenSaveMenu(CWorld* self)
 {
     Sfx__Play2DDefault("menu_fade", 0);
-    self->saveMenuShown = 0;
+    self->autosaving = 0;
     self->saveMenu->Setup();
     self->saveMenu->StartFirstAction();
 }

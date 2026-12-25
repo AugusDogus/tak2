@@ -1,5 +1,4 @@
 // Sky, fog and light settings of a level (WorldLighting): defaults, registration as console variables, and use.
-#define OWNS_802F5764
 #include "game/functions.h"
 #include "game/light.h"
 #include "game/variables.h"
@@ -10,11 +9,6 @@ enum { kWorldLights = 5 };
 inline void* operator new(unsigned, void* p) { return p; }
 
 extern "C" {
-void WorldLighting__SetLight(WorldLighting* self, unsigned index, int on, int infinite, Vec3f* pos, Vec3f* color,
-                             float falloffStart, float falloff);
-int WorldLighting__RegisterLightVariables(WorldLighting* self, const char* section, unsigned index, WorldLight* light);
-void WorldLighting__InitHwLight(WorldLighting* self, WorldLight* light, HwLight* hwLight);
-
 int BindVector(CConsole* console, const char* section, const char* name, Vec3f* value, int, int, int, int) asm("VarVector__Create");
 int BindBool(CConsole* console, const char* section, const char* name, S32* value, int, int, int) asm("VarBool__Create");
 void SetClearColor(Color color) asm("Gfx__SetClearColor");
@@ -52,7 +46,7 @@ WorldLighting* WorldLighting__Construct(WorldLighting* self)
 }
 
 // Reads the settings from a section of a variable file. They are console variables only while the file is read.
-int WorldLighting__Load(WorldLighting* self, char* path, char* section, int)
+int WorldLighting__Load(WorldLighting* self, const char* path, const char* section, int)
 {
     CmdCon__SetContextScriptPath(gConsole, section, path);
     BindVector(gConsole, section, "skyColor", &self->skyColor, 0, 0, -1, 0);

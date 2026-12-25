@@ -1,5 +1,4 @@
 // The actors of a level: the table of actor types, the factory, and the environment, which loads the level file (.env).
-#define OWNS_80086B0C
 #include "game/functions.h"
 #include "game/actor_types.h"
 #include "game/array.h"
@@ -22,26 +21,6 @@ struct AttribReader {
     char* Pos() const { return pos; }
 };
 
-// The actor reads its settings in four passes: when it is created, for its AI script, when that starts, and when all others exist.
-enum { kNumSettingsPasses = 4 };
-
-struct EnvironmentActor {
-    GP(CSimple) actor;
-    GP(char) settings[kNumSettingsPasses];          // 0x04, what each pass read, in the level file
-    S32 settingsSize[kNumSettingsPasses];           // 0x14, bytes
-};
-SIZE_CHECK(EnvironmentActor, 0x24);
-
-// CWorld::environment
-struct Environment {
-    GP(Array<EnvironmentActor>) actors;
-    S32 loaded;
-
-    Environment();
-    ~Environment();
-};
-SIZE_CHECK(Environment, 0x8);
-
 extern "C" {
 extern AttribReader gAttrReader;
 extern S32 lbl_8040706C;                // CProtagonist::pushHint: 1
@@ -50,13 +29,6 @@ extern char lbl_803BF66C[16];           // "ENV:" and the type of the actor that
 // Without the varargs flag of memcpy in game/array.h.
 void* CopyBytes(void* to, const void* from, unsigned size) asm("memcpy");
 
-ActorTypeInfo* FindActorTypeInfo(const char* name);
-int ActorTypeIdFromName(const char* name);
-Flags ActorTypeCategoryFromName(const char* name);
-CSimple* CreateActorByTypeName(const char* name);
-void Environment__SetActorType(Environment* self, CSimple* actor);
-int Environment__InitializeTypeProperties(const char* name, int, int);
-void SplashSpawner__LoadModels(SplashSpawner* self, int level, int unused);
 
 // Row of the type table, 0 for an unknown name. The first call sorts the table by name.
 ActorTypeInfo* FindActorTypeInfo(const char* name)
@@ -288,7 +260,7 @@ int Environment__GetSettingsSize(Environment* self, int index)
     if (index == -1 || !self->loaded) return 0;
     EnvironmentActor& entry = self->actors->At(index);
     int size = 0;
-    for (int i = 0; i < kNumSettingsPasses; i++) size += entry.settingsSize[i];
+    for (int i = 0; i < EnvironmentActor::kNumPasses; i++) size += entry.settingsSize[i];
     return size;
 }
 
@@ -298,7 +270,7 @@ int Environment__CopySettings(Environment* self, int index, char* out)
     if (index == -1 || !self->loaded) return 0;
     EnvironmentActor& entry = self->actors->At(index);
     int size = 0;
-    for (int i = 0; i < kNumSettingsPasses; i++) {
+    for (int i = 0; i < EnvironmentActor::kNumPasses; i++) {
         if (entry.settingsSize[i]) {
             CopyBytes(out, entry.settings[i], entry.settingsSize[i]);
             out += entry.settingsSize[i];

@@ -1,14 +1,7 @@
 // Script natives that find the paths of the level and points on them. Scripts hold a path as its address.
-#define OWNS_8000FE0C
 #include "game/functions.h"
 #include "game/path.h"
 #include "game/script.h"
-
-extern "C" {
-PathManager* GetPathManager() asm("GetPathMgr");
-int GetGroupMask(PathManager* paths, const char* group) asm("PathManager__GetGroupMask");
-Path* FindPath(PathManager* paths, const char* name, int groupMask) asm("PathManager__FindPath");
-}
 
 extern "C" {
 // Arguments: the name of the path, that of its group, and a number that is not used.
@@ -17,8 +10,8 @@ void GetSplinePath(ts_Actor* ts, int thread) {
     char* name = ts_PopString(ts, thread, &owned);
     char* group = ts_PopString(ts, thread, &owned);
     ts_PopInt(ts, thread);
-    PathManager* paths = GetPathManager();
-    Path* path = FindPath(paths, name, GetGroupMask(GetPathManager(), group));
+    PathManager* paths = GetPathMgr();
+    Path* path = PathManager__FindPath(paths, name, PathManager__GetGroupMask(GetPathMgr(), group));
     if (owned) {
         if (name) delete[] name;
         if (group) delete[] group;
@@ -39,8 +32,8 @@ void GetNearestPath(ts_Actor* ts, int thread) {
     int owned;
     char* group = ts_PopString(ts, thread, &owned);
     Vec3f pos(x, y, z);
-    PathManager* paths = GetPathManager();
-    ts_PushInt(ts, thread, (int)PathManager__FindNearestPath(paths, &pos, GetGroupMask(GetPathManager(), group)));
+    PathManager* paths = GetPathMgr();
+    ts_PushInt(ts, thread, (int)PathManager__FindNearestPath(paths, &pos, PathManager__GetGroupMask(GetPathMgr(), group)));
     if (owned && group) delete[] group;
 }
 
@@ -81,7 +74,7 @@ void GetBPathForAPath(ts_Actor* ts, int thread) {
         int last = strlen(name) - 1;
         while ((U8)(name[last] - '0') <= 9) name[last--] = 0;
         name[0] = 'B';
-        other = FindPath(GetPathManager(), name, PathManager::kAllGroups);
+        other = PathManager__FindPath(GetPathMgr(), name, PathManager::kAllGroups);
     }
     if (!other) other = path;
     ts_PushInt(ts, thread, (int)other);

@@ -829,7 +829,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
         CAvatar__StartAnimation(this, 0x4304, 1, 1, 0, 1);
         break;
     case 0x68:
-        if (((CWorld*)CWorld__GetInstance())->setup->level > LEVEL_D_PHNX && ((CWorld*)CWorld__GetInstance())->setup->level <= LEVEL_D_SNOWTRICK)
+        if (CWorld__GetInstance()->setup->level > LEVEL_D_PHNX && CWorld__GetInstance()->setup->level <= LEVEL_D_SNOWTRICK)
             state->HandleEvent(id, data, sender);
         break;
     case 0xD5:                          // stops beside the sender, within 1.5 units, once it stands on the same ground

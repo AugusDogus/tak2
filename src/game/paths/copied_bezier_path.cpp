@@ -1,5 +1,4 @@
 // Bezier path that keeps its original points, so that it can be placed again with a matrix.
-#define OWNS_8026F3D0
 #include "game/functions.h"
 #include "math/mtx.h"
 #include "game/path.h"

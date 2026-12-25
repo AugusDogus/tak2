@@ -23,9 +23,6 @@ enum {
     ANIM_EAGLE_ATTACK_END = 0x7202
 };
 
-// CGameMgr::guise, the spirit animal of the avatar. The attack costs (AvatarTuning) have the names of the animals.
-enum { SPIRIT_NONE = 0, SPIRIT_JAGUAR = 1, SPIRIT_DRAGON = 2, SPIRIT_PIRANHA = 4, SPIRIT_EAGLE = 8 };
-
 // Buttons in the combination history: B, Y, X.
 enum { COMBO_NONE = 0, COMBO_SWING = 1, COMBO_THROW = 2, COMBO_ACTION = 3, COMBO_ANY = 0xFF };
 enum { COMBO_LENGTH = 5 };
