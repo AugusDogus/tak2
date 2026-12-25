@@ -12,6 +12,9 @@
 #include "math/mtx.h"
 #include "game/inline/placement_new.h"
 #include "game/inline/helpers.h"
+#ifndef WHOLE_UNIT
+#include "game/inline/river_run_woody_vars.h"
+#endif
 
 // The layout uses pixels of a 512 x 448 screen, the quads parts of the screen.
 #define PIXEL_WIDTH (1.0f / 512.0f)
@@ -144,27 +147,12 @@ extern "C" void TrampolineTargetVars__Register(TrampolineTargetVars* self) {
 
 #endif
 
+#ifndef WHOLE_UNIT      // there they are those of TuningTableOf and the inline ones of game/inline/river_run_woody_vars.h and wheel_records.h
+typedef TuningTableOf<RiverRunWoodyTuning> RiverRunWoodyVars;
+
 extern "C" void RiverRunWoodyVars__dtor(RiverRunWoodyVars* self, int flags) { TuningTable_dtor(self, flags); }
 
-void RiverRunWoodyVars::Register() {
-    BindFloat(this, &values.min_distance_between_buddies, "min_distance_between_buddies", 2.0f, 0.0f, 4.0f, -1);
-    BindFloat(this, &values.buddy_push_force, "buddy_push_force", 5.0f, 0.0f, 40.0f, -1);
-    BindFloat(this, &values.far_push_force_with_tiki, "far_push_force_with_tiki", 10.0f, 0.0f, 40.0f, -1);
-    BindFloat(this, &values.far_push_force, "far_push_force", 15.0f, 0.0f, 40.0f, -1);
-    BindFloat(this, &values.near_push_force, "near_push_force", 25.0f, 0.0f, 40.0f, -1);
-    BindFloat(this, &values.max_distance_aheadof_avatar, "max_distance_aheadof_avatar", 6.0f, 0.0f, 20.0f, -1);
-    BindFloat(this, &values.max_distance_behind_avatar, "max_distance_behind_avatar", 3.0f, 0.0f, 20.0f, -1);
-    BindFloat(this, &values.max_distance_behind_avatar_with_tiki, "max_distance_behind_avatar_with_tiki", 8.0f, 0.0f, 20.0f, -1);
-    BindFloat(this, &values.min_distance_from_avatar, "min_distance_from_avatar", 1.0f, 0.0f, 10.0f, -1);
-    BindFloat(this, &values.extreme_distance_from_avatar, "extreme_distance_from_avatar", 16.0f, 0.0f, 20.0f, -1);
-    BindFloat(this, &values.respawn_distance_from_avatar, "respawn_distance_from_avatar", 12.0f, 0.0f, 20.0f, -1);
-    BindFloat(this, &values.to_tak_push_force, "to_tak_push_force", 10.0f, 0.0f, 40.0f, -1);
-    BindFloat(this, &values.attack_distance, "attack_distance", 2.0f, 0.0f, 5.0f, -1);
-    DataVarInt(this, &values.chance_to_die_when_colliding, "chance_to_die_when_colliding", 0, 0, 100, -1);
-    BindFloat(this, &values.tak_death_blossom_radius, "tak_death_blossom_radius", 2.0f, 0.0f, 10.0f, -1);
-    BindFloat(this, &values.collision_box_y_scale, "collision_box_y_scale", 1.25f, 0.75f, 2.0f, -1);
-    DataVarInt(this, &values.chance_to_die_when_hit_by_tak, "chance_to_die_when_hit_by_tak", 90, 0, 100, -1);
-}
+extern "C" void RiverRunWoodyVars__Register(RiverRunWoodyVars* self) { self->TuningTableOf<RiverRunWoodyTuning>::Register(); }
 
 const char* WheelSurfaceRecord::GetTypeName() { return "WhlSurf"; }
 
@@ -173,6 +161,7 @@ int WheelSurfaceRecord::GetVersion() { return 1; }
 const char* WheelParticleRecord::GetTypeName() { return "WhlPart"; }
 
 int WheelParticleRecord::GetVersion() { return 1; }
+#endif
 
 // Finds the surface under a wheel; -1 while the wheel is in the air. Without ground the last one is kept.
 extern "C" void Wheel__UpdateMaterial(Wheel* wheel) {
@@ -181,11 +170,10 @@ extern "C" void Wheel__UpdateMaterial(Wheel* wheel) {
 }
 
 // Slots 3 (Load) and 7 (GetCell) of the editor side of the tyre tables.
-extern "C" int WheelParticleTable__Load(RecordTable<U16>* self, char* name) { return WheelParticleGrid__Load(self, name); }
+extern "C" int WheelParticleTable__Load(RecordTable<WheelParticleCell>* self, char* name) { return WheelParticleGrid__Load(self, name); }
 
-// The cells of this table have two bytes each.
-extern "C" S16* WheelParticleTable__GetCell(RecordTable<WheelParticle>* self, int row, int column) {
-    return (S16*)(void*)self->cells + (row * self->columnCount + column);
+extern "C" WheelParticleCell* WheelParticleTable__GetCell(RecordTable<WheelParticleCell>* self, int row, int column) {
+    return &self->cells[row * self->columnCount + column];
 }
 
 extern "C" int WheelSurfaceTable__Load(RecordTable<WheelSurface>* self, char* name) { return WheelSurfaceGrid__Load(self, name); }
@@ -194,11 +182,11 @@ extern "C" WheelSurface* WheelSurfaceTable__GetCell(RecordTable<WheelSurface>* s
     return &self->cells[row * self->columnCount + column];
 }
 
-void RiverRunWoodyVars::HandleEvent(int id, void* data, CActor* sender) {}
-
-int RiverRunWoodyVars::GetDataSize() { return sizeof(values); }
-
 #ifndef WHOLE_UNIT
+extern "C" void RiverRunWoodyVars__HandleEvent(RiverRunWoodyVars* self, int id, void* data, CActor* sender) {}
+
+extern "C" int RiverRunWoodyVars__GetDataSize(RiverRunWoodyVars* self) { return sizeof(self->values); }
+
 extern "C" void TrampolineTargetVars__HandleEvent(TrampolineTargetVars* self, int id, void* data, CActor* sender) {}
 
 extern "C" int TrampolineTargetVars__GetDataSize(TrampolineTargetVars* self) { return sizeof(self->values); }

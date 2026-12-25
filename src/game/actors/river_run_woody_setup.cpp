@@ -6,7 +6,11 @@
 #include "game/floating_body.h"
 #include "game/offset.h"
 #include "game/tuning.h"
+#include "game/tuning.h"
 #include "game/variables.h"
+#ifdef WHOLE_UNIT
+#include "game/inline/river_run_woody_vars.h"
+#endif
 
 extern "C" {
 // The vtables that this file emits with the destructor.
@@ -16,18 +20,6 @@ extern const char vtableEventHandler[] asm("_vt.14CRiverRunWoody.12EventHandler"
 extern const char vtablePathFollower[] asm("_vt.14CRiverRunWoody.12PathFollower");
 
 FloatingBody* InitFloatingBody(FloatingBody* self, CActor* actor, AvatarFloatTuning* tuning) asm("FloatingBody__ctor");
-}
-
-// The tuning table of the game, read from its file the first time.
-static inline RiverRunWoodyVars* FindTuning_RiverRunWoodySetup(TuningTableList* tables, const char* name, const char* extension)
-{
-    RiverRunWoodyVars* table = (RiverRunWoodyVars*)TuningTable__FindByName(tables, name, sizeof(RiverRunWoodyTuning));
-    if (!table) {
-        table = new RiverRunWoodyVars;
-        TuningTable__Load(table, name, extension);
-        TuningTableList__Add(tables, table);
-    }
-    return table;
 }
 
 // Constructor. Written out because AvatarVoice has no declared constructor.
@@ -47,7 +39,7 @@ extern "C" CRiverRunWoody* CRiverRunWoody__ctor(CRiverRunWoody* self)
     t->InverseAvatarMass = 2.1f;
     CRiverRunWoody* woody = self;
     gRiverRunWoodies.Add(woody);
-    self->tuning = &FindTuning_RiverRunWoodySetup(gTuning, "RiverRunWoodies", "var")->values;
+    self->tuning = &GetTuningValues<RiverRunWoodyTuning>(gTuning, "RiverRunWoodies", "var");
     self->deathStarted = 0;
     self->dieWanted = 0;
     self->onRiver = 0;

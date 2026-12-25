@@ -28,18 +28,6 @@ template <class T> static inline T& GetTuningValues(TuningTableList* tables, con
     return table->values;
 }
 
-// Section RiverRunWoodies.
-class RiverRunWoodyVars : public TuningTable {
-public:
-    RiverRunWoodyTuning values;   // 0x24
-
-    virtual ~RiverRunWoodyVars();                                   // slot 0, 0x801849CC
-    virtual void HandleEvent(int id, void* data, CActor* sender);   // slot 1, 0x80184DF0
-    virtual void Register();                                        // slot 2, 0x801849EC
-    virtual int GetDataSize();                                      // slot 3, 0x80184DF4
-};
-SIZE_CHECK(RiverRunWoodyVars, 0x68);
-
 class NapalmBlobVars : public TuningTable {
 public:
     NapalmBlobSettings values;    // 0x24

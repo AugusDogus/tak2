@@ -2,15 +2,22 @@
 #include "game/functions.h"
 #include "game/menu.h"
 
-DinkyHudElement::~DinkyHudElement() {}
+#ifndef WHOLE_UNIT      // there they are the inline ones of game/menu.h and game/inline/dinky_elements.h
+extern "C" {
+void DinkyHudElement__dtor(DinkyHudElement* self, int flags)
+{
+    self->DinkyHudElement::~DinkyHudElement();
+    if (flags & 1) operator delete(self);
+}
 
-// DinkyTimer::Start.
-extern "C" void DinkyTimer__Start(DinkyTimer* self) { self->running = 1; }
+void DinkyTimer__Start(DinkyTimer* self) { self->running = 1; }
 
-void DinkyTimer::Stop() { running = 0; }
+void DinkyTimer__Stop(DinkyTimer* self) { self->running = 0; }
 
-float DinkyCountDown::GetTime() { return time; }
+float DinkyCountDown__GetTime(DinkyCountDown* self) { return self->time; }
 
-float DinkyTimeLimit::GetTime() { return time; }
+float DinkyTimeLimit__GetTime(DinkyTimeLimit* self) { return self->time; }
 
-float DinkyTime::GetTime() { return time; }
+float DinkyTime__GetTime(DinkyTime* self) { return self->time; }
+}
+#endif

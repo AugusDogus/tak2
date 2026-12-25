@@ -7,7 +7,7 @@
 #include "game/vehicle.h"
 
 typedef RecordTable<WheelSurface> WheelFrictionGrid;
-typedef RecordTable<U16> WheelSprayGrid;        // the ids of WheelParticle, 2 bytes each
+typedef RecordTable<WheelParticleCell> WheelSprayGrid;
 typedef RecordTable<AvatarSurface> AvatarSurfaceGrid;
 
 extern "C" {
@@ -60,7 +60,7 @@ void AvatarSurfaceGrid__dtor(AvatarSurfaceGrid* self, int flags) { Destroy(self,
 void WheelParticleGrid__SetPath(WheelSprayGrid* self, char* name) { MakePath(self, name); }
 int WheelParticleGrid__Read(WheelSprayGrid* self, void* file, void* cell, int size) { return File__Read((File*)file, cell, size); }
 int WheelParticleGrid__Load(WheelSprayGrid* self, char* name) { return LoadTable(self, name); }
-int WheelParticleGrid__Apply(WheelSprayGrid* self, RecordEdit<U16>* edit) { return ApplyEdit(self, edit); }
+int WheelParticleGrid__Apply(WheelSprayGrid* self, RecordEdit<WheelParticleCell>* edit) { return ApplyEdit(self, edit); }
 int WheelParticleGrid__Save(WheelSprayGrid* self, char* name) { return SaveTable(self, name); }
 void WheelParticleGrid__AppendName(WheelSprayGrid* self, const char* name, GP(GP(char))* names, S32* count) { AppendTo(name, names, count); }
 int WheelParticleGrid__AddName(WheelSprayGrid* self, const char* name, int isRow) { return AddRowOrColumn(self, name, isRow); }

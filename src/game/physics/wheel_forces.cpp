@@ -5,13 +5,10 @@
 #include "game/actor.h"
 #include "game/collision.h"
 #include "game/effect.h"
-#include "game/offset.h"
 #include "game/rigid_body.h"
 #include "game/surface_pairs.h"
 #include "game/surface_types.h"
 #include "game/vehicle.h"
-
-extern "C" const char WheelSurfaceTable__vtable[];   // vtable of WheelSurfaceTable
 
 // Dynamic friction in the direction (x, z) of the contact frame. The friction limit is an ellipse with the lateral and
 // the longitudinal coefficient as half axes. Returns 0 if the direction is zero.
@@ -189,23 +186,13 @@ extern "C" void Wheel__UpdateTrack(Wheel* wheel)
     }
 }
 
-// Constructor.
-extern "C" WheelSurfaceTable* WheelSurfaceTable__ctor(WheelSurfaceTable* self)
+WheelSurfaceTable::WheelSurfaceTable()
 {
-    TableSet__Construct(self);
-    OFF(const char*, self, 0x10) = WheelSurfaceTable__vtable;
-    self->rowTypes = 0;
-    self->columnTypes = 0;
-    return self;
+    rowTypes = 0;
+    columnTypes = 0;
 }
 
-// Destructor.
-extern "C" void WheelSurfaceTable__dtor(WheelSurfaceTable* self, int flags)
-{
-    OFF(const char*, self, 0x10) = WheelSurfaceTable__vtable;
-    self->WheelSurfaceTable::Clear();
-    SurfacePairTable__Destroy(self, flags);
-}
+WheelSurfaceTable::~WheelSurfaceTable() { WheelSurfaceTable::Clear(); }
 
 // Sets the treads and the surfaces of an empty table.
 extern "C" int WheelSurfaceTable__SetTypes(WheelSurfaceTable* self, NameTable* rows, NameTable* columns)

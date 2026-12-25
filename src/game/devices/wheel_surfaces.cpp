@@ -1,16 +1,12 @@
 // The two property sets of the tyre table (tables\WhlSurf.tbd): friction, and the spray of a tread on a surface.
 #include "game/functions.h"
-#include "game/offset.h"
 #include "game/surface_pairs.h"
 #include "game/vehicle.h"
 
-extern "C" {
-extern char SurfaceRecord__vtable[];     // vtable of SurfaceRecord
-extern char WheelSurfaceRecord__vtable[];     // vtables of WheelSurfaceRecord
-extern char WheelSurfaceRecord__RecordTable_vtable[];
-extern char WheelParticleRecord__vtable[];     // vtables of WheelParticleRecord
-extern char WheelParticleRecord__RecordTable_vtable[];
-}
+#ifndef WHOLE_UNIT
+extern template class RecordTable<WheelSurface>;
+extern template class RecordTable<WheelParticleCell>;
+#endif
 
 // Frees the names and the cells that the editor side of a record holds.
 template <class T> static inline void FreeRecordNames(RecordTable<T>& grid)
@@ -64,30 +60,11 @@ template <class Record> static inline void CopyRecordNames(Record* self)
 
 // Friction
 
+WheelSurfaceRecord::WheelSurfaceRecord() { properties = 0; }
+
+WheelSurfaceRecord::~WheelSurfaceRecord() { WheelSurfaceRecord::FreeCells(); }
+
 extern "C" {
-// Constructor.
-WheelSurfaceRecord* WheelSurfaceRecord__ctor(WheelSurfaceRecord* self)
-{
-    self->table = 0;
-    self->next = 0;
-    OFF(void*, self, 0x8) = SurfaceRecord__vtable;
-    WheelSurfaceGrid__ctor((RecordTable<WheelSurface>*)((char*)self + 0xC));
-    OFF(void*, self, 0xC) = WheelSurfaceRecord__RecordTable_vtable;
-    OFF(void*, self, 0x8) = WheelSurfaceRecord__vtable;
-    self->properties = 0;
-    return self;
-}
-
-// Destructor.
-void WheelSurfaceRecord__dtor(WheelSurfaceRecord* self, int flags)
-{
-    OFF(void*, self, 0xC) = WheelSurfaceRecord__RecordTable_vtable;
-    OFF(void*, self, 0x8) = WheelSurfaceRecord__vtable;
-    WheelSurfaceRecord__FreeCells(self);
-    WheelSurfaceGrid__dtor((RecordTable<WheelSurface>*)((char*)self + 0xC), 0);
-    SurfaceRecord__Destroy(self, flags);
-}
-
 // The friction of a tread on a surface type, 0 if the table has no such pair.
 WheelSurface* WheelSurfaceRecord__Find(WheelSurfaceRecord* self, int tread, int surface)
 {
@@ -158,10 +135,10 @@ void WheelSurfaceRecord::WriteProperties(int pair)
     TableFile__WriteToken(table, text, strlen(text));
 }
 
-extern "C" void WheelSurfaceRecord__FreeCells(WheelSurfaceRecord* self)
+void WheelSurfaceRecord::FreeCells()
 {
-    if (self->properties) delete[] self->properties;
-    self->properties = 0;
+    if (properties) delete[] properties;
+    properties = 0;
 }
 
 // Takes the names from the pair table once it is read.
@@ -210,30 +187,9 @@ int WheelSurfaceRecord::Save(const char* name)
 
 // Spray
 
-extern "C" {
-// Constructor.
-WheelParticleRecord* WheelParticleRecord__ctor(WheelParticleRecord* self)
-{
-    self->table = 0;
-    self->next = 0;
-    OFF(void*, self, 0x8) = SurfaceRecord__vtable;
-    WheelParticleGrid__ctor((RecordTable<U16>*)((char*)self + 0xC));
-    OFF(void*, self, 0xC) = WheelParticleRecord__RecordTable_vtable;
-    OFF(void*, self, 0x8) = WheelParticleRecord__vtable;
-    self->sideSprayIDs = 0;
-    return self;
-}
+WheelParticleRecord::WheelParticleRecord() { sideSprayIDs = 0; }
 
-// Destructor.
-void WheelParticleRecord__dtor(WheelParticleRecord* self, int flags)
-{
-    OFF(void*, self, 0xC) = WheelParticleRecord__RecordTable_vtable;
-    OFF(void*, self, 0x8) = WheelParticleRecord__vtable;
-    WheelParticleRecord__FreeCells(self);
-    WheelParticleGrid__dtor((RecordTable<U16>*)((char*)self + 0xC), 0);
-    SurfaceRecord__Destroy(self, flags);
-}
-}
+WheelParticleRecord::~WheelParticleRecord() { WheelParticleRecord::FreeCells(); }
 
 void WheelParticleRecord::AllocateCells(int count)
 {
@@ -260,10 +216,10 @@ void WheelParticleRecord::WriteProperties(int pair)
     TableFile__WriteToken(table, text, strlen(text));
 }
 
-extern "C" void WheelParticleRecord__FreeCells(WheelParticleRecord* self)
+void WheelParticleRecord::FreeCells()
 {
-    if (self->sideSprayIDs) delete[] self->sideSprayIDs;
-    self->sideSprayIDs = 0;
+    if (sideSprayIDs) delete[] sideSprayIDs;
+    sideSprayIDs = 0;
 }
 
 // Takes the names from the pair table once it is read.
@@ -272,12 +228,12 @@ extern "C" void WheelParticleRecord__CopyNames(WheelParticleRecord* self) { Copy
 void WheelParticleRecord::OnFirstChange() {}
 
 // Looks up the pair and does nothing with it: `out` stays unchanged.
-void WheelParticleRecord::GetCellOf(int row, int column, WheelParticle* out) { table->GetPair(row, column); }
+void WheelParticleRecord::GetCellOf(int row, int column, WheelParticleCell* out) { table->GetPair(row, column); }
 
-void WheelParticleRecord::SetCellOf(int row, int column, const WheelParticle* v)
+void WheelParticleRecord::SetCellOf(int row, int column, const WheelParticleCell* v)
 {
     int pair = table->GetPair(row, column);
-    if (pair >= 0) sideSprayIDs[pair] = v->sideSprayID;
+    if (pair >= 0) sideSprayIDs[pair] = ((const WheelParticle*)v)->sideSprayID;
 }
 
 int WheelParticleRecord::AddName(const char* name, int isRow) { return 1; }

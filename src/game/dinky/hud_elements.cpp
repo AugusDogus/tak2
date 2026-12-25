@@ -11,17 +11,6 @@ enum { kMsgDinkyMenuClosed = 0x80126, kMsgTimeLimitOver = 0x800CE };
 
 extern "C" {
 extern GP(void) gDinkyHudTextures;                // texture database of the display
-// vtables
-extern void* const DinkyHudElement__vtable[];      // DinkyHudElement
-extern void* const DinkyCountDown__vtable[];      // DinkyCountDown
-extern void* const DinkyStartUpMenu__vtable[];      // DinkyStartUpMenu
-extern void* const DinkyTimeLimit__vtable[];      // DinkyTimeLimit
-extern void* const DinkyTime__vtable[];      // DinkyTime
-extern void* const DinkyMessage__vtable[];      // DinkyMessage
-extern void* const DinkyScoreWithIcon__vtable[];      // DinkyScoreWithIcon
-extern void* const DinkyScore__vtable[];      // DinkyScore
-extern void* const DinkyLap__vtable[];      // DinkyLap
-extern void* const DinkyGoingWrongWay__vtable[];      // DinkyGoingWrongWay
 }
 
 DinkyHudElement* gDinkyHudElements[10] = { 0 };
@@ -32,19 +21,6 @@ U32 kPlayerColors[3] = { 0xFF7F00FF, 0x00FF00FF, 0xFFFFFFFF };  // of the two pl
 
 void CloseStartUpMenu() asm("DinkyMenu__Close");
 void SelectTextures(int textures) asm("EffectHandle__SelectTextureSet");
-
-// The parts of constructors and destructors that the compiler writes. The constructors that use them set the members of the
-// base classes before the vtable.
-struct ElementHead {
-    S32 modal, slot, finished;
-    void* const* vtable;
-};
-static inline void SetVtable(DinkyHudElement* self, void* const* vtable) { ((ElementHead*)self)->vtable = vtable; }
-static inline void DestroyElement(DinkyHudElement* self, int flags)
-{
-    SetVtable(self, DinkyHudElement__vtable);
-    if (flags & 1) operator delete(self);
-}
 
 // Runs the elements, only the modal ones while there are any, and deletes the finished ones.
 extern "C" void DinkyHud__Update()
@@ -114,9 +90,6 @@ void DinkyHud__Dropped(F32* out) { out[0] = 1.0f; out[1] = 2.0f; }
 
 DinkyCountDown::DinkyCountDown(int seconds, int isModal)
 {
-    finished = 0;
-    modal = 0;
-    running = 1;
     time = (float)seconds;
     time += 0.99f;
     SelectTextures((int)gDinkyHudTextures);
@@ -132,14 +105,12 @@ DinkyCountDown::DinkyCountDown(int seconds, int isModal)
     DinkyHud__Add(this);
 }
 
-extern "C" void DinkyCountDown__dtor(DinkyCountDown* self, int flags)
+DinkyCountDown::~DinkyCountDown()
 {
-    SetVtable(self, DinkyCountDown__vtable);
-    self->digit->Hide();
-    self->digit->Draw();
-    delete self->digit;
-    self->digit = 0;
-    DestroyElement(self, flags);
+    digit->Hide();
+    digit->Draw();
+    delete digit;
+    digit = 0;
 }
 
 // The images 0x19 to 0x16 are 3, 2, 1 and "go". It waits while the start-up menu is up and, if it is not modal, while the
@@ -164,8 +135,6 @@ void DinkyCountDown::Update()
 
 DinkyStartUpMenu::DinkyStartUpMenu(int menuId, int isModal)
 {
-    modal = 0;
-    finished = 0;
     gDinkyStartUpMenuShown = 1;
     modal = isModal;
     menu = menuId;
@@ -173,12 +142,10 @@ DinkyStartUpMenu::DinkyStartUpMenu(int menuId, int isModal)
     DinkyHud__Add(this);
 }
 
-extern "C" void DinkyStartUpMenu__dtor(DinkyStartUpMenu* self, int flags)
+DinkyStartUpMenu::~DinkyStartUpMenu()
 {
-    SetVtable(self, DinkyStartUpMenu__vtable);
     gDinkyStartUpMenuShown = 0;
     CloseStartUpMenu();
-    DestroyElement(self, flags);
 }
 
 // A, B, X or Y of any player goes to the next page of the menu; after the last one the menu ends and an event is sent.
@@ -196,39 +163,32 @@ void DinkyStartUpMenu::Update()
 }
 
 // At the top of the screen, in the middle or on the right.
-extern "C" DinkyTimeLimit* DinkyTimeLimit__ctor(DinkyTimeLimit* self, int seconds, int centered)
+DinkyTimeLimit::DinkyTimeLimit(int seconds, int centered)
 {
-    self->finished = 0;
-    self->modal = 0;
-    self->running = 1;
-    SetVtable(self, DinkyTimeLimit__vtable);
-    self->text = new TextItem;
-    self->text->SetShadow(1, 0xff, 2, 2);
-    self->text->SetColorRGBA8(0xff, 0x20, 0x20, 0xff);
-    self->text->SetScale(1.0f, 1.0f);
-    self->text->SetPivot(0.5f, 0.5f);
-    if (centered) self->text->SetPos(320.0f, 40.0f);
-    else self->text->SetPos(550.0f, 40.0f);
-    self->text->Hide();
-    self->time = (float)seconds + 1.0f;
-    self->nextTick = 6.0f;
-    self->pulseTime = 0.0f;
-    self->scale = 1.0f;
-    self->modal = 0;
-    self->bellPlayed = 0;
-    DinkyHud__Add(self);
-    return self;
+    text = new TextItem;
+    text->SetShadow(1, 0xff, 2, 2);
+    text->SetColorRGBA8(0xff, 0x20, 0x20, 0xff);
+    text->SetScale(1.0f, 1.0f);
+    text->SetPivot(0.5f, 0.5f);
+    if (centered) text->SetPos(320.0f, 40.0f);
+    else text->SetPos(550.0f, 40.0f);
+    text->Hide();
+    time = (float)seconds + 1.0f;
+    nextTick = 6.0f;
+    pulseTime = 0.0f;
+    scale = 1.0f;
+    modal = 0;
+    bellPlayed = 0;
+    DinkyHud__Add(this);
 }
 
-extern "C" void DinkyTimeLimit__dtor(DinkyTimeLimit* self, int flags)
+DinkyTimeLimit::~DinkyTimeLimit()
 {
-    SetVtable(self, DinkyTimeLimit__vtable);
-    self->text->SetText(0);
-    self->text->Hide();
-    self->text->Draw();
-    delete self->text;
-    self->text = 0;
-    DestroyElement(self, flags);
+    text->SetText(0);
+    text->Hide();
+    text->Draw();
+    delete text;
+    text = 0;
 }
 
 // The last five seconds tick and make the text jump, a bell rings when the display reaches 0. The message goes out a second
@@ -266,35 +226,28 @@ void DinkyTimeLimit::Update()
 }
 
 // At the top of the screen, in the middle or on the right.
-extern "C" DinkyTime* DinkyTime__ctor(DinkyTime* self, int centered)
+DinkyTime::DinkyTime(int centered)
 {
-    self->finished = 0;
-    self->modal = 0;
-    self->running = 1;
-    SetVtable(self, DinkyTime__vtable);
-    self->text = new TextItem;
-    self->text->SetShadow(1, 0xff, 2, 2);
-    self->text->SetColorRGBA8(0xff, 0xff, 0x20, 0xff);
-    self->text->SetScale(1.0f, 1.0f);
-    self->text->SetPivot(0.5f, 0.5f);
-    if (centered) self->text->SetPos(320.0f, 40.0f);
-    else self->text->SetPos(550.0f, 40.0f);
-    self->text->Hide();
-    self->modal = 0;
-    self->time = 0.0f;
-    DinkyHud__Add(self);
-    return self;
+    text = new TextItem;
+    text->SetShadow(1, 0xff, 2, 2);
+    text->SetColorRGBA8(0xff, 0xff, 0x20, 0xff);
+    text->SetScale(1.0f, 1.0f);
+    text->SetPivot(0.5f, 0.5f);
+    if (centered) text->SetPos(320.0f, 40.0f);
+    else text->SetPos(550.0f, 40.0f);
+    text->Hide();
+    modal = 0;
+    time = 0.0f;
+    DinkyHud__Add(this);
 }
 
-extern "C" void DinkyTime__dtor(DinkyTime* self, int flags)
+DinkyTime::~DinkyTime()
 {
-    SetVtable(self, DinkyTime__vtable);
-    self->text->SetText(0);
-    self->text->Hide();
-    self->text->Draw();
-    delete self->text;
-    self->text = 0;
-    DestroyElement(self, flags);
+    text->SetText(0);
+    text->Hide();
+    text->Draw();
+    delete text;
+    text = 0;
 }
 
 void DinkyTime::Update()
@@ -312,9 +265,8 @@ void DinkyTime::Update()
 
 DinkyMessage::DinkyMessage(const char* message, int x, int y, int color, float scale, float seconds)
 {
-    time = seconds;
-    finished = 0;
     modal = 0;
+    time = seconds;
     text = new TextItem;
     text->SetShadow(1, 0xff, 2, 2);
     text->SetColorPacked(color);
@@ -326,12 +278,7 @@ DinkyMessage::DinkyMessage(const char* message, int x, int y, int color, float s
     DinkyHud__Add(this);
 }
 
-extern "C" void DinkyMessage__dtor(DinkyMessage* self, int flags)
-{
-    SetVtable(self, DinkyMessage__vtable);
-    delete self->text;
-    DestroyElement(self, flags);
-}
+DinkyMessage::~DinkyMessage() { delete text; }
 
 // A message made with a negative time stays.
 void DinkyMessage::Update()
@@ -350,8 +297,6 @@ void DinkyMessage::Update()
 DinkyScoreWithIcon::DinkyScoreWithIcon(int playerIndex, int left, int top, float textScale, U32 textColor)
 {
     char buf[0x20];
-    finished = 0;
-    modal = 0;
     sprintf(buf, "%d", (int)gDinkyScores[playerIndex]);
     modal = 0;
     text = new TextItem;
@@ -372,18 +317,16 @@ DinkyScoreWithIcon::DinkyScoreWithIcon(int playerIndex, int left, int top, float
     scale = textScale;
 }
 
-extern "C" void DinkyScoreWithIcon__dtor(DinkyScoreWithIcon* self, int flags)
+DinkyScoreWithIcon::~DinkyScoreWithIcon()
 {
-    SetVtable(self, DinkyScoreWithIcon__vtable);
-    if (self->text) {
-        delete self->text;
-        self->text = 0;
+    if (text) {
+        delete text;
+        text = 0;
     }
-    if (self->icon) {
-        delete self->icon;
-        self->icon = 0;
+    if (icon) {
+        delete icon;
+        icon = 0;
     }
-    DestroyElement(self, flags);
 }
 
 // The picture is that of the player's character. In Chicken Tennis both players have the same one.
@@ -427,39 +370,30 @@ void DinkyScoreWithIcon::Update()
     text->Draw();
 }
 
-extern "C" DinkyScore* DinkyScore__ctor(DinkyScore* self, int playerIndex, int x, int y, float textScale, U32 textColor, int goalScore)
+DinkyScore::DinkyScore(int playerIndex, int x, int y, float textScale, U32 textColor, int goalScore)
 {
     char buf[0x20];
-    self->finished = 0;
-    self->modal = 0;
-    SetVtable(self, DinkyScore__vtable);
     if ((int)gWorld->setup->numPlayers > 1) sprintf(buf, "Score: %d", (int)gDinkyScores[playerIndex]);
     else sprintf(buf, "Score: %d / %d", (int)gDinkyScores[playerIndex], goalScore);
-    self->modal = 0;
-    self->text = new TextItem;
-    self->text->SetShadow(1, 0xff, 2, 2);
-    self->text->SetColorPacked(textColor);
-    self->text->SetScale(textScale, textScale);
-    self->text->SetPivot(0.0f, 0.5f);
-    self->text->SetPos((float)x, (float)y);
-    self->text->SetText(buf);
-    self->text->Draw();
-    DinkyHud__Add(self);
-    self->player = playerIndex;
-    self->goal = goalScore;
-    self->pulseTime = 0.0f;
-    self->value = gDinkyScores[playerIndex];
-    self->color = textColor;
-    self->scale = textScale;
-    return self;
+    modal = 0;
+    text = new TextItem;
+    text->SetShadow(1, 0xff, 2, 2);
+    text->SetColorPacked(textColor);
+    text->SetScale(textScale, textScale);
+    text->SetPivot(0.0f, 0.5f);
+    text->SetPos((float)x, (float)y);
+    text->SetText(buf);
+    text->Draw();
+    DinkyHud__Add(this);
+    player = playerIndex;
+    goal = goalScore;
+    pulseTime = 0.0f;
+    value = gDinkyScores[playerIndex];
+    color = textColor;
+    scale = textScale;
 }
 
-extern "C" void DinkyScore__dtor(DinkyScore* self, int flags)
-{
-    SetVtable(self, DinkyScore__vtable);
-    delete self->text;
-    DestroyElement(self, flags);
-}
+DinkyScore::~DinkyScore() { delete text; }
 
 // As DinkyScoreWithIcon::Update.
 void DinkyScore::Update()
@@ -491,7 +425,6 @@ void DinkyScore::Update()
 
 DinkyLap::DinkyLap(int x, int y, int color, U32 numLaps, float scale)
 {
-    finished = 0;
     modal = 0;
     text = new TextItem;
     text->SetShadow(1, 0xff, 2, 2);
@@ -505,12 +438,7 @@ DinkyLap::DinkyLap(int x, int y, int color, U32 numLaps, float scale)
     this->numLaps = numLaps;
 }
 
-extern "C" void DinkyLap__dtor(DinkyLap* self, int flags)
-{
-    SetVtable(self, DinkyLap__vtable);
-    delete self->text;
-    DestroyElement(self, flags);
-}
+DinkyLap::~DinkyLap() { delete text; }
 
 // Shows a lap, counted from 0.
 extern "C" void DinkyLap__SetLap(DinkyLap* self, int lap)
@@ -529,7 +457,6 @@ void DinkyLap::Update() { text->Draw(); }
 
 DinkyGoingWrongWay::DinkyGoingWrongWay(int x, int y, int color, float scale)
 {
-    finished = 0;
     modal = 0;
     text = new TextItem;
     text->SetShadow(1, 0xff, 2, 2);
@@ -544,12 +471,7 @@ DinkyGoingWrongWay::DinkyGoingWrongWay(int x, int y, int color, float scale)
     wrongTime = 0.0f;
 }
 
-extern "C" void DinkyGoingWrongWay__dtor(DinkyGoingWrongWay* self, int flags)
-{
-    SetVtable(self, DinkyGoingWrongWay__vtable);
-    delete self->text;
-    DestroyElement(self, flags);
-}
+DinkyGoingWrongWay::~DinkyGoingWrongWay() { delete text; }
 
 // Shows the message after a second in the wrong direction, and hides it at the first step in the right one.
 extern "C" void DinkyGoingWrongWay__SetWrongWay(DinkyGoingWrongWay* self, int wrongWay, float dt)

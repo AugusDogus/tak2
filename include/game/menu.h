@@ -461,15 +461,15 @@ struct DinkMeters {
 SIZE_CHECK(DinkMeters, 0xA60);
 OFFSET_CHECK(DinkMeters, title, 0x678);
 
-// Element of the display of the Dinky games, in the list gDinkyHudElements (descriptive name). The
-// destructor is inline in the original.
+// Element of the display of the Dinky games, in the list gDinkyHudElements (descriptive name).
 struct DinkyHudElement {
     S32 modal;                              // 0x0, stops the game
     S32 slot;                               // 0x4, index in the list
     S32 finished;                           // 0x8, the list deletes the element
     // vtable pointer at 0xC, vtable 0x8036A328
 
-    virtual ~DinkyHudElement();                         // slot 0, 0x80183224
+    DinkyHudElement() { finished = 0; modal = 0; }
+    virtual ~DinkyHudElement() {}                       // slot 0, 0x80183224
     virtual void Update() = 0;                          // slot 1
 };
 SIZE_CHECK(DinkyHudElement, 0x10);
@@ -477,8 +477,10 @@ SIZE_CHECK(DinkyHudElement, 0x10);
 // Base of the elements with a running time (descriptive name).
 struct DinkyTimer : DinkyHudElement {
     S32 running;                            // 0x10
-    virtual void Start();                               // slot 2, 0x80183258
-    virtual void Stop();                                // slot 3, 0x80183264
+
+    DinkyTimer() { running = 1; }
+    virtual void Start() { running = 1; }               // slot 2, 0x80183258
+    virtual void Stop() { running = 0; }                // slot 3, 0x80183264
     virtual float GetTime() = 0;                        // slot 4
 };
 SIZE_CHECK(DinkyTimer, 0x14);
@@ -544,6 +546,22 @@ struct DinkyMessage : DinkyHudElement {     // vtable 0x8036A240
 };
 SIZE_CHECK(DinkyMessage, 0x18);
 
+// "Score: 3 / 10"
+struct DinkyScore : DinkyHudElement {       // vtable 0x8036A220
+    TextItem* text;                         // 0x10
+    S32 player;                             // 0x14
+    S32 goal;                               // 0x18, not shown with two players
+    F32 pulseTime;                          // 0x1C, after the score changed
+    F32 value;                              // 0x20
+    F32 scale;                              // 0x24
+    U32 color;                              // 0x28
+
+    DinkyScore(int player, int x, int y, float scale, U32 color, int goal);     // 0x800EF94C
+    virtual ~DinkyScore();                              // slot 0, 0x800EFBA0
+    virtual void Update();                              // slot 1, 0x800EFC1C
+};
+SIZE_CHECK(DinkyScore, 0x2C);
+
 // Score with the picture of the player.
 struct DinkyScoreWithIcon : DinkyHudElement {   // vtable 0x8036A1F8
     void* textures;                         // 0x10, texture database
@@ -562,22 +580,6 @@ struct DinkyScoreWithIcon : DinkyHudElement {   // vtable 0x8036A1F8
     virtual void MakeIcon(int player);                  // slot 2, 0x800EF590
 };
 SIZE_CHECK(DinkyScoreWithIcon, 0x38);
-
-// "Score: 3 / 10"
-struct DinkyScore : DinkyHudElement {       // vtable 0x8036A220
-    TextItem* text;                         // 0x10
-    S32 player;                             // 0x14
-    S32 goal;                               // 0x18, not shown with two players
-    F32 pulseTime;                          // 0x1C, after the score changed
-    F32 value;                              // 0x20
-    F32 scale;                              // 0x24
-    U32 color;                              // 0x28
-
-    DinkyScore(int player, int x, int y, float scale, U32 color, int goal);     // 0x800EF94C
-    virtual ~DinkyScore();                              // slot 0, 0x800EFBA0
-    virtual void Update();                              // slot 1, 0x800EFC1C
-};
-SIZE_CHECK(DinkyScore, 0x2C);
 
 // Lap counter, the script sets the text.
 struct DinkyLap : DinkyHudElement {         // vtable 0x8036A1D8
