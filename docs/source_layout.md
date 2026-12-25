@@ -13,7 +13,7 @@ emits code or data. The layout of a class is checked where it is defined with `S
 | `math/geom.h` | the angle constants; scalar and vector helpers, `Aabb`, `RectXZ`, `Sphere`, `Plane`, `Segment` |
 | `math/mtx_times.h` | `Mtx44::Times`, for the files that need it |
 | `math/clip_rect.h` | `ClipRect`, which cuts segments |
-| `math/plain_calls.h` | makes `sinf`, `cosf`, `sqrtf`, `strcpy` ordinary calls; include it first |
+| `math/plain_calls.h`, `plain_calls_end.h` | make `sinf`, `cosf`, `sqrtf`, `strcpy` ordinary calls: include the first at the start of a file and the second at its end |
 | `game/heap.h`, `array.h`, `ring.h`, `list.h`, `pool.h` | heap blocks, `RuntimeInfo`; `Array`, `RingRef`, `List`, `IntrusiveList`, `SList`, `Task`; `NodePool`, `MarkPool`, `PoolMark`, `PooledObject` |
 | `game/string.h`, `flags.h`, `functor.h` | `EzString`, `ToLower`; `Flags`, `Bits`, `Id16`; callbacks and `LazyValue` |
 | `game/script.h`, `events.h`, `variables.h` | script threads and `ts_Actor`; class ids, `EventHandler`; console and tuning variables |
@@ -33,7 +33,6 @@ emits code or data. The layout of a class is checked where it is defined with `S
 | `game/gfx.h`, `texture.h`, `light.h`, `water.h` | render state and settings, frame hooks, motion blur; textures and materials; lights, shadows, lens flares; water and leaves |
 | `game/gx.h` | constants, display lists and vertex descriptions of the graphics library |
 | `game/scene.h` | `SceneMgr`, `SceneNode`, `RenderStats`, `PooledFrustum`; needs `camera.h` and `gfx.h` |
-| `game/scene.h` | `SceneMgr`, `SceneNode`, `RenderStats`, `PooledFrustum`; needs `camera.h` and `gfx.h` |
 | `game/particle.h`, `effect.h` | particles, emitters, forces; sprites, swooshes, tire tracks, decals, ground shadows, napalm |
 | `game/screen_ripples.h`, `impact.h` | the full screen ripple effect; listeners for the impacts of rigid bodies |
 | `game/text.h`, `menu.h`, `main_menu.h` | `MenuItem`, `TextItem`, fonts; menus and the on-screen display; the entries of the main menu |
@@ -42,11 +41,32 @@ emits code or data. The layout of a class is checked where it is defined with `S
 | `game/world.h`, `engine.h`, `level.h`, `save.h` | `CWorld`, `CGameMgr`; `Clock`, input, `CEngine`; `LevelInfo`, hints, `CutscenePlayer`; the memory card |
 | `game/cutscene.h` | the commands of a cutscene script |
 
+`game/inline/*.h` hold the inline functions with strings, and those that only some units have: the compiler writes the strings of an inline function into
+every file that sees it. Include them in the units and where a file needs one, never in the headers above.
+
 `vtab.h` (dummy virtual slots) describes a class in private terms: do not use them in new code.
 
 Some headers are split because one class holds another by value: `CFighter` (`floater.h`) holds a `WeaponInventory`, `CMissile` holds a
 `BallisticPath` (`floater.h`). To avoid cycles, `weapons.h` must not include `floater.h`, `actor.h` must not include `rigid_body.h`,
 `avatar_modes.h` must not include `devices.h`, and `model.h` must not include `gfx.h`.
+
+## Units
+
+The game was built from 35 large source files. `src/game/units/NAME.cpp` stands for one of them: it includes the headers with the strings that the file begins with, and then our
+files, its parts, in the order of their addresses. `config/G2FE78/units.tsv` has the places of the units in retail.
+
+- A unit is converted when `splits.txt` has an entry for it instead of its parts. It is then one object that owns all its data; nothing of it comes from main.dol.
+- The parts of other units are compiled one by one. Their constants and variables are compared with retail's and then taken from there (`--retail` in `tools/sn_sda.py`). They may define
+  their global variables already.
+- Units are compiled with `-fno-weak`, which puts vtables and copies of inline functions where retail has them, and with `WHOLE_UNIT`. Use the macro only for code that the parts need
+  and the unit does not, such as a constructor of globals written by hand, and delete it when the unit is converted.
+- `tools/sn_sda.py --unit` does what SN's linker did: it keeps the first copy of a function, drops functions that nothing uses but not their constants, refers to the first copy of a
+  vtable, and starts `.sdata` at a multiple of 8. Functions named `Dropped` stand for such lost functions: their constants are retail's, their code is a guess.
+- Static members of classes without an initial value are common variables. SN's linker put those of all units behind the other data: `src/libsn/commons.cpp`.
+
+`python3 tools/match/unit.py NAME` compares a unit with retail without a link, converted or not: the functions that differ, then for each section what is missing and which function
+uses it. `--diff FUNCTION` shows instructions, `--uses START END` who uses a stretch of data, `--convert` writes the unit into `splits.txt` once all is equal.
+Tests: `python3 -m unittest tests.test_units`.
 
 ## Names
 
@@ -77,11 +97,12 @@ Classes and vtables
 - The vtable pointer comes after the members of the first class that has virtuals, not at offset 0. Slot N is at vtable + 8 + 8 * N.
 - Defining the first virtual of a class that is not inline emits its vtable, and a copy of every inline member of that class, into that file.
   `-fno-implement-inlines` suppresses the copies.
-- Defining a class with virtuals twice crashes the compiler without a message: exit code 0 and an object without symbols.
+- Defining a class with virtuals twice crashes the compiler without a message: exit code 0 and an object without symbols. Other errors in a large file can do the same. If the assembler
+  gets half a line (`Unrecognised opcode ".s"`), it is the compiler that crashed. `unit.py` finds the two parts that do not go together.
 - `~T() asm("name")` makes `delete p` skip the destructor. Use `__asm__(".set _._1T,name");` instead.
 - A function declared with `asm("fn_...")` cannot be defined in the same file: the assembler rejects the label.
-- Retail inlines `PooledObject::~PooledObject` in derived destructors. Write `inline PooledObject::~PooledObject() {}` in the source file
-  before the first of them. `RenderEffect`, `RenderBounds`, `Camera` and `DinkyHudElement` need the same.
+- Retail inlines the destructors of `RenderEffect`, `RenderBounds` and `DinkyHudElement` in derived ones. Write `inline RenderEffect::~RenderEffect() {}` in the source file
+  before the first of them, or include `game/inline/render_effect.h`. `PooledObject` and `Camera` have theirs in the class.
 - Functor templates: write `extern template struct FunctorA<Owner>;` before the first use, or the vtable is emitted there.
   Bind functors in the member initializer list; `Init()` in the constructor body stores in another order.
 - `RingRef<T>` and `List<T>` need `T` complete, with its destructor declared, where the holder's destructor is compiled.
