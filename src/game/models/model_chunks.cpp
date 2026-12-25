@@ -7,8 +7,6 @@
 #include "game/gfx.h"
 #include "game/texture.h"
 
-// Chunk types
-
 // Bits of an item number: set when the item is in the database of the level, not in the same file.
 enum { kFromLevel = 0xff000000 };
 

@@ -65,8 +65,7 @@ extern "C" int FloatingBody__CastLine(FloatingBody* self, RayHit* hit, CQueryLin
     return found;
 }
 
-// The functions named Dropped are not in retail: its linker dropped what nothing calls, but kept the constants. The code is a guess;
-// this one casts a line against the ordinary layers.
+// Casts a line against the ordinary layers. Dropped by the linker of the original, which kept its constants. The code is a guess.
 extern "C" int FloatingBody__Dropped1(RayHit* hit, CQueryLine* line) { return CastSelf(*line, *hit); }
 
 // Start of a step: takes over the place and the velocity of the actor.
@@ -241,6 +240,7 @@ extern "C" RayHit* FloatingBody__FindSurface(FloatingBody* self)
     return &self->surfaceHit;
 }
 
+// Dropped by the linker of the original, which kept its constants. The code is a guess.
 extern "C" float FloatingBody__Dropped2(FloatingBody* self, float depth) { return depth * 0.4f + 0.05f; }
 
 // The actor touches something. Returns result flags for CProtagonist::ResolveContact.

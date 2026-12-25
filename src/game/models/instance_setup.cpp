@@ -95,7 +95,7 @@ int Instance__Release(Instance* inst) {
     return 1;
 }
 
-// The game does not use this function, only its constants are left: this code is a guess.
+// Dropped by the linker of the original, which kept its constants. The code is a guess, and so is the name.
 void Instance__DroppedSetFadeDistance(Instance* inst, float distance) {
     if (distance < 0.0f) distance = 0.0f;
     if (distance > 2000.0f) distance = 2000.0f;
