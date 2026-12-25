@@ -74,7 +74,7 @@ FORCEFILES
     auto_03_803469B8_rodata.o
     auto_03_80346A18_rodata.o
     auto_03_80346ACC_rodata.o
-    auto_03_80346EC0_rodata.o
+    auto_03_803471D8_rodata.o
     auto_03_8034727C_rodata.o
     auto_03_80347328_rodata.o
     auto_03_803473CC_rodata.o
@@ -86,9 +86,6 @@ FORCEFILES
     auto_03_8034C378_rodata.o
     auto_03_8034C62C_rodata.o
     auto_03_8034C630_rodata.o
-    auto_03_8034CF28_rodata.o
-    auto_03_8034D15C_rodata.o
-    auto_03_8034D1B4_rodata.o
     auto_03_8034D288_rodata.o
     auto_03_8034D30C_rodata.o
     auto_03_8034D3E8_rodata.o
