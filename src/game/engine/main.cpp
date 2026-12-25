@@ -17,7 +17,6 @@ enum {
 };
 
 extern "C" {
-extern S32 gDiscError;            // FileError of the disc drive, 0 when it is fine
 void OSInit();
 void OSResumeThread(void* thread);
 void OSSuspendThread(void* thread);
@@ -38,6 +37,8 @@ StorageDevice::StorageDevice() {
     initialised = 0;
     unk_04 = 0;
 }
+
+S32 gDiscError = 0;               // FileError of the disc drive, 0 when it is fine
 
 extern "C" int main(int argc, char** argv) {
     CEngine* engine = gEngine;

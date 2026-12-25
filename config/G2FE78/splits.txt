@@ -1374,29 +1374,12 @@ dolphin/OdemuExi2/DebuggerDriver.c:
 	.sdata      start:0x804055A8 end:0x804055B0
 	.sbss       start:0x80405F00 end:0x80405F18
 
-game/engine/input_device.cpp:
-	.text       start:0x801AADF0 end:0x801AB5F4
-
-game/engine/game_app.cpp:
-	.text       start:0x801AB5F4 end:0x801ABEE0
-
-game/engine/engine.cpp:
-	.text       start:0x801ABEE0 end:0x801AC52C
-
-game/engine/keyboard_device.cpp:
-	.text       start:0x801AC52C end:0x801AC6E4
-
-game/engine/main.cpp:
-	.text       start:0x801AC6E4 end:0x801ACD7C
-
-game/files/memory_card.cpp:
-	.text       start:0x801ACD7C end:0x801AE1A8
-
-game/engine/controller.cpp:
-	.text       start:0x801AE1A8 end:0x801AE9FC
-
-game/engine/engine_defaults.cpp:
-	.text       start:0x801AE9FC end:0x801AEEB4
+game/units/engine.cpp:
+	.text       start:0x801AADF0 end:0x801AEEB4
+	.rodata     start:0x80378560 end:0x80379300
+	.data       start:0x803A68D4 end:0x803A6924
+	.bss        start:0x803D3420 end:0x803D3C40
+	.sdata      start:0x804055B0 end:0x804055D0
 
 game/physics/rigid_body.cpp:
 	.text       start:0x801AEEB4 end:0x801B2934

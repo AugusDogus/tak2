@@ -14,9 +14,6 @@ extern char kMainHeapPools[];             // tables for EngineConfig
 extern char kVirtualHeapPools[];
 }
 
-// The destructor below contains a copy of it.
-inline GameApp::~GameApp() {}
-
 // Forgets the characters that the players chose.
 extern "C" void CGameMgr__ResetCharacters(CGameMgr* self) {
     int none = 0;

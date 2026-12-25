@@ -27,10 +27,6 @@ enum { kPadNoController = -1, kPadTransferFailed = -3 };
 // Commands for PADControlAllMotors.
 enum { kMotorStop = 0, kMotorRumble = 1 };
 
-inline InputDevice::~InputDevice() {}
-inline InputMgrBase::InputMgrBase() { ResetPlayers(); }
-inline InputMgrBase::~InputMgrBase() {}
-
 static inline void SetMotor(CInputMgr* manager, int port, int command) {
     manager->motors[port] = command;
     manager->motorsChanged = 1;
@@ -38,8 +34,7 @@ static inline void SetMotor(CInputMgr* manager, int port, int command) {
 
 ConsoleLink::ConsoleLink(CConsole* console) { this->console = console; }
 
-// ConsoleLink::Print. As a member it would need another symbol name.
-extern "C" int ConsoleLink__Print(ConsoleLink* self, const char* text) { return 1; }
+int ConsoleLink::Print(const char* text) { return 1; }
 
 InputDevicePad::InputDevicePad(int port, CInputMgr* manager) {
     for (int axis = 0; axis < PADAXIS_COUNT; axis++) SetResponse(axis, 0, 1.0f, 15.0f, 39.0f);

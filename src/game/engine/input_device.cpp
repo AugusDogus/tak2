@@ -85,10 +85,11 @@ extern "C" {
 // Lets the stick press the direction buttons as well, from half of its way on.
 void InputDevice__DeriveStickDirections(InputDevice* self) {
     if (!self->stickIsDpad) return;
-    if (self->GetAxis(PADAXIS_STICK_X) < -0.5f) self->keys[PADKEY_LEFT].now = 1;
-    if (self->GetAxis(PADAXIS_STICK_X) > 0.5f) self->keys[PADKEY_RIGHT].now = 1;
-    if (self->GetAxis(PADAXIS_STICK_Y) < -0.5f) self->keys[PADKEY_DOWN].now = 1;
-    if (self->GetAxis(PADAXIS_STICK_Y) > 0.5f) self->keys[PADKEY_UP].now = 1;
+    const float limit = 0.5f;
+    if (self->GetAxis(PADAXIS_STICK_X) < -limit) self->keys[PADKEY_LEFT].now = 1;
+    if (self->GetAxis(PADAXIS_STICK_X) > limit) self->keys[PADKEY_RIGHT].now = 1;
+    if (self->GetAxis(PADAXIS_STICK_Y) < -limit) self->keys[PADKEY_DOWN].now = 1;
+    if (self->GetAxis(PADAXIS_STICK_Y) > limit) self->keys[PADKEY_UP].now = 1;
 }
 
 // Fills a table with the axis value (-1 to 1) of each of `count` stick positions, the centre in the middle. The first

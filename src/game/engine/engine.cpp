@@ -4,41 +4,57 @@
 #include "game/offset.h"
 #include "game/variables.h"
 
+// A bar of a timing display (descriptive name).
+struct TimingBar {
+    const char* name;
+    S32 color;                    // DebugColor
+    S32 backColor;
+    S32 unk_0C;
+};
+
+enum { kNumMainTimings = 5 };
+
 extern "C" {
-extern char CEngine__vtable[];         // vtable of CEngine
-extern char EngineBase__vtable[];         // vtable of EngineBase
-extern S32 lbl_804055B8;            // only cleared here
-extern S32 gControllersCreated;            // the controllers exist
+extern S32 gNumMainTimings;
+}
 
-CEngine* CEngine__ctor(CEngine* self) {
-    EngineBase__ctor(self);
-    OFF(char*, self, 0x384) = CEngine__vtable;
-    CInputMgr__ctor(&self->input);
-    CSoundMgr__ctor(&self->sound);
-    MemoryCard__ctor(&self->card);
-    EngineConfig__SetDefaults(&self->config);
-    self->startPath = 0;
-    gInput = &self->input;
-    gSound = &self->sound;
-    gMemoryCard = &self->card;
-    CConsole* console = new CConsole;
-    self->console = console;
+CEngine gEngineStatic;
+
+CEngine* gEngine = &gEngineStatic;
+
+// The bars of a display that is not in the game any more.
+TimingBar gMainTimings[kNumMainTimings] = {
+    { "Main loop     ", kDebugMagenta, kDebugBlack, 0 },
+    { "Input", kDebugMagenta, kDebugBlack, 1 },
+    { "Sound", kDebugMagenta, kDebugBlack, 0 },
+    { "Game", kDebugMagenta, kDebugBlack, 0 },
+    { "Code Timer", kDebugMagenta, kDebugBlack, 0 },
+};
+S32 gNumMainTimings = kNumMainTimings;
+
+S32 lbl_804055B8 = 0;             // only cleared by CEngine::Init
+S32 gControllersCreated = 0;      // the controllers exist
+MemoryCard* gMemoryCard = 0;
+CInputMgr* gInput = 0;
+
+// Retail has only the string: the title of the display.
+extern "C" const char* MainTimings__Dropped1() { return "Main Timings"; }
+
+CEngine::CEngine() {
+    EngineConfig__SetDefaults(&config);
+    startPath = 0;
+    gInput = &input;
+    gSound = &sound;
+    gMemoryCard = &card;
+    console = new CConsole;
     gConsole = console;
-    self->consoleLink = 0;
-    self->unk_818 = 0;
-    return self;
+    consoleLink = 0;
+    unk_818 = 0;
 }
 
-// Destructor of CEngine.
-void CEngine__dtor(CEngine* self, int flags) {
-    OFF(char*, self, 0x384) = CEngine__vtable;
-    if (self->startPath) delete[] self->startPath;
-    delete self->console;
-    self->sound.~CSoundMgr();
-    self->input.CInputMgr::~CInputMgr();
-    OFF(char*, self, 0x384) = EngineBase__vtable;
-    if (flags & 1) operator delete(self);
-}
+CEngine::~CEngine() {
+    if (startPath) delete[] startPath;
+    delete console;
 }
 
 // Lets the game change the settings, passes them on and starts the runtime, the graphics and the game. 0 if one of them

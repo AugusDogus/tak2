@@ -19,7 +19,6 @@ enum CardError {
 };
 
 enum {
-    kBlockSize = 0x2000,
     kBlockShift = 13,
     kMaxBlocks = 8,                 // blocks that MemoryCard::work holds
     kMaxFileName = 31,
@@ -79,6 +78,19 @@ extern "C" {
 int CARDUnmount(int chan);
 }
 
+// Retail has only the strings of the next three functions.
+extern "C" {
+const char* MemoryCard__Dropped1(MemoryCard* self, int slot) {
+    if (slot == 0) return "Memory Card Slot A";
+    if (slot == 1) return "Memory Card Slot B";
+    return "Memory Card Slot ?";
+}
+
+const char* MemoryCard__Dropped2(MemoryCard* self) { return "Nintendo GameCube Memory Card"; }
+
+const char* MemoryCard__Dropped3(MemoryCard* self) { return "Memory Card"; }
+}
+
 DateTime MemoryCard::GetCurrentDateTime() {
     DateTime date;
     CalendarTime now;
@@ -94,14 +106,13 @@ DateTime MemoryCard::GetCurrentDateTime() {
     return date;
 }
 
-// MemoryCard::Initialize. As a member it would put the vtable into this file.
-extern "C" int MemoryCard__Initialize(MemoryCard* card, const char* banner, const char* fileName, int version) {
+int MemoryCard::Initialize(const char* banner, const char* fileName, int version) {
     if (strlen(fileName) > kMaxFileName) return CARD_BAD_ARGUMENT;
-    strcpy(card->banner, banner);
-    strcpy(card->fileName, fileName);
-    for (unsigned int i = 0; i < 2; i++) card->results[i] = CARD_READY;
-    card->version = version;
-    card->initialised = 1;
+    strcpy(this->banner, banner);
+    strcpy(this->fileName, fileName);
+    for (unsigned int i = 0; i < 2; i++) results[i] = CARD_READY;
+    this->version = version;
+    initialised = 1;
     return CARD_OK;
 }
 
@@ -153,7 +164,7 @@ int MemoryCard::MountSlot(int slot) {
         results[slot] = result;
         return result;
     }
-    if (sectorSize != kBlockSize) {
+    if (sectorSize != MemoryCard::kBlockSize) {
         results[slot] = CARD_WRONG_SECTOR_SIZE;
         return CARD_WRONG_SECTOR_SIZE;
     }
@@ -228,7 +239,7 @@ int MemoryCard::ReadFileInSlot(int slot, void* data, int size, int unused) {
     }
     size += sizeof(CardStamp);
     int blocks = BytesToBlocks(size);
-    error = CARDRead(&file, work, kBlockSize, 0);
+    error = CARDRead(&file, work, MemoryCard::kBlockSize, 0);
     CardHeader* header = (CardHeader*)work;
     if (header->magic != CardHeader::kMagic) return CARD_DAMAGED_FILE;
     if (header->count > sizeof(header->data) / 4) return CARD_DAMAGED_FILE;
@@ -244,7 +255,7 @@ int MemoryCard::ReadFileInSlot(int slot, void* data, int size, int unused) {
         return result;
     }
     int fileBlocks = BytesToBlocks(stat.length);
-    error = CARDRead(&file, work, kBlockSize, kBlockSize);
+    error = CARDRead(&file, work, MemoryCard::kBlockSize, MemoryCard::kBlockSize);
     if (error != 0) {
         CARDClose(&file);
         CARDUnmount(slot);
@@ -253,7 +264,7 @@ int MemoryCard::ReadFileInSlot(int slot, void* data, int size, int unused) {
         return result;
     }
     CardStamp first = *(CardStamp*)work;
-    error = CARDRead(&file, work, kBlockSize, (fileBlocks - 1) << kBlockShift);
+    error = CARDRead(&file, work, MemoryCard::kBlockSize, (fileBlocks - 1) << kBlockShift);
     if (error != 0) {
         CARDClose(&file);
         CARDUnmount(slot);
@@ -261,7 +272,7 @@ int MemoryCard::ReadFileInSlot(int slot, void* data, int size, int unused) {
         results[slot] = result;
         return result;
     }
-    CardStamp last = *(CardStamp*)(work + kBlockSize - sizeof(CardStamp));
+    CardStamp last = *(CardStamp*)(work + MemoryCard::kBlockSize - sizeof(CardStamp));
     if (first.version != version || last.version != first.version) {
         CARDClose(&file);
         CARDUnmount(slot);
@@ -279,7 +290,7 @@ int MemoryCard::ReadFileInSlot(int slot, void* data, int size, int unused) {
     }
 
     char* out = (char*)data - sizeof(CardStamp);
-    int offset = kBlockSize;
+    int offset = MemoryCard::kBlockSize;
     while (blocks != 0) {
         int count = Min(blocks, kMaxBlocks);
         int bytes = count << kBlockShift;
@@ -331,7 +342,7 @@ int MemoryCard::WriteFileInSlot(int slot, void* data, int size) {
     stamp->version = version;
     stamp->magic = CardStamp::kMagic;
     stamp->time = OSGetTime();
-    int offset = kBlockSize;
+    int offset = MemoryCard::kBlockSize;
     while (blocks != 0) {
         int count = Min(blocks, kMaxBlocks);
         int bytes = count << kBlockShift;
@@ -400,7 +411,7 @@ int MemoryCard__CreateFileInSlot(MemoryCard* card, int slot, int size) {
     File__Release(bannerFile);
     if (bannerFile) File__Close(bannerFile, 3);
 
-    memset(card->work, 0, kBlockSize);
+    memset(card->work, 0, MemoryCard::kBlockSize);
     CardHeader* header = (CardHeader*)card->work;
     header->magic = CardHeader::kMagic;
     header->count = (U32)(length + 3) >> 2;
@@ -408,10 +419,10 @@ int MemoryCard__CreateFileInSlot(MemoryCard* card, int slot, int size) {
     memcpy(text, image + BannerFile::kHeadSize, length - BannerFile::kHeadSize);
     if (card->hasComment) text->comment = *(CardComment*)card->comment;
     header->sum = header->Sum();
-    header = (CardHeader*)(card->work + kBlockSize);
+    header = (CardHeader*)(card->work + MemoryCard::kBlockSize);
     header->sum = 0xFFFFFFFF;                   // the places of magic and version in a CardStamp
     header->magic = 0x00BADBAD;
-    error = CARDWrite(&card->file, card->work, 2 * kBlockSize, 0);
+    error = CARDWrite(&card->file, card->work, 2 * MemoryCard::kBlockSize, 0);
     if (error != 0) {
         MemFree(image);
         int result = MemoryCard__TranslateCardResult(card, error);
@@ -471,7 +482,7 @@ int MemoryCard::SetCommentInSlot(int slot, const char* newComment) {
     File__Release(bannerFile);
     if (bannerFile) File__Close(bannerFile, 3);
 
-    memset(work, 0, kBlockSize);
+    memset(work, 0, MemoryCard::kBlockSize);
     CardHeader* header = (CardHeader*)work;
     header->magic = CardHeader::kMagic;
     header->count = (U32)(length + 3) >> 2;
@@ -479,7 +490,7 @@ int MemoryCard::SetCommentInSlot(int slot, const char* newComment) {
     memcpy(text, image + BannerFile::kHeadSize, length - BannerFile::kHeadSize);
     text->comment = *(CardComment*)comment;
     header->sum = header->Sum();
-    error = CARDWrite(&file, work, kBlockSize, 0);
+    error = CARDWrite(&file, work, MemoryCard::kBlockSize, 0);
     if (error != 0) {
         CARDClose(&file);
         CARDUnmount(slot);

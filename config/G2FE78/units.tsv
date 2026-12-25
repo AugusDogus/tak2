@@ -77,8 +77,8 @@ section	start	end	unit	confidence
 .data	0x803909A8	0x80390A54	creature_scripts	high
 .data	0x80390A54	0x80390DF0	actor_scripts	medium
 .data	0x80390E60	0x803A3720	game	medium
-.data	0x803A3720	0x803A6890	(lib_80188030)	medium
-.data	0x803A6890	0x803A6924	engine	medium
+.data	0x803A3720	0x803A68D4	(lib_80188030)	medium
+.data	0x803A68D4	0x803A6924	engine	high
 .data	0x803A6928	0x803A6B4C	runtime	low
 .data	0x803A6B4C	0x803A6BEC	console	high
 .data	0x803A6C10	0x803A6E98	geometry	high
@@ -138,3 +138,5 @@ section	start	end	unit	confidence
 .sdata2	0x80407160	0x804074E0	(lib_8030B950)	low
 .bss	0x803BEDD4	0x803BEF60	actor_scripts	medium
 .sbss	0x80405B50	0x80405B58	creature_scripts	high
+.bss	0x803D3420	0x803D3C40	engine	high
+.sdata	0x804055B0	0x804055D0	engine	high

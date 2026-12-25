@@ -3,7 +3,6 @@
 // The engine object, the application loop, the frame clock, input devices and the profiler.
 #include "port/types.h"
 #include "game/check.h"
-#include "game/save.h"
 #include "game/sound.h"
 
 class CConsole;
@@ -200,6 +199,54 @@ enum PadAxis {
     PADAXIS_COUNT = 17
 };
 
+class InputDevice;
+struct EngineConfig;
+
+// A part of the program that runs until it is done: the title, the memory card check or a level (descriptive name).
+class AppState {
+public:
+    // vtable pointer at 0x00
+
+    AppState() {}
+    virtual ~AppState();              // slot 0, 0x80181250
+    virtual int Init() = 0;           // slot 1, 0 if it cannot start
+    virtual int Update() = 0;         // slot 2, one frame, 0 when done
+    virtual int Exit() = 0;           // slot 3, returns the mode for SetMode
+};
+SIZE_CHECK(AppState, 0x4);
+
+// The application: runs one AppState at a time (name from the matched functions).
+class GameApp {
+public:
+    // Use of recorded input. kPlaybackStopped: the player ended the playback.
+    enum Recording { kNoRecording = 0, kPlayback = 2, kPlaybackDone = 3, kPlaybackStopped = 4 };
+
+    GP(AppState) state;               // running
+    GP(AppState) nextState;           // 0x04
+    S32 unk_08;
+    S32 quit;                         // 0x0C
+    S32 recording;                    // 0x10, Recording
+    GP(char) recordData;              // 0x14
+    GP(char) recordCursor;            // 0x18
+    S32 recordSize;                   // 0x1C
+    S32 recordPos;                    // 0x20
+    char recordName[0x80];            // 0x24
+    GP(InputDevice) recordDevice;     // 0xA4, receives the recorded input
+    // vtable pointer at 0xA8
+
+    GameApp();                                        // 0x801AB7C4
+    virtual ~GameApp() {}                             // slot 0, 0x801AEA50
+    virtual void Configure(EngineConfig* config) = 0; // slot 1
+    virtual int GameApp_v02() = 0;                    // slot 2
+    virtual void GameApp_v03(int value) = 0;          // slot 3
+    virtual int Init();                               // slot 4, 0x801AB81C
+    virtual int Update();                             // slot 5, 0x801AB854, 0 when no state is left
+    virtual int Shutdown();                           // slot 6, 0x801ABDE0
+    virtual void SetMode(int mode) = 0;               // slot 7, called with the result of AppState::Exit
+};
+SIZE_CHECK(GameApp, 0xAC);
+OFFSET_CHECK(GameApp, recordDevice, 0xA4);
+
 // State of a button.
 struct PadKey {
     S32 was;              // held in the last frame
@@ -217,18 +264,18 @@ public:
     // vtable pointer at 0xE8
 
     InputDevice();                                                                          // 0x801AADF0
-    virtual ~InputDevice();                                                                 // slot 0, 0x801AEA84
+    virtual ~InputDevice() {}                                                               // slot 0, 0x801AEA84
     virtual const char* GetName() = 0;                                                      // slot 1
     virtual int SetResponse(int axis, int curve, float gain, float lead, float tail) = 0;   // slot 2
     virtual int IsConnected() = 0;                                                          // slot 3
     virtual int IsSoftResetComboHeld();                                                     // slot 4, 0x801AB138
-    virtual int StartRumble(int strength, int unused);                                      // slot 5, 0x801AEAB8
-    virtual int StartRumbleFor(int ms, int strength, int unused);                           // slot 6, 0x801AEAC0
-    virtual int StopRumble(int cancelTimer);                                                // slot 7, 0x801AEAC8
+    virtual int StartRumble(int strength, int unused) { return 0; }                         // slot 5, 0x801AEAB8, no motor
+    virtual int StartRumbleFor(int ms, int strength, int unused) { return 0; }              // slot 6, 0x801AEAC0
+    virtual int StopRumble(int cancelTimer) { return 0; }                                   // slot 7, 0x801AEAC8
     virtual void BeginFrame();                                                              // slot 8, 0x801AB1F4
-    virtual void EndFrame();                                                                // slot 9, 0x801AEAD0
-    virtual void InputDevice_v10();                                                         // slot 10, 0x801AEAD4
-    virtual int InputDevice_v11();                                                          // slot 11, 0x801AEAD8
+    virtual void EndFrame() {}                                                              // slot 9, 0x801AEAD0
+    virtual void InputDevice_v10() {}                                                       // slot 10, 0x801AEAD4
+    virtual int InputDevice_v11() { return 0; }                                             // slot 11, 0x801AEAD8
 
     int WasDown(int key) { return keys[key].was; }
     int IsDown(int key) { return keys[key].now; }
@@ -258,6 +305,53 @@ struct PadState {
     char unk_B;
 };
 SIZE_CHECK(PadState, 0xC);
+
+// System side of the engine: the thread that reads the controllers and watches the reset button (descriptive name).
+class EngineBase {
+public:
+    S32 quit;                         // main leaves its loop when this is 1
+    GP(char) vmemEnd;                 // 0x04, end of the auxiliary RAM used as virtual memory
+    S32 resetBlocked;                 // 0x08, a reset waits until this is 0
+    GP(char) threadStack;             // 0x0C
+    char thread[0x318];               // 0x10, OSThread
+    GP(void) mainThread;              // 0x328
+    PadState pads[4];                 // 0x32C
+    char queue[0x20];                 // 0x35C, OSMessageQueue
+    GP(void) messages[2];             // 0x37C
+    // vtable pointer at 0x384
+
+    EngineBase();                                     // 0x801AC8A0
+    virtual ~EngineBase() {}                          // slot 0, 0x801AEAE0
+    virtual int Init(const char* commandLine) { return 1; }   // slot 1, 0x801AEB14
+    virtual void Shutdown() {}                        // slot 2, 0x801AEB1C
+    virtual void RunFrame() {}                        // slot 3, 0x801AEB20
+};
+SIZE_CHECK(EngineBase, 0x388);
+
+// Interface of the input manager (descriptive name). By default every player has a device, and the devices are those of
+// the players.
+class InputMgrBase {
+public:
+    // vtable pointer at 0x00
+
+    InputMgrBase() { ResetPlayers(); }
+    virtual ~InputMgrBase() {}                                          // slot 0, 0x801AEB24
+    virtual void BeginFrame() {}                                        // slot 1, 0x801AEB58
+    virtual void EndFrame() {}                                          // slot 2, 0x801AEB5C
+    virtual void ResetPlayers() {}                                      // slot 3, 0x801AEB60, for the title screen
+    virtual void AssignDevice(int player, unsigned int index) {}        // slot 4, 0x801AEB64
+    virtual void InputMgr_v05() {}                                      // slot 5, 0x801AEB68
+    virtual int HasDevice(unsigned int player) { return 1; }            // slot 6, 0x801AEB6C
+    virtual int IsDeviceAssigned(unsigned int index) { return 1; }      // slot 7, 0x801AEB74
+    virtual int InputMgr_v08(int index, int) { return index; }          // slot 8, 0x801AEB7C
+    virtual unsigned int GetNumDevices() = 0;                           // slot 9
+    virtual InputDevice* GetPlayerDevice(unsigned int player) = 0;      // slot 10
+    virtual InputDevice* GetDevice(unsigned int index) { return GetPlayerDevice(index); }   // slot 11, 0x801AEB84
+    virtual InputDevice* GetFirstDevice() { return GetPlayerDevice(0); }                    // slot 12, 0x801AEBB8
+    virtual int InputMgr_v13() { return 0; }                            // slot 13, 0x801AEBF0
+    virtual unsigned int InputMgr_v14() { return GetNumDevices(); }     // slot 14, 0x801AEBF8
+};
+SIZE_CHECK(InputMgrBase, 0x4);
 
 class CInputMgr;
 
@@ -291,76 +385,6 @@ public:
 SIZE_CHECK(InputDevicePad, 0x4508);
 OFFSET_CHECK(InputDevicePad, port, 0x44EC);
 
-// Key codes of the controls of a KeyboardDevice. The order up, down, left, right of the sticks is taken from that of the
-// direction buttons.
-struct KeyboardLayout {
-    S32 up;
-    S32 down;
-    S32 left;
-    S32 right;
-    S32 stickUp;          // 0x10
-    S32 stickDown;
-    S32 stickLeft;
-    S32 stickRight;
-    S32 l3;               // 0x20
-    S32 cUp;
-    S32 cDown;
-    S32 cLeft;
-    S32 cRight;           // 0x30
-    S32 r3;
-    S32 a;
-    S32 x;
-    S32 y;                // 0x40
-    S32 b;
-    S32 l;
-    S32 r;
-    S32 l2;               // 0x50
-    S32 r2;
-    S32 start;
-    S32 select;
-};
-SIZE_CHECK(KeyboardLayout, 0x60);
-
-// Builds the state of a controller from single keys (descriptive name, its GetName returns "Keyboard"). The game never
-// creates one, and the GameCube cannot read the keys.
-class KeyboardDevice : public InputDevice {
-public:
-    S32 unk_EC;
-    KeyboardLayout layout;    // 0xF0
-
-    virtual ~KeyboardDevice();                                                          // slot 0, 0x801AEDE8
-    virtual const char* GetName();                                                      // slot 1, 0x801AEE1C
-    virtual int SetResponse(int axis, int curve, float gain, float lead, float tail);   // slot 2, 0x801AC52C
-    virtual int IsConnected();                                                          // slot 3, 0x801AC534
-    virtual void BeginFrame();                                                          // slot 8, 0x801AC53C
-    virtual void EndFrame();                                                            // slot 9, 0x801AC6B4
-};
-OFFSET_CHECK(KeyboardDevice, layout, 0xF0);
-
-// Interface of the input manager (descriptive name).
-class InputMgrBase {
-public:
-    // vtable pointer at 0x00
-
-    InputMgrBase();                                                     // sets the vtable, then calls 0x801AEB60
-    virtual ~InputMgrBase();                                            // slot 0, 0x801AEB24
-    virtual void BeginFrame();                                          // slot 1, 0x801AEB58
-    virtual void EndFrame();                                            // slot 2, 0x801AEB5C
-    virtual void ResetPlayers();                                        // slot 3, 0x801AEB60, does nothing, for the title screen
-    virtual void AssignDevice(int player, unsigned int index);          // slot 4, 0x801AEB64, does nothing
-    virtual void InputMgr_v05();                                        // slot 5, 0x801AEB68
-    virtual int HasDevice(unsigned int player);                         // slot 6, 0x801AEB6C, always 1
-    virtual int IsDeviceAssigned(unsigned int index);                   // slot 7, 0x801AEB74, always 1
-    virtual int InputMgr_v08(int index, int);                           // slot 8, 0x801AEB7C, returns index
-    virtual unsigned int GetNumDevices() = 0;                           // slot 9
-    virtual InputDevice* GetPlayerDevice(unsigned int player) = 0;      // slot 10
-    virtual InputDevice* GetDevice(unsigned int index);                 // slot 11, 0x801AEB84, calls GetPlayerDevice
-    virtual InputDevice* GetFirstDevice();                              // slot 12, 0x801AEBB8, calls GetPlayerDevice(0)
-    virtual int InputMgr_v13();                                         // slot 13, 0x801AEBF0
-    virtual unsigned int InputMgr_v14();                                // slot 14, 0x801AEBF8, calls GetNumDevices
-};
-SIZE_CHECK(InputMgrBase, 0x4);
-
 // The four controllers (name from the recovered functions). Part of the engine at 0x480, gInput points to it.
 class CInputMgr : public InputMgrBase {
 public:
@@ -377,8 +401,12 @@ public:
     virtual ~CInputMgr();                                       // slot 0, 0x801AE7A0
     virtual void BeginFrame();                                  // slot 1, 0x801AE8C8
     virtual void EndFrame();                                    // slot 2, 0x801AE978
-    virtual unsigned int GetNumDevices();                       // slot 9, 0x801AEC2C
-    virtual InputDevice* GetPlayerDevice(unsigned int player);  // slot 10, 0x801AEC34
+    virtual unsigned int GetNumDevices() { return numDevices; } // slot 9, 0x801AEC2C
+    // The controller in the port of the player, 0 for a wrong number.
+    virtual InputDevice* GetPlayerDevice(unsigned int player) { // slot 10, 0x801AEC34
+        if (player >= kNumDevices) return 0;
+        return devices[player];
+    }
 };
 SIZE_CHECK(CInputMgr, 0x60);
 OFFSET_CHECK(CInputMgr, motors, 0x48);
@@ -454,35 +482,13 @@ SIZE_CHECK(EngineConfig, 0xF4);
 OFFSET_CHECK(EngineConfig, particles, 0x34);
 OFFSET_CHECK(EngineConfig, attacherInstances, 0x70);
 
-// System side of the engine: the thread that reads the controllers and watches the reset button (descriptive name).
-class EngineBase {
-public:
-    S32 quit;                         // main leaves its loop when this is 1
-    GP(char) vmemEnd;                 // 0x04, end of the auxiliary RAM used as virtual memory
-    S32 resetBlocked;                 // 0x08, a reset waits until this is 0
-    GP(char) threadStack;             // 0x0C
-    char thread[0x318];               // 0x10, OSThread
-    GP(void) mainThread;              // 0x328
-    PadState pads[4];                 // 0x32C
-    char queue[0x20];                 // 0x35C, OSMessageQueue
-    GP(void) messages[2];             // 0x37C
-    // vtable pointer at 0x384
-
-    EngineBase();                                     // 0x801AC8A0
-    virtual ~EngineBase();                            // slot 0, 0x801AEAE0
-    virtual int Init(const char* commandLine);        // slot 1, 0x801AEB14
-    virtual void Shutdown();                          // slot 2, 0x801AEB1C
-    virtual void RunFrame();                          // slot 3, 0x801AEB20
-};
-SIZE_CHECK(EngineBase, 0x388);
-
 // Where the console prints (descriptive name).
 class ConsoleOutput {
 public:
     GP(CConsole) console;
     // vtable pointer at 0x04
 
-    virtual ~ConsoleOutput();                         // slot 0, 0x801AEE28
+    virtual ~ConsoleOutput() {}                       // slot 0, 0x801AEE28
     virtual int Print(const char* text) = 0;          // slot 1
 };
 SIZE_CHECK(ConsoleOutput, 0x8);
@@ -491,10 +497,12 @@ SIZE_CHECK(ConsoleOutput, 0x8);
 class ConsoleLink : public ConsoleOutput {
 public:
     ConsoleLink(CConsole* console);                   // 0x801AE1A8
-    virtual ~ConsoleLink();                           // slot 0, 0x801AEC54
+    virtual ~ConsoleLink() {}                         // slot 0, 0x801AEC54
     virtual int Print(const char* text);              // slot 1, 0x801AE1BC, always 1
 };
 SIZE_CHECK(ConsoleLink, 0x8);
+
+#include "game/save.h"
 
 // Object that the engine would delete at the end; nothing creates one (descriptive name).
 struct EngineObject818 {
@@ -530,51 +538,6 @@ OFFSET_CHECK(CEngine, input, 0x480);
 OFFSET_CHECK(CEngine, sound, 0x4E0);
 OFFSET_CHECK(CEngine, console, 0x6F8);
 OFFSET_CHECK(CEngine, card, 0x700);
-
-// A part of the program that runs until it is done: the title, the memory card check or a level (descriptive name).
-class AppState {
-public:
-    // vtable pointer at 0x00
-
-    AppState() {}
-    virtual ~AppState();              // slot 0, 0x80181250
-    virtual int Init() = 0;           // slot 1, 0 if it cannot start
-    virtual int Update() = 0;         // slot 2, one frame, 0 when done
-    virtual int Exit() = 0;           // slot 3, returns the mode for SetMode
-};
-SIZE_CHECK(AppState, 0x4);
-
-// The application: runs one AppState at a time (name from the matched functions).
-class GameApp {
-public:
-    // Use of recorded input. kPlaybackStopped: the player ended the playback.
-    enum Recording { kNoRecording = 0, kPlayback = 2, kPlaybackDone = 3, kPlaybackStopped = 4 };
-
-    GP(AppState) state;               // running
-    GP(AppState) nextState;           // 0x04
-    S32 unk_08;
-    S32 quit;                         // 0x0C
-    S32 recording;                    // 0x10, Recording
-    GP(char) recordData;              // 0x14
-    GP(char) recordCursor;            // 0x18
-    S32 recordSize;                   // 0x1C
-    S32 recordPos;                    // 0x20
-    char recordName[0x80];            // 0x24
-    GP(InputDevice) recordDevice;     // 0xA4, receives the recorded input
-    // vtable pointer at 0xA8
-
-    GameApp();                                        // 0x801AB7C4
-    virtual ~GameApp();                               // slot 0, 0x801AEA50
-    virtual void Configure(EngineConfig* config) = 0; // slot 1
-    virtual int GameApp_v02() = 0;                    // slot 2
-    virtual void GameApp_v03(int value) = 0;          // slot 3
-    virtual int Init();                               // slot 4, 0x801AB81C
-    virtual int Update();                             // slot 5, 0x801AB854, 0 when no state is left
-    virtual int Shutdown();                           // slot 6, 0x801ABDE0
-    virtual void SetMode(int mode) = 0;               // slot 7, called with the result of AppState::Exit
-};
-SIZE_CHECK(GameApp, 0xAC);
-OFFSET_CHECK(GameApp, recordDevice, 0xA4);
 
 // Categories of the profiler, with the names they are registered under.
 enum ProfilerSectionId {

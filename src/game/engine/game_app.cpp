@@ -2,8 +2,6 @@
 #include "game/functions.h"
 
 extern "C" {
-extern S32 lbl_803D5260[];
-
 // Copies the recorded state of the input device and returns its size. The copy starts one word into the device and is
 // one word too long at the end: it overwrites the vtable pointer, which this compiler puts behind the members.
 int GameApp__ReadRecordedInput(GameApp* self, char* data) {
@@ -37,7 +35,7 @@ void GameApp__PlaybackRecordedFrameTime(GameApp* self) {
             self->recording = GameApp::kPlaybackDone;
             MemFree(self->recordData);
             gUseRecordedTime = 0;
-            gRecordedTime = lbl_803D5260[0];
+            gRecordedTime = gTime.now;
         }
     }
 }

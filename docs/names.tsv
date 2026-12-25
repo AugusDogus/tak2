@@ -10073,6 +10073,7 @@ address	name	origin	evidence
 803A3A48	JIS_state_table	library source	
 803A3BF8	JIS_action_table	library source	
 803A4150	__terminate_func	library source	
+803A68D4	gMainTimings	descriptive	five bars; the title of the display is "Main Timings"
 803A6924	gHeapInfo	descriptive	
 803A6930	gMainPool	descriptive	
 803A693C	gVirtualPool	descriptive	
@@ -10591,6 +10592,7 @@ address	name	origin	evidence
 80405580	__PADVersion	library source	
 804055A0	__AIVersion	library source	
 804055B0	gEngine	descriptive	
+804055B4	gNumMainTimings	descriptive	5, the length of gMainTimings
 804055BC	gControllersCreated	descriptive	set by Platform__CreateControllers
 804055C0	gMemoryCard	corrected	was gGfx, which the code contradicts
 804055C4	gInput	descriptive	
