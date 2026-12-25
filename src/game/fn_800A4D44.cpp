@@ -1,87 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "game/fcmp.h"
-extern "C" {
-extern const F32 lbl_80406F88;           // degrees to radians
-extern F32 lbl_803A0DB4[11];             // sag angle (degrees) by load position, steps of 0.1
-extern F32 lbl_803A0DE0[10];             // stiffness by load position, steps of 0.1
-extern F32 lbl_803C6074[3];              // global vector (x, z used)
-void fn_800A4A98(char*, int);
-float fn_8018CF54(float);                // sqrt
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-static inline S32 Trunc(float f)
-{
-    if ((*(unsigned*)&f & 0x7fffffffu) > 0x7f800000u)
-        return (S32)0x80000000;
-    if (f >= 2147483648.0f)
-        return 0x7fffffff;
-    if (f <= -2147483648.0f)
-        return (S32)0x80000000;
-    return (S32)f;
-}
-// Piecewise linear table lookup at t (step 0.1); beyond the last interval the last entry.
-static inline float Lookup(const F32* tab, S32 last, float t)
-{
-    S32 i = Trunc(t * 10.0f);
-    if (i > last - 1)
-        return tab[last];
-    float x0 = Mulf((float)i, 0.1f);
-    float span = (float)(i + 1) * 0.1f - x0;
-    float d = tab[i + 1] - tab[i];
-    return ((t - x0) / span) * d + tab[i];
-}
-// Sprung bridge targets from the load position p+0x40c (0..1 along the bridge): the two halves' sag angles (p+0x4a8 /
-// +0x4ac around the rest angles p+0x478 / +0x47c, table plus p+0x580) and stiffnesses (p+0x4b0[2], table * p+0x584
-// * p+0x480[i]), copied to the spring targets at p+0x538..+0x544; a load away from the ends also adds a twist from the length of a global vector
-// (lbl_803C6074, xz; sign by bit 0x20000000 of p+0x768).
-extern "C" void fn_800A4D44(char* p, int pa4)
-{
-    fn_800A4A98(p, pa4);
-    for (int i = 0; i <= 1; i++) {
-        float t = i == 0 ? (float)F(F32, p, 0x40c) : 1.0f - F(F32, p, 0x40c);
-        float sag = Lookup(lbl_803A0DB4, 10, t) + F(F32, p, 0x580);
-        if (i == 0)
-            F(F32, p, 0x4a8) = sag * lbl_80406F88 + F(F32, p, 0x478);
-        else
-            F(F32, p, 0x4ac) = F(F32, p, 0x47c) - Mulf(sag, lbl_80406F88);
-        F(F32, p, 0x4b0 + i * 4) = Lookup(lbl_803A0DE0, 9, t);
-        F(F32, p, 0x4b0 + i * 4) = F(F32, p, 0x4b0 + i * 4) * F(F32, p, 0x584);
-        F(F32, p, 0x4b0 + i * 4) = F(F32, p, 0x4b0 + i * 4) * F(F32, p, 0x480 + i * 4);
-    }
-    {
-        float a = F(F32, p, 0x4a8), b = F(F32, p, 0x4ac), c = F(F32, p, 0x4b0), d = F(F32, p, 0x4b4);
-        F(F32, p, 0x538) = a;
-        F(F32, p, 0x53c) = b;
-        F(F32, p, 0x540) = c;
-        F(F32, p, 0x544) = d;
-    }
-    float u = F(F32, p, 0x40c);
-    if (!OLe(u, 0.5f))
-        u = 1.0f - u;
-    u = u - 0.1f;
-    float e = 0.0f;
-    if (!OLe(u, 0.0f))
-        e = u;
-    if (e == 0.0f)
-        return;
-    float m = fn_8018CF54(lbl_803C6074[0] * lbl_803C6074[0] + Mulf(lbl_803C6074[2], lbl_803C6074[2])) * 0.8f;
-    float w = 1.0f;
-    if (!OGe(m, 1.0f))
-        w = m;
-    float k = Mulf(Mulf(e, Mulf(w, 2.5f)), Mulf(lbl_80406F88, 3.0f));
-    if (!(F(U32, p, 0x768) & 0x20000000))
-        k = -k;
-    float a = F(F32, p, 0x4a8) + k, b = F(F32, p, 0x4ac) - k, c = F(F32, p, 0x538) - k, d = F(F32, p, 0x53c) + k;
-    F(F32, p, 0x4a8) = a;
-    F(F32, p, 0x4ac) = b;
-    F(F32, p, 0x53c) = d;
-    F(F32, p, 0x538) = c;
-}
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x40c=0x00000000,a1+0x478=0xbdcac5a3,a1+0x47c=0xbd1e9653,a1+0x480=0x3f0994c3,a1+0x484=0x3fe8234b,a1+0x580=0x3ddb3878,a1+0x584=0x3f74a2f5,a1+0x768=0x80000000,0x803C6074=0x3f000000,0x803C607C=0x00000000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x40c=0x3d4ccccd,a1+0x478=0x3e1e619a,a1+0x47c=0xbe01c71e,a1+0x480=0x3f41ca5c,a1+0x484=0x3f29ca64,a1+0x580=0xbe3be224,a1+0x584=0x3f81acce,a1+0x768=0x80000000,0x803C6074=0x40400000,0x803C607C=0x00000000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x40c=0x3dcccccd,a1+0x478=0x3e3e30f3,a1+0x47c=0x3e48a936,a1+0x480=0x3f9f2df8,a1+0x484=0x3f075e22,a1+0x580=0x3f5fbaf2,a1+0x584=0x3fe1cc2b,a1+0x768=0x80000000,0x803C6074=0x40400000,0x803C607C=0x3f000000
@@ -106,3 +22,91 @@ extern "C" void fn_800A4D44(char* p, int pa4)
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x40c=0x3f800000,a1+0x478=0xbe01704a,a1+0x47c=0x3cd98cf2,a1+0x480=0x3f92dbd8,a1+0x484=0x3ff5def8,a1+0x580=0xbdb8ed24,a1+0x584=0x3fb1d7cd,a1+0x768=0x80000000,0x803C6074=0x3f000000,0x803C607C=0x00000000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x40c=0x3e4ccccd,a1+0x478=0x3d91c1c9,a1+0x47c=0xbce598b4,a1+0x480=0x3f907dcc,a1+0x484=0x3ff46b8a,a1+0x580=0x3f2dbded,a1+0x584=0x3f6c3574,a1+0x768=0x20000000,0x803C6074=0x00000000,0x803C607C=0x3f000000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x40c=0x3f400000,a1+0x478=0xbe122a39,a1+0x47c=0x3dc24a0d,a1+0x480=0x3fe11ebe,a1+0x484=0x3fa77f6d,a1+0x580=0xbe287ea2,a1+0x584=0x3f15f58f,a1+0x768=0x80000000,0x803C6074=0x00000000,0x803C607C=0x00000000
+#include "port/types.h"
+#include "math/vec.h"
+// One end of a sprung bridge. Every F32 pair holds the values of the two sides.
+struct Joint {
+    Vec3f a, b, c, d;
+    F32 swingRest[2], twistRest[2];
+    F32 swing[2], swingVel[2], twist[2], twistVel[2];
+    F32 swingGoal[2], twistGoal[2];
+    F32 oldSwing[2], oldSwingVel[2], oldTwist[2], oldTwistVel[2];
+};
+struct Dangle {
+    char p0[0x40c];
+    F32 along;                 // 0..1: load position along the bridge
+    char p410[0x448 - 0x410];
+    Joint joints[2];
+    char p568[0x580 - 0x568];
+    F32 sagBias, stiffness;
+    char p588[0x768 - 0x588];
+    U32 flags;
+};
+extern "C" {
+extern const F32 lbl_80406F88;           // degrees to radians
+extern F32 lbl_803A0DB4[11];             // sag angle (degrees) by load position, steps of 0.1
+extern F32 lbl_803A0DE0[10];             // stiffness by load position, steps of 0.1
+extern Vec3f lbl_803C6074;               // offset of the load from the bridge's axis
+void fn_800A4A98(Dangle*, Vec3f*);
+}
+static inline float Max(float a, float b) { if (a > b) return a; return b; }
+static inline float Min(float a, float b) { if (a < b) return a; return b; }
+static inline float LenXZ(const Vec3f& v) { return fn_8018CF54(v.x * v.x + v.z * v.z); }
+// Piecewise linear table lookup at t (step 0.1); beyond the last interval the last entry.
+static inline float Lerp(float t, int i, int k, float a, float b)
+{
+    float x0 = (float)i * 0.1f;
+    return (t - x0) / ((float)k * 0.1f - x0) * (b - a) + a;
+}
+static inline float SagAngle(float t)
+{
+    int i = (int)(t * 10.0f);
+    if (i > 9)
+        return lbl_803A0DB4[10];
+    int k = i + 1;
+    return Lerp(t, i, k, lbl_803A0DB4[i], lbl_803A0DB4[k]);
+}
+// Sprung bridge targets from the load position: sag angles and stiffnesses of the two sides, copied to the other
+// end; a load away from the ends also adds a twist from its distance to the axis.
+extern "C" void fn_800A4D44(Dangle* p, Vec3f* load)
+{
+    fn_800A4A98(p, load);
+    for (int i = 0; i < 2; i++) {
+        float t = i == 0 ? p->along : 1.0f - p->along;
+        float sag = SagAngle(t) + p->sagBias;
+        if (i == 0)
+            p->joints[0].swingGoal[0] = sag * lbl_80406F88 + p->joints[0].swingRest[0];
+        else
+            p->joints[0].swingGoal[1] = p->joints[0].swingRest[1] - sag * lbl_80406F88;
+        int n = (int)(t * 10.0f);
+        if (n > 8)
+            p->joints[0].twistGoal[i] = lbl_803A0DE0[9];
+        else {
+            int k = n + 1;
+            p->joints[0].twistGoal[i] = Lerp(t, n, k, lbl_803A0DE0[n], lbl_803A0DE0[k]);
+        }
+        p->joints[0].twistGoal[i] *= p->stiffness;
+        p->joints[0].twistGoal[i] *= p->joints[0].twistRest[i];
+    }
+    p->joints[1].swingGoal[0] = p->joints[0].swingGoal[0];
+    p->joints[1].swingGoal[1] = p->joints[0].swingGoal[1];
+    p->joints[1].twistGoal[0] = p->joints[0].twistGoal[0];
+    p->joints[1].twistGoal[1] = p->joints[0].twistGoal[1];
+    float u = p->along;
+    if (u > 0.5f)
+        u = 1.0f - u;
+    u -= 0.1f;
+    u = Max(u, 0.0f);
+    if (u != 0.0f) {
+        float k = LenXZ(lbl_803C6074) * 0.8f;
+        k = Min(k, 1.0f);
+        float a = k * 2.5f, b = lbl_80406F88 * 3.0f;
+        k = u * a * b;
+        if (!(p->flags & 0x20000000))
+            k = -k;
+        p->joints[0].swingGoal[0] += k;
+        p->joints[0].swingGoal[1] -= k;
+        p->joints[1].swingGoal[0] -= k;
+        p->joints[1].swingGoal[1] += k;
+    }
+}

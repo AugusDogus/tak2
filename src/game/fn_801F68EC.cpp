@@ -98,197 +98,218 @@
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000,a2=0x92300000,f1=0.5 PPC_RETFSEQ=V@000000a4=3/5/2/5/0.5/5 PPC_POKE=0x92000034=0x3fe11b30,0x92000038=0xc09e4d26,0x9200003c=0xc065556e,0x920002a4=0x3f800000,0x9200041c=0x92100000,0x92000420=0x92200000,0x803d5278=0x3f000000,0x92100014=0x92400000,0x92200014=0x92400000,0x92400010=0x0,0x92400014=0xa1,0x92400018=0x0,0x9240001c=0xa2,0x92400020=0x0,0x92400024=0xa3,0x92400030=0x0,0x92400034=0xa4,0x92000058=0xbf77c49e,0x9200005c=0xbea3ff9b,0x92000060=0xbe93d57e,0x92000040=0x3f561ec2,0x92000044=0xbf3b9a07,0x92000048=0xbf69dc33,0x92300034=0x3fe11b30,0x9230003c=0xc065556e PPC_AFTER=V@000000a1#2:a1+0=0xbe772683;V@000000a1#2:a1+4=0xc09e4d26;V@000000a1#2:a1+8=0xc092aab7;V@000000a1#3:a1+0=0x3fe11b30;V@000000a1#3:a1+4=0xc09e4d26;V@000000a1#3:a1+8=0xc025556e;V@000000a1#4:a1+0=0x40708d98;V@000000a1#4:a1+4=0xc09e4d26;V@000000a1#4:a1+8=0xbf1555b6;V@000000a1#5:a1+0=0x40708d98;V@000000a1#5:a1+4=0xc09e4d26;V@000000a1#5:a1+8=0xbf1555b6
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000,a2=0x92300000,f1=1.0 PPC_RETFSEQ=V@000000a4=2/0.5/2/5/5/2 PPC_POKE=0x92000034=0xbf8508dc,0x92000038=0xc049253a,0x9200003c=0xbf071220,0x920002a4=0x447a4000,0x9200041c=0x92100000,0x92000420=0x92200000,0x803d5278=0x3c83126f,0x92100014=0x92400000,0x92200014=0x92400000,0x92400010=0x0,0x92400014=0xa1,0x92400018=0x0,0x9240001c=0xa2,0x92400020=0x0,0x92400024=0xa3,0x92400030=0x0,0x92400034=0xa4,0x92000058=0x3e869dbb,0x9200005c=0x3d8766ee,0x92000060=0xbf376921,0x92000040=0x3e6bfcf4,0x92000044=0x3f563c84,0x92000048=0x3f1f57f0,0x92300034=0xbfcb6583,0x9230003c=0xbcf0d4b4 PPC_AFTER=V@000000a1#1:a1+0=0x3f75ee48;V@000000a1#1:a1+4=0xc049253a;V@000000a1#1:a1+8=0xbf071220;V@000000a1#2:a1+0=0xbfc508dc;V@000000a1#2:a1+4=0xc049253a;V@000000a1#2:a1+8=0xbf071220;V@000000a1#3:a1+0=0xbf0a11b8;V@000000a1#3:a1+4=0xc049253a;V@000000a1#3:a1+8=0xbf071220;V@000000a1#4:a1+0=0xbf0a11b8;V@000000a1#4:a1+4=0xc049253a;V@000000a1#4:a1+8=0xbf071220;V@000000a1#5:a1+0=0xc042846e;V@000000a1#5:a1+4=0xc049253a;V@000000a1#5:a1+8=0xbf071220;V@000000a1#6:a1+0=0xbfc508dc;V@000000a1#6:a1+4=0xc049253a;V@000000a1#6:a1+8=0xbf071220;V@000000a1#7:a1+0=0xbfc508dc;V@000000a1#7:a1+4=0xc049253a;V@000000a1#7:a1+8=0xbf071220;V@000000a1#8:a1+0=0x3f75ee48;V@000000a1#8:a1+4=0xc049253a;V@000000a1#8:a1+8=0xbf071220
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000,a2=0x92300000,f1=8.0 PPC_RETFSEQ=V@000000a4=3/0.5/3/1/1/3 PPC_POKE=0x92000034=0xbe9e59ac,0x92000038=0xbf7c9c31,0x9200003c=0xc076ff23,0x920002a4=0xc47a4000,0x9200041c=0x92100000,0x92000420=0x92200000,0x803d5278=0x3f000000,0x92100014=0x92400000,0x92200014=0x92400000,0x92400010=0x0,0x92400014=0xa1,0x92400018=0x0,0x9240001c=0xa2,0x92400020=0x0,0x92400024=0xa3,0x92400030=0x0,0x92400034=0xa4,0x92000058=0x3d88352c,0x9200005c=0x3f47fd85,0x92000060=0x3ebf6b34,0x92000040=0xbe6aa79b,0x92000044=0x3f1b3998,0x92000048=0xbf33d932,0x92300034=0x40421185,0x9230003c=0x400c62cb PPC_AFTER=V@000000a1#5:a1+0=0x3fd86995;V@000000a1#5:a1+4=0xbf7c9c31;V@000000a1#5:a1+8=0xbf5bfc8b;V@000000a1#6:a1+0=0xbf4f2cd6;V@000000a1#6:a1+4=0xbf7c9c31;V@000000a1#6:a1+8=0xc036ff23;V@000000a1#7:a1+0=0xbe9e59ac;V@000000a1#7:a1+4=0xbf7c9c31;V@000000a1#7:a1+8=0xc036ff23
-// ppcdiff: vfill=3
-// fn_801F68EC: steer actor p along the corridor between its two rails (p+0x41c, p+0x420; rail vptr at +0x14: slot 1 point at a
-// curve parameter (Vec3f returned through a hidden pointer), slot 2 tangent, slot 3 parameter of a point, slot 5 distance of a
-// point) toward the object q, moving at `speed`. The nearer rail and the corridor width at the actor decide: inside a wide
-// corridor whose next step stays inside, head for q but keep within 90 degrees of the rail direction; otherwise head for a point
-// between the rails ahead (0.5 of the way, 0.1 when the next step would leave the corridor, which also allows a full turn).
-// fn_80205D20(p, heading, max turn, 0, 0) turns, fn_801E8AE8(p, speed or 0) moves.
 #include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
-#define F(T, p, off) PORT_F(T, p, off)
-#define VTHIS(o, vo, d) ((char*)(o) + F(S16, F(char*, o, vo), d))
-#define VFN(R, args, o, vo, d) PORT_FNAT(R, args, F(char*, o, vo), (d) + 4)
+struct Path {
+    char pad[0x14];
+    virtual void v0();
+    virtual Vec3f At(float t);
+    virtual Vec3f Dir(float t);
+    virtual float Nearest(Vec3f p);
+    virtual void v4();
+    virtual float Distance(Vec3f p);
+};
+extern "C" float fn_8018D424(float);   // sinf
+extern "C" float fn_8018D25C(float);   // cosf
+struct Rot33 {
+    F32 m[9];
+    Rot33() {}
+    Rot33& operator=(const Rot33& o)
+    {
+        m[0] = o.m[0]; m[1] = o.m[1]; m[2] = o.m[2];
+        m[3] = o.m[3]; m[4] = o.m[4]; m[5] = o.m[5];
+        m[6] = o.m[6]; m[7] = o.m[7]; m[8] = o.m[8];
+        return *this;
+    }
+    void SetIdentity()
+    {
+        m[0] = 1.0f; m[1] = 0.0f; m[2] = 0.0f;
+        m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
+        m[6] = 0.0f; m[7] = 0.0f; m[8] = 1.0f;
+    }
+    void SetRotY(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = c; m[1] = 0.0f; m[2] = -s;
+        m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
+        m[6] = s; m[7] = 0.0f; m[8] = c;
+    }
+    Rot33 operator*(const Rot33& b) const
+    {
+        Rot33 r;
+        r.m[0] = m[0] * b.m[0] + m[1] * b.m[3] + m[2] * b.m[6];
+        r.m[1] = m[0] * b.m[1] + m[1] * b.m[4] + m[2] * b.m[7];
+        r.m[2] = m[0] * b.m[2] + m[1] * b.m[5] + m[2] * b.m[8];
+        r.m[3] = m[3] * b.m[0] + m[4] * b.m[3] + m[5] * b.m[6];
+        r.m[4] = m[3] * b.m[1] + m[4] * b.m[4] + m[5] * b.m[7];
+        r.m[5] = m[3] * b.m[2] + m[4] * b.m[5] + m[5] * b.m[8];
+        r.m[6] = m[6] * b.m[0] + m[7] * b.m[3] + m[8] * b.m[6];
+        r.m[7] = m[6] * b.m[1] + m[7] * b.m[4] + m[8] * b.m[7];
+        r.m[8] = m[6] * b.m[2] + m[7] * b.m[5] + m[8] * b.m[8];
+        return r;
+    }
+    Vec3f Fwd() const { return Vec3f(m[6], m[7], m[8]); }
+};
+struct Mover {
+    const Rot33& Rot() const { return rot; }
+    char p0[0x34];
+    Vec3f pos;
+    Rot33 rot;
+    char p64[0x2a0 - 0x64];
+    Vec3f ang;
+    char p2ac[0x41c - 0x2ac];
+    GP(Path) path[2];
+    char p424[0x4b0 - 0x424];
+    S32 f4b0;
+};
 extern "C" {
-extern F32 lbl_803D5278[];   // frame time
-extern F32 lbl_8037CD50[], lbl_8037CD54[], lbl_8037CD58[], lbl_8037CD5C[], lbl_8037CD60[], lbl_8037CD64[], lbl_8037CD68[];
-extern F32 lbl_8037CD6C[], lbl_8037CD70[], lbl_8037CD74[], lbl_8037CD78[];
-extern F32 lbl_80406F68, lbl_80406F6C, lbl_80406F70;
-float fn_8018C24C(float y, float x);   // atan2f
-float fn_8018D424(float);   // sinf
-float fn_8018D25C(float);   // cosf
-void fn_801E8AE8(char* p, float speed);
-void fn_80205D20(char* p, float heading, float turn, float a, float b);
+extern F32 lbl_80406F68;   // pi
+extern F32 lbl_80406F6C;   // 2*pi
+extern F32 lbl_80406F70;   // pi/2
+struct Clock { F32 dt; char p[0x20]; };
+extern Clock lbl_803D5278;
+float fn_8018C24C(float, float);   // atan2f
+void fn_80205D20(Mover*, float, float, float, float);
+void fn_801E8AE8(Mover*, float);
 }
-#define K0 lbl_8037CD54[0]
-#define K1 lbl_8037CD5C[0]
-
-struct V3 { F32 x, y, z; };
-static inline float Dist(char* R, V3* v) { return VFN(float, (char*, V3*), R, 0x14, 0x30)(VTHIS(R, 0x14, 0x30), v); }
-static inline float Param(char* R, V3* v) { return VFN(float, (char*, V3*), R, 0x14, 0x20)(VTHIS(R, 0x14, 0x20), v); }
-static inline void Point(char* R, V3* out, float t) { VFN(void, (V3*, char*, float), R, 0x14, 0x10)(out, VTHIS(R, 0x14, 0x10), t); }
-static inline void Tang(char* R, V3* out, float t) { VFN(void, (V3*, char*, float), R, 0x14, 0x18)(out, VTHIS(R, 0x14, 0x18), t); }
-static inline float Atan2(float y, float x) {
-    if (x != K0) return fn_8018C24C(y, x);
-    if (y == K0) return K0;
-    if (OLe(y, K0)) return -lbl_80406F68 * lbl_8037CD58[0];
-    return lbl_80406F68 * lbl_8037CD58[0];
+static inline float WrapPi(float a)
+{
+    if (a > 1000.0f || !(a >= -1000.0f)) a = 0.0f;
+    while (a < -lbl_80406F68) a += lbl_80406F6C;
+    while (a > lbl_80406F68) a -= lbl_80406F6C;
+    return a;
 }
-static inline float Sq(float x, float y, float z) { Vec3f s(x * x, y * y, z * z); return s.Ref().Sum(); }
-// clamp to +-1000 (else 0) and wrap into [-pi, pi]
-static inline float Wrap(float d) {
-    if (OGt(d, lbl_8037CD68[0]) || !OGe(d, lbl_8037CD6C[0])) d = K0;
-    float pi = lbl_80406F68;
-    while (OLt(d, -pi)) d += lbl_80406F6C;
-    while (OGt(d, pi)) d -= lbl_80406F6C;
-    return d;
+static inline float Atan2(float x, float z)
+{
+    if (z == 0.0f) {
+        if (x == 0.0f) return 0.0f;
+        if (!(x <= 0.0f)) return lbl_80406F68 * 0.5f;
+        return -lbl_80406F68 * 0.5f;
+    }
+    return fn_8018C24C(x, z);
 }
-// unit forward (row 2 of the frame at p+0x40), left as is when its length is negligible
-static inline Vec3f Fwd(char* p) {
-    Vec3f v(F(F32, p, 0x58), F(F32, p, 0x5c), F(F32, p, 0x60));
-    float l = fn_8018CF54(Sq(v.x, v.y, v.z));
-    if (!IsZero(l, K1)) { float k = K1 / l; v = Vec3f(v.x * k, v.y * k, v.z * k); }
-    return v;
+static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
+static inline Vec3f& Self(Vec3f& v) { return v; }
+static inline Vec3f Unit(const Vec3f& a) { Vec3f v = a; float l = Self(v).Length(); Self(v) *= 1.0f / l; return v; }
+// True if p is farther from one side than the sides are from each other.
+static inline int Outside(const Vec3f& p, const Vec3f& a, const Vec3f& b, float width)
+{
+    return LenSq(p - a) > width || !(LenSq(p - b) <= width);
 }
-static inline V3 Mk(float x, float y, float z) { V3 r; r.x = x; r.y = y; r.z = z; return r; }
-// a product rounded on its own (the original multiplies and adds in two instructions here)
-static inline float MulR(float a, float b) { volatile float t = a * b; return t; }
-
-extern "C" void fn_801F68EC(char* p, char* q, float speed) {
-    V3 pos = Mk(F(F32, p, 0x34), F(F32, p, 0x38), F(F32, p, 0x3c));
-    float yaw0 = F(F32, p, 0x2a4);
-    float turn = lbl_8037CD50[0];
-    int go = 1;
-    if (!F(char*, p, 0x41c)) { fn_801E8AE8(p, K0); return; }
-    PORT_TEMP0(V3, tmp);
-    tmp = pos;
-    float da = Dist(F(char*, p, 0x41c), &tmp);
-    tmp = pos;
-    float db = Dist(F(char*, p, 0x420), &tmp);
-    char* nr;
-    char* fr;
-    if (!OGe(da, db)) { nr = F(char*, p, 0x41c); fr = F(char*, p, 0x420); }
-    else { nr = F(char*, p, 0x420); fr = F(char*, p, 0x41c); }
-    tmp = pos;
-    float t = Param(nr, &tmp);
-    tmp = pos;
-    Dist(nr, &tmp);
-    Point(nr, &tmp, t);
-    V3 np = tmp;   // nearest point on the near rail
-    Tang(nr, &tmp, t);
-    tmp = np;
-    t = Param(fr, &tmp);
-    tmp = np;
-    Dist(fr, &tmp);
-    Point(fr, &tmp, t);
-    V3 fp = tmp;   // matching point on the far rail
-    Tang(fr, &tmp, t);
-    // corridor width^2 and whether the actor is outside it
-    float w = Sq(np.x - fp.x, np.y - fp.y, np.z - fp.z);
-    int outside = OGt(Sq(pos.x - np.x, pos.y - np.y, pos.z - np.z), w) || !OLe(Sq(pos.x - fp.x, pos.y - fp.y, pos.z - fp.z), w);
-    float ang = Atan2(pos.x - F(F32, q, 0x34), pos.z - F(F32, q, 0x3c));
-    F(S32, p, 0x4b0) = 0;
-    // next position and the corridor there (heights flattened to the actor's)
-    Vec3f fw = Fwd(p);
-    float K = lbl_803D5278[0];
-    V3 nx = Mk(pos.x + MulR(fw.x * speed, K), pos.y + MulR(fw.y * speed, K), pos.z + MulR(fw.z * speed, K));
-    tmp = nx;
-    t = Param(nr, &tmp);
-    Point(nr, &tmp, t);
-    V3 nnp = tmp;
-    tmp = nx;
-    t = Param(fr, &tmp);
-    Point(fr, &tmp, t);
-    V3 nfp = tmp;
-    float w2 = Sq(nnp.x - nfp.x, nnp.y - nfp.y, nnp.z - nfp.z);
-    nx.y = pos.y; nnp.y = pos.y; nfp.y = pos.y;
+static inline int Between(const Vec3f& p, const Vec3f& a, const Vec3f& b, float width)
+{
+    return !(LenSq(p - a) >= width) && LenSq(p - b) < width;
+}
+// Runs away from `from` without leaving the corridor between the mover's two border paths.
+extern "C" void fn_801F68EC(Mover* o, Mover* from, float speed)
+{
+    Vec3f pos = o->pos;
+    Vec3f sideDir, sidePt, otherDir, otherPt, next, a, b;
+    float heading = o->ang.y;
+    int inside = 1;
+    float turn = 3.14f;
+    if (!o->path[0]) {
+        fn_801E8AE8(o, 0.0f);
+        return;
+    }
+    Path* side;
+    Path* other;
+    if (!(o->path[0]->Distance(pos) >= o->path[1]->Distance(pos))) {
+        side = o->path[0];
+        other = o->path[1];
+    } else {
+        side = o->path[1];
+        other = o->path[0];
+    }
+    float t = side->Nearest(pos);
+    side->Distance(pos);
+    sidePt = side->At(t);
+    sideDir = side->Dir(t);
+    float yaw = Atan2(pos.x - sidePt.x, pos.Ref().z - sidePt.z);
+    t = other->Nearest(sidePt);
+    other->Distance(sidePt);
+    otherPt = other->At(t);
+    otherDir = other->Dir(t);
+    float width = LenSq(sidePt - otherPt);
+    int outside;
+    if (LenSq(pos - sidePt) > width || !(LenSq(pos - otherPt) <= width)) outside = 1;
+    else outside = 0;
+    yaw = Atan2(pos.x - from->pos.x, pos.Ref().z - from->pos.z);
+    o->f4b0 = 0;
+    next = o->rot.Fwd();
+    next.Normalize();
+    next = pos + next * speed * lbl_803D5278.dt;
+    a = side->At(side->Nearest(next));
+    b = other->At(other->Nearest(next));
+    float w = LenSq(a - b);
+    next.y = pos.Ref().y;
+    a.y = pos.Ref().y;
+    b.y = pos.Ref().y;
     if (!outside) {
-        if (OGt(Sq(nx.x - nnp.x, nx.y - nnp.y, nx.z - nnp.z), w2) || !OLe(Sq(nx.x - nfp.x, nx.y - nfp.y, nx.z - nfp.z), w2)) {
+        if (Outside(next, a, b, w)) {
             turn = lbl_80406F6C;
-            go = 0;
+            inside = 0;
         }
     }
-    if (OLt(w, lbl_8037CD60[0]) || !go || outside) {
-        // head for a point between the rails ahead of the actor
-        Vec3f f = Fwd(p);
-        tmp = Mk(pos.x + (f.x + f.x), pos.y + (f.y + f.y), pos.z + (f.z + f.z));
-        t = Param(nr, &tmp);
-        Tang(nr, &tmp, t);
-        Point(nr, &tmp, t);
-        np = tmp;
-        t = Param(fr, &tmp);
-        Point(fr, &tmp, t);
-        fp = tmp;
-        float k = go ? lbl_8037CD58[0] : lbl_8037CD64[0];
-        V3 m = Mk(np.x - MulR(np.x - fp.x, k), np.y - MulR(np.y - fp.y, k), np.z - MulR(np.z - fp.z, k));
-        ang = Atan2(m.x - pos.x, m.z - pos.z);
-        if (!OGe(w, lbl_8037CD60[0]) && go) {
-            float d = Wrap(yaw0 - ang);
-            if (!OLe(__builtin_fabsf(d), lbl_80406F70)) {
-                float s = lbl_8037CD70[0];
-                tmp = Mk(pos.x + MulR(f.x, s), pos.y + MulR(f.y, s), pos.z + MulR(f.z, s));
-                t = Param(nr, &tmp);
-                Tang(nr, &tmp, t);
-                Point(nr, &tmp, t);
-                np = tmp;
-                t = Param(fr, &tmp);
-                Point(fr, &tmp, t);
-                fp = tmp;
-                float h = lbl_8037CD58[0];
-                V3 m2 = Mk(np.x - MulR(np.x - fp.x, h), np.y - MulR(np.y - fp.y, h), np.z - MulR(np.z - fp.z, h));
-                ang = Atan2(m2.x - pos.x, m2.z - pos.z);
+    if (width < 5.0f || !inside || outside) {
+        Vec3f unused, target;   // the first one only takes its stack slot
+        Vec3f fwd = o->rot.Fwd();
+        Vec3f p;
+        fwd.Normalize();
+        p = pos + fwd * 2.0f;
+        t = side->Nearest(p);
+        sideDir = side->Dir(t);
+        sidePt = side->At(t);
+        otherPt = other->At(other->Nearest(sidePt));
+        if (!inside) target = sidePt - (sidePt - otherPt) * 0.1f;
+        else target = sidePt - (sidePt - otherPt) * 0.5f;
+        yaw = Atan2(target.x - pos.x, target.z - pos.Ref().z);
+        if (!(width >= 5.0f) && inside) {
+            if (!(__builtin_fabsf(WrapPi(heading - yaw)) <= lbl_80406F70)) {
+                p = pos + fwd * 1.5f;
+                t = side->Nearest(p);
+                sideDir = side->Dir(t);
+                sidePt = side->At(t);
+                otherPt = other->At(other->Nearest(sidePt));
+                target = sidePt - (sidePt - otherPt) * 0.5f;
+                yaw = Atan2(target.x - pos.x, target.z - pos.Ref().z);
+                WrapPi(heading - yaw);
             }
         }
     } else {
-        // inside a wide corridor: head for q, but stay within 90 degrees of the near rail's direction
-        Vec3f f = Fwd(p);
-        float s = lbl_8037CD74[0];
-        tmp = Mk(pos.x + MulR(f.x, s), pos.y + MulR(f.y, s), pos.z + MulR(f.z, s));
-        t = Param(nr, &tmp);
-        Tang(nr, &tmp, t);
-        Point(nr, &tmp, t);
-        np = tmp;
-        float dd = Dist(nr, &tmp);
-        if (!OGe(dd, lbl_8037CD78[0])) {
-            float a = Atan2(pos.x - np.x, pos.z - np.z);
-            float d = Wrap(ang - a);
-            float ad = __builtin_fabsf(d);
-            if (!OLe(ad, lbl_80406F70)) {
-                float e = ad - lbl_80406F70;
-                if (OLe(d, K0)) ang = ang + e;
-                else ang = ang - e;
+        Vec3f fwd = o->rot.Fwd();
+        fwd.Normalize();
+        fwd = pos + fwd * 0.25f;
+        t = side->Nearest(fwd);
+        sideDir = side->Dir(t);
+        sidePt = side->At(t);
+        if (!(side->Distance(sidePt) >= 4.0f)) {
+            float away = Atan2(pos.x - sidePt.x, pos.Ref().z - sidePt.z);
+            Vec3f d = pos - sidePt;
+            d.Normalize();
+            float diff = WrapPi(yaw - away);
+            if (!(__builtin_fabsf(diff) <= lbl_80406F70)) {
+                float over = __builtin_fabsf(diff) - lbl_80406F70;
+                if (!(diff <= 0.0f)) yaw -= over;
+                else yaw += over;
             }
         }
     }
-    if (outside || !go) {
-        fn_80205D20(p, ang, turn, K0, K0);
+    if (outside || !inside) {
+        fn_80205D20(o, yaw, turn, 0.0f, 0.0f);
     } else {
-        // turn test: rotate the frame by ang and check that two frame steps ahead stay inside the corridor
-        float sn = fn_8018D424(ang), cs = fn_8018D25C(ang);
-        float P0 = F(F32, p, 0x40), P1 = F(F32, p, 0x44), P2 = F(F32, p, 0x48);
-        float P6 = F(F32, p, 0x58), P7 = F(F32, p, 0x5c), P8 = F(F32, p, 0x60);
-        Vec3f r2(sn * P0 + cs * P6, sn * P1 + cs * P7, sn * P2 + cs * P8);
-        float l = fn_8018CF54(Sq(r2.x, r2.y, r2.z));
-        float inv = K1 / l;
-        r2 = Vec3f(r2.x * inv, r2.y * inv, r2.z * inv);
-        float K2 = lbl_803D5278[0];
-        float sx = MulR(r2.x * speed, K2), sy = MulR(r2.y * speed, K2), sz = MulR(r2.z * speed, K2);
-        V3 n2 = Mk(pos.x + (sx + sx), pos.y + (sy + sy), pos.z + (sz + sz));
-        tmp = n2;
-        t = Param(nr, &tmp);
-        Point(nr, &tmp, t);
-        V3 a2 = tmp;
-        tmp = n2;
-        t = Param(fr, &tmp);
-        Point(fr, &tmp, t);
-        V3 b2 = tmp;
-        float w3 = Sq(a2.x - b2.x, a2.y - b2.y, a2.z - b2.z);
-        int hit = 0;
-        if (!OGe(Sq(n2.x - a2.x, n2.y - a2.y, n2.z - a2.z), w3)) hit = OLt(Sq(n2.x - b2.x, n2.y - b2.y, n2.z - b2.z), w3);
-        if (hit) fn_80205D20(p, ang, turn, K0, K0);
+        Rot33 m;
+        m.SetIdentity();
+        m.SetRotY(yaw);
+        m = m * o->Rot();
+        next = Unit(m.Fwd());
+        next = pos + next * speed * lbl_803D5278.dt * 2.0f;
+        a = side->At(side->Nearest(next));
+        b = other->At(other->Nearest(next));
+        w = LenSq(a - b);
+        if (Between(next, a, b, w)) fn_80205D20(o, yaw, turn, 0.0f, 0.0f);
     }
-    if (go) fn_801E8AE8(p, speed);
-    else fn_801E8AE8(p, K0);
+    if (!inside) fn_801E8AE8(o, 0.0f);
+    else fn_801E8AE8(o, speed);
 }

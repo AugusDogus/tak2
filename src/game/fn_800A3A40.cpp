@@ -1,121 +1,189 @@
 #include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
+#include "math/vec.h"
+struct M4;
 extern "C" {
-float fn_8018D424(float);   // sinf
-float fn_8018D25C(float);   // cosf
-void fn_801C9980(char*, F32*, int, float);   // spline sample: curve, out pos, 0, parameter
-void fn_8000FBA0(F32*, const F32*);   // 16-word copy
-extern F32 lbl_803C6E88[];    // [2][20] keyframe time tables
-extern F32 lbl_803BF73C[];    // 4 camera roll angles
-extern S32 lbl_80405B90;      // guard for lbl_803BF73C
-extern F32 lbl_80406F88[];
-extern F32 lbl_8035A5A8[], lbl_8035A5AC[], lbl_8035A5B0[], lbl_8035A5B4[];
-extern F32 lbl_8035A5B8[], lbl_8035A5BC[], lbl_8035A5C0[];
+M4* fn_8000FBA0(M4*, const M4*);         // out-of-line copy of operator=
+float fn_8018D424(float);                // sinf
+float fn_8018D25C(float);                // cosf
+extern const F32 lbl_80406F88;           // degrees to radians
+extern F32 lbl_803C6E88[][20];           // arc-length tables of the two curves
 }
-struct V3 { F32 x, y, z; };
-struct M44 { F32 m[16]; };
-
-// Camera path update: samples the position spline (p+0x448 + side*0x90) and the look-at offset track (pointer p+0x57c) at
-// parameter t = p+0x40c, builds the camera matrix at p+0x594 (identity with a lift, rolled by the table angle, then translated).
-extern "C" void fn_800A3A40(char* p) {
-    int side = (F(unsigned, p, 0x768) & 0x20000000) == 0;
-    float t = F(float, p, 0x40c);
-    PORT_TEMP0(V3, pos);
+struct M4 {
+    F32 m[4][4];
+    M4() {}
+    M4& operator=(const M4& o)
     {
-        int n = F(int, p, 0x440);
-        int idx = (int)(t * (float)n);
-        if (idx >= n) {
-            pos = F(V3, p, 0x46c + side * 0x90);
-        } else {
-            float a = (float)idx / (float)n;
-            float b = (float)(idx + 1) / (float)n;
-            float u = (t - a) / (b - a);
-            float lo = lbl_803C6E88[side * 20 + idx];
-            float hi = lbl_803C6E88[side * 20 + idx + 1];
-            fn_801C9980(p + side * 0x90 + 0x448, &pos.x, 0, u * (hi - lo) + lo);
+        m[0][0] = o.m[0][0];
+        m[0][1] = o.m[0][1];
+        m[0][2] = o.m[0][2];
+        m[0][3] = o.m[0][3];
+        m[1][0] = o.m[1][0];
+        m[1][1] = o.m[1][1];
+        m[1][2] = o.m[1][2];
+        m[1][3] = o.m[1][3];
+        m[2][0] = o.m[2][0];
+        m[2][1] = o.m[2][1];
+        m[2][2] = o.m[2][2];
+        m[2][3] = o.m[2][3];
+        m[3][0] = o.m[3][0];
+        m[3][1] = o.m[3][1];
+        m[3][2] = o.m[3][2];
+        m[3][3] = o.m[3][3];
+        return *this;
+    }
+    // *this = a * b for affine matrices
+    void Mul(const M4& a, const M4& b)
+    {
+        PORT_TEMP0(M4, t);
+        float b00 = b.m[0][0];
+        float b10 = b.m[1][0];
+        float b20 = b.m[2][0];
+        float b30 = b.m[3][0];
+        float b01 = b.m[0][1];
+        float b11 = b.m[1][1];
+        float b21 = b.m[2][1];
+        float b31 = b.m[3][1];
+        float b02 = b.m[0][2];
+        float b12 = b.m[1][2];
+        float b22 = b.m[2][2];
+        float b32 = b.m[3][2];
+        float x, y, z;
+        x = a.m[0][0];
+        y = a.m[0][1];
+        z = a.m[0][2];
+        t.m[0][0] = x * b00 + y * b10 + z * b20;
+        t.m[0][1] = x * b01 + y * b11 + z * b21;
+        t.m[0][2] = x * b02 + y * b12 + z * b22;
+        t.m[0][3] = 0.0f;
+        x = a.m[1][0];
+        y = a.m[1][1];
+        z = a.m[1][2];
+        t.m[1][0] = x * b00 + y * b10 + z * b20;
+        t.m[1][1] = x * b01 + y * b11 + z * b21;
+        t.m[1][2] = x * b02 + y * b12 + z * b22;
+        t.m[1][3] = 0.0f;
+        x = a.m[2][0];
+        y = a.m[2][1];
+        z = a.m[2][2];
+        t.m[2][0] = x * b00 + y * b10 + z * b20;
+        t.m[2][1] = x * b01 + y * b11 + z * b21;
+        t.m[2][2] = x * b02 + y * b12 + z * b22;
+        t.m[2][3] = 0.0f;
+        x = a.m[3][0];
+        y = a.m[3][1];
+        z = a.m[3][2];
+        t.m[3][0] = x * b00 + y * b10 + z * b20 + b30;
+        t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
+        t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
+        t.m[3][3] = 1.0f;
+        fn_8000FBA0(this, &t);
+    }
+    void SetTranslate(float x, float y, float z)
+    {
+        m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
+        m[3][0] = x; m[3][1] = y; m[3][2] = z; m[3][3] = 1.0f;
+    }
+    M4& Ref() { return *this; }
+    void SetRotZ(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0][0] = c; m[0][1] = s; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = -s; m[1][1] = c; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    // *this = *this * rotation about Z
+    void RotateZ(float a)
+    {
+        PORT_TEMP0(M4, r);
+        r.Ref().SetRotZ(a);
+        Mul(*this, r);
+    }
+    // *this = *this * translate(v)
+    void PostTranslate(const Vec3f& v)
+    {
+        PORT_TEMP0(M4, s);
+        s.SetTranslate(v.x, v.y, v.z);
+        Mul(*this, s);
+    }
+};
+struct Roll { F32 a[2][2]; };          // roll angles, radians: by kind of bridge and side
+extern Roll lbl_803BF73C;
+extern S32 lbl_80405B90;               // lbl_803BF73C is set
+struct Curve { Vec3f p[4]; };
+// One end of a sprung bridge. Every F32 pair holds the values of the two sides.
+struct Joint {
+    Curve curve;
+    F32 swingRest[2], twistRest[2];
+    F32 swing[2], swingVel[2], twist[2], twistVel[2];
+    F32 swingGoal[2], twistGoal[2];
+    F32 oldSwing[2], oldSwingVel[2], oldTwist[2], oldTwistVel[2];
+};
+struct Config { char p0[0x488]; Vec3f rail[2][16]; };
+struct Dangle {
+    char p0[0x40c];
+    F32 along;                 // 0..1: load position along the bridge
+    char p410[0x440 - 0x410];
+    S32 segments;
+    F32 length;
+    Joint joints[2];
+    char p568[0x578 - 0x568];
+    S32 kind;
+    GP(Config) cfg;
+    char p580[0x590 - 0x580];
+    S32 rails;
+    M4 mtx;                    // 594
+    char p5d4[0x768 - 0x5d4];
+    U32 flags;
+    U32 Has(U32 f) const { return flags & f; }
+};
+extern "C" void fn_801C9980(Curve*, Vec3f* pos, Vec3f* dir, float t);
+// Places the rider's matrix on the bridge: the point of the curve on the load's side at the travelled fraction plus
+// the rail's offset there, rolled by a fixed angle and lifted a little.
+extern "C" void fn_800A3A40(Dangle* p)
+{
+    int side = !p->Has(0x20000000);
+    PORT_TEMP0(Vec3f, pos);
+    int i;
+    {
+        int n = p->segments;
+        float t = p->along;
+        i = (int)(t * (float)n);
+        if (i >= n)
+            pos = p->joints[side].curve.p[3];
+        else {
+            float t0 = (float)i / (float)n;
+            float t1 = (float)(i + 1) / (float)n;
+            float u = (t - t0) / (t1 - t0);
+            float a = lbl_803C6E88[side][i];
+            float b = lbl_803C6E88[side][i + 1];
+            fn_801C9980(&p->joints[side].curve, &pos, 0, u * (b - a) + a);
         }
     }
     {
-        int n = F(int, p, 0x590);
-        int idx = (int)(t * (float)n);
-        char* base = F(char*, p, 0x57c) + side * 0xc0;
-        if (idx >= n - 1) {
-            V3 e = F(V3, base + n * 0xc, 0x47c);
-            V3 r;
-            r.x = pos.x + e.x; r.y = pos.y + e.y; r.z = pos.z + e.z;
-            pos = r;
-        } else {
-            V3 e0 = F(V3, base + idx * 0xc, 0x488);
-            V3 e1 = F(V3, base + idx * 0xc, 0x494);
-            float a = (float)idx / (float)n;
-            float b = (float)(idx + 1) / (float)n;
-            float u = (t - a) / (b - a);
-            V3 d;
-            d.x = e1.x - e0.x; d.y = e1.y - e0.y; d.z = e1.z - e0.z;
-            V3 q;
-            q.x = e0.x + d.x * u; q.y = e0.y + d.y * u; q.z = e0.z + d.z * u;
-            V3 r;
-            r.x = pos.x + q.x; r.y = pos.y + q.y; r.z = pos.z + q.z;
-            pos = r;
+        int n = p->rails;
+        float t = p->along;
+        i = (int)(t * (float)n);
+        if (i >= n - 1)
+            pos += p->cfg->rail[side][n - 1];
+        else {
+            Vec3f a = p->cfg->rail[side][i];
+            Vec3f b = p->cfg->rail[side][i + 1];
+            float t0 = (float)i / (float)n;
+            float t1 = (float)(i + 1) / (float)n;
+            float u = (t - t0) / (t1 - t0);
+            pos += a + (b - a) * u;
         }
     }
-    if (lbl_80405B90 == 0) {
-        float s = lbl_80406F88[0];
-        PORT_TEMP0(M44, tmp);
-        tmp.m[0] = s * lbl_8035A5A8[0];
-        tmp.m[1] = s * lbl_8035A5AC[0];
-        tmp.m[3] = s * lbl_8035A5B4[0];
-        tmp.m[2] = s * lbl_8035A5B0[0];
-        lbl_803BF73C[0] = tmp.m[0];
-        lbl_803BF73C[1] = tmp.m[1];
-        lbl_803BF73C[2] = tmp.m[2];
-        lbl_803BF73C[3] = tmp.m[3];
+    if (!lbl_80405B90) {
+        F32 a[2][2] = { { lbl_80406F88 * 35.0f, lbl_80406F88 * -35.0f }, { lbl_80406F88 * 15.0f, lbl_80406F88 * -15.0f } };
+        lbl_803BF73C = *(Roll*)a;
         lbl_80405B90 = 1;
     }
-    float one = lbl_8035A5C0[0];
-    float zero = lbl_8035A5B8[0];
-    F32* O = (F32*)(p + 0x594);
-    O[0] = one;
-    O[13] = lbl_8035A5BC[0];
-    O[1] = zero; O[2] = zero; O[3] = zero; O[4] = zero; O[5] = one; O[6] = zero; O[7] = zero;
-    O[8] = zero; O[9] = zero; O[10] = one; O[11] = zero; O[12] = zero; O[14] = zero; O[15] = one;
-    float ang = lbl_803BF73C[side + F(int, p, 0x578) * 2];
-    float sn = fn_8018D424(ang);
-    float cs = fn_8018D25C(ang);
-    PORT_TEMP0(M44, R);
-    R.m[0] = cs; R.m[4] = -sn; R.m[5] = cs; R.m[1] = sn; R.m[15] = one;
-    R.m[2] = zero; R.m[3] = zero; R.m[6] = zero; R.m[7] = zero; R.m[8] = zero; R.m[9] = zero;
-    R.m[10] = one; R.m[11] = zero; R.m[12] = zero; R.m[13] = zero; R.m[14] = zero;
-    PORT_TEMP0(M44, T1);
-    for (int r = 0; r < 4; r++) {
-        F32* o = O + r * 4;
-        F32* t1 = T1.m + r * 4;
-        t1[0] = o[0] * R.m[0] + o[1] * R.m[4];
-        t1[1] = o[0] * R.m[1] + o[1] * R.m[5];
-        t1[2] = o[2];
-        t1[3] = (r == 3) ? one : zero;
-    }
-    fn_8000FBA0(O, T1.m);
-    PORT_TEMP0(M44, M);
-    for (int i = 0; i < 16; i++) M.m[i] = zero;
-    M.m[0] = one; M.m[5] = one; M.m[10] = one; M.m[15] = one;
-    M.m[12] = pos.x; M.m[13] = pos.y; M.m[14] = pos.z;
-    PORT_TEMP0(M44, T2);
-    for (int r = 0; r < 3; r++) {
-        F32* o = O + r * 4;
-        F32* t2 = T2.m + r * 4;
-        t2[0] = o[1] * M.m[4] + o[0] + o[2] * M.m[8];
-        t2[1] = o[1] * M.m[5] + o[0] * M.m[1] + o[2] * M.m[9];
-        t2[2] = o[1] * M.m[6] + o[0] * M.m[2] + o[2] * M.m[10];
-        t2[3] = zero;
-    }
-    {
-        F32* o = O + 12;
-        F32* t2 = T2.m + 12;
-        t2[0] = (o[2] * M.m[8] + (o[1] * M.m[4] + o[0])) + M.m[12];
-        t2[1] = (o[2] * M.m[9] + (o[0] * M.m[1] + o[1] * M.m[5])) + M.m[13];
-        t2[2] = (o[2] * M.m[10] + (o[0] * M.m[2] + o[1] * M.m[6])) + M.m[14];
-        t2[3] = one;
-    }
-    fn_8000FBA0(O, T2.m);
+    p->mtx.SetTranslate(0.0f, -1.5f, 0.0f);
+    p->mtx.RotateZ(lbl_803BF73C.a[p->kind][side]);
+    p->mtx.PostTranslate(pos);
 }
