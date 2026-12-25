@@ -1,52 +1,29 @@
 // What comes off an enemy: the pickups it leaves, the glow of its eyes and joints, its body parts and the helpers that ride
 // on it. Also its blow on the ground.
-#define OWNS_800CDEB0
 #include "game/functions.h"
-#include "game/array.h"
 #include "game/actor_mgr.h"
 #include "game/camera.h"
-#include "game/engine.h"
+#include "game/enemy.h"
 #include "game/files.h"
-#include "game/floater.h"
 #include "game/model.h"
-#include "game/offset.h"
 #include "game/pickups.h"
-#include "game/script.h"
 #include "math/color.h"
 #include "math/geom.h"
 #include "math/mtx.h"
 
-// A body part in the list CEnemy::pieces. The parts gather again when a tikimen comes back to life (state 6).
-struct BodyPart {
-    GP(CShatterPieces) body;
-    GP(BodyPart) next;
-    F32 endTime;                        // 0x08, from then on it is drawn to the enemy at full speed
-};
-
 extern "C" {
-extern S32 lbl_80405F88;                // random seed
 extern S32 lbl_803D6A94[];              // number of the current frame
-extern U8 lbl_804050C4;                 // bone "brow" of the grunt
-extern Color lbl_804050CC;              // eye glow, off
-extern Color lbl_804050D0;              // eye glow, on
 
 // Static local of CEnemy__UpdateEyeGlow with its guard.
 extern Vec3f eyes[2] asm("lbl_803BF77C");
 extern S32 eyesAreSet asm("lbl_80405BA4");
 
-int SetParticleColor(U32 id, Color color) asm("Particle__SetOwnedColor");
 int SetParticlePos(U32 id, const Vec3f& pos) asm("Particle__SetOwnedWorldPosition");
 int SetParticleDir(U32 id, const Vec3f& dir) asm("Particle__SetOwnedDirection");
-void ShakeCamera(float, float, float, float near, float far, CCameraMgr* camera, Vec3f pos) asm("CCameraMgr__ShakeFrom");
-
-void CEnemy__SpawnBodyPart(CEnemy* self, const char* model, const Vec3f* pos, const Vec3f* vel);
 }
-
-#define RANDOM(lo, hi) RandRange(&lbl_80405F88, lo, hi)
 
 // Moves y halfway down to the height h.
 static inline void LowerHalfway(Vec3f& v, float h) { if (h < v.y) v.y = v.y - (v.y - h) * 0.5f; }
-static inline void SetVel(CActor* actor, const Vec3f& vel) { actor->vel = vel; }
 
 extern "C" {
 // Leaves a pickup where the enemy is: a spawn feather for the tikimen, dream mana for the nightmares.
@@ -96,17 +73,17 @@ void CEnemy__ThrowMiniPickups(CEnemy* self, int count, Vec3f* pos, Vec3f*)
         Vec3f vel;
         ZeroVec(vel);
         switch (self->targetAnim) {
-        case 0x3E01:
+        case AVATAR_SWING_RIGHT:
             vel.x = RANDOM(2.5f, 1.5f);
             vel.z = RANDOM(1.5f, 0.5f);
             SetY(vel, 4.0f);
             break;
-        case 0x3E02:
+        case AVATAR_SWING_LEFT:
             vel.x = RANDOM(-2.5f, -1.5f);
             vel.z = RANDOM(1.5f, 0.5f);
             SetY(vel, 4.0f);
             break;
-        case 0x3E04:
+        case AVATAR_SWING_UP:
             vel.x = RANDOM(-0.75f, 0.75f);
             vel.z = RANDOM(3.5f, 2.0f);
             SetY(vel, 7.0f);
@@ -224,7 +201,6 @@ void CEnemy__UpdateEyeGlow(CEnemy* self)
 }
 }
 
-static inline BodyPart*& Parts(CEnemy* self) { return OFF(BodyPart*, self, 0xA78); }
 static inline const Vec3f& Vel(const CActor* actor) { return actor->vel; }
 static inline void SetYZX(Vec3f& v, float x, float y, float z) { v.y = y; v.z = z; v.x = x; }
 
@@ -237,8 +213,8 @@ static inline void SetYZX(Vec3f& v, float x, float y, float z) { v.y = y; v.z = 
     vel = vel * self->Rot(); \
     vel = vel + Vel(self); \
     CEnemy__SpawnBodyPart(self, model, &pos, &vel); \
-    Parts(self)->endTime = gTime.prevTime + 1.5f; \
-    CShatterPieces__AttachEmitter(Parts(self)->body, effect)
+    self->pieces->pullTime = gTime.prevTime + 1.5f; \
+    CShatterPieces__AttachEmitter(self->pieces->body, effect)
 
 extern "C" {
 // Breaks one of the tikimen into its parts. Those of a grunt fly away from whoever hit it, faster with more power.
@@ -279,24 +255,24 @@ void CEnemy__BreakApart(CEnemy* self, float power)
         vel.Set(0.0f, power * 4.0f, power);
         vel = vel * frame;
         CEnemy__SpawnBodyPart(self, "TikimenGrunt_Head", &pos, &vel);
-        Parts(self)->endTime = gTime.prevTime + 1.5f;
+        self->pieces->pullTime = gTime.prevTime + 1.5f;
         pos = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "jaw"));
         vel.Set(0.0f, power * 5.0f, power * 2.0f);
         vel = vel * frame;
         CEnemy__SpawnBodyPart(self, "TikimenGrunt_Mouth", &pos, &vel);
-        Parts(self)->endTime = gTime.prevTime + 2.0f;
+        self->pieces->pullTime = gTime.prevTime + 2.0f;
         pos = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "pelvis"));
         vel.Set(0.0f, power * 3.0f, power);
         vel.x = RANDOM(-1.0f, 1.0f) * power;
         vel = vel * frame;
         CEnemy__SpawnBodyPart(self, "TikimenGrunt_Pelvis", &pos, &vel);
-        Parts(self)->endTime = gTime.prevTime + 2.0f;
+        self->pieces->pullTime = gTime.prevTime + 2.0f;
         pos = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "club"));
         vel.x = 0.0f; vel.y = power * 2.0f; vel.z = 0.0f;
         vel.x = RANDOM(-1.0f, 1.0f) * power;
         vel = vel * frame;
         CEnemy__SpawnBodyPart(self, "TikimenGrunt_Club", &pos, &vel);
-        Parts(self)->endTime = gTime.prevTime + 1.5f;
+        self->pieces->pullTime = gTime.prevTime + 1.5f;
         if (self->shield) {
             pos = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "shield"));
             vel.x = 0.0f; vel.z = 0.0f; vel.y = power * 4.0f;
@@ -331,13 +307,13 @@ extern "C" {
 // Lets go of all body parts, which then fade out.
 void CEnemy__ReleaseBodyParts(CEnemy* self, float fadeTime)
 {
-    if (!Parts(self)) return;
+    if (!self->pieces) return;
     do {
-        BodyPart* next = Parts(self)->next;
-        if (Parts(self)->body && !IsGone(Parts(self)->body)) FadeOut(Parts(self)->body, fadeTime);
-        MemFree(Parts(self));
-        Parts(self) = next;
-    } while (Parts(self));
+        EnemyPiece* next = self->pieces->next;
+        if (self->pieces->body && !IsGone(self->pieces->body)) FadeOut(self->pieces->body, fadeTime);
+        MemFree(self->pieces);
+        self->pieces = next;
+    } while (self->pieces);
 }
 
 // Makes a body part, first in the list of the enemy. It stays until CEnemy__ReleaseBodyParts.
@@ -345,18 +321,18 @@ void CEnemy__ReleaseBodyParts(CEnemy* self, float fadeTime)
 void CEnemy__SpawnBodyPart(CEnemy* self, const char* model, const Vec3f* pos, const Vec3f* vel)
 {
     Vec3f v(0.0f, 0.0f, 0.0f);
-    BodyPart* part = (BodyPart*)MemAlloc(sizeof(BodyPart), 8);
+    EnemyPiece* part = (EnemyPiece*)MemAlloc(sizeof(EnemyPiece), 8);
     if (!part) return;
     ModelRef* ref = (ModelRef*)LoadModelDBL(&gDataPath, (char*)model, 0, 0);
     CShatterPieces* body = new CShatterPieces(ref, *pos, self->rot, *vel, v, 3.39e38f, 1, 1, 0.0f);
     part->body = body;
     Cast__AddNonProtagonist((char*)gActorMgr, body);
-    part->next = Parts(self);
-    Parts(self) = part;
+    part->next = self->pieces;
+    self->pieces = part;
     part->body->saveKey = 0x40000000;
     SetY(v, -25.0f);
     Physics__SetGravity(v);
-    SetMass(Parts(self)->body, 25000.0f);
+    SetMass(self->pieces->body, 25000.0f);
 }
 
 // Throws off the last of the helpers that ride on the enemy. gunkHits is their number here.
@@ -379,19 +355,19 @@ void CEnemy__ThrowHelper(CEnemy* self)
     helper->vel = vel;
 }
 
-// A blow on the ground at `at`: hits the target when it is within radius and not more than 0.5 above, and sends an area
-// attack of the kind 0x32 to the other actors.
-void CEnemy__GroundBlow(CEnemy* self, Vec3f* at, float radius, float damage)
+// A blow on the ground at `at`: a blast hits the target when it is within radius and not more than 0.5 above, and sends an area
+// attack of the kind kWeaponGroundBlow to the other actors.
+void CEnemy__GroundBlow(CEnemy* self, Vec3f* at, float radius, float innerRadius)
 {
     Vec3f d;
     d = self->goal - *at;
     ShakeCamera(0.75f, 0.2f, 20.0f, 3.0f, 15.0f, gCameraMgr, *at);
-    ParticleEffect__Spawn("AxeSwing", at, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+    SpawnEffect("AxeSwing", at);
     Sfx__Play3DAtPos("g_egg_xpld", &self->CActor::pos, 0);
     if (LenXZ(d) < radius && Y(self->goal) - at->y < 0.5f) {
         BlastEvent blast;
         blast.pos = *at;
-        blast.innerRadius = damage;
+        blast.innerRadius = innerRadius;
         blast.radius = radius;
         blast.power = 0.25f;
         blast.knockUp = 1;
@@ -403,7 +379,7 @@ void CEnemy__GroundBlow(CEnemy* self, Vec3f* at, float radius, float damage)
     attack.range = radius;
     attack.unk_14 = 362.0f;
     attack.unk_C = 1.0f;
-    attack.kind = 0x32;
+    attack.kind = kWeaponGroundBlow;
     attack.unk_18 = YawN(d);
     attack.found = 0;
     attack.unk_24 = 0.0f;

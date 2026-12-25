@@ -1,5 +1,4 @@
 // Script natives of the animals: targets, head control and running away for all of them, then the bear, the boar and the gators.
-#define OWNS_80006CC4
 #include "game/functions.h"
 #include "math/geom.h"
 #include "math/mtx.h"
@@ -16,14 +15,11 @@
 #include "game/water.h"
 #include "game/world.h"
 
-// What Animal__CheckCollision gets when the obstacle is not an actor (descriptive names).
-struct ObstacleAngles {
-    F32 unk_0;
-    F32 angle;                  // 0x04, radians
-};
-struct ObstacleInfo {
-    S32 unk_0;
-    GP(ObstacleAngles) angles;  // 0x04
+// Data of the events about a collision, see CSimple__SendTouchEvents.
+struct TouchEvent {
+    GP(Vec3f) pos;
+    GP(Vec3f) normal;
+    S32 surface;                // 0x08
 };
 
 // Nearest hit of a segment with a water surface.
@@ -90,8 +86,6 @@ int FindActorType(const char* name) asm("ActorTypeIdFromName");
 void SendEvent(CEventDispatcher* events, int id, void* data, CActor* sender, EventHandler* to) asm("CEventDispatcher__Send");
 Vec3f BoneWorldPosition(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
 int SplashMgr_CastSegment(CSplashMgr* pools, const Segment* segment, void* hit, Vec3f* flow) asm("Water__CastSegmentPools");
-
-void Animal__UpdateHeadControl(CSimple* self);
 }
 
 // Angle of a direction to the ground, negative for up.
@@ -217,12 +211,13 @@ void Animal__CheckForActor(ts_Actor* ts, int thread)
     ts_PushInt(ts, thread, found);
 }
 
-// Classifies an obstacle: 3 an avatar, 4 an actor, 5 a mover that can be pushed, 6 an exploder, 0 another actor. Without an
-// actor: 1 if the angle of the second argument is above 20 degrees, else 2.
+// Classifies what the actor ran into. Arguments: the other actor or 0, the TouchEvent. Pushes 3 for an avatar, 4 for an actor, 5 for
+// a mover that can be pushed, 6 for an exploder, 0 for another actor; without an actor 1 for ground and 2 for a wall. The
+// height of the normal is compared with 20 degrees in radians.
 void Animal__CheckCollision(ts_Actor* ts, int thread)
 {
     CMover* other = (CMover*)ts_PopInt(ts, thread);
-    ObstacleInfo* obstacle = (ObstacleInfo*)ts_PopInt(ts, thread);
+    TouchEvent* touch = (TouchEvent*)ts_PopInt(ts, thread);
     CActor* self = ts->actorInfo.actor;
     int result = 0;
     if (other) {
@@ -240,7 +235,7 @@ void Animal__CheckCollision(ts_Actor* ts, int thread)
         }
     } else {
         result = 2;
-        if (obstacle && obstacle->angles->angle > Rad(20.0f)) result = 1;
+        if (touch && touch->normal->y > Rad(20.0f)) result = 1;
     }
     ts_PushInt(ts, thread, result);
 }
@@ -645,6 +640,19 @@ static inline void Veer(float& heading)
     else heading += Rad(30.0f);
 }
 static inline float Heading(const CSimple* actor) { return Y(actor->angles); }
+// No collision between self and an actor until something else is ignored.
+static inline void IgnoreActor(CSimple* self, ActorInterface* other)
+{
+    self->ignoreInterface = other;
+    if (self->ignoreInterface) {
+        self->ignoreActor = self->ignoreInterface->ActorInterface_v05();
+        self->ignoredActor = self->ignoreInterface->ActorInterface_v05();
+        if (lbl_80405708) self->ignoredActor->deathEvents |= lbl_80405708;
+    } else {
+        self->ignoreActor = 0;
+        self->ignoredActor = 0;
+    }
+}
 static inline ActorInterface* Interface(CActor* actor) { return (ActorInterface*)(CollisionInterface*)actor->collision; }
 
 extern "C" {
@@ -680,23 +688,15 @@ void Boar__RammedActor(ts_Actor* ts, int thread)
             to.Set(sinf(heading), 0.0f, cosf(heading));
             to *= 3.75f;
             to += avatar->pos;
-            CEventDispatcher__SendTo(&gEvents, 0x300c8, 0, self, avatar->held);
+            CEventDispatcher__SendTo(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | 0x0C8, 0, self, avatar->held);
             CSimple* sheep = (CSimple*)(CActor*)avatar->held;
             // The sheep does not collide with the avatar on its way.
-            sheep->ignoreInterface = Interface(avatar);
-            if (sheep->ignoreInterface) {
-                sheep->ignoreActor = sheep->ignoreInterface->ActorInterface_v05();
-                sheep->ignoredActor = sheep->ignoreInterface->ActorInterface_v05();
-                if (lbl_80405708) sheep->ignoredActor->deathEvents |= lbl_80405708;
-            } else {
-                sheep->ignoreActor = 0;
-                sheep->ignoredActor = 0;
-            }
+            IgnoreActor(sheep, Interface(avatar));
             CMover__JumpTo((CMover*)(CActor*)avatar->held, &to, 8.0f);
             ((CMover*)(CActor*)avatar->held)->ballistic.active = 0;
         }
     }
-    CEventDispatcher__SendTo(&gEvents, 0x300c8, 0, self, other);
+    CEventDispatcher__SendTo(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | 0x0C8, 0, self, other);
 }
 
 // Next point on the way to an actor, 0.1 units ahead. If that is inside a circle, the boar stays where it is, or goes 0.5 units
@@ -807,17 +807,7 @@ void Boar__IgnoreCarriedSheep(ts_Actor* ts, int thread)
     if (avatar->mode != AVATAR_MODE_ROAM) return;
     if (AvatarModeRoam__GetStateId(avatar->modes[avatar->mode]) != AVATAR_ROAM_SHEEP) return;
     ActorInterface* sheep = (CSimple*)(CActor*)avatar->held;
-    self->ignoreInterface = sheep;
-    if (sheep) {
-        self->ignoreActor = sheep->ActorInterface_v05();
-        CActor* actor = self->ignoreInterface->ActorInterface_v05();
-        U32 events = lbl_80405708;
-        self->ignoredActor = actor;
-        if (events) actor->deathEvents |= events;
-    } else {
-        self->ignoreActor = 0;
-        self->ignoredActor = 0;
-    }
+    IgnoreActor(self, sheep);
 }
 
 // Pushes the point where a leap of the gator to the front ends, 30 degrees up at 10 units per second. If there is no water, the
@@ -868,15 +858,7 @@ void Gator__Leap(ts_Actor* ts, int thread)
     CSimple__SetAngleY(self, Yaw(self->vel));
     CSimple__SetAngleX(self, Pitch(self->vel));
 
-    self->ignoreInterface = Interface(target);
-    if (self->ignoreInterface) {
-        self->ignoreActor = self->ignoreInterface->ActorInterface_v05();
-        self->ignoredActor = self->ignoreInterface->ActorInterface_v05();
-        if (lbl_80405708) self->ignoredActor->deathEvents |= lbl_80405708;
-    } else {
-        self->ignoreActor = 0;
-        self->ignoredActor = 0;
-    }
+    IgnoreActor(self, Interface(target));
     self->ts->scriptFlags &= ~kGatorHasBitten;
 
     U8 nose;
@@ -907,7 +889,7 @@ void Gator__CheckLeap(ts_Actor* ts, int thread)
         Vec3f to(center->x, center->y, center->z);
         Vec3f d = nosePos - to;
         if (LenSq(d) < 1.0f) {
-            CEventDispatcher__SendTo(&gEvents, 0x300ad, 0, self, target);
+            CEventDispatcher__SendTo(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | 0x0AD, 0, self, target);
             self->ts->scriptFlags |= kGatorHasBitten;
             self->sounds->PlaySoundNoOffset("gator_bite");
         }

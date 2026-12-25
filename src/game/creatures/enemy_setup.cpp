@@ -1,9 +1,7 @@
 // CEnemy: constructor, destructor and setup from the settings of the level.
-#define OWNS_800B0C60
 #include "game/functions.h"
-#include "game/avatar.h"
+#include "game/enemy.h"
 #include "game/files.h"
-#include "game/floater.h"
 #include "game/level.h"
 #include "game/model.h"
 #include "game/world.h"
@@ -23,16 +21,9 @@ SIZE_CHECK(EnemyModel, 0x18);
 
 extern "C" {
 extern EnemyModel lbl_803A13B0[];       // by EnemyKind
-extern S32 lbl_80405F88;                // random seed
-extern U8 lbl_804050C4;                 // bone "brow" of the grunts, between the glowing eyes
-extern F32 gEnemyFallLimit;                // an enemy that is this far below its home has fallen off
-extern Color lbl_804050CC;              // colour of an eye glow that is off
 
 ModelRef* LoadModel(LoadContext* context, const char* name, int, int) asm("LoadModelDBL");
-int Particle_SetColor(unsigned id, Color color) asm("Particle__SetOwnedColor");
 }
-
-#define RANDOM(lo, hi) RandRange(&lbl_80405F88, lo, hi)
 
 CEnemy::CEnemy() : CFighter(kClass_Enemy[0]), hitBy(8, 8)
 {
@@ -91,12 +82,12 @@ CEnemy::~CEnemy()
         char* head = CActor__GetBoneByName(avatar, "head");
         if (head != 0) Bone__SetScale(head, avatar->headScale);
     }
-    if (group != 0) CEnemy__LeaveGroup((char*)this);
+    if (group != 0) CEnemy__LeaveGroup(this);
     if (spawner != 0) spawner = 0;
     SfxLoop__Stop(&loopSounds[0]);
     SfxLoop__Stop(&loopSounds[1]);
-    if (effects[0] != 0) ParticleEmitter__Kill((void*)effects[0]);
-    if (effects[1] != 0) ParticleEmitter__Kill((void*)effects[1]);
+    if (effects[0] != 0) KillEmitter(effects[0]);
+    if (effects[1] != 0) KillEmitter(effects[1]);
 }
 
 static inline void SetScale(CEnemy* self, Vec3f& v, float scale)
@@ -115,7 +106,7 @@ int CEnemy::Simple_v45()
     EventHandler& handler = *this;
     CEventDispatcher__Register((char*)&gEvents, (char*)&handler, EVENT_TO_ACTORS);
     if (ok != 0) {
-        CEnemy__ReadSettings((char*)this);
+        CEnemy__ReadSettings(this);
         if (startInactive != 0) {
             Actor_v11(1);
             CProtagonist__DisableCollision(this);
@@ -131,7 +122,7 @@ int CEnemy::Simple_v45()
             SetScale(this, v, 1.0f);
         }
         if (kind == ENEMY_HAPPY && patrol != 0) SetScale(this, v, scaleHappy);
-        CEnemy__JoinGroup((char*)this);
+        CEnemy__JoinGroup(this);
         if (kind == ENEMY_NONE) return 0;
         eagle = 0;
         CActor__LoadMotionFrom(this, lbl_803A13B0[kind].path, lbl_803A13B0[kind].animations, lbl_803A13B0[kind].animScript,
@@ -151,7 +142,7 @@ int CEnemy::Simple_v45()
         else if (kind == ENEMY_SPIDER_ANG) bone = CActor__GetBoneMatrixAlt(this, "neck5");
         else bone = CActor__GetBoneMatrixAlt(this, "shield");
         if (bone != 0) {
-            int hasShield = CEnemy__HasShield((char*)this);
+            int hasShield = CEnemy__HasShield(this);
             if (hasShield != 0 || kind == ENEMY_ANGLER || kind == ENEMY_SPIDER_ANG) {
                 Vec3f angles;
                 angles.x = 0.0f;
@@ -170,7 +161,8 @@ int CEnemy::Simple_v45()
                 case ENEMY_SPIDER_ANG: {
                     Model* model = LoadModel(&gDataPath, "DreamMana", 0, 0)->model;
                     shieldModel = Attacher__AttachModelToBone(model, this, CActor__GetBoneById(this, bone), 0.7f, &angles, 0.0f);
-                    trails[0] = (void*)Attacher__AttachEmitterToBone("NMHappyBallTrail", (char*)this, CActor__GetBoneById(this, bone), 0.0f, 1.0f);
+                    trails[0] = (void*)Attacher__AttachEmitterToBone("NMHappyBallTrail", (char*)this, CActor__GetBoneById(this, bone),
+                        0.0f, 1.0f);
                     break;
                 }
                 }
@@ -180,7 +172,7 @@ int CEnemy::Simple_v45()
         } else {
             shieldModel = 0;
         }
-        CEnemy__TakeWeapon((char*)this);
+        CEnemy__TakeWeapon(this);
         light.baseAmbient = SceneLights__GetAmbientColor();
         CActor__SetLightSource(this, 1);
         keepMoving = 0;
@@ -197,16 +189,16 @@ int CEnemy::Simple_v45()
                     if (eyeGlow[i] != 0) Particle__KillOwned(eyeGlow[i], 0);
             }
             if (hasEyeGlow != 0) {
-                Particle_SetColor((unsigned)(void*)eyeGlow[0], lbl_804050CC);
-                Particle_SetColor((unsigned)(void*)eyeGlow[1], lbl_804050CC);
+                SetParticleColor((U32)eyeGlow[0], lbl_804050CC);
+                SetParticleColor((U32)eyeGlow[1], lbl_804050CC);
                 eyeGlowShown = 0;
             }
         }
         if (kind == ENEMY_HAPPY) event = 0;
-        CEnemy__StartSwing((char*)this, 0.0f, 0.0f, 0.0f, 0.0f);
+        CEnemy__StartSwing(this, 0.0f, 0.0f, 0.0f, 0.0f);
         holding = 0;
     }
-    CEnemy__UpdateState((char*)this);
+    CEnemy__UpdateState(this);
     return ok;
 }
 

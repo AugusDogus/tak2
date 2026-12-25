@@ -165,8 +165,8 @@ void AvatarRoamSheep::Think()
         if (flags & SHEEP_IS_ON) {
             pos = to;
             CSimple__SetAngleY((CSimple*)avatar->held, avatar->yaw);
-            if (mode->goalSpeed != 0.0f && mode->onGround && avatar->ts->threads[TS_THREAD_ANIM]->label != 0x1802)
-                CAvatar__StartAnimation(avatar, 0x1802, 0, 0, 0, 1);
+            if (mode->goalSpeed != 0.0f && mode->onGround && avatar->ts->threads[TS_THREAD_ANIM]->label != ANIM_SHEEP_WALK)
+                CAvatar__StartAnimation(avatar, ANIM_SHEEP_WALK, 0, 0, 0, 1);
         } else {
             avatar->held->vel.Set(0.0f, 0.0f, 0.0f);
             d = pos - to;

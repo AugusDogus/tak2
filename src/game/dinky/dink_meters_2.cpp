@@ -1,5 +1,4 @@
 // DinkMeters: the health meters of the Dinky fights and the text that names the winner.
-#define OWNS_800F0B7C
 #include "game/functions.h"
 #include "math/geom.h"
 #include "game/effect.h"

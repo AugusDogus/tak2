@@ -1,35 +1,10 @@
 // Script natives of single enemies and of the groups that enemies with the same iGroupID form.
-#define OWNS_80023728
 #include "game/functions.h"
 #include "game/actor_mgr.h"
-#include "game/array.h"
-#include "game/avatar.h"
+#include "game/enemy.h"
 #include "game/devices.h"
 #include "game/files.h"
-#include "game/floater.h"
-#include "game/script.h"
 #include "game/world.h"
-
-enum { kEnemyStateDead = 5 };       // CEnemy::state
-
-// Place of an enemy in its group.
-struct EnemyGroupMember {
-    GP(CEnemy) enemy;
-    S32 state;                      // 0x04, copies of the members of the enemy
-    S32 statePhase;                 // 0x08
-    S32 slot;                       // 0x0C, -1 for none
-    F32 since;                      // 0x10, game time
-    F32 until;                      // 0x14, -1 for none
-};
-SIZE_CHECK(EnemyGroupMember, 0x18);
-
-// Start of the group, which has 0x5500 bytes.
-struct EnemyGroup {
-    S32 id;
-    Array<EnemyGroupMember> members; // 0x04
-};
-
-static inline EnemyGroup* FindGroup(int id) { return (EnemyGroup*)EnemyGroup__Find(id); }
 
 extern "C" {
 extern S32 gShadows;
@@ -44,10 +19,10 @@ static inline WeaponRegistry* Weapons(CWorld* world) { return &world->weapons; }
 static inline void SetDeleteWhenUnlisted(CActor* actor, int on) { actor->deleteWhenUnlisted = on; }
 
 extern "C" {
-// Arguments: enemy, name of the state, a number or a text for it.
+// Arguments: enemy, name of the state, and what the state needs: the actor to attack or the name of a point.
 void Enemy__SetState(ts_Actor* ts, int thread) {
     char* text = 0;
-    CActor* enemy = ts_PopActor(ts, thread, 0);
+    CEnemy* enemy = (CEnemy*)ts_PopActor(ts, thread, 0);
     int number = 0;
     int nameOwned;
     char* name = ts_PopString(ts, thread, &nameOwned);
@@ -60,14 +35,14 @@ void Enemy__SetState(ts_Actor* ts, int thread) {
     case TS_STRING: text = ts_PopString(ts, thread, &textOwned); break;
     default: return;
     }
-    Enemy_SetStateByName((char*)enemy, name, number, text, value);
+    Enemy_SetStateByName(enemy, name, (CEnemy*)number, text, value);
     if (nameOwned && name) delete[] name;
     if (textOwned && text) delete[] text;
 }
 
 void Enemy__AddToGroup(ts_Actor* ts, int thread) {
-    CActor* enemy = ts_PopActor(ts, thread, 0);
-    CEnemy__SetGroup((char*)enemy, ts_PopInt(ts, thread));
+    CEnemy* enemy = (CEnemy*)ts_PopActor(ts, thread, 0);
+    CEnemy__SetGroup(enemy, ts_PopInt(ts, thread));
 }
 
 // Pushes whether the actor is an enemy and the number of its group; 0 and -1 without an actor.
@@ -89,7 +64,7 @@ void Enemy__GetHealth(ts_Actor* ts, int thread) {
     else ts_PushInt(ts, thread, -1);
 }
 
-// Arguments: the new enemy, its spawner. The enemy flies up and forwards out of the spawner, in state 0x1B.
+// Arguments: the new enemy, its spawner. The enemy flies up and forwards out of the spawner.
 void Enemy__SetSpawnedHeadingAndVelocity(ts_Actor* ts, int thread) {
     CEnemy* enemy = (CEnemy*)ts_PopInt(ts, thread);
     CSimple* spawner = (CSimple*)ts_PopActor(ts, thread, 1);
@@ -100,7 +75,7 @@ void Enemy__SetSpawnedHeadingAndVelocity(ts_Actor* ts, int thread) {
     v->y = v->z = 3.0f;
     vel = vel * spawner->rot;
     enemy->vel = vel;
-    CEnemy__SetState(enemy, 0x1B);
+    CEnemy__SetState(enemy, ENEMY_STATE_FALL);
 }
 
 // Removes the enemies that were not placed in the level.
@@ -118,7 +93,7 @@ void Enemy__KillAllSpawned() {
 void EnemyGroup__Activate(ts_Actor* ts, int thread) {
     int id = ts_PopInt(ts, thread);
     int mode = ts_PopInt(ts, thread);
-    EnemyGroup* group = FindGroup(id);
+    EnemyGroup* group = EnemyGroup__Find(id);
     if (group) {
         for (int i = 0; i < group->members.Count(); i++) {
             CEnemy* enemy = group->members.At(i).enemy;
@@ -143,15 +118,15 @@ void EnemyGroup__Activate(ts_Actor* ts, int thread) {
 
 void EnemyGroup__GetCount(ts_Actor* ts, int thread) {
     int count = 0;
-    EnemyGroup* group = FindGroup(ts_PopInt(ts, thread));
+    EnemyGroup* group = EnemyGroup__Find(ts_PopInt(ts, thread));
     if (group) count = group->members.count;
     ts_PushInt(ts, thread, count);
 }
 
 void EnemyGroup__GetNumShaman(ts_Actor* ts, int thread) {
     int count = 0;
-    EnemyGroup* group = FindGroup(ts_PopInt(ts, thread));
-    if (group) count = EnemyGroup__CountKind((char*)group, ENEMY_SHAMAN);
+    EnemyGroup* group = EnemyGroup__Find(ts_PopInt(ts, thread));
+    if (group) count = EnemyGroup__CountKind(group, ENEMY_SHAMAN);
     ts_PushInt(ts, thread, count);
 }
 
@@ -159,7 +134,7 @@ void EnemyGroup__GetNumShaman(ts_Actor* ts, int thread) {
 void EnemyGroup__RequestDeathEvent(ts_Actor* ts, int thread) {
     int id = ts_PopInt(ts, thread);
     int events = ts_PopInt(ts, thread);
-    EnemyGroup* group = FindGroup(id);
+    EnemyGroup* group = EnemyGroup__Find(id);
     if (group) {
         for (int i = 0; i < group->members.Count(); i++) group->members.At(i).enemy->deathEvents |= events;
     }
@@ -188,7 +163,7 @@ void EnemyGroup__SurroundTak(ts_Actor* ts, int thread) {
             CCatapult__SetAutomatic(catapult);
         }
     }
-    EnemyGroup* group = FindGroup(wave);
+    EnemyGroup* group = EnemyGroup__Find(wave);
     if (group) {
         CAvatar* avatar = gWorld->GetPlayer(0);
         char name[0x20];
@@ -213,11 +188,11 @@ void EnemyGroup__SurroundTak(ts_Actor* ts, int thread) {
 // Pushes 1 also if there is no such group.
 void EnemyGroup__IsAllDead(ts_Actor* ts, int thread) {
     int all = 1;
-    EnemyGroup* group = FindGroup(ts_PopInt(ts, thread));
+    EnemyGroup* group = EnemyGroup__Find(ts_PopInt(ts, thread));
     if (group) {
         int count = group->members.Count();
         for (int i = 0; i < count; i++) {
-            if (group->members.At(i).enemy->state != kEnemyStateDead) {
+            if (group->members.At(i).enemy->state != ENEMY_STATE_DEAD) {
                 all = 0;
                 break;
             }
@@ -228,12 +203,12 @@ void EnemyGroup__IsAllDead(ts_Actor* ts, int thread) {
 
 void EnemyGroup__IsAllShamanDead(ts_Actor* ts, int thread) {
     int all = 1;
-    EnemyGroup* group = FindGroup(ts_PopInt(ts, thread));
+    EnemyGroup* group = EnemyGroup__Find(ts_PopInt(ts, thread));
     if (group) {
         int count = group->members.Count();
         for (int i = 0; i < count; i++) {
             CEnemy* enemy = group->members.At(i).enemy;
-            if (enemy && enemy->kind == ENEMY_SHAMAN && enemy->state != kEnemyStateDead) {
+            if (enemy && enemy->kind == ENEMY_SHAMAN && enemy->state != ENEMY_STATE_DEAD) {
                 all = 0;
                 break;
             }
@@ -246,7 +221,7 @@ void EnemyGroup__IsAllShamanDead(ts_Actor* ts, int thread) {
 void EnemyGroup__TeleportOffset(ts_Actor* ts, int thread) {
     int id = ts_PopInt(ts, thread);
     Vec3f offset(ts_PopFloat(ts, thread), ts_PopFloat(ts, thread), ts_PopFloat(ts, thread));
-    EnemyGroup* group = FindGroup(id);
+    EnemyGroup* group = EnemyGroup__Find(id);
     if (group) {
         int count = group->members.Count();
         for (int i = 0; i < count; i++) {

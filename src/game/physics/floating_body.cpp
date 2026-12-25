@@ -44,23 +44,23 @@ void FloatingBody__Reset(FloatingBody* self)
     self->surfaceHitTime = 0.0f;
     self->torque.Zero();
     self->force.Zero();
-    self->unk_054 = 0;
+    self->noSurface = 0;
 }
 
-// Before a search for the surface: switches from collision layer 0 to the layer of the tuning. unk_050 adds layer 3.
+// Before a search for the surface: switches from collision layer 0 to the layer of the tuning. hovering adds layer 3.
 void FloatingBody__EnableRiverLayers(FloatingBody* self)
 {
     if (self->tuning->CollisionLayer) {
         CCollisionMgr__SetLayer(gCollision, 0, 0);
         CCollisionMgr__SetLayer(gCollision, self->tuning->CollisionLayer, 1);
     }
-    if (self->unk_050) CCollisionMgr__SetLayer(gCollision, 3, 1);
+    if (self->hovering) CCollisionMgr__SetLayer(gCollision, 3, 1);
 }
 
 // After the search: switches the layers back.
 void FloatingBody__RestoreLayers(FloatingBody* self)
 {
-    if (self->unk_050) CCollisionMgr__SetLayer(gCollision, 3, 0);
+    if (self->hovering) CCollisionMgr__SetLayer(gCollision, 3, 0);
     if (self->tuning->CollisionLayer) {
         CCollisionMgr__SetLayer(gCollision, 0, 1);
         CCollisionMgr__SetLayer(gCollision, self->tuning->CollisionLayer, 0);
@@ -255,7 +255,7 @@ extern "C" RayHit* FloatingBody__FindSurface(FloatingBody* self)
     below.surface = kNoSurface;
     gCollision->pool.Rewind();
     int foundAbove = 0, foundBelow = 0;     // not read, but the code comes out right only with them
-    if (!self->unk_054) {
+    if (!self->noSurface) {
         FloatingBody__EnableRiverLayers(self);
         foundAbove = Cast(up, above);
         foundBelow = Cast(down, below);

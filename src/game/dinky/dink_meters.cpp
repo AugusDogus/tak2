@@ -1,5 +1,4 @@
 // DinkMeters, the meters in the fights of the Dinky games: places of the meters, and what is deleted with them.
-#define OWNS_800ECCD0
 #include "game/functions.h"
 #include "game/level.h"
 #include "game/menu.h"

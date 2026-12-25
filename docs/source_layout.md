@@ -18,6 +18,7 @@ emits code or data. The layout of a class is checked where it is defined with `S
 | `game/entity.h`, `collision.h`, `query.h` | `CStageEntity`; shapes, pairs, contacts, zones, surfaces; the `CQuery` classes, `CCollisionMgr`, `RayHit` |
 | `game/actor.h`, `actor_mgr.h`, `actor_types.h` | `CActor`, `CProtagonist`, `ActorList`; `CActorMgr`; the table of actor types |
 | `game/simple.h`, `floater.h` | `CSimple`; `PathFollower`, `CFloater`, `CMover`, `CFighter`, `CEnemy` |
+| `game/enemy.h` | states, weapons and pieces of `CEnemy`, `EnemyGroup`, helpers of the files about enemies |
 | `game/rigid_body.h`, `vehicle.h`, `chain.h` | `CRigidBody`, `ProtagonistGroup`; wheels and axles; bone chains, ropes, cloth |
 | `game/weapons.h`, `missile.h` | weapon definitions, `Weapon`, `WeaponInventory`; `CWeapon`, `CMissile` |
 | `game/devices.h`, `pickups.h`, `floating_body.h` | teeters, trampolines, triggers, plants, `CCatapult`; `CPickup`, `CExploder`; `FloatingBody` |

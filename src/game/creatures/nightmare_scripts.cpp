@@ -1,5 +1,4 @@
 // Script natives of the nightmare levels: Sr. Lac with his tentacles, the blobbies and the nightmare objects.
-#define OWNS_80023728
 #include "game/functions.h"
 #include "game/actor_mgr.h"
 #include "game/array.h"

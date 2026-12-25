@@ -523,8 +523,8 @@ extern "C" void TargetSearch__Consider(TargetSearch* search, CActor* actor)
     float distanceSq = LenSq(d);
     float best = search->bestDistanceSq;
     if (search->keepTarget && search->target) {
-        if (CEnemy__IsBetterTarget(actor, search->target)) best = search->keepDistanceSq;
-        else if (CEnemy__IsBetterTarget(search->target, actor)) return;
+        if (CEnemy__IsBetterTarget((CEnemy*)actor, (CEnemy*)(CActor*)search->target)) best = search->keepDistanceSq;
+        else if (CEnemy__IsBetterTarget((CEnemy*)(CActor*)search->target, (CEnemy*)actor)) return;
         else best = search->bestDistanceSq;
     }
     if (!(distanceSq < best)) return;

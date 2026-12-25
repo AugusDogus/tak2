@@ -1,5 +1,4 @@
 // Script natives of the plant men and other creatures that turn a bone: heading to the player and bones under script control.
-#define OWNS_800134DC
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/avatar.h"
@@ -49,7 +48,7 @@ void HomePlantmanInOnAvatar(ts_Actor* ts, int thread) {
         pos = avatar->pos;
         Vec3f d = pos - self->pos;
         float heading = ArcTan(d.x, d.z, 0.0f);
-        // The original wraps both angles without using the results.
+        // Both angles are wrapped without using the results.
         WrapPi(heading);
         WrapPi(angle);
         float turn = WrapPi(heading - angle);

@@ -212,7 +212,7 @@ void Eagle__AdjustPath(ts_Actor* ts, int thread) {
     u->z = 0.0f;
     u->y = 1.0f;
     Vec3f aim;
-    CEnemy__GetAimPoint(target, &aim);
+    CEnemy__GetAimPoint((CEnemy*)target, &aim);
     Vec3f d = *point - aim;
     if (d.Length() > 0.001f) {
         *point = aim + *u * 0.2f;
@@ -236,7 +236,7 @@ void Eagle__DirectionalAttachActor(ts_Actor* ts, int thread) {
     U8 bone;
     CActor__GetBoneMatrix(self, boneName, &bone);
     Vec3f aim;
-    CEnemy__GetAimPoint(actor, &aim);
+    CEnemy__GetAimPoint((CEnemy*)actor, &aim);
     SetCarrierDelta(actor, actor->pos - aim);
     CSimple__SetCarrier(actor, self, bone, 1.0f);
     if (owned && boneName) delete[] boneName;
@@ -263,7 +263,7 @@ void Eagle__Create() {
     CEventDispatcher__SendToAll(&gEvents, EVENT_TO_ACTORS | EVENT_FIND_AIM_TARGET, &query, 0);
     CActor* target = query.found;
     if (target) {
-        CEnemy__GetAimPoint(target, &aim);
+        CEnemy__GetAimPoint((CEnemy*)target, &aim);
     } else {
         float yaw = Atan2(-gCameraMgr->rot.m[6], -gCameraMgr->rot.m[8]);
         Mtx33 heading;

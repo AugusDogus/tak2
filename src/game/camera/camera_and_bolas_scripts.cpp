@@ -99,8 +99,8 @@ void BolasGrapnelPull(ts_Actor* ts, int thread) {
             if (enemy->state == kEnemyStateSpecialA) return;
             if (enemy->state == kEnemyStateSpecialB) return;
         }
-        if (CEnemy__HasShield((char*)target)) {
-            CEnemy__DropShield((char*)target);
+        if (CEnemy__HasShield((CEnemy*)target)) {
+            CEnemy__DropShield((CEnemy*)target);
         } else {
             Vec3f goal = avatar->pos;
             MathUtil__OffsetPointXZByAngle(avatar->yaw * lbl_80406F8C, 2.0f, &avatar->pos, &goal);

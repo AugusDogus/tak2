@@ -1,5 +1,4 @@
 // Script natives for the health meters of the Dinky fights and for the phoenix fight.
-#define OWNS_8001E17C
 #include "game/functions.h"
 #include "math/geom.h"
 #include "game/actor.h"
@@ -23,7 +22,7 @@ void DinkMeters__ArenaStart() {
     DatabaseFile* textures = (DatabaseFile*)dblLoad("worlds\\d_phnx\\meters.dbl", 0, 0);
     DinkMeters* meters = gDinkMeters;
     meters->textures = textures;
-    DinkMeters__CreateArena((char*)meters);
+    DinkMeters__CreateArena(meters);
 }
 
 void DinkMeters__ArenaEnd() {
@@ -38,7 +37,7 @@ void DinkMeters__ArenaUpdate() {
     if (meters) {
         CAvatar* player = gWorld->GetPlayer(0);
         meters->meters[0].value = player->health / player->maxHealth;
-        DinkMeters__UpdateArena((char*)meters);
+        DinkMeters__UpdateArena(meters);
     }
 }
 
@@ -49,7 +48,7 @@ void DinkMeters__FightStart() {
     DatabaseFile* textures = (DatabaseFile*)dblLoad("worlds\\d_phnx\\meters.dbl", 0, 0);
     DinkMeters* meters = gDinkMeters;
     meters->textures = textures;
-    DinkMeters__CreateFight((char*)meters);
+    DinkMeters__CreateFight(meters);
 }
 
 void DinkMeters__FightEnd() {
@@ -70,7 +69,7 @@ void DinkMeters__FightUpdate() {
             CAvatar* second = gWorld->GetPlayer(1);
             gDinkMeters->meters[1].value = second->health / second->maxHealth;
         }
-        DinkMeters__UpdateFight((char*)gDinkMeters);
+        DinkMeters__UpdateFight(gDinkMeters);
     }
 }
 
@@ -80,7 +79,7 @@ void DinkMeters__FightSetToZero(ts_Actor* ts, int thread) {
     DinkMeters* meters = gDinkMeters;
     if (meters) {
         meters->meters[i].value = 0.0f;
-        DinkMeters__UpdateFight((char*)meters);
+        DinkMeters__UpdateFight(meters);
     }
 }
 
@@ -95,7 +94,7 @@ void DinkMeters__UpdateMeters(ts_Actor* ts, int thread) {
     DinkMeters* meters = gDinkMeters;
     if (meters) {
         if (IsType(actor, kClass_Avatar)) {
-            if (gWorld->setup->level == LEVEL_D_PHNX) DinkMeters__SetCells((char*)meters, count, picture, side);
+            if (gWorld->setup->level == LEVEL_D_PHNX) DinkMeters__SetCells(meters, count, picture, side);
         } else if (IsType(actor, kClass_Simple)) {
             if (((CSimple*)actor)->actorType == ACTOR_PINZ) meters->meters[1].value = value;
             else if (((CSimple*)actor)->actorType == ACTOR_NEEDLZ) meters->meters[2].value = value;
@@ -184,12 +183,12 @@ void DinkMeters__ShowWhoWon(ts_Actor* ts, int thread) {
     DinkMeters* meters = gDinkMeters;
     if (meters) {
         if (winner == 0) winner = 2;
-        DinkMeters__ShowWhoWon_800F18B4((char*)meters, winner);
+        DinkMeters__ShowWhoWon_800F18B4(meters, winner);
     }
 }
 
 // Sets up the two texts of ShowWhoWon.
 void DinkMeters__CreateWhoWon() {
-    if (gDinkMeters) DinkMeters__CreateWhoWon_800F176C((char*)gDinkMeters);
+    if (gDinkMeters) DinkMeters__CreateWhoWon_800F176C(gDinkMeters);
 }
 }

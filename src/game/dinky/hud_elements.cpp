@@ -1,5 +1,4 @@
 // The display of the Dinky games: the list of its elements, and the count down, menu, timers, scores, laps and messages in it.
-#define OWNS_800ECCD0
 #include "game/functions.h"
 #include "game/engine.h"
 #include "game/events.h"
@@ -23,9 +22,6 @@ extern void* const lbl_8036A1F8[];      // DinkyScoreWithIcon
 extern void* const lbl_8036A220[];      // DinkyScore
 extern void* const lbl_8036A1D8[];      // DinkyLap
 extern void* const lbl_8036A1B8[];      // DinkyGoingWrongWay
-
-void DinkyHud__Add(DinkyHudElement* element);
-void DinkyHud__Remove(int slot);
 }
 void CloseStartUpMenu() asm("DinkyMenu__Close");
 void SelectTextures(int textures) asm("EffectHandle__SelectTextureSet");

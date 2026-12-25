@@ -1,5 +1,4 @@
 // The Dinky Temple, where the mini games are chosen: what is unlocked, the state of the choice and the input.
-#define OWNS_8004C9D4
 #include "game/functions.h"
 #include "game/engine.h"
 #include "game/events.h"
@@ -159,7 +158,7 @@ int fn_8004E918() { return 0; }
 // Hands the button presses of the players to the functions below, unless a message is open or the controls are locked.
 // Event 0x145 is sent after 30 seconds without input.
 void DinkyTemple::Update() {
-    int selection = ts_GetVarInt(&gWorld->script->script, 3, "currentSelection");
+    int selection = ts_GetVarInt(&gWorld->script->script, TS_THREAD_AI, "currentSelection");
     if (gWorld->hud->unk_6CF30) {
         if (fn_8004E918()) {
             BaseMenu__Transition(&gWorld->hud->messageBox, 0.2f, 0);

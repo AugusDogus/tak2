@@ -1,51 +1,10 @@
 // The group that enemies with the same iGroupID form: its members, their states, and the four attack points around the avatar.
-#define OWNS_800D804C
 #include "game/functions.h"
-#include "game/array.h"
 #include "game/collision.h"
-#include "game/engine.h"
-#include "game/floater.h"
+#include "game/enemy.h"
 #include "game/model.h"
 #include "game/query.h"
-#include "game/script.h"
 #include "math/geom.h"
-
-// Place of an enemy in its group.
-struct EnemyGroupMember {
-    GP(CEnemy) enemy;
-    S32 state;                      // 0x04, copies of the members of the enemy
-    S32 statePhase;                 // 0x08
-    S32 nextState;                  // 0x0C, state that it gets at the time `until`, -1 for none
-    F32 since;                      // 0x10, game time at which the state began
-    F32 until;                      // 0x14, -1 for none
-};
-SIZE_CHECK(EnemyGroupMember, 0x18);
-
-const int kAttackPoints = 4;
-
-struct EnemyGroup {
-    S32 id;                         // CEnemy::groupId
-    Array<EnemyGroupMember> members;    // 0x04
-    Vec3f attackPoints[kAttackPoints];  // 0x1C, 2 units from the avatar: -z, +z, -x, +x
-    GP(CEnemy) attackers[kAttackPoints];    // 0x4C, the enemy that has reserved the point
-    Vec3f positionSum;              // 0x5C, of the members when they joined
-    S32 unk_68;                     // starts at 1
-    F32 updateTime;                 // 0x6C, game time of the last update
-    char unk_70[0x5490];
-};
-SIZE_CHECK(EnemyGroup, 0x5500);
-OFFSET_CHECK(EnemyGroup, attackPoints, 0x1C);
-OFFSET_CHECK(EnemyGroup, attackers, 0x4C);
-OFFSET_CHECK(EnemyGroup, updateTime, 0x6C);
-
-extern "C" {
-extern Array<GP(EnemyGroup)> gEnemyGroups;  // all groups
-extern S32 lbl_80405F88;                    // random seed
-
-void EnemyGroup__OnMemberChanged(EnemyGroup* self, int member);
-int EnemyGroup__IsAttackPointTakenInAny(int point);
-int EnemyGroup__IsAttackPointTaken(EnemyGroup* self, int point);
-}
 
 static inline void SubZ(Vec3f& v, float d) { v.z -= d; }
 static inline void CopyTo(Vec3f& to, const Vec3f& v) { to.x = v.x; to.y = v.y; to.z = v.z; }
@@ -320,8 +279,7 @@ void EnemyGroup__Update(EnemyGroup* self)
     self->updateTime = gTime.prevTime;
     Vec3f origin;
     ZeroVec(origin);
-    Vec3f from = origin;
-    CActor* avatar = (CActor*)FindNearestAvatar(&from);
+    CAvatar* avatar = NearestAvatar(origin);
     self->attackPoints[0] = avatar->pos;
     self->attackPoints[1] = avatar->pos;
     self->attackPoints[2] = avatar->pos;
@@ -366,7 +324,7 @@ int EnemyGroup__ReserveAttackPoint(EnemyGroup* self, CEnemy* enemy, int check)
 {
     float best = 4000.0f;
     int point;
-    for (int i = 0; i < kAttackPoints; i++) {
+    for (int i = 0; i < EnemyGroup::kNumAttackPoints; i++) {
         if (self->attackers[i] == enemy) {
             if (!check) return 1;
             Segment line;
@@ -427,7 +385,7 @@ int EnemyGroup__ReserveAttackPoint(EnemyGroup* self, CEnemy* enemy, int check)
 // Gives the attack point that an enemy has reserved; 0 if it has none.
 int EnemyGroup__GetAttackPoint(EnemyGroup* self, CEnemy* enemy, Vec3f* out)
 {
-    for (int i = 0; i < kAttackPoints; i++) {
+    for (int i = 0; i < EnemyGroup::kNumAttackPoints; i++) {
         if (self->attackers[i] == enemy) {
             *out = self->attackPoints[i];
             return 1;
@@ -439,7 +397,7 @@ int EnemyGroup__GetAttackPoint(EnemyGroup* self, CEnemy* enemy, Vec3f* out)
 // Gives up the attack point of an enemy.
 void EnemyGroup__ReleaseAttackPoint(EnemyGroup* self, CEnemy* enemy)
 {
-    for (int i = 0; i < kAttackPoints; i++)
+    for (int i = 0; i < EnemyGroup::kNumAttackPoints; i++)
         if (self->attackers[i] == enemy) self->attackers[i] = 0;
 }
 
@@ -520,7 +478,7 @@ CEnemy* EnemyGroup__PickRandomOfKind(EnemyGroup* self, int kind)
     CEnemy* best = 0;
     for (int i = 0; i < self->members.Count(); i++) {
         if (self->members[i].enemy->kind != kind) continue;
-        float chance = RandRange(&lbl_80405F88, 0.0f, 100.0f);
+        float chance = RANDOM(0.0f, 100.0f);
         if (best && chance >= 50.0f) continue;
         best = self->members[i].enemy;
     }

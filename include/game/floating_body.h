@@ -20,8 +20,8 @@ public:
     RayHit surfaceHit;              // 0x004, the last probe of the surface
     F32 surfaceHitTime;             // 0x048
     F32 airTime;                    // 0x04C
-    S32 unk_050;
-    S32 unk_054;
+    S32 hovering;                   // 0x050, on juju: collision layer 3 is part of the surface too
+    S32 noSurface;                  // 0x054, does not look for the surface any more
     F32 lastSubmersion;             // 0x058
     Vec3f position;                 // 0x05C
     Vec3f velocity;                 // 0x068

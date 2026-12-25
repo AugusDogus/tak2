@@ -1,42 +1,19 @@
-// Deaths of the Tikimen (state 5 of CEnemy): the warrior, the shaman and the grunt fly off, fall apart and wait to be
-// removed. While a shaman of the group lives, the pieces stay on the ground, because it can bring them back (state 6).
-#define OWNS_800C8128
+// ENEMY_STATE_DEAD of the tikimen: the warrior, the shaman and the grunt fly off, fall apart and wait to be
+// removed. While a shaman of the group lives, the pieces stay on the ground, because it can bring them back (ENEMY_STATE_RESPAWN).
 #include "game/functions.h"
-#include "game/engine.h"
+#include "game/enemy.h"
 #include "game/events.h"
-#include "game/floater.h"
-#include "game/script.h"
-
-// CEnemy::statePhase of these states.
-enum {
-    kPhaseStart = 0,
-    kPhaseBurst = 1,
-    kPhaseWait = 5
-};
-
-enum { kStateDead = 5 };        // CEnemy::state
-
-// CEnemy::stateFlags of a dying enemy.
-enum {
-    kDeathAlreadyBurst = 1,     // it fell apart before it came into the state
-    kDeathBig = 2               // the grunt bursts at once and with more force
-};
 
 extern "C" {
-extern S32 lbl_80405F88;                // random seed
 extern Vec3f lbl_803D613C;              // zero
-int PlaySoundOnActor(const char* name, CActor* actor, void*) asm("Sfx__Play3DDefault");
 }
 
-// A macro: as a function it would load the constants in another order.
-#define SpawnEffect(name, pos) ParticleEffect__Spawn(name, pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0)
 // Reads b.y and b.z first.
 static inline Vec3f Sub(const Vec3f& a, const Vec3f& b)
 {
     float y = b.y, z = b.z;
     return Vec3f(a.x - b.x, a.y - y, a.z - z);
 }
-static inline void SetVel(CActor* actor, const Vec3f& v) { actor->vel = v; }
 
 // Warrior: its helpers fall off first (iGunkHits is their number), after two seconds the body bursts.
 extern "C" void CEnemy__WarriorDeath(CEnemy* self)
@@ -61,7 +38,7 @@ extern "C" void CEnemy__WarriorDeath(CEnemy* self)
                 ZeroVec(push);
                 SetY(push, 3.0f);
                 SetZ(push, -3.0f);
-                push.x = RandRange(&lbl_80405F88, -3.0f, 3.0f);
+                push.x = RANDOM(-3.0f, 3.0f);
                 push = push * helper->rot;
                 SetVel(helper, push);
             } while (self->gunkHits > 0);
@@ -70,10 +47,10 @@ extern "C" void CEnemy__WarriorDeath(CEnemy* self)
         self->turnTime = 0.0f;
         self->turnAbsolute = 1;
         self->turnOn = 1;
-        CEnemy__SetPhase(self, kPhaseBurst);
+        CEnemy__SetPhase(self, kPhaseRun);
         self->respawnTime = gTime.prevTime + 2.0f;
         break;
-    case kPhaseBurst:
+    case kPhaseRun:
         self->Actor_v11(1);
         v = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "spine1"));
         SpawnEffect("BeavChew", &v);
@@ -90,13 +67,13 @@ extern "C" void CEnemy__WarriorDeath(CEnemy* self)
         ZeroVec(v);
         self->vel = v;
         if (self->percentSubmerged > 0.1f) self->CActor::pos = self->home;
-        CEnemy__SetPhase(self, kPhaseWait);
+        CEnemy__SetPhase(self, kPhaseEnd);
         break;
-    case kPhaseWait:
+    case kPhaseEnd:
         if (self->respawnTime < gTime.prevTime) {
             if (self->group != 0) {
-                int shamans = EnemyGroup__CountKind((char*)self->group, ENEMY_SHAMAN);
-                if (shamans - EnemyGroup__CountInState((char*)self->group, kStateDead, ENEMY_SHAMAN) > 0) break;
+                int shamans = EnemyGroup__CountKind(self->group, ENEMY_SHAMAN);
+                if (shamans - EnemyGroup__CountInState(self->group, ENEMY_STATE_DEAD, ENEMY_SHAMAN) > 0) break;
             }
             CEnemy__ReleaseBodyParts(self, 1.0f);
             CActor__MarkForDeath(self, 0.0f);
@@ -113,7 +90,7 @@ extern "C" void CEnemy__ShamanDeath(CEnemy* self)
     switch (self->statePhase) {
     case kPhaseStart:
         if (self->group != 0) EnemyGroup__ReleaseAttackPoint(self->group, self);
-        CEnemy__HideEffects((char*)self);
+        CEnemy__HideEffects(self);
         CSimple__DestroyShadow(self);
         v = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "head"));
         SpawnEffect("GotSpirit", &v);
@@ -124,29 +101,29 @@ extern "C" void CEnemy__ShamanDeath(CEnemy* self)
         SetY(v, 5.0f);
         self->vel = v;
         self->respawnTime = gTime.prevTime + 2.0f;
-        CEnemy__SetPhase(self, kPhaseBurst);
-        if (self->stateFlags & kDeathAlreadyBurst) {
-            CEnemy__SetPhase(self, kPhaseWait);
+        CEnemy__SetPhase(self, kPhaseRun);
+        if (self->stateFlags & ENEMY_HAS_BURST) {
+            CEnemy__SetPhase(self, kPhaseEnd);
             self->vel = lbl_803D613C;
             self->busy = 0;
         }
         break;
-    case kPhaseBurst:
+    case kPhaseRun:
         self->Actor_v11(1);
         CEnemy__DropPickup(self);
-        PlaySoundOnActor("shaman_explode", self, 0);
+        PlaySoundOn("shaman_explode", self, 0);
         CEnemy__BreakApart(self, 1.0f);
         CProtagonist__DisableCollision(self);
         ZeroVec(v);
         self->vel = v;
         if (self->percentSubmerged > 0.1f) self->CActor::pos = self->home;
-        CEnemy__SetPhase(self, kPhaseWait);
+        CEnemy__SetPhase(self, kPhaseEnd);
         break;
-    case kPhaseWait:
+    case kPhaseEnd:
         if (self->respawnTime < gTime.prevTime) {
             if (self->group != 0) {
-                int shamans = EnemyGroup__CountKind((char*)self->group, ENEMY_SHAMAN);
-                if (shamans - EnemyGroup__CountInState((char*)self->group, kStateDead, ENEMY_SHAMAN) > 0) break;
+                int shamans = EnemyGroup__CountKind(self->group, ENEMY_SHAMAN);
+                if (shamans - EnemyGroup__CountInState(self->group, ENEMY_STATE_DEAD, ENEMY_SHAMAN) > 0) break;
             }
             CEnemy__ReleaseBodyParts(self, 1.0f);
             CActor__MarkForDeath(self, 0.0f);
@@ -155,7 +132,7 @@ extern "C" void CEnemy__ShamanDeath(CEnemy* self)
     }
 }
 
-// Grunt: thrown away from the hit and bursts when the animation is over. A hit by a warrior or a kDeathBig makes it
+// Grunt: thrown away from the hit and bursts when the animation is over. A hit by a warrior or a ENEMY_BURST_NOW makes it
 // burst at once. stateValue is the force of the burst.
 extern "C" void CEnemy__GruntDeath(CEnemy* self)
 {
@@ -165,7 +142,7 @@ extern "C" void CEnemy__GruntDeath(CEnemy* self)
     case kPhaseStart:
         if (self->group) EnemyGroup__ReleaseAttackPoint(self->group, self);
         self->stateValue = 0.0f;
-        if (self->stateFlags & kDeathBig) {
+        if (self->stateFlags & ENEMY_BURST_NOW) {
             force = 2.25f;
             Sfx__Play3DAtPos("woody_explode", &self->CActor::pos, 0);
             Vec3f center;
@@ -173,7 +150,7 @@ extern "C" void CEnemy__GruntDeath(CEnemy* self)
             AddY(center, 1.0f);
             SpawnEffect("wGruntDie", &center);
             self->stateValue = force;
-            CEnemy__SetPhase(self, kPhaseBurst);
+            CEnemy__SetPhase(self, kPhaseRun);
         } else {
             self->stateValue = force;
             self->respawnTime = gTime.prevTime + 2.0f;
@@ -189,17 +166,16 @@ extern "C" void CEnemy__GruntDeath(CEnemy* self)
             if (by != 0 && IsType(by, kClass_Enemy) && ((CEnemy*)by)->kind == ENEMY_WARRIOR) {
                 ZeroVec(v);
                 self->vel = v;
-                CEnemy__SetPhase(self, kPhaseBurst);
+                CEnemy__SetPhase(self, kPhaseRun);
             } else {
                 CActor__StartAnimation(self, 0x700, 1, 0, 0);
-                CEnemy__SetPhase(self, kPhaseBurst);
-                self->busy = 1;
-                self->busySince = gTime.prevTime;
+                CEnemy__SetPhase(self, kPhaseRun);
+                WaitForAnimation(self);
             }
         }
         break;
-    case kPhaseBurst: {
-        CEnemy__HideEffects((char*)self);
+    case kPhaseRun: {
+        CEnemy__HideEffects(self);
         self->gravity = -9.81f;
         self->Actor_v11(1);
         float burst = self->stateValue;
@@ -211,15 +187,15 @@ extern "C" void CEnemy__GruntDeath(CEnemy* self)
         ZeroVec(v);
         self->vel = v;
         if (self->percentSubmerged > 0.1f) self->CActor::pos = self->home;
-        CEnemy__SetPhase(self, kPhaseWait);
+        CEnemy__SetPhase(self, kPhaseEnd);
         break;
     }
-    case kPhaseWait:
+    case kPhaseEnd:
         if (self->respawnTime < gTime.prevTime) {
             if (self->group) {
-                int shamans = EnemyGroup__CountKind((char*)self->group, ENEMY_SHAMAN);
+                int shamans = EnemyGroup__CountKind(self->group, ENEMY_SHAMAN);
                 // Goes on without a shaman, or when the only one is dead.
-                if (EnemyGroup__CountInState((char*)self->group, kStateDead, ENEMY_SHAMAN) > 0 ? shamans != 1 : shamans != 0) break;
+                if (EnemyGroup__CountInState(self->group, ENEMY_STATE_DEAD, ENEMY_SHAMAN) > 0 ? shamans != 1 : shamans != 0) break;
             }
             if (self->stateValue > 2.0f) CEnemy__ReleaseBodyParts(self, 3.5f);
             else CEnemy__ReleaseBodyParts(self, 1.0f);

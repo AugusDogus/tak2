@@ -1,5 +1,4 @@
 // Script natives of the flea, the frog and its tongue, the squirrel, and the bees.
-#define OWNS_8000B974
 #include "game/functions.h"
 #include "game/actor_mgr.h"
 #include "game/camera.h"
@@ -11,10 +10,11 @@
 #include "game/query.h"
 #include "game/script.h"
 
-// What a flea ran into when it was no actor.
-struct SurfaceHit {
-    S32 unk_0;
+// Data of the events about a collision, see CSimple__SendTouchEvents.
+struct TouchEvent {
+    GP(Vec3f) pos;
     GP(Vec3f) normal;
+    S32 surface;            // 0x08
 };
 
 // Script variable nCodeState of Frog__WatchFlea and Frog__Grindline.
@@ -28,10 +28,6 @@ enum TongueState {
 
 extern "C" {
 extern F32 lbl_80406F70;        // pi / 2
-
-void Frog__NewTongueSwoosh(S32* swoosh);
-float Frog__MoveTongueEnd(const Vec3f* start, Vec3f* end, const Vec3f* target, float speed, float limit);
-void Frog__SetTongueSwoosh(int swoosh, Vec3f* from, Vec3f* to);
 Vec3f GetBonePos(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
 extern char CStageEntity__vtable[];
 extern char CQuery__vtable[];
@@ -116,13 +112,13 @@ static inline Vec3f& Pos(CActor* actor) { return actor->pos; }
 static inline void SetVel(CActor* actor, const Vec3f& vel) { actor->vel = vel; }
 
 extern "C" {
-// Arguments: the actor that was hit or 0, and the hit. Pushes whether it is one of the animals below, and the pitch and yaw to
+// Arguments: the actor that was touched or 0, and the TouchEvent. Pushes whether it is one of the animals below, and the pitch and yaw to
 // face the surface if no actor was hit. The yaw stays on ground that is less than 30 degrees steep.
 void Flea__Collided(ts_Actor* ts, int thread)
 {
     CSimple* other = (CSimple*)ts_PopInt(ts, thread);
     int isAnimal = 0;
-    SurfaceHit* hit = (SurfaceHit*)ts_PopInt(ts, thread);
+    TouchEvent* touch = (TouchEvent*)ts_PopInt(ts, thread);
     CSimple* self = (CSimple*)(CActor*)ts->actorInfo.actor;
     if (other && IsType(other, kClass_Simple)) {
         switch (other->actorType) {
@@ -139,7 +135,7 @@ void Flea__Collided(ts_Actor* ts, int thread)
     float pitch = Angles(self).x;
     float yaw = Angles(self).y;
     if (!other) {
-        Vec3f dir = *hit->normal;
+        Vec3f dir = *touch->normal;
         Reverse(dir);
         pitch = Atan2(-Y(dir), LenXZ(dir));
         yaw = Atan2(X(dir), Z(dir));
@@ -259,7 +255,7 @@ void Frog__WatchFlea(ts_Actor* ts, int thread)
             if (distance <= 4.0f) {
                 self->sounds->PlaySoundNoOffset("tongue_whip");
                 state = kTongueOut;
-                if (target->actorType == ACTOR_FLEA) CEventDispatcher__Send((char*)&gEvents, 0x80155, 0, self, 0);
+                if (target->actorType == ACTOR_FLEA) CEventDispatcher__Send((char*)&gEvents, EVENT_TO_LEVEL | 0x155, 0, self, 0);
                 start = GetBonePos(self, tongue);
                 Vec3f d = target->Pos() - end;    // end is not set yet, the direction is arbitrary
                 d.Normalize();
@@ -286,7 +282,7 @@ void Frog__WatchFlea(ts_Actor* ts, int thread)
         save = 1;
         draw = 1;
         if (length >= distance) {
-            if (target->actorType == ACTOR_FLEA) CEventDispatcher__Send((char*)&gEvents, 0x100BD, 0, self, 0);
+            if (target->actorType == ACTOR_FLEA) CEventDispatcher__Send((char*)&gEvents, EVENT_TO_AVATARS | 0x0BD, 0, self, 0);
             else CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | EVENT_STOP, 0, self, (EventHandler*)target);
             state = kTongueBack;
         } else if (length >= 4.0) {

@@ -1,17 +1,12 @@
 // Script natives that the Dinky games share: progress meters, split screen, timers, scores, laps and messages.
-#define OWNS_8001E17C
 #include "game/functions.h"
 #include "math/geom.h"
 #include "math/mtx.h"
 #include "game/actor_mgr.h"
-#include "game/avatar.h"
-#include "game/engine.h"
+#include "game/enemy.h"
 #include "game/files.h"
-#include "game/floater.h"
 #include "game/level.h"
 #include "game/menu.h"
-#include "game/path.h"
-#include "game/script.h"
 #include "game/world.h"
 
 // Values of CGameMgr::characters, the names are from the table lbl_8039A314.
@@ -24,8 +19,6 @@ enum PlayerCharacter {
     CHARACTER_DEADJUJU = 7,
     CHARACTER_TLALOC = 8
 };
-
-const int kEnemyStateDying = 5;                     // CEnemy::state when the health is used up
 
 // Scales a matrix along its own axes.
 static inline void PreScale(Mtx44& mtx, float scale) {
@@ -207,7 +200,7 @@ void DinkyGames__ShowScoreWithIcon(ts_Actor* ts, int thread) {
 
 // Arguments: DinkyLap, lap from 0.
 void DinkyGames__SetLap(ts_Actor* ts, int thread) {
-    int counter = ts_PopInt(ts, thread);
+    DinkyLap* counter = (DinkyLap*)ts_PopInt(ts, thread);
     DinkyLap__SetLap(counter, ts_PopInt(ts, thread));
 }
 
@@ -295,7 +288,7 @@ void DinkyGames__GetEnemyCount(ts_Actor* ts, int thread) {
     int count = 0;
     for (ActorListNode* node = gActorMgr->all.head; node; node = node->next) {
         CActor* actor = node->actor;
-        if (actor->active && IsType(actor, kClass_Enemy) && ((CEnemy*)actor)->state != kEnemyStateDying) count++;
+        if (actor->active && IsType(actor, kClass_Enemy) && ((CEnemy*)actor)->state != ENEMY_STATE_DEAD) count++;
     }
     ts_PushInt(ts, thread, count);
 }

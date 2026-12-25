@@ -50,7 +50,6 @@ void* CreateShadow(void* shadows, void* texture, Vec3f* pos, Mtx33* rot, int, in
 int ReleaseShadow(char* shadows, GP(void)* shadow) asm("Render__DeleteShadow");
 int HideShadow(char* shadows, void* shadow) asm("Render__HideShadow");
 int StopVoice(SfxPlayer* player, S32* voice) asm("SfxPlayer__StopVoice");
-int AddWeapon(WeaponInventory* weapons, int type) asm("WeaponInventory__Add");
 Vec3f BonePosition(CActor* actor, int bone) asm("CActor__GetBoneStartModelPos");
 Mtx44* BoneMatrix(Bone* bone) asm("Bone__GetDef");
 ControlSurface* ConstructCannon(void* cannon, const char* bone, Skeleton* skeleton) asm("ControlSurface__ctor");
@@ -281,9 +280,9 @@ void CCatapult__Setup(CCatapult* self, int unused, const char* prefix, InputDevi
     CActor__LoadMotionFrom(self, "environ\\catapult", "catapult.mdb", "catapult.sdb", 0xffff, 0, 0xffff);
     if (weapons) {
         self->weapons.registry = weapons;
-        AddWeapon(&self->weapons, kWeaponCatapultStone);
-        AddWeapon(&self->weapons, kWeaponChaosStone);
-        AddWeapon(&self->weapons, kWeaponChaosStoneBackwards);
+        WeaponInventory__Add(&self->weapons, kWeaponCatapultStone);
+        WeaponInventory__Add(&self->weapons, kWeaponChaosStone);
+        WeaponInventory__Add(&self->weapons, kWeaponChaosStoneBackwards);
         if (IsLevel(gWorld, LEVEL_D_PULT)) WeaponInventory__Select(&self->weapons, kWeaponChaosStone);
         else WeaponInventory__Select(&self->weapons, kWeaponCatapultStone);
     }

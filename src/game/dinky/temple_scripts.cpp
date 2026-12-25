@@ -1,5 +1,4 @@
 // Script natives of the Dinky Temple, where the mini games, the players and the number of rounds are chosen.
-#define OWNS_80020250
 #include "game/functions.h"
 #include "game/level.h"
 #include "game/menu.h"
@@ -386,7 +385,7 @@ void DinkyTemple__Play2DSound(ts_Actor* ts, int thread) {
     Sfx__Play2D(ts_PopString(ts, thread, &owned), 1.0f, 0, 0.0f);
 }
 
-// A bug of the original: the name is used after it has been freed.
+// The name is used after it has been freed.
 void DinkyTemple__Play3DSound(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);

@@ -5,20 +5,11 @@
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
 #include "game/devices.h"
+#include "game/enemy.h"
 #include "game/engine.h"
 #include "game/floater.h"
 #include "game/script.h"
 #include "math/mtx.h"
-
-// The enemies with the same iGroupID.
-struct EnemyGroupMember {
-    GP(CEnemy) enemy;
-    char unk_4[0x14];
-};
-struct EnemyGroup {
-    S32 id;
-    Array<EnemyGroupMember> members;
-};
 
 // Variables of the scene code; the frame number is lbl_803D6A94.
 struct SceneState {
@@ -27,7 +18,6 @@ struct SceneState {
 };
 
 extern "C" {
-extern S32 lbl_80405F88;            // random seed
 extern SceneState lbl_803D6A08;
 extern Vec3f lbl_803BEC24[4];       // static table of HangingBridge__Advance
 extern S32 lbl_80405B54;            // it is filled
@@ -47,7 +37,6 @@ extern template struct FunctorB<AvatarRoamState>;
 
 inline void* operator new(unsigned size, void* at) { return at; }
 
-#define RANDOM(lo, hi) RandRange(&lbl_80405F88, lo, hi)
 
 // Pins the first node of a rope to a point.
 static inline void Hang(CRope* rope, const Vec3f& pos) { rope->chain.SetControlPos(0, pos); }
@@ -213,7 +202,7 @@ void Cage__AdvanceMagicEmitter(ts_Actor* ts, int thread)
     if (!emitter) {
         if (gTime.prevTime > startTime) {
             bool drawn = WasDrawn(self);
-            EnemyGroup* group = (EnemyGroup*)EnemyGroup__Find(groupId);
+            EnemyGroup* group = EnemyGroup__Find(groupId);
             if (group) {
                 if (group->members.Count() > 0) {
                     for (int i = 0; !drawn && i < group->members.Count(); i++) {

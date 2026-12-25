@@ -1,5 +1,4 @@
 // Parts of the display of the Dinky games: the progress bar, the menu before a game and the border of a split screen.
-#define OWNS_800F0B7C
 #include "game/functions.h"
 #include "math/vec.h"
 #include "game/effect.h"
@@ -28,8 +27,6 @@ extern void* lbl_80406428;                  // fluff\dinkymenus_GCN.dbl, the bac
 extern DinkyMenuPlace lbl_803A1518[13];
 extern DinkyMenu lbl_803A15E8[26];          // by menu number
 extern DinkyMenu* lbl_804050EC;             // the one on the screen
-
-int DinkMeters__GetPortraitImage(int player);
 }
 
 static inline int IsSplitSideBySide() { return (gLevels[gWorld->setup->level].flags & LEVEL_SPLIT_SIDE_BY_SIDE) != 0; }

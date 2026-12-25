@@ -1,30 +1,6 @@
 // CEnemy in a saved game, its collision box, and the order of the enemy kinds as targets.
-#define OWNS_800D34A0
 #include "game/functions.h"
-#include "game/engine.h"
-#include "game/floater.h"
-
-extern "C" {
-void CEnemy__DropDreamMana(CEnemy* self);
-int CActor__CountDreamManaNear(CActor* self, float range);
-int CEnemy__GetRecordSize(CEnemy* self);
-int CEnemy__SetBox(CEnemy* self, float x, float y, float z, float height);
-void CEnemy__SetBoxFromVector(CEnemy* self, const Vec3f* halfSize, float height);
-int EnemyKind__GetTargetRank(int kind);
-}
-
-// CEnemy::state
-enum {
-    kEnemyIdle = 1,
-    kEnemyWithPartner = 0x10,   // a grunt and its partner, or a warrior that fetches one
-    kEnemyCarried = 0x11
-};
-
-// CEnemy::phasingState
-enum {
-    kPhasingTransparent = 2,
-    kPhasingInvisible = 4
-};
+#include "game/enemy.h"
 
 // CEnemy::height without a height: the center of the box stays where it is.
 #define NO_HEIGHT -100.0f
@@ -70,8 +46,6 @@ struct EnemyRecord {
 };
 SIZE_CHECK(EnemyRecord, 0x210);
 
-// Keeps two compares of the state apart, which would become one range test.
-static inline int State(CEnemy* enemy) { return enemy->state; }
 // These two are not the same to the compiler.
 static inline void SetObbCenter(CSimple* actor, const Vec3f& center) { actor->obbCenter = center; }
 static inline void MoveObbCenter(CSimple* actor) { actor->obbCenter = actor->obbCenterLocal * actor->rot + actor->pos; }
@@ -142,12 +116,12 @@ int CEnemy::Actor_v23(void* data, int save)
             CProtagonist__ScaleBoneVolume(this, "club3", &scale);
             Protagonist_v37(1);
         }
-        if (phasingState == kPhasingInvisible) {
+        if (phasingState == ENEMY_INVISIBLE) {
             CSimple__SetAlpha(this, 0.0f);
             if (Cast__IsProtagonist(this)) CProtagonist__DisableCollision(this);
             if (kind == ENEMY_ANGLER && CActor__CountDreamManaNear(this, 6.0f) <= 9) CEnemy__DropDreamMana(this);
             if (kind == ENEMY_SPIDER_ANG && CActor__CountDreamManaNear(this, 6.0f) <= 4) CEnemy__DropDreamMana(this);
-        } else if (phasingState == kPhasingTransparent) {
+        } else if (phasingState == ENEMY_HALF) {
             CSimple__SetAlpha(this, 0.35f);
             Instance__SetHolographic(ts, 1);
             if (!Cast__IsProtagonist(this)) CProtagonist__EnableCollision(this);
@@ -155,14 +129,14 @@ int CEnemy::Actor_v23(void* data, int save)
     }
     CFighter::Actor_v23((char*)record + CEnemy__GetRecordSize(this), save);
     if (!save) {
-        if (kind == ENEMY_GRUNT && (State(this) == kEnemyWithPartner || State(this) == kEnemyCarried)) {
+        if (kind == ENEMY_GRUNT && (State(this) == ENEMY_STATE_SPECIAL || State(this) == ENEMY_STATE_SPECIAL_END)) {
             CEnemy__SetBox(this, 0.5f, 0.8f, 0.5f, NO_HEIGHT);
             gravity = -9.81f;
             health = 1.2f;
             CActor::pos = home;
-            CEnemy__SetState(this, kEnemyIdle);
-        } else if (kind == ENEMY_WARRIOR && state == kEnemyWithPartner) {
-            CEnemy__SetState(this, kEnemyIdle);
+            CEnemy__SetState(this, ENEMY_STATE_IDLE);
+        } else if (kind == ENEMY_WARRIOR && state == ENEMY_STATE_SPECIAL) {
+            CEnemy__SetState(this, ENEMY_STATE_IDLE);
         }
     }
     return CEnemy::Actor_v22();
@@ -179,7 +153,7 @@ int CEnemy__IsBetterTarget(CEnemy* enemy, CEnemy* other)
 }
 
 // Sets the half size of the collision box and the height of its center above the origin of the enemy.
-int CEnemy__SetBox(CEnemy* self, float x, float y, float z, float height)
+void CEnemy__SetBox(CEnemy* self, float x, float y, float z, float height)
 {
     Vec3f center(0.0f, height, 0.0f);
     self->halfSize.Set(x, y, z);

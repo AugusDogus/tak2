@@ -1,65 +1,12 @@
-// States of CEnemy: it rises again (6), a shaman casts on another enemy (12), and what the weapons do to it: stunned (13, 30),
-// pulled by a grapnel bola (14), lifted by a MERV bola (24), bound by a juju bola (25).
-#define OWNS_800C8128
+// Enemy states: rising again, a shaman that casts on another enemy, and what the weapons do: stunned, pulled by a grapnel bola,
+// lifted by a MERV bola, bound by a juju bola.
 #include "game/functions.h"
-#include "game/offset.h"
+#include "game/enemy.h"
 #include "game/effect.h"
-#include "game/engine.h"
 #include "game/events.h"
-#include "game/floater.h"
-#include "game/rigid_body.h"
-#include "game/script.h"
+#include "game/pickups.h"
 
-// CEnemy::state, the ones used here.
-enum {
-    kStateIdle = 1,
-    kStateAlert = 2,
-    kStateDead = 5,
-    kStateRespawn = 6
-};
-
-// CEnemy::statePhase of these states.
-enum {
-    kPhaseStart = 0,
-    kPhaseActive = 1,
-    kPhaseRise = 3,             // MERV bola only
-    kPhaseEnd = 5
-};
-
-// CEnemy::event in state 12: what the shaman does for its partner.
-enum {
-    kCastShield = 0,
-    kCastRespawn = 3
-};
-
-enum { kHitBola = 0x24 };                   // EnemyHit::kind, the weapon type of the plain bola
-enum { kDeathBig = 2 };                     // CEnemy::stateFlags of a dying grunt: bursts at once and with more force
-enum { kScriptOnGround = 0x10000000 };      // ts_Actor::scriptFlags
-
-// A piece of a burst enemy, element of the list at 0xA78.
-struct EnemyPiece {
-    GP(CRigidBody) body;
-    GP(EnemyPiece) next;
-    F32 readyTime;              // 0x08, until then it comes in slowly
-};
-
-extern "C" {
-void CEnemy__ShamanStunned(CEnemy* self);
-void CEnemy__GruntStunned(CEnemy* self);
-void CEnemy__ImpStunned(CEnemy* self);
-void CEnemy__StalkerStunned(CEnemy* self);
-void CEnemy__SpiderStunned(CEnemy* self);
-void CEnemy__AnglerStunned(CEnemy* self);
-void CEnemy__SpiderAngStunned(CEnemy* self);
-void CEnemy__StartSwing(CEnemy* self, float pitch, float roll, float pitchRate, float rollRate);
-void CEnemy__UpdateSwing(CEnemy* self, float maxPitch, float maxRoll);
-
-U32 CreateEmitter(const char* name, Vec3f* pos, int, int, int, int, int, int, int) asm("ParticleEmitter__Create");
-void KillEmitter(U32 emitter) asm("ParticleEmitter__Kill");
-}
-
-// A macro: as a function it would load the constants in another order.
-#define SpawnEffect(name, pos) ParticleEffect__Spawn(name, pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0)
+enum { kPhaseRise = 3 };                    // CEnemy::statePhase of a MERV bola
 
 // Stars around the head for the next four seconds; `up` is not used. Also a macro: a function gives other code for the vectors.
 #define START_STUN_EFFECT(self)                                                        \
@@ -74,7 +21,7 @@ void KillEmitter(U32 emitter) asm("ParticleEmitter__Kill");
         self->effects[1] = CreateEmitter("WoodyStunned", &head, 0, 0, 0, 0, 1, 0, -1); \
     }
 
-// State 6, an enemy rises from its pieces: for two seconds they are pulled to it, then it is whole again.
+// ENEMY_STATE_RESPAWN, an enemy rises from its pieces: for two seconds they are pulled to it, then it is whole again.
 extern "C" void CEnemy__StateRespawn(CEnemy* self)
 {
     if (self->busy) return;
@@ -85,27 +32,27 @@ extern "C" void CEnemy__StateRespawn(CEnemy* self)
         self->ignoreActor = 0;
         self->ignoredActor = 0;
         CActor__PlaceOnGround(self, 0.0f);
-        // The original has no breaks here: a grunt gets the effects of all three.
+        // There are no breaks here: a grunt gets the effects of all three.
         switch (self->kind) {
         case ENEMY_GRUNT:
             self->respawnTime = gTime.prevTime + 2.0f;
             Sfx__Play3DAtPos("grunt_respawn", &self->CActor::pos, 0);
             SpawnEffect("WoodyResSM", &self->CActor::pos);
-            CEnemy__SetPhase(self, kPhaseActive);
+            CEnemy__SetPhase(self, kPhaseRun);
         case ENEMY_SHAMAN:
             self->respawnTime = gTime.prevTime + 2.0f;
             Sfx__Play3DAtPos("shaman_respawn", &self->CActor::pos, 0);
             SpawnEffect("shaman_respawn", &self->CActor::pos);
-            CEnemy__SetPhase(self, kPhaseActive);
+            CEnemy__SetPhase(self, kPhaseRun);
         case ENEMY_WARRIOR:
             self->respawnTime = gTime.prevTime + 2.0f;
             Sfx__Play3DAtPos("warrior_respawn", &self->CActor::pos, 0);
             SpawnEffect("warrior_respawn", &self->CActor::pos);
-            CEnemy__SetPhase(self, kPhaseActive);
+            CEnemy__SetPhase(self, kPhaseRun);
             break;
         }
         break;
-    case kPhaseActive:
+    case kPhaseRun:
         switch (self->kind) {
         case ENEMY_GRUNT:
         case ENEMY_WARRIOR:
@@ -113,18 +60,18 @@ extern "C" void CEnemy__StateRespawn(CEnemy* self)
             if (gTime.prevTime >= self->respawnTime) CEnemy__SetPhase(self, kPhaseEnd);
             for (EnemyPiece* piece = self->pieces; piece; piece = piece->next) {
                 if (piece->body->Pos().y < self->Pos().y - 3.0f) SetY(piece->body->pos, self->Pos().y);
-                if (piece->readyTime < gTime.prevTime + 1.0f) {
+                if (piece->pullTime < gTime.prevTime + 1.0f) {
                     Vec3f v;
                     v = self->CActor::pos - piece->body->pos;
                     Mtx33& rot = piece->body->rot;
                     rot.SetRotY(YawN(v));
                     ZeroVec(v);
                     // Mostly sideways, so that it circles around the enemy.
-                    if (piece->readyTime < gTime.prevTime) {
+                    if (piece->pullTime < gTime.prevTime) {
                         SetZ(v, 3.5f);
                         v.x = 9.0f;
                     } else {
-                        SetZ(v, 3.5f - (piece->readyTime - gTime.prevTime));
+                        SetZ(v, 3.5f - (piece->pullTime - gTime.prevTime));
                         v.x = 4.0f;
                     }
                     v = v * piece->body->Rot();
@@ -147,27 +94,26 @@ extern "C" void CEnemy__StateRespawn(CEnemy* self)
         CProtagonist__EnableCollision(self);
         CEnemy__ReleaseBodyParts(self, 0.0f);
         self->health = 1.0f;
-        CEnemy__SetState(self, kStateIdle);
+        CEnemy__SetState(self, ENEMY_STATE_IDLE);
         switch (self->kind) {
         case ENEMY_WARRIOR:
             break;
         case ENEMY_SHAMAN:
-            CEnemy__ShowEffects((char*)self);
+            CEnemy__ShowEffects(self);
             CSimple__AddShadow(self, 0.5f, 0.8f);
             break;
         case ENEMY_GRUNT:
             CSimple__AddShadow(self, 0.5f, 0.8f);
             CActor__StartAnimation(self, 0x900, 0, 0, 0);
-            CEnemy__ShowEffects((char*)self);
-            self->busy = 1;
-            self->busySince = gTime.prevTime;
+            CEnemy__ShowEffects(self);
+            WaitForAnimation(self);
             break;
         }
         break;
     }
 }
 
-// State 12, a shaman casts on its partner: a shield, or back to life. For another shaman it waits a second first.
+// ENEMY_STATE_CAST, a shaman casts on its partner: a shield, or back to life. For another shaman it waits a second first.
 extern "C" void CEnemy__StateShamanCast(CEnemy* self)
 {
     if (self->busy) return;
@@ -184,30 +130,29 @@ extern "C" void CEnemy__StateShamanCast(CEnemy* self)
         if (partner->kind == ENEMY_SHAMAN && self->stateTime + 1.0f > gTime.prevTime) return;
         CActor__StartAnimation(self, 0x800, 1, 0, 0);
         switch (self->event) {
-        case kCastRespawn: SpawnEffect("WoodyResDR_Spell", &self->CActor::pos); break;
-        case kCastShield: SpawnEffect("WoodyResDR_Spell", &self->CActor::pos); break;
+        case ENEMY_CAST_REVIVE: SpawnEffect("WoodyResDR_Spell", &self->CActor::pos); break;
+        case ENEMY_CAST_SHIELD: SpawnEffect("WoodyResDR_Spell", &self->CActor::pos); break;
         }
-        CEnemy__SetPhase(self, kPhaseActive);
-        self->busy = 1;
-        self->busySince = gTime.prevTime;
+        CEnemy__SetPhase(self, kPhaseRun);
+        WaitForAnimation(self);
         break;
     }
-    case kPhaseActive:
+    case kPhaseRun:
         switch (self->event) {
-        case kCastRespawn: CEnemy__SetState(self->partner, kStateRespawn); break;
-        case kCastShield: CEnemy__GiveShield(self->partner); break;
+        case ENEMY_CAST_REVIVE: CEnemy__SetState(self->partner, ENEMY_STATE_RESPAWN); break;
+        case ENEMY_CAST_SHIELD: CEnemy__GiveShield(self->partner); break;
         }
         CEnemy__SetPhase(self, kPhaseEnd);
-        self->busy = 1;
-        self->busySince = gTime.prevTime;
+        WaitForAnimation(self);
         break;
     case kPhaseEnd:
-        if (self->kind == ENEMY_SHAMAN) CEnemy__SetState(self, kStateIdle);
+        if (self->kind == ENEMY_SHAMAN) CEnemy__SetState(self, ENEMY_STATE_IDLE);
         break;
     }
 }
 
-// States 13 and 30, stunned for four seconds. The plain bola binds the enemy, anything else makes it see stars.
+// ENEMY_STATE_STUNNED and ENEMY_STATE_BOLA_STUNNED, stunned for four seconds. The plain bola binds the enemy,
+// anything else makes it see stars.
 extern "C" void CEnemy__StateStunned(CEnemy* self)
 {
     switch (self->kind) {
@@ -228,24 +173,24 @@ extern "C" void CEnemy__ShamanStunned(CEnemy* self)
     switch (self->statePhase) {
     case kPhaseStart:
         self->event = self->hit.kind;
-        if (self->event == kHitBola) {
+        if (self->event == kWeaponBola) {
             CActor__StartAnimation(self, 0xD00, 0, 0, 0);
             self->busyUntil = gTime.prevTime + 4.0f;
-            CEnemy__SetPhase(self, kPhaseActive);
+            CEnemy__SetPhase(self, kPhaseRun);
         } else {
             START_STUN_EFFECT(self);
             CActor__StartAnimation(self, 0xA00, 0, 0, 0);
-            CEnemy__SetPhase(self, kPhaseActive);
+            CEnemy__SetPhase(self, kPhaseRun);
         }
         break;
-    case kPhaseActive:
+    case kPhaseRun:
         if (gTime.prevTime > self->busyUntil) {
-            if (self->event != kHitBola && self->effects[1] != 0) KillEmitter(self->effects[1]);
+            if (self->event != kWeaponBola && self->effects[1] != 0) KillEmitter(self->effects[1]);
             CEnemy__SetPhase(self, kPhaseEnd);
         }
         break;
     case kPhaseEnd:
-        CEnemy__SetState(self, kStateIdle);
+        CEnemy__SetState(self, ENEMY_STATE_IDLE);
         break;
     }
 }
@@ -259,20 +204,20 @@ extern "C" void CEnemy__GruntStunned(CEnemy* self)
     switch (self->statePhase) {
     case kPhaseStart:
         self->event = self->hit.kind;
-        if (self->event == kHitBola) {
+        if (self->event == kWeaponBola) {
             CActor__StartAnimation(self, 0x1D00, 0, 0, 0);
             self->busyUntil = gTime.prevTime + 4.0f;
-            CEnemy__SetPhase(self, kPhaseActive);
+            CEnemy__SetPhase(self, kPhaseRun);
         } else {
             START_STUN_EFFECT(self);
             CActor__StartAnimation(self, 0x1E00, 0, 0, 0);
-            CEnemy__SetPhase(self, kPhaseActive);
+            CEnemy__SetPhase(self, kPhaseRun);
         }
         break;
-    case kPhaseActive: {
+    case kPhaseRun: {
         Clock* clock = &gTime;
         if (clock->prevTime > self->busyUntil) {
-            if (self->event == kHitBola) {
+            if (self->event == kWeaponBola) {
                 CEnemy__SetPhase(self, kPhaseEnd);
             } else {
                 if (self->effects[1] != 0) KillEmitter(self->effects[1]);
@@ -285,7 +230,7 @@ extern "C" void CEnemy__GruntStunned(CEnemy* self)
         break;
     }
     case kPhaseEnd:
-        CEnemy__SetState(self, kStateIdle);
+        CEnemy__SetState(self, ENEMY_STATE_IDLE);
         break;
     }
 }
@@ -299,24 +244,24 @@ extern "C" void CEnemy__ImpStunned(CEnemy* self)
     switch (self->statePhase) {
     case kPhaseStart:
         self->event = self->hit.kind;
-        if (self->event == kHitBola) {
+        if (self->event == kWeaponBola) {
             CActor__StartAnimation(self, 0x1100, 0, 0, 0);
             self->busyUntil = gTime.prevTime + 4.0f;
-            CEnemy__SetPhase(self, kPhaseActive);
+            CEnemy__SetPhase(self, kPhaseRun);
         } else {
             START_STUN_EFFECT(self);
             CActor__StartAnimation(self, 0x1300, 0, 0, 0);
-            CEnemy__SetPhase(self, kPhaseActive);
+            CEnemy__SetPhase(self, kPhaseRun);
         }
         break;
-    case kPhaseActive:
+    case kPhaseRun:
         if (gTime.prevTime > self->busyUntil) {
-            if (self->event != kHitBola && self->effects[1] != 0) KillEmitter(self->effects[1]);
+            if (self->event != kWeaponBola && self->effects[1] != 0) KillEmitter(self->effects[1]);
             CEnemy__SetPhase(self, kPhaseEnd);
         }
         break;
     case kPhaseEnd:
-        CEnemy__SetState(self, kStateIdle);
+        CEnemy__SetState(self, ENEMY_STATE_IDLE);
         break;
     }
 }
@@ -330,20 +275,20 @@ extern "C" void CEnemy__StalkerStunned(CEnemy* self)
     switch (self->statePhase) {
     case kPhaseStart:
         self->event = self->hit.kind;
-        if (self->event == kHitBola) {
+        if (self->event == kWeaponBola) {
             CActor__StartAnimation(self, 0xE00, 0, 0, 0);
             self->busyUntil = gTime.prevTime + 4.0f;
-            CEnemy__SetPhase(self, kPhaseActive);
+            CEnemy__SetPhase(self, kPhaseRun);
         } else {
             START_STUN_EFFECT(self);
             CActor__StartAnimation(self, 0xF00, 0, 0, 0);
-            CEnemy__SetPhase(self, kPhaseActive);
+            CEnemy__SetPhase(self, kPhaseRun);
         }
         break;
-    case kPhaseActive: {
+    case kPhaseRun: {
         Clock* clock = &gTime;
         if (clock->prevTime > self->busyUntil) {
-            if (self->event == kHitBola) {
+            if (self->event == kWeaponBola) {
                 CEnemy__SetPhase(self, kPhaseEnd);
             } else {
                 if (self->effects[1] != 0) KillEmitter(self->effects[1]);
@@ -356,7 +301,7 @@ extern "C" void CEnemy__StalkerStunned(CEnemy* self)
         break;
     }
     case kPhaseEnd:
-        CEnemy__SetState(self, kStateIdle);
+        CEnemy__SetState(self, ENEMY_STATE_IDLE);
         break;
     }
 }
@@ -369,23 +314,23 @@ extern "C" void CEnemy__SpiderStunned(CEnemy* self)
     self->moveOn = 0;
     switch (self->statePhase) {
     case kPhaseStart:
-        CEnemy__StartPhasing(self, 0);
+        CEnemy__StartPhasing(self, ENEMY_OPAQUE);
         self->event = self->hit.kind;
-        if (self->event == kHitBola) {
+        if (self->event == kWeaponBola) {
             CActor__StartAnimation(self, 0xF00, 0, 0, 0);
             self->busyUntil = gTime.prevTime + 4.0f;
-            CEnemy__SetPhase(self, kPhaseActive);
+            CEnemy__SetPhase(self, kPhaseRun);
         } else {
             START_STUN_EFFECT(self);
             CActor__StartAnimation(self, 0x1000, 0, 0, 0);
-            CEnemy__SetPhase(self, kPhaseActive);
+            CEnemy__SetPhase(self, kPhaseRun);
         }
         break;
-    case kPhaseActive: {
+    case kPhaseRun: {
         Clock* clock = &gTime;
         if (clock->prevTime > self->busyUntil) {
-            CEnemy__StartPhasing(self, 2);
-            if (self->event == kHitBola) {
+            CEnemy__StartPhasing(self, ENEMY_HALF);
+            if (self->event == kWeaponBola) {
                 CEnemy__SetPhase(self, kPhaseEnd);
             } else {
                 if (self->effects[1] != 0) KillEmitter(self->effects[1]);
@@ -398,7 +343,7 @@ extern "C" void CEnemy__SpiderStunned(CEnemy* self)
         break;
     }
     case kPhaseEnd:
-        CEnemy__SetState(self, kStateAlert);
+        CEnemy__SetState(self, ENEMY_STATE_ALERT);
         break;
     }
 }
@@ -414,9 +359,9 @@ extern "C" void CEnemy__AnglerStunned(CEnemy* self)
         self->event = self->hit.kind;
         START_STUN_EFFECT(self);
         CActor__StartAnimation(self, 0x1100, 0, 0, 0);
-        CEnemy__SetPhase(self, kPhaseActive);
+        CEnemy__SetPhase(self, kPhaseRun);
         break;
-    case kPhaseActive: {
+    case kPhaseRun: {
         Clock* clock = &gTime;
         if (clock->prevTime > self->busyUntil) {
             if (self->effects[1] != 0) KillEmitter(self->effects[1]);
@@ -428,7 +373,7 @@ extern "C" void CEnemy__AnglerStunned(CEnemy* self)
         break;
     }
     case kPhaseEnd:
-        CEnemy__SetState(self, kStateIdle);
+        CEnemy__SetState(self, ENEMY_STATE_IDLE);
         break;
     }
 }
@@ -444,9 +389,9 @@ extern "C" void CEnemy__SpiderAngStunned(CEnemy* self)
         self->event = self->hit.kind;
         START_STUN_EFFECT(self);
         CActor__StartAnimation(self, 0xF00, 0, 0, 0);
-        CEnemy__SetPhase(self, kPhaseActive);
+        CEnemy__SetPhase(self, kPhaseRun);
         break;
-    case kPhaseActive: {
+    case kPhaseRun: {
         Clock* clock = &gTime;
         if (clock->prevTime > self->busyUntil) {
             if (self->effects[1] != 0) KillEmitter(self->effects[1]);
@@ -458,17 +403,17 @@ extern "C" void CEnemy__SpiderAngStunned(CEnemy* self)
         break;
     }
     case kPhaseEnd:
-        CEnemy__SetState(self, kStateIdle);
+        CEnemy__SetState(self, ENEMY_STATE_IDLE);
         break;
     }
 }
 
-// State 14, hit by a grapnel bola: a grunt or an imp flies along its ballistic path until it lands or is near the target.
+// ENEMY_STATE_GRAPPLED, hit by a grapnel bola: a grunt or an imp flies along its ballistic path until it lands or is near the target.
 extern "C" void CEnemy__StateGrapnel(CEnemy* self)
 {
     Vec3f v;
-    Vec3f unused;   // takes its place in the frame of the original
-    int anim;       // not set for the other kinds, as in the original
+    Vec3f unused;                   // not used, only takes room in the stack frame
+    int anim;                       // not set for the other kinds
     if (self->busy) return;
     // Both ways are the same.
     if (self->targetTurn < 1.5f) {
@@ -491,11 +436,11 @@ extern "C" void CEnemy__StateGrapnel(CEnemy* self)
         self->turnAbsolute = 1;
         self->turnOn = 1;
         CActor__StartAnimation(self, anim, 1, 0, 0);
-        CEnemy__SetPhase(self, kPhaseActive);
+        CEnemy__SetPhase(self, kPhaseRun);
         self->busyUntil = gTime.prevTime;
         self->event = 0;
         break;
-    case kPhaseActive:
+    case kPhaseRun:
         // event: the flight has begun
         if (self->event == 0) {
             if (self->ballistic.active) self->event = 1;
@@ -510,13 +455,12 @@ extern "C" void CEnemy__StateGrapnel(CEnemy* self)
         if (self->kind == ENEMY_GRUNT) CActor__StartAnimation(self, 0x1900, 0, 0, 0);
         if (self->kind == ENEMY_IMP) CActor__StartAnimation(self, 0xE00, 0, 0, 0);
         CEnemy__SetPhase(self, kPhaseEnd);
-        self->busy = 1;
-        self->busySince = gTime.prevTime;
+        WaitForAnimation(self);
         break;
     case kPhaseEnd:
         ZeroVec(v);
         self->vel = v;
-        CEnemy__SetState(self, kStateIdle);
+        CEnemy__SetState(self, ENEMY_STATE_IDLE);
         break;
     }
 }
@@ -544,7 +488,7 @@ extern "C" void CEnemy__UpdateSwing(CEnemy* self, float maxPitch, float maxRoll)
     CSimple__RotateToZAngle(self, self->swingRoll, 0.0f, 0.0f);
 }
 
-// State 24, hit by a MERV bola: the enemy rises for two seconds, hangs for two more and dies in an explosion, from which
+// ENEMY_STATE_MERV, hit by a MERV bola: the enemy rises for two seconds, hangs for two more and dies in an explosion, from which
 // an avatar as the attacker fires at up to three others.
 extern "C" void CEnemy__StateMerv(CEnemy* self)
 {
@@ -580,11 +524,11 @@ extern "C" void CEnemy__StateMerv(CEnemy* self)
         if (clock->prevTime > self->busyUntil) {
             self->vel = v;
             self->busyUntil = clock->prevTime + 2.0f;
-            CEnemy__SetPhase(self, kPhaseActive);
+            CEnemy__SetPhase(self, kPhaseRun);
         }
         break;
     }
-    case kPhaseActive:
+    case kPhaseRun:
         CEnemy__UpdateSwing(self, 0.2f, 0.2f);
         if (gTime.prevTime > self->busyUntil) {
             if (self->event) KillEmitter(self->event);
@@ -596,13 +540,13 @@ extern "C" void CEnemy__StateMerv(CEnemy* self)
     case kPhaseEnd:
         self->health = 0.0f;
         self->stateLocked = 0;
-        CEnemy__SetState(self, kStateDead);
-        self->stateFlags |= kDeathBig;
+        CEnemy__SetState(self, ENEMY_STATE_DEAD);
+        self->stateFlags |= ENEMY_BURST_NOW;
         break;
     }
 }
 
-// State 25, hit by a juju bola: the enemy is bound for four seconds, with a puff at every third of the time that is left,
+// ENEMY_STATE_BOUND, hit by a juju bola: the enemy is bound for four seconds, with a puff at every third of the time that is left,
 // and dies. stateValue is the time of the next puff, partner the generator of the swooshes around it.
 extern "C" void CEnemy__StateBolaBound(CEnemy* self)
 {
@@ -623,10 +567,10 @@ extern "C" void CEnemy__StateBolaBound(CEnemy* self)
         Clock* clock = &gTime;
         self->busyUntil = clock->prevTime + 4.0f;
         self->stateValue = (self->busyUntil - clock->prevTime) * 0.33333334f + clock->prevTime;
-        CEnemy__SetPhase(self, kPhaseActive);
+        CEnemy__SetPhase(self, kPhaseRun);
         break;
     }
-    case kPhaseActive: {
+    case kPhaseRun: {
         Clock* clock = &gTime;
         if (clock->prevTime > self->stateValue) {
             SpawnEffect("BindTimer", &self->CActor::pos);
@@ -641,8 +585,8 @@ extern "C" void CEnemy__StateBolaBound(CEnemy* self)
     }
     case kPhaseEnd:
         self->health = 0.0f;
-        CEnemy__SetState(self, kStateDead);
-        if (self->kind == ENEMY_GRUNT) self->stateFlags &= kDeathBig;
+        CEnemy__SetState(self, ENEMY_STATE_DEAD);
+        if (self->kind == ENEMY_GRUNT) self->stateFlags &= ENEMY_BURST_NOW;
         break;
     }
 }

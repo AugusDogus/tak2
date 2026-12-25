@@ -1,5 +1,4 @@
 // CBeeSwarm: a cloud of bee particles that trails after its actor and is filled and emptied bee by bee.
-#define OWNS_800B0C60
 #include "game/functions.h"
 #include "game/devices.h"
 #include "game/engine.h"
@@ -14,13 +13,6 @@ extern S32 lbl_80405F88;                // random seed
 
 unsigned SpawnParticle(const char* name, Vec3f* pos, Vec3f* vel, F32* speed, Vec3f*, void (*onFree)(CBeeSwarm*, unsigned), void* arg,
                        float, float) asm("Particle__SpawnOwned");
-
-Vec3f CBeeSwarm__RandomPointNear(CBeeSwarm* self, Vec3f center);
-void CBeeSwarm__OnParticleFreed(CBeeSwarm* self, unsigned particle);
-void CBeeSwarm__ForgetParticle(CBeeSwarm* self, unsigned particle);
-int CBeeSwarm__AddBee(CBeeSwarm* self, int index);
-int CBeeSwarm__RemoveBee(CBeeSwarm* self, int index);
-int CBeeSwarm__OwnSaveSize(CBeeSwarm* self);
 }
 
 CBeeSwarm::CBeeSwarm() : bees(8, 8)

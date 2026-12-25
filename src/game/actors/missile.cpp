@@ -394,7 +394,7 @@ ActorInterface* CMissile::ActorInterface_v18()
 // Impact of weapon 0x1D, whose owner is an enemy: brings the partner of the enemy back if it is hidden.
 void Missile__ImpactRestorePartner(CMissile* self)
 {
-    CActor* partner = (CActor*)CEnemy__GetPartner(self->owner);
+    CActor* partner = (CActor*)CEnemy__GetPartner((CEnemy*)(CActor*)self->owner);
     if (partner->ts->flags & kInstanceHidden) {
         partner->Actor_v11(0);
         CProtagonist__EnableCollision((CProtagonist*)partner);

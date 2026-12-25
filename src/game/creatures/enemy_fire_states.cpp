@@ -1,64 +1,22 @@
-// Enemy states: burning (26) with a routine for each kind, falling (27) and waiting for the end of its health (28). Also the
+// Enemy states: burning with a routine for each kind, falling, and driving a catapult. Also the
 // settings an enemy has when the level gives none.
-#define OWNS_800CDEB0
 #include "game/functions.h"
 #include "game/actor_types.h"
-#include "game/engine.h"
-#include "game/floater.h"
 #include "math/geom.h"
-
-// Values of CEnemy::state that are set here.
-enum {
-    kStateIdle = 1,
-    kStateAlerted = 2,           // chooses what to do about the target
-    kStateDying = 5
-};
-
-// Values of CEnemy::statePhase.
-enum {
-    kPhaseStart = 0,
-    kPhaseRun = 1,
-    kPhaseEnd = 5
-};
+#include "game/enemy.h"
 
 extern "C" {
-extern S32 lbl_80405F88;                // random seed
 extern const F32 kPi asm("lbl_80406F68");
 extern const F32 kHalfPi asm("lbl_80406F70");
-
-U32 CreateEmitter(const char* effect, const Vec3f* pos, const char*, const Vec3f* velocity, int, int, int, int, int)
-    asm("ParticleEmitter__Create");
-int KillEmitter(U32 id) asm("ParticleEmitter__Kill");
-
-void CEnemy__OnFireGrunt(CEnemy* self);
-void CEnemy__OnFireWarrior(CEnemy* self);
-void CEnemy__OnFireShaman(CEnemy* self);
-void CEnemy__OnFireStalker(CEnemy* self);
-void CEnemy__OnFireAngler(CEnemy* self);
-void CEnemy__OnFireImp(CEnemy* self);
-void CEnemy__OnFirePuffer(CEnemy* self);
-void CEnemy__OnFireSpawner(CEnemy* self);
-void CEnemy__OnFireOctopus(CEnemy* self);
-void CEnemy__OnFireSpider(CEnemy* self);
-void CEnemy__OnFireSpiderAngler(CEnemy* self);
-void CEnemy__OnFireHappy(CEnemy* self);
 }
 
 static inline void SetUp(Vec3f& v, float y) { v.x = 0.0f; v.z = 0.0f; v.y = y; }
 static inline void SetZY(Vec3f& v, float z, float y) { v.x = 0.0f; v.z = z; v.y = y; }
 
-static inline void RemoveFire(CEnemy* self)
-{
-    if (self->effects[0]) {
-        KillEmitter(self->effects[0]);
-        self->effects[0] = 0;
-    }
-}
-
 static inline float Square(float x) { return x * x; }
 
 extern "C" {
-// State 26: the enemy burns. The fire sound starts with the state, the rest depends on the kind.
+// ENEMY_STATE_ON_FIRE: the enemy burns. The fire sound starts with the state, the rest depends on the kind.
 void CEnemy__StateOnFire(CEnemy* self)
 {
     if (self->statePhase == kPhaseStart) {
@@ -113,7 +71,7 @@ void CEnemy__OnFireGrunt(CEnemy* self)
             break;
         }
         if (gTime.prevTime > self->stateValue) {
-            if (RandRange(&lbl_80405F88, 0.0f, 100.0f) < 75.0f) Sfx__Play3D("woody_on_fire_voice", self, 1.0f, 1.0f, 0);
+            if (RANDOM(0.0f, 100.0f) < 75.0f) Sfx__Play3D("woody_on_fire_voice", self, 1.0f, 1.0f, 0);
             self->stateValue = gTime.prevTime + 0.25f;
             self->health -= 0.1f;
             if (self->health <= 0.0f) CEnemy__SetPhase(self, kPhaseEnd);
@@ -136,9 +94,9 @@ void CEnemy__OnFireGrunt(CEnemy* self)
         self->turnTime = 0.0f;
         self->wantedSpeed = 0.0f;
         self->turnOn = 0;
-        RemoveFire(self);
-        if (self->health <= 0.0f) CEnemy__SetState(self, kStateDying);
-        else CEnemy__SetState(self, kStateAlerted);
+        RemoveEffect(self->effects[0]);
+        if (self->health <= 0.0f) CEnemy__SetState(self, ENEMY_STATE_DEAD);
+        else CEnemy__SetState(self, ENEMY_STATE_ALERT);
         break;
     }
 }
@@ -169,7 +127,7 @@ void CEnemy__OnFireWarrior(CEnemy* self)
             break;
         }
         if (gTime.prevTime > self->stateValue) {
-            if (RandRange(&lbl_80405F88, 0.0f, 100.0f) < 75.0f) Sfx__Play3D("warrior_on_fire_voice", self, 1.0f, 1.0f, 0);
+            if (RANDOM(0.0f, 100.0f) < 75.0f) Sfx__Play3D("warrior_on_fire_voice", self, 1.0f, 1.0f, 0);
             self->stateValue = gTime.prevTime + 0.25f;
             self->health -= 0.05f;
             if (self->health <= 0.0f) CEnemy__SetPhase(self, kPhaseEnd);
@@ -192,9 +150,9 @@ void CEnemy__OnFireWarrior(CEnemy* self)
         self->turnTime = 0.0f;
         self->wantedSpeed = 0.0f;
         self->turnOn = 0;
-        RemoveFire(self);
-        if (self->health <= 0.0f) CEnemy__SetState(self, kStateDying);
-        else CEnemy__SetState(self, kStateAlerted);
+        RemoveEffect(self->effects[0]);
+        if (self->health <= 0.0f) CEnemy__SetState(self, ENEMY_STATE_DEAD);
+        else CEnemy__SetState(self, ENEMY_STATE_ALERT);
         break;
     }
 }
@@ -225,7 +183,7 @@ void CEnemy__OnFireShaman(CEnemy* self)
             break;
         }
         if (gTime.prevTime > self->stateValue) {
-            if (RandRange(&lbl_80405F88, 0.0f, 100.0f) < 50.0f) Sfx__Play3D("shaman_on_fire_voice", self, 1.0f, 1.0f, 0);
+            if (RANDOM(0.0f, 100.0f) < 50.0f) Sfx__Play3D("shaman_on_fire_voice", self, 1.0f, 1.0f, 0);
             self->health -= 0.1f;
             if (self->health <= 0.0f) CEnemy__SetPhase(self, kPhaseEnd);
         }
@@ -241,9 +199,9 @@ void CEnemy__OnFireShaman(CEnemy* self)
         self->turnTime = 0.0f;
         self->wantedSpeed = 0.0f;
         self->turnOn = 0;
-        RemoveFire(self);
-        if (self->health <= 0.0f) CEnemy__SetState(self, kStateDying);
-        else CEnemy__SetState(self, kStateAlerted);
+        RemoveEffect(self->effects[0]);
+        if (self->health <= 0.0f) CEnemy__SetState(self, ENEMY_STATE_DEAD);
+        else CEnemy__SetState(self, ENEMY_STATE_ALERT);
         break;
     }
 }
@@ -254,7 +212,7 @@ void CEnemy__OnFireStalker(CEnemy* self)
     Vec3f d;
     switch (self->statePhase) {
     case kPhaseStart:
-        if (self->phasingState != 0) CEnemy__StartPhasing(self, 0);
+        if (self->phasingState != ENEMY_OPAQUE) CEnemy__StartPhasing(self, ENEMY_OPAQUE);
         self->busyUntil = gTime.prevTime + 3.0f;
         self->stateValue = gTime.prevTime + 0.25f;
         CActor__StartAnimation(self, 0x1200, 0, 0, 0);
@@ -296,9 +254,9 @@ void CEnemy__OnFireStalker(CEnemy* self)
         self->turnTime = 0.0f;
         self->wantedSpeed = 0.0f;
         self->turnOn = 0;
-        RemoveFire(self);
-        if (self->health <= 0.0f) CEnemy__SetState(self, kStateDying);
-        else CEnemy__SetState(self, kStateAlerted);
+        RemoveEffect(self->effects[0]);
+        if (self->health <= 0.0f) CEnemy__SetState(self, ENEMY_STATE_DEAD);
+        else CEnemy__SetState(self, ENEMY_STATE_ALERT);
         break;
     }
 }
@@ -309,7 +267,7 @@ void CEnemy__OnFireAngler(CEnemy* self)
     Vec3f d;
     switch (self->statePhase) {
     case kPhaseStart:
-        if (self->phasingState == 4) CEnemy__StartPhasing(self, 0);
+        if (self->phasingState == ENEMY_INVISIBLE) CEnemy__StartPhasing(self, ENEMY_OPAQUE);
         self->busyUntil = gTime.prevTime + 5.0f;
         self->stateValue = gTime.prevTime + 0.25f;
         CActor__StartAnimation(self, 0x500, 0, 0, 0);
@@ -329,7 +287,7 @@ void CEnemy__OnFireAngler(CEnemy* self)
             break;
         }
         if (gTime.prevTime > self->stateValue) {
-            if (RandRange(&lbl_80405F88, 0.0f, 100.0f) < 75.0f) Sfx__Play3D("angler_on_fire_voice", self, 1.0f, 1.0f, 0);
+            if (RANDOM(0.0f, 100.0f) < 75.0f) Sfx__Play3D("angler_on_fire_voice", self, 1.0f, 1.0f, 0);
             self->stateValue = gTime.prevTime + 0.5f;
             self->health -= 0.1f;
             if (self->health <= 0.0f) CEnemy__SetPhase(self, kPhaseEnd);
@@ -352,9 +310,9 @@ void CEnemy__OnFireAngler(CEnemy* self)
         self->turnTime = 0.0f;
         self->wantedSpeed = 0.0f;
         self->turnOn = 0;
-        RemoveFire(self);
-        if (self->health <= 0.0f) CEnemy__SetState(self, kStateDying);
-        else CEnemy__SetState(self, kStateAlerted);
+        RemoveEffect(self->effects[0]);
+        if (self->health <= 0.0f) CEnemy__SetState(self, ENEMY_STATE_DEAD);
+        else CEnemy__SetState(self, ENEMY_STATE_ALERT);
         break;
     }
 }
@@ -384,7 +342,7 @@ void CEnemy__OnFireImp(CEnemy* self)
             break;
         }
         if (gTime.prevTime > self->stateValue) {
-            if (RandRange(&lbl_80405F88, 0.0f, 100.0f) < 75.0f) Sfx__Play3D("imp_on_fire_voice", self, 1.0f, 1.0f, 0);
+            if (RANDOM(0.0f, 100.0f) < 75.0f) Sfx__Play3D("imp_on_fire_voice", self, 1.0f, 1.0f, 0);
             self->stateValue = gTime.prevTime + 0.5f;
             self->health -= 0.1f;
             if (self->health <= 0.0f) CEnemy__SetPhase(self, kPhaseEnd);
@@ -407,9 +365,9 @@ void CEnemy__OnFireImp(CEnemy* self)
         self->turnTime = 0.0f;
         self->wantedSpeed = 0.0f;
         self->turnOn = 0;
-        RemoveFire(self);
-        if (self->health <= 0.0f) CEnemy__SetState(self, kStateDying);
-        else CEnemy__SetState(self, kStateAlerted);
+        RemoveEffect(self->effects[0]);
+        if (self->health <= 0.0f) CEnemy__SetState(self, ENEMY_STATE_DEAD);
+        else CEnemy__SetState(self, ENEMY_STATE_ALERT);
         break;
     }
 }
@@ -418,7 +376,7 @@ void CEnemy__OnFireImp(CEnemy* self)
 void CEnemy__OnFirePuffer(CEnemy* self)
 {
     if (self->targetDistSq > 1000000.0f) {
-        CEnemy__SetState(self, kStateDying);
+        CEnemy__SetState(self, ENEMY_STATE_DEAD);
         return;
     }
     Vec3f d;
@@ -452,8 +410,8 @@ void CEnemy__OnFirePuffer(CEnemy* self)
         }
         break;
     case kPhaseEnd:
-        RemoveFire(self);
-        CEnemy__SetState(self, kStateDying);
+        RemoveEffect(self->effects[0]);
+        CEnemy__SetState(self, ENEMY_STATE_DEAD);
         break;
     }
 }
@@ -470,7 +428,7 @@ void CEnemy__OnFireSpider(CEnemy* self)
     Vec3f d;
     switch (self->statePhase) {
     case kPhaseStart:
-        if (self->phasingState != 0) CEnemy__StartPhasing(self, 0);
+        if (self->phasingState != ENEMY_OPAQUE) CEnemy__StartPhasing(self, ENEMY_OPAQUE);
         self->busyUntil = gTime.prevTime + 3.5f;
         self->stateValue = gTime.prevTime + 0.25f;
         CActor__StartAnimation(self, 0xB00, 0, 0, 0);
@@ -490,7 +448,7 @@ void CEnemy__OnFireSpider(CEnemy* self)
             break;
         }
         if (gTime.prevTime > self->stateValue) {
-            if (RandRange(&lbl_80405F88, 0.0f, 100.0f) < 75.0f) Sfx__Play3D("spider_on_fire_voice", self, 1.0f, 1.0f, 0);
+            if (RANDOM(0.0f, 100.0f) < 75.0f) Sfx__Play3D("spider_on_fire_voice", self, 1.0f, 1.0f, 0);
             self->stateValue = gTime.prevTime + 0.5f;
             self->health -= 0.1f;
             if (self->health <= 0.0f) CEnemy__SetPhase(self, kPhaseEnd);
@@ -513,9 +471,9 @@ void CEnemy__OnFireSpider(CEnemy* self)
         self->turnTime = 0.0f;
         self->wantedSpeed = 0.0f;
         self->turnOn = 0;
-        RemoveFire(self);
-        if (self->health <= 0.0f) CEnemy__SetState(self, kStateDying);
-        else CEnemy__SetState(self, kStateAlerted);
+        RemoveEffect(self->effects[0]);
+        if (self->health <= 0.0f) CEnemy__SetState(self, ENEMY_STATE_DEAD);
+        else CEnemy__SetState(self, ENEMY_STATE_ALERT);
         break;
     }
 }
@@ -526,7 +484,7 @@ void CEnemy__OnFireSpiderAngler(CEnemy* self)
     Vec3f d;
     switch (self->statePhase) {
     case kPhaseStart:
-        if (self->phasingState == 4) CEnemy__StartPhasing(self, 0);
+        if (self->phasingState == ENEMY_INVISIBLE) CEnemy__StartPhasing(self, ENEMY_OPAQUE);
         self->busyUntil = gTime.prevTime + 2.5f;
         self->stateValue = gTime.prevTime + 0.25f;
         CActor__StartAnimation(self, 0xA00, 0, 0, 0);
@@ -546,7 +504,7 @@ void CEnemy__OnFireSpiderAngler(CEnemy* self)
             break;
         }
         if (gTime.prevTime > self->stateValue) {
-            if (RandRange(&lbl_80405F88, 0.0f, 100.0f) < 75.0f) Sfx__Play3D("spiderAngler_on_fire_voice", self, 1.0f, 1.0f, 0);
+            if (RANDOM(0.0f, 100.0f) < 75.0f) Sfx__Play3D("spiderAngler_on_fire_voice", self, 1.0f, 1.0f, 0);
             self->stateValue = gTime.prevTime + 0.5f;
             self->health -= 0.1f;
             if (self->health <= 0.0f) CEnemy__SetPhase(self, kPhaseEnd);
@@ -569,15 +527,15 @@ void CEnemy__OnFireSpiderAngler(CEnemy* self)
         self->turnTime = 0.0f;
         self->wantedSpeed = 0.0f;
         self->turnOn = 0;
-        RemoveFire(self);
-        if (self->health <= 0.0f) CEnemy__SetState(self, kStateDying);
-        else CEnemy__SetState(self, kStateAlerted);
+        RemoveEffect(self->effects[0]);
+        if (self->health <= 0.0f) CEnemy__SetState(self, ENEMY_STATE_DEAD);
+        else CEnemy__SetState(self, ENEMY_STATE_ALERT);
         break;
     }
 }
 
 // A happy dies at once.
-void CEnemy__OnFireHappy(CEnemy* self) { CEnemy__SetState(self, kStateDying); }
+void CEnemy__OnFireHappy(CEnemy* self) { CEnemy__SetState(self, ENEMY_STATE_DEAD); }
 
 // Takes the kind of the enemy from its actor type and gives it the settings of that kind.
 void CEnemy__SetDefaultSettings(CEnemy* self)
@@ -667,10 +625,10 @@ void CEnemy__SetDefaultSettings(CEnemy* self)
     self->namedPoint = 0;
 }
 
-// State 27: thrown by a script, until it reaches the ground or water.
+// ENEMY_STATE_FALL: thrown by a script, until it reaches the ground or water.
 void CEnemy__StateFalling(CEnemy* self)
 {
-    char unused[16];                    // only shows in the size of the frame
+    char unused[16];                // not used, only takes room in the stack frame
     switch (self->statePhase) {
     case kPhaseStart:
         if (self->kind == ENEMY_IMP) CActor__StartAnimation(self, 0x1200, 0, 0, 0);
@@ -680,12 +638,12 @@ void CEnemy__StateFalling(CEnemy* self)
         if (self->onGround || self->percentSubmerged > 0.05) CEnemy__SetPhase(self, kPhaseEnd);
         break;
     case kPhaseEnd:
-        CEnemy__SetState(self, kStateIdle);
+        CEnemy__SetState(self, ENEMY_STATE_IDLE);
         break;
     }
 }
 
-// State 28: stands still with endless health, until something sets the health to 0.
+// ENEMY_STATE_CATAPULT_DRIVER: stands still with endless health, until something sets the health to 0.
 void CEnemy__StateInvulnerable(CEnemy* self)
 {
     switch (self->statePhase) {
@@ -698,8 +656,8 @@ void CEnemy__StateInvulnerable(CEnemy* self)
         break;
     case kPhaseRun:
         if (self->health <= 0.0f) {
-            CEnemy__SetState(self, kStateDying);
-            self->stateFlags |= 2;
+            CEnemy__SetState(self, ENEMY_STATE_DEAD);
+            self->stateFlags |= ENEMY_BURST_NOW;
         }
         break;
     }

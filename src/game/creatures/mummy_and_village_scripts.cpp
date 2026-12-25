@@ -1,5 +1,4 @@
 // Script natives of the mummy, which loses its head, and of Pinz and Needlz in the village.
-#define OWNS_80023728
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/floater.h"
@@ -15,8 +14,8 @@ struct WeaponHitEvent {
     GP(S32) result;                 // 0x04, answer to the weapon
     GP(CActor) actor;               // 0x08, the one that was hit
     GP(Vec3f) point;                // 0x0C
-    GP(Vec3f) dir;                  // 0x10
-    S32 unk_14;
+    GP(Vec3f) vel;                  // 0x10, of the missile or of the actor that was hit
+    GP(Model) model;                // 0x14, of the actor
     GP(Vec3f) normal;               // 0x18
 };
 SIZE_CHECK(WeaponHitEvent, 0x1C);
@@ -41,7 +40,7 @@ void Mummy__ShouldHeBeBonked(ts_Actor* ts, int thread) {
         if (type == 2 || type == 0) ts_PushInt(ts, thread, 1);
     } else if (weapon->def->GetKind() == kWeaponProjectile) {
         Vec3f* point = hit->point;
-        Vec3f* dir = hit->dir;
+        Vec3f* dir = hit->vel;
         AttachEmitterAtHit("Mummy_Fire_Small", hit->actor, point, dir, 0.0f);
         AttachModelAtHit(weapon->model->model, hit->actor, point, dir, 0.0f);
         ts_PushInt(ts, thread, 0);

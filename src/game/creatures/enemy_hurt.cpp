@@ -1,21 +1,8 @@
-// State 4 of CEnemy, the reaction to a hit: one function for each kind of enemy, in steps counted by statePhase.
-#define OWNS_800C1FAC
+// ENEMY_STATE_HURT, the reaction to a hit: one function for each kind of enemy, in steps counted by statePhase.
 #include "game/functions.h"
 #include "game/actor_types.h"
-#include "game/engine.h"
+#include "game/enemy.h"
 #include "game/events.h"
-#include "game/floater.h"
-#include "game/offset.h"
-#include "game/script.h"
-
-// CEnemy::state, the values used here (descriptive names).
-enum {
-    kEnemyStateIdle = 1,
-    kEnemyStateAlert = 2,
-    kEnemyStateHurt = 4,
-    kEnemyStateDying = 5,
-    kEnemyStateSpecialA = 0x10      // of an angler: it has swallowed the avatar
-};
 
 // CEnemy::statePhase in this state. Nothing goes on while busy is set, except for the puffer and the warrior.
 enum {
@@ -34,46 +21,15 @@ enum {
     kStrengthDeadly = 4
 };
 
-// EnemyHit::kind, a WeaponDef::type. These two do not push most enemies.
-enum {
-    kHitAcorn = 6,
-    kHitEgg = 0x36                  // also set for EVENT_BLAST, which has pushed the enemy already
-};
-
-// CEnemy::targetAnim, the animation that the target plays. The names follow the way in which the pieces fly.
-enum {
-    kTargetSwingRight = 0x3E01,
-    kTargetSwingLeft = 0x3E02,
-    kTargetSwingUp = 0x3E04
-};
-
 // CEnemy::event of a puffer in this state.
 enum {
     kPufferKnockedUp = 0,
     kPufferKnockedDown = 1
 };
 
-// The position of the attacker and the point of the hit: EnemyHit has these two names the wrong way round.
-#define HIT_FROM(enemy) (enemy)->hit.from
-#define HIT_POINT(enemy) (enemy)->hit.point
+extern "C" void TurnTowardRef(CEnemy* self, const Vec3f& point) asm("CEnemy__TurnToward");    // CEnemy__HurtWarrior needs it without a copy
 
-extern "C" {
-void TurnToward(CEnemy* self, const Vec3f& point) asm("CEnemy__TurnToward");
-
-void CEnemy__HurtSpider(CEnemy* self);
-void CEnemy__HurtOctopus(CEnemy* self);
-void CEnemy__HurtPuffer(CEnemy* self);
-void CEnemy__HurtSpawner(CEnemy* self);
-void CEnemy__HurtAngler(CEnemy* self);
-void CEnemy__HurtWarrior(CEnemy* self);
-void CEnemy__HurtSpiderAngler(CEnemy* self);
-void CEnemy__HurtStalker(CEnemy* self);
-void CEnemy__HurtImp(CEnemy* self);
-void CEnemy__HurtShaman(CEnemy* self);
-void CEnemy__HurtGrunt(CEnemy* self);
-}
-
-static inline void ThrowPieces(CEnemy* self, int count) { CEnemy__ThrowMiniPickups(self, count, &HIT_POINT(self), &self->hit.normal); }
+static inline void ThrowPieces(CEnemy* self, int count) { CEnemy__ThrowMiniPickups(self, count, &self->hit.point, &self->hit.normal); }
 
 // The damage of a hit, for the enemies that react to every hit alike.
 static inline void TakeHit(CEnemy* self) {
@@ -95,20 +51,10 @@ static inline void TakeHit(CEnemy* self) {
     }
 }
 
-static inline void SetVel(CEnemy* self, const Vec3f& vel) { self->vel = vel; }
-
-static inline void SetBusy(CEnemy* self) {
-    self->busy = 1;
-    self->busySince = gTime.prevTime;
-}
-
 static inline void StopLoops(CEnemy* self) {
     SfxLoop__Stop(&self->loopSounds[0]);
     SfxLoop__Stop(&self->loopSounds[1]);
-    if (self->effects[0]) {
-        ParticleEmitter__Kill((void*)self->effects[0]);
-        self->effects[0] = 0;
-    }
+    RemoveEffect(self->effects[0]);
 }
 
 extern "C" {
@@ -138,7 +84,7 @@ void CEnemy__UpdateHurt(CEnemy* self) {
     case ENEMY_SPIDER_ANG: CEnemy__HurtSpiderAngler(self); break;
     case ENEMY_PUFFER: CEnemy__HurtPuffer(self); break;
     case ENEMY_SPIDER: CEnemy__HurtSpider(self); break;
-    case ENEMY_HAPPY: CEnemy__SetState(self, kEnemyStateDying); break;
+    case ENEMY_HAPPY: CEnemy__SetState(self, ENEMY_STATE_DEAD); break;
     case ENEMY_OCTOPUS: CEnemy__HurtOctopus(self); break;
     case ENEMY_SPAWNER: CEnemy__HurtSpawner(self); break;
     }
@@ -151,14 +97,14 @@ void CEnemy__HurtSpider(CEnemy* self) {
     if (self->busy) return;
     switch (self->statePhase) {
     case kStepHit:
-        { Vec3f from(HIT_FROM(self)); TurnToward(self, from); }
+        CEnemy__TurnToward(self, self->hit.from);
         if (self->hit.strength == kStrengthNone) {
             CEnemy__SetPhase(self, kStepFlinch);
             break;
         }
         if (self->hit.byAvatar && self->hit.strength == kStrengthDeadly) {
             CActor__StartAnimation(self, 0x500, 1, 0, 0);
-            push = self->Pos() - HIT_FROM(self);
+            push = self->Pos() - self->hit.from;
             NormFast(push);
             push = push * 5.0f;
             SetY(push, 0.0f);
@@ -166,7 +112,7 @@ void CEnemy__HurtSpider(CEnemy* self) {
             ThrowPieces(self, 3);
         } else if (self->hit.byAvatar && self->hit.breaksShield && self->hit.strength == kStrengthNormal) {
             CActor__StartAnimation(self, 0x800, 1, 0, 0);
-            push = self->Pos() - HIT_FROM(self);
+            push = self->Pos() - self->hit.from;
             NormFast(push);
             push = push * 5.0f;
             SetY(push, 0.0f);
@@ -174,7 +120,7 @@ void CEnemy__HurtSpider(CEnemy* self) {
             ThrowPieces(self, 2);
         } else if (self->hit.byAvatar && self->hit.strength == kStrengthBig) {
             CActor__StartAnimation(self, 0x800, 1, 0, 0);
-            push = self->Pos() - HIT_FROM(self);
+            push = self->Pos() - self->hit.from;
             NormFast(push);
             push = push * 5.0f;
             SetY(push, 0.0f);
@@ -182,7 +128,7 @@ void CEnemy__HurtSpider(CEnemy* self) {
             ThrowPieces(self, 2);
         } else if (self->hit.byAvatar && self->hit.pushes) {
             CActor__StartAnimation(self, 0x900, 1, 0, 0);
-            push = self->Pos() - HIT_FROM(self);
+            push = self->Pos() - self->hit.from;
             NormFast(push);
             push = push * 4.0f;
             SetY(push, 0.0f);
@@ -195,31 +141,31 @@ void CEnemy__HurtSpider(CEnemy* self) {
             break;
         }
         if (self->health <= 0.0f) {
-            CEnemy__SetState(self, kEnemyStateDying);
+            CEnemy__SetState(self, ENEMY_STATE_DEAD);
             break;
         }
         self->wantedYaw = self->aimYaw;
         self->turnTime = 0.0f;
         self->turnAbsolute = 1;
         self->turnOn = 1;
-        if (self->hit.strength && self->hit.kind != kHitAcorn && self->hit.kind != kHitEgg) self->vel = push;
+        if (self->hit.strength && self->hit.kind != kWeaponAcorn && self->hit.kind != kWeaponEgg) self->vel = push;
         CEnemy__SetPhase(self, kStepRecover);
-        SetBusy(self);
+        WaitForAnimation(self);
         break;
     case kStepFlinch:
         if (!(self->health > 0.0f)) {
-            CEnemy__SetState(self, kEnemyStateDying);
+            CEnemy__SetState(self, ENEMY_STATE_DEAD);
             break;
         }
         if (self->hit.byAvatar) {
             switch (self->targetAnim) {
-            case kTargetSwingRight:
+            case AVATAR_SWING_RIGHT:
                 CActor__StartAnimation(self, 0x700, 1, 0, 0);
                 break;
-            case kTargetSwingLeft:
+            case AVATAR_SWING_LEFT:
                 CActor__StartAnimation(self, 0x600, 1, 0, 0);
                 break;
-            case kTargetSwingUp:
+            case AVATAR_SWING_UP:
                 CActor__StartAnimation(self, 0x900, 1, 0, 0);
                 break;
             default:
@@ -229,7 +175,7 @@ void CEnemy__HurtSpider(CEnemy* self) {
         } else {
             CActor__StartAnimation(self, 0xE00, 1, 0, 0);
         }
-        { Vec3f from(HIT_FROM(self)); TurnToward(self, from); }
+        CEnemy__TurnToward(self, self->hit.from);
         self->wantedYaw = self->aimYaw;
         self->turnTime = 0.0f;
         self->turnAbsolute = 1;
@@ -238,12 +184,12 @@ void CEnemy__HurtSpider(CEnemy* self) {
         NormFast(push);
         push = push * 2.5f;
         SetY(push, 0.0f);
-        if (self->hit.strength && self->hit.kind != kHitAcorn && self->hit.kind != kHitEgg) self->vel = push;
+        if (self->hit.strength && self->hit.kind != kWeaponAcorn && self->hit.kind != kWeaponEgg) self->vel = push;
         CEnemy__SetPhase(self, kStepRecover);
         break;
     case kStepRecover:
         self->envActiveLocked = 0;
-        CEnemy__SetState(self, kEnemyStateAlert);
+        CEnemy__SetState(self, ENEMY_STATE_ALERT);
         break;
     }
 }
@@ -253,7 +199,7 @@ void CEnemy__HurtOctopus(CEnemy* self) {
     if (self->busy) return;
     switch (self->statePhase) {
     case kStepHit:
-        TurnToward(self, Vec3f(HIT_FROM(self)));
+        CEnemy__TurnToward(self, self->hit.from);
         CActor__StartAnimation(self, 0xF00, 1, 0, 0);
         ThrowPieces(self, 1);
         StopLoops(self);
@@ -277,10 +223,10 @@ void CEnemy__HurtOctopus(CEnemy* self) {
             }
         }
         if (!(self->health > 0.0f)) {
-            CEnemy__SetState(self, kEnemyStateDying);
+            CEnemy__SetState(self, ENEMY_STATE_DEAD);
         } else {
             CEnemy__SetPhase(self, kStepFlinch);
-            SetBusy(self);
+            WaitForAnimation(self);
         }
         break;
     case kStepFlinch:
@@ -289,7 +235,7 @@ void CEnemy__HurtOctopus(CEnemy* self) {
     case kStepRecover:
         self->keepMoving = 0;
         self->envActiveLocked = 0;
-        CEnemy__SetState(self, kEnemyStateIdle);
+        CEnemy__SetState(self, ENEMY_STATE_IDLE);
         break;
     }
 }
@@ -313,8 +259,8 @@ void CEnemy__HurtPuffer(CEnemy* self) {
     }
     switch (self->statePhase) {
     case kStepHit:
-        TurnToward(self, Vec3f(HIT_FROM(self)));
-        if (self->effects[0]) ParticleEmitter__Kill((void*)self->effects[0]);
+        CEnemy__TurnToward(self, self->hit.from);
+        if (self->effects[0]) KillEmitter(self->effects[0]);
         if (self->trails[0]) Attacher__FreeById(self->trails[0]);
         self->wantedYaw = self->aimYaw;
         self->turnTime = 0.25f;
@@ -324,7 +270,7 @@ void CEnemy__HurtPuffer(CEnemy* self) {
         if (self->hit.strength) TakeHit(self);
         if (!(self->health > 0.0f)) {
             self->vel = push;
-            CEnemy__SetState(self, kEnemyStateDying);
+            CEnemy__SetState(self, ENEMY_STATE_DEAD);
         } else {
             push = self->Pos() - self->target->Pos();
             if (!(Y(push) >= 0.2f)) self->event = kPufferKnockedUp;
@@ -336,7 +282,7 @@ void CEnemy__HurtPuffer(CEnemy* self) {
             else if (self->event == kPufferKnockedDown) SetY(push, -3.0f);
             self->vel = push;
             CEnemy__SetPhase(self, kStepLand);
-            SetBusy(self);
+            WaitForAnimation(self);
         }
         break;
     case kStepLand:
@@ -348,7 +294,7 @@ void CEnemy__HurtPuffer(CEnemy* self) {
         break;
     case kStepRecover:
         // The test is the wrong way round: it does not wait for the second that kStepLand sets.
-        if (!(self->busyUntil <= gTime.time)) CEnemy__SetState(self, kEnemyStateIdle);
+        if (!(self->busyUntil <= gTime.time)) CEnemy__SetState(self, ENEMY_STATE_IDLE);
         break;
     }
 }
@@ -363,10 +309,10 @@ void CEnemy__HurtSpawner(CEnemy* self) {
         self->gravity = -9.0f;
         if (self->hit.strength) TakeHit(self);
         if (!(self->health > 0.0f)) {
-            CEnemy__SetState(self, kEnemyStateDying);
+            CEnemy__SetState(self, ENEMY_STATE_DEAD);
         } else {
             CEnemy__SetPhase(self, kStepFlinch);
-            SetBusy(self);
+            WaitForAnimation(self);
         }
         break;
     case kStepFlinch:
@@ -375,7 +321,7 @@ void CEnemy__HurtSpawner(CEnemy* self) {
     case kStepRecover:
         self->keepMoving = 0;
         self->envActiveLocked = 0;
-        CEnemy__SetState(self, kEnemyStateIdle);
+        CEnemy__SetState(self, ENEMY_STATE_IDLE);
         break;
     }
 }
@@ -386,20 +332,20 @@ void CEnemy__HurtAngler(CEnemy* self) {
     if (self->busy) return;
     switch (self->statePhase) {
     case kStepHit:
-        { Vec3f from(HIT_FROM(self)); TurnToward(self, from); }
+        CEnemy__TurnToward(self, self->hit.from);
         switch (self->targetAnim) {
-        case kTargetSwingRight:
+        case AVATAR_SWING_RIGHT:
             CActor__StartAnimation(self, 0x200, 1, 0, 0);
             break;
-        case kTargetSwingLeft:
+        case AVATAR_SWING_LEFT:
             CActor__StartAnimation(self, 0x300, 1, 0, 0);
             break;
-        case kTargetSwingUp:
+        case AVATAR_SWING_UP:
             CActor__StartAnimation(self, 0x300, 1, 0, 0);
             break;
         }
         if (self->target->ts->flags & kInstanceHidden) {
-            CEnemy__SetState(self, kEnemyStateSpecialA);
+            CEnemy__SetState(self, ENEMY_STATE_SPECIAL);
             CEnemy__SetPhase(self, kStepFlinch);
             break;
         }
@@ -409,26 +355,26 @@ void CEnemy__HurtAngler(CEnemy* self) {
         }
         TakeHit(self);
         if (!(self->health > 0.0f)) {
-            CEnemy__SetState(self, kEnemyStateDying);
+            CEnemy__SetState(self, ENEMY_STATE_DEAD);
             break;
         }
         self->wantedYaw = self->aimYaw;
         self->turnTime = 0.0f;
         self->turnAbsolute = 1;
         self->turnOn = 1;
-        push = self->Pos() - HIT_FROM(self);
+        push = self->Pos() - self->hit.from;
         NormFast(push);
         push = push * 2.5f;
-        if (self->hit.kind != kHitAcorn && self->hit.kind != kHitEgg) self->vel = push;
+        if (self->hit.kind != kWeaponAcorn && self->hit.kind != kWeaponEgg) self->vel = push;
         CEnemy__SetPhase(self, kStepFlinch);
-        SetBusy(self);
+        WaitForAnimation(self);
         break;
     case kStepFlinch:
         CEnemy__SetPhase(self, kStepRecover);
         break;
     case kStepRecover:
         self->envActiveLocked = 0;
-        CEnemy__SetState(self, kEnemyStateIdle);
+        CEnemy__SetState(self, ENEMY_STATE_IDLE);
         break;
     }
 }
@@ -436,7 +382,7 @@ void CEnemy__HurtAngler(CEnemy* self) {
 // Warrior. A hit while it still flinches from the last one throws it into the air. Then something explodes behind it,
 // which hurts the target if that is near, and the last of the enemies that it carries is thrown off.
 void CEnemy__HurtWarrior(CEnemy* self) {
-    Vec3f unused;                   // only takes room in the stack frame
+    Vec3f unused;                   // not used, only takes room in the stack frame
     Vec3f v;
     if (self->busy) {
         self->turnAbsolute = 1;
@@ -447,9 +393,9 @@ void CEnemy__HurtWarrior(CEnemy* self) {
     switch (self->statePhase) {
     case kStepHit:
         Sfx__Play3DAtPos("warrior_hit_voice", &self->CActor::pos, 0);
-        v = HIT_FROM(self);
-        CEnemy__TurnToward(self, &v);
-        if (self->prevState != kEnemyStateHurt) {
+        v = self->hit.from;
+        TurnTowardRef(self, v);
+        if (self->prevState != ENEMY_STATE_HURT) {
             CActor__StartAnimation(self, 0x1100, 1, 0, 0);
         } else {
             self->gravity = -15.0f;
@@ -485,14 +431,14 @@ void CEnemy__HurtWarrior(CEnemy* self) {
             ThrowPieces(self, 3);
         }
         if (!(self->health > 0.0f)) {
-            CEnemy__SetState(self, kEnemyStateDying);
+            CEnemy__SetState(self, ENEMY_STATE_DEAD);
         } else {
             CEnemy__SetPhase(self, kStepFlinch);
-            SetBusy(self);
+            WaitForAnimation(self);
         }
         break;
     case kStepFlinch:
-        if (self->prevState == kEnemyStateHurt) {
+        if (self->prevState == ENEMY_STATE_HURT) {
             ZeroVec(v);
             SetZ(v, -0.5f);
             v = v * self->Rot();
@@ -502,11 +448,11 @@ void CEnemy__HurtWarrior(CEnemy* self) {
             if (self->gunkHits > 0) CEnemy__ThrowHelper(self);
         }
         CEnemy__SetPhase(self, kStepRecover);
-        SetBusy(self);
+        WaitForAnimation(self);
         break;
     case kStepRecover:
         self->envActiveLocked = 0;
-        CEnemy__SetState(self, kEnemyStateAlert);
+        CEnemy__SetState(self, ENEMY_STATE_ALERT);
         break;
     }
 }
@@ -517,15 +463,15 @@ void CEnemy__HurtSpiderAngler(CEnemy* self) {
     if (self->busy) return;
     switch (self->statePhase) {
     case kStepHit:
-        { Vec3f from(HIT_FROM(self)); TurnToward(self, from); }
+        CEnemy__TurnToward(self, self->hit.from);
         // fall through
     case kStepHitAgain:
         switch (self->targetAnim) {
-        case kTargetSwingRight:
+        case AVATAR_SWING_RIGHT:
             CActor__StartAnimation(self, 0x600, 1, 0, 0);
             break;
-        case kTargetSwingLeft:
-        case kTargetSwingUp:
+        case AVATAR_SWING_LEFT:
+        case AVATAR_SWING_UP:
             CActor__StartAnimation(self, 0x500, 1, 0, 0);
             break;
         default:
@@ -538,44 +484,44 @@ void CEnemy__HurtSpiderAngler(CEnemy* self) {
         }
         TakeHit(self);
         if (!(self->health > 0.0f)) {
-            CEnemy__SetState(self, kEnemyStateDying);
+            CEnemy__SetState(self, ENEMY_STATE_DEAD);
             break;
         }
         self->wantedYaw = self->aimYaw;
         self->turnTime = 0.0f;
         self->turnAbsolute = 1;
         self->turnOn = 1;
-        push = self->Pos() - HIT_FROM(self);
+        push = self->Pos() - self->hit.from;
         NormFast(push);
         push = push * 2.5f;
-        if (self->hit.kind != kHitAcorn && self->hit.kind != kHitEgg) self->vel = push;
+        if (self->hit.kind != kWeaponAcorn && self->hit.kind != kWeaponEgg) self->vel = push;
         CEnemy__SetPhase(self, kStepFlinch);
-        SetBusy(self);
+        WaitForAnimation(self);
         break;
     case kStepFlinch:
         CEnemy__SetPhase(self, kStepRecover);
         break;
     case kStepRecover:
         self->envActiveLocked = 0;
-        CEnemy__SetState(self, kEnemyStateIdle);
+        CEnemy__SetState(self, ENEMY_STATE_IDLE);
         break;
     }
 }
 
-// Stalker: as the spider, but it attacks at once (state 3) unless an egg or a blast hit it.
+// Stalker: as the spider, but it attacks at once unless an egg or a blast hit it.
 void CEnemy__HurtStalker(CEnemy* self) {
     Vec3f push;
     if (self->busy) return;
     switch (self->statePhase) {
     case kStepHit:
-        { Vec3f from(HIT_FROM(self)); TurnToward(self, from); }
+        CEnemy__TurnToward(self, self->hit.from);
         if (self->hit.strength == kStrengthNone) {
             CEnemy__SetPhase(self, kStepFlinch);
             break;
         }
         if (self->hit.byAvatar && self->hit.strength == kStrengthDeadly) {
             CActor__StartAnimation(self, 0x400, 1, 0, 0);
-            push = self->Pos() - HIT_FROM(self);
+            push = self->Pos() - self->hit.from;
             NormFast(push);
             push = push * 5.0f;
             SetY(push, 0.0f);
@@ -583,7 +529,7 @@ void CEnemy__HurtStalker(CEnemy* self) {
             ThrowPieces(self, 3);
         } else if (self->hit.byAvatar && self->hit.breaksShield && self->hit.strength == kStrengthNormal) {
             CActor__StartAnimation(self, 0x1100, 1, 0, 0);
-            push = self->Pos() - HIT_FROM(self);
+            push = self->Pos() - self->hit.from;
             NormFast(push);
             push = push * 5.0f;
             SetY(push, 0.0f);
@@ -591,7 +537,7 @@ void CEnemy__HurtStalker(CEnemy* self) {
             ThrowPieces(self, 2);
         } else if (self->hit.byAvatar && self->hit.strength == kStrengthBig) {
             CActor__StartAnimation(self, 0x1100, 1, 0, 0);
-            push = self->Pos() - HIT_FROM(self);
+            push = self->Pos() - self->hit.from;
             NormFast(push);
             push = push * 5.0f;
             SetY(push, 0.0f);
@@ -599,7 +545,7 @@ void CEnemy__HurtStalker(CEnemy* self) {
             ThrowPieces(self, 2);
         } else if (self->hit.byAvatar && self->hit.pushes) {
             CActor__StartAnimation(self, 0x200, 1, 0, 0);
-            push = self->Pos() - HIT_FROM(self);
+            push = self->Pos() - self->hit.from;
             NormFast(push);
             push = push * 4.0f;
             SetY(push, 0.0f);
@@ -612,31 +558,31 @@ void CEnemy__HurtStalker(CEnemy* self) {
             break;
         }
         if (self->health <= 0.0f) {
-            CEnemy__SetState(self, kEnemyStateDying);
+            CEnemy__SetState(self, ENEMY_STATE_DEAD);
             break;
         }
         self->wantedYaw = self->aimYaw;
         self->turnTime = 0.0f;
         self->turnAbsolute = 1;
         self->turnOn = 1;
-        if (self->hit.strength && self->hit.kind != kHitAcorn && self->hit.kind != kHitEgg) self->vel = push;
+        if (self->hit.strength && self->hit.kind != kWeaponAcorn && self->hit.kind != kWeaponEgg) self->vel = push;
         CEnemy__SetPhase(self, kStepRecover);
-        SetBusy(self);
+        WaitForAnimation(self);
         break;
     case kStepFlinch:
         if (!(self->health > 0.0f)) {
-            CEnemy__SetState(self, kEnemyStateDying);
+            CEnemy__SetState(self, ENEMY_STATE_DEAD);
             break;
         }
         if (self->hit.byAvatar) {
             switch (self->targetAnim) {
-            case kTargetSwingRight:
+            case AVATAR_SWING_RIGHT:
                 CActor__StartAnimation(self, 0x300, 1, 0, 0);
                 break;
-            case kTargetSwingLeft:
+            case AVATAR_SWING_LEFT:
                 CActor__StartAnimation(self, 0x200, 1, 0, 0);
                 break;
-            case kTargetSwingUp:
+            case AVATAR_SWING_UP:
                 CActor__StartAnimation(self, 0x200, 1, 0, 0);
                 break;
             default:
@@ -646,7 +592,7 @@ void CEnemy__HurtStalker(CEnemy* self) {
         } else {
             CActor__StartAnimation(self, 0x300, 1, 0, 0);
         }
-        { Vec3f from(HIT_FROM(self)); TurnToward(self, from); }
+        CEnemy__TurnToward(self, self->hit.from);
         self->wantedYaw = self->aimYaw;
         self->turnTime = 0.0f;
         self->turnAbsolute = 1;
@@ -655,16 +601,16 @@ void CEnemy__HurtStalker(CEnemy* self) {
         NormFast(push);
         push = push * 2.5f;
         SetY(push, 0.0f);
-        if (self->hit.strength && self->hit.kind != kHitAcorn && self->hit.kind != kHitEgg) self->vel = push;
+        if (self->hit.strength && self->hit.kind != kWeaponAcorn && self->hit.kind != kWeaponEgg) self->vel = push;
         CEnemy__SetPhase(self, kStepRecover);
-        SetBusy(self);
+        WaitForAnimation(self);
         break;
     case kStepRecover:
         self->envActiveLocked = 0;
-        if (self->hit.kind == kHitEgg) {
-            CEnemy__SetState(self, kEnemyStateIdle);
+        if (self->hit.kind == kWeaponEgg) {
+            CEnemy__SetState(self, ENEMY_STATE_IDLE);
         } else {
-            CEnemy__SetState(self, 3);
+            CEnemy__SetState(self, ENEMY_STATE_ATTACK);
         }
         break;
     }
@@ -678,12 +624,12 @@ void CEnemy__HurtImp(CEnemy* self) {
     case kStepHit:
         self->moveOn = 0;
         CMover__MoveForward(self, 0.0f);
-        { Vec3f from(HIT_FROM(self)); TurnToward(self, from); }
+        CEnemy__TurnToward(self, self->hit.from);
         if (self->hit.strength == kStrengthNone) {
             CActor__StartAnimation(self, 0x600, 1, 0, 0);
         } else if (self->hit.byAvatar && self->hit.strength == kStrengthDeadly) {
             CActor__StartAnimation(self, 0xF00, 1, 0, 0);
-            push = self->Pos() - HIT_FROM(self);
+            push = self->Pos() - self->hit.from;
             NormFast(push);
             push = push * 5.0f;
             SetY(push, 5.0f);
@@ -691,7 +637,7 @@ void CEnemy__HurtImp(CEnemy* self) {
             ThrowPieces(self, 3);
         } else if (self->hit.byAvatar && self->hit.breaksShield && self->hit.strength == kStrengthNormal) {
             CActor__StartAnimation(self, 0xF00, 1, 0, 0);
-            push = self->Pos() - HIT_FROM(self);
+            push = self->Pos() - self->hit.from;
             NormFast(push);
             push = push * 5.0f;
             SetY(push, 5.0f);
@@ -699,7 +645,7 @@ void CEnemy__HurtImp(CEnemy* self) {
             ThrowPieces(self, 2);
         } else if (self->hit.byAvatar && self->hit.strength == kStrengthBig) {
             CActor__StartAnimation(self, 0xF00, 1, 0, 0);
-            push = self->Pos() - HIT_FROM(self);
+            push = self->Pos() - self->hit.from;
             NormFast(push);
             push = push * 5.0f;
             SetY(push, 5.0f);
@@ -707,7 +653,7 @@ void CEnemy__HurtImp(CEnemy* self) {
             ThrowPieces(self, 2);
         } else if (self->hit.byAvatar && self->hit.pushes) {
             CActor__StartAnimation(self, 0x600, 1, 0, 0);
-            push = self->Pos() - HIT_FROM(self);
+            push = self->Pos() - self->hit.from;
             NormFast(push);
             push = push * 4.0f;
             SetY(push, 1.0f);
@@ -715,29 +661,29 @@ void CEnemy__HurtImp(CEnemy* self) {
             ThrowPieces(self, 1);
         } else {
             CActor__StartAnimation(self, 0x600, 1, 0, 0);
-            push = self->Pos() - HIT_FROM(self);
+            push = self->Pos() - self->hit.from;
             NormFast(push);
             self->health -= 0.34f;
             ThrowPieces(self, 1);
         }
         if (!(self->health > 0.0f)) {
-            CEnemy__SetState(self, kEnemyStateDying);
+            CEnemy__SetState(self, ENEMY_STATE_DEAD);
             break;
         }
         self->wantedYaw = self->aimYaw;
         self->turnTime = 0.0f;
         self->turnAbsolute = 1;
         self->turnOn = 1;
-        if (self->hit.strength && self->hit.kind != kHitEgg) self->vel = push;
+        if (self->hit.strength && self->hit.kind != kWeaponEgg) self->vel = push;
         CEnemy__SetPhase(self, kStepFlinch);
-        SetBusy(self);
+        WaitForAnimation(self);
         break;
     case kStepFlinch:
         CEnemy__SetPhase(self, kStepRecover);
         break;
     case kStepRecover:
         self->envActiveLocked = 0;
-        CEnemy__SetState(self, kEnemyStateIdle);
+        CEnemy__SetState(self, ENEMY_STATE_IDLE);
         break;
     }
 }
@@ -748,11 +694,11 @@ void CEnemy__HurtShaman(CEnemy* self) {
     if (self->busy) return;
     switch (self->statePhase) {
     case kStepHit:
-        if (self->hit.kind == kHitAcorn && self->hit.by && IsType(self->hit.by, kClass_Fighter) &&
+        if (self->hit.kind == kWeaponAcorn && self->hit.by && IsType(self->hit.by, kClass_Fighter) &&
             ((CFighter*)self->hit.by)->actorType == ACTOR_SQUIRREL && (self->hit.by->ts->scriptFlags & 0x2000)) {
             Sfx__Play3DAtPos("bamboo_gate_smash", &self->CActor::pos, 0);
-            ParticleEffect__Spawn("BarrelExp", self->box.pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
-            CEnemy__SetState(self, kEnemyStateDying);
+            SpawnEffect("BarrelExp", self->box.pos);
+            CEnemy__SetState(self, ENEMY_STATE_DEAD);
             break;
         }
         if (self->hit.strength == kStrengthNone) {
@@ -761,24 +707,24 @@ void CEnemy__HurtShaman(CEnemy* self) {
         }
         TakeHit(self);
         if (!(self->health > 0.0f)) {
-            CEnemy__SetState(self, kEnemyStateDying);
+            CEnemy__SetState(self, ENEMY_STATE_DEAD);
         } else {
-            { Vec3f from(HIT_FROM(self)); TurnToward(self, from); }
+            CEnemy__TurnToward(self, self->hit.from);
             CActor__StartAnimation(self, 0x700, 1, 0, 0);
             CEnemy__SetPhase(self, kStepFlinch);
-            push = self->Pos() - HIT_FROM(self);
+            push = self->Pos() - self->hit.from;
             NormFast(push);
             push = push * 2.5f;
-            if (self->hit.kind != kHitAcorn && self->hit.kind != kHitEgg) self->vel = push;
-            SetBusy(self);
+            if (self->hit.kind != kWeaponAcorn && self->hit.kind != kWeaponEgg) self->vel = push;
+            WaitForAnimation(self);
         }
         break;
     case kStepFlinch:
         CEnemy__SetPhase(self, kStepRecover);
         break;
     case kStepRecover:
-        if (self->isStationary) CEnemy__SetState(self, kEnemyStateIdle);
-        else CEnemy__SetState(self, 9);
+        if (self->isStationary) CEnemy__SetState(self, ENEMY_STATE_IDLE);
+        else CEnemy__SetState(self, ENEMY_STATE_BACK_AWAY);
         self->envActiveLocked = 0;
         break;
     }
@@ -792,14 +738,14 @@ void CEnemy__HurtGrunt(CEnemy* self) {
     case kStepHit:
         self->moveOn = 0;
         CMover__MoveForward(self, 0.0f);
-        { Vec3f from(HIT_FROM(self)); TurnToward(self, from); }
+        CEnemy__TurnToward(self, self->hit.from);
         if (self->hit.strength == kStrengthNone) {
             Sfx__Play3DAtPos("woody_hit", &self->CActor::pos, 0);
             CActor__StartAnimation(self, 0x600, 1, 0, 0);
         } else if (self->hit.byAvatar && self->hit.strength == kStrengthDeadly) {
             Sfx__Play3DAtPos("woody_hit_juju", &self->CActor::pos, 0);
             CActor__StartAnimation(self, 0x1A00, 1, 0, 0);
-            push = self->Pos() - HIT_FROM(self);
+            push = self->Pos() - self->hit.from;
             NormFast(push);
             push = push * 5.0f;
             SetY(push, 5.0f);
@@ -808,7 +754,7 @@ void CEnemy__HurtGrunt(CEnemy* self) {
         } else if (self->hit.byAvatar && self->hit.breaksShield && self->hit.strength == kStrengthNormal) {
             Sfx__Play3DAtPos("woody_hit_juju", &self->CActor::pos, 0);
             CActor__StartAnimation(self, 0x1A00, 1, 0, 0);
-            push = self->Pos() - HIT_FROM(self);
+            push = self->Pos() - self->hit.from;
             NormFast(push);
             push = push * 5.0f;
             SetY(push, 5.0f);
@@ -817,21 +763,21 @@ void CEnemy__HurtGrunt(CEnemy* self) {
         } else if (self->hit.byAvatar && self->hit.strength == kStrengthBig) {
             Sfx__Play3DAtPos("woody_hit_big", &self->CActor::pos, 0);
             CActor__StartAnimation(self, 0x1A00, 1, 0, 0);
-            push = self->Pos() - HIT_FROM(self);
+            push = self->Pos() - self->hit.from;
             NormFast(push);
             push = push * 5.0f;
             SetY(push, 5.0f);
             self->health -= 1.0f;
             ThrowPieces(self, 2);
             if (!(self->health > 0.0f)) {
-                CEnemy__SetState(self, kEnemyStateDying);
-                self->stateFlags |= 2;
+                CEnemy__SetState(self, ENEMY_STATE_DEAD);
+                self->stateFlags |= ENEMY_BURST_NOW;
                 break;
             }
         } else if (self->hit.byAvatar && self->hit.pushes) {
             Sfx__Play3DAtPos("woody_hit", &self->CActor::pos, 0);
             CActor__StartAnimation(self, 0x600, 1, 0, 0);
-            push = self->Pos() - HIT_FROM(self);
+            push = self->Pos() - self->hit.from;
             NormFast(push);
             push = push * 4.0f;
             SetY(push, 1.0f);
@@ -840,30 +786,30 @@ void CEnemy__HurtGrunt(CEnemy* self) {
         } else {
             Sfx__Play3DAtPos("woody_hit", &self->CActor::pos, 0);
             CActor__StartAnimation(self, 0x600, 1, 0, 0);
-            push = self->Pos() - HIT_FROM(self);
+            push = self->Pos() - self->hit.from;
             NormFast(push);
             push = push * 2.0f;
             self->health -= 0.34f;
             ThrowPieces(self, 1);
         }
         if (!(self->health > 0.0f)) {
-            CEnemy__SetState(self, kEnemyStateDying);
+            CEnemy__SetState(self, ENEMY_STATE_DEAD);
             break;
         }
         self->wantedYaw = self->aimYaw;
         self->turnTime = 0.0f;
         self->turnAbsolute = 1;
         self->turnOn = 1;
-        if (self->hit.strength && self->hit.kind != kHitEgg) self->vel = push;
+        if (self->hit.strength && self->hit.kind != kWeaponEgg) self->vel = push;
         CEnemy__SetPhase(self, kStepFlinch);
-        SetBusy(self);
+        WaitForAnimation(self);
         break;
     case kStepFlinch:
         CEnemy__SetPhase(self, kStepRecover);
         break;
     case kStepRecover:
         self->envActiveLocked = 0;
-        CEnemy__SetState(self, kEnemyStateIdle);
+        CEnemy__SetState(self, ENEMY_STATE_IDLE);
         break;
     }
 }

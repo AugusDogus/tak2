@@ -522,11 +522,11 @@ void AvatarFloatKayakState::BeginStep(F32 dt)
     if (AvatarInventory__WantsPower(avatar->inventory) && AvatarInventory__PayJuju(avatar->inventory, 0, mode->tuning->ManaBurnRate)) {
         AvatarFloatKayakState__JujuAccelerate(this);
         AvatarFloatKayakState__SetPaddleRate(this, 2.0f);
-        mode->body.unk_050 = 1;
+        mode->body.hovering = 1;
         FloatEmitter__Activate(Emitter(this, EMITTER_JUJU_HOVER));
     } else {
         AvatarFloatKayakState__SetPaddleRate(this, 1.0f);
-        mode->body.unk_050 = 0;
+        mode->body.hovering = 0;
         FloatEmitter__Deactivate(Emitter(this, EMITTER_JUJU_HOVER));
         FloatEmitter__Deactivate(Emitter(this, EMITTER_JUJU_HOVER2));
     }
@@ -622,15 +622,15 @@ void AvatarFloatKayakState::Touch(CActor* other, Contact* contact)
     else Crash(mode, surfaceA, &point, -normal);
 }
 
-// When the avatar is shut off, the float no longer looks for the river surface (unk_054), unless there is juju to hover with.
+// When the avatar is shut off, the float no longer looks for the river surface (noSurface), unless there is juju to hover with.
 void AvatarFloatKayakState::HandleEvent(int id, void* data, CActor* sender)
 {
     if (id != (EVENT_TO_AVATARS | EVENT_AVATAR_SHUT_OFF)) return;
     if (!AvatarInventory__WantsPower(avatar->inventory)) {
-        mode->body.unk_054 = 1;
+        mode->body.noSurface = 1;
     } else {
         float needed = mode->tuning->ManaBurnRate;
-        if (AvatarInventory__GetAmount(avatar->inventory, AVATAR_ITEM_JUJU) < needed) mode->body.unk_054 = 1;
+        if (AvatarInventory__GetAmount(avatar->inventory, AVATAR_ITEM_JUJU) < needed) mode->body.noSurface = 1;
         else FloatEmitter__Activate(Emitter(this, EMITTER_JUJU_HOVER2));
     }
 }

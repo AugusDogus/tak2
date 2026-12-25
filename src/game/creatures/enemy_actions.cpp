@@ -1,22 +1,15 @@
 // What the states of the enemies have in common: targets of a happy enemy, the ground below and ahead, wandering, flying, and the
 // helpers of a spawner.
-#define OWNS_800D34A0
 #include "game/functions.h"
 #include "game/actor_mgr.h"
 #include "game/actor_types.h"
-#include "game/engine.h"
-#include "game/floater.h"
+#include "game/enemy.h"
 #include "game/missile.h"
 #include "game/model.h"
-#include "game/offset.h"
 #include "game/pickups.h"
 #include "game/query.h"
-#include "game/script.h"
 
 extern "C" {
-extern S32 lbl_80405F88;                // random seed
-extern U32 lbl_80405708;                // event groups for the removal of an ignored actor
-
 CEnemy* CreateActor(const char* type, const char* model, const char*, const char*, const Vec3f* pos, int visibilitySet, float yaw)
     asm("Simple__CreateFromType");
 }
@@ -24,30 +17,23 @@ CEnemy* CreateActor(const char* type, const char* model, const char*, const char
 // Height above the ground, and the ground height, of an actor without ground below it.
 #define NO_GROUND 10000000.0f
 
-// CEnemy::state
-enum {
-    kEnemyIdle = 1,
-    kEnemyDead = 5,
-    kEnemyAtTower = 0x15
-};
-
 extern "C" {
-// Leaves nine mini dream manas in a grid around the neck of an angler or a spider. The original adds the z axis of the bone to the
-// position of the enemy, not the place of the bone.
+// Leaves nine mini dream manas in a grid around the neck of an angler or a spider. It adds the z axis of the bone to the position of
+// the enemy, not the place of the bone.
 void CEnemy__DropDreamMana(CEnemy* self)
 {
     Vec3f base;
     if (self->kind == ENEMY_ANGLER) base = ((Bone*)CActor__GetBoneByName(self, "neck6"))->local.Fwd();
     else base = ((Bone*)CActor__GetBoneByName(self, "neck5"))->local.Fwd();
-    float shiftX = RandRange(&lbl_80405F88, -3.0f, 3.0f);
-    float shiftZ = RandRange(&lbl_80405F88, -3.0f, 3.0f);
+    float shiftX = RANDOM(-3.0f, 3.0f);
+    float shiftZ = RANDOM(-3.0f, 3.0f);
     for (int i = -3; i <= 2; i += 2) {
         for (int j = -3; j <= 2; j += 2) {
             Vec3f at;
             ZeroVec(at);
-            at.x = RandRange(&lbl_80405F88, -1.0f, 1.0f) + (float)i + shiftX;
-            at.y = RandRange(&lbl_80405F88, -0.25f, 0.75f);
-            at.z = RandRange(&lbl_80405F88, -1.0f, 1.0f) + (float)j + shiftZ;
+            at.x = RANDOM(-1.0f, 1.0f) + (float)i + shiftX;
+            at.y = RANDOM(-0.25f, 0.75f);
+            at.z = RANDOM(-1.0f, 1.0f) + (float)j + shiftZ;
             at = at + base;
             at = at + self->Pos();
             new CPickup(PICKUP_DREAM_MANA, at, self->visibilitySet);
@@ -67,12 +53,11 @@ int CEnemy__FindCircuitGunk(CEnemy* self)
             && (gunk->ts->flags & kInstanceHidden)) {
             Vec3f d = self->Pos() - gunk->Pos();
             if (LenSq(d) < best) {
-                if (!self->group || !EnemyGroup__IsPartnerNameTaken((char*)(EnemyGroup*)self->group, self, gunk->ts->info->name)) {
+                if (!self->group || !EnemyGroup__IsPartnerNameTaken(self->group, self, gunk->ts->info->name)) {
                     best = LenSq(self->Pos() - gunk->Pos());
                     if (best < self->alertDistSq) {
                         self->partner = (CEnemy*)gunk;
-                        Vec3f at(gunk->CActor::pos);
-                        CEnemy__TurnToward(self, &at);
+                        CEnemy__TurnToward(self, gunk->CActor::pos);
                         found = 1;
                     }
                 }
@@ -98,17 +83,16 @@ int CEnemy__FindPowerTower(CEnemy* self)
                 if (best < self->alertDistSq) {
                     self->partner = (CEnemy*)tower;
                     found = 1;
-                    int hits = ts_GetVarInt(tower->ts, 3, "numGunkHit");
+                    int hits = ts_GetVarInt(tower->ts, TS_THREAD_AI, "numGunkHit");
                     if (hits >= self->gunkHits) {
                         Vec3f up;
                         ZeroVec(up);
                         SetY(up, 10.0f);
-                        Vec3f at(tower->CActor::pos + up);
-                        CEnemy__TurnToward(self, &at);
-                        CEnemy__SetState(self, kEnemyAtTower);
+                        CEnemy__TurnToward(self, tower->CActor::pos + up);
+                        CEnemy__SetState(self, ENEMY_STATE_FOLLOW_PATH);
                     } else if (hits < 0) {
                         self->patrol = 0;
-                        CEnemy__SetState(self, kEnemyIdle);
+                        CEnemy__SetState(self, ENEMY_STATE_IDLE);
                     }
                 }
             }
@@ -318,14 +302,11 @@ int CActor__IsWayAheadBlocked(CActor* self, float distance)
 void CEnemy__Wander(CEnemy* self)
 {
     Vec3f d = self->startPos - self->CActor::pos;
-    {
-        Vec3f to = self->startPos;
-        CEnemy__TurnToward(self, &to);
-    }
+    CEnemy__TurnToward(self, self->startPos);
     float veer = 0.0f;
     if (d.Length() < self->maxDistance) {
         veer = (self->maxDistance - d.Length()) / self->maxDistance;
-        veer = RandRange(&lbl_80405F88, -veer, veer) * lbl_80406F68;
+        veer = RANDOM(-veer, veer) * lbl_80406F68;
     }
     self->turnOn = 0;
     self->wantedYaw = self->aimYaw + veer;
@@ -396,22 +377,6 @@ void CActor__RemoveMissiles(CActor* self)
 }
 }
 
-// Ends the collision between an actor and `other`; with 0 it collides with everything again.
-static inline void IgnoreForCollision(CSimple* actor, ActorInterface* other)
-{
-    actor->ignoreInterface = other;
-    if (other) {
-        actor->ignoreActor = other->ActorInterface_v05();
-        CActor* ignored = actor->ignoreInterface->ActorInterface_v05();
-        U32 events = lbl_80405708;
-        actor->ignoredActor = ignored;
-        if (events) ignored->deathEvents |= events;
-    } else {
-        actor->ignoreActor = 0;
-        actor->ignoredActor = 0;
-    }
-}
-
 // The helpers of a spawner; their number is in gunkHits.
 struct HelperList {
     S32 count;
@@ -429,26 +394,25 @@ void CEnemy__SpawnHelper(CEnemy* self)
     self->respawnTime = gTime.prevTime + 4.0f;
     CEnemy* helper = CreateActor("nightmarepuffer", "nightmarepuffer", "", "", &self->CActor::pos, -1, self->angles.y);
     if (helper) {
-        IgnoreForCollision(self, helper);
+        IgnoreActor(self, helper);
         ActorInterface& interface = *self;
-        IgnoreForCollision(helper, &interface);
-        IgnoreForCollision(helper, (CSimple*)(CActor*)self->target);
+        IgnoreActor(helper, &interface);
+        IgnoreActor(helper, (CSimple*)(CActor*)self->target);
         CActor__StartAnimation(helper, 0x400, 1, 0, 0);
         helper->madeBySpawner = 1;
         helper->deathEvents |= EVENT_TO_ACTORS;
         helper->health = 1.0f;
         ((HelperList*)&self->gunkHits)->Add(helper);
     }
-    CEnemy__SetPhase(self, 1);
-    self->busy = 1;
-    self->busySince = gTime.prevTime;
+    CEnemy__SetPhase(self, kPhaseRun);
+    WaitForAnimation(self);
 }
 
 // Takes the helpers that have died (last step of their state) off the list of a spawner.
 void CEnemy__ForgetDeadHelpers(CEnemy* self)
 {
     for (int i = 0; i < self->gunkHits; i++) {
-        if (self->helpers[i]->state == kEnemyDead && self->helpers[i]->statePhase == 5) {
+        if (self->helpers[i]->state == ENEMY_STATE_DEAD && self->helpers[i]->statePhase == kPhaseEnd) {
             for (int j = i; j < self->gunkHits; j++) {
                 if (j == self->gunkHits - 1) self->helpers[j] = 0;
                 else self->helpers[j] = self->helpers[j + 1];
