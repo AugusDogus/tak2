@@ -51,7 +51,7 @@ void fn_8003DAA8(char*);                // last item
 void fn_8003DA9C(char*);
 void fn_8003D91C(char*);
 void fn_8003D8E8(char*);
-void fn_801C09A4(const char*, int, float, float);   // play sound
+int fn_801C09A4(const char*, float, int, float);   // play sound
 }
 
 // Main menu "up": move within the item grid (0 -> next, 1-3 -> previous, 4 -> first).
@@ -78,7 +78,7 @@ extern "C" void fn_800416B8(Screen* s) {
         break;
     }
     if (moved) {
-        fn_801C09A4(lbl_8034C650, 0, lbl_8034CD08[0], lbl_8034CD0C[0]);
+        fn_801C09A4(lbl_8034C650, lbl_8034CD08[0], 0, lbl_8034CD0C[0]);
         s->Moved();
     }
     } else {

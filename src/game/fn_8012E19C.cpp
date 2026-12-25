@@ -25,7 +25,7 @@ struct Mount { char pad[0x2824]; S32 on; int On() { return on; } };
 struct Ability { GP(Player) pl; char pad4[0xec]; GP(Mount) mount; char padf4[0x234]; F32 next; };
 extern "C" {
 extern Vec3f lbl_803D613C;               // zero vector
-int fn_801150F4(Player*, const char*, int, int);   // set an animation input
+void fn_801150F4(Player*, const char*, int, int);   // set an animation input
 int fn_801187FC(Player*, int, int, int, int, int);  // start a move
 int fn_802ABEEC(Model*, int);            // current animation id
 }

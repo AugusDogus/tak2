@@ -3,8 +3,8 @@ extern "C" {
 extern const char lbl_8037B0B0[];
 extern const char lbl_8037B0B4[];
 char* fn_801CB820(char* buf, int a, const char* b, const char* ext);
-void fn_80281E38(char* path, char* obj, int z);
-void fn_802A5348(char* obj, int which, char* path, int kind, int z);
+int fn_80281E38(char* path, char* obj, int z);
+int fn_802A5348(char* obj, int which, char* path, int kind, int z);
 void fn_802A590C(char* obj, int which, int v, int z);
 void fn_802A5A0C(char* obj, int which, int z);
 }

@@ -79,7 +79,7 @@ struct Src {
     char pad4c[8]; GP(Path) path;
 };
 extern "C" {
-float fn_802F149C(Vec3f*, U16*, float, float, float, float);
+float fn_802F149C(float, float, float, float, Vec3f*, U16*);
 void fn_802EEE64(void*, Blob*, int);
 void fn_802F12E4(const Vec3f&, const Vec3f&, M4&);
 void fn_802F4530(State*, int);
@@ -106,7 +106,7 @@ extern "C" void fn_802EF760(void* A, Src* T, Blob* S)
     }
     Vec3f n;
     U16 col;
-    float h = fn_802F149C(&n, &col, p.x, Self(p).z, 100000.0f, 0.5f);
+    float h = fn_802F149C(p.x, Self(p).z, 100000.0f, 0.5f, &n, &col);
     Self(p).y = h + S->st.Height();
     fn_802EEE64(A, S, col);
     fn_802F12E4(n, RandUp(), S->m);

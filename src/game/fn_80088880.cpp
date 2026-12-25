@@ -34,10 +34,10 @@ void fn_8020C020(char* p, int v);
 void fn_8023AF58(void*, float);
 void fn_8023B620(char*, Vec3f*, F32*);   // in a2=3 a3=9
 int fn_8023B764(void* g, char* a, char* b, char* c, int v, int z, int w);
-void fn_8023B800(char*, int, int, int, int, int);
+int fn_8023B800(char*, int, int, int, int, int);
 void fn_80252418(char*);
 int fn_80273D64(char*);                  // file exists
-void fn_8028D774(const char*, Vec3f*, int, int, int, int, float, float, float, float, int, int, int, int);
+int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
 void fn_802B7464(char* p);
 int fn_802B7EE4(void);
 char* fn_802B8654(int v);
@@ -91,6 +91,6 @@ extern "C" int fn_80088880(void* unused, int idx, Vec3f* pos)
         fn_8020C020(o, 1);
         fn_8023AF58(o, 0.5f);
     }
-    fn_8028D774((char*)lbl_803A0238[idx], pos, 0, 0, 0, 0, 0.0f, 1.0f, 1.0f, 1.0f, 0, -1, 0, 0);
+    fn_8028D774((char*)lbl_803A0238[idx], pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
     return 1;
 }

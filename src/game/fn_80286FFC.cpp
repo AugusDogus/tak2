@@ -131,7 +131,7 @@ struct Obj { char pad[0x80]; GP(Model) model; };
 struct Info { char pad[0x94]; Vec3f from; Vec3f to; };
 struct Node { M4 world; char pad[0xd8 - 0x40]; GP(Info) info; };
 struct Emit { char pad[0x10]; Vec3f pos; Vec3f local; char pad2[0xc]; GP(Node) node; };
-extern "C" int fn_80286FFC(Obj* o, Node* n, Emit* e, float t)
+extern "C" int fn_80286FFC(Obj* o, Node* n, float t, Emit* e)
 {
     e->node = n;
     Info* f = n->info;

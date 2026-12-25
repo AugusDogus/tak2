@@ -48,7 +48,7 @@ void fn_8020B5C8(Prop*, int);
 void fn_8023AF58(Prop*, float);
 void fn_80252418(Prop*);
 int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
-void fn_80294BF0(void*);                 // stop an attached effect
+int fn_80294BF0(void*);                 // stop an attached effect
 }
 struct Anim { char pad[0xc]; VS4(a) virtual void Play(const char* name); };
 // What a prop does when it is hit.

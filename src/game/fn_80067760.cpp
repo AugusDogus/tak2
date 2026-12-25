@@ -3,9 +3,9 @@ extern "C" {
 extern GP(char) lbl_80405788;
 float fn_8025BC04(char*);
 float fn_8025BB94(char*);
-void fn_8025BB40(char*, float);
-void fn_8025BBB4(char*, float);
-void fn_8025BC0C(char*, float);
+int fn_8025BB40(char*, float);
+int fn_8025BBB4(char*, float);
+int fn_8025BC0C(char*, float);
 }
 struct Game { char pad[0x3b4]; S32 done; F32 rate1; F32 rate0; F32 v0; F32 v1; F32 s0; F32 s1; };
 // Step the two blend values by rate*dt toward their targets; stop when both arrive (owns its literal).

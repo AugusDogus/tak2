@@ -62,7 +62,7 @@ struct Swim {
 extern "C" {
 void fn_8011BDD8(Anims*, int);
 void fn_8011BC54(Anims*, int, int, float);
-int fn_8005559C(char*, int, int, float);
+void fn_8005559C(char*, int, float, int);
 float fn_8018C020(float);                       // asinf
 float fn_8018C24C(float, float);                // atan2f
 float fn_802DD1A8(char*, int);
@@ -73,7 +73,7 @@ int fn_802FC390(char*, int, int, Vec3f*, Vec3f*);
 int fn_802FC2FC(char*, int, Vec3f*);
 int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
 char* fn_80293088(const char*, Vec3f*, int, int, int, int, int, int, int);
-void fn_80294D88(char*, float);
+int fn_80294D88(char*, float);
 void fn_801CA6EC(char*, int, int, Player*, char*);
 }
 static inline float Atan2(float x, float z)
@@ -102,7 +102,7 @@ extern "C" State* fn_8014E160(Swim* s)
     if (a->chans[a->upper].flags & 0x80) fn_8011BDD8(a, 0);
     a = s->pl->anims;
     if (a->chans[a->lower].flags & 0x80) fn_8011BC54(a, a->lower, 0, 1.0f);
-    fn_8005559C(lbl_80404EDC + 0x516c, 0, 0, 0.0f);
+    fn_8005559C(lbl_80404EDC + 0x516c, 0, 0.0f, 0);
     const Mtx33& M = s->pl->rot;
     Vec3f v;
     v = Fwd(M);

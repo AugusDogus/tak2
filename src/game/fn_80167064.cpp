@@ -83,7 +83,7 @@ extern GP(Game) lbl_80404F64;            // game globals
 int fn_801CE3A8(void*, const char*, int);        // name id
 int fn_802ABEEC(char*, int);
 int fn_8018E650(char*, const char*, ...);
-void fn_80167D8C(FloatRide*, const char*, float, int);
+void fn_80167D8C(FloatRide*, const char*, int, float);
 void fn_80106D1C(Mode15*, int, float);
 int fn_80106BA0(Mode15*, int, Kick*, float, float);
 }
@@ -128,7 +128,7 @@ extern "C" void fn_80167064(FloatRide* s, int mat, int unused, Vec3f* n)
         if (!(vol <= s->tuning->loud)) size = 'A';
         char buf[100];
         fn_8018E650(buf, "%s%c", name, size);
-        fn_80167D8C(s, buf, vol * str, 0x5000);
+        fn_80167D8C(s, buf, 0x5000, vol * str);
     }
     if (rumble) {
         fn_80106D1C(&lbl_80404F64->mode15[s->actor->pad], 8, 0.0f);

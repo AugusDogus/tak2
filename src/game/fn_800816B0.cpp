@@ -437,9 +437,9 @@ extern GP(char) lbl_80404F98[2];            // splat effect per blob kind
 int fn_80082908(Blob*, float);
 int fn_80082848(Blob*, float);
 int fn_8008276C(Blob*, float);
-int fn_800826A8(Blob*, float);
+void fn_800826A8(Blob*, float);
 int fn_80082594(Blob*, float);
-int fn_8028D774(char*, Vec3f*, Vec3f*, int, int, int, float, float, float, float, int, int, int, int);
+int fn_8028D774(char*, Vec3f*, Vec3f*, int, int, float, float, int, float, float, int, int, int, int);
 int fn_8026410C(SoundBank*, char*, Vec3f*);
 int fn_802648D4(SoundBank*, char*, float);
 int fn_802649BC(SoundBank*, char*);
@@ -482,7 +482,7 @@ extern "C" int fn_800816B0(Blob* b, float dt)
             b->pos = h.pos;
             fn_800826A8(b, -lbl_80406F68);
             b->rate = -1.0f / b->type->shrink;
-            fn_8028D774(lbl_80404F98[b->kind], &b->pos, &h.nrm, 0, 0, 0, 0.0f, 1.0f, 1.0f, 1.0f, 0, -1, 0, 0);
+            fn_8028D774(lbl_80404F98[b->kind], &b->pos, &h.nrm, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
             SoundBank* sb = b->owner->sounds;
             if (sb) {
                 char* s = sb->Find("glop");

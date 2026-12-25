@@ -94,9 +94,9 @@ struct Teeter {
 extern "C" {
 extern TypeId lbl_803C5D1C[];            // class id / mask (light rider)
 extern TypeId lbl_803C5D4C[];            // class id / mask (rider that can be launched)
-int fn_801B77D8(const char*, ...);       // debug print
+void fn_801B77D8(const char*, ...);       // debug print
 int fn_801E4E28(Rider*, Vec3f*, float);  // launch a rider
-int fn_80207ACC(Teeter*, Rider*);
+void fn_80207ACC(Teeter*, Rider*);
 }
 static inline bool IsA(Rider* o, TypeId& t) { return (o->type & t.mask) == t.id; }
 static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }

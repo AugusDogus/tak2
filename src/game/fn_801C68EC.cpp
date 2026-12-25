@@ -21,7 +21,7 @@ extern GP(char) lbl_804056A8;               // script blob cursor
 extern GP(char) lbl_804056AC;               // current group
 void fn_801C676C(void);                  // consume group records
 char* fn_801C66B0(char*, unsigned);      // group target by index
-void fn_80190DEC(char*, const char*);    // strcpy
+int fn_80190DEC(char*, const char*);    // strcpy
 int fn_80190E70(const char*);            // strlen
 void* Copy(void*, const void*, unsigned) asm("memcpy");
 }

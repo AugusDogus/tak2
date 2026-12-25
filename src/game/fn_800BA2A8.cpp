@@ -76,7 +76,7 @@ extern Clock lbl_803D525C;               // game time at +0x20
 extern S32 lbl_80405F88;                 // random number state
 float fn_801CDFCC(S32*, float, float);
 int fn_800BA260(Creature*);
-int fn_8023AF58(Creature*, float);
+void fn_8023AF58(Creature*, float);
 int fn_8023B8C8(Creature*, int, int, int, int);
 void* fn_8026C034();
 Path* fn_8026C3A4(void*, const char*, int);

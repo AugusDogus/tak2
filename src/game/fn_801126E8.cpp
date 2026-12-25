@@ -477,9 +477,9 @@ extern const U32 lbl_80407018;
 struct Player;
 int fn_8023B9F8(Player*, const char*);           // node by name
 void fn_802AD470(int, float);                    // node scale
-int fn_80119034(Player*);
+void fn_80119034(Player*);
 int fn_802B742C(Tex*, U16);                      // animation frame
-int fn_8023BFA4(Player*);
+void fn_8023BFA4(Player*);
 Obj* fn_8010F4E0(Player*);                       // zone
 void fn_8010F520(Player*, int);
 void fn_8023C578(Player*, U16);                  // ground colour from a material

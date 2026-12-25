@@ -18,7 +18,7 @@ struct State {
 };
 
 // Free fall for t from the previous velocity: b gives the horizontal speed, out the step relative to the stored position.
-extern "C" void fn_801335C4(State* p, Vec3f* a, Vec3f* b, Vec3f* out, float t)
+extern "C" void fn_801335C4(State* p, float t, Vec3f* a, Vec3f* b, Vec3f* out)
 {
     p->pl->vel.Set(b->x, -p->pl->gravity * t + p->pl->oldVel.y, b->z);
     float u = t * -0.5f;

@@ -8,8 +8,8 @@ char* fn_80293088(char*, char*, int, int, int, int, int, int, int);
 int fn_80190E70(const char*);
 char* fn_8026C034(void);
 char* fn_8026C3A4(char*, char*, int);
-void fn_80294F60(char*, char*);
-void fn_80294F9C(char*, float, float);
+int fn_80294F60(char*, char*);
+int fn_80294F9C(char*, float, float);
 extern char lbl_8034BD84[];
 }
 struct Cfg { char pad[0x10]; S32 lang; };

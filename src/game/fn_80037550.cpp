@@ -40,8 +40,8 @@ void fn_8028B0F4(void);
 void fn_8028B144(void);
 void fn_8028AB9C(Vec3f*);               // set ambient colour
 void* fn_8028AD28(LightDesc*);          // create light in a1=9f
-void fn_8028AE7C(void*, Vec3f*);        // light position
-void fn_8028AF88(void*, Vec3f*);        // light colour
+int fn_8028AE7C(void*, Vec3f*);        // light position
+int fn_8028AF88(void*, Vec3f*);        // light colour
 int fn_8019096C(const void*, const void*, int);   // memcmp
 }
 

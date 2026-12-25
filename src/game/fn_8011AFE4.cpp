@@ -6,7 +6,7 @@ extern "C" GP(G) lbl_80404EDC;
 extern "C" GP(const char) lbl_80405110[2];
 extern "C" int fn_80055030(char*, const char*, int);
 extern "C" void fn_8011ADDC(P*, int);
-extern "C" int fn_8011AE4C(P*, int);
+extern "C" void fn_8011AE4C(P*, int);
 extern "C" void fn_8011AFE4(P* p, int i)
 {
     p->r[i].v += 1.0f;

@@ -1,5 +1,5 @@
 #include "port/types.h"
-extern "C" { void fn_8026924C(void* p); void fn_8026063C(void* o, int a); }
+extern "C" { void fn_8026924C(void* p); int fn_8026063C(void* o, int a); }
 // Growable array read with an index that wraps around.
 struct Ring {
     GP(GP(void)) data;

@@ -92,16 +92,16 @@ extern GP(Game) lbl_80404F64;
 extern GP(Save) lbl_80404EDC;               // save data (+0x15c checkpoint record)
 extern S32 lbl_80404F00;
 extern GP(Camera) lbl_8040572C;             // player cameras
-int fn_80054B94(Vars*, Vec3f*, F32*);
+void fn_80054B94(Vars*, Vec3f*, F32*);
 int fn_80054FD4(Vars*, const char*);
 void fn_80111894(Player*, Vec3f*, float);
 int fn_80111714(Player*);
-int fn_80115A54(Player*, float);
+void fn_80115A54(Player*, float);
 int fn_80111B00(Player*);
-int fn_800FC350(Grab*);
+void fn_800FC350(Grab*);
 int fn_80104D2C(Aim*);
 int fn_8011B9B8(Pointer*, int, int, float);
-int fn_80299610(int, int, int);
+void fn_80299610(int, int, int);
 }
 static inline float Max(float a, float b) { if (a > b) return a; return b; }
 static inline int Split(int w)

@@ -83,11 +83,11 @@ extern GP(Hud) lbl_80404EDC;             // HUD
 extern char lbl_803D5340[];              // message hub
 int fn_8011A0B8(Models*, int);           // is the inventory slot unlocked
 int fn_8011A670(int);                    // power id of inventory slot i
-int fn_801CA8D4(void*, int, void*, void*);
+void fn_801CA8D4(void*, int, void*, void*);
 void fn_801161BC(Player*, int);
 int fn_801187FC(Player*, int, int, int, int, int);
-int fn_80117BD8(Player*, int, int);
-void fn_8005559C(char*, int, int, float);   // button hint
+void fn_80117BD8(Player*, int, int);
+void fn_8005559C(char*, int, float, int);   // button hint
 }
 // Select power `id` (with variant mask) on the player's power set p. Fails (0) when the power has no charges left
 // (count p+0x18 + id * 12, variant bits next to it) or its inventory slot is locked. Unless `keep`, the charge of
@@ -135,18 +135,18 @@ extern "C" int fn_8011C2E0(Inv* p, int id, U32 mask, int keep)
     case 10:
         fn_80117BD8(p->owner, 0x3e8001d, 0x2524);
         p->owner->f364 = 1;
-        fn_8005559C(lbl_80404EDC->hints, 0x3f, 1, 3.0f);
+        fn_8005559C(lbl_80404EDC->hints, 0x3f, 3.0f, 1);
         break;
     case 9:
-        fn_8005559C(lbl_80404EDC->hints, 0x41, 1, 3.0f);
+        fn_8005559C(lbl_80404EDC->hints, 0x41, 3.0f, 1);
         break;
     case 12:
-        fn_8005559C(lbl_80404EDC->hints, 0x42, 1, 3.0f);
+        fn_8005559C(lbl_80404EDC->hints, 0x42, 3.0f, 1);
         break;
     case 11: {
         float health = p->owner->health;
         if (lbl_80404F64->level->id != 0x22 || health > 1.0f)
-            fn_8005559C(lbl_80404EDC->hints, 0x40, 1, 3.0f);
+            fn_8005559C(lbl_80404EDC->hints, 0x40, 3.0f, 1);
         break;
     }
     }

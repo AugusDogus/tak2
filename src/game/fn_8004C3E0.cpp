@@ -153,14 +153,14 @@ extern GP(char) lbl_80404F64;              // game globals
 extern GP(Pads) lbl_804055C4;
 extern LevelInfo lbl_80399440[];        // level table
 extern const F32 lbl_8034DFA0[];
-int fn_8025B510(void*, int);
+void fn_8025B510(void*, int);
 int fn_8025BB40(void*, float);
 int fn_8025BBB4(void*, float);
 float fn_8025BB94(void*);
 int fn_8025BC0C(void*);
 float fn_8025BC04(void*);
-int fn_8025BCDC(void*, int);
-int fn_8025B5C0(void*, int);
+void fn_8025BCDC(void*, int);
+void fn_8025B5C0(void*, int);
 }
 
 // Options screen "OK": close it, apply the volumes and settings, copy them to the HUD and the

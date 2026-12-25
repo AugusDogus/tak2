@@ -265,13 +265,13 @@ extern "C" {
 int fn_801C14E8(void*);
 int fn_80226984(Pair0*);
 int fn_8022BB40(Pair2*);
-int fn_802250D8(Pair1*);
+void fn_802250D8(Pair1*);
 int fn_8022961C(Pair3*);
-int fn_802198D0(Pair5*);
-int fn_8022411C(Pair4*);
+void fn_802198D0(Pair5*);
+void fn_8022411C(Pair4*);
 int fn_8021912C(Pair6*);
 int fn_802334F4(Pair9*);
-int fn_8022615C(Pair8*);
+void fn_8022615C(Pair8*);
 int fn_80232E3C(Pair10*);
 }
 struct Pair0 : Pair {

@@ -120,9 +120,9 @@ struct Chain {
 };
 extern "C" {
 const M4* fn_802AE24C(Node*);            // world matrix of a scene node
-int fn_801BDE90(const Vec3f* lo, const Vec3f* hi, const M4*, int color);   // in a3=16
-int fn_801BDA74(const Vec3f* a, const Vec3f* b, int color);
-int fn_801BDB48(const Vec3f* p, float r, int color);
+void fn_801BDE90(const Vec3f* lo, const Vec3f* hi, const M4*, int color);   // in a3=16
+void fn_801BDA74(const Vec3f* a, const Vec3f* b, int color);
+void fn_801BDB48(const Vec3f* p, int color, float r);
 }
 // Debug drawing of a chain: the box of every bone at its link, and the links themselves if `lines` is set.
 extern "C" void fn_80241E34(Chain* self, int color, int lines)
@@ -136,8 +136,8 @@ extern "C" void fn_80241E34(Chain* self, int color, int lines)
         fn_801BDE90(&b->lo, &b->hi, &m, c);
         if (lines) {
             fn_801BDA74(&self->links[i - 1].pos, &self->links[i].pos, c);
-            fn_801BDB48(&self->links[i - 1].pos, 0.05f, c);
-            fn_801BDB48(&self->links[i].pos, 0.05f, c);
+            fn_801BDB48(&self->links[i - 1].pos, c, 0.05f);
+            fn_801BDB48(&self->links[i].pos, c, 0.05f);
         }
     }
 }

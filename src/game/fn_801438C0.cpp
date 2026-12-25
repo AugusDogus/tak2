@@ -58,7 +58,7 @@ int fn_802C1648(Contact*, Vec3f*, Vec3f*);   // out a2=3 a3=3
 void fn_802C217C(Contact*, Vec3f*, Vec3f*, F32*, F32*);  // in a2=3 a3=3 out a4=1 a5=1
 int fn_80200618(Vehicle*, Vec3f*, int);                     // in a2=3
 int fn_802005CC(Vehicle*, Vec3f*, Vec3f*, F32*, float);   // in a2=3 out a3=3 a4=1
-void fn_80144698(Follower*);
+int fn_80144698(Follower*);
 }
 static inline void Flip(Vec3f& v) { v = Vec3f(-v.x, -v.y, -v.z); }
 extern "C" S32 fn_801438C0(Follower* s, char* o, GP(Contact) c, int a4)

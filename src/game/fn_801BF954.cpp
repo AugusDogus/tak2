@@ -1,7 +1,7 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
 void fn_801BF8F8(char*);
-void fn_801B9010(void*, int);            // file seek
+int fn_801B9010(void*, int);            // file seek
 }
 // Stream seek (0: from the current position, 1: from the end, otherwise absolute).
 extern "C" int fn_801BF954(char* s, int off, int whence)

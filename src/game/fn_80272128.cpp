@@ -10,23 +10,23 @@ float fn_8018D424(float);                // sinf
 float fn_8018D25C(float);                // cosf
 int fn_801B8628(void);
 int fn_802B3EA0(void);
-void fn_8029901C(void);
-void fn_802B7678(int);
+int fn_8029901C(void);
+int fn_802B7678(int);
 void fn_8029A404(int, int);
 void fn_8029D2E8(int);
 void fn_80298354(int);
 void fn_8029E9D4(int);
-void fn_8028C19C(int, int, int);
+int fn_8028C19C(int, int, int);
 void fn_8028AA0C(int);
-void fn_80287798(int);
-void fn_80287AF8(int);
+int fn_80287798(int);
+int fn_80287AF8(int);
 void fn_8027389C(int);
 void fn_80272D24(int, int);
-void fn_80284200(int);
-void fn_802A0504(int, int);
-void fn_8028B854(int);
-void fn_8028BA6C(int);
-void fn_8028BC3C(int);
+int fn_80284200(int);
+int fn_802A0504(int, int);
+int fn_8028B854(int);
+int fn_8028BA6C(int);
+int fn_8028BC3C(int);
 }
 struct Settings {
     S32 w[0x14];                         // +0x00..+0x4c subsystem settings

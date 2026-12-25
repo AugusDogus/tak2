@@ -182,7 +182,7 @@ int fn_802DD678(void*, Segment*, Vec3f* hit, int);
 int fn_802FC184(void*, Segment*, Vec3f* hit, int);
 int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
 int fn_801C0BD0(const char*, Hook*, float, float, int);
-void fn_80294BF0(char*);
+int fn_80294BF0(char*);
 char* fn_8021467C(char*, int);           // camera mode object by id
 Vec3f* fn_80217588(char*);
 Vec3f* fn_80217590(char*);

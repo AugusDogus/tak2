@@ -1,6 +1,6 @@
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-extern "C" int fn_802706B4(void*, float, float, int, float, float, float, float);
+extern "C" void fn_802706B4(void*, float, float, int, float, float, float, float);
 extern "C" void fn_802B6EFC(char* v)
 {
     PORT_F(S32, v, 0x88) = 0;

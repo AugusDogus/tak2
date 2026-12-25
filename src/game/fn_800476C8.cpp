@@ -190,7 +190,7 @@ void fn_802CED68(void*, const char*);   // dialog text
 void fn_802D3494(void*, float, float, float, float);   // colour
 void fn_800743A4(void*, int);
 int fn_80071CEC(void*);                 // slot empty
-void fn_800747B0(void*);
+int fn_800747B0(void*);
 void fn_802D30A8(void*, float, float);  // position
 int fn_80073C10(void*, SaveInfo*);      // read slot info
 int fn_8018E650(char*, const char*, ...);   // sprintf
@@ -215,7 +215,7 @@ void fn_800435B0(void*, int, int);
 void fn_802CF0D8(void*, void (*)(int, Wd*), void*);   // result callback
 void fn_800463DC(int, Wd*);
 void fn_802D32EC(void*, float, float, float, float);   // colour
-void fn_802602B8(void*, float);
+int fn_802602B8(void*, float);
 void fn_80260484(void*);
 extern Timer lbl_803D525C;              // frame timer
 extern char lbl_8034D1C4[];

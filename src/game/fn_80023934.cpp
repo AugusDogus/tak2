@@ -12,7 +12,7 @@ extern char lbl_80345F64[];   // "head"
 extern char lbl_80347048[];   // "mumhead"
 extern S32 lbl_80405BDC;
 extern float lbl_80347050[], lbl_80347054[];
-void fn_8023B958(void*, const char*, unsigned char*);
+int fn_8023B958(void*, const char*, unsigned char*);
 Vec3f fn_8023BF5C(void*, int);
 char* fn_80099BA8(void*, const char*, Vec3f*);
 }

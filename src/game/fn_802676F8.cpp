@@ -1,6 +1,6 @@
 #include "port/types.h"
 #include "game/vtab.h"
-extern "C" void fn_80262700(void* p, float f);
+extern "C" int fn_80262700(void* p, float f);
 // Applies the value (+0x58) to the member (+8) when present.
 extern "C" void fn_802676F8(char* o)
 {

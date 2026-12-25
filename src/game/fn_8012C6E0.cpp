@@ -149,9 +149,9 @@ extern F32 lbl_80406F68;                    // pi
 extern F32 lbl_80406F6C;                    // 2 pi
 extern F32 lbl_80406F88;                    // degrees to radians
 extern F32 lbl_80406F8C;                    // radians to degrees
-void fn_800F647C(Vec3f*, F32*, float, float);   // heading to a point
+int fn_800F647C(Vec3f*, float, float, F32*);   // heading to a point
 int fn_8010F17C(Player*);                   // component active
-int fn_801150F4(Player*, const char*, int, int);    // set an animation input
+void fn_801150F4(Player*, const char*, int, int);    // set an animation input
 int fn_801152A8(Player*);                   // current stance
 int fn_801187FC(Player*, int, int, int, int, int);  // start a move
 int fn_8011A730(Inv*);
@@ -241,7 +241,7 @@ extern "C" void fn_8012C6E0(Ability* s)
                 d = q.found->pos - q.pos;
                 d.Normalize();
                 F32 ang;
-                fn_800F647C(&q.pos, &ang, q.found->pos.x, q.found->pos.z);
+                fn_800F647C(&q.pos, q.found->pos.x, q.found->pos.z, &ang);
                 ang *= lbl_80406F88;
                 s->pl->yaw = ang + lbl_80406F68;
             } else {

@@ -123,7 +123,7 @@ struct M4 {
 struct Node { M4 world; M4 local; char pad[0xc0 - 0x80]; GP(Node) parent; char pad2[4]; GP(Node) child; GP(Node) next; GP(char) skel; char pad3[4]; GP(M4) info; U32 flags; };
 struct Stats { char pad[0x80]; S32 updates; };
 extern "C" Node* fn_802AE24C(Node*);
-extern "C" void fn_802AF788(Node* o, M4* out)
+extern "C" int fn_802AF788(Node* o, M4* out)
 {
     out->Mul(*o->info, fn_802AE24C(o)->world);
 }

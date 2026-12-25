@@ -9,7 +9,7 @@
 extern "C" {
 extern F32 lbl_80406F68;                 // pi
 void fn_8011512C(char*, const char*, float, int);
-void fn_801187FC(char*, int, int, int, int, int);
+int fn_801187FC(char*, int, int, int, int, int);
 float fn_8018C24C(float, float);         // atan2f
 float fn_802ABB10(char* blk, int w, const char* name);   // script parameter
 }

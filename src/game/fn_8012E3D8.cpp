@@ -20,8 +20,8 @@ void fn_8004FD88(char*, int, int, int, int, int);   // HUD mode of a player view
 void fn_801150F4(char*, const char*, int, int);
 int fn_801152A8(char*);
 void fn_80119448(char*);
-void fn_8011B814(void*, int, int);
-void fn_8011B9B8(void*, int, int, float);
+int fn_8011B814(void*, int, int);
+int fn_8011B9B8(void*, int, int, float);
 void fn_8023BD50(char*, int, int);
 }
 static inline S32 Level() { return F(S32, F(GP(char), lbl_80404F64, 0x3a0), 4); }

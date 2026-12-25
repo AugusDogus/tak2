@@ -1,5 +1,5 @@
 #include "port/types.h"
-extern "C" { extern S32 lbl_80405624; int fn_801B9848(S32*, S32*); void fn_801BC6C4(); }
+extern "C" { extern S32 lbl_80405624; int fn_801B9848(S32*, S32*); int fn_801BC6C4(); }
 extern "C" int fn_801B99AC(S32* s, int mode, S32* a, S32* b, S32* err) {
     int q;
 top:

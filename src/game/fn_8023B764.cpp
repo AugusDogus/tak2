@@ -1,5 +1,5 @@
 #include "port/types.h"
-extern "C" { void fn_801CB1A8(void* g, const char* path); int fn_801CB398(void* g, int p, int a, int b, int c, int d, int e); void fn_801CB284(void* g); extern char lbl_803D53E4[]; }
+extern "C" { int fn_801CB1A8(void* g, const char* path); int fn_801CB398(void* g, int p, int a, int b, int c, int d, int e); int fn_801CB284(void* g); extern char lbl_803D53E4[]; }
 struct O { char pad[0x80]; S32 p80; };
 // The second argument is a path pushed around the call (fn_801CB1A8 takes it; PORT proto_asm 2026-10-06).
 extern "C" int fn_8023B764(O* o, const char* path, int a, int b, int c, int d, int e) {

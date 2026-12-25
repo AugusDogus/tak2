@@ -6,8 +6,8 @@ char* fn_801D5FBC(void*, void*, int);
 float fn_802AB6B8(void*, void*);
 char* fn_8023B9F8(void*, int);               // node by id
 int fn_802AD408(void*);                      // node usable
-int fn_802AD37C(void*, int);
-int fn_802AB564(void*, void*, int);
+void fn_802AD37C(void*, int);
+void fn_802AB564(void*, void*, int);
 void fn_802AB5A4(void*, void*, float);
 }
 

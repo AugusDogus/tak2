@@ -1,4 +1,4 @@
-extern "C" { extern char lbl_80385A08[]; void fn_802CC34C(void* o); void fn_802D208C(void* p); void fn_802D6D08(void* p); void fn_802D2230(void* a, void* b); }
+extern "C" { extern char lbl_80385A08[]; int fn_802CC34C(void* o); int fn_802D208C(void* p); int fn_802D6D08(void* p); void fn_802D2230(void* a, void* b); }
 extern "C" char* fn_802D5EF0(char* o) {
     fn_802CC34C(o);
     *(char**)(o + 0x10) = lbl_80385A08;

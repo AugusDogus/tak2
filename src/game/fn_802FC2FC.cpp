@@ -9,7 +9,7 @@ struct Ring {
 };
 struct R2 { GP(Ring) r; };
 extern "C" R2* lbl_804060DC;
-extern "C" void fn_802FC2FC(GP(Ring)* o, int k, V3* v) {
+extern "C" int fn_802FC2FC(GP(Ring)* o, int k, V3* v) {
     if (k >= 0 && k < lbl_804060DC->r->n) {
         V3 c = *v;
         fn_802FF9B0((*o)->At(k), &c);

@@ -29,7 +29,7 @@ struct O {
 extern "C" {
 extern char lbl_803D53E4[];
 void fn_802EAA4C(N*, int);
-void fn_801CB5D4(char*, Pair*);
+int fn_801CB5D4(char*, Pair*);
 void* memset(void*, int, unsigned);
 }
 extern "C" void fn_802EC018(O* o) {

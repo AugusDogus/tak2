@@ -5,13 +5,13 @@ extern "C" {
 int fn_802648D4(char *, int, float);
 int fn_802649BC(char *, int);
 char * fn_80190CB4(char *, char *);
-void fn_80264AB4(char *, char *);
+int fn_80264AB4(char *, char *);
 char * fn_80190DEC(char *, const char *);
 int fn_8026556C(char *);
 int fn_80265690(char *);
 char *fn_8026568C(char *);
 float fn_80265698(char *);
-int fn_80263FDC(char *, int, float);
+int fn_80263FDC(float, char *, int);
 extern char lbl_80381D44[];
 extern char lbl_80381D48[];
 
@@ -59,7 +59,7 @@ void fn_802650D8(char *arg0, float farg0) {
         temp_r29_4 = PORT_F(GP(char), arg0, 0);
         PORT_F(S32, arg0, 4) = temp_r3_2;
         fn_802648D4(temp_r29_4, temp_r3_2, fn_80265698(temp_r27) * farg0);
-        fn_80263FDC(PORT_F(GP(char), arg0, 0), PORT_F(S32, arg0, 8), -1.0f);
+        fn_80263FDC(-1.0f, PORT_F(GP(char), arg0, 0), PORT_F(S32, arg0, 8));
         fn_802649BC(PORT_F(GP(char), arg0, 0), PORT_F(S32, arg0, 4));
         temp_r11_2 = PORT_F(GP(char), arg0, 0);
         temp_r9_2 = PORT_F(GP(char), temp_r11_2, 0x3C);
@@ -67,7 +67,7 @@ void fn_802650D8(char *arg0, float farg0) {
         temp_r29_5 = PORT_F(GP(char), arg0, 0);
         PORT_F(S32, arg0, 8) = temp_r3_3;
         fn_802648D4(temp_r29_5, temp_r3_3, fn_80265698(temp_r27) * farg0);
-        fn_80263FDC(PORT_F(GP(char), arg0, 0), PORT_F(S32, arg0, 8), 1.0f);
+        fn_80263FDC(1.0f, PORT_F(GP(char), arg0, 0), PORT_F(S32, arg0, 8));
         fn_802649BC(PORT_F(GP(char), arg0, 0), PORT_F(S32, arg0, 8));
     }
 }

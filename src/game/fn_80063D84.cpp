@@ -7,7 +7,7 @@ extern Item lbl_8039A5CC[];
 extern World lbl_80399440[];
 void fn_80063FCC(char*, const char*, char*);
 int fn_80063A14(char*, int);
-int fn_801C09A4(const char*, int, float, float);
+int fn_801C09A4(const char*, float, int, float);
 void fn_80063B5C(char*, int, int);
 void fn_80061500(char*);
 }
@@ -23,7 +23,7 @@ extern "C" void fn_80063D84(char* p)
     } else if (!lbl_8039A5CC[sel].found) {
         fn_80063FCC(p, "You must find this card in the \"%s\" world to learn the recipe before you can mix it.", lbl_80399440[lbl_8039A5CC[sel].level].name);
     } else if (fn_80063A14(p, sel)) {
-        fn_801C09A4("alchemy_mix", 0, 1.0f, 0.0f);
+        fn_801C09A4("alchemy_mix", 1.0f, 0, 0.0f);
         fn_80063B5C(p, F(int, p, 0x1a8), 1);
     } else {
         fn_80063FCC(p, "You do not have enough ingredients to mix this recipe.", 0);
@@ -47,7 +47,7 @@ extern "C" void fn_80063E74(char* p)
     } else if (lbl_8039A5CC[found].unlocked) {
         fn_80063FCC(p, "This recipe has already been mixed on card \"%s\".", lbl_8039A5CC[found].name);
     } else if (fn_80063A14(p, found)) {
-        fn_801C09A4("alchemy_mix", 0, 1.0f, 0.0f);
+        fn_801C09A4("alchemy_mix", 1.0f, 0, 0.0f);
         fn_80063B5C(p, found, 1);
         fn_80061500(p);
         fn_80063FCC(p, "You just mixed the recipe for card \"%s\".", lbl_8039A5CC[found].name);

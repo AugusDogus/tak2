@@ -12,7 +12,7 @@
 #include "game/vtab.h"
 extern "C" {
 void fn_80252418(char*);                          // stop the sound
-void fn_802E8418(int, void*, float, float);       // fade a light
+int fn_802E8418(int, void*, float, float);       // fade a light
 void fn_8023AF58(char*);                          // default death animation
 void fn_8013C2A4(char*, int);                     // select the charge level
 void fn_80128EE8(char*);                          // drop the carried object

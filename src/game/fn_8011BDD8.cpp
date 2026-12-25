@@ -70,7 +70,7 @@ struct Inv {
     bool Active() { bool on = true; if (!cur) on = false; return on; }
 };
 extern "C" {
-void fn_80086358(char*, int);
+int fn_80086358(char*, int);
 void fn_8009B6D0(Held*, Player*);
 void fn_80115440(Player*, int, int);
 void fn_80117C2C(Player*, int);

@@ -14,7 +14,7 @@ extern "C" {
 char* fn_80256CD0(Src*, int);
 char* fn_80256D14(Src*, int);
 int fn_80190E70(char*);
-void fn_80190DEC(char*, char*);
+int fn_80190DEC(char*, char*);
 void* __builtin_vec_new(unsigned);
 }
 extern "C" void fn_802E7B90(O* o) {

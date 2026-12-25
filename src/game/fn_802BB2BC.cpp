@@ -16,7 +16,7 @@ extern S32 lbl_80405850;
 extern GP(Ob) lbl_803DAA34[];
 extern M4 lbl_803D5FB8;
 }
-extern "C" void fn_802BB2BC(void)
+extern "C" int fn_802BB2BC(void)
 {
     for (int i = 0; i < lbl_8040584C; i++) {
         Ob* o = lbl_803DAA34[i];

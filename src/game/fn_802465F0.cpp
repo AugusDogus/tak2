@@ -115,7 +115,7 @@ struct O;
 struct Hook;
 extern "C" {
 extern char lbl_803811B0[], lbl_803811D0[];
-void fn_8023DE0C(Hook*, O*);
+int fn_8023DE0C(Hook*, O*);
 }
 struct Hook { char pad[8]; GP(char) vt; Hook(O* o) { fn_8023DE0C(this, o); vt = lbl_803811D0; } };
 struct List { S32 head, tail, pad, count; List() { tail = 0; head = 0; pad = 0; count = 0; } };

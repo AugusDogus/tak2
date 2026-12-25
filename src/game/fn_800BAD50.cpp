@@ -39,7 +39,7 @@ struct Npc {
 };
 extern "C" {
 extern S32 lbl_80405F88;               // RNG
-int fn_800B65C8(Npc*, int);            // set state
+void fn_800B65C8(Npc*, int);            // set state
 void fn_800B6808(Npc*, int);           // set action
 Npc* fn_800DA5B8(char*, Npc*, int);    // group: a partner in the given phase
 float fn_801CDFCC(S32* seed, float lo, float hi);

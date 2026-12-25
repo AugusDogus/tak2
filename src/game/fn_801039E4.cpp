@@ -68,7 +68,7 @@ static inline void NormFast(Vec3f& v) { float l = v.Length(); v *= 1.0f / l; }
 // s+0xbc / +0xc0 = signed angle to sweep between the player's facing and the eye direction: taken the long way round
 // (+-360 degrees) when the eye is within 90 degrees of straight ahead, otherwise the short way at half the duration
 // (s+0xb8 = 4 -> 2). Marks the player's model (flag 0x20000) and remembers the start eye at s+0xc8.
-extern "C" void fn_801039E4(Ovr* s)
+extern "C" int fn_801039E4(Ovr* s)
 {
     lbl_8040572C->on = 0;
     s->on = 1;

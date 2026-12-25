@@ -67,12 +67,12 @@ extern GP(Globs) lbl_80404F64;               // game globals
 extern GP(char) lbl_80404EDC;               // HUD
 extern LevelTable lbl_80399440;              // level table (0x34-byte entries, flags at +0x20)
 extern char lbl_803D5340[];              // message hub
-int fn_8005559C(char*, int, int, float);       // HUD prompt
+void fn_8005559C(char*, int, float, int);       // HUD prompt
 void fn_800FE714(void*, int, float, float);
-int fn_800FE834(CamMode*, int, float);
-int fn_8011BDD8(Items*, int);
+void fn_800FE834(CamMode*, int, float);
+void fn_8011BDD8(Items*, int);
 Vec3f fn_8011E364(char* src);
-int fn_8011E644(char*);
+void fn_8011E644(char*);
 int fn_80144698(St*);
 int fn_80145AE4(char*);
 void fn_801CA6EC(void*, int, void*, void*, void*);     // post a message
@@ -121,8 +121,8 @@ extern "C" char* fn_80142A6C(St* s)
         }
     }
     if (!(lbl_80399440.rows[lbl_80404F64->level->id].flags & 0x80)) {
-        if (s->veh->weapon) fn_8005559C(lbl_80404EDC + 0x516c, 0xa, 0, 0.0f);
-        else fn_8005559C(lbl_80404EDC + 0x516c, 0xb, 0, 0.0f);
+        if (s->veh->weapon) fn_8005559C(lbl_80404EDC + 0x516c, 0xa, 0.0f, 0);
+        else fn_8005559C(lbl_80404EDC + 0x516c, 0xb, 0.0f, 0);
     }
     fn_801CA6EC(lbl_803D5340, 0x8010a, 0, s->pl, 0);
     return s->gun;

@@ -68,9 +68,9 @@ extern "C" {
 extern F32 lbl_803D527C[];                              // game time
 int fn_8023B8C8(Creature*, int, int, int, int);         // play animation
 void fn_800B6808(Creature*, int);                       // set action
-void fn_800D0928(Creature*);
+int fn_800D0928(Creature*);
 int fn_801C0BFC(const char*, Vec3f*, int);              // sound at position
-int fn_801C0E70(S32*);                                  // stop sound
+void fn_801C0E70(S32*);                                  // stop sound
 void fn_8020B34C(Creature*);
 void fn_8023AF58(Creature*, float);
 int fn_80294BF0(void*);

@@ -15,8 +15,8 @@ float fn_801CDFCC(S32* seed, float lo, float hi);   // random float in [lo, hi)
 float fn_8018C24C(float, float);         // atan2
 float fn_8018D424(float);                // sin
 float fn_8018D25C(float);                // cos
-int fn_8009BF00(Vec3f* pos, Vec3f* vel, U32 owner, float life, int);   // in a1=3 a2=3
-int fn_801C0974(const char*, int);       // play a sound by name
+void fn_8009BF00(Vec3f* pos, Vec3f* vel, U32 owner, int, float life);   // in a1=3 a2=3
+void fn_801C0974(const char*, int);       // play a sound by name
 }
 // Simulated chain: one node per point, one body per point with the previous position and the velocity.
 struct ChainNode { char p0[0x28]; Vec3f pos; };
@@ -121,6 +121,6 @@ extern "C" void fn_8009F410(Plant* p, int n)
             pos.z = Jitter(Z(p->pos), side);
             pos.y = Y(p->pos) - 1.0f;
         }
-        fn_8009BF00(&pos, &dir, p->owner, 10.0f, -1);
+        fn_8009BF00(&pos, &dir, p->owner, -1, 10.0f);
     }
 }

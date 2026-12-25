@@ -33,7 +33,7 @@ static inline float Z(const Vec3f& v) { return v.z; }
 // Per-frame step of a water ripple source (o) over dt: turns by its rate, drifts with its owner's current on x / z,
 // grows or shrinks its size with the rate of its life stage and fades its alpha. The colour becomes white with
 // alpha * 255 clamped to a byte; the matrix is rebuilt when the angle or size changed.
-extern "C" void fn_8030518C(Ripple* o, float dt)
+extern "C" int fn_8030518C(Ripple* o, float dt)
 {
     int dirty = 0;
     if (Abs(o->spin) >= 1e-7f) {

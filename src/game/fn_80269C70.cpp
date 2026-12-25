@@ -100,7 +100,7 @@ struct Base { char pad[0x64]; GP(char) vt; };
 struct Obj : Base { Pool<Node> pool; };
 extern "C" {
 extern char lbl_803820F8[];
-void fn_80268D3C(Obj*, const char*, int, int, int);
+int fn_80268D3C(Obj*, const char*, int, int, int);
 }
 extern "C" Obj* fn_80269C70(Obj* o, const char* name, int a, int b, int c)
 {

@@ -510,7 +510,7 @@ struct Shadow {
 extern "C" {
 int fn_80308860(Shadow*, float);
 void fn_80308604(Shadow*, F32*, F32*);
-int fn_802E8870(Shadow*);
+void fn_802E8870(Shadow*);
 int fn_8030869C(Shadow*, float, float);
 }
 // Drops a ground shadow: finds the floor under the owner, tilts the quad to its normal and refreshes the bounds.

@@ -18,12 +18,12 @@ extern char lbl_8037EF80[];
 extern F32 lbl_80405724;
 extern char lbl_8037EF8C[];
 extern F32 lbl_80405728;
-void fn_801C1D78(void*, char*);
-void fn_801C211C(void*, char*, char*);
-void fn_801C2AE0(float, void*, char*, char*, F32*, int, int, int, int);
-void fn_801C21FC(void*, char*);
+int fn_801C1D78(void*, char*);
+int fn_801C211C(void*, char*, char*);
+int fn_801C2AE0(float, void*, char*, char*, F32*, int, int, int, int);
+int fn_801C21FC(void*, char*);
 }
-extern "C" void fn_802118E4(O* o, char* nm) {
+extern "C" int fn_802118E4(O* o, char* nm) {
     char* t = lbl_8037EF3C;
     fn_801C1D78(lbl_804056A0, t);
     fn_801C211C(lbl_804056A0, t, nm);

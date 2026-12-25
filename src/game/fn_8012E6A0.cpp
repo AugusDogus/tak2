@@ -23,8 +23,8 @@ void fn_801150F4(Player*, const char*, int, int);
 int fn_8011515C(Player*, const char*, int);
 void fn_801161BC(Player*, int);
 int fn_8013D230(Bola*);
-int fn_801BC144(int);                   // yield
-int fn_801BC1C4(void);                  // end task
+void fn_801BC144(int);                   // yield
+void fn_801BC1C4(void);                  // end task
 }
 static inline bool HasBola(Player* p) { bool r = true; if (p->model->bola == 0) r = false; return r; }
 static inline void Stop(Player* p)

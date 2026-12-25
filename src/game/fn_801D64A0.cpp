@@ -2,7 +2,7 @@
 extern "C" {
 int fn_802AB650(void* o, int ch);
 float fn_802AB6B8(void* o, int ch);
-void fn_802B01D4(char* p, float v);   // the popped value is the next call's argument (protoscan LEFTOVER, 2026-10-07)
+int fn_802B01D4(char* p, float v);   // the popped value is the next call's argument (protoscan LEFTOVER, 2026-10-07)
 }
 // Prepares channel ch and calls fn_802B01D4 on the entry (0x14 bytes each, from +0x108) selected by the channel value.
 extern "C" void fn_801D64A0(char* o, int ch)

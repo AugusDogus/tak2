@@ -1,6 +1,6 @@
 #include "port/types.h"
 #include "math/vec.h"
-extern "C" int fn_8021428C(Vec3f* eye, Vec3f* at, Vec3f* up, void* out);   // look-at; in a1=3 a2=3 a3=3
+extern "C" void fn_8021428C(Vec3f* eye, Vec3f* at, Vec3f* up, void* out);   // look-at; in a1=3 a2=3 a3=3
 struct Mat33 : Mtx33 {
     Mat33() {}
     Mat33& operator=(const Mat33& o) {

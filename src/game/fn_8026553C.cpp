@@ -4,7 +4,7 @@ extern "C" {
 extern char lbl_80381D78[];
 }
 // Clears the record.
-extern "C" void fn_8026553C(void *arg0) {
+extern "C" int fn_8026553C(void *arg0) {
     float f = *(F32*)lbl_80381D78;
     PORT_F(S8, arg0, 0) = (signed char)0;
     PORT_F(S32, arg0, 0x20) = 0;

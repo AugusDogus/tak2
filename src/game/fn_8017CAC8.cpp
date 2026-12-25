@@ -14,7 +14,7 @@ struct Ammo;
 extern "C" {
 int fn_800862D4(Ammo*, int);
 int fn_80086358(Ammo*, int);
-int fn_8011E288(Launcher*, int);
+void fn_8011E288(Launcher*, int);
 void fn_8011E528(Launcher*);
 void fn_8017C720(State*);
 void fn_8017CD7C(State*);

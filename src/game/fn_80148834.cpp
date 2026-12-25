@@ -100,10 +100,10 @@ extern "C" {
 extern GP(Session) lbl_80404EDC;
 int fn_801150AC(Player*, int);           // script argument as an int
 void fn_8011C600(Items*);
-int fn_8005559C(char*, int, float, int); // HUD prompt
+void fn_8005559C(char*, int, float, int); // HUD prompt
 Vec3f fn_8011E364(char* aim);            // hand position
-int fn_8011BDD8(Items*, int);            // end the item mode
-int fn_8011E644(char*);
+void fn_8011BDD8(Items*, int);            // end the item mode
+void fn_8011E644(char*);
 int fn_8009B7D4(int);                    // object kind of an item
 Obj* fn_80099AD4(void*, int, Vec3f*, int);   // constructor
 void fn_8009A874(Obj*, int);

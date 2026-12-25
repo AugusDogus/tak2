@@ -1,7 +1,7 @@
 #include "port/types.h"
 #include "game/vtab.h"
 struct O { char a[0x450]; S32 v450; S32 v454; };
-extern "C" void fn_80274C38(int a, int b);
+extern "C" int fn_80274C38(int a, int b);
 extern "C" int fn_802CA5FC(O* o)
 {
     if (o->v450 == o->v454) o->v450 = 0;

@@ -14,9 +14,9 @@ void fn_801B77D8(char*, ...);
 int fn_8023B958(void*, char*, U8*);
 void *fn_8023BAB8(void*, void*, int);
 int fn_802649BC(int, int);
-void fn_80264AB4(int, void*);
+int fn_80264AB4(int, void*);
 int fn_80264A50(int, int);
-void fn_8026410C(int, int, void*);
+int fn_8026410C(int, int, void*);
 }
 extern "C" void fn_8023DC40(Emitter *self, char *name) {
     V3 pos;

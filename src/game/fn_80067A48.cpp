@@ -41,19 +41,19 @@ extern GP(char) lbl_80405774;
 extern GP(char) lbl_8040577C;
 extern GP(char) lbl_80405780;
 extern S32 lbl_804057B4;
-void fn_80067FA8(char*, char*);
+int fn_80067FA8(char*, char*);
 char* fn_80068908(char*);
-void fn_80190CB4(char*, char*);   // strcat
+int fn_80190CB4(char*, char*);   // strcat
 int fn_801CB330(DataFile*, char*, int);
 int fn_8021C004(char*, int);
 void fn_80256EBC(char*, int, char*);
-void fn_80256860(char*, char*);
+int fn_80256860(char*, char*);
 void fn_80248C88(char*, char*);
 int fn_80274F60(int, char*, int, int);
 void fn_8026C008(void);
 char* fn_8026C034(void);
-void fn_8026C088(char*, char*, int, int);
-void fn_8026C1F0(char*, int);
+int fn_8026C088(char*, char*, int, int);
+int fn_8026C1F0(char*, int);
 void fn_80278358(Lst*);
 }
 #define Name(s, bit, kind) fn_8026C088(fn_8026C034(), s, bit, kind)

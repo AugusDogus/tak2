@@ -813,7 +813,7 @@ struct Pair {
 };
 // Pair update: oriented box a against the triangles of mesh b inside a's bounds. Every triangle that overlaps is appended as a
 // record {triangle, box-space normal, box-space vertices}; afterwards the contact arrays are reserved from the record count.
-extern "C" void fn_8022BB40(Pair* o)
+extern "C" int fn_8022BB40(Pair* o)
 {
     o->flags |= 1;
     o->Clear();

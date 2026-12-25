@@ -6,8 +6,8 @@ extern S32 lbl_80406104;
 void* memset(void*, int, unsigned int);
 void* memcpy(void*, const void*, ...);
 void* memmove(void*, const void*, unsigned int);
-void fn_802B7A88(int, int, float);
-void fn_802B7B4C(void);
+void fn_802B7A88(float, int, int);
+int fn_802B7B4C(void);
 }
 struct Nd {
     F32 vx, vy, vz; char pad[0x14 - 0xc]; F32 f14, f18, f1c, f20, f24, f28; S32 f2c, f30, f34, f38;
@@ -61,12 +61,12 @@ struct PList {
 };
 struct ListOwner { GP(PList) l; S32 owns; void Add(Nd* n) { l->Add(n); } };
 extern "C" ListOwner lbl_803E748C[][2];
-extern "C" Nd* fn_802F8F3C(int a, float f28, int p1, float f29, int p2, float f30, float f31, int kind, float f27, float f26, float f25, int p3)
+extern "C" Nd* fn_802F8F3C(int a, float f28, float f29, float f30, float f31, float f27, int p1, float f26, float f25, int p2, int kind, int p3)
 {
     Nd* n = new Nd(p1, p2, p3, f28, f29, f30, f31, f27, f26, f25);
     lbl_803E748C[kind][a].Add(n);
     if (kind == 0)
-        fn_802B7A88(1, lbl_80406104, 1.0f);
+        fn_802B7A88(1.0f, 1, lbl_80406104);
     else
         fn_802B7B4C();
     return n;

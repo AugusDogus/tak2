@@ -1,7 +1,7 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
 extern char lbl_8036E0B0[];
-void fn_8008478C(char*);
+int fn_8008478C(char*);
 }
 // Constructor: base, vtable at +0x48, timer 0 and id -1 (owns its literal).
 extern "C" char* fn_800748F8(char* o)

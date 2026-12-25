@@ -7,8 +7,8 @@ char* fn_801D5FBC(void*, void*, int);   // script object argument
 extern float lbl_8034678C[];
 void fn_8011E308(void*, int);
 void* fn_80086358(void*, int);
-void fn_8011B9B8(void*, int, int, float);
-void fn_8011B814(void*, int, int);
+int fn_8011B9B8(void*, int, int, float);
+int fn_8011B814(void*, int, int);
 }
 
 // Script (object): reset the object's controller (+0x5bfc), select slot 0x6a, and reset its

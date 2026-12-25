@@ -68,11 +68,11 @@ extern "C" {
 int fn_80117CD0(Player*);
 int fn_80117CD8(Player*);
 Entity* fn_8010F4E0(Player*);
-int fn_8011A864(Inventory*);
+void fn_8011A864(Inventory*);
 Game* fn_80066874();
-int fn_800FC350(Camera*);
+void fn_800FC350(Camera*);
 int fn_8023D070(Player*);
-int fn_80110C5C(Player*, int);
+void fn_80110C5C(Player*, int);
 }
 
 // Player state archive: save != 0 copies the player's state into s (positions, rotation, scalars, the 20 trail records, ids of

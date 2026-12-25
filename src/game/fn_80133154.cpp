@@ -47,7 +47,7 @@ extern "C" {
 void fn_801333F8(State*, float, float, Vec3f*, Vec3f*);       // horizontal part of a move step
 void fn_801334E0(State*, F32* dy, F32* vy, F32* g, float t);   // vertical part: fall for t
 int fn_8014F9D4(Vec3f* p, F32* outY, S32* outId, Vec3f* col, float y1, float y2);   // ground height
-int fn_80150430(char*, Vec3f* vel, Vec3f* out, Vec3f* body, int mode, float dt);    // slide move
+int fn_80150430(char*, Vec3f* vel, float dt, Vec3f* out, Vec3f* body, int mode);    // slide move
 }
 // Air move step of a player component (s; *s = player): the vertical part (fn_801334E0) gives the drop and the new
 // vertical speed; when the ground (probed below player+0x374) is higher than the new height, the player first falls
@@ -82,7 +82,7 @@ extern "C" void fn_80133154(State* s, Vec3f* out, float dt, float k)
                 rem = dt - t;
             }
             Vec3f res;
-            if (fn_80150430(s->pl->slide, &vel, &res, &s->pl->vel, 0, rem)) {
+            if (fn_80150430(s->pl->slide, &vel, rem, &res, &s->pl->vel, 0)) {
                 *out = off + res;
                 return;
             }

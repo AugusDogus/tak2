@@ -48,9 +48,9 @@ extern char lbl_803D5340[];              // message hub
 int fn_80092DFC(Cannon* o);              // base init
 int fn_800DF054(Cannon*);
 float fn_8018C24C(float, float);         // atan2
-int fn_801CA53C(char*, char*, int);      // listen for messages
-int fn_8020B34C(Cannon*);
-int fn_8020B538(Cannon*, float, float);
+void fn_801CA53C(char*, char*, int);      // listen for messages
+void fn_8020B34C(Cannon*);
+void fn_8020B538(Cannon*, float, float);
 int fn_80257444(char*, const char*, int, int);
 }
 static inline float Atan2(float x, float z)

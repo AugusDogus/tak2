@@ -1,7 +1,7 @@
 #include "port/types.h"
 extern "C" {
 char* fn_802AB73C(void* o, int ch, S32* own);
-void fn_80207D58(char* g, char* name, int z);
+int fn_80207D58(char* g, char* name, int z);
 void fn_801BB9E0(void* p);   // operator delete
 }
 // Passes the name argument to fn_80207D58 with the owner's block; frees the name when owned.

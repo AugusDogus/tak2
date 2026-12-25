@@ -15,7 +15,7 @@ extern F32 lbl_80406F68;                 // pi
 extern F32 lbl_80406F6C;                 // 2 pi
 extern F32 lbl_80406F88;                 // degrees to radians
 extern F32 lbl_80406F8C;                 // radians to degrees
-void fn_800F647C(Vec3f*, F32*, float, float);   // heading in degrees from a point to (x, z)
+int fn_800F647C(Vec3f*, float, float, F32*);   // heading in degrees from a point to (x, z)
 int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
 }
 struct Model { char pad[0x104]; U32 flags; };
@@ -48,7 +48,7 @@ extern "C" int fn_80114A08(Player* pl, int a, Hit* hit, Vec3f* pos, int c, float
     if (pl->model->flags & 0x10000) {
         Vec3f dir;                       // unused, but it has its stack slot
         PORT_TEMP0(F32, ang);
-        fn_800F647C(&pl->pos, &ang, pos->x, pos->z);
+        fn_800F647C(&pl->pos, pos->x, pos->z, &ang);
         ang = WrapPi(ang * lbl_80406F88 - WrapPi(pl->facing)) * lbl_80406F8C;
         if (!(__builtin_fabsf(ang) > 160.0f) && (hit->from->kind == 6 || hit->from->kind == 0x1a)) {
             hit->blocked = 1;

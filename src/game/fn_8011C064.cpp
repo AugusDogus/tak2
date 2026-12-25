@@ -14,20 +14,20 @@
 struct Weapon { char pad[0x50]; char m50[0x354]; S32 mode; };
 struct Held;
 extern "C" {
-void fn_800862D4(char*, int);
-void fn_80086358(char*, int);
+int fn_800862D4(char*, int);
+int fn_80086358(char*, int);
 struct Player;
-int fn_80115440(Player*, int, int);
-int fn_80117BD8(Player*, int, int);
+void fn_80115440(Player*, int, int);
+void fn_80117BD8(Player*, int, int);
 void fn_8011E288(Weapon*, int);
-int fn_8020B34C(Held*);
+void fn_8020B34C(Held*);
 int fn_802B01D4(char* p, float t);
 }
 struct Held { char pad[0x5e0]; S32 m5e0; void Release() { m5e0 = 1; fn_8020B34C(this); } };
 struct Actor { char pad[0x11c]; char m11c[4]; };
 struct Player { char pad[0x80]; GP(Actor) actor; char pad84[0x5b78]; Weapon weapon; char pad5fa4[0x534]; GP(Held) held; };
 struct Inv;
-extern "C" int fn_8011B954(Inv*);
+extern "C" void fn_8011B954(Inv*);
 struct Inv { char pad0[4]; S32 m4; char pad8[0x1a8]; S32 m1b0, m1b4, m1b8, m1bc, m1c0, m1c4; char pad1c8[0x54]; GP(Player) o; };
 static inline void SetMode(Weapon* w, int anim, int m) { fn_80086358(w->m50, anim); w->mode = m; }
 static inline void Play(Inv* s, int anim, int m)
@@ -39,7 +39,7 @@ static inline void Play(Inv* s, int anim, int m)
 // Start a reaction of the given kind on the player's reaction component (s; player at +0x21c): unless `keep`, the
 // current one is ended first. Kinds 5, 6 and 0x1c play their animation with their own blend weight; kinds 4, 0x15,
 // 0xd and 8 are hits (animation, move flags 0x3e8001a for 0.2 s, and the carried object at +0x64d8 is dropped).
-extern "C" void fn_8011C064(Inv* s, U32 kind, int arg, int keep)
+extern "C" int fn_8011C064(Inv* s, U32 kind, int arg, int keep)
 {
     if (!keep) fn_8011B954(s);
     s->m1b0 = kind;

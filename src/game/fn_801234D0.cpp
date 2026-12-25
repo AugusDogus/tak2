@@ -39,7 +39,7 @@ extern F32 lbl_80406F88;           // degrees to radians
 extern F32 lbl_80406F8C;           // radians to degrees
 extern GP(char) lbl_80404EDC;            // HUD
 void fn_8005559C(char*, int, float, int);
-void fn_800F647C(Vec3f*, F32*, float, float);   // in a1=3 out a2=1   (heading in degrees from a point to (x, z))
+int fn_800F647C(Vec3f*, float, float, F32*);   // in a1=3 out a2=1   (heading in degrees from a point to (x, z))
 }
 static inline float WrapPi(float a)
 {
@@ -94,7 +94,7 @@ extern "C" S32 fn_801234D0(Player* pl, Vec3f* out)
             d = p - q;
             if (__builtin_fabsf(Y(d)) < 0.25f && LenSqXZ(d) < 1.15f * 1.15f) {
                 PORT_TEMP0(F32, ang);
-                fn_800F647C(&p, &ang, q.x, q.z);
+                fn_800F647C(&p, q.x, q.z, &ang);
                 ang = WrapPi(ang * lbl_80406F88 - yaw) * lbl_80406F8C;
                 if (__builtin_fabsf(ang) < 45.0f) {
                     if (o->kind == 0x26) fn_8005559C(lbl_80404EDC + 0x516c, 1, 0.0f, 0);

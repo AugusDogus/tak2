@@ -86,7 +86,7 @@ int fn_8023B8C8(Creature*, int, int, int, int);         // play animation
 void fn_800B6808(Creature*, int);                       // set action
 void fn_800B65C8(Creature*, int);                       // set state
 void fn_800B5820(Creature*, Vec3f*);                    // turn to
-int fn_800D0A18(Creature*, int, Vec3f*, Vec3f*);        // drop loot
+void fn_800D0A18(Creature*, int, Vec3f*, Vec3f*);        // drop loot
 void fn_801E8AE8(Creature*, float);
 }
 static inline void SetY(Vec3f& v, float y) { v.y = y; }

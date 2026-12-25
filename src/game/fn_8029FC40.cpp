@@ -9,8 +9,8 @@ struct Batch {
 extern "C" {
 extern Batch lbl_803D6F84;
 int fn_801BCFE4(void);                   // section count
-void fn_8029F9D8(int);                   // destroy sprite
-void fn_801BAC74(void*);                 // free
+int fn_8029F9D8(int);                   // destroy sprite
+int fn_801BAC74(void*);                 // free
 void* fn_801BA0CC(int, int);             // aligned alloc
 U32* fn_801BCFFC(int);                   // section colour
 int fn_8029F2E4(int, int, int, int, Vec3f*, void*, U32*, int);   // create sprite  // in a5=12

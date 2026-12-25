@@ -4,7 +4,7 @@ struct Ent { S32 id; U32 fl; F32 f8; char a[0xc]; GP(void) p18; S32 v1c; };
 extern "C" {
 extern F32 lbl_80383D40[];
 void fn_802F8504(void);
-void fn_8029F9D8(void* p);
+int fn_8029F9D8(void* p);
 }
 extern "C" void fn_802999C0(Ent* e)
 {

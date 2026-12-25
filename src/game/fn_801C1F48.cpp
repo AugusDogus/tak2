@@ -15,7 +15,7 @@ struct Mgr {
     GP(S8) line;                         // +0x14: command buffer
     S32 size;                            // +0x18
 };
-extern "C" void fn_801C354C(Mgr*, S8*);  // run one command
+extern "C" int fn_801C354C(Mgr*, S8*);  // run one command
 // Run a command text: commands end at a newline or ';', blanks are skipped, tabs become spaces
 // and '/' becomes '\\'; a '\\' continues the command on the next line. Uses o's line buffer.
 extern "C" int fn_801C1F48(Mgr* o, const S8* text)

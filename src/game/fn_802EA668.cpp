@@ -1,9 +1,9 @@
 #include "port/types.h"
 struct O { GP(F32) v; F32 n; };
 extern "C" {
-void fn_801BAC74(void*);
+int fn_801BAC74(void*);
 F32* fn_801BA0CC(int, int);
-void fn_802F3DB4(void*); // out a1=0x3000
+int fn_802F3DB4(void*); // out a1=0x3000
 float fn_802F4430(void*, float, float);
 }
 extern "C" void fn_802EA668(O* o, float range, int n)

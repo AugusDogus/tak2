@@ -3,8 +3,8 @@ extern int lbl_803D53F4[];
 
 void fn_801C07C0(int, float, float);
 void fn_801C0790(int);
-void fn_801C0848(int);
-void fn_801C093C(void);
+int fn_801C0848(int);
+int fn_801C093C(void);
 }
 // Per-channel sound volumes, then the sound system start-up (TU literals; Equivalent because lbl_803521BC carries trailing dead data, so the pool cannot be owned).
 extern "C" void fn_8006D308(void)

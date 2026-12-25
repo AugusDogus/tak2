@@ -4,9 +4,9 @@ extern "C" {
 extern GP(char) lbl_80404EDC;                 // front-end state (+0x516c fader)
 extern F32 lbl_803D527C[];                    // game clock
 extern char lbl_803D5340[];
-void fn_801187FC(char*, int, int, int, int, int);   // start a move
-void fn_8023B8C8(char*, int, int, int, int);        // play animation
-void fn_8005559C(char*, int, int, float);           // fade
+int fn_801187FC(char*, int, int, int, int, int);   // start a move
+int fn_8023B8C8(char*, int, int, int, int);        // play animation
+void fn_8005559C(char*, int, float, int);           // fade
 void fn_801CA6EC(char*, int, int, char*, char*);    // send event
 int fn_801C0BFC(const char*, char*, int);          // sound at position
 }
@@ -14,7 +14,7 @@ int fn_801C0BFC(const char*, char*, int);          // sound at position
 struct Fader { void Go(int, int, float) asm("fn_8005559C"); };
 struct FrontEnd { char pad[0x516c]; Fader fader; };
 #define FE() ((FrontEnd*)lbl_80404EDC)
-static inline void Fade(int a, float t) { fn_8005559C(lbl_80404EDC + 0x516c, a, 0, t); }
+static inline void Fade(int a, float t) { fn_8005559C(lbl_80404EDC + 0x516c, a, t, 0); }
 
 struct Cut { char pad[0x174]; F32 next; };
 

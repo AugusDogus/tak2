@@ -88,7 +88,7 @@ extern char lbl_80368778[];
 extern GP(char) lbl_80405788;
 int fn_8025D4B0(char*, int, int);
 int fn_8025CD2C(char*, const char*);
-int fn_801CA458(Mgr*, int);
+void fn_801CA458(Mgr*, int);
 }
 // Destructor: release the sound bank, return all entries to the pool, free the pool blocks,
 // clear the list, then the base.

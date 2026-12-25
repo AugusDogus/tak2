@@ -2,7 +2,7 @@
 extern "C" {
 extern char lbl_8037A928[];              // "on"
 extern char lbl_8037A92C[];              // "off"
-void fn_80190DEC(char*, const char*);    // strcpy
+int fn_80190DEC(char*, const char*);    // strcpy
 }
 // Format a bool as "on"/"off".
 extern "C" char* fn_801C53FC(char* v, char* buf)

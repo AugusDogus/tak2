@@ -6,10 +6,10 @@ extern int lbl_80405760;
 extern char lbl_8034EFD4[], lbl_8034EFF0[], lbl_8034F008[], lbl_8034F028[], lbl_8034F040[],
     lbl_8034F05C[], lbl_8034F074[], lbl_8034F090[], lbl_8034F0AC[], lbl_8034F0C8[],
     lbl_8034F0E0[], lbl_8034F0F8[];
-void fn_801AB7C4(void*);
-void fn_800549D0(void*);
-void fn_80055420(void*);
-void fn_800557E0(void*);
+int fn_801AB7C4(void*);
+int fn_800549D0(void*);
+int fn_80055420(void*);
+int fn_800557E0(void*);
 void fn_801B77D8(const char*, ...);     // debug print
 }
 

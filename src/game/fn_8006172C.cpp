@@ -5,7 +5,7 @@ struct List { char pad[0x1a0]; S32 curLevel; S32 sel; S32 selIndex; S32 count; S
 extern "C" {
 extern Item lbl_8039A5CC[];
 extern GP(char) lbl_80404EDC;
-void fn_8004E300(int, S32*, S32*);
+int fn_8004E300(int, S32*, S32*);
 int fn_8004E460(int);
 int fn_80054FD4(void*, int);
 void fn_80060A38(int);

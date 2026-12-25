@@ -85,7 +85,7 @@ struct M4 {
 };
 struct Node { char a[0x40]; M4 world; };
 struct Obj { char a[0x80]; M4 local; GP(Obj) parent; char b[0x14]; GP(Node) node; };
-extern "C" void fn_8020E6CC(M4*, M4*);
+extern "C" int fn_8020E6CC(M4*, M4*);
 extern "C" void fn_802AC4EC(Obj*, M33*);  // out a2=9
 extern "C" void fn_802AC7BC(Obj* o, M33* m)
 {

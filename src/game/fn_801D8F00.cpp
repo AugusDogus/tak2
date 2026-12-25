@@ -4,9 +4,9 @@ extern F32 lbl_8037C94C[];
 extern char lbl_803D53E4[];
 float fn_802AB6B8(void* o, int ch);
 char* fn_802AB73C(void* o, int ch, S32* own);
-void fn_802AF10C(int tbl, GP(char)* out, char* name);
+int fn_802AF10C(int tbl, GP(char)* out, char* name);
 S32* fn_801CB92C(void* reg, char* name, int a, int b);
-int fn_80285C44(int reg, char* g, char* item, float f1, float f2, F32* v);
+int fn_80285C44(int reg, char* g, char* item, float f1, F32* v, float f2);
 void fn_802AB564(void* o, int ch, int v);
 void fn_801BBA44(void* p);   // operator delete[]
 }
@@ -28,7 +28,7 @@ extern "C" void fn_801D8F00(char* o, int ch)
     pv->z = k;
     fn_802AF10C(PORT_F(S32, PORT_F(char*, g, 0x80), 0xc), &item, n1);
     S32* r = fn_801CB92C(lbl_803D53E4, n2, 0, 0);
-    int h = fn_80285C44(*r, g, item, a, k, &v.x);
+    int h = fn_80285C44(*r, g, item, a, &v.x, k);
     fn_802AB564(o, ch, h);
     if (own) {
         if (n2) fn_801BBA44(n2);

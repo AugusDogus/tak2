@@ -1,5 +1,5 @@
 #include "port/types.h"
-extern "C" void fn_8023B8C8(char*, int, int, int, int);
+extern "C" int fn_8023B8C8(char*, int, int, int, int);
 extern "C" void fn_8020B5C8(char*, int);
 extern "C" void fn_801E3D78(char*, int);
 extern "C" void fn_8020B34C(char*);

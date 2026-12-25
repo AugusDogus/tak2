@@ -198,7 +198,7 @@ int fn_802AD408(Node*);
 int fn_80240344(Chain* o, F32* scale, M4* S, M33* N, M4* Q);  // out a2=1 a3=16 a4=9 a5=16
 void fn_80240DCC(Chain* o, int k, M33* N, M33* L);  // in a3=9 out a4=9
 int fn_802AD814(Node*, M4*);
-int fn_802AEC24(Node*, M4*);
+void fn_802AEC24(Node*, M4*);
 }
 // Poses the scene nodes of the chain from the simulated link positions, then does the same for the next chain.
 extern "C" void fn_8023F858(Chain* o)

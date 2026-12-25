@@ -21,7 +21,7 @@ extern GP(Pads) lbl_804055C4;            // pad manager
 extern F32 lbl_803D5278[];               // frame time
 float fn_8018D25C(float);                // cos
 float fn_8018D424(float);                // sin
-int fn_8021428C(Vec3f* eye, Vec3f* at, Vec3f* up, void* out);   // look-at; in a1=3 a2=3 a3=3
+void fn_8021428C(Vec3f* eye, Vec3f* at, Vec3f* up, void* out);   // look-at; in a1=3 a2=3 a3=3
 }
 struct M33 : Mtx33 {
     void SetRotY(float a) {

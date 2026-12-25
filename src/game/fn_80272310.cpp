@@ -52,8 +52,8 @@ void fn_8028B920(void);
 void fn_8028BAF8(void);
 void fn_8028BDF4(void);
 void fn_80272DEC(void);
-void fn_802B328C(int);
-void fn_801B8918(void);
+int fn_802B328C(int);
+int fn_801B8918(void);
 void fn_802B7720(void);
 }
 extern "C" void fn_80272310(void)

@@ -63,12 +63,12 @@ void fn_802BA2C4(int);
 void fn_802BA170(void);
 void fn_802BFDA8(int, int, int, int);
 void fn_802BFEB4(int, int, int);
-void fn_802C00C0(int, int, int);
+int fn_802C00C0(int, int, int);
 void fn_802C00A0(int);
 float fn_8018D04C(float);
 void fn_8030E0C0(M34* m, float fov, float aspect, float ss, float st, float ts, float tt);   // C_MTXLightPerspective
 void fn_802B97D8(M4*);
-void fn_8020E6CC(M4*, M4*);
+int fn_8020E6CC(M4*, M4*);
 void fn_80270A7C(char*, M4*);
 void fn_802B5854(Vec3f*, Vec3f*, void*);
 void fn_8029AB8C(int, char*, Draw*);

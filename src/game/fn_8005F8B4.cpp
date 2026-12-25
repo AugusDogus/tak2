@@ -2,8 +2,8 @@
 extern "C" {
 extern char lbl_8036EF50[];     // vtable
 extern char* lbl_80404F60;      // list of these objects
-void fn_802D208C(void*);        // sprite ctor
-void fn_802D6D08(void*);        // text ctor
+int fn_802D208C(void*);        // sprite ctor
+int fn_802D6D08(void*);        // text ctor
 }
 // Constructor: sprite base, a text, six sprites and four texts, then append to the global list.
 extern "C" char* fn_8005F8B4(char* p)

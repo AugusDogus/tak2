@@ -2,9 +2,9 @@
 #include "game/vtab.h"
 extern "C" {
 extern char lbl_80389ED8[];
-void fn_80190DEC(char* d);
+int fn_80190DEC(char* d);
 int fn_80190E70(char* s);
-void fn_80190CB4(char* d, char* s);
+int fn_80190CB4(char* d, char* s);
 }
 extern "C" void fn_802DEEA4(int a, int b, char* name, char* out)
 {

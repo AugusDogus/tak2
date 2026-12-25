@@ -52,8 +52,8 @@ struct Hit { Vec3f pos, nrm; GP(Water) obj; F32 dist; };
 struct Inst { char pad[0x10]; Mtx44 m; };
 struct Trash { S32 x; };
 extern "C" {
-int fn_802C0C7C(Trash*);
-int fn_802C0E3C(Trash*);
+void fn_802C0C7C(Trash*);
+void fn_802C0E3C(Trash*);
 int fn_802E3DA4(Water*, Segment*, int, int, Hit*);
 }
 static inline bool Touches(const Segment& s, const Box& b)

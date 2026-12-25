@@ -1,5 +1,5 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" void fn_8029F9D8(void*);
+extern "C" int fn_8029F9D8(void*);
 
 // Release the two cutscene handles.
 extern "C" void fn_8003BA4C(char* p) {

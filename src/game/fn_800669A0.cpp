@@ -2,12 +2,12 @@
 #include "math/vec.h"
 extern "C" {
 extern GP(char) lbl_804056A0;
-void fn_80068070(void*, char*, char*);
-void fn_801C1D78(char*, char*);
-void fn_801C211C(char*, char*, char*);
-void fn_801C3164(char*, char*, char*, Vec3f*, int, int, int, int);
-void fn_801C29D8(char*, char*, char*, F32*, int, int, int, int);
-void fn_801C239C(char*, char*);
+int fn_80068070(void*, char*, char*);
+int fn_801C1D78(char*, char*);
+int fn_801C211C(char*, char*, char*);
+int fn_801C3164(char*, char*, char*, Vec3f*, int, int, int, int);
+int fn_801C29D8(char*, char*, char*, F32*, int, int, int, int);
+int fn_801C239C(char*, char*);
 int fn_8018E650(char*, const char*, ...);
 }
 struct StartInfo { char pad[0x54]; Vec3f pos[2]; F32 rot[2]; };

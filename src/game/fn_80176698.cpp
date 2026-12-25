@@ -68,7 +68,7 @@ int fn_801C0D14(S32);                    // sound handle is playing
 void fn_801C0E70(S32*);
 int fn_801CE3A8(void*, const char*, int);
 void fn_8023BD50(Player*, int, int);
-void fn_80293654(char*);
+int fn_80293654(char*);
 int fn_802AF10C(void* tbl, GP(char)* out, const char* name);   // out a2=1
 void fn_802F3C6C(char*);
 }

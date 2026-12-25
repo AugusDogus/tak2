@@ -78,7 +78,7 @@ Vec3f* fn_802926DC(Emitter*);
 char* fn_8029B680(void);
 char* fn_8029B6B0(void);
 int fn_80271F4C(char*, Sphere*, int);
-float fn_8029243C(int, float);
+float fn_8029243C(float, int);
 void fn_8028E998(int);
 void fn_8028E9A4(int);
 void fn_8028D870(int kind, int tex, Vec3f* pos, Vec3f* dir, F32* speed, Vec3f* acc, float t, float size, float alpha, int jitter,
@@ -240,7 +240,7 @@ extern "C" void fn_80293840(Emitter* e)
     }
     }
     float step = e->interval;
-    if (e->jitter) step = fn_8029243C(e->jitter, step);
+    if (e->jitter) step = fn_8029243C(step, e->jitter);
     if (e->distInterval != 0.0f && (e->nearDist == 1000.0f || !(dist >= e->nearDist))) {
         d = P - e->last;
         float moved2 = LenSq(d);

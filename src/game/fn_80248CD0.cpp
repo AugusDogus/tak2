@@ -1,7 +1,7 @@
 #include "port/types.h"
 extern "C" {
 extern char lbl_80381418[];
-void fn_8023E714(void* o);
+int fn_8023E714(void* o);
 }
 // Constructor: base init, table pointer and cleared fields.
 extern "C" char* fn_80248CD0(char* o)

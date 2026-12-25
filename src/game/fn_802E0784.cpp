@@ -1,9 +1,9 @@
 #include "port/types.h"
 extern "C" {
 extern char lbl_8038B490[];
-void fn_802C0BCC(void*);
-void fn_802BD850(void*);
-void fn_802BD944(void*, int);
+int fn_802C0BCC(void*);
+int fn_802BD850(void*);
+int fn_802BD944(void*, int);
 void* memset(void*, int, unsigned);
 }
 inline void* operator new(unsigned, void* p) { return p; }

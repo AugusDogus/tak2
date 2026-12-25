@@ -7,7 +7,7 @@ float fn_8018D424(float x);
 float fn_8018D25C(float x);
 }
 // Builds the quaternion (axis * sin, cos) of half the angle about the axis.
-extern "C" void fn_8020F374(Vec3f* axis, F32* q, float angle)
+extern "C" int fn_8020F374(Vec3f* axis, F32* q, float angle)
 {
     float h = angle * lbl_8037ED94[0];
     float s = fn_8018D424(h * lbl_80406F88);

@@ -2,21 +2,21 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
 extern char lbl_8037A23C[];
-void fn_801BF868(char*);                 // close
+int fn_801BF868(char*);                 // close
 void* fn_801B8D10(const char*, S32*, int);   // open file
 void* fn_801BA0CC(int, int);             // aligned alloc
 char* fn_801C02A8(const char*);          // in-memory file
 void* fn_801C02F8(const char*);          // archived file
 int fn_801CF3A0(void*);                  // archived size
-void fn_801CF2D0(void*, void*);          // extract
+int fn_801CF2D0(void*, void*);          // extract
 void fn_801BFD08(char*, const char*);
 int fn_80190C20(char*, const char*);
 void* fn_80273AA0(const char*, int, int);
 void* fn_80274F60(int, const char*, void*, S32*);
 int fn_801B8FD4(void*);                  // file size
-void fn_801B91B0(void*, int);            // close file
+int fn_801B91B0(void*, int);            // close file
 int fn_801B9050(void*, void*, int, int); // read
-void fn_801BAC74(void*);                 // free
+int fn_801BAC74(void*);                 // free
 }
 // Stream open: mode 1 opens the file for writing (64 KB buffer); otherwise the data comes from an
 // in-memory file, an archive, a loaded resource, or the whole file read into a buffer.

@@ -47,8 +47,8 @@ extern "C" {
 extern struct { S32 on; S32 w[3]; } lbl_803D5298;
 int fn_800862D4(Resources*, int);
 int fn_80086358(Resources*, int);
-int fn_8011E288(Launcher*, int);
-int fn_8011E644(Launcher*);
+void fn_8011E288(Launcher*, int);
+void fn_8011E644(Launcher*);
 int fn_801C0BA4(const char*, Player*, int);      // sound on an object
 }
 // Fires the player's (owner of s) projectile ability once (only with lbl_803D5298 set, off surfaces, +0xf0 ->

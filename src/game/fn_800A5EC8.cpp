@@ -39,12 +39,12 @@ extern "C" {
 extern F32 lbl_80406F88;           // degrees to radians
 extern char lbl_803D55F4[];              // parameter set
 int fn_801E2198(Teeter*);                // base init
-int fn_801E1DFC(void*);
-int fn_801E1E00(void*, const char*);     // select section
+void fn_801E1DFC(void*);
+void fn_801E1E00(void*, const char*);     // select section
 int fn_801E1E04(char*, const char*, const char*);     // int parameter
 float fn_801E1E30(char*, const char*, const char*);   // float parameter (3.39e38 when missing)
-int fn_80205600(Teeter*, float);         // set x rotation
-int fn_80205704(Teeter*, float);         // set z rotation
+void fn_80205600(Teeter*, float);         // set x rotation
+void fn_80205704(Teeter*, float);         // set z rotation
 int fn_80204F30(Teeter*);
 unsigned fn_801BC6C4(void);              // milliseconds
 float fn_8018D25C(float);                // cos

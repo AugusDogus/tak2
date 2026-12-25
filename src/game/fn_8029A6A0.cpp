@@ -5,7 +5,7 @@ extern "C" {
 extern GP(N) lbl_803D6A18[];
 extern char lbl_803D6A08[];
 void fn_8029C638(void* n);
-void fn_801BAC74(void* p);
+int fn_801BAC74(void* p);
 void* memset(void* p, int c, unsigned n);
 }
 extern "C" void fn_8029A6A0(void)

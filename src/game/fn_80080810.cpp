@@ -15,7 +15,7 @@ extern GP(char) lbl_80405778;
 extern char lbl_803D5340[];
 char* fn_800781D0(void*, Pair*, char*, char*, char*, char*, Vec3f*);
 int fn_8026F790(char*);
-void fn_802AF19C(int, char*, int);
+int fn_802AF19C(int, char*, int);
 int fn_801B6534(char*, Vec3f*, Vec3f*, Vec3f*, int, int, float);
 float fn_8018D424(float);                // sinf
 float fn_8018D25C(float);                // cosf
@@ -24,7 +24,7 @@ void fn_80253E3C(char*, char*);
 void fn_8011BDD8(char*, int);
 void fn_8009A874(char*, int);
 void fn_8008462C(char*, char*, float);
-void fn_8028D774(char*, Vec3f*, int, int, int, int, float, float, float, float, int, int, int, int);
+int fn_8028D774(char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
 char* fn_80293088(char*, char*, char*, int, int, int, int, int, int);
 void fn_801CA6EC(char*, int, char*, char*, int);
 void fn_801CA81C(char*, int, char*, char*, char*);
@@ -137,7 +137,7 @@ extern "C" char* fn_80080810(char* d, Mtx33* rot, Vec3f* start, Vec3f* v, Vec3f*
     if (F(char*, d, 0xac)) fn_8008462C(pr, F(char*, d, 0xac), 0.75f);
     if (F(char*, d, 0xb0) && *F(char*, d, 0xb0)) ((Proj*)pr)->StartTrail(F(char*, d, 0xb0));   // the name goes in r4 too
     if (F(char*, d, 0xa4) && *F(char*, d, 0xa4))
-        fn_8028D774(F(char*, d, 0xa4), start, 0, 0, 0, 0, 0.0f, 1.0f, 1.0f, 1.0f, 0, -1, 0, 0);
+        fn_8028D774(F(char*, d, 0xa4), start, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
     if (F(char*, d, 0x98) && *F(char*, d, 0x98) && !F(char*, pr, 0x370))
         F(char*, pr, 0x370) = fn_80293088(F(char*, d, 0x98), pr + 0x34, pr + 0x64, 0, 0, 0, 0, 0, -1);
     if (IsType(o, lbl_803C5D5C)) fn_801CA6EC(lbl_803D5340, 0x20029, pr, o, 0);

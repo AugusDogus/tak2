@@ -122,7 +122,7 @@ struct Comp {
 };
 extern "C" {
 extern F32 lbl_803D527C[];               // game time
-void fn_801187FC(Player*, int, int, int, int, int);
+int fn_801187FC(Player*, int, int, int, int, int);
 int fn_8011A730(Meter*);                 // sprint requested
 float fn_80182684(Meter*, int);          // power left
 }

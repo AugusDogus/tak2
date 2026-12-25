@@ -18,11 +18,11 @@ extern GP(char) lbl_80404F64;
 extern char lbl_8035485C[];
 void fn_8007FA3C(char*);
 void fn_8007F890(char*, char*, Vec3f*, int);
-void fn_8028D774(char*, char*, int, int, int, int, float, float, float, float, int, int, int, int);
+int fn_8028D774(char*, char*, int, int, int, float, float, int, float, float, int, int, int, int);
 int fn_802DD678(char*, Seg*, HitRec*, int);   // in a2=6f
 int fn_802FC184(char*, Seg*, HitRec*, int);   // in a2=6f
-void fn_80088880(int, int, Vec3f*);
-void fn_801C0BFC(char*, Vec3f*, int);
+int fn_80088880(int, int, Vec3f*);
+int fn_801C0BFC(char*, Vec3f*, int);
 }
 static inline int IsDead(char* a) { int dead = 0; if (F(int, a, 0x8c) && F(int, a, 0x90) <= 0) dead = 1; return dead; }
 // Projectile/thrown-object update: follow the carrier, expire, trail effect, and the water/ground
@@ -43,7 +43,7 @@ extern "C" void fn_80079DB4(char* o)
         return;
     }
     if (!(now <= F(float, o, 0x368)) && *F(Def*, o, 0x36c)->trail) {
-        fn_8028D774(F(Def*, o, 0x36c)->trail, o + 0x34, 0, 0, 0, 0, 0.0f, 1.0f, 1.0f, 1.0f, 0, -1, 0, 0);
+        fn_8028D774(F(Def*, o, 0x36c)->trail, o + 0x34, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
         F(float, o, 0x368) = now + F(Def*, o, 0x36c)->trailTime;
     }
     HitRec hit;

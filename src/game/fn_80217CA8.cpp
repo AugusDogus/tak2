@@ -23,7 +23,7 @@ Vec3f fn_8023BF5C(char*, int);
 float fn_8018D04C(float);
 View* fn_8029AC10(int);
 View* fn_8029AC60(View*, int);
-int fn_8021428C(Vec3f*, Vec3f*, Vec3f*, M4*);
+void fn_8021428C(Vec3f*, Vec3f*, Vec3f*, M4*);
 }
 static inline float Deg(float r) { return r * (360.0f / (lbl_80406F68 + lbl_80406F68)); }
 // Frames the object: the view angle follows from the distance between its two points.

@@ -2,7 +2,7 @@ extern "C" {
 char* fn_80273724(int, const char*);     // find
 int fn_80190E70(const char*);            // strlen
 char* fn_801BA0CC(int, int);             // aligned heap allocation
-void fn_80190DEC(char*, const char*);    // strcpy
+int fn_80190DEC(char*, const char*);    // strcpy
 int fn_80272F38(void*, int, char*, int, int, int, int);   // add entry
 }
 // Add a copy of name under key unless it is already there.

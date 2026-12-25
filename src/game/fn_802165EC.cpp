@@ -5,8 +5,8 @@ extern "C" {
 extern char lbl_8037F4F8[];
 extern S32 lbl_80405730;
 int fn_802D6D08(Cam* p);
-int fn_802D8A88(Cam* p, float f);
-int fn_802D3004(Cam* p, float a, float b);
+void fn_802D8A88(Cam* p, float f);
+void fn_802D3004(Cam* p, float a, float b);
 }
 struct Cam { char d[0x1ec]; };
 struct O {

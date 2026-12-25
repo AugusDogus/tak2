@@ -61,7 +61,7 @@ extern "C" {
 extern Clock lbl_803D525C;               // frame time, game time, real time
 void fn_800B65C8(Creature*, int);            // set state
 void fn_800B6808(Creature*, int);            // set action
-void fn_800D7AF4(Creature*, float, float, float, float);
+int fn_800D7AF4(Creature*, float, float, float, float);
 void fn_801E8AE8(Creature*, float);
 int fn_8023B8C8(Creature*, int, int, int, int);   // play animation
 }

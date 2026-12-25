@@ -37,7 +37,7 @@ struct Sound {
 // Volume of a positional water sound for a listener at height h and squared distance d2: a height falloff (kept in
 // mode 1), a distance falloff beyond the radius, and a fade that moves with its rate to its target (the idle bit is
 // cleared while fading and set by a finished fade to 0), times the base volume and the optional master volume.
-extern "C" void fn_8030869C(Sound* s, float h, float d2)
+extern "C" int fn_8030869C(Sound* s, float h, float d2)
 {
     float v;
     if (s->slope == 0.0f) v = 1.0f;

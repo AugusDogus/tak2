@@ -16,7 +16,7 @@ float fn_8018D424(float);               // sinf
 float fn_8018D25C(float);               // cosf
 float fn_801CDF4C(S32*);                // random 0..1
 void fn_8008D7F0(char*, void*);
-void fn_801E4E28(char*, Vec3f*, float);
+int fn_801E4E28(char*, Vec3f*, float);
 void fn_8010F39C(char*, Vec3f*, float);
 int fn_8013D230(void*);
 }

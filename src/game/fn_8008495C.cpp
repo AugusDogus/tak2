@@ -25,13 +25,13 @@ extern char lbl_8036E6D0[];
 char* fn_801BA0CC(int, int);
 void* memset(void*, int, unsigned int);
 void fn_8026F704(char*, int, int);
-void fn_801BD5C4(Pair*, char*, char*, int);
+int fn_801BD5C4(Pair*, char*, char*, int);
 int fn_8026F790(char*);
 int fn_802B0CAC(int, int);
 char* fn_802398C0(char*);
 void fn_80239B54(char*);
-void fn_80084C18(char*);
-void fn_8029AEA0(char*, int, int);
+int fn_80084C18(char*);
+int fn_8029AEA0(char*, int, int);
 void fn_8027734C(char*, int);
 }
 // Constructor from a definition: allocate and set up the model instance (or an empty one), its

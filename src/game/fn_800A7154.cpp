@@ -128,7 +128,7 @@ int fn_801E1E04(void*, const char*, const char*);      // setting int
 int fn_80190D44(const char*, const char*);   // stricmp
 int fn_80190C20(const char*, const char*);   // strcmp
 ParamSet* fn_801CD9DC(char*, const char*, int);   // find
-void fn_801CDA94(void*);                          // base constructor
+int fn_801CDA94(void*);                          // base constructor
 void fn_801CDB30(void*, const char*, const char*);
 void fn_801CDA84(char*, void*);                   // add
 Vec3f* fn_801CC020(char*, const char*, int);

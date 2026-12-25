@@ -43,11 +43,11 @@ extern char lbl_80389DF4[];
 extern char lbl_80389DFC[];
 extern char lbl_80389E04[];
 
-void fn_801C3164(int, int, char*, void*, int, int, int, int);
-void fn_801C307C(int, int, char*, void*, int, int, int, int);
-void fn_801C26E8(int, int, char*, void*, int, int, int, int);
-void fn_801C2AE0(float, int, int, char*, void*, int, int, int, int);
-void fn_801C2EC4(int, int, char*, void*, int, int, int);
+int fn_801C3164(int, int, char*, void*, int, int, int, int);
+int fn_801C307C(int, int, char*, void*, int, int, int, int);
+int fn_801C26E8(int, int, char*, void*, int, int, int, int);
+int fn_801C2AE0(float, int, int, char*, void*, int, int, int, int);
+int fn_801C2EC4(int, int, char*, void*, int, int, int);
 void fn_802DEDA8(void*, int, char*, void*);
 void fn_802DE948(void*, int, int, void*);
 }

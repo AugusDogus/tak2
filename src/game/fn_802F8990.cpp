@@ -34,7 +34,7 @@ static inline float Fall(float d, float rad, float inv, float one)
 static inline int LerpI(int a, int b, float t) { return (int)((float)a + (float)(b - a) * t); }
 union Pixel { U32 v; Color c; };
 // Blends the colour into a square of the water surface around (cx, cz); every channel doubled, in reverse byte order.
-extern "C" void fn_802F8990(U32 col, float cx, float cz, float rad, float width)
+extern "C" void fn_802F8990(float cx, float cz, float rad, float width, U32 col)
 {
     Color c = *(Color*)&col;
     c.r = Min(c.r << 1, 0xff);

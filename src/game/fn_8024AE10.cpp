@@ -202,7 +202,7 @@ extern S32 lbl_80407058;                 // state flag mask: simulated
 extern S32 lbl_80407054;                 // state flag mask: pinned
 int fn_802AD408(Node*);
 const M4* fn_802AE24C(Node*);            // world matrix of a scene node
-int fn_802AE4D8(Node*, M4*);             // out a2=16
+void fn_802AE4D8(Node*, M4*);             // out a2=16
 int fn_8020F088(M4*, M33*, Vec3f*, F32*, F32*, F32*, F32*, F32*, F32*);   // in a1=16 out a2=9 out a3=3 out a4=1 out a5=1 out a6=1 out a7=1 out a8=1
 }
 static inline bool Normalize(Vec3f& v)
@@ -247,14 +247,14 @@ struct Chain {
         return r;
     }
 };
-extern "C" int fn_8024C648(Chain*, void*, int);
+extern "C" void fn_8024C648(Chain*, void*, int);
 // One simulation step (dt) of a dangling chain (hair/rope/tail): `self` has count links (+8, array +0xc) with
 // states (+0x3c); the first +0x68 links follow the skeleton. Pinned states snap to their anchor; free ones
 // integrate velocity (wind pull toward +0x58, drag, gravity +0x48) and, when constrained (flag 2), a damped
 // spring toward a goal (anchor, or the previous link extended along the parent's axis by the bone length).
 // Along the skeleton part the frame K is advanced link by link from the direction between successive states.
 // Ends with the constraint pass (fn_8024C648) and recurses into the next chain (+0x38).
-extern "C" void fn_8024AE10(Chain* self, void* arg, float dt)
+extern "C" void fn_8024AE10(Chain* self, float dt, void* arg)
 {
     self->dt = dt;
     if (fn_802AD408(self->links[1].node)) {
@@ -334,7 +334,7 @@ extern "C" void fn_8024AE10(Chain* self, void* arg, float dt)
             }
         }
         fn_8024C648(self, arg, (int)(self->rate * self->dt) + 1);
-        if (self->nextChain) fn_8024AE10(self->nextChain, arg, self->dt);
+        if (self->nextChain) fn_8024AE10(self->nextChain, self->dt, arg);
     }
 }
 // ppcdiff-plain: off the original reads uninitialised stack (frame R) when link 0 is spring-constrained without an anchor; steered runs pin link 0

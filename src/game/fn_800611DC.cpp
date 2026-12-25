@@ -64,7 +64,7 @@ extern char lbl_8034C660[];
 int fn_802CE0CC(void*);
 void fn_802D3E3C(void*);
 void fn_80062AE8(Page*);
-void fn_801C09A4(char*, int, float, float);
+int fn_801C09A4(char*, float, int, float);
 }
 // Open the HUD page: hide the screen's box at +0x757d8 if it is up (remember that), refresh,
 // sound cue (owns its literals).
@@ -78,5 +78,5 @@ extern "C" void fn_800611DC(Page* p)
     }
     p->V1a8();
     fn_80062AE8(p);
-    fn_801C09A4(lbl_8034C660, 0, 1.0f, 0.0f);
+    fn_801C09A4(lbl_8034C660, 1.0f, 0, 0.0f);
 }

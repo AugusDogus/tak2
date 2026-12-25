@@ -18,9 +18,9 @@ char* fn_80191044(char*, const char*, int);  // strncpy
 int fn_80190C20(const char*, const char*);   // strcmp
 const char* fn_80068908(void*);         // current level name
 int fn_8018E650(char*, const char*, ...);    // sprintf
-void fn_8026063C(void*, int);
+int fn_8026063C(void*, int);
 void* fn_801B8D84(const char*, void*, void*);   // load file
-void fn_8005574C(void*, const char*, int, float);   // show message
+void fn_8005574C(void*, float, const char*, int);   // show message
 void fn_801B7718(const char*, int);
 void fn_80066AC8(void*, int);
 void fn_80055000(void*, const char*, int);   // show title card
@@ -67,7 +67,7 @@ extern "C" int fn_8003AEE4(char* p, const char* name, int a, int b, int c) {
     if (!F(void*, p, 0x0)) {
         char msg[100];
         fn_8018E650(msg, lbl_8034BC30, name);
-        fn_8005574C(lbl_80404EDC + 0x516c, msg, 1, lbl_8034BD68[0]);
+        fn_8005574C(lbl_80404EDC + 0x516c, lbl_8034BD68[0], msg, 1);
         fn_801B7718(path, 1);
         return 0;
     }

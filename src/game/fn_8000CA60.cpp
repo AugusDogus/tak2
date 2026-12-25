@@ -11,9 +11,9 @@ void fn_802AB988(void*, void*, const char*, float);
 void fn_802AB5A4(void*, void*, float);
 int fn_8023B958(void*, const char*, unsigned char*);
 Vec3f fn_8023BF5C(void* actor, int node);
-int fn_8000BC5C(void*);
-float fn_8000BD2C(Vec3f*, Vec3f*, float, float, Vec3f*);
-int fn_8000BFD8(void*, Vec3f*, Vec3f*);
+void fn_8000BC5C(void*);
+float fn_8000BD2C(Vec3f*, Vec3f*, Vec3f*, float, float);
+void fn_8000BFD8(void*, Vec3f*, Vec3f*);
 }
 struct Anim {
     char pad[0xc];
@@ -70,13 +70,13 @@ extern "C" void fn_8000CA60(char* a, void* b) {
         drawBeam = 1;
         Vec3f d = *anchor - hp;
         float dist = fn_8018CF54((d * d).Ref().Sum());
-        if (!(fn_8000BD2C(&hp, &cur, 50.0f, dist, anchor) < dist)) state = 1;
+        if (!(fn_8000BD2C(&hp, &cur, anchor, 50.0f, dist) < dist)) state = 1;
         break;
     }
     case 3:
         writeBeam = 1;
         {
-            float step = fn_8000BD2C(&hp, &cur, -50.0f, 0.1f, &cur);
+            float step = fn_8000BD2C(&hp, &cur, &cur, -50.0f, 0.1f);
             drawBeam = 1;
             if (!(step > 0.1f)) state = 4;
         }

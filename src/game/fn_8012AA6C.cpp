@@ -241,11 +241,11 @@ extern F32 lbl_80406F68;             // pi
 extern F32 lbl_80406F6C;             // 2 pi
 extern F32 lbl_80406F88;             // pi / 180
 int fn_801234D0(Player*, Vec3f*);
-int fn_801169A4(Player*, U32*, int, void*, int, float, float, float);
+int fn_801169A4(Player*, U32*, int, void*, float, float, int, float);
 int fn_80087078(Target*);
 int fn_801550A4(Player*);
 int fn_80054FD4(void*, const char*);
-int fn_80054EBC(void*, const char*, const char*, int, int);
+void fn_80054EBC(void*, const char*, const char*, int, int);
 int fn_8015C2BC(Player*);
 int fn_80141CC4(Player*);
 Place* fn_801D5A28(const char*);
@@ -324,12 +324,12 @@ extern "C" void fn_8012AA6C(Comp* s)
         s->map.Set(5, 0, &s->on[1]);
     } else if (s->pl->f1e8) {
         s->map.Set(5, 0, &s->sm->on[0x11]);
-    } else if (fn_801169A4(s->pl, lbl_803C5DFC, 4, &s->pl->target, 0, 5.0f, lbl_80406F88 * 360.0f, 5.0f)
+    } else if (fn_801169A4(s->pl, lbl_803C5DFC, 4, &s->pl->target, 5.0f, lbl_80406F88 * 360.0f, 0, 5.0f)
                && fn_80087078(s->pl->target) && fn_801550A4(s->pl) && !s->pl->Take()) {
         hint = 0x11;
         s->map.Set(5, 0, &s->sm->on[0xd]);
     } else if (lbl_80404F64->level->cur == 0xd
-               && fn_801169A4(s->pl, lbl_803C5DFC, 6, &s->pl->target, 0, 4.0f, lbl_80406F88 * 90.0f, 1.0f)
+               && fn_801169A4(s->pl, lbl_803C5DFC, 6, &s->pl->target, 4.0f, lbl_80406F88 * 90.0f, 0, 1.0f)
                && s->sm->enabled) {
         s->map.Set(5, 0, &s->sm->on[0xf]);
         switch (s->pl->target->kind) {
@@ -338,12 +338,12 @@ extern "C" void fn_8012AA6C(Comp* s)
         case 2: hint = 0x30; break;
         case 4: hint = 0x31; break;
         }
-    } else if (fn_801169A4(s->pl, lbl_803C5DFC, 7, &s->pl->target, 0, 1.5f, lbl_80406F88 * 90.0f, 1.0f)
+    } else if (fn_801169A4(s->pl, lbl_803C5DFC, 7, &s->pl->target, 1.5f, lbl_80406F88 * 90.0f, 0, 1.0f)
                && s->sm->enabled) {
         s->map.Set(5, 0, &s->sm->on[0x10]);
         hint = 0x32;
     } else if (s->pl->meter->Idle()
-               && fn_801169A4(s->pl, lbl_803C5DFC, 1, &s->pl->target, 0, 1.5f, lbl_80406F88 * 90.0f, 1.0f)
+               && fn_801169A4(s->pl, lbl_803C5DFC, 1, &s->pl->target, 1.5f, lbl_80406F88 * 90.0f, 0, 1.0f)
                && (s->pl->target->kind & s->pl->meter->usable) && s->sm->enabled) {
         if (fn_80054FD4(lbl_80404EDC->stats, lbl_8034F20C) > 0)
             fn_80054EBC(lbl_80404EDC->stats, "shrinevisited", lbl_8034BB90, lbl_80404F64->level->cur, 1);
@@ -379,7 +379,7 @@ extern "C" void fn_8012AA6C(Comp* s)
     if (!Shown(lbl_80404EDC)) {
         PORT_TEMP0(GP(AnimObj), near);
         near = 0;
-        fn_801169A4(s->pl, lbl_803C5D4C, 0x1a, &near, 0, 4.0f, lbl_80406F88 * 90.0f, 1.0f);
+        fn_801169A4(s->pl, lbl_803C5D4C, 0x1a, &near, 4.0f, lbl_80406F88 * 90.0f, 0, 1.0f);
         if (near && (near->def->flags & 0x10))
             hint = 0x33;
     }

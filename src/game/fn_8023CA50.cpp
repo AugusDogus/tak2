@@ -83,9 +83,9 @@ void fn_801BCD70(int);
 void fn_801BCE44(int);
 void fn_80239DD0(void*, float);
 int fn_80289EA8(int, int);
-int fn_80289F10(int, int);
+void fn_80289F10(int, int);
 void fn_802A5A0C(Render*, int, U16);
-void fn_802B0D6C(void*, int, int);
+int fn_802B0D6C(void*, int, int);
 void fn_8023CE74(Actor*, float);
 }
 static inline float FrameTime() { return (float)lbl_803D5268.ms * 0.001f; }

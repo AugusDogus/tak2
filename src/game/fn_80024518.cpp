@@ -19,8 +19,8 @@ char* fn_801D5FBC(void*, void*, int);
 void fn_80119448(char*);
 int fn_800B6218(char*);
 void fn_800B607C(char*);
-void fn_801B74A0(Vec3f*, Vec3f*, float, float);
-void fn_801E4E28(char*, Vec3f*, float);
+void fn_801B74A0(float, float, Vec3f*, Vec3f*);
+int fn_801E4E28(char*, Vec3f*, float);
 int fn_802ABAD4(void*, int, const char*);
 void fn_8010F474(char*, Vec3f*, float);
 }
@@ -76,7 +76,7 @@ extern "C" void fn_80024518(char* a, void* b) {
             fn_800B607C((char*)t);
         } else {
             Vec3f p = o->pos;
-            fn_801B74A0(&o->pos, &p, F(float, o, 0x36c) * lbl_80406F8C, 2.0f);
+            fn_801B74A0(F(float, o, 0x36c) * lbl_80406F8C, 2.0f, &o->pos, &p);
             if (dy > 0.5f) fn_801E4E28((char*)t, &p, 6.0f);
             else fn_801E4E28((char*)t, &p, 3.0f);
         }

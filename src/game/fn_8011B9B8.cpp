@@ -58,12 +58,12 @@ struct Progress { char p0[4]; S32 level; };
 struct Game { char p0[0x3a0]; GP(Progress) prog; };
 extern "C" {
 extern GP(Game) lbl_80404F64;               // game globals
-void fn_8006D5D8(Game*, const char*, int);      // show a hint
+int fn_8006D5D8(Game*, const char*, int);      // show a hint
 int fn_8011B814(Inv*, int, U32);
 int fn_8011C2E0(Inv* p, int id, U32 mask, int keep);
 int fn_80190C20(const char*, const char*);   // strcmp
-void fn_801C0BA4(const char*, Actor*, void*);   // sound on an object
-void fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);   // spawn effect
+int fn_801C0BA4(const char*, Actor*, void*);   // sound on an object
+int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);   // spawn effect
 }
 // Gives `amount` of item `item` to the player's item state (w; definitions w+0x1a4, 0xd0 bytes each: flags, sound
 // +8, effect +0x6c; per-item slots of 0xc bytes at w+0x18: amount, flags, maximum; player w+0x21c). A capped item

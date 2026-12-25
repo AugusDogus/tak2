@@ -1,8 +1,8 @@
 #include "port/types.h"
 struct O { char pad[0x38]; S32 n38; GP(GP(S32)) p3c; GP(void) p40; GP(void) p44; char pad2[0x7c - 0x48]; GP(void) p7c; GP(void) p80; GP(void) p84; GP(void) p88; GP(void) p8c; GP(void) p90; GP(void) p94; };
 extern "C" {
-void fn_802A4D94(S32*);
-void fn_801BAC74(void*);
+int fn_802A4D94(S32*);
+int fn_801BAC74(void*);
 void __builtin_delete(void*);
 }
 extern "C" void fn_802A179C(O* o, int a) {

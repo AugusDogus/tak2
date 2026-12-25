@@ -15,11 +15,11 @@ extern float lbl_80346998[];
 int fn_80066874(void);
 const char* fn_80068908(int);
 int fn_8018E650(char*, const char*, ...);     // sprintf
-void fn_80068070(void*, char*, char*);
-void fn_801C1D78(void*, char*);
-void fn_801C211C(void*, char*, char*);
-void fn_801C2AE0(void*, char*, char*, float*, int, int, int, int, float);
-void fn_801C239C(void*, char*);
+int fn_80068070(void*, char*, char*);
+int fn_801C1D78(void*, char*);
+int fn_801C211C(void*, char*, char*);
+int fn_801C2AE0(float, void*, char*, char*, float*, int, int, int, int);
+int fn_801C239C(void*, char*);
 }
 
 // Script (anim, clip): play clip on anim for the current level/area and return its length.
@@ -34,7 +34,7 @@ extern "C" void fn_8001D930(char* a, void* b) {
     fn_80068070(lbl_80404F64, path, area);
     fn_801C1D78(lbl_804056A0, anim);
     fn_801C211C(lbl_804056A0, anim, path);
-    fn_801C2AE0(lbl_804056A0, anim, clip, &len, 0, 0, -1, 0, lbl_80346998[0]);
+    fn_801C2AE0(lbl_80346998[0], lbl_804056A0, anim, clip, &len, 0, 0, -1, 0);
     fn_801C239C(lbl_804056A0, anim);
     fn_801C1D78(lbl_804056A0, anim);
     if (own1 && anim) delete[] anim;

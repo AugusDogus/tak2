@@ -5,7 +5,7 @@ extern GP(char) lbl_80404F64;
 extern F32 lbl_80347450[];
 char* fn_8021467C(void*, int);           // camera mode object by id
 int fn_8000FC28(void* dst, void* src);  // copy constructor (0x110-byte camera setup)
-int fn_800FE834(char*, void*, float);
+void fn_800FE834(char*, void*, float);
 }
 struct CamSetup { char d[0x110]; F32 blend; char pad[0x1c]; };
 static inline char* Player0() {

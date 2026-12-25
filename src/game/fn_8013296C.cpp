@@ -20,7 +20,7 @@ static inline void SetY(Vec3f& v, float y) { v.y = y; }
 // Collision response direction of a player ability block (s): `dir` is laid into the plane of normal n (its y solved
 // from the plane equation) and normalised into +0x28b0; it is then scaled by the mass-weighted speed
 // (m1 * +0x27f8 + m2 * (v . dir)) / (m1 + m2), or zeroed when the masses sum to ~0.
-extern "C" void fn_8013296C(State* s, Vec3f* dir, Vec3f* n, Vec3f* v, float m1, float m2)
+extern "C" void fn_8013296C(State* s, float m1, Vec3f* dir, Vec3f* n, Vec3f* v, float m2)
 {
     s->push = *dir;
     SetY(s->push, (-(s->push.x * n->x) - Z(s->push) * n->z) / n->y);

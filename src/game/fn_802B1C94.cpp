@@ -2,7 +2,7 @@ extern "C" {
 extern int lbl_80405848;
 extern int lbl_803DAB44[];
 void fn_802BA704(void);
-void fn_802B1C0C(int);
+int fn_802B1C0C(int);
 void fn_802B20BC(void);
 void fn_802B1C94(void)
 {

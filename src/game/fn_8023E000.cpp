@@ -15,7 +15,7 @@ struct Ob { char pad[4]; GP(Mg) m; };
 struct L { GP(Nd) head; GP(Mg) m; };
 struct K2 : Key { char pad2[0x84 - 0x34]; S32 f84; S32 f88; };
 extern "C" {
-void fn_8023DEF8(void*, void*);
+int fn_8023DEF8(void*, void*);
 void fn_8023E5B8(void*, void*, int);
 }
 extern "C" int fn_8023E000(L* l, K2* key, Ob* obj)

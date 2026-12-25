@@ -114,7 +114,7 @@ struct Record {
 };
 extern "C" {
 Actor* fn_802A5D44(int id);
-int fn_8020B34C(Actor*);
+void fn_8020B34C(Actor*);
 int fn_8020B6F8(Actor*);
 int fn_802524A4(Actor*, char*, int);
 int fn_8020B700(Actor*);

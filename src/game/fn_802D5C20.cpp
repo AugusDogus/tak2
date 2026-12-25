@@ -1,7 +1,7 @@
 #include "port/types.h"
 struct Arr { char pad[0x168]; GP(GP(void)) items; S32 count; };
 extern "C" {
-void fn_8029F9D8(void*);
+int fn_8029F9D8(void*);
 }
 extern "C" void fn_802D5C20(Arr* a)
 {

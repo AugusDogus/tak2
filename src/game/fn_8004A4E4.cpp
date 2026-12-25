@@ -127,7 +127,7 @@ extern LevelRow lbl_80399440[];                                 // level table
 extern "C" {
 extern GP(char) lbl_80405788;                                   // sound/music manager
 int fn_8025BCA4(char*);                                         // output mode, 0 mono, 1 stereo
-void fn_8026063C(char*, int);
+int fn_8026063C(char*, int);
 int fn_80190E70(int);
 void fn_8025DC20(char*, int, int, float, float);
 }

@@ -45,7 +45,7 @@ extern "C" {
 extern const F32 lbl_80406F70;           // pi / 2
 extern F32 lbl_803D5278[];               // frame time
 int fn_8011A730(Power*);                 // sprint requested
-int fn_8011B0F8(Power*, float, int);     // spend power
+int fn_8011B0F8(Power*, int, float);     // spend power
 float fn_80182684(Power*, int);          // power left
 }
 struct Rot : Mtx33 {
@@ -101,7 +101,7 @@ extern "C" void fn_8017BCDC(State* s, float sx, float sy)
     if (fn_8011A730(s->player->power)) {
         if (CanPay(s->player->power, s->player->sprintCost)) {
             speed = 4.0f;
-            fn_8011B0F8(s->player->power, s->player->sprintCost * lbl_803D5278[0], 0);
+            fn_8011B0F8(s->player->power, 0, s->player->sprintCost * lbl_803D5278[0]);
         }
     }
     s->body->SetPitch(sy * lbl_80406F70 * 0.25f, s->rate);

@@ -3,7 +3,7 @@
 extern "C" {
 extern char lbl_80385054[];
 extern F32 lbl_80385060[], lbl_80385064[], lbl_80385068[], lbl_8038506C[];
-void fn_802CA594(void* p, void* q);
+int fn_802CA594(void* p, void* q);
 void fn_802CA66C(void* p);
 void fn_802D3004(void* p, float a, float b);
 void fn_802D309C(void* p, float a, float b);

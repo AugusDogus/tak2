@@ -637,7 +637,7 @@ int fn_8013D230(Fighter*);
 void fn_80130A3C(Fighter*, Creature*);
 void fn_801E3D78(Creature*, int);
 int fn_8023B958(void*, const char*, unsigned char*);
-void fn_80208F18(Creature*, Creature*, float, int);
+void fn_80208F18(Creature*, Creature*, int, float);
 void fn_801CA6EC(void*, int, void*, void*, void*);
 int fn_80115E5C(Player*, const char*, float);
 void fn_801150F4(Player*, const char*, int, int);
@@ -659,7 +659,7 @@ int fn_801187FC(Player*, int, int, int, int, int);
 void fn_80115A54(Player*, float);
 void fn_8011B154(Powers*, int, float);
 char* fn_80293088(const char*, Vec3f*, Vec3f*, int, int, int, int, int, int);
-void fn_80294D88(char*, float);
+int fn_80294D88(char*, float);
 void fn_80239D48(char*);
 void fn_801309CC(Fighter*);
 void fn_801309F8(Fighter*, Creature*);
@@ -675,7 +675,7 @@ void fn_8010F408(Player*, const Vec3f&, float);
 void fn_801BBA44(void*);
 int fn_80190C20(const char*, const char*);   // strcmp
 void fn_800557AC(char*);
-void fn_8005559C(char*, int, int, float);
+void fn_8005559C(char*, int, float, int);
 void fn_8003371C(void*, const char*, int);
 int fn_80054FD4(char*, const char*);
 void fn_8010C1D0(Player*, int, int);
@@ -784,7 +784,7 @@ extern "C" void fn_8010D404(Player* self, int msg, void* data, Creature* from)
             fn_801E3D78(self->held, 0);
             unsigned char node;
             fn_8023B958(from, "nose", &node);
-            fn_80208F18(self->held, from, 0.5f, node);
+            fn_80208F18(self->held, from, node, 0.5f);
             fn_801CA6EC(lbl_803D5340, 0x2002a, 0, from, Events(self->held));
             fn_801CA6EC(lbl_803D5340, 0x200f0, 0, self->held, Events(from));
         } else if (self->state == 11) {
@@ -1048,7 +1048,7 @@ extern "C" void fn_8010D404(Player* self, int msg, void* data, Creature* from)
             case 8: item = 0x3d; break;
             }
             fn_800557AC(lbl_80404EDC->hint);
-            fn_8005559C(lbl_80404EDC->hint, item, 1, 6.0f);
+            fn_8005559C(lbl_80404EDC->hint, item, 6.0f, 1);
             if (n >= 1 && n <= 8) {
                 fn_8003371C(lbl_803BF0E0, lbl_803A2BA0[n - 1], 1);
                 fn_80146D00(self->act.machine, 0x16);

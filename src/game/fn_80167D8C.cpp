@@ -51,7 +51,7 @@ int fn_801187FC(Character*, U16, int, int, int, int);   // start a move
 int fn_8018E650(char*, const char*, ...);       // out a1=4   (sprintf)
 char* fn_80190CB4(char*, const char*);    // in a1=4 out a1=4   (strcat)
 char* fn_80190DEC(char*, const char*);    // out a1=4   (strcpy)
-int fn_801C0C2C(const char*, Vec3f*, int, float, float);    // sound at a position
+int fn_801C0C2C(const char*, Vec3f*, float, float, int);    // sound at a position
 int fn_801C9E8C(char*, char*, int, float);      // play a named animation on the rider
 void fn_801CA8D4(void*, int, int, void*);       // post a message
 int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
@@ -69,7 +69,7 @@ extern "C" void fn_80167D8C(Rider* fl, const char* name, int move, float damage)
     }
     if (name) {
         float rate = 1.0f;
-        fn_801C0C2C(name, &fl->c->pos, 0, rate, 0.0f);
+        fn_801C0C2C(name, &fl->c->pos, rate, 0.0f, 0);
         int played = 0;
         PORT_TEMP0(char, plain[0x40]);
         PORT_TEMP0(char, own[0x40]);

@@ -58,7 +58,7 @@ Hold* fn_801785D4(Trail*);
 void fn_8017854C(Trail*, float, char*);
 void fn_801783F4(Trail*, float, char*, int);
 int fn_801797C4(Trail*, int, int, Result*);
-void fn_80177E48(Trail*, float, int);
+void fn_80177E48(Trail*, int, float);
 void fn_80177F34(Trail*, float, int);
 void fn_80177C6C(Trail*, char*);
 float fn_8018D25C(float);                // cos
@@ -113,7 +113,7 @@ extern "C" void fn_801791CC(Trail* s, float dt, Result* out, char* pad, Vec3f* p
         out->trick = 0x1006;
         out->bounce = (d - 1.0f) * -2.0f;
     }
-    fn_80177E48(s, 0.0f, 2);
+    fn_80177E48(s, 2, 0.0f);
     fn_80177F34(s, 0.0f, 2);
     fn_80177C6C(s, pad);
 }

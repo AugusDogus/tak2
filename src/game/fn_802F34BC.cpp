@@ -25,7 +25,7 @@ struct FlareSet {
 };
 extern "C" {
 extern F32 lbl_80406404;
-void fn_8029F1D4(int);
+int fn_8029F1D4(int);
 void fn_802F1B8C(Flare*, FlareDef*, float);
 void fn_802F372C(FlareSet*, int);
 }

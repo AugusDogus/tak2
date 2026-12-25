@@ -92,7 +92,7 @@ Vec3f fn_8015E00C(State*);               // tongue root
 float fn_8000BD2C(const Vec3f& start, Vec3f* cur, Vec3f* target, float speed, float limit);
 void fn_8000C024(Rope*, const Vec3f& a, Vec3f* b);
 Vec3f fn_8020FFEC(float ang, const Vec3f& v, const Vec3f& axis);
-void fn_802A4D94(Rope*);
+int fn_802A4D94(Rope*);
 float fn_8018D424(float);                // sinf
 float fn_8018D25C(float);                // cosf
 float fn_8018BDD4(float);                // acosf
@@ -157,7 +157,7 @@ struct Beast {
     void SetX(int m, float v) { xMode = m; xV = v; }
 };
 extern "C" void fn_80136478(Beast*);
-extern "C" void fn_801187FC(Player*, int, int, int, int, int);   // start a move
+extern "C" int fn_801187FC(Player*, int, int, int, int, int);   // start a move
 struct State {
     GP(Player) player;
     char p4[0xf0 - 4];

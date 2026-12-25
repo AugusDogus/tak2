@@ -4,7 +4,7 @@ extern "C" {
 void fn_80051B70(char* hud);                 // hide the catapult HUD of a player
 void fn_80051848(char* hud);                 // show the catapult HUD of a player
 char* fn_8010F250(char* p);                  // a player pad
-void fn_8023B8C8(char*, int, int, int, int); // play animation
+int fn_8023B8C8(char*, int, int, int, int); // play animation
 }
 #include "port/types.h"
 // ppcdiff-run: --sane PPC_ARGS=a2=0 PPC_POKE=a1+0x2adc=1,0x80404F64=0x92000000,0x920003a0=0x92100000,0x92100004=3,0x920003e4=2,0x920003dc=0x92200000,0x920003e0=0x92300000 PPC_RET=fn_8010F250=0x92400000
@@ -17,7 +17,7 @@ extern "C" {
 void fn_80051B70(char* hud);                 // hide the catapult HUD of a player
 void fn_80051848(char* hud);                 // show the catapult HUD of a player
 char* fn_8010F250(char* p);                  // a player's pad
-void fn_8023B8C8(char*, int, int, int, int); // play animation
+int fn_8023B8C8(char*, int, int, int, int); // play animation
 extern GP(char) lbl_80404F64;                   // game globals
 }
 struct LevelInfo { S32 pad; S32 level; };

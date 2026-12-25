@@ -48,10 +48,10 @@ struct Npc {
 extern "C" {
 extern F32 lbl_803D527C[];             // game time
 int fn_800939CC(Npc*, int);
-int fn_800B5820(Npc*, Vec3f*);         // in a2=3
-int fn_800B65C8(Npc*, int);            // set state
+void fn_800B5820(Npc*, Vec3f*);         // in a2=3
+void fn_800B65C8(Npc*, int);            // set state
 void fn_800B6808(Npc*, int);           // set action
-int fn_800B6A34(Npc*, int);
+void fn_800B6A34(Npc*, int);
 int fn_800D5BC8(Npc*, float);
 void fn_801E8AE8(Npc*, float);
 int fn_8023B8C8(Npc*, int, int, int, int);   // play animation

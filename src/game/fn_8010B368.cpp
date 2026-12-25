@@ -112,7 +112,7 @@ void fn_8011CACC(char*, char*, char*, Player*);
 void fn_8023B708(Player*, char*, char*, int, char*, int);
 void fn_8011D124(char*);
 void fn_8010F268(Player*);
-void fn_8011512C(Player*, const char*, int, float);
+void fn_8011512C(Player*, const char*, float, int);
 void fn_8010FA04(Player*);
 void fn_80115A54(Player*, float);
 void fn_8023C384(Player*, int);
@@ -236,7 +236,7 @@ extern "C" int fn_8010B368(Player* p, void* unused, char* prefix, void* id, int 
     p->f1dc = 0;
     p->f6368 = 0;
     p->f36c = 0.0f;
-    fn_8011512C(p, "currentTime", 0, lbl_803D5280[0]);
+    fn_8011512C(p, "currentTime", lbl_803D5280[0], 0);
     p->f364 = 1;
     p->link.Set(&p->rot, p->f340);
     fn_8010FA04(p);

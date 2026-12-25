@@ -49,8 +49,8 @@ struct Inst { char pad[0x10]; Mtx44 m; };
 struct Trash { S32 x; };
 extern "C" {
 float fn_8026BB1C(Path*);
-int fn_802C0C7C(Trash*);
-int fn_802C0E3C(Trash*);
+void fn_802C0C7C(Trash*);
+void fn_802C0E3C(Trash*);
 int fn_802E3DA4(Water*, Segment*, int, int, Hit*);
 }
 struct Water {

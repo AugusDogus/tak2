@@ -153,7 +153,7 @@ extern F32 lbl_80406F68, lbl_80406F6C, lbl_80406F88, lbl_80406F8C;   // pi, 2 pi
 void fn_800F65B0(FollowCamera*, int, Part*, S32*);
 void fn_800FC7D0(Vec3f*);
 void fn_800FC4F8(FollowCamera*);
-int fn_800F647C(Vec3f*, F32*, float, float);
+int fn_800F647C(Vec3f*, float, float, F32*);
 void fn_800FED44(FollowCamera*, float);
 }
 static inline float WrapPi(float a)
@@ -218,7 +218,7 @@ extern "C" void fn_800F6634(FollowCamera* c, Vec3f* at, float cur, F32* out, flo
     } else if (state == 5) {
         cur += 15.0f;
     }
-    fn_800F647C(&c->pos, &yaw, at->x, at->z);
+    fn_800F647C(&c->pos, at->x, at->z, &yaw);
     float turn = yaw - cur;
     turn = WrapPi(turn * lbl_80406F88) * lbl_80406F8C;
     float size = __builtin_fabsf(turn);

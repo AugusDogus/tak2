@@ -139,7 +139,7 @@ extern F32 lbl_80405984;
 void fn_80305AFC(Water*);
 void fn_80303674(Water*);
 float fn_8018C698(float, float);
-char* fn_802B7C6C(float, int, int);
+char* fn_802B7C6C(int, int, float);
 void fn_802BDD70(Prim*, int, char*, int, int, int, int, int);
 void fn_802C0C7C(Buf*);
 void fn_802C0E3C(Buf*);
@@ -165,7 +165,7 @@ extern "C" void fn_80303BC8(Water* p, int unused, char* arg3)
             mats[i].Mul(mats[i], t.Ref());
         }
         if (p->layers[i].kind == 3) {
-            if (tex == 0) tex = fn_802B7C6C(lbl_80405984, 0, 0);
+            if (tex == 0) tex = fn_802B7C6C(0, 0, lbl_80405984);
             fn_802BDD70(&p->prims[i], 0, tex, p->layers[i].fb, 1, 1, p->layers[i].ff, p->layers[i].f13);
         }
     }

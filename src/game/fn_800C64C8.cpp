@@ -56,7 +56,7 @@ void fn_800B65C8(Creature*, int);                       // set state
 }
 struct Mover { char pad[0x30]; VS1(a) VS2(b) VS8(c) virtual void Hit(int); };  // vptr at +0x30, entry 11
 extern "C" {
-int fn_801C0E70(S32*);
+void fn_801C0E70(S32*);
 int fn_801C0C2C(const char*, const Vec3f*, float, float, int);
 int fn_801C0BD0(const char*, Creature*, float, float, S32*);
 int fn_801C0BFC(const char*, const Vec3f*, int);

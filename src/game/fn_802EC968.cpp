@@ -63,7 +63,7 @@ extern "C" {
 extern M4 lbl_803E744C;                 // projection
 void fn_802ECE70(GlowSet*, const M4*, const Vec3f*, const Vec3f*, U32*, const Vec3f*, Glow*);
 int fn_802ED5A4(GlowSet*, const M4*, const Vec3f*, const Vec3f*, const Vec3f*, Halo*);
-void fn_8029F92C(Sprite*);
+int fn_8029F92C(Sprite*);
 }
 
 // Per-frame pass over the lens glows and halos of a scene: projects them with view * projection and hides the unused sprites.

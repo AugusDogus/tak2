@@ -16,7 +16,7 @@ extern "C" {
 extern F32 lbl_803D527C[];             // game time
 void fn_800B65C8(char*, int);            // set state
 void fn_800B6808(char*, int);            // set action
-int fn_801E8AE8(char*, float);           // set speed
+void fn_801E8AE8(char*, float);           // set speed
 int fn_8023B8C8(char*, int, int, int, int);   // play animation
 int fn_8023B99C(char*, const char*);     // bone index
 Vec3f fn_8023BE98(char*, int);           // node position

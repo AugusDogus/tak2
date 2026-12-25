@@ -128,7 +128,7 @@ void fn_802D0730(void*, const char*);   // dialog text
 void fn_802D32EC(void*, float, float, float, float);   // colour
 void fn_802D30A8(void*, float, float);
 void fn_802D31F4(void*, int);
-void fn_802CDA1C(void*, int, float);
+void fn_802CDA1C(void*, float, int);
 }
 
 // Show a memory card message box (+0x19c) with a title and text.
@@ -153,5 +153,5 @@ extern "C" void fn_80044984(Scr* s, const char* title, const char* text) {
     fn_802D32EC(box, 0.0f, 0.0f, 0.0f, 0.0f);
     fn_802D30A8(p + 0x5e1c, 0.0f, 20.0f);
     fn_802D31F4(box, 0x6000);
-    fn_802CDA1C(box, 0, 0.75f);
+    fn_802CDA1C(box, 0.75f, 0);
 }

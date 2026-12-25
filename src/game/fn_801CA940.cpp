@@ -1,7 +1,7 @@
 #include "port/types.h"
 extern "C" {
-void fn_80274C38(void* p, int z);
-void fn_801BAC74(void* p);
+int fn_80274C38(void* p, int z);
+int fn_801BAC74(void* p);
 void fn_801BB9E0(void* p);    // operator delete
 }
 // Release: the owner at +0xc if there is one (fn_80274C38), else the buffer at +0x14. Deleting form when flags & 1.

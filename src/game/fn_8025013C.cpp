@@ -136,7 +136,7 @@ extern "C" {
 extern char lbl_80381258[];
 void fn_80284404(void*);
 void fn_802C36F4(void*, int);
-void fn_801BAC74(void*);
+int fn_801BAC74(void*);
 void fn_8023A8B4(void*, int);
 }
 struct Obj {

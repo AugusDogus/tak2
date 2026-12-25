@@ -32,25 +32,25 @@ Cam* fn_8029AC10(int);
 Cam* fn_8029AC60(Cam*, int);
 Vec3f* fn_8028AC10(void);
 void fn_8028AC1C(Vec3f, float);
-int fn_802BA2C4(int);
-int fn_802B96B4(void);
+void fn_802BA2C4(int);
+void fn_802B96B4(void);
 void fn_802B1920(int, int);
-int fn_802B973C(void*);
-int fn_802B1CE8(void);
-int fn_802B1D78(void);
-int fn_802BD578(int, int);
+void fn_802B973C(void*);
+void fn_802B1CE8(void);
+void fn_802B1D78(void);
+void fn_802BD578(int, int);
 void fn_802B23A0(int);
 void fn_802BA170(void);
 M4* fn_802BA2CC(int);
 int fn_80297F04(S32*);
 void fn_8031F520(void);
 void fn_8031EC98(int, int);
-int fn_802BD6CC(int, int, void*);
+void fn_802BD6CC(int, int, void*);
 int fn_8028E4C4(int, int, S32*);
-int fn_802BA254(void);
+void fn_802BA254(void);
 int fn_80297EB0(void);
 int fn_802B1C0C(int);
-int fn_8028AC74(void);
+void fn_8028AC74(void);
 }
 static inline float Min(float a, float b) { if (!(a >= b)) return a; return b; }
 extern "C" void fn_8028E024(Cam* cam)

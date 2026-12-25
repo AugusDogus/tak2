@@ -30,9 +30,9 @@ float fn_80262494(void);
 int fn_8026B3FC(float f);
 void fn_80313C00(void*, int, int, int, int, int, int, int);
 void fn_80312BF8(void*, int);
-int fn_80312C44(void*, void*);
+void fn_80312C44(void*, void*);
 int fn_80312AD8(void*, int);
-int fn_80312B9C(void*, int);
+void fn_80312B9C(void*, int);
 }
 struct StreamBase {
     char name[0x20];

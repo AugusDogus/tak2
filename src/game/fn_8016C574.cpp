@@ -78,12 +78,12 @@ Vec3f fn_80171170(Ride*);
 Vec3f fn_801711D0(Ride*);
 int fn_802ABEEC(Model*, int);
 void fn_80177154(Ride*, float);
-void fn_8017854C(Tracker*, char*, float);
+void fn_8017854C(Tracker*, float, char*);
 void fn_801784C4(Tracker*);
 void fn_80177E74(Tracker*, int, float);
 void fn_8011512C(Player*, const char*, float, int);
-void fn_801187FC(Player*, int, int, int, int, int);
-int fn_801C0BD0(const char*, Player*, int, float, float);
+int fn_801187FC(Player*, int, int, int, int, int);
+int fn_801C0BD0(const char*, Player*, float, float, int);
 void fn_80173DE4(Ride*, Vec3f, Vec3f);
 }
 // Rider hits something (contact c): a fast, nearly head-on impact (within 40 degrees, speed over 10) throws the rider off
@@ -138,7 +138,7 @@ extern "C" void fn_8016C574(Ride* s, Actor* other, Contact* c)
         fn_80177154(s, r * 4.0f);
         Vec3f loc = MulT(at - s->player->pos, s->player->rot);
         float yaw = Atan2(-n.x, -n.z);
-        fn_8017854C(tr, s->player->pad, 0.0f);
+        fn_8017854C(tr, 0.0f, s->player->pad);
         fn_801784C4(tr);
         fn_80177E74(tr, 0, 0.0f);
         fn_80177E74(tr, 1, 0.0f);
@@ -149,7 +149,7 @@ extern "C" void fn_8016C574(Ride* s, Actor* other, Contact* c)
         s->player->pos += n * 0.01f;
         fn_8011512C(s->player, "sinWallAngle", __builtin_fabs(n.y), 0);
         fn_801187FC(s->player, 0x2500, 1, 0, 0, 1);
-        fn_801C0BD0("d_wallsplat", s->player, 0, 1.0f, 0.0f);
+        fn_801C0BD0("d_wallsplat", s->player, 1.0f, 0.0f, 0);
         fn_80173DE4(s, -n, up);
     } else if (tr->anim == 0 && surf->rough > 1.0f) {
         Mtx33 m;

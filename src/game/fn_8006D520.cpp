@@ -3,8 +3,8 @@
 extern "C" {
 extern GP(char) lbl_80405788;
 extern GP(char) lbl_80404EDC;
-void fn_802602B8(char*, float);
-void fn_802605D0(char*, float);
+int fn_802602B8(char*, float);
+int fn_802605D0(char*, float);
 void fn_80260538(char*);
 int fn_80190E70(const char*);
 void fn_8025DC20(char*, char*, int, float, float);

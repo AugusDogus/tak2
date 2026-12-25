@@ -29,7 +29,7 @@ struct Actor {
 extern "C" {
 extern S32 lbl_80405F88;                 // random seed
 extern F32 lbl_80406F68;                 // pi
-int fn_8009BF00(Vec3f*, const Vec3f&, int, int, float);   // drop a pickup
+void fn_8009BF00(Vec3f*, const Vec3f&, int, int, float);   // drop a pickup
 float fn_801CDFCC(S32* seed, float lo, float hi);   // random float in a range
 float fn_8018C24C(float, float);         // atan2f
 float fn_8018D424(float);                // sinf

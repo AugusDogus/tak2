@@ -15,9 +15,9 @@ void fn_800D2E30(char*, float);
 void fn_801BB9E0(void*);                 // delete
 void fn_801C0E70(char*);
 char* fn_8023B9F8(void*, const char*);   // find node
-void fn_80287308(void* p);
-void fn_80291AE4(void*, int);
-void fn_80294BF0(void*);
+int fn_80287308(void* p);
+int fn_80291AE4(void*, int);
+int fn_80294BF0(void*);
 void fn_802AD470(void*, float);
 }
 struct Globals {

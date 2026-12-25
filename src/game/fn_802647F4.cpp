@@ -1,6 +1,6 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
-void fn_80264B0C(void*);
+int fn_80264B0C(void*);
 void fn_801BB9E0(void*);
 extern char lbl_803825E0[];
 }

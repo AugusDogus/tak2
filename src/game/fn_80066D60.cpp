@@ -77,8 +77,8 @@ void fn_800680E4(void*, int, int);
 int fn_801AB198(void);
 void fn_80260484(void*);
 char* fn_802383FC(void*);                // movie player ctor
-void fn_8023857C(char*, char*, int);
-void fn_802384E8(char*, void (*)(void));
+int fn_8023857C(char*, char*, int);
+int fn_802384E8(char*, void (*)(void));
 int fn_802387BC(char*, S32*);
 void fn_802388AC(char*);
 void fn_80238424(char*, int);
@@ -92,7 +92,7 @@ float fn_8018D424(float);                // sinf
 void fn_802B3F2C(float);
 int fn_80054618(int, int, int);
 void fn_800F6478(void*);
-void fn_802F55DC(float, float, float, float);
+int fn_802F55DC(float, float, float, float);
 void fn_802F591C(void*, void*);
 void fn_802E8100(void*, void*);
 void fn_802EC13C(void*, void*);

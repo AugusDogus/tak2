@@ -85,7 +85,7 @@ extern GP(Pool) lbl_804058EC;
 extern GP(Rec) lbl_803DAFA0[8];
 R* fn_802C15D8(Pool*, int);
 void fn_802C0538(Rec*);
-void fn_801BAC74(void*);
+int fn_801BAC74(void*);
 }
 static inline Rec* Find(int id)
 {

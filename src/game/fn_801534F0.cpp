@@ -4,7 +4,7 @@ struct M { char pad[0xc]; VS4(a) virtual int F(); };
 extern "C" GP(char) lbl_8040572C;
 extern "C" void fn_80153B50(char*);
 extern "C" void fn_801C0E70(char*);
-extern "C" void fn_80294BF0(char*);
+extern "C" int fn_80294BF0(char*);
 extern "C" char* fn_8021467C(char*, int);
 extern "C" void fn_800FE834(char*, int, float);
 extern "C" void fn_800FED0C(char*, int);

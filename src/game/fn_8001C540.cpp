@@ -7,7 +7,7 @@ int fn_802AB650(void*, void*);
 float fn_802AB6B8(void*, void*);
 void fn_802AB564(void*, void*, int);
 void fn_802AB5A4(void*, void*, float);
-void fn_8025BBB4(void*, float);
+int fn_8025BBB4(void*, float);
 }
 
 // Script (f): fn_8025BBB4(lbl_80405788, f).

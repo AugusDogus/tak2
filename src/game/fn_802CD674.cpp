@@ -1,8 +1,8 @@
 #include "port/types.h"
 extern "C" {
 extern char lbl_80386820[];
-void fn_802D208C(void*);
-void fn_802D9A8C(void*);
+int fn_802D208C(void*);
+int fn_802D9A8C(void*);
 void fn_802D2230(void*, void*);
 void fn_802D3EEC(void*, int);
 }

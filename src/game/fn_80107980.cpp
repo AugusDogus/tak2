@@ -9,7 +9,7 @@
 #include "game/vtab.h"
 extern "C" {
 struct Path;
-void fn_80190DEC(char*, const char*);    // strcpy
+int fn_80190DEC(char*, const char*);    // strcpy
 char* fn_8026C034(void);                 // path manager
 int fn_8026C1CC(char*, const char*);     // group id by name
 Path* fn_8026C3A4(char*, const char*, int);   // path by name in a group

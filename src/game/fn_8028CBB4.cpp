@@ -12,7 +12,7 @@ void fn_8028D5A4(void*);
 void fn_802A0BC8(void*);
 void fn_802A0B44(void*);
 void fn_8028CFCC(int, Arr*);
-void fn_80274C38(void*, int);
+int fn_80274C38(void*, int);
 }
 // size[i] = smallest power of two above the element count, 0 for an empty array
 #define FIT(i) \

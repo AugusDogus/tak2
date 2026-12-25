@@ -6,7 +6,7 @@
 // A script thread: named variables (vars, vty) and a value stack (st, ty); cells are 4 bytes, float or int, with a type byte.
 struct Type { U8 v; };
 struct Thread { char pad[8]; S8 n; char pad1[0x28 - 9]; GP(F32) vars; GP(Type) vty; GP(F32) st; GP(Type) ty; };
-extern "C" void fn_801BAC74(int);
+extern "C" int fn_801BAC74(int);
 extern "C" void fn_802ABD80(Thread* s, int idx)
 {
     if (s->vty[idx].v == 5) {

@@ -47,7 +47,7 @@ extern "C" volatile Pipe GXWGFifo[];   // write-gather pipe, 0xCC008000 (address
 static inline void Position(F32 x, F32 y, F32 z) { FIFO.f32 = x; FIFO.f32 = y; FIFO.f32 = z; }
 static inline void Color4(U8 r, U8 g, U8 b, U8 a) { FIFO.u8 = r; FIFO.u8 = g; FIFO.u8 = b; FIFO.u8 = a; }
 // Draw the queued debug lines and empty the queue.
-extern "C" void fn_802B56C4(void)
+extern "C" int fn_802B56C4(void)
 {
     if (lbl_804058BC) {
         if (!lbl_804058C0) {

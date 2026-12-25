@@ -1,6 +1,6 @@
 #include "port/types.h"
 struct TextWidget { char pad[0x1e0]; GP(S32) shadows; S32 nShadows; };
-extern "C" void fn_8029F9D8(int);        // destroy sprite
+extern "C" int fn_8029F9D8(int);        // destroy sprite
 // Destroy the drop-shadow sprites.
 extern "C" void fn_802D8880(TextWidget* w)
 {

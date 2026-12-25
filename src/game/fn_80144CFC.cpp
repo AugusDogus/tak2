@@ -23,7 +23,7 @@ extern F32 lbl_80406F88;                 // degrees to radians
 extern GP(Game) lbl_80404F64;            // game globals
 extern TypeId lbl_803C5D3C[];
 int fn_800F647C(Vec3f*, float, float, F32*);   // in a1=3 out a2=1   (heading in degrees from a point to (x, z))
-int fn_8010F210(Player*, F32*, F32*);    // out a2=1 a3=1
+void fn_8010F210(Player*, F32*, F32*);    // out a2=1 a3=1
 float fn_8018D25C(float);                // cos
 float fn_8018D424(float);                // sin
 }

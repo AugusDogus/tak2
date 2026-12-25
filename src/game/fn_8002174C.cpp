@@ -11,11 +11,11 @@ struct LevelInfo { char pad[0x8]; GP(const char) name; char pad2[0x14]; U32 flag
 extern LevelInfo lbl_80399440[];
 
 extern float lbl_80346E18[], lbl_80346E1C[];
-void fn_801C09A4(char*, int, float, float);
+int fn_801C09A4(char*, float, int, float);
 }
 
 // Script (name): fn_801C09A4(name, 0, ...).
 extern "C" void fn_8002174C(char* a, void* b) {
     int own;
-    fn_801C09A4(fn_802AB73C(a, b, &own), 0, lbl_80346E18[0], lbl_80346E1C[0]);
+    fn_801C09A4(fn_802AB73C(a, b, &own), lbl_80346E18[0], 0, lbl_80346E1C[0]);
 }

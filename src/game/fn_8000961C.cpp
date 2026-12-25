@@ -60,7 +60,7 @@ void fn_8008D7F0(void*, void*);
 float fn_801CDF4C(S32*);              // random [0, 1)
 float fn_8018D424(float);
 float fn_8018D25C(float);
-void fn_801E4E28(void*, Vec3f*, float);
+int fn_801E4E28(void*, Vec3f*, float);
 void fn_80115880(void*, float);
 void fn_8010F39C(void*, Vec3f*, float);
 int fn_8013D230(void*);

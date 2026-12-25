@@ -42,14 +42,14 @@ struct Npc {
     S32 wayIndex;
 };
 extern "C" {
-int fn_800B5820(Npc*, Vec3f*);         // in a2=3
-int fn_800B65C8(Npc*, int);            // set state
+void fn_800B5820(Npc*, Vec3f*);         // in a2=3
+void fn_800B65C8(Npc*, int);            // set state
 void fn_800B6808(Npc*, int);           // set action
 void fn_800B6A34(Npc*, int);
 int fn_800D34A0(Npc*);
 int fn_800D43A8(Npc*, float);
 int fn_801C0BD0(const char*, Npc*, float, float, S32*);
-int fn_801C0E70(S32*);
+void fn_801C0E70(S32*);
 void fn_801E8C54(Npc*, float);
 int fn_8023B8C8(Npc*, int, int, int, int);   // play animation
 int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);   // in a2=3

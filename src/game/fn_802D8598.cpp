@@ -1,7 +1,7 @@
 #include "port/types.h"
 extern "C" {
 void memcpy(void*, const void*, ...);
-void fn_8029F9D8(char*);                 // destroy sprite
+int fn_8029F9D8(char*);                 // destroy sprite
 void fn_802D21F8(void*);                 // invalidate parents
 }
 struct Glyph { GP(char) sprite; char pad[0x98]; };   // 0x9c

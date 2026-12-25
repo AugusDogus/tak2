@@ -47,8 +47,8 @@ struct Npc {
 extern "C" {
 extern F32 lbl_803D527C[];             // game time, then the unscaled one
 extern F32 lbl_803D5280[];
-int fn_800B5820(Npc*, Vec3f*);
-int fn_800B65C8(Npc*, int);            // set state
+void fn_800B5820(Npc*, Vec3f*);
+void fn_800B65C8(Npc*, int);            // set state
 void fn_800B6808(Npc*, int);           // set action
 int fn_8023B8C8(Npc*, int, int, int, int);   // play animation
 int fn_802ABAD4(void*, int, const char*);      // model int property

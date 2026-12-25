@@ -78,7 +78,7 @@ struct State {
     S32 m190, m194, m198, m19c;
 };
 extern "C" {
-void fn_8005559C(char*, int, int, float);       // HUD prompt
+void fn_8005559C(char*, int, float, int);       // HUD prompt
 void fn_801001B0(char* p, const Vec3f& off);   // in a2=3
 void fn_8010F194(Player*, char*);
 void fn_801150F4(Player*, const char*, int, int);
@@ -119,7 +119,7 @@ extern "C" void fn_8017C7B4(State* s)
     cam->SetMode(5);
     char* c = fn_8021467C(&cam->modes, 5);
     fn_801001B0(c, Vec3f(0.0f, 3.5f, -4.0f));
-    fn_8005559C(lbl_80404EDC + 0x516c, 0, 0, 0.0f);
+    fn_8005559C(lbl_80404EDC + 0x516c, 0, 0.0f, 0);
     s->m170 = s->player->m6374;
     s->player->m6374 = -1;
     s->m15c = 0;

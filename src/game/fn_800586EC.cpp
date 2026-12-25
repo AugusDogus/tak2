@@ -109,9 +109,9 @@ extern "C" {
 extern GP(char) lbl_80404F64;              // game globals
 extern char lbl_8036EB30[];             // vtable
 void* fn_801BB8D8(unsigned int);        // operator new
-void fn_8005F8B4(void*);
-void fn_802D208C(void*);                // page ctor
-void fn_802D6D08(void*);                // text ctor
+int fn_8005F8B4(void*);
+int fn_802D208C(void*);                // page ctor
+int fn_802D6D08(void*);                // text ctor
 void fn_802D2230(void*, void*);         // attach child
 }
 static inline char* NewSub() {

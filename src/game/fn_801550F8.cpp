@@ -97,11 +97,11 @@ extern GP(Game) lbl_80404F64;
 extern LevelTable lbl_80399440;          // level table (0x34 bytes per level, flags at +0x20)
 extern Clock lbl_803D525C;
 void fn_80086FA8(Item*, Actor*);
-void fn_8010F2C8(Actor*, Vec3f*, float, float, float);
+void fn_8010F2C8(Actor*, float, float, float, Vec3f*);
 void fn_8010F7AC(Actor*, int);
 int fn_80119C38(void*, int);             // button pressed
-void fn_8011B0F8(Weapon*, float, int);
-void fn_8011B9B8(Weapon*, int, int, float);
+int fn_8011B0F8(Weapon*, int, float);
+int fn_8011B9B8(Weapon*, int, int, float);
 void fn_8011BC54(Weapon*, int, int, float);       // end an item/weapon mode
 int fn_80154CB8(ItemUse* s);
 int fn_801550A4(Actor*);
@@ -140,14 +140,14 @@ extern "C" void fn_801550F8(ItemUse* s, float rate)
             fn_8011BC54(s->pl->weapon, cur, 0, 1.0f);
         if (s->pl->weapon->locked != cur) {
             if (HasPower(s->pl, s->pl->cost * rate))
-                fn_8011B0F8(s->pl->weapon, s->pl->cost * lbl_803D525C.dt * rate, 1);
+                fn_8011B0F8(s->pl->weapon, 1, s->pl->cost * lbl_803D525C.dt * rate);
             else
                 fn_8011BC54(s->pl->weapon, cur, 0, 1.0f);
         }
     }
     if (old == 0xa && s->pl->weapon->cur != 0xa) {
         fn_8010F7AC(s->pl, 0);
-        fn_8010F2C8(s->pl, &s->pl->pos, -1.0f, 100.0f, 1000.0f);
+        fn_8010F2C8(s->pl, -1.0f, 100.0f, 1000.0f, &s->pl->pos);
     }
     if (used) s->pl->used = 1;
 }

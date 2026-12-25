@@ -5,7 +5,7 @@ extern F32 lbl_80406F68;   // pi
 extern F32 lbl_80406F6C;   // 2 pi
 extern F32 lbl_80406F88;   // degrees -> radians
 extern F32 lbl_80406F8C;   // radians -> degrees
-void fn_800F647C(void*, float, float, F32*);   // (from, x, z, out heading in degrees)
+int fn_800F647C(void*, float, float, F32*);   // (from, x, z, out heading in degrees)
 float fn_8018BDD4(float);     // acosf
 }
 

@@ -12,7 +12,7 @@ void fn_800B65C8(char*, int);            // set state
 void fn_800B6808(char*, int);            // set action
 void fn_800B6A34(char*, int);
 float fn_801CDFCC(S32* seed, float lo, float hi);
-int fn_801E8AE8(char*, float);           // set speed
+void fn_801E8AE8(char*, float);           // set speed
 int fn_8023B8C8(char*, int, int, int, int);   // play animation
 int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);   // in a2=3
 unsigned fn_802AFFB4(char*);             // animation frame

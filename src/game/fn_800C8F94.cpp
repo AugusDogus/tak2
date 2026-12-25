@@ -61,13 +61,13 @@ float fn_8018D424(float);                               // sinf
 float fn_8018D25C(float);                               // cosf
 void fn_800B65C8(Creature*, int);                       // set state
 void fn_800B6808(Creature*, int);                       // set action
-int fn_800D0D48(Creature*);
-int fn_800D2E30(Creature*, float);
+void fn_800D0D48(Creature*);
+void fn_800D2E30(Creature*, float);
 int fn_801C0BFC(const char*, Vec3f*, int);              // sound at a position
 void fn_801E8C54(Creature*, float);
-int fn_8020B538(Creature*, float, float);
+void fn_8020B538(Creature*, float, float);
 int fn_8023B8C8(Creature*, int, int, int, int);         // play animation
-int fn_802523D0(Creature*);
+void fn_802523D0(Creature*);
 int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
 }
 static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }

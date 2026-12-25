@@ -2,7 +2,7 @@
 #include "game/vtab.h"
 struct Hd { char a[8]; S32 v8; char b[4]; U16 h10; };
 struct O { char a[0xc]; U16 hc; char b[2]; GP(Hd) h; };
-extern "C" { void fn_802BFA8C(int a, void* b); }
+extern "C" { int fn_802BFA8C(int a, void* b); }
 extern "C" void fn_802B74D4(O* o)
 {
     Hd* h = o->h;

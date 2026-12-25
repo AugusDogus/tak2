@@ -6,7 +6,7 @@ float fn_8018D424(float);
 #include "math/vec.h"
 struct Pulse { char pad[0x98]; Vec3f scale; char pada4[0xb8 - 0xa4]; F32 amp; F32 phase; F32 base; };
 // Decay the pulse amplitude and apply the squash/stretch scale (volume kept) (owns its literals).
-extern "C" void fn_8008276C(Pulse* o, float dt)
+extern "C" int fn_8008276C(Pulse* o, float dt)
 {
     float v = o->amp;
     float step = dt * 0.2f;

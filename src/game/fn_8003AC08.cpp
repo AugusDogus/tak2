@@ -10,8 +10,8 @@ extern "C" {
 extern S32 lbl_80404E74;
 extern S32 lbl_803D52A4[];
 extern LightMgr lbl_803D617C;
-void fn_80274C38(void*, int);
-void fn_801BAC74(void*);                // free
+int fn_80274C38(void*, int);
+int fn_801BAC74(void*);                // free
 void fn_8003AD7C(char*);                // free the commands
 void fn_80033B54(void*, int);           // record destructor
 void fn_8028B11C(void);

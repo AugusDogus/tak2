@@ -188,7 +188,7 @@ struct Wd {
 extern "C" {
 extern char lbl_8034CCE0[];
 int fn_802CF198(void*);                 // focused button
-void fn_801C09A4(const char*, int, float, float);   // play sound
+int fn_801C09A4(const char*, float, int, float);   // play sound
 }
 
 // Options screen "left": switch the focused option off or turn its volume down a step (0.1).
@@ -197,7 +197,7 @@ extern "C" void fn_8004BF04(Wd* w) {
     case 0x102:
         if (!F(int, w, 0x1a1bc)) {
             w->Toggle();
-            fn_801C09A4(lbl_8034CCE0, 0, 1.0f, 2.0f);
+            fn_801C09A4(lbl_8034CCE0, 1.0f, 0, 2.0f);
         }
         break;
     case 0x103:
@@ -205,7 +205,7 @@ extern "C" void fn_8004BF04(Wd* w) {
             F(float, w, 0x1a1d8) -= 0.1f;
             F(float, w, 0x1a1d8) = (float)(int)(F(float, w, 0x1a1d8) * 10.0f + 0.5f) * 0.1f;
             w->VolumeChanged();
-            fn_801C09A4(lbl_8034CCE0, 0, 1.0f, 2.0f);
+            fn_801C09A4(lbl_8034CCE0, 1.0f, 0, 2.0f);
         }
         break;
     case 0x104:
@@ -218,13 +218,13 @@ extern "C" void fn_8004BF04(Wd* w) {
     case 0x105:
         if (!F(int, w, 0x1a1c0)) {
             w->ToggleRumble(0);
-            fn_801C09A4(lbl_8034CCE0, 0, 1.0f, 2.0f);
+            fn_801C09A4(lbl_8034CCE0, 1.0f, 0, 2.0f);
         }
         break;
     case 0x107:
         if (!F(int, w, 0x1a1c4)) {
             w->ToggleRumble(1);
-            fn_801C09A4(lbl_8034CCE0, 0, 1.0f, 2.0f);
+            fn_801C09A4(lbl_8034CCE0, 1.0f, 0, 2.0f);
         }
         break;
     }

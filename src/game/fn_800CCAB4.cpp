@@ -53,7 +53,7 @@ extern "C" {
 extern F32 lbl_803D527C[];                              // game time
 void fn_800B6808(Creature*, int);                       // set action
 void fn_800B65C8(Creature*, int);                       // set state
-void fn_800D7AF4(Creature*, float, float, float, float);
+int fn_800D7AF4(Creature*, float, float, float, float);
 int fn_8023B8C8(Creature*, int, int, int, int);         // play animation
 void fn_802B01AC(char*, float);
 }

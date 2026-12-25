@@ -12,9 +12,9 @@ extern char lbl_8034D11C[];             // "No"
 extern char lbl_8034CC14[];             // "Move"
 extern char lbl_8034CC1C[];             // "Select"
 extern char lbl_8034CC24[];             // "Cancel"
-void fn_800747B0(void*);
+int fn_800747B0(void*);
 void fn_802CDD90(void*, float, int);
-void fn_802CF198(void*);
+int fn_802CF198(void*);
 void* fn_802CE570(void*);               // page resource
 void fn_802D24E4(void*, void*, int, int, int, int);
 const char* fn_802D6284(const char*, ...);   // format into a static buffer
@@ -36,7 +36,7 @@ void fn_802CE0A8(void*, int, int, int, int);
 void fn_802CED3C(void*, float, float, float);
 void fn_802D32EC(void*, float, float, float, float);   // colour
 void fn_802CF0E8(void*, int);
-void fn_802CDA1C(void*, int, float);
+void fn_802CDA1C(void*, float, int);
 void fn_802CD864(void*, int);
 void fn_802CEAD4(void*, int);
 void fn_802CF0D8(void*, void (*)(void), void*);   // result callback
@@ -44,7 +44,7 @@ void fn_800463DC(void);
 void fn_802CEE34(void*, float, float, float, float);
 void fn_802C8A1C(void*, int, const char*, void*, int);   // button hint
 void fn_802C8BDC(void*, float, float, float);
-void fn_802602B8(void*, float);
+int fn_802602B8(void*, float);
 void fn_80260484(void*);
 }
 
@@ -83,7 +83,7 @@ extern "C" void fn_80048440(char* p) {
     fn_802CED3C(p + 0x3b7b0, 48.0f, -4.0f, 0.0f);
     fn_802D32EC(p + 0x3b7b0, 0.0f, 0.0f, 0.0f, 0.0f);
     fn_802CF0E8(p + 0x3b7b0, 0x209);
-    fn_802CDA1C(p + 0x3b7b0, 0, 0.75f);
+    fn_802CDA1C(p + 0x3b7b0, 0.75f, 0);
     fn_802CD864(p + 0x3b7b0, 1);
     fn_802CEAD4(p + 0x3b7b0, 0x209);
     fn_802CF0D8(p + 0x3b7b0, fn_800463DC, p);

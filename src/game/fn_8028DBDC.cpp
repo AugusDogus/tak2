@@ -5,7 +5,7 @@ extern "C" {
 extern GP(N) lbl_803D6710[];
 extern char lbl_803D6704[];
 extern char lbl_803D62B4[];
-void fn_80295820(void* n);
+int fn_80295820(void* n);
 void fn_801BBAB8(void* l, int a);
 void fn_801BBACC(void* l, int a, int b, int c);
 }

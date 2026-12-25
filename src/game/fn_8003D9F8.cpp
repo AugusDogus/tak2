@@ -122,7 +122,7 @@ extern S32 lbl_803C64B8[];              // current level
 extern char lbl_8034C650[];             // sound
 extern const F32 lbl_8034C658[];
 extern const F32 lbl_8034C65C[];
-void fn_801C09A4(const char*, int, float, float);   // play sound
+int fn_801C09A4(const char*, float, int, float);   // play sound
 }
 
 // Select the previous item (the first when none); at the end the menu wraps. In the front end
@@ -136,6 +136,6 @@ extern "C" void fn_8003D9F8(Menu* m) {
         char* n = F(char*, cur, 0xc);
         F(char*, m, 0x1a0) = n;
         if (!n) m->Wrap();
-        else if (lbl_803C64B8[0] == 0x34) fn_801C09A4(lbl_8034C650, 0, lbl_8034C658[0], lbl_8034C65C[0]);
+        else if (lbl_803C64B8[0] == 0x34) fn_801C09A4(lbl_8034C650, lbl_8034C658[0], 0, lbl_8034C65C[0]);
     }
 }

@@ -6,7 +6,7 @@ struct O {
 };
 extern "C" {
 extern char lbl_80388CF8[];
-void fn_802C68A4(char*);
+int fn_802C68A4(char*);
 void fn_802C6C60(char*, F32*);
 void fn_802C6DA8(char*, float, float);
 void fn_802C715C(char*, float);

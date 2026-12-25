@@ -7,7 +7,7 @@ struct O { char pad[0xc]; S32 f0c; S32 p10; GP(Ent) arr; S32 n; Slot slots[10]; 
 extern "C" {
 U16* fn_80274F60(int, const char*, int, int);
 Rec* fn_80275B34(U16*, int);
-void fn_8029F1D4(int);
+int fn_8029F1D4(int);
 void fn_802EE180(Slot*, int, int);
 }
 extern "C" int fn_802EC5F4(O* o, int key, int last)

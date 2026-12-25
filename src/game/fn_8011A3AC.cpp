@@ -22,8 +22,8 @@ void fn_8011A2B4(char* out, const char* dir, const char* name);   // joins a dir
 char* fn_80190CB4(char*, const char*);   // strcat
 char* fn_80190DEC(char*, const char*);   // strcpy
 void* fn_801BA0CC(int, int);             // allocate
-void fn_801BD5C4(File*, Model*, char*, int);
-void fn_801C035C(File*, char*);
+int fn_801BD5C4(File*, Model*, char*, int);
+int fn_801C035C(File*, char*);
 File* fn_801C0398(char*);                // loaded file by name
 int fn_801CB128(FileSys*, const char* path);      // set the current directory
 File* fn_801CB364(FileSys*, const char*, int, int);   // load a file

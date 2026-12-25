@@ -8,7 +8,7 @@
 extern "C" {
 extern F32 lbl_80406F68;                 // pi
 extern S32 lbl_80405F88;                 // random seed
-int fn_800B5820(void*, Vec3f*);          // aim at a point
+void fn_800B5820(void*, Vec3f*);          // aim at a point
 float fn_801CDFCC(S32* seed, float lo, float hi);   // random float in a range
 }
 struct Creature {

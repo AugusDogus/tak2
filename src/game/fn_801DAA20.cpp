@@ -3,7 +3,7 @@ extern "C" {
 extern F32 lbl_8037C998[];
 int fn_802AB650(void* o, int ch);
 float fn_802AB6B8(void* o, int ch);
-void fn_80206B40(char* g, F32* v, float f1, float f2, int flag);
+int fn_80206B40(char* g, F32* v, float f1, float f2, int flag);
 }
 struct V3 { F32 x, y, z; };
 // Passes a flag, a float and a vector (z first) from the channel to fn_80206B40.

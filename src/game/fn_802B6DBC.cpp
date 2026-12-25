@@ -28,7 +28,7 @@ int fn_802B1F64(float);
 int fn_802B2070(char*);
 void fn_802B9EA4(char*);
 }
-extern "C" void fn_802B6DBC(O* o) {
+extern "C" int fn_802B6DBC(O* o) {
     o->i268 = 1;
     if (o->i88) {
         fn_802B6EFC(o);

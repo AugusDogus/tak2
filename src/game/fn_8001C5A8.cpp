@@ -12,7 +12,7 @@ extern float lbl_80346920[], lbl_80346924[], lbl_80346928[];
 char* fn_802AB73C(void*, void*, S32*);
 int fn_80190E70(const char*);           // strlen
 void fn_80260538(void*);
-void fn_802602B8(void*, float);
+int fn_802602B8(void*, float);
 void fn_8025DC20(void*, const char*, int, float, float);
 }
 

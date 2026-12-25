@@ -14,13 +14,13 @@ struct TypeId { U32 value, mask; };
 extern "C" {
 extern TypeId lbl_803C5E8C[];
 extern F32 lbl_803D527C[];               // game time
-int fn_800DA1F0(char*, char*);
+void fn_800DA1F0(char*, char*);
 int fn_801C0BFC(const char*, Vec3f*, int);
 int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);   // in a2=3
 void fn_800B6808(char*, int);            // set action
 int fn_8023B8C8(char*, int, int, int, int);   // play animation
 void fn_800D0D1C(char*);
-void fn_800D0928(char*);
+int fn_800D0928(char*);
 void fn_800D16B4(char*, float);
 void fn_80252418(char*);
 void fn_8020B644(char*);

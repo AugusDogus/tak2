@@ -62,9 +62,9 @@ int fn_80294CC4(int fx, Vec3f* p);       // set position
 int fn_80294BF0(int fx);
 int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
 int fn_801C0AA8(const char*, Vec3f*, int, S32*, float, float);
-int fn_801C0E70(S32*);
+void fn_801C0E70(S32*);
 Object* fn_8002F2A4(S32* states, int n, Vec3f* pos, int);
-int fn_8008D7F0(Object*, Vec3f*);        // break an object
+void fn_8008D7F0(Object*, Vec3f*);        // break an object
 }
 inline Object* FindNear(S32 state, Vec3f q) { return fn_8002F2A4(&state, 1, &q, 0); }
 inline float Y(const Vec3f& v) { return v.y; }

@@ -2,7 +2,7 @@
 #include "game/vtab.h"
 extern "C" {
 int fn_8026557C(void* a, void* b);
-void fn_80265600(void* p, void* a);
+int fn_80265600(void* p, void* a);
 }
 // Forwards the argument to the second member when the first accepts it.
 extern "C" void fn_80264DF0(char* o, char* a)

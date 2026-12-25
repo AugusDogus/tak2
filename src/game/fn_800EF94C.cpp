@@ -37,7 +37,7 @@ struct Label {
     F32 t, value, scale;
     U32 colour;
 };
-extern "C" int fn_800EDED0(Label*);
+extern "C" void fn_800EDED0(Label*);
 extern "C" Label* fn_800EF94C(Label* o, int kind, int x, int y, float scale, U32 colour, int extra)
 {
     char buf[0x20];

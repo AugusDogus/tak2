@@ -7,7 +7,7 @@ struct String {
 };
 extern "C" {
 int fn_802D6350(const char*);            // length
-void fn_802D6380(char*, const char*);    // strcpy
+int fn_802D6380(char*, const char*);    // strcpy
 }
 // String assignment.
 extern "C" void fn_802D67C0(String* s, const char* t)

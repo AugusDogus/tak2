@@ -24,7 +24,7 @@ void fn_802D3198(char*, float);
 void fn_802D3EEC(char*, int);
 void fn_802D4BDC(char*, float, float, float, float);
 void fn_802D1F1C(char*);
-int fn_802C71CC(char*, int);
+void fn_802C71CC(char*, int);
 void fn_802C6DA8(char*, float, float);   // add key (time, value)
 void fn_802C722C(char*, int);
 }

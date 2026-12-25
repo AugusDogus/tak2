@@ -4,7 +4,7 @@ struct V { F32 x, y, z; };
 extern "C" {
 extern F32 lbl_80383BA4[];
 extern char lbl_803D6414[], lbl_803D62D4[], lbl_803D62C4[];
-void fn_80294BF0(void* o);
+int fn_80294BF0(void* o);
 void fn_801B791C(void* l, void* p);
 void fn_801B79F0(void* l, void* p);
 }

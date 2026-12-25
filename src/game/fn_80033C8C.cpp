@@ -26,16 +26,16 @@ extern F32 lbl_80406F68;             // pi
 extern char lbl_803E0370[];
 extern char lbl_803D5340[];            // message dispatcher
 extern const char lbl_8034BA74[];      // "main"
-void fn_80294BF0(void*);
+int fn_80294BF0(void*);
 void fn_802F8504(void);
 void fn_802F3C6C(void*);
 void* fn_8029AC10(int);
 void fn_8003AA34(void*, Quad*, int);
 void fn_8023BD50(void*, int, int);
 float fn_8018C24C(float, float);       // atan2f
-void fn_80111894(void*, float, Vec3f*);
+void fn_80111894(void*, Vec3f*, float);
 void fn_80205788(void*, void*);
-void fn_8020D0D8(void*, Vec3f*);
+int fn_8020D0D8(void*, Vec3f*);
 void fn_8026F9B8(void*, int);
 void fn_8026F9CC(void*, int);
 void fn_8023B864(void*, int, int);
@@ -116,12 +116,12 @@ extern "C" void fn_80033C8C(char* p) {
         if (fl & 0xc0000000) {
             if (IsA(OBJ, lbl_803C5D5C)) {
                 if (fl & 0x10000) {
-                    fn_80111894(OBJ, F(float, p, 0xb0), &F(Vec3f, p, 0x90));
+                    fn_80111894(OBJ, &F(Vec3f, p, 0x90), F(float, p, 0xb0));
                 } else {
                     Vec3f fwd = MTX->Fwd();
                     float yaw = Yaw(fwd);
                     Vec3f pos = MTX->Pos();
-                    fn_80111894(OBJ, yaw, &pos);
+                    fn_80111894(OBJ, &pos, yaw);
                 }
             } else if (fl & 0x10000) {
                 F(Vec3f, OBJ, 0x34) = F(Vec3f, p, 0x90);

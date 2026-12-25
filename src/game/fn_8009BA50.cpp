@@ -73,7 +73,7 @@ struct Prop : PropBase {
 // unless `quiet` a camera shake before and after and the blast message 0xb0015 (radius and power from the
 // definition). Then the object is cleared (message 0x10023, its holder told with 0xa0006), hidden and removed
 // after 2 seconds.
-extern "C" void fn_8009BA50(Prop* o, int quiet)
+extern "C" int fn_8009BA50(Prop* o, int quiet)
 {
     if (o->def && o->def->item != -1) {
         Item* item = fn_800869D8(lbl_80404F64->items, o->def->item);

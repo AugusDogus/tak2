@@ -3,7 +3,7 @@
 extern "C" {
 extern char lbl_8036D3D0[];              // vtable of the component
 extern char lbl_8036D4C8[];              // vtable of its event handlers
-void fn_80115048(void*, void*, const char*, int);           // in a2=4   register a named member handler on the player
+int fn_80115048(void*, void*, const char*, int);           // in a2=4   register a named member handler on the player
 }
 struct Player;
 struct State;

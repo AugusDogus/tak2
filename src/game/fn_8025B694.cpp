@@ -78,7 +78,7 @@ struct Bank {
 };
 extern "C" {
 int fn_802602B8(void*, float);
-int fn_80260484(void*);
+void fn_80260484(void*);
 int fn_80264B90(Sound*);
 int fn_80264BA4(Sound*);
 int fn_80264B0C(Sound*);

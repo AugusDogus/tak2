@@ -34,10 +34,10 @@ extern Clock lbl_803D525C;               // game clock
 extern const float lbl_80406F68;         // pi
 extern const float lbl_80406F70;         // pi / 2
 extern S32 lbl_80405F88;                 // random seed
-int fn_800B65C8(Creature*, int);         // set state
-int fn_800B6808(Creature*, int);         // set action
-int fn_800B6A34(Creature*, int);
-int fn_801C0BD0(const char*, Creature*, char*, float, float);   // sound on an object
+void fn_800B65C8(Creature*, int);         // set state
+void fn_800B6808(Creature*, int);         // set action
+void fn_800B6A34(Creature*, int);
+int fn_801C0BD0(const char*, Creature*, float, float, char*);   // sound on an object
 float fn_801CDFCC(S32* seed, float lo, float hi);               // random float
 int fn_8023B8C8(Creature*, int, int, int, int);   // play animation
 int fn_8023B99C(Creature*, const char*);          // bone by name
@@ -76,7 +76,7 @@ extern "C" void fn_800D0100(Creature* s)
         }
         if (!(lbl_803D525C.now <= s->time)) {
             if (!(fn_801CDFCC(&lbl_80405F88, 0.0f, 100.0f) >= 75.0f))
-                fn_801C0BD0("spiderAngler_on_fire_voice", s, 0, 1.0f, 1.0f);
+                fn_801C0BD0("spiderAngler_on_fire_voice", s, 1.0f, 1.0f, 0);
             s->time = lbl_803D525C.now + 0.5f;
             s->health -= 0.1f;
             if (!(s->health > 0.0f)) fn_800B6808(s, 5);

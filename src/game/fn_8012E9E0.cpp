@@ -39,8 +39,8 @@ void fn_8012BB9C(Ability*, S32 alt);
 void fn_8012BEFC(Ability*);
 void fn_801307F8(Mount*);
 void fn_80131CCC(Mount*);
-int fn_80140B64(char*, char*);
-int fn_80140BC0(char*, char*);
+void fn_80140B64(char*, char*);
+void fn_80140BC0(char*, char*);
 float fn_80182684(Inv*, int);
 }
 static inline bool HasPower(Player* p, float cost) { return fn_80182684(p->inv, 0x14) >= cost; }

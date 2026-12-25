@@ -206,8 +206,8 @@ Vec3f fn_8023BF5C(Actor* a, int node);
 Vec3f fn_8023BE98(Actor* a, int node);
 void* fn_8023B9D0(Actor* a, int node);
 int fn_802AF788(void*, M4*);             // out a2=16
-int fn_80250C5C(Actor*, int);
-int fn_802083D0(Actor*, int, int);
+void fn_80250C5C(Actor*, int);
+void fn_802083D0(Actor*, int, int);
 }
 static inline bool Is(const Actor* a, const TypeId& t) { return (a->flags & t.mask) == t.id; }
 // Moves an actor that is attached to a node of its parent.

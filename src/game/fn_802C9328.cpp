@@ -3,7 +3,7 @@
 struct O { char a[0x198]; GP(void) vt; };
 extern "C" {
 extern char lbl_803870D8[];
-void fn_802D208C(O* o);
+int fn_802D208C(O* o);
 void fn_802D2690(O* o);
 }
 extern "C" O* fn_802C9328(O* o)

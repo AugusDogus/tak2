@@ -2,8 +2,8 @@
 extern "C" {
 extern char lbl_80370760[];             // vtable
 extern int lbl_803C64DC[];
-void fn_802D6D08(void*);                // member constructors
-void fn_802D208C(void*);
+int fn_802D6D08(void*);                // member constructors
+int fn_802D208C(void*);
 }
 
 // Constructor (members at +0x18, +0x204, +0x3a0, three at +0x53c, +0xa10, +0xbac, +0xd48).

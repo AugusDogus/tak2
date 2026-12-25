@@ -1,9 +1,9 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
 extern char lbl_80371AA8[];             // vtable
-void fn_802CE2C4(void*);                // panel constructor
-void fn_802D6D08(void*);                // text constructor
-void fn_802C898C(void*);
+int fn_802CE2C4(void*);                // panel constructor
+int fn_802D6D08(void*);                // text constructor
+int fn_802C898C(void*);
 void fn_802D2230(void*, void*);         // attach child
 }
 

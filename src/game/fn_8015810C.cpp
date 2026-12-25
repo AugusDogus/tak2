@@ -380,7 +380,7 @@ void fn_8010F330(Actor*, Vec3f*, float);     // in a2=3
 void fn_800FE834(Camera*, int, float);
 float fn_801B6C00(float, float, float);
 void fn_80135FC0(Control*, float);
-void fn_801187FC(Actor*, int, int, int, int, int);
+int fn_801187FC(Actor*, int, int, int, int, int);
 void fn_8029D624(Model*, int);
 Camera* fn_8021467C(void*, int);
 }

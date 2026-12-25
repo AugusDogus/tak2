@@ -5,12 +5,12 @@ extern "C" {
 extern GP(char) lbl_80404F64;
 int fn_802AB650(void*, void*);
 float fn_802AB6B8(void*, void*);
-int fn_802AB5A4(void*, void*, float);
+void fn_802AB5A4(void*, void*, float);
 char* fn_802AB73C(void*, void*, S32*);
 int fn_80214620(void*, int);             // camera mode switch
 char* fn_8021467C(void*, int);           // camera mode object
-int fn_80102178(void*, void*);          // set look target
-int fn_80102158(void*, Vec3f*);         // set look offset
+void fn_80102178(void*, void*);          // set look target
+void fn_80102158(void*, Vec3f*);         // set look offset
 int fn_8026C034(void);
 
 int fn_8026C3A4(int, const char*, int);

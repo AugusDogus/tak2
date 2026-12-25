@@ -45,7 +45,7 @@ extern F32 lbl_80406F88;                 // degrees -> radians
 extern char lbl_803D5340[];              // message dispatcher
 extern S32 lbl_80405F88;                 // random number state
 extern S32 lbl_80405BEC;
-int fn_801CA8D4(void*, int, void*, int);              // send a message with a payload
+void fn_801CA8D4(void*, int, void*, int);              // send a message with a payload
 void fn_801CA81C(void*, int, int, void*, void*);
 void fn_800B59C8(void*, Vec3f*);                      // aim point of an object
 float fn_801CDFCC(S32*, float, float);                // random float in [a, b)

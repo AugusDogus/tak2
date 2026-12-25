@@ -22,8 +22,8 @@ struct Modes { char pad[0x14]; };
 extern "C" {
 int fn_80214620(Modes*, int);      // camera mode switch
 Mode* fn_8021467C(Modes*, int);    // camera mode object by id
-int fn_800FC4D8(Mode*, U32);       // clear camera flags
-int fn_800FE834(Mode*, int, float);
+void fn_800FC4D8(Mode*, U32);       // clear camera flags
+void fn_800FE834(Mode*, int, float);
 }
 struct Cam {
     char pad[0x40];

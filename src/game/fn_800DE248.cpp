@@ -112,7 +112,7 @@ extern F32 lbl_803D5278[];               // frame time
 extern GP(Game) lbl_80404F64;            // game globals
 extern Level lbl_80399440[];             // level table
 void fn_800933A8(Cannon*);
-void fn_800DF054(Cannon*);
+int fn_800DF054(Cannon*);
 int fn_80066B3C(Game*);
 int fn_80054618(Pad*, int, int);
 int fn_801C0BA4(const char*, Cannon*, S32*);
@@ -124,12 +124,12 @@ void fn_8020679C(Projectile*, const Vec3f*);
 void fn_80204A04(Projectile*);
 void fn_802AB940(Model*, int, const char*, int);
 void* fn_80293088(const char* name, Vec3f* pos, Vec3f*, Vec3f*, int, int, int, int, int);
-void fn_80294D88(void*, float);
+int fn_80294D88(void*, float);
 void fn_800939A8(Cannon*, int);
 void** fn_800939CC(Cannon*, int);
 void fn_800939F8(Cannon*, int);
 void fn_80093A50(void* self, Vec3f* target, int mode, float time);
-int fn_801C0E70(S32*);
+void fn_801C0E70(S32*);
 }
 static inline float Y(const Vec3f& v) { return v.y; }
 static inline float Z(const Vec3f& v) { return v.z; }

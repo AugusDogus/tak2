@@ -2,7 +2,7 @@
 #include "math/vec.h"
 struct Arc { S32 ok, i4, i8; Vec3f from; Vec3f vel; F32 accel, f28, time; Vec3f to; };
 // Ballistic arc from *p0 to *p1 with initial vertical speed v->y under acceleration g; fills s.
-extern "C" int fn_801B6580(Arc* s, Vec3f* p0, Vec3f* p1, Vec3f* v, int pick, float g) {
+extern "C" int fn_801B6580(Arc* s, Vec3f* p0, Vec3f* p1, Vec3f* v, float g, int pick) {
     float ng = -g;
     float disc = v->y * v->y - 2.0f * ng * (p1->y - p0->y);
     float t = 0.0f;

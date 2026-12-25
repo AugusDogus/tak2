@@ -7,7 +7,7 @@
 extern "C" {
 extern GP(void) lbl_80390E60[];            // curve kind -> evaluator data
 float fn_801C6F94(void*, void*, float); // evaluate curve at t
-void fn_8023BCA4(void*, int, F32*);   // bone matrix; out a3=16
+int fn_8023BCA4(void*, int, F32*);   // bone matrix; out a3=16
 }
 struct Track {
     S32 kind;

@@ -2,7 +2,7 @@
 extern "C" {
 void* fn_80273AA0(const char*, int, int);   // find resource
 void fn_802752C4(void*, int);
-void fn_80281E38(const char*, int, int);
+int fn_80281E38(const char*, int, int);
 }
 
 // Load a data file and register its animations.

@@ -1,6 +1,6 @@
 #include "port/types.h"
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" void fn_8029F9D8(int);
+extern "C" int fn_8029F9D8(int);
 struct Blk { char d[0x3c]; };
 // Destructor of the parameter block: release its three handles; delete it if asked.
 extern "C" void fn_800641B4(char* o, int flag)

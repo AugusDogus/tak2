@@ -2,7 +2,7 @@
 #include "port/types.h"
 
 extern "C" {
-int fn_80279C40(int, int, float);
+int fn_80279C40(int, float, int);
 extern S32 lbl_803D6A08[];
 
 void fn_802804F0(void *arg0, float farg0) {
@@ -22,7 +22,7 @@ void fn_802804F0(void *arg0, float farg0) {
         do {
             flag = 0;
             idx = i * 176;
-            if ((PORT_F(S32, arg0, 0x10) != 0) || (fn_80279C40(*(S32 *)(PORT_PTR(char, off + PORT_F(S32, arg0, 0xC)) + 0x78), !(unsigned)(*(S32 *)(*(GP(char) *)(PORT_PTR(char, off + PORT_F(S32, arg0, 0xC)) + 0x94) + 0xC) ^ lbl_803D6A08[35]), dt) != 0)) {
+            if ((PORT_F(S32, arg0, 0x10) != 0) || (fn_80279C40(*(S32 *)(PORT_PTR(char, off + PORT_F(S32, arg0, 0xC)) + 0x78), dt, !(unsigned)(*(S32 *)(*(GP(char) *)(PORT_PTR(char, off + PORT_F(S32, arg0, 0xC)) + 0x94) + 0xC) ^ lbl_803D6A08[35])) != 0)) {
                 flag = 1;
             }
             i += 1;

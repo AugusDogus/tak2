@@ -4,7 +4,7 @@ extern "C" {
 extern F32 lbl_803661D0[];
 extern GP(char) lbl_80404F64;               // game globals
 extern F32 lbl_803D5278[];                    // frame time
-void fn_801187FC(char*, int, int, int, int, int);   // start a move
+int fn_801187FC(char*, int, int, int, int, int);   // start a move
 void fn_80066AC8(char*, int);
 }
 #define VTHIS(o, vo, d) ((char*)(o) + F(S16, F(GP(char), o, vo), d))

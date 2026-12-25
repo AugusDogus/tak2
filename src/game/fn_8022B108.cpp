@@ -56,7 +56,7 @@ extern "C" {
 extern S32 lbl_80407024, lbl_80407028;
 void fn_8022A118(Pair*, M4*, Vec3f*, Box*, int);
 int fn_8020EA44(M4*, M4*);
-int fn_8022AE00(Pair*);
+void fn_8022AE00(Pair*);
 int fn_801C877C(int, Vec3f*, Vec3f*, Vec3f*, Vec3f*);
 }
 static inline bool Normalize(Vec3f& v)

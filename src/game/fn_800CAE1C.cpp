@@ -20,11 +20,11 @@ extern "C" {
 extern Clock lbl_803D525C;               // game clock
 void fn_800B65C8(char*, int);            // set state
 void fn_800B6808(char*, int);            // set action
-int fn_801E8AE8(char*, float);           // set speed
+void fn_801E8AE8(char*, float);           // set speed
 int fn_8023B8C8(char*, int, int, int, int);   // play animation
 int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);   // in a2=3
 void* fn_802A1054(const char*, Vec3f*, int);    // in a2=3
-int fn_802A1494(void*);
+void fn_802A1494(void*);
 }
 // Phase step of a creature's dying state (not while +0x960 is set): speed 0 and the hold flags cleared. Phase 0
 // plays the death animation of its kind (+0x824), starts a looping effect (+0x94c) and sets a 4 s timer (+0x968)

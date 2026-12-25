@@ -2,7 +2,7 @@
 extern "C" int fn_802A5D44(int h);
 struct Blk { S32 w[41]; };   // 0xa4 bytes
 // Saves (dir != 0: object -> record, replacing the two handles by their ids at +0x108) or restores (record -> object, mapping the ids back to handles).
-extern "C" void fn_801FCD24(char* o, char* r, int dir)
+extern "C" int fn_801FCD24(char* o, char* r, int dir)
 {
     if (dir) {
         *(Blk*)r = *(Blk*)o;

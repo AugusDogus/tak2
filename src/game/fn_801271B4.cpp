@@ -613,7 +613,7 @@ struct Hang : HangBase {
 extern "C" {
 int fn_80125E50(HitRec*, Vec3f* pos, float yaw, float, float, float, Obj*);   // finds the ledge in front
 int fn_801187FC(Actor*, int, int, int, int, int);
-void fn_801B74A0(const Vec3f* from, Vec3f* out, float deg, float dist);
+void fn_801B74A0(float deg, float dist, const Vec3f* from, Vec3f* out);
 }
 // Try to latch the actor onto the ledge found by fn_80125E50: three segments check the ground below, the wall and
 // the top, then the actor is turned to face the wall.
@@ -678,7 +678,7 @@ extern "C" int fn_801271B4(Hang* p)
                 ang.z = 0.0f;
                 p->actor->yaw = WrapPi(lbl_80406F68 + Atan2(h2.nrm.x, h2.nrm.z));
                 ang.y = p->actor->yaw;
-                fn_801B74A0(&h2.pos, &to, (p->actor->yaw + lbl_80406F68) * lbl_80406F8C, 0.165f);
+                fn_801B74A0((p->actor->yaw + lbl_80406F68) * lbl_80406F8C, 0.165f, &h2.pos, &to);
                 float x = to.x;
                 p->actor->pos.x = x;
                 float z = to.z;

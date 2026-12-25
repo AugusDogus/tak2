@@ -104,7 +104,7 @@ extern F32 lbl_803D5278[];            // frame time
 extern char lbl_8034E8C0[];
 extern char lbl_8034E8D4[];
 void fn_8005241C(int, int);
-void fn_801C09A4(const char*, int, float, float);   // play sound
+int fn_801C09A4(const char*, float, int, float);   // play sound
 }
 
 static inline float Max(float a, float b) { if (a > b) return a; return b; }
@@ -137,8 +137,8 @@ extern "C" void fn_80052178(int i, int show, float v) {
         if (lbl_803C6B10[i].timer > Max(v * 5.0f, 0.1f)) {
             fn_8005241C(i, lbl_803C6B10[i].flag);
             lbl_803C6B10[i].timer = 0.0f;
-            if (lbl_803C6B10[i].flag) fn_801C09A4(lbl_8034E8C0, 0, 1.0f, 0.0f);
-            else fn_801C09A4(lbl_8034E8D4, 0, 1.0f, 0.0f);
+            if (lbl_803C6B10[i].flag) fn_801C09A4(lbl_8034E8C0, 1.0f, 0, 0.0f);
+            else fn_801C09A4(lbl_8034E8D4, 1.0f, 0, 0.0f);
         }
     } else {
         fn_8005241C(i, 0);

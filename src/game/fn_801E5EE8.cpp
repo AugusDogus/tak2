@@ -594,7 +594,7 @@ Targets* fn_8021E48C(Obj*, void*, int, ...);
 void fn_8020B2D8(Obj*, Vec3f*, Vec3f*, int, Obj*);
 float fn_801F8BC0(Obj*, int, int);
 Obj* fn_80250C08(Obj*);
-void fn_80250BD4(Obj*, Obj*);
+int fn_80250BD4(Obj*, Obj*);
 }
 // Overlap query of two oriented boxes.
 struct Pair {

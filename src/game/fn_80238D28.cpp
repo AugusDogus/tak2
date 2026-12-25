@@ -4,7 +4,7 @@ extern S32 lbl_803A93CC[];
 void fn_8032013C(void);
 void fn_8031E88C(int a, S32* b, S32* c);
 void fn_8031E968(int a);
-void fn_802B328C(int a);
+int fn_802B328C(int a);
 void fn_802BA2C4(int a);
 void fn_802BA254(void);
 void fn_802B23A0(int a);

@@ -107,7 +107,7 @@ int fn_801E1E04(char*, const char*, const char*);          // setting int
 int fn_80190C20(const char*, const char*);                 // strcmp
 int fn_80207D58(Exploder*, const char*, int);
 void fn_80092600(Exploder*);
-void fn_801D5974(Model*, const char*, int);
+int fn_801D5974(Model*, const char*, int);
 void fn_80204A04(Exploder*);
 void* memset(void*, int, unsigned);
 char* fn_80190DEC(char*, const char*);                     // strcpy

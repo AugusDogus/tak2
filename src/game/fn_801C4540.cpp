@@ -2,8 +2,8 @@
 extern "C" {
 extern char lbl_8037A918[];              // "\\"
 int fn_80190E70(const char*);            // strlen
-void fn_80190DEC(char*, const char*);    // strcpy
-void fn_80190CB4(char*, const char*);    // strcat
+int fn_80190DEC(char*, const char*);    // strcpy
+int fn_80190CB4(char*, const char*);    // strcat
 void fn_801C43FC(char*);                 // strip trailing blanks
 }
 // Set a directory string (leading spaces skipped, trailing blanks stripped, ending in '\\').

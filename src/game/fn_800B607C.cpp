@@ -12,10 +12,10 @@ struct Creature {
     char pa7c[4]; GP(void) tether;
 };
 extern "C" {
-int fn_800D2EEC(Creature*, const char*, Vec3f*, Vec3f*);   // launch a projectile
+void fn_800D2EEC(Creature*, const char*, Vec3f*, Vec3f*);   // launch a projectile
 int fn_8023B99C(Creature*, const char*);     // bone index
 Vec3f fn_8023BE98(Creature*, int);           // bone position
-void fn_80287308(void* p);
+int fn_80287308(void* p);
 int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);   // spawn effect
 }
 static inline void SetYZ(Vec3f& v, float y, float z) { v.x = 0.0f; v.y = y; v.z = z; }

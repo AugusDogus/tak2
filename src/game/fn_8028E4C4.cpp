@@ -10,13 +10,13 @@ void fn_8028D338(int);
 void fn_802B1920(int, int);
 int fn_80295FF8(P*, unsigned, S32*, int);
 void fn_8029820C(int, int);
-void fn_80297F04(S32*);
+int fn_80297F04(S32*);
 void fn_8028D378(int);
 }
 static inline char* Inline1(char* a, const int& b) { return a + b; }
 static inline char* Inline3(char* a, const int& b) { return a + b; }
 static inline char* Inline2(char* a, int b) { return Inline3(a, b); }
-extern "C" void fn_8028E4C4(int idx, int arg, S32* cnt)
+extern "C" int fn_8028E4C4(int idx, int arg, S32* cnt)
 {
     Lst* l = (Lst*)(Inline2(lbl_803D62B4, 0x20) + idx * 16);
     if (l->head) {

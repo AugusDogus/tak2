@@ -1,7 +1,7 @@
 #include "port/types.h"
 extern "C" {
 extern char lbl_80387F18[];
-void fn_802D208C(void*);
+int fn_802D208C(void*);
 void fn_802D2230(void*, void*);
 }
 extern "C" char* fn_802C8530(char* o)

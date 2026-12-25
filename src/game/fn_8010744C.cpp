@@ -85,7 +85,7 @@ struct Obj { char pad[0x9c]; GP(Entry) entries; S32 count; };
 // Blends the contributions of an object's sources (table obj+0x9c, 0x1c-byte entries {key, source, weight}, count
 // obj+0xa0) that carry `key`: sum(source value * weight), topped up with `base` when the weights stay under 1
 // and normalised when they reach it. When `list` is given it is emptied and each source value is appended.
-extern "C" Vec3f fn_8010744C(Obj* obj, int key, Vec3f base, Array<Vec3f>* list, float t)
+extern "C" Vec3f fn_8010744C(Obj* obj, int key, Vec3f base, float t, Array<Vec3f>* list)
 {
     float w = 0.0f;
     Vec3f sum(0.0f, 0.0f, 0.0f);

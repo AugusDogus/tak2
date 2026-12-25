@@ -61,8 +61,8 @@ inline void* operator new(unsigned, void* p) { return p; }
 #endif
 extern "C" {
 void fn_80182C20(int, int, int);
-void fn_8011501C(Player*, void (*)(int, int, int), const char*, void*, int);   // register a named callback on the player
-void fn_80115048(Player*, EventFunctor*, const char*, int);   // register a named member handler on the player
+int fn_8011501C(Player*, void (*)(int, int, int), const char*, void*, int);   // register a named callback on the player
+int fn_80115048(Player*, EventFunctor*, const char*, int);   // register a named member handler on the player
 int fn_80119EA8(char*);                       // state slots constructor
 int fn_80177B08(char*, Board*);               // trick tracker constructor
 int fn_802D6D08(Text*);                       // text widget constructor

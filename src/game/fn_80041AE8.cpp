@@ -103,8 +103,8 @@ int fn_8003DB9C(char*, char*);          // item index
 void fn_800680E4(Globals*, int, int);   // switch the level
 void fn_80070A80(Globals*);
 void fn_8004A4E4(char*);
-int fn_801C09A4(const char*, int, float, float);   // play a sound
-void fn_802602B8(Player*, float);
+int fn_801C09A4(const char*, float, int, float);   // play a sound
+int fn_802602B8(Player*, float);
 int fn_802605D0(Player*, float);
 void fn_80260538(Player*);
 void fn_8025DC20(Player*, const char*, int, float, float);
@@ -192,7 +192,7 @@ extern "C" void fn_80041AE8(Screen* s, int id) {
         s->Click();
         lbl_80404EDC->fec = 1;
         fn_8004A4E4(lbl_80404F64->save + 0x31ca4);
-        fn_801C09A4("menu_entry", 0, 1.0f, 0.0f);
+        fn_801C09A4("menu_entry", 1.0f, 0, 0.0f);
         break;
     case 0x225:
         lbl_80404EDC->screen = 0;
@@ -271,7 +271,7 @@ extern "C" void fn_80041AE8(Screen* s, int id) {
         break;
     case 0x177:
         if (lbl_803C64B4.item[0] == -1) {
-            fn_801C09A4("menu_error", 0, 1.0f, 2.0f);
+            fn_801C09A4("menu_error", 1.0f, 0, 2.0f);
         } else {
             fn_802602B8(lbl_80405788, 1.0f);
             lbl_80405788->f7c = 0;
@@ -282,12 +282,12 @@ extern "C" void fn_80041AE8(Screen* s, int id) {
         }
         break;
     case 0x178:
-        if (lbl_803C64B4.item[1] == -1) fn_801C09A4("menu_error", 0, 1.0f, 2.0f);
-        else fn_801C09A4(lbl_80391094[lbl_803C64B4.item[1]].sound, 0, 1.0f, 0.0f);
+        if (lbl_803C64B4.item[1] == -1) fn_801C09A4("menu_error", 1.0f, 0, 2.0f);
+        else fn_801C09A4(lbl_80391094[lbl_803C64B4.item[1]].sound, 1.0f, 0, 0.0f);
         break;
     case 0x179:
-        if (lbl_803C64B4.item[2] == -1) fn_801C09A4("menu_error", 0, 1.0f, 2.0f);
-        else fn_801C09A4(lbl_803910CC[lbl_803C64B4.item[2]].sound, 0, 1.0f, 0.0f);
+        if (lbl_803C64B4.item[2] == -1) fn_801C09A4("menu_error", 1.0f, 0, 2.0f);
+        else fn_801C09A4(lbl_803910CC[lbl_803C64B4.item[2]].sound, 1.0f, 0, 0.0f);
         break;
     case 0x17a:
         break;

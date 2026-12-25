@@ -15,7 +15,7 @@ char* fn_802AB73C(void*, void*, S32*);
 void* fn_801BB8D8(int);                 // new
 int fn_8018E650(char*, const char*, ...);     // sprintf
 
-void fn_8006D5D8(void*, const char*, int);
+int fn_8006D5D8(void*, const char*, int);
 void* fn_800EF000(void*, const char*, int, int, int, float, float);
 }
 

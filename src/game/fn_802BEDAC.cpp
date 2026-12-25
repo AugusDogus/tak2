@@ -9,7 +9,7 @@ extern "C" {
 extern GP(Pool) lbl_804058EC;
 R* fn_802C15D8(Pool*, unsigned short);
 void fn_802BF038(unsigned short, int);
-void fn_801BAC74(void*);
+int fn_801BAC74(void*);
 }
 static inline unsigned short NextUsed(unsigned short id)
 {

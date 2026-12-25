@@ -2,7 +2,7 @@
 extern "C" char lbl_803D5340[];
 extern "C" F32 lbl_80360820[];
 extern "C" int fn_802ABEEC(char*, int);
-extern "C" void fn_801187FC(char*, int, int, int, int, int);
+extern "C" int fn_801187FC(char*, int, int, int, int, int);
 extern "C" char* fn_8012A2F0(char*);
 extern "C" char* fn_8012A244(char*);
 extern "C" void fn_801CA6EC(char*, int, int, char*, char*);

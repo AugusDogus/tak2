@@ -2,7 +2,7 @@
 #include "game/curnode.h"
 struct N { GP(void) data; GP(N) prev; GP(N) next; char pad[0x28]; };
 struct LH { GP(N) head; GP(N) tail; S32 pad; S32 count; };
-extern "C" { extern LH lbl_803D40C4; extern LH lbl_803D40D4; extern GP(CurNode) lbl_80405F20; void fn_801BAC74(void*); }
+extern "C" { extern LH lbl_803D40C4; extern LH lbl_803D40D4; extern GP(CurNode) lbl_80405F20; int fn_801BAC74(void*); }
 static inline void Unlink(LH* l, N* n) {
     if (l->head == n) l->head = n->next;
     else n->prev->next = n->next;

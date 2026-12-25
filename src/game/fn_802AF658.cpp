@@ -5,7 +5,7 @@ extern "C" {
 typedef struct { F32 x, y, z; } Vec3;
 void *fn_802AD9D8(void *, int);
 void *fn_802AE24C(void *);
-void fn_802AF658(void *arg0, int arg1, void *arg2) {
+int fn_802AF658(void *arg0, int arg1, void *arg2) {
     void *bone;
     F32 *m;
     void *d;

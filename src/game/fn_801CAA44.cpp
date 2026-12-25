@@ -3,7 +3,7 @@
 struct Ln { GP(Ln) prev; GP(Ln) next; };
 struct Ls { GP(Ln) head; GP(Ln) tail; S32 owns; S32 count; };
 extern "C" {
-void fn_801CADA8(void*);
+int fn_801CADA8(void*);
 void fn_801CA940(void*, int);
 }
 static inline Ln* Pop(Ls* l)

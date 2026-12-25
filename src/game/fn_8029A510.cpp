@@ -20,7 +20,7 @@ void fn_8029C638(N*);
 void fn_801BBAB8(List*, int);
 void fn_801BBACC(List*, N*, int, int);
 void fn_80281F58(Item*);
-void fn_801BAC74(int);
+int fn_801BAC74(int);
 void fn_8029A754(void);
 void* memset(void*, int, unsigned);
 }

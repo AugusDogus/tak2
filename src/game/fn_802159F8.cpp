@@ -1,7 +1,7 @@
 #include "port/types.h"
 extern "C" {
 extern F32 lbl_8037F064[], lbl_8037F068[];
-void fn_801C99B4(void* a, void* b, void* c, void* d, float t, int e, int f);
+void fn_801C99B4(void* a, void* b, void* c, void* d, int e, int f, float t);
 }
 // Finds the first key above the scaled time (+0xc * f) and interpolates the segment ending there.
 struct Obj1 { char pad0[0x8]; GP(F32) f8; };
@@ -19,7 +19,7 @@ extern "C" void fn_802159F8(char* o, int a, int b, float f)
             if (__builtin_fabsf(d) < 1e-07f) r = lbl_8037F068[0];
             else r = (t - p) / d;
             char* base = PORT_F(char*, o, 0);
-            int t1 = 0x24; fn_801C99B4(base + (Inline2(i, 0x24) + t1), base + (i * 0x24 + 0x30), base + 0x3c + (i * t1), base + 0x48 + (i * t1), r, a, b);
+            int t1 = 0x24; fn_801C99B4(base + (Inline2(i, 0x24) + t1), base + (i * 0x24 + 0x30), base + 0x3c + (i * t1), base + 0x48 + (i * t1), a, b, r);
             break;
         }
     }

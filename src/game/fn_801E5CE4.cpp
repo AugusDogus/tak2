@@ -1,5 +1,5 @@
 #include "port/types.h"
-extern "C" void fn_80250BD4(void* o, int v);
+extern "C" int fn_80250BD4(void* o, int v);
 // Detaches the child at +0x57c and clears the related fields.
 extern "C" void fn_801E5CE4(char* o)
 {

@@ -84,7 +84,7 @@ float fn_8010FC70(Object* body, float x);
 float fn_8010FEBC(Object* body, float x);
 float fn_8011034C(Object* body, float z);
 float fn_80110594(Object* body, float z);
-int fn_80139A78(Mover* self, Vec3f* pos, Hit* out, float up, float reach);
+int fn_80139A78(Mover* self, Vec3f* pos, float up, float reach, Hit* out);
 void fn_8013C2A4(Mover* self, Object* obj);
 void fn_8013C37C(Mover* self, Hit* h);
 void fn_8013C474(Mover* self, Object* carrier, Vec3f* pos, Vec3f* out);
@@ -213,7 +213,7 @@ extern "C" int fn_801366C8(Mover* s, Object* o, GP(Contact) c, int a4)
     Hit h;
     Vec3f& pos = s->pos;
     if (s->lift < 0.0f) s->lift = 0.0f;
-    if (fn_80139A78(s, &s->body->pos, &h, s->up + s->cfg->step, s->offset - s->height - s->lift - s->cfg->step) && !(h.n.y < 1e-6f)) {
+    if (fn_80139A78(s, &s->body->pos, s->up + s->cfg->step, s->offset - s->height - s->lift - s->cfg->step, &h) && !(h.n.y < 1e-6f)) {
         float y = pos.y;
         pos.y = h.pos.y;
         fn_8013C2A4(s, h.obj);

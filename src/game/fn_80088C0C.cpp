@@ -21,7 +21,7 @@ char* fn_80190CB4(char*, const char*);
 char* strcpy(char*, const char*);
 int fn_802FBA54(char*, char*, WaterDef*);
 int fn_80190D44(const char*, const char*);
-void fn_802FBA74(char*, WaterDef*, char*);
+int fn_802FBA74(char*, WaterDef*, char*);
 }
 // Water surface: load the model, read its "varFile" (from worlds\<world>\) and texture "wrap", fit
 // the surface to the model's bounds (non-"DISTORT" layers scale their texture by size/wrap) and register it (owns its literals).

@@ -12,8 +12,8 @@ extern const F32 lbl_80406F8C;           // radians -> degrees
 extern GP(char) lbl_8040572C;               // camera table
 extern char lbl_803C60B0[];              // breadcrumb table
 void* memset(void*, int, unsigned);
-void fn_800F6C7C(char*, Vec3f*, Vec3f*, int, float, float, float, float);   // in a2=3 out a3=3
-void fn_800FA600(void*, Vec3f*, int, float);   // out a2=3   focus point of the view
+void fn_800F6C7C(char*, float, float, float, Vec3f*, Vec3f*, float, int);   // in a2=3 out a3=3
+void fn_800FA600(void*, Vec3f*, float, int);   // out a2=3   focus point of the view
 void fn_802152D8(char*);
 }
 struct Actor { char pad[0x30]; VS8(a) VS2(b) virtual Vec3f* Centre(); };
@@ -32,11 +32,11 @@ extern "C" void fn_800FC350(char* v)
     PORT_TEMP0(Vec3f, unused);
     Vec3f* pos = &F(Vec3f, v, 0x3c);
     Vec3f* ang = &F(Vec3f, v, 0x24);
-    fn_800FA600(v, &p, 1, 0.0333f);
+    fn_800FA600(v, &p, 0.0333f, 1);
     *pos = p;
     F(U32, v, 0x14) &= ~0x4000000u;
     ang->y = F(F32, F(GP(char), v, 0x10), 0x36c) * lbl_80406F8C;
-    fn_800F6C7C(v, &p, (Vec3f*)(v + 0x30), 1, F(F32, v, 0xfc), ang->y, F(F32, v, 0x104), 0.033f);
+    fn_800F6C7C(v, F(F32, v, 0xfc), ang->y, F(F32, v, 0x104), &p, (Vec3f*)(v + 0x30), 0.033f, 1);
     View* vw = (View*)v;
     vw->yawDeg = ang->y * lbl_80406F88;
     vw->prev = *pos;

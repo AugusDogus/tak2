@@ -119,7 +119,7 @@ struct Ride {
     }
 };
 extern "C" {
-void fn_801187FC(Player*, int, int, int, int, int);
+int fn_801187FC(Player*, int, int, int, int, int);
 int fn_80119BE8(Pad*, int);
 int fn_801C0BD0(const char*, Player*, float, float, S32*);
 }

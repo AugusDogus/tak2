@@ -62,7 +62,7 @@ struct OrbitCamera {
 };
 extern "C" {
 extern Vec3f lbl_803D6148;      // world up
-int fn_8021428C(Vec3f*, Vec3f*, Vec3f*, void*);
+void fn_8021428C(Vec3f*, Vec3f*, Vec3f*, void*);
 }
 static inline void NormFast(Vec3f& r) { float l = r.Length(); r *= 1.0f / l; }
 extern "C" void fn_80217ED0(OrbitCamera* o, void* out)

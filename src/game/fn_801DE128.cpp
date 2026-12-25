@@ -1,6 +1,6 @@
 #include "port/types.h"
 extern "C" {
-void fn_801F8B64(char* g);
+int fn_801F8B64(char* g);
 int fn_801FC19C(char* t);
 void fn_802AB564(void* o, int ch, int v);
 }

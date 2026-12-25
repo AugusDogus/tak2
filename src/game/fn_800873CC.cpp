@@ -1,8 +1,8 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
 int fn_80087388(char*);
-void fn_801E3FF8(char*, char*, int);
-void fn_80087390(char*);
+int fn_801E3FF8(char*, char*, int);
+int fn_80087390(char*);
 }
 // Save/restore the collected flag, then the base record.
 extern "C" void fn_800873CC(char* o, char* buf, int save)

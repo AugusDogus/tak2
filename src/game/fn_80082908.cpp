@@ -8,10 +8,10 @@ extern "C" {
 extern char lbl_80354144[];
 extern char lbl_803D5340[];
 extern GP(char) lbl_8040572C;
-int fn_8028D774(char*, Vec3f*, char*, int, int, int, float, float, float, float, int, int, int, int);
+int fn_8028D774(char*, Vec3f*, char*, int, int, float, float, int, float, float, int, int, int, int);
 void fn_801CA8D4(char*, int, Msg*, int);
 void fn_80215348(float, float, float, float, float, char*, Vec3f*);
-void fn_801C0BFC(const char*, Vec3f*, int);
+int fn_801C0BFC(const char*, Vec3f*, int);
 }
 // Fire acorn fuse: count down, then explode (hit effect, fire blast message 0xb0015, camera shake
 // and a sound by size); 1 while still burning (owns its literals).
@@ -22,7 +22,7 @@ extern "C" int fn_80082908(char* o, float dt)
         F(float, o, 0xac) = t;
         if (!(t > 0.0f)) {
             Vec3f* p = &F(Vec3f, o, 0xc);
-            fn_8028D774(lbl_80354144, p, o + 0x30, 0, 0, 0, 0.0f, F(float, o, 0xa4), 1.0f, 1.0f, 0, -1, 0, 0);
+            fn_8028D774(lbl_80354144, p, o + 0x30, 0, 0, 0.0f, F(float, o, 0xa4), 0, 1.0f, 1.0f, 0, -1, 0, 0);
             Msg m;
             m.type = 3;
             m.pos = *p;

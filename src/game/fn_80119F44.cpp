@@ -2,10 +2,10 @@
 struct Model { char pad[0xf0]; GP(void) channels[4]; char p100[0x74]; GP(char) skin; };
 struct Prop { S32 id; GP(Model) model; GP(char) skel; };
 extern "C" int fn_8023AEF8(char*, Model*);
-extern "C" int fn_80239838(char*, int);
+extern "C" void fn_80239838(char*, int);
 extern "C" int fn_8023D6B0(char*, Model*);
-extern "C" int fn_802A57D4(Model*, int);
-extern "C" int fn_802B0D28(char*);
+extern "C" void fn_802A57D4(Model*, int);
+extern "C" void fn_802B0D28(char*);
 extern "C" int fn_80272B20(Model*);
 extern "C" int fn_801BAC74(Model*);
 struct Props {

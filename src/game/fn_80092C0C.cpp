@@ -13,7 +13,7 @@ void* memset(void*, int, unsigned long);
 void fn_80086274(char* v, int flags);
 void fn_801BB9E0(void*);                 // operator delete
 void fn_801E44C8(char*, int);            // base destructor
-void fn_80294BF0(void*);
+int fn_80294BF0(void*);
 }
 struct Owner { char pad[0x48]; VS1(a) virtual S32 State(); };
 struct Slot { char pad[0x50]; VS2(a) virtual void Detach(char* from, Slot* self); };

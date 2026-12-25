@@ -80,7 +80,7 @@ struct Npc {
 extern "C" {
 extern F32 lbl_80406F88;               // pi / 180
 extern F32 lbl_803D527C[];             // game time
-int fn_800B65C8(Npc*, int);            // set state
+void fn_800B65C8(Npc*, int);            // set state
 void fn_800B6808(Npc*, int);           // set action
 int fn_800D6CE4(Npc*);
 float fn_800D6CFC(Npc*);
@@ -88,13 +88,13 @@ int fn_800D6D10(Npc*, float, float, float);
 int fn_800D6D30(Npc*, float, float, float);
 int fn_800D6D68(Npc*, float);
 int fn_800D7AF4(Npc*, float, float, float, float);
-int fn_8010F408(Npc*, Vec3f*, float);  // in a2=3
-int fn_8010F474(Npc*, Vec3f*, float);  // in a2=3
+void fn_8010F408(Npc*, Vec3f*, float);  // in a2=3
+void fn_8010F474(Npc*, Vec3f*, float);  // in a2=3
 int fn_801C0BD0(const char*, Npc*, float, float, S32*);
-int fn_801C0E70(S32*);
+void fn_801C0E70(S32*);
 int fn_801E4CF0(Npc*, float);
 void fn_801E8AE8(Npc*, float);
-int fn_8020B34C(Npc*);
+void fn_8020B34C(Npc*);
 int fn_8023B8C8(Npc*, int, int, int, int);   // play animation
 void* fn_80293088(const char* name, Vec3f* pos, void*, int, int, int, int, int, int);
 }

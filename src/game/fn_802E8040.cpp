@@ -7,7 +7,7 @@
 
 extern "C" {
 void fn_802E8700(void *, char *);
-void fn_801BAC74(void *);
+int fn_801BAC74(void *);
 
 typedef struct Node {
     char pad[8];

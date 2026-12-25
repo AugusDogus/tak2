@@ -15,10 +15,10 @@ extern F32 lbl_80406F88;              // degrees -> radians
 float fn_802AB6B8(void*, void*);
 void fn_802AB564(void*, void*, int);
 void fn_802AB5A4(void*, void*, float);
-int fn_801CA81C(void*, int, void*, void*, void*);
+void fn_801CA81C(void*, int, void*, void*, void*);
 int fn_8002F420(void*, void*);          // object matches the find request
 float fn_8018C24C(float, float);        // atan2f
-int fn_800F647C(void*, F32*, float, float);
+int fn_800F647C(void*, float, float, F32*);
 }
 struct FindMsg2 {
     Vec3f pos;
@@ -110,7 +110,7 @@ extern "C" void fn_800162CC(char* a, void* b) {
         d = F(Vec3f, m.found, 0x34) - *pp2;
         d.Normalize();
         float ang = Atan2(d.x, d.z);
-        fn_800F647C(&m, &ang, F(float, m.found, 0x34), F(float, m.found, 0x3c));
+        fn_800F647C(&m, F(float, m.found, 0x34), F(float, m.found, 0x3c), &ang);
         ang = ang * lbl_80406F88;
         fn_802AB564(a, b, 1);
         fn_802AB5A4(a, b, F(float, m.found, 0x34));

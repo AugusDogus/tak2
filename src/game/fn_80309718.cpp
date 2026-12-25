@@ -26,13 +26,13 @@ extern const F32 lbl_80406F6C;                  // 2 pi
 Node* fn_801BA0CC(int, int);                    // aligned allocation
 char* fn_80191044(char*, const char*, int);     // strncpy
 int fn_801BD8DC(Effect*, Node*, Node*, int);
-int fn_80307C8C(Node*);
+void fn_80307C8C(Node*);
 int fn_8029AEA0(Node*, int, int);
 Format* fn_802BD850(Format*);                   // constructor
 Buffer* fn_802C0BCC(Buffer*);                   // constructor
 int fn_802BD944(Format*, int);
 int fn_802C0C28(Buffer*, int, int, Element*);
-int fn_802BDD68(Format*, Buffer*);
+void fn_802BDD68(Format*, Buffer*);
 int fn_8030B5BC(Effect*);
 float fn_8020CA60();                            // random number 0..1
 void* memset(void*, int, unsigned);

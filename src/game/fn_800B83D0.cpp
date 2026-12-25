@@ -51,7 +51,7 @@ extern "C" {
 void fn_800B557C(char*);
 void fn_800B6808(char*, int);            // set action
 void fn_801C0E70(char*);                 // stop a sound handle
-void fn_80294BF0(void*);                 // stop an attached effect
+int fn_80294BF0(void*);                 // stop an attached effect
 void fn_800B86BC(char*);
 void fn_800B8B74(char*);
 void fn_800B8D04(char*);

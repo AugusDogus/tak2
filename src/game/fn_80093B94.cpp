@@ -10,7 +10,7 @@ unsigned fn_8008640C(char*);               // id of a held object reference
 void* fn_80086358(void*, int);             // resolve an object reference by id
 int fn_80093B50(void*);                    // size of this class's record
 int fn_80093B58(void*);                    // total record size
-void fn_801F9900(char*, char*, int);       // base class save / load
+int fn_801F9900(char*, char*, int);       // base class save / load
 }
 struct Rec {
     U32 magic; F32 f; U32 id; U32 w;

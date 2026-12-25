@@ -2,7 +2,7 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
 void fn_802D3EEC(void*, int);
-void* fn_802D8B5C(void*, int, float, float, float, float, float);   // text style ctor
+void* fn_802D8B5C(void*, float, float, float, float, float, int);   // text style ctor
 void fn_802D83EC(void*, void*);
 void fn_802D8A88(void*, float);
 void fn_802D8ADC(void*, float);
@@ -16,7 +16,7 @@ extern "C" void fn_800606D0(char* s)
 {
     char* t = s + 0x12f4;
     fn_802D3EEC(t, -1);
-    fn_802D83EC(t, fn_802D8B5C(new Style, 1, 0.5f, 1.0f, 0.5f, 60.0f, 0.0f));
+    fn_802D83EC(t, fn_802D8B5C(new Style, 0.5f, 1.0f, 0.5f, 60.0f, 0.0f, 1));
     fn_802D8A88(t, 80.0f);
     fn_802D8ADC(t, -4.0f);
     fn_802D309C(t, 0.5f, 0.5f);

@@ -5,17 +5,17 @@
 struct ModelDesc { S32 w[2]; };
 struct Thrown { char pad0[0x128]; S32 mask; char pad12c[0x70]; F32 f19c, f1a0; char pad1a4[0x1d8]; void SetF(float a, float b) { f19c = a; f1a0 = b; } };
 extern "C" {
-int fn_802760C4(void* model, ModelDesc* out);
-Thrown* fn_800A08A0(void*, ModelDesc*, const Vec3f&, const Mtx33&, const Vec3f&, const Vec3f&, float, float, int, int);
-int fn_80253E94(void* list, Thrown*);
+void fn_802760C4(void* model, ModelDesc* out);
+Thrown* fn_800A08A0(void*, ModelDesc*, const Vec3f&, const Mtx33&, const Vec3f&, const Vec3f&, float, int, int, float);
+void fn_80253E94(void* list, Thrown*);
 int fn_800A09C4(Thrown*, const char*);
 int fn_8028D774(const char*, const Vec3f*, const Vec3f*, int, int, float, float, int, float, float, int, int, int, int);
 int fn_80190D44(const char*, const char*);   // strcmp
 int fn_80190C20(const char*, const char*);   // stricmp
 int fn_801C0BD0(const char*, void*, float, float, int);
 int fn_801C0A78(const char*, const Vec3f*, int, int);
-int fn_800922E4(void*, float);
-int fn_8020B34C(void*);
+void fn_800922E4(void*, float);
+void fn_8020B34C(void*);
 void fn_801CA6EC(void*, int, void*, void*, void*);
 extern GP(void) lbl_80405778;            // object list
 extern char lbl_803D5340[];              // message hub
@@ -43,9 +43,9 @@ extern "C" {
 extern S32 lbl_80405F88;                 // random seed
 extern S32 lbl_8040706C;
 float fn_801CDFCC(S32* seed, float lo, float hi);
-int fn_8008BA90(char* kind, GP(Piece)* pieces);
+void fn_8008BA90(char* kind, GP(Piece)* pieces);
 void fn_801B20C4(const Vec3f&);
-int fn_8008F3E8(Prop*);
+void fn_8008F3E8(Prop*);
 }
 // Breaks the object apart away from an impact: every piece is rotated into the object frame and thrown toward
 // `target` at a random speed, spinning about the axis across the impact direction d. Then the break effect,
@@ -68,7 +68,7 @@ extern "C" void fn_8008EC84(Prop* p, const Vec3f& target, const Vec3f& d)
         spin = side * fn_801CDFCC(&lbl_80405F88, 2.0f, 5.5f);
         ModelDesc m;
         fn_802760C4(c->model, &m);
-        c->obj = fn_800A08A0(::operator new(0x37c), &m, p->pos + c->pos, p->rot, dir, spin, p->f794, 2.0f, 0, p->f764);
+        c->obj = fn_800A08A0(::operator new(0x37c), &m, p->pos + c->pos, p->rot, dir, spin, p->f794, 0, p->f764, 2.0f);
         dir = target - c->pos;
         dir.Normalize();
         fn_801B20C4(Vec3f(away));

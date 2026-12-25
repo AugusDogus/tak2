@@ -4,7 +4,7 @@ extern "C" {
 extern GP(char) lbl_804057A8;
 char* fn_8026A61C(void* o);
 int fn_8026849C(void* p);
-void fn_8026A5CC(void* o, int flags);
+int fn_8026A5CC(void* o, int flags);
 }
 // Recycles the object: releases its entry, notifies, and links it at the head of the free list.
 extern "C" void fn_8026A9B0(char* o)

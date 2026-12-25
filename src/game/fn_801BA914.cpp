@@ -4,7 +4,7 @@
 struct Block { U32 hdr; };
 extern "C" {
 extern char lbl_803D49A0[];
-int fn_8019DD60(void*); int fn_8019DE3C(void*);
+void fn_8019DD60(void*); void fn_8019DE3C(void*);
 char* fn_801BA7E4(Block*, int); char* fn_801BA9B0(char*, int, unsigned);
 }
 // Resize the allocation p to `want` bytes, keeping its alignment: shrink in place or let

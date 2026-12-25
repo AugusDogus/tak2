@@ -27,8 +27,8 @@ struct Creature {
 };
 extern "C" {
 extern F32 lbl_803D527C[];               // game time
-int fn_800B65C8(Creature*, int);         // set state
-int fn_800B6808(Creature*, int);         // set action
+void fn_800B65C8(Creature*, int);         // set state
+void fn_800B6808(Creature*, int);         // set action
 int fn_8023B8C8(Creature*, int, int, int, int);   // play animation
 int fn_8023B99C(Creature*, const char*);          // bone by name
 Vec3f fn_8023BE98(Creature*, int);                // bone position

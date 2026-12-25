@@ -21,8 +21,8 @@ struct Game {
 };
 extern "C" {
 extern GP(Game) lbl_80404F64;
-int fn_802F8504(void);
-int fn_802F8128(int, int, int, float);
+void fn_802F8504(void);
+void fn_802F8128(int, int, int, float);
 void fn_8002E950(Ctl*, int, float, float);
 int fn_802F8F3C(int, int, float, float, float, float, float, float, float, int, int, Ctl*);
 int fn_8006E118(Game*, float, float, float, float, float);

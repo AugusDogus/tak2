@@ -1,7 +1,7 @@
 #include "port/types.h"
 extern "C" {
 int fn_801BFBC8(int f, unsigned char* c, int n);
-void fn_801BF954(int f, int off, int whence);
+int fn_801BF954(int f, int off, int whence);
 }
 // Read the next token of the file at +0 into buf (at most n-1 characters, NUL terminated): '#' starts a comment to the end of the line, a token is a run of printable characters or a "quoted" string. Returns the length, -1 at the end of the file or when no file is open.
 extern "C" int fn_801CEDE4(char* o, char* buf, int n)

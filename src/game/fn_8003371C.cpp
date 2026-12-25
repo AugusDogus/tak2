@@ -1,7 +1,7 @@
 extern "C" {
 extern char* lbl_80404F64;
 const char* fn_8003389C(void*, const char*);   // pick a variant from a sound group
-void fn_8006D5D8(void*, const char*, int);      // play sound
+int fn_8006D5D8(void*, const char*, int);      // play sound
 }
 
 // Play the named sound, or a variant chosen by the group of that name.

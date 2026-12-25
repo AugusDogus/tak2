@@ -17,7 +17,7 @@ struct Body {
 extern "C" void fn_801AF0B8(char*);
 // Physics step: base update, then accumulate the kind's lift (scaled, rotated into the world) into the
 // force at +0x30c and the scaled velocity into the torque/drag at +0x318 (owns its literals).
-extern "C" void fn_800843D8(char* o)
+extern "C" int fn_800843D8(char* o)
 {
     fn_801AF0B8(o);
     Kind* k = *F(GP(Kind)*, o, 0x34c);

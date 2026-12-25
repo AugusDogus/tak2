@@ -27,7 +27,7 @@ extern char lbl_80354E4C[];
 extern char lbl_80354E54[];
 extern char lbl_80354E60[];
 extern char lbl_80354E68[];
-void fn_8023B958(char*, char*, unsigned char*);
+int fn_8023B958(char*, char*, unsigned char*);
 }
 // Bone index of a named body part (part 3 falls back to a second name; part 6 uses the object's own name).
 extern "C" unsigned char fn_80084CC0(char* o, char* m, int part)

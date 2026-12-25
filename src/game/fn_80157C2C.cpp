@@ -98,11 +98,11 @@ extern const F32 lbl_80406F68;           // pi
 extern const F32 lbl_80406F6C;           // 2 pi
 extern const F32 lbl_80406F88;           // pi / 180
 void fn_8010F194(Player*, void*);
-int fn_8011BC54(Powers*, char*, int, float);
-void fn_801187FC(Player*, int, int, int, int, int);
+void fn_8011BC54(Powers*, char*, int, float);
+int fn_801187FC(Player*, int, int, int, int, int);
 int fn_80054FD4(char*, const char*);
 void fn_80055000(char*, const char*, int);
-void fn_8003AEE4(char*, const char*, int, int, int);
+int fn_8003AEE4(char*, const char*, int, int, int);
 void fn_8029D624(Model*, int);
 float fn_8018C24C(float, float);         // atan2f
 char* fn_8021467C(char*, int);

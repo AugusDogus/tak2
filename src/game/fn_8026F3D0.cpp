@@ -13,7 +13,7 @@ struct O {
     GP(V) p7c;
 };
 extern "C" char lbl_80383010[];
-extern "C" void fn_8026E740(O*, int, int, int, int);
+extern "C" int fn_8026E740(O*, int, int, int, int);
 extern "C" O* fn_8026F3D0(O* o, int pa4, int pa5, int pa6, int pa7) {
     fn_8026E740(o, pa4, pa5, pa6, pa7);
     int n = o->i54;

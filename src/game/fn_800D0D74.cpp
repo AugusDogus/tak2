@@ -13,7 +13,7 @@ extern "C" char* strcpy(char*, const char*);
 struct Woody { char p0[0x824]; S32 body; char p828[0x990 - 0x828]; GP(void) joint[4]; };
 // Woody joint effects on the four limbs (handles o+0x990..+0x99c): body type 0 (o+0x824) uses the effect named by
 // `kind` (-1 leaves the name empty), body type 2 always the shaman effect, other body types none.
-extern "C" void fn_800D0D74(Woody* o, S32 kind)
+extern "C" int fn_800D0D74(Woody* o, S32 kind)
 {
     char name[50];
     memset(name, 0, 50);

@@ -12,7 +12,7 @@ int fn_8002F420(void*, void*);          // object matches the find request
 int fn_800862D4(void*, int);
 S32* fn_80086358(void*, int);
 char* fn_80080810(int, Mtx33*, Vec3f* pos, Vec3f* up, Vec3f* vel, char* owner, S32* slot, int, char* target);  // fire projectile
-void fn_801B74A0(Vec3f* from, Vec3f* to, float yawDeg, float dist);
+void fn_801B74A0(float yawDeg, float dist, Vec3f* from, Vec3f* to);
 }
 struct FindMsg2 {
     Vec3f pos;
@@ -120,7 +120,7 @@ extern "C" void fn_80016834(char* a, void* b) {
         kind = *slot;
         pos = *sp;
         pos.y += 5.0f;
-        fn_801B74A0(sp, &pos, (F(float, shooter, 0x36c) + 1.57f) * lbl_80406F8C, 1.5f);
+        fn_801B74A0((F(float, shooter, 0x36c) + 1.57f) * lbl_80406F8C, 1.5f, sp, &pos);
         char* p = fn_80080810(kind, &rot, &pos, &up, &vel, shooter, slot, 0, (char*)found);
         if (p) F(int, p, 0x3dc) = found;
         fn_800862D4(eq, 0x62);
@@ -128,7 +128,7 @@ extern "C" void fn_80016834(char* a, void* b) {
         kind = *slot;
         pos = *sp;
         pos.y += 5.0f;
-        fn_801B74A0(sp, &pos, (F(float, shooter, 0x36c) - 1.57f) * lbl_80406F8C, 1.5f);
+        fn_801B74A0((F(float, shooter, 0x36c) - 1.57f) * lbl_80406F8C, 1.5f, sp, &pos);
         p = fn_80080810(kind, &rot, &pos, &up, &vel, shooter, slot, 0, (char*)found);
         if (p) F(int, p, 0x3dc) = found;
     }

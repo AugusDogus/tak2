@@ -4,7 +4,7 @@
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 extern "C" {
-float fn_801CDF9C(float, int);
+float fn_801CDF9C(int, float);
 extern F32 lbl_80406F6C;
 extern S32 lbl_80406058;
 typedef struct {
@@ -31,7 +31,7 @@ extern "C" int fn_80293540(unsigned int arg0, float farg0, float farg1, int arg1
     if (entry->handle != arg0) {
         return 0;
     }
-    entry->f120 = fn_801CDF9C(lbl_80406F6C, (int)&lbl_80406058);
+    entry->f120 = fn_801CDF9C((int)&lbl_80406058, lbl_80406F6C);
     entry->f116 = farg0;
     entry->f124 = farg1;
     entry->w176 = arg1;

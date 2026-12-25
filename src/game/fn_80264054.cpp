@@ -2,8 +2,8 @@
 #include "game/vtab.h"
 extern "C" {
 extern char lbl_80382490[];
-void fn_80264784(void* o, int, int, int);
-void fn_80263EF8(void* p);
+int fn_80264784(void* o, int, int, int);
+int fn_80263EF8(void* p);
 void fn_802640F8(void* o);
 void fn_80264104(void* o, int v);
 }

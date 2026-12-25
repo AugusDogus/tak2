@@ -3,7 +3,7 @@
 extern "C" {
 extern char lbl_803D6F58[];
 void fn_80298990(void);
-void fn_801BAC74(void* p);
+int fn_801BAC74(void* p);
 void* memset(void* p, int c, unsigned n);
 }
 extern "C" void fn_80298450(void)

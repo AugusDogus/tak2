@@ -7,7 +7,7 @@
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" {
-void fn_802AF10C(int tbl, int* out, const char* name);       // out a2=1   (bone lookup)
+int fn_802AF10C(int tbl, int* out, const char* name);       // out a2=1   (bone lookup)
 void fn_802AD470(void*, float);                              // bone weight
 void fn_801C0E70(char*);                                     // release a held reference
 void fn_801CA6EC(void*, int, void*, void*, void*);           // send a message

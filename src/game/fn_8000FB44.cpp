@@ -3,7 +3,7 @@
 extern "C" {
 char* fn_802AB650(void*, void*);
 float fn_802AB6B8(void*, void*);
-void fn_8011B9B8(void*, int, int);
+int fn_8011B9B8(void*, int, int);
 }
 
 // Script (obj, unused float): send event 15 to the obj's +0x5bf8 component.

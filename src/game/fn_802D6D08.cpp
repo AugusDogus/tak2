@@ -2,7 +2,7 @@
 extern "C" {
 extern char lbl_80388D18[];              // vtable
 char* fn_802D208C(char*);                // base constructor
-void fn_802D65E4(char*);                 // member constructor
+int fn_802D65E4(char*);                 // member constructor
 void fn_802D6DF4(char*);
 }
 // Constructor.

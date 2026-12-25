@@ -10,9 +10,9 @@ extern char* lbl_80405788;
 extern char lbl_803521E4[];
 char* fn_80055060(char*, char*, char*, int, int, int);
 void fn_80054EBC(char*, char*, char*, int, int);
-void fn_802602B8(char*, float);
+int fn_802602B8(char*, float);
 void fn_80261150(char*, char*, int, float, float);
-void fn_8006D900(void*, int, int, float, float);
+void fn_8006D900(void*, float, float, int, int);
 }
 // Play a voice-over line unless its "voiceover" record (kind 0xff00 | play count) or the flags forbid it;
 // bumps the count, remembers the interrupt flag and ducks the music (owns its literals).
@@ -68,7 +68,7 @@ extern "C" int fn_8006D5D8(char* g, char* name, unsigned flags)
         }
         if (flags & 0x200) F(int, g, 0x38d8) = 1;
         else F(int, g, 0x38d8) = 0;
-        if (!(flags & 0x800)) fn_8006D900(g, 1, 0, 0.5f, 0.6f);
+        if (!(flags & 0x800)) fn_8006D900(g, 0.5f, 0.6f, 1, 0);
         return 1;
     }
     return 0;

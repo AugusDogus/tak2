@@ -491,7 +491,7 @@ struct Engine {
 };
 static inline int Cast(SegQuery& q, HitRec& h) { return h.Fill(q.GetRay(), lbl_80405750->Find(&q)); }
 static inline Vec3f& Self(Vec3f& v) { return v; }
-extern "C" void fn_801B74A0(const Vec3f* from, Vec3f* out, float deg, float dist);
+extern "C" void fn_801B74A0(float deg, float dist, const Vec3f* from, Vec3f* out);
 // Finds a wall in front of `pos` for a follower: a segment at chest height (pos.y + lift + height) towards the point at
 // 0.9 of the distance and, if that misses, the reverse one from the nearer point; `skip` is excluded from the query.
 // Copies the hit record to `out` and returns whether there was a hit.
@@ -499,11 +499,11 @@ extern "C" int fn_80125E50(HitRec* out, Vec3f* pos, float yaw, float height, flo
 {
     float deg = yaw * lbl_80406F8C;
     Vec3f far0, near0, far1, near1;
-    fn_801B74A0(pos, &far0, deg, dist);
+    fn_801B74A0(deg, dist, pos, &far0);
     Self(far0).y = pos->y + lift;
     far1 = far0;
     far1.y += height;
-    fn_801B74A0(pos, &near0, deg, dist * 0.9f);
+    fn_801B74A0(deg, dist * 0.9f, pos, &near0);
     near0.y = pos->y + lift;
     near1 = near0;
     near1.y += height;

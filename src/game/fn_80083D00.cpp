@@ -2,7 +2,7 @@
 extern "C" {
 extern char lbl_8036A650[];
 extern char lbl_8036A710[];
-void fn_801AEEB4(char*, void*);
+int fn_801AEEB4(char*, void*);
 void fn_80083D64(char*, int, int, int);
 }
 // Constructor: base with type id, both vtables, then default setup.

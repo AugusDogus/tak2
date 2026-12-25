@@ -32,7 +32,7 @@ extern "C" {
 extern F32 lbl_80406F88;                 // degrees to radians
 extern GP(char) lbl_80404EDC;            // HUD
 extern char lbl_803C5D4C[], lbl_803C5D1C[];   // type ids
-int fn_801169A4(Actor*, void*, int, GP(Actor)*, int, float, float, float);   // nearest object of a type / kind in a cone
+int fn_801169A4(Actor*, void*, int, GP(Actor)*, float, float, int, float);   // nearest object of a type / kind in a cone
 void fn_8005559C(char*, int, float, int);       // show a button hint
 float fn_8018D25C(float);                // cos
 }
@@ -48,11 +48,11 @@ extern "C" void fn_80159F58(Rider* s)
 {
     int hint = 0;
     float fade = 0.0f;
-    if (fn_801169A4(s->owner, lbl_803C5D4C, 0xb0, &s->target, 0, 2.5f, lbl_80406F88 * 90.0f, 1.4f) &&
+    if (fn_801169A4(s->owner, lbl_803C5D4C, 0xb0, &s->target, 2.5f, lbl_80406F88 * 90.0f, 0, 1.4f) &&
         s->ctl->ground && !s->canPush && s->ctl->groundObj != s->target) {
         hint = 0x12;
         s->action = &s->push;
-    } else if (fn_801169A4(s->owner, lbl_803C5D1C, 0x9d, &s->other, 0, 3.0f, lbl_80406F88 * 45.0f, 1.5f) &&
+    } else if (fn_801169A4(s->owner, lbl_803C5D1C, 0x9d, &s->other, 3.0f, lbl_80406F88 * 45.0f, 0, 1.5f) &&
                !s->latchA && s->used != s->other && s->ctl->ground) {
         Vec3f fwd = s->other->rot.Fwd();
         Vec3f d = s->other->Pos() - s->owner->Pos();
@@ -62,7 +62,7 @@ extern "C" void fn_80159F58(Rider* s)
             hint = 0x2b;
             s->action = &s->climb;
         }
-    } else if (fn_801169A4(s->owner, lbl_803C5D1C, 0xbc, &s->other, 0, 2.0f, lbl_80406F88 * 45.0f, 1.5f) &&
+    } else if (fn_801169A4(s->owner, lbl_803C5D1C, 0xbc, &s->other, 2.0f, lbl_80406F88 * 45.0f, 0, 1.5f) &&
                !s->latchB && s->ctl->ground) {
         hint = 0x2c;
         s->action = &s->talk;

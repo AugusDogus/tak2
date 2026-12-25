@@ -1,5 +1,5 @@
 #include "port/types.h"
-extern "C" void fn_80229394(void* o, int c);
+extern "C" int fn_80229394(void* o, int c);
 // Constructor wrapper: base init with the last argument, then stores the two fields.
 extern "C" char* fn_8022944C(char* o, int a, int b, int c)
 {

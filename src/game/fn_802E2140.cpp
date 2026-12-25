@@ -159,7 +159,7 @@ static inline Vec3f Unit(const Vec3f& a) { Vec3f v = a; float l = fn_8018CF54(Le
 // +0x108, phases per cell) inside the far radius +0xd4, and per-layer texture coordinates (scroll, generator
 // by layer kind, uv waves) inside the near radius +0xd8. With +0x364 the normals (and packed normal colours,
 // +0x36c) are refreshed afterwards.
-extern "C" void fn_802E2140(Water* e, M4* m, float dt)
+extern "C" void fn_802E2140(Water* e, float dt, M4* m)
 {
     if (!e->cells) return;
     if (e->flags & 1) return;

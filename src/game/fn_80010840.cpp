@@ -3,7 +3,7 @@ extern "C" {
 char* fn_801D5FBC(void*, void*, int);  // script object argument
 char* fn_802AB73C(void*, void*, S32*);
 int fn_802AB650(void*, void*);
-void fn_8023B958(void* actor, const char* name, unsigned char* node);
+int fn_8023B958(void* actor, const char* name, unsigned char* node);
 void fn_8023BD50(void* actor, int node, int hidden);
 }
 

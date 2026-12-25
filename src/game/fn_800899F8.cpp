@@ -1,7 +1,7 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
 extern char lbl_80368FD0[], lbl_80368FB0[], lbl_80368EE0[], lbl_80369078[];
-void fn_801BAC74(char*);
+int fn_801BAC74(char*);
 void fn_801E44C8(char*, int);
 }
 // Destructor: vtables, free the waypoint chain, then the base.

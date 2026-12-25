@@ -70,7 +70,7 @@ extern F32 lbl_803D527C[];                              // game time
 extern Clock lbl_803D525C;                              // clock, now at +0x20
 int fn_8023B8C8(Creature*, int, int, int, int);         // play animation
 void fn_800B6808(Creature*, int);                       // set action
-void fn_800D0928(Creature*);
+int fn_800D0928(Creature*);
 void fn_800DA1F0(char*, Creature*);                     // leave group
 int fn_801C0BFC(const char*, Vec3f*, int);              // sound at position
 void fn_8023AF58(Creature*, float);

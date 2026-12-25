@@ -35,7 +35,7 @@ struct Pickup {
 extern "C" {
 extern char lbl_803D617C[];              // light manager
 void* memset(void*, int, unsigned);
-int fn_802787E8(char*, Light*);          // register a light
+void fn_802787E8(char*, Light*);          // register a light
 }
 // Creates the glow light of a pickup (o): a zeroed 0xbc-byte light with a colour chosen by the pickup kind
 // (+0x18c: 0x49 / 0x5b pale blue, 0x5c violet, 0x5d orange, otherwise white) at the owner's position (*o + 0x34),

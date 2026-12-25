@@ -19,8 +19,7 @@ int fn_801C2DC8(void*, const char*, const char*, void*, const char*, void*, void
 int fn_8018E650(char*, const char*, ...);   // sprintf
 }
 // Register a float variable shown with a scale (1, degrees, or any other with a printed label).
-extern "C" int fn_801C2AE0(void* o, const char* e, const char* v, void* p, int alt, int a, int b, int c,
-                           float scale)
+extern "C" int fn_801C2AE0(float scale, void* o, const char* e, const char* v, void* p, int alt, int a, int b, int c)
 {
     if (scale == 1.0f) {
         if (alt) return fn_801C2CD4(o, e, v, p, lbl_8037A648, (void*)fn_801C6AE0, (void*)fn_801C6AE0, a, b, c);

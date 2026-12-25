@@ -3,7 +3,7 @@ extern "C" F32 lbl_8035F788[];
 extern "C" char lbl_80350034[];
 extern "C" char lbl_8035F770[];
 extern "C" char lbl_8035F780[];
-extern "C" void fn_8010C2A0(char*);
+extern "C" int fn_8010C2A0(char*);
 extern "C" char* fn_8023B9F8(char*, char*);
 extern "C" int fn_80286054(char*, char*, char*, float, float);
 extern "C" void fn_8028741C(int, int);

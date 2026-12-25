@@ -6,7 +6,7 @@ void fn_802C788C(void*, int);
 void fn_802D6D6C(void*, int);           // text widget dtor
 void fn_802CB8F4(void*, int);
 void fn_802D60A4(void*, int);
-void fn_802C936C(void*, int);           // base screen dtor
+int fn_802C936C(void*, int);           // base screen dtor
 }
 // Member layout, so that g++ itself generates the member destruction (the widget arrays are
 // destroyed element by element through the vtable).

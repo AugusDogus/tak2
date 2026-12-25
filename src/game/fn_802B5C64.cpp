@@ -156,7 +156,7 @@ static inline bool Normalize(Vec3f& v)
 }
 static inline void NormFast(Vec3f& r) { float l = r.Length(); r *= 1.0f / l; }
 // Debug draw: wireframe capsule from a to b with radius r (six longitudinal rings split at the equator, two end circles).
-extern "C" void fn_802B5C64(Vec3f* a, Vec3f* b, void* col, float r)
+extern "C" void fn_802B5C64(Vec3f* a, Vec3f* b, float r, void* col)
 {
     PORT_TEMP(Vec3f, mid)((*a + *b) * 0.5f);
     Vec3f dir = *b - *a;

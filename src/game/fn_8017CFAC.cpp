@@ -21,7 +21,7 @@ void fn_8017C720(char*);
 void fn_8017CD7C(char*);
 int fn_8017D1F4(char*);
 void fn_8017D260(char*);
-void fn_801C0BA4(const char*, char*, void*);    // sound on an object
+int fn_801C0BA4(const char*, char*, void*);    // sound on an object
 void* fn_80293088(const char* name, Vec3f* pos, void*, Vec3f*, int, int, int, int, int);   // in a2=3
 }
 // Hit handler of the ride state (s; *s = player). Kinds 0x57/0x59 clear +0x164 and end the current stage effect

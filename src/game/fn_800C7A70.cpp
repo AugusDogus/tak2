@@ -42,14 +42,14 @@ struct Creature {
 extern "C" {
 extern F32 lbl_803D527C[];               // game time
 void fn_800B6808(Creature*, int);        // set action
-void fn_800D0928(Creature*);
+int fn_800D0928(Creature*);
 int fn_801C0BFC(const char*, const Vec3f*, int);   // sound at position
 void fn_8023AF58(Creature*, float);
 int fn_8023B8C8(Creature*, int, int, int, int);   // play animation
 int fn_8028D774(const char*, const Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
 void fn_800D6E78(Creature*);
 void fn_800939F8(Creature*, int);
-int fn_801C0E70(S32*);                   // stop a sound handle
+void fn_801C0E70(S32*);                   // stop a sound handle
 int fn_80294BF0(void*);
 }
 static inline void NormFast(Vec3f& r) { float l = r.Length(); r *= 1.0f / l; }

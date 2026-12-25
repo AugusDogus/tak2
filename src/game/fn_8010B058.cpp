@@ -19,12 +19,12 @@ struct Player;
 void fn_80111158(Player*, int);
 void fn_8004FA08(void);
 void fn_801BC5D8(int, int);
-int fn_801C0E70(S32*);                   // stop sound handle
+void fn_801C0E70(S32*);                   // stop sound handle
 int fn_802A4D94(void*);
-int fn_8011A85C(void*, Player*);         // powers: set owner
+void fn_8011A85C(void*, Player*);         // powers: set owner
 int fn_8010C2A0(Player*);
-int fn_80052074(int);
-int fn_80052810(void);
+void fn_80052074(int);
+void fn_80052810(void);
 void fn_802D6D6C(void*, int);
 void fn_801C9E40(void*, int);
 void fn_80119F44(void*, int);
@@ -37,7 +37,7 @@ int fn_80177934(void*);
 void fn_8016B630(void*, int);
 void fn_8011C9EC(void*, int);
 void fn_801CA458(void*, int);
-int fn_8025013C(Player*, int);           // base destructor
+void fn_8025013C(Player*, int);           // base destructor
 }
 struct Array {
     GP(GP(void)) data; S32 count, cap, grow, clear, extra;

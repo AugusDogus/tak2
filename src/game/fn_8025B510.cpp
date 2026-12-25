@@ -1,7 +1,7 @@
 #include "port/types.h"
 // ppcdiff-coverage: the uncovered instructions are the ring index wraps (the index runs 0..count-1, never outside)
 // ppcdiff-run: PPC_FEWVALS=2
-extern "C" void fn_8026063C(void* o, int a);
+extern "C" int fn_8026063C(void* o, int a);
 extern "C" void fn_80269208(void* p);
 // Growable array read with an index that wraps around.
 struct Ring {

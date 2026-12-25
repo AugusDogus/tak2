@@ -60,7 +60,7 @@ int fn_802ABEEC(Model*, int);               // current animation id
 void* fn_8011515C(Player*, const char*, int);   // animation input
 int fn_8011551C(Player*);                    // hand node
 void* fn_80286054(const char*, Player*, void*, float, float);   // attached effect
-void fn_80287308(void*);
+int fn_80287308(void*);
 void fn_802ABF14(Model*, int, int);          // set animation id of a channel
 void* fn_802AD9D8(void*, int);
 }

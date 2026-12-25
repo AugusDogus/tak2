@@ -24,7 +24,7 @@ void fn_802CED3C(void*, float, float, float);
 void fn_802D32EC(void*, float, float, float, float);   // colour
 void fn_802CE8B8(void*, const char*, int);   // add button
 void fn_802CF0E8(void*, int);
-void fn_802CDA1C(void*, int, float);
+void fn_802CDA1C(void*, float, int);
 void fn_802CD864(void*, int);
 void fn_802CEAD4(void*, int);
 void fn_802CF0D8(void*, void (*)(void), void*);   // result callback
@@ -56,7 +56,7 @@ extern "C" void fn_80044090(char* p) {
     fn_802CE8B8(dlg, lbl_8034D118, 0x203);
     fn_802CE8B8(dlg, lbl_8034D11C, 0x204);
     fn_802CF0E8(dlg, 0x204);
-    fn_802CDA1C(dlg, 0, 0.75f);
+    fn_802CDA1C(dlg, 0.75f, 0);
     fn_802CD864(dlg, 1);
     fn_802CEAD4(dlg, 0x204);
     fn_802CF0D8(dlg, fn_800463DC, p);

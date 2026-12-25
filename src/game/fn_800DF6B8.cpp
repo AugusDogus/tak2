@@ -13,10 +13,10 @@ extern char lbl_80366630[];                        // vtable of its parameter se
 extern char lbl_8035D698[], lbl_80354BE8[];        // parameter set name and file
 char* fn_80092A8C(void*);                          // base constructor
 int fn_800DA920(char*, char*, char*);
-int fn_80169070(char*);
+void fn_80169070(char*);
 int fn_801C9E10(char*, char*);
 char* fn_801CD9DC(void*, const char*, int);        // find a parameter set
-void* fn_801CDA84(void*, void*);                   // add a parameter set
+void fn_801CDA84(void*, void*);                   // add a parameter set
 void* fn_801CDA94(void*);                          // parameter set base constructor
 void fn_801CDB30(void*, const char*, const char*);
 }

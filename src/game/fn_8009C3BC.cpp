@@ -4,7 +4,7 @@
 extern "C" {
 int fn_8009C378(void*);                  // size of this class's record
 int fn_8009C380(void* a);                // total record size
-void fn_801F9900(char*, char*, int);     // base class save / load
+int fn_801F9900(char*, char*, int);     // base class save / load
 int fn_802A5D44(int);                    // object by id
 }
 // Record layout (0x40 bytes).

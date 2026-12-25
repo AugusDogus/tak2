@@ -12,7 +12,7 @@ struct Options { char pad[0xf0]; S32 split; };
 extern "C" LevelRow lbl_80399440[];
 extern "C" GP(World) lbl_80404F64;
 extern "C" GP(Options) lbl_80404EDC;
-extern "C" void fn_8029F9D8(void*);                 // free a screen quad
+extern "C" int fn_8029F9D8(void*);                 // free a screen quad
 struct Text {
     char pad[0x1ec];
     Text() asm("fn_802D6D08");

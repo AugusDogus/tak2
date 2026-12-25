@@ -72,7 +72,7 @@ int fn_8031B850(int chan, int fileNo, CardStat*);              // CARDGetStatus 
 int fn_8031BAD8(int chan, int fileNo, CardStat*);              // CARDSetStatus   in a3=27
 int CARDUnmount(int chan);
 void* fn_801BA0CC(int, int);             // aligned heap allocation
-void fn_801BAC74(void*);                 // heap free
+int fn_801BAC74(void*);                 // heap free
 Stream* fn_801BF5C4(char*, int, int);    // open a file stream
 int fn_801BF94C(Stream*);                // stream size
 int fn_801BFBC8(Stream*, void*, int);    // stream read

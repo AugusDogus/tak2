@@ -20,7 +20,7 @@ char* fn_801BF4E4(Stream*);              // stream ctor
 void fn_801BF510(Stream*, int);          // stream dtor
 int fn_801BF63C(Stream*, const char*, int, int);   // open
 int fn_801BFBC8(Stream*, void*, int);    // read
-void fn_801BF868(Stream*);               // close
+int fn_801BF868(Stream*);               // close
 char* fn_802D6284(const char*, ...);     // sprintf to a rotating buffer
 char* fn_80273AA0(char*, int, int);      // load texture set
 char* fn_80274F60(int, const char*, char*, int);   // find entry

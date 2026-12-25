@@ -507,9 +507,9 @@ struct Inst {
     }
 };
 extern "C" {
-void fn_80308860(Inst*, float);
+int fn_80308860(Inst*, float);
 void fn_80308604(Inst*, F32*, F32*);
-void fn_8030869C(Inst*, float, float);
+int fn_8030869C(Inst*, float, float);
 void fn_802E8870(Inst*);
 }
 // Keeps a projected quad on the ground below its owner: ray down from the owner, height and normal of the hit (kept for two more

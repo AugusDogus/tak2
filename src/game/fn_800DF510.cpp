@@ -10,8 +10,8 @@
 #include "math/vec.h"
 struct Swarm;
 extern "C" {
-int fn_800DB1B8(void*, float);           // group step
-int fn_8023AF58(Swarm*, float);          // fade out over a time
+void fn_800DB1B8(void*, float);           // group step
+void fn_8023AF58(Swarm*, float);          // fade out over a time
 }
 struct Group {
     char p0[0xb8];

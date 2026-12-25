@@ -1,7 +1,7 @@
 #include "port/types.h"
 struct Widget { char pad[0x170]; GP(GP(char)) layers; S32 nLayers; };
 extern "C" {
-void fn_8029F9D8(char*);                 // destroy sprite
+int fn_8029F9D8(char*);                 // destroy sprite
 void fn_801BB9E0(void*);                 // operator delete
 }
 // Destroy the widget's sprites.

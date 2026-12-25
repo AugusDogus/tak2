@@ -64,7 +64,7 @@ extern "C" {
 extern G lbl_803D7078;
 void fn_802A0BC8(int);
 void fn_802A0B44(int);
-void fn_801BAC74(void*);
+int fn_801BAC74(void*);
 void* memset(void*, int, unsigned int);
 }
 extern "C" void fn_802A0880(void)

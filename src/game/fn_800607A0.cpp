@@ -2,9 +2,9 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
 extern char lbl_8034CCB4[];
-int fn_801C09A4(char*, int, float, float);
+int fn_801C09A4(char*, float, int, float);
 void fn_802D7018(void*, const char*);
-void* fn_802D8B5C(void*, int, float, float, float, float, float);
+void* fn_802D8B5C(void*, float, float, float, float, float, int);
 void fn_802D83EC(void*, void*);
 void fn_802D32EC(void*, float, float, float, float);
 void fn_802C7000(void*);
@@ -19,10 +19,10 @@ static inline char* Trk(char* s, int off) { return F(char*, s, 0x1458) + off; }
 // (two tracks) and fade (third track) over t (owns its literals).
 extern "C" void fn_800607A0(char* s, const char* msg, float t, float r, float g, float b, float a)
 {
-    fn_801C09A4(lbl_8034CCB4, 0, 1.0f, 0.0f);
+    fn_801C09A4(lbl_8034CCB4, 1.0f, 0, 0.0f);
     char* c = s + 0x12f4;
     fn_802D7018(c, msg);
-    fn_802D83EC(c, fn_802D8B5C(new Style, 1, 0.8f, 1.2f, 0.5f, 60.0f, 0.0f));
+    fn_802D83EC(c, fn_802D8B5C(new Style, 0.8f, 1.2f, 0.5f, 60.0f, 0.0f, 1));
     fn_802D32EC(c, r, g, b, a);
     fn_802C7000(Trk(s, 0xf4));
     fn_802C6DA8(Trk(s, 0xf4), 0.0f, 2.0f);

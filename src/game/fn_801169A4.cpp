@@ -45,7 +45,7 @@ extern F32 lbl_80406F6C;   // 2 pi
 extern F32 lbl_80406F88;   // degrees to radians
 extern TypeId lbl_803C5E5C[], lbl_803C5DFC[], lbl_803C5D1C[];
 extern char lbl_803D5340[];
-int fn_801CA81C(char*, int, Attach*, Object*, Object*);
+void fn_801CA81C(char*, int, Attach*, Object*, Object*);
 int fn_800F647C(Vec3f*, float, float, F32*);
 float fn_8018C24C(float, float);
 }

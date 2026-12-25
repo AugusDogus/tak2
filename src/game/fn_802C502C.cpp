@@ -4,7 +4,7 @@ struct E { char pad[4]; VS3(a) virtual int S3(int); };
 struct Lst { GP(GP(E)) arr; S32 count; };
 struct O { char pad[0x2c]; S32 f2c; char pad2[0x38 - 0x30]; GP(GP(Lst)) tab; GP(Lst) l; };
 extern "C" {
-void fn_802C497C(O*);
+int fn_802C497C(O*);
 int fn_802C5204(O*, int, S32*, S32*);
 int fn_802C55E4(O*, int, int);
 void fn_802C51EC(void);

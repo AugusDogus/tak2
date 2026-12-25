@@ -66,14 +66,14 @@ struct Creature {
 extern "C" {
 extern F32 lbl_803D527C[];               // game time
 void fn_800B6808(Creature*, int);        // set action
-void fn_800D0928(Creature*);
+int fn_800D0928(Creature*);
 int fn_801C0BFC(const char*, const Vec3f*, int);   // sound at position
 void fn_8023AF58(Creature*, float);
 int fn_8023B8C8(Creature*, int, int, int, int);   // play animation
 int fn_8028D774(const char*, const Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
 extern char lbl_80405F88[4];             // random number state
 float fn_801CDFCC(char*, float, float);
-void fn_80287308(void*);
+int fn_80287308(void*);
 void fn_802B01AC(char*, float);
 int fn_800D8010(char*, int);
 int fn_800DA568(char*, int, int);

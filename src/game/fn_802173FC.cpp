@@ -8,7 +8,7 @@ struct O {
     Vec3f pos, dir, target;
     Vec3f up;
 };
-extern "C" int fn_8021428C(Vec3f* pos, Vec3f* target, Vec3f* up, void* out);
+extern "C" void fn_8021428C(Vec3f* pos, Vec3f* target, Vec3f* up, void* out);
 // Builds the view matrix from the position and either the direction or the target point.
 extern "C" void fn_802173FC(O* o, void* out)
 {

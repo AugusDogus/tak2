@@ -15,7 +15,7 @@ int fn_80054618(char*, int, int);
 void fn_8010F194(Player*, void*);
 char* fn_8010F250(Player* p);
 void fn_801150F4(Player*, const char*, int, int);
-void fn_801187FC(Player*, int, int, int, int, int);
+int fn_801187FC(Player*, int, int, int, int, int);
 char* fn_80293088(const char* name, Vec3f* pos, Vec3f*, int, int, int, int, int, int);
 }
 struct Vehicle {

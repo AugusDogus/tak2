@@ -22,7 +22,7 @@ extern "C" {
 extern Row lbl_80376308[];               // model table (0x1c bytes per entry)
 int fn_801187FC(Player*, int, int, int, int, int);   // start a move
 void fn_801197A8(Player*);
-int fn_8011A3AC(Models* s, int idx);     // load model idx
+void fn_8011A3AC(Models* s, int idx);     // load model idx
 int fn_8023AEF8(Player* o, Model* n);    // set the object's model
 int fn_802A5B6C(Model* a, int i, Model* b, int j);
 int fn_802B742C(Anim*, int);             // set animation frame

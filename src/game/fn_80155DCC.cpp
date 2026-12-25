@@ -43,11 +43,11 @@ struct Ride {
     GP(char) handle;
 };
 extern "C" {
-void fn_801187FC(Player*, int, int, int, int, int);
+int fn_801187FC(Player*, int, int, int, int, int);
 Player* fn_8012A244(char*);              // current mount
 void fn_800DE1CC(Player*);
-void fn_8012A15C(char*, int);
-void fn_80250BD4(Player*, void*);
+int fn_8012A15C(char*, int);
+int fn_80250BD4(Player*, void*);
 }
 static inline float Y(const Vec3f& v) { return v.y; }
 static inline void SetY(Vec3f& v, float y) { v.y = y; }

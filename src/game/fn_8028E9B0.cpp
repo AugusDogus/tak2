@@ -243,7 +243,7 @@ extern Vec3f lbl_803D6148;      // world up
 extern GP(Emitter) lbl_803D66E4[];
 extern S32 lbl_804060DC, lbl_80405948;
 extern S32 lbl_80406058;        // random state
-float fn_8029243C(int var, float base);
+float fn_8029243C(float base, int var);
 int fn_80292544(int a, int b);
 int fn_8029264C(Particle* p, float f);
 Particle* fn_8028D3C4(int type);
@@ -420,8 +420,8 @@ extern "C" unsigned fn_8028E9B0(int type, Vec3f* off, Vec3f* up, F32* speedp, Ve
     if (t->spread) {
         float s = (float)t->spread * (10.0f / 65535.0f);
         Vec3f d;
-        d.x = fn_8029243C(255, s);
-        d.z = fn_8029243C(255, s);
+        d.x = fn_8029243C(s, 255);
+        d.z = fn_8029243C(s, 255);
         if (t->flags & 0x20000) {
             SetY(d, 0.0f);
             if (up && up->y < 0.99f && up->y > -0.99f) {
@@ -434,7 +434,7 @@ extern "C" unsigned fn_8028E9B0(int type, Vec3f* off, Vec3f* up, F32* speedp, Ve
                 d = d * r;
             }
         } else {
-            d.y = fn_8029243C(255, s);
+            d.y = fn_8029243C(s, 255);
         }
         pos += d;
     }
@@ -481,10 +481,10 @@ extern "C" unsigned fn_8028E9B0(int type, Vec3f* off, Vec3f* up, F32* speedp, Ve
     }
     p->f30 = f5;
     p->life = (float)t->life * (30.0f / 255.0f);
-    p->life = fn_8029243C(t->lifeVar, p->life);
+    p->life = fn_8029243C(p->life, t->lifeVar);
     p->invLife = 1.0f / p->life;
     p->radius = (float)t->radius * (500.0f / 65535.0f);
-    p->radius = fn_8029243C(t->radiusVar, p->radius);
+    p->radius = fn_8029243C(p->radius, t->radiusVar);
     p->radius *= p->radius;
     if (p->radius != 0.0f) {
         p->flags |= 0x40000;
@@ -502,9 +502,9 @@ extern "C" unsigned fn_8028E9B0(int type, Vec3f* off, Vec3f* up, F32* speedp, Ve
         Zero(o);
         if (t->spread) {
             float s = (float)t->spread * (10.0f / 65535.0f);
-            o.x = fn_8029243C(255, s);
-            o.z = fn_8029243C(255, s);
-            if (!(t->flags & 0x20000)) o.y = fn_8029243C(255, s);
+            o.x = fn_8029243C(s, 255);
+            o.z = fn_8029243C(s, 255);
+            if (!(t->flags & 0x20000)) o.y = fn_8029243C(s, 255);
         }
     }
     if (p->flags & 0x20000) {
@@ -544,7 +544,7 @@ extern "C" unsigned fn_8028E9B0(int type, Vec3f* off, Vec3f* up, F32* speedp, Ve
     p->f54 = f2;
     p->flags |= 0x80;
     p->flags |= 0x100;
-    p->f9c = fn_8029243C(t->widthVar, (float)t->width * (100.0f / 65535.0f)) * f2 * 0.5f;
+    p->f9c = fn_8029243C((float)t->width * (100.0f / 65535.0f), t->widthVar) * f2 * 0.5f;
     if (k[0].kind == 3 || p->life == 0.0f) {
         p->f94 = p->f9c * k[0].value;
         p->flags &= ~0x80;
@@ -554,7 +554,7 @@ extern "C" unsigned fn_8028E9B0(int type, Vec3f* off, Vec3f* up, F32* speedp, Ve
         p->f98 = p->f94;
         if (!(p->flags & 0x80)) p->flags &= ~0x100;
     } else {
-        p->fa0 = fn_8029243C(t->heightVar, (float)t->height * (100.0f / 65535.0f)) * f2 * 0.5f;
+        p->fa0 = fn_8029243C((float)t->height * (100.0f / 65535.0f), t->heightVar) * f2 * 0.5f;
         if (k[t->heightKey].kind == 3 || p->life == 0.0f) {
             p->f98 = p->fa0 * k[t->heightKey].value;
             p->flags &= ~0x100;
@@ -569,7 +569,7 @@ extern "C" unsigned fn_8028E9B0(int type, Vec3f* off, Vec3f* up, F32* speedp, Ve
     float speed;
     if (speedp) speed = *speedp;
     else speed = t->speed;
-    speed = fn_8029243C(t->speedVar, speed);
+    speed = fn_8029243C(speed, t->speedVar);
     if (t->cone || t->coneVar) {
         if (!lbl_8040601C) {
             lbl_803D5774.x = 1.0f;
@@ -611,7 +611,7 @@ extern "C" unsigned fn_8028E9B0(int type, Vec3f* off, Vec3f* up, F32* speedp, Ve
         p->pos = lbl_803D5FF8.Transform(p->pos);
     }
     if (t->flags & 0x40) {
-        p->rot.Set(fn_8029243C(100, lbl_80406F6C), fn_8029243C(100, lbl_80406F6C), fn_8029243C(100, lbl_80406F6C));
+        p->rot.Set(fn_8029243C(lbl_80406F6C, 100), fn_8029243C(lbl_80406F6C, 100), fn_8029243C(lbl_80406F6C, 100));
         if (X(p->rot) < -lbl_80406F6C * 0.75f) {
             while (X(p->rot) < -lbl_80406F6C * 0.75f) SetX(p->rot, X(p->rot) + lbl_80406F6C);
         } else {
@@ -635,7 +635,7 @@ extern "C" unsigned fn_8028E9B0(int type, Vec3f* off, Vec3f* up, F32* speedp, Ve
     if (t->spinVar == 0) {
         spin = base;
     } else {
-        spin.Set(fn_8029243C(t->spinVar, base.x), fn_8029243C(t->spinVar, base.y), fn_8029243C(t->spinVar, base.z));
+        spin.Set(fn_8029243C(base.x, t->spinVar), fn_8029243C(base.y, t->spinVar), fn_8029243C(base.z, t->spinVar));
     }
     if (p->spin.x != 0.0f || spin.y != 0.0f || spin.z != 0.0f || p->tmpl->f50 > 0.0f) p->flags |= 2;
     if (t->flags & 1) {
@@ -647,13 +647,13 @@ extern "C" unsigned fn_8028E9B0(int type, Vec3f* off, Vec3f* up, F32* speedp, Ve
     if ((t->flags & 0xc00200) == 0x800200 && t->f48 == 0.0f) p->flags |= 0x400000;
     if (t->b14a || t->b14b) {
         p->f84 = (float)t->b14a * (10.0f / 255.0f);
-        p->f84 = fn_8029243C(t->v14e, p->f84);
+        p->f84 = fn_8029243C(p->f84, t->v14e);
         p->f88 = (float)t->b14b * (5.0f / 127.0f);
-        p->f88 = fn_8029243C(t->v14f, p->f88);
+        p->f88 = fn_8029243C(p->f88, t->v14f);
         p->f8c = 0.0f;
-        if (t->flags & 0x100000) p->f8c = fn_8029243C(100, lbl_80406F6C);
+        if (t->flags & 0x100000) p->f8c = fn_8029243C(lbl_80406F6C, 100);
         p->f90 = (float)t->s14c * (200.0f / 32767.0f);
-        p->f90 = fn_8029243C(t->v150, p->f90);
+        p->f90 = fn_8029243C(p->f90, t->v150);
     } else {
         p->f84 = 0.0f;
         p->f88 = 0.0f;

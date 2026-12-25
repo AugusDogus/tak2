@@ -20,7 +20,7 @@ struct Creature {
     char pad970[4]; S32 m974;
     char pad978[0xa7c - 0x978]; GP(char) group;
 };
-extern "C" int fn_800B6808(Creature*, int);
+extern "C" void fn_800B6808(Creature*, int);
 extern "C" int fn_800DA568(char*, int, int);
 extern "C" void fn_800B65C8(Creature* p, int s)
 {

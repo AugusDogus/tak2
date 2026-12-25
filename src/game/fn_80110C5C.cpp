@@ -39,16 +39,16 @@ extern GP(Game) lbl_80404F64;
 extern GP(char) lbl_804056A0;            // log
 extern char lbl_803D5340[];              // message hub
 char* fn_80066874(void);
-int fn_8006CBE0(char*, int);
+void fn_8006CBE0(char*, int);
 void fn_8010F2C8(Player*, float, float, float, Vec3f*);
 void fn_80111158(Player*, int);
-int fn_80111894(Player*, Vec3f*, float);
+void fn_80111894(Player*, Vec3f*, float);
 int fn_801187FC(Player*, int, int, int, int, int);   // start player animation
-int fn_8011BDD8(Powers*, int);
-int fn_801C0E70(S32*);
-int fn_801C1B80(void*, const char*, ...);
-int fn_801CA8D4(char*, int, void*, Player*);
-int fn_8028741C(U32, int);
+void fn_8011BDD8(Powers*, int);
+void fn_801C0E70(S32*);
+void fn_801C1B80(void*, const char*, ...);
+void fn_801CA8D4(char*, int, void*, Player*);
+void fn_8028741C(U32, int);
 int fn_80287730(U32);                    // handle -> object
 int fn_80293654(int);
 }

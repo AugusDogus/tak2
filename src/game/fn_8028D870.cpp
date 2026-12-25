@@ -20,8 +20,7 @@ void fn_801BBC00(void*, void*);
 float fn_8029243C(float, void*);
 }
 // skip a12 a13 a14 a15
-extern "C" void fn_8028D870(int a, int b, Vec3f* p, Vec3f* q, F32* r, Vec3f* s, float f1, void* obj, float f2, int c,
-                            float f3, float f4, int st1, int st2, int st3, int st4)
+extern "C" void fn_8028D870(int a, int b, Vec3f* p, Vec3f* q, F32* r, Vec3f* s, float f1, float f2, float f3, void* obj, int c, float f4, int st1, int st2, int st3, int st4)
 {
     int old1 = lbl_803D62B4.s1;
     int old2 = lbl_803D62B4.s2;

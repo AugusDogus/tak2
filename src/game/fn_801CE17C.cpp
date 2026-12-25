@@ -10,7 +10,7 @@
 // ppcdiff-run: PPC_FEWVALS=2
 // ppcdiff-run: PPC_RET=fn_801CEDE4=0 PPC_FEWVALS=2
 extern "C" {
-void fn_801CEC8C(void* it, int);
+int fn_801CEC8C(void* it, int);
 int fn_801CEDE4(void* it, char* buf, int n);
 void fn_801CEDB0(void* it);
 void fn_801CECC4(void* it, int flags);

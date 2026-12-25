@@ -6,8 +6,8 @@
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" {
-void fn_801B74A0(Vec3f*, Vec3f*, float, float);   // in a1=3 out a2=3   (place the eye on a heading in degrees at a distance)
-void fn_800F647C(void*, float, float, float*);    // in a1=3 out a2=1   (integer args only; heading in degrees from a point to (x, z))
+void fn_801B74A0(float, float, Vec3f*, Vec3f*);   // in a1=3 out a2=3   (place the eye on a heading in degrees at a distance)
+int fn_800F647C(void*, float, float, float*);    // in a1=3 out a2=1   (integer args only; heading in degrees from a point to (x, z))
 }
 // Owns .rodata 0x8035F324-0x8035F32C (0.5, -1000): both literals are used only here.
 // fn_800F647C is declared (point, x, z, out): with the out pointer second one argument load is scheduled differently.
@@ -25,7 +25,7 @@ extern "C" void fn_80104A24(char* c)
         Vec3f d;
         d = *tgt - *eye;
         float len = d.Length();
-        fn_801B74A0(tgt, eye, F(F32, c, 0x38), len);
+        fn_801B74A0(F(F32, c, 0x38), len, tgt, eye);
         eye->y = F(F32, F(GP(char), c, 0x10), 0x38) + 0.5f;
     }
     fn_800F647C(tgt, eye->x, eye->z, &F(F32, c, 0x60));

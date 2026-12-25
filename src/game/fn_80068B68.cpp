@@ -80,7 +80,7 @@ extern char lbl_803D61C4[];
 extern char lbl_8036B148[], lbl_8036E7C8[], lbl_8036E788[], lbl_8036E768[], lbl_8036E7A8[],
     lbl_8036E7E8[], lbl_8036E808[];        // camera behaviour vtables
 int fn_801C1D78(void*, const char*);
-int fn_801C2AE0(void*, const char*, const char*, F32*, int, int, int, int, float);
+int fn_801C2AE0(float, void*, const char*, const char*, F32*, int, int, int, int);
 int fn_801C21FC(void*, const char*);
 void fn_802B3F2C(float);
 void fn_80100168(void*, Player*);
@@ -219,7 +219,7 @@ extern "C" int fn_80068B68(Game* self)
     self->fov = lbl_803A9380.fov;
     self->fov0 = lbl_803A9380.fov;
     fn_801C1D78(lbl_804056A0, sec);
-    fn_801C2AE0(lbl_804056A0, sec, "FieldOfView", &self->fov, 0, 0, -1, 0, 1.0f);
+    fn_801C2AE0(1.0f, lbl_804056A0, sec, "FieldOfView", &self->fov, 0, 0, -1, 0);
     fn_801C21FC(lbl_804056A0, sec);
     if ((S32)self->info->players == 2) self->fov *= 0.8f;
     fn_802B3F2C(self->fov);

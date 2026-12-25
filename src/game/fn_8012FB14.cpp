@@ -106,7 +106,7 @@ int fn_80161CF0(char*, Player*, State*);
 int fn_8000435C(char*, Player*, State*);
 int fn_8017C568(char*, Player*, State*);
 int fn_8013D680(char*, char*);
-void fn_8011501C(Player*, void (*)(), const char*, State*, int);     // register an animation event callback
+int fn_8011501C(Player*, void (*)(), const char*, State*, int);     // register an animation event callback
 int fn_80115048(Player*, NamedFn*, const char*, int);               // register a functor by name
 void fn_80182830();
 void fn_80182854();

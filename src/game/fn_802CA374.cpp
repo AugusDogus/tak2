@@ -4,9 +4,9 @@ struct O { char a[0x10]; GP(void) vt; char b[0x24c]; S32 a260[18]; S32 a2a8[18];
 extern "C" {
 extern char lbl_803876C0[];
 extern S32 lbl_8040592C;
-void fn_802C94C0(O* o);
-void fn_802D208C(void* p);
-void fn_802C68A4(void* p);
+int fn_802C94C0(O* o);
+int fn_802D208C(void* p);
+int fn_802C68A4(void* p);
 }
 extern "C" O* fn_802CA374(O* o)
 {

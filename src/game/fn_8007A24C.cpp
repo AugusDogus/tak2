@@ -10,8 +10,8 @@ extern char lbl_803D5340[];
 extern char lbl_80354894[];
 extern GP(char) lbl_8040572C;
 void fn_80278990(char*, char*);
-void fn_80088880(int, int, Vec3f*);
-void fn_8028D774(char*, void*, void*, int, int, int, float, float, float, float, int, int, int, int);
+int fn_80088880(int, int, Vec3f*);
+int fn_8028D774(char*, void*, void*, int, int, float, float, int, float, float, int, int, int, int);
 void fn_801CA8D4(char*, int, Msg*, char*);
 void fn_80215348(float, float, float, float, float, char*, Vec3f*);
 }
@@ -46,7 +46,7 @@ extern "C" void fn_8007A24C(char* o, void* a, void* b, int quiet)
     }
     if (quiet == 0) {
         int w = lbl_80404F64->info->world;
-        if (w == 0 || w == 3 || w == 5) fn_8028D774(lbl_80354894, a, b, 0, 0, 0, 0.0f, 1.0f, 1.0f, 1.0f, 0, -1, 0, 0);
+        if (w == 0 || w == 3 || w == 5) fn_8028D774(lbl_80354894, a, b, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
     }
     fn_801CA8D4(lbl_803D5340, 0xb0015, &m, o);
     q = F(Vec3f, o, 0x34);

@@ -73,7 +73,7 @@ static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().S
 static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
 // Refresh the world-space cache of the attachment p: position +0x108, frame +0x114, plane hit
 // parameter +0x13c (when flag 4 of +0x44 is set), points +0xf0/+0xd8 and the end point +0xcc.
-extern "C" void fn_800EC160(Wheel* w)
+extern "C" int fn_800EC160(Wheel* w)
 {
     w->worldAnchor = w->body->pos + w->anchor * w->body->rot;
     w->worldFrame = w->frame * w->body->rot;

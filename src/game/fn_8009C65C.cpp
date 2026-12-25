@@ -41,7 +41,7 @@ int fn_801CBA50(char*, const char*, int, int);
 int fn_80202138(Obj*);
 int fn_80207D58(Obj*, const char*, int);
 int fn_802AF10C(void* tbl, GP(Part)* out, const char* name);   // out a2=1
-void fn_8020F088(M44* src, M33* rot, Vec3f* pos, F32* sx, F32* sy, F32* sz, F32* a, F32* b, F32* c);  // in a1=16f out a2=9 a3=3 a4=1 a5=1 a6=1 a7=1 a8=1 a9=1
+int fn_8020F088(M44* src, M33* rot, Vec3f* pos, F32* sx, F32* sy, F32* sz, F32* a, F32* b, F32* c);  // in a1=16f out a2=9 a3=3 a4=1 a5=1 a6=1 a7=1 a8=1 a9=1
 void fn_8009DB28(M33*, Vec3f* mn, Vec3f* mx, float, float, float);   // in a1=9 a2=3 a3=3 out a2=3 a3=3
 void fn_8020B34C(Obj*);
 void fn_80252418(Obj*);

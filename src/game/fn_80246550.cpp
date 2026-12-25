@@ -1,5 +1,5 @@
 #include "port/types.h"
-extern "C" void fn_80246434(void* o, int v);
+extern "C" int fn_80246434(void* o, int v);
 // Forwards the value at +0x1c.
 extern "C" void fn_80246550(char* o)
 {

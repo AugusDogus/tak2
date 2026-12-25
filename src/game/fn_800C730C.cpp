@@ -32,7 +32,7 @@ struct Creature {
 };
 extern "C" {
 void fn_800B6808(Creature*, int);        // set action
-void fn_800D0928(Creature*);
+int fn_800D0928(Creature*);
 int fn_801C0BFC(const char*, const Vec3f*, int);   // sound at position
 void fn_8023AF58(Creature*, float);
 int fn_8023B8C8(Creature*, int, int, int, int);   // play animation

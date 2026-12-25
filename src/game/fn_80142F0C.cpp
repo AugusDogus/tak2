@@ -21,7 +21,7 @@ extern "C" {
 extern GP(Game) lbl_80404F64;
 void fn_80143278(Follower* s, float t);  // step along the path
 void fn_8014344C(Follower* s, float t);  // step back along the path
-void fn_80144698(Follower*);
+int fn_80144698(Follower*);
 }
 // An angle limited to +-1000 (else 0) and wrapped into -pi..pi.
 static inline float WrapPi(float a)

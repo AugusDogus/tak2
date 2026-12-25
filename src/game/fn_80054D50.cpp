@@ -6,7 +6,7 @@ extern S32 lbl_80404EFC;
 extern char lbl_803BF1A4[][0x32];
 extern LevelInfo lbl_80399440[];        // level table
 extern char lbl_8034F50C[], lbl_8034F510[], lbl_8034F520[];
-void fn_80190DEC(char*, const char*);   // strcpy
+int fn_80190DEC(char*, const char*);   // strcpy
 int fn_8018E650(char*, const char*, ...);   // sprintf
 }
 

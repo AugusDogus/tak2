@@ -14,7 +14,7 @@ struct Actor {
 };
 extern "C" {
 extern S32 lbl_80405F88;                 // random seed
-int fn_8009BF00(Vec3f*, const Vec3f&, int, int, float);   // drop a pickup
+void fn_8009BF00(Vec3f*, const Vec3f&, int, int, float);   // drop a pickup
 float fn_801CDFCC(S32* seed, float lo, float hi);   // random float in a range
 }
 static inline Vec3f& Self(Vec3f& v) { return v; }

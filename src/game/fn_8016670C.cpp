@@ -303,9 +303,9 @@ struct Follower {
 struct CollMgr { S32 f0; NodePool pool; };
 extern "C" {
 extern GP(CollMgr) lbl_80405750;
-void fn_800DAAF4(Mover*, HitRec*, QueryXZ*);
+int fn_800DAAF4(Mover*, HitRec*, QueryXZ*);
 void fn_800DA96C(Mover*);
-void fn_80167D8C(Follower*, int, float, int);
+void fn_80167D8C(Follower*, int, int, float);
 }
 static inline void SetPos(Vec3f& d, const Vec3f& s) { d.Set(s.x, s.y, s.z); }
 static inline void AddY(Vec3f& v, float y) { v.y += y; }
@@ -332,6 +332,6 @@ extern "C" void fn_8016670C(Follower* p, Vec3f* pos, float a) {
     fn_800DA96C(&p->mover);
     p->face = (Face*)(void*)p->faceObj;
     p->face->s2(&p->obj->pos, a);
-    fn_80167D8C(p, 0, 0.0f, 0x4900);
+    fn_80167D8C(p, 0, 0x4900, 0.0f);
     q.Destroy(2);
 }

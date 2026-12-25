@@ -14,14 +14,14 @@ extern F32 lbl_803D6AE4[10];           // (0,0,0) (1,1,1) (0,0,0) 1
 extern S32 lbl_80406058;
 extern S32 lbl_8040605C;
 int fn_80278260(char*);                 // A ctor
-int fn_802782E0(char*, int);            // A dtor
+void fn_802782E0(char*, int);            // A dtor
 int fn_80280890(char*);                 // B ctor
-int fn_802808B0(char*, int);            // B dtor
+void fn_802808B0(char*, int);            // B dtor
 int fn_801CDE2C(S32*, int);
-int fn_8029A2C0(char*);                 // C ctor
-int fn_8029A340(char*, int);            // C dtor
+void fn_8029A2C0(char*);                 // C ctor
+void fn_8029A340(char*, int);            // C dtor
 int fn_802A527C(char*);                 // D ctor
-int fn_802A52A0(char*, int);            // D dtor
+void fn_802A52A0(char*, int);            // D dtor
 }
 struct E { char c[4]; E() {} };
 struct VV { F32 x, y, z; void Set(F32 a, F32 b, F32 c) { x = a; y = b; z = c; } };

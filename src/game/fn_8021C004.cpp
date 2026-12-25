@@ -26,7 +26,7 @@ int fn_801BAC74(void*);          // engine heap free
 char* fn_801BA0CC(int, int);     // engine heap alloc
 void fn_80237904(F32*);          // makes a rectangle square
 int fn_8021CF54(World*, int, int);
-int fn_8021D368(World*);
+void fn_8021D368(World*);
 }
 static inline S32 Swap(S32 in)
 {

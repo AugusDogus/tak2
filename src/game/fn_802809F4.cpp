@@ -16,7 +16,7 @@ extern char lbl_803837D8[];
 extern char lbl_803837EC[];
 extern char lbl_80383804[];
 int fn_802B1394(void);
-int fn_802B1374(void);
+void fn_802B1374(void);
 int fn_80280E64(void);
 int fn_80280E90(void);
 int fn_801C1D78(void*, char*);

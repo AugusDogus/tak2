@@ -55,9 +55,9 @@ void fn_801150F4(Actor*, const char*, int, int);
 void fn_8023BDC4(Actor*, int, float);    // set animation speed
 void fn_8010F108(Actor*, int);
 void fn_8010F7AC(Actor*, int);
-void fn_801187FC(Actor*, int, int, int, int, int);   // start a move
-void fn_8020D3A0(Mtx33*, Vec3f*, int, int, int);
-void fn_80294BF0(void*);                 // release effect
+int fn_801187FC(Actor*, int, int, int, int, int);   // start a move
+int fn_8020D3A0(Mtx33*, Vec3f*, int, int, int);
+int fn_80294BF0(void*);                 // release effect
 }
 static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
 // Path being followed (vptr at +0x14): slot 1 gives the position for time t, slot 2 the direction, slot 9 sets the step.

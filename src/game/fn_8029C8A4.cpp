@@ -41,7 +41,7 @@ void fn_802C0E3C(VertBuf*);
 void fn_802B1920(int, int);
 void fn_802BE39C(Mesh*, Mtx44*, Mtx44*, Mtx44*, int);
 }
-extern "C" void fn_8029C8A4(O* o)
+extern "C" int fn_8029C8A4(O* o)
 {
     Vec4 col;
     U32 flags;

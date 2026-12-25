@@ -4,7 +4,7 @@ extern "C" {
 extern F32 lbl_8037C9B0[];
 int fn_802AB650(void* o, int ch);
 float fn_802AB6B8(void* o, int ch);
-void fn_801E26B4(char* g, Vec3f* a, float f, Vec3f* b, Vec3f* c);
+void fn_801E26B4(char* g, Vec3f* a, Vec3f* b, Vec3f* c, float f);
 }
 // Passes two channel vectors, a float, and either a zero vector or the owner's vector (+0x64) to fn_801E26B4.
 extern "C" void fn_801DBE2C(char* o, int ch)
@@ -30,5 +30,5 @@ extern "C" void fn_801DBE2C(char* o, int ch)
     } else {
         C = PORT_F(Vec3f, g, 0x64);
     }
-    fn_801E26B4(g, &A, f, &C, &B);
+    fn_801E26B4(g, &A, &C, &B, f);
 }

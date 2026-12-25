@@ -6,8 +6,8 @@ extern GP(char) lbl_80404EDC;
 extern GP(char) lbl_80405788;
 float fn_8025BC04(char*);
 float fn_8025BB94(char*);
-void fn_8025BBB4(char*, float);
-void fn_8025BB40(char*, float);
+int fn_8025BBB4(char*, float);
+int fn_8025BB40(char*, float);
 }
 struct Game { char pad[0x3904]; U32 flags; F32 x; F32 y; };
 // Animate the two volume fades (bits 0/3 fading down to x/y of full, then bits 2/5 back up) (owns its literals).

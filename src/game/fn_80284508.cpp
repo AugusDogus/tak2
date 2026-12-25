@@ -9,7 +9,7 @@ extern F32 lbl_80406F6C;                 // 2 * pi
 float fn_8018D424(float);                // sinf
 float fn_8018D25C(float);                // cosf
 M4* fn_8000FBA0(M4*, const M4*);         // out-of-line copy of M4::operator=
-void fn_8020D0D8(M33*, Vec3f*);          // matrix -> Euler angles
+int fn_8020D0D8(M33*, Vec3f*);          // matrix -> Euler angles
 }
 struct M4 {
     F32 m[4][4];

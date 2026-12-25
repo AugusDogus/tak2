@@ -57,7 +57,7 @@ struct Files {
 extern "C" {
 extern GP(World) lbl_80404F64;           // game globals
 extern Files lbl_803D53E4;               // file system (+0 current directory)
-Prop* fn_80099780(const char*, const char*, const char*, const char*, char*, float, int);   // create a prop object
+Prop* fn_80099780(const char*, const char*, const char*, const char*, char*, int, float);   // create a prop object
 int fn_8013DBD8(Ride*, char*, U32);      // base component constructor
 void fn_80204A04(Prop*);
 int fn_8023B99C(Prop*, const char*);     // bone index
@@ -115,7 +115,7 @@ extern "C" Ride* fn_80161CF0(Ride* s, char* owner, U32 arg)
         char saved[0x100];
         lbl_803D53E4.GetDir(saved);
         fn_801CB128(&lbl_803D53E4, "");
-        s->prop = fn_80099780("flea", "jibolbaflea", "", "environ\\flea\\flea.adb", lbl_803D613C, 0.0f, -1);
+        s->prop = fn_80099780("flea", "jibolbaflea", "", "environ\\flea\\flea.adb", lbl_803D613C, -1, 0.0f);
         fn_801CB128(&lbl_803D53E4, saved);
         if (s->prop) {
             fn_80204A04(s->prop);

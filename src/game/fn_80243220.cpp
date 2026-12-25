@@ -108,7 +108,7 @@ extern GP(World) lbl_80405750;
 // Body flags of the lists `last` and `still`, and the result bits of a collision
 extern const U32 lbl_8040706C, lbl_80407070, lbl_80407084, lbl_80407088, lbl_8040708C, lbl_80407090;
 int fn_8023DEF8(Bodies*, Body*);                // in a1=4
-int fn_8023E5B8(Node*, Bodies*, Node* after);   // in a2=4
+void fn_8023E5B8(Node*, Bodies*, Node* after);   // in a2=4
 struct Sim;
 unsigned fn_80243944(Sim*, GP(Result)*, Body*, Bodies*, Node*);            // in a4=4
 unsigned fn_802447A4(Sim*, GP(Result)*, Body*, Bodies*, Node*);            // in a4=4

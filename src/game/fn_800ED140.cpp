@@ -38,7 +38,7 @@ struct Wheel {
 // +0xa0, over +0x24). Without the +0xa8 / +0xac flags the point must lie within the ellipse +0x140 / +0x148
 // widened by b, else 0 is returned. Otherwise the point is turned by the frame +0x168 (hit +0xc), the direction
 // (+0x198, 0, height / +0x1b8 - +0x1ac) and the side are stored and 1 is returned.
-extern "C" int fn_800ED140(Wheel* s, Hit* hit, float a, float b)
+extern "C" int fn_800ED140(Wheel* s, float a, float b, Hit* hit)
 {
     hit->kind = 6;
     float d = a - s->side * (s->f28 + s->f150);

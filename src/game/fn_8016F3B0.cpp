@@ -54,7 +54,7 @@ extern const U32 lbl_8040516C, lbl_80405170, lbl_80405174, lbl_80405178, lbl_804
 extern const U32 lbl_80405188, lbl_8040518C, lbl_80405190;   // wall hit / sound / landing flags
 extern F32 lbl_80405160, lbl_80405164, lbl_80405168;   // lean rates per zone kind
 int fn_80115E5C(Player*, const char*, float);
-void fn_801187FC(Player*, int, int, int, int, int);
+int fn_801187FC(Player*, int, int, int, int, int);
 int fn_8011B9B8(Meter*, int, int, float);
 Vec3f fn_80171310(Ride*, int);
 void fn_80177154(Ride*, float);

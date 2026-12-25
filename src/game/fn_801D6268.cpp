@@ -5,9 +5,9 @@ extern const char lbl_8037C8B8[];
 int fn_802AB650(void* o, int ch);
 char* fn_802AB73C(void* o, int ch, S32* own);
 char* fn_80190DEC(char* d, const char* s);   // strcpy
-void fn_801CB128(void* g, const char* path);
+int fn_801CB128(void* g, const char* path);
 int fn_80190E70(const char* s);              // strlen
-void fn_8023B764(void* g, char* a, char* b, char* c, int v, int z, int w);
+int fn_8023B764(void* g, char* a, char* b, char* c, int v, int z, int w);
 void fn_8023B708(void* g, char* b, char* c, int v, int z, int w);
 void fn_8030C5F4(void* p);                   // free
 }

@@ -2,9 +2,9 @@
 extern "C" {
 extern char lbl_80370730[];             // vtable
 extern char lbl_80370790[];             // member vtable
-void fn_80043BDC(void*);                // member constructor
-void fn_802D208C(void*);
-void fn_802D6D08(void*);
+int fn_80043BDC(void*);                // member constructor
+int fn_802D208C(void*);
+int fn_802D6D08(void*);
 }
 
 // Front-end constructor: owner, id, the menu at +0xc and its sprite/text layers.

@@ -1,8 +1,8 @@
 #include "port/types.h"
 extern "C" {
-void fn_8023D6B0(void* o, void* p);
+int fn_8023D6B0(void* o, void* p);
 void fn_8029B3C8(void* a, int b);
-void fn_80272B20(void* p);
+int fn_80272B20(void* p);
 void fn_802801E8(void* c, int v);
 }
 // Tears down the owner (+0x80) and the controller (+0xa4).

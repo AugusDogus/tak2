@@ -70,7 +70,7 @@ extern char lbl_803D5340[];              // message hub
 extern GP(Game) lbl_80404F64;
 extern S32 lbl_8040509C[1];
 int fn_801E2198(Trigger*);
-int fn_8020B34C(Trigger*);
+void fn_8020B34C(Trigger*);
 void fn_801E1DFC(void*);
 void fn_801E1E00(void*, const char*);
 char* fn_801E1E58(void*, const char*, const char*);    // setting string
@@ -88,7 +88,7 @@ void fn_80252418(Trigger*);
 void* fn_801BA0CC(int, int);
 void* memset(void*, int, unsigned);
 int fn_800AA4D4(Trigger*);
-void fn_80207D58(Trigger*, int, int);
+int fn_80207D58(Trigger*, int, int);
 }
 #define SETTING(key) fn_801E1E58(lbl_803D55F4, key, key)
 // string option `key`: sets the flag when it equals `value`, clears it for any other text (CLEAR_IF: the reverse)

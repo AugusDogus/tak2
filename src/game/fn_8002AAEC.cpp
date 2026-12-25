@@ -5,7 +5,7 @@ extern "C" {
 extern GP(char) lbl_8040572C;              // cameras (0xe0 bytes each)
 int fn_802AB650(void*, void*);
 float fn_802AB6B8(void*, void*);
-int fn_802AB5A4(void*, void*, float);
+void fn_802AB5A4(void*, void*, float);
 char* fn_801D5FBC(void*, void*, int);
 char* fn_802AB73C(void*, void*, S32*);
 char* fn_8021467C(void*, int);           // camera mode object by id

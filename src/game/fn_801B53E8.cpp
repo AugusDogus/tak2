@@ -5,8 +5,8 @@
 extern "C" {
 void* fn_801BF5C4(char*, int, int);
 int fn_801BFBC8(void*, void*, int);
-int fn_801BF510(void*, int);
-int fn_801B52F8(void*, char*);
+void fn_801BF510(void*, int);
+void fn_801B52F8(void*, char*);
 }
 struct O { S32 x; };
 struct E { S32 a; F32 b, c; };

@@ -22,7 +22,7 @@ extern F32 lbl_803D5278[];               // frame time
 void fn_801150F4(Player*, const char*, int, int);
 int fn_80119BE8(char*, int);
 int fn_8011A730(Trail*);
-void fn_8011B0F8(Trail*, float, int);
+int fn_8011B0F8(Trail*, int, float);
 void fn_8013C960(State*, int, float);
 int fn_80140F58(char*, int);
 }
@@ -65,7 +65,7 @@ extern "C" void fn_80136478(State* o)
         float dt = lbl_803D5278[0];
         o->swingTime -= dt;
         if (fn_8011A730(o->pl->trail))
-            fn_8011B0F8(o->pl->trail, o->pl->drain * dt, 0);
+            fn_8011B0F8(o->pl->trail, 0, o->pl->drain * dt);
         if (!fn_80119BE8(o->pl->parts, 4) || !(o->swingTime >= 0.0f)) {
             o->swinging = 0;
             o->f2800 = 0.0f;

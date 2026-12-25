@@ -23,7 +23,7 @@ struct Meter {
 };
 extern "C" {
 extern S32 lbl_80405F88;                 // random seed
-int fn_801150F4(Player*, const char*, int, int);
+void fn_801150F4(Player*, const char*, int, int);
 float fn_8018C46C(float);                // exp
 float fn_8018CF54(float);                // sqrt
 float fn_801CDF4C(S32*);                 // random [0, 1)

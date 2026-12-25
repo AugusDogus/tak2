@@ -8,9 +8,7 @@ float fn_802AB6B8(void*, void*);
 void fn_802AB564(void*, void*, int);
 void* fn_801BB8D8(int);                 // new
 void fn_8002E950(void*, int, float, float);
-int fn_803092F0(Vec3f* pos, Vec3f* vel, int, int, int, void* ctl, Vec4f* c0, Vec4f* c1,
-                float, float, float, float, float, float, float, float,
-                Vec4f* c2, float, float, int, float, float);
+int fn_803092F0(Vec3f* pos, Vec3f* vel, int, int, float, float, float, float, float, float, float, int, float, void* ctl, Vec4f* c0, Vec4f* c1, Vec4f* c2, float, float, int, float, float);
 
 void fn_803096D0(int, Vec3f*, Vec3f*);
 }

@@ -37,10 +37,10 @@ extern GP(char) lbl_8040594C;
 extern GP(World) lbl_80404F64;
 int fn_800846A0(Obj*, Rec*, int);
 Actor* fn_802A5D44(int);
-int fn_802E82E0(char*, int, char*, char*, int, int, int, float, float, float, float, float, float, float);
-void fn_802E8454(char*, int, float);
+int fn_802E82E0(char*, int, char*, char*, float, float, int, int, int, float, float, float, float, float);
+int fn_802E8454(char*, int, float);
 int fn_80293088(int, char*, char*, int, int, int, int, int, int);
-void fn_8008020C(Obj*);
+int fn_8008020C(Obj*);
 }
 // Save (save != 0) or restore the projectile state record; restoring relinks owner/carrier by id
 // and rebuilds the definition, shadow and model (owns its literals).
@@ -86,8 +86,7 @@ extern "C" void fn_80080248(Obj* o, Rec* r, int save)
         o->shadow = 0;
         if (d->shadow != 0.0f) {
             float rad = k->model->radius + k->model->radius;
-            o->shadow = fn_802E82E0(lbl_8040594C, lbl_80404F64->shadowTex, o->pos, o->rot,
-                0, 0, 0, rad, rad, 5.0f, 20.0f, 25.0f, 0.0f, 0.06f);
+            o->shadow = fn_802E82E0(lbl_8040594C, lbl_80404F64->shadowTex, o->pos, o->rot, rad, rad, 0, 0, 0, 5.0f, 20.0f, 25.0f, 0.0f, 0.06f);
             fn_802E8454(lbl_8040594C, o->shadow, 0.8f);
         }
         if (o->def->effect)

@@ -28,7 +28,7 @@ struct State {
 extern "C" {
 void fn_8011507C(Player*, int, int);     // store the step
 int fn_8011A730(char*);
-void fn_8011B0F8(char*, float, int);
+int fn_8011B0F8(char*, int, float);
 void fn_8013C2A4(State*, int);
 float fn_80140EC8(GP(JumpTable)*, int);
 void fn_80140F9C(GP(JumpTable)*, int, F32*, F32*);
@@ -62,7 +62,7 @@ extern "C" void fn_80138C9C(State* s)
         }
         if (fn_8011A730(s->pl->meter)) {
             if (!(fn_80182684(s->pl->meter, 0x14) < cost))
-                fn_8011B0F8(s->pl->meter, cost, 0);
+                fn_8011B0F8(s->pl->meter, 0, cost);
         }
         float c = s->slope;
         if (!(c <= 1.0f)) c = 1.0f;

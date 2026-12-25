@@ -1,7 +1,7 @@
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" F32 lbl_803D527C[];
-extern "C" int fn_801E8AE8(char*, float);
+extern "C" void fn_801E8AE8(char*, float);
 extern "C" int fn_8028D774(const char* name, Vec3f* pos, Vec3f*, int, int, float, float, int, float, float, int, int, int, int);
 extern "C" int fn_8023B8C8(char*, int, int, int, int);
 extern "C" int fn_801C0BFC(const char*, Vec3f*, int);

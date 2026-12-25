@@ -8,7 +8,7 @@ extern GroupList lbl_803D6D68;
 extern ItemList lbl_803D6D7C;
 extern char lbl_803831CC[];
 void fn_80273898(Item* it, Group* g, const char* s);
-void fn_801BAC74(int p);
+int fn_801BAC74(int p);
 void fn_802733A0(Item* it);
 void fn_801BBB44(ItemList* l, Item* it);
 void fn_801BBC00(ItemList* l, Item* it);

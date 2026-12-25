@@ -6,9 +6,9 @@
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" F32 lbl_80406F88, lbl_80406F68, lbl_80406F6C, lbl_80406F8C;
-extern "C" void fn_800F647C(char*, F32*, float, float);
+extern "C" int fn_800F647C(char*, float, float, F32*);
 struct O { char pad[0x34]; Vec3f pos; };
-static inline void Query(char* q, F32* o, const Vec3f& v) { fn_800F647C(q, o, v.x, v.z); }
+static inline void Query(char* q, F32* o, const Vec3f& v) { fn_800F647C(q, v.x, v.z, o); }
 struct Rot { F32 x, y, z; void SetY(float a) { y = a; } };
 struct C { char pad[0x10]; GP(O) o; char pad14[0x10]; Rot rot; char q[4]; };
 static inline float WrapPi(float a) {

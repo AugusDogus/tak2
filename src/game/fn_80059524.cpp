@@ -69,7 +69,7 @@ float fn_8018C24C(float, float);            // atan2
 const char* fn_80100664(int);               // camera mode name
 unsigned fn_801BC6C4(void);                 // milliseconds
 void fn_801B89A0(S32*, S32*, S32*, S32*);
-void fn_801B8A34(int, S32*);
+int fn_801B8A34(int, S32*);
 int fn_801B8A68(void);
 int fn_801B89E4(void);
 void fn_802D2230(void*, void*);             // add child

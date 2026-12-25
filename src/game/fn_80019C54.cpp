@@ -7,7 +7,7 @@ float fn_802AB6B8(void*, void*);
 void fn_802AB564(void*, void*, int);
 char* fn_801D5FBC(void*, void*, int);   // script object argument
 void* fn_8023B9F8(void*, const char*);
-void fn_80286054(const char*, void*, void*, float, float);
+int fn_80286054(const char*, void*, void*, float, float);
 }
 
 // Script (object): fire the "Healed" effect at each of the object's nodes bigf!1 .. bigf!6.

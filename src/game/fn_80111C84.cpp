@@ -85,26 +85,26 @@ extern LevelRow lbl_80399440[];
 extern Clock lbl_803D525C;
 int fn_8029B7F4(Vec3f*);
 int fn_802ABEEC(Model*, int);
-int fn_801110C8(Player*);
+void fn_801110C8(Player*);
 int fn_80116428(Player*);
 int fn_8011B3E8(Powers*);
 int fn_8011A730(Powers*);
 float fn_80182684(Powers*, int);
-int fn_8028741C(U32, int);
+void fn_8028741C(U32, int);
 int fn_80287730(U32);                    // handle -> object
 int fn_802935D0(int);
 int fn_80293654(int);
-int fn_80111B88(Player*, int);
-int fn_8011B154(Powers*, int, float);
+void fn_80111B88(Player*, int);
+void fn_8011B154(Powers*, int, float);
 void fn_80052178(int, int, float);
 void fn_80052884(float);
 int fn_8013D230(State*);
 void fn_8005241C(int, int);
 void fn_80052A6C(int);
 void fn_80119978(char*);
-int fn_80215158(Rig*, float);
+void fn_80215158(Rig*, float);
 CamMode* fn_8021467C(Modes*, int);       // camera mode object by id
-int fn_800FC350(CamMode*);
+void fn_800FC350(CamMode*);
 int fn_80214620(Modes*, int);            // camera mode switch
 void fn_801CA6EC(char*, int, void*, Player*, int);   // in a3=3
 void fn_8021764C(CamMode*, Player*, int, int);

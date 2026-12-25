@@ -71,12 +71,12 @@ int fn_8028C864(const char*);                  // load particle library
 void fn_802C78D8(const char*);
 void fn_80055000(void*, char*, int);
 void fn_80056064(void*, float);
-void fn_8006D1E4(void*);
+int fn_8006D1E4(void*);
 unsigned fn_801BC6C4(void);
 void fn_8029955C(void);                  // keep the loading screen alive
 void fn_8006D858(void*, int);
 char* fn_80068908(void*);
-void fn_80055E38(void*, char*);
+int fn_80055E38(void*, char*);
 void fn_801C66FC(void*);
 void fn_802D237C(float, float);
 char* fn_80253A80(void*);
@@ -84,8 +84,8 @@ void fn_80253C70(void*);
 char* fn_800879A0(void*);
 char* fn_8008871C(void*);
 char* fn_801CD958(void*);
-void fn_801CADA8(void*);
-void fn_801CB128(void*, char*);
+int fn_801CADA8(void*);
+int fn_801CB128(void*, char*);
 void fn_8004F318(void);
 void fn_802F3C6C(void*);
 void fn_802B3F94(int);
@@ -108,23 +108,23 @@ void fn_801B4D80(void*);
 void fn_802E7B90(void*);
 void fn_801BCD70(int);                   // profiler begin
 void fn_801BCE44(int);                   // profiler end
-void fn_8006800C(void*, void*);
-void fn_802DD1E0(void*, void*);
-void fn_802FBDB4(void*, void*);
+int fn_8006800C(void*, void*);
+int fn_802DD1E0(void*, void*);
+int fn_802FBDB4(void*, void*);
 void fn_800669A0(void*);
 void fn_8006E660(void*);
-void fn_8006A754(void*, int, int);
-void fn_80087A0C(void*, char*);
+int fn_8006A754(void*, int, int);
+int fn_80087A0C(void*, char*);
 void fn_801CD1E0(void*, int, char*, char*);
-void fn_80067FA8(void*, char*);
-void fn_80190CB4(char*, char*);          // strcat
+int fn_80067FA8(void*, char*);
+int fn_80190CB4(char*, char*);          // strcat
 char* fn_800994A0(void*, char*);
 char* fn_80082AB4(void*);
 void fn_802DD274(char*, char*, float, float);
 int fn_80068B68(void*);
-void fn_8025BB40(void*, float);
-void fn_8025BBB4(void*, float);
-void fn_8025BC0C(void*, float);
+int fn_8025BB40(void*, float);
+int fn_8025BBB4(void*, float);
+int fn_8025BC0C(void*, float);
 void fn_8006D520(void*, int);
 void fn_802992A8(int);
 void fn_8011C6CC(void*);

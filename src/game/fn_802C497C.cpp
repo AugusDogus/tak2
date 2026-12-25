@@ -39,7 +39,7 @@ struct Grid;
 extern "C" {
 int fn_802C53FC(Grid*, Rect*);  // in a2=3
 void fn_802C539C(Grid*, Rect*, S32*, S32*, S32*, S32*);  // in a2=3 out a3=1 a4=1 a5=1 a6=1
-void fn_802C5320(Rect* out, Grid*, int x, int y);   // out a1=4
+int fn_802C5320(Rect* out, Grid*, int x, int y);   // out a1=4
 int fn_802C55E4(Grid*, int x, int y);
 void fn_802C5490(Cell*, GP(Item)*, int);
 void fn_802C55F4(Cell*, Item*);

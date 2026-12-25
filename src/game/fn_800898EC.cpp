@@ -2,7 +2,7 @@
 extern "C" {
 extern char lbl_803C5E7C[];
 extern char lbl_80368FD0[], lbl_80368FB0[], lbl_80368EE0[], lbl_80369078[];
-void fn_801E43F0(char*, char*);
+int fn_801E43F0(char*, char*);
 }
 // Constructor: base with type id, four vtables, cleared path/target state (owns its literals).
 extern "C" char* fn_800898EC(char* o)

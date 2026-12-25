@@ -109,19 +109,19 @@ char* fn_801E1D38(Reader*);              // first record
 char* fn_801E1D70(Reader*);              // next record
 int fn_801E1DDC(Reader*, Actor*);
 int fn_801E1C98(Reader*);
-int fn_801E1C9C(Reader*, char*);
+void fn_801E1C9C(Reader*, char*);
 int fn_80054FD4(char*, const char*);
 void fn_8029955C(void);                  // keep the loading screen alive
 int fn_80088B8C(char*, int, int);
 Actor* fn_80087670(char*);               // create actor from record
 Flags fn_80087624(char*);
-int fn_80088368(Set*, Actor*);
+void fn_80088368(Set*, Actor*);
 int fn_8020496C(Actor*, int);
-int fn_80204A28(Actor*);
-int fn_80204A04(Actor*);
+void fn_80204A28(Actor*);
+void fn_80204A04(Actor*);
 int fn_802ABAD4(Body*, int, const char*);// model int property
 int fn_8005383C(char*, char*);
-int fn_80088748(char*, int, int);
+void fn_80088748(char*, int, int);
 }
 static inline int IsNull(void* p) { return p == 0; }
 

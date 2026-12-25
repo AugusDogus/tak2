@@ -8,7 +8,7 @@ struct Thread {
 struct Track { char a[0x14]; };
 struct O { char a[0xf0]; GP(Thread) s[6]; Track tracks[4]; };
 extern "C" void fn_802A6700(O* o, int anim, int frame, unsigned fl, unsigned mask);
-extern "C" void fn_802B02D0(Track* t, unsigned speed);
+extern "C" int fn_802B02D0(Track* t, unsigned speed);
 extern "C" int fn_802AA92C(O* o, int i, S32* pc)
 {
     Thread* s = o->s[i];

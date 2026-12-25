@@ -106,7 +106,7 @@ static inline void Reset(Array<GP(Object)>& a) { if (a.data) ARR_DEL(a.data); a.
 static inline bool IsType(const Object* o, const TypeId* t) { return (o->type & t->mask) == t->value; }
 // Rebuild the list of nearby objects of p (+0x6378): everything of the quadtree within +-5 of p's
 // position except the type lbl_803C5D5C; also sets the flags at +0x6390 for objects of kinds 0x27/7/0xba.
-extern "C" void fn_80116428(Player* p)
+extern "C" int fn_80116428(Player* p)
 {
     int n = 0;                           // the count shares its register with the zeros below
     Reset(p->near);

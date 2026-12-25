@@ -2,7 +2,7 @@
 struct TypeId { S32 value, mask; };
 struct Node { S32 type; };
 extern "C" TypeId lbl_803C5E8C[];
-extern "C" int fn_800B65C8(char*, int);
+extern "C" void fn_800B65C8(char*, int);
 static inline int IsType(Node* o, TypeId* t) { return (o->type & t->mask) == t->value; }
 extern "C" int fn_800B783C(char* p, char* q)
 {

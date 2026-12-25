@@ -1,5 +1,5 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" { extern char lbl_8037B8C0[]; extern char lbl_8036AD50[]; extern char lbl_8036ADD0[]; void fn_8017E2B8(void*); }
+extern "C" { extern char lbl_8037B8C0[]; extern char lbl_8036AD50[]; extern char lbl_8036ADD0[]; int fn_8017E2B8(void*); }
 extern "C" char* fn_80149CE4(char* p) {
     F(int, p, 0x0) = 0;
     F(int, p, 0x4) = 0;

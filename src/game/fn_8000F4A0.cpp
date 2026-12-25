@@ -48,8 +48,8 @@ void fn_802AB5A4(Script*, void*, float);
 Group* fn_800B6220(int);              // find group by id
 void* fn_80293088(const char* name, Vec3f* pos, int, int, int, int, int, int, int);  // spawn
 Vec3f fn_80294D1C(void* obj);         // position
-void fn_80294BF0(void* obj);          // remove
-void fn_80294CC4(void* obj, Vec3f* p);  // set position
+int fn_80294BF0(void* obj);          // remove
+int fn_80294CC4(void* obj, Vec3f* p);  // set position
 }
 static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
 

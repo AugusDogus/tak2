@@ -2,8 +2,8 @@
 extern "C" {
 extern char lbl_803885E8[];
 void fn_802D2230(void*, void*);
-int fn_802D9E84(void*, float, float, const char*);
-int fn_802D348C(void*, float);
+void fn_802D9E84(void*, float, float, const char*);
+void fn_802D348C(void*, float);
 }
 inline void* operator new(unsigned, void* p) { return p; }
 struct Label { char d[0x198]; GP(char) vt; Label() asm("fn_802D208C"); };

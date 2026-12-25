@@ -104,17 +104,17 @@ extern char lbl_803BF0E0[];
 void fn_8003371C(char*, const char*, int);
 int fn_800543DC(Pad*, int, int);
 int fn_80054618(Pad*, int, int);
-int fn_800B65C8(Creature*, int);         // set state
-int fn_800B6808(Creature*, int);         // set action
+void fn_800B65C8(Creature*, int);         // set state
+void fn_800B6808(Creature*, int);         // set action
 void fn_800B6A34(Creature*, int);
-int fn_8010F108(Player*, int);
+void fn_8010F108(Player*, int);
 void fn_8010F408(Player*, Vec3f*, float);
-int fn_8010F474(Player*, Vec3f*, float);
-int fn_80111894(Player*, Vec3f*, float);
-int fn_80115A54(Player*, float);
-int fn_8011B0F8(Meter*, float, int);
+void fn_8010F474(Player*, Vec3f*, float);
+void fn_80111894(Player*, Vec3f*, float);
+void fn_80115A54(Player*, float);
+int fn_8011B0F8(Meter*, int, float);
 int fn_801C0BFC(const char*, Vec3f*, int);
-int fn_8023AF58(Creature*, float);
+void fn_8023AF58(Creature*, float);
 int fn_8023B8C8(Creature*, int, int, int, int);   // play animation
 int fn_8028D774(const char* name, Vec3f* pos, int, int, int, float, float, int, float, float, int, int, int, int);
 }
@@ -192,7 +192,7 @@ extern "C" void fn_800CBED0(Creature* s)
             s->time = now + 1.0f;
             fn_80115A54(s->target, s->target->health - 0.05f);
             lbl_80404F64->hud->Show(0);
-            fn_8011B0F8(s->target->meter, 100.0f, 1);
+            fn_8011B0F8(s->target->meter, 1, 100.0f);
             if (s->target->health <= 0.0f) {
                 s->Follow(0);
                 lbl_80404F64->swallowed = 0;

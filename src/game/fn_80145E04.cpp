@@ -34,7 +34,7 @@ extern Mtx33 lbl_803D60B8;
 float fn_8018C24C(float, float);         // atan2f
 float fn_8018D424(float);                // sinf
 float fn_8018D25C(float);                // cosf
-int fn_8010F210(Owner*, F32*, F32*);     // out a2=1 a3=1   stick
+void fn_8010F210(Owner*, F32*, F32*);     // out a2=1 a3=1   stick
 }
 static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
 static inline float DotXZ(const Vec3f& a, const Vec3f& b) { return a.x * b.x + a.z * b.z; }

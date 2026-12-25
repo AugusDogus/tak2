@@ -51,7 +51,7 @@ int fn_80292C40(int kind, unsigned type, int tex, Vec3f* anchor, Vec3f* vel, flo
                 int live, float interval, int jitter, float size, float distInterval, float radius, float life,
                 float nearDist, int s0, int fixed, U16 pool, int side, float farDist, float t1, float t2, float t3,
                 float t4, float t5, float t6);
-int fn_80293540(unsigned, int, float, float);
+int fn_80293540(unsigned, float, float, int);
 }
 static inline float Rad(float d) { return d * lbl_80406F88; }
 static inline float PerS16(float max) { return max * 3.051851e-05f; }
@@ -84,6 +84,6 @@ extern "C" int fn_80293114(int kind, int n, Vec3f* anchor, Vec3f* vel, Vec3f* ai
     Emitter* e = &lbl_803D62B4.emitters[(unsigned)id >> 16];
     if (e->vel && (d->flags & 4)) e->flags |= 0x20;
     if (d->type == 1 || d->type == 4)
-        fn_80293540(id, axis, (float)d->spin * 0.19607845f, (float)d->turn * PerS16(Rad(10000.0f)));
+        fn_80293540(id, (float)d->spin * 0.19607845f, (float)d->turn * PerS16(Rad(10000.0f)), axis);
     return id;
 }

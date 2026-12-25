@@ -3,9 +3,9 @@
 struct Pair { S32 a, b; };
 extern "C" {
 int fn_801B2210(char*, S32*, int);
-void fn_800862D4(char*, int);
+int fn_800862D4(char*, int);
 GP(S32)* fn_80086358(char*, int);
-void fn_802503A4(char*, Pair*);
+int fn_802503A4(char*, Pair*);
 int fn_80084664(char*);
 }
 struct Globals { char pad0[0x3dc]; GP(char) players[2]; U32 count; char* Get(unsigned i) { return i < count ? players[i] : 0; } };

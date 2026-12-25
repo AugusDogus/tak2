@@ -1,5 +1,5 @@
 #include "port/types.h"
-extern "C" void fn_80191044(void* d, const void* s, int n);   // memcpy
+extern "C" int fn_80191044(void* d, const void* s, int n);   // memcpy
 struct StrEntry { GP(char) s; S32 pad; };
 struct StrTab { S32 count; char vp[4]; GP(StrEntry) items; };
 // Append a copy of the first len bytes of s; returns 0 when allocation failed.

@@ -4,7 +4,7 @@ extern "C" {
 extern GP(Page) lbl_80404EB8;
 extern GP(void) lbl_80404EBC;
 extern GP(Page) lbl_803C66E8[];
-void fn_8029F9D8(void*);                // free icon
+int fn_8029F9D8(void*);                // free icon
 }
 #define SAFE_DELETE(p) if (p) { delete (p); (p) = 0; }
 

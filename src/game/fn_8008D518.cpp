@@ -23,12 +23,12 @@ extern "C" {
 extern PropKind lbl_803A0280[7];
 extern GP(char) lbl_80405778;               // object manager
 extern char lbl_803D5340[];              // message hub
-int fn_800922E4(Prop*, float);
+void fn_800922E4(Prop*, float);
 Debris* fn_800A08A0(void*, Desc*, Vec3f*, Mtx33*, Vec3f*, Vec3f*, float, int, int, float);
 int fn_80190C20(const char*, const char*);      // strcmp
 int fn_80190D44(const char*, const char*);
 int fn_801C0A78(const char*, Vec3f*, int, int);        // sound by name at a position
-int fn_801C0BD0(const char*, Prop*, int, float, float);
+int fn_801C0BD0(const char*, Prop*, float, float, int);
 void fn_801CA6EC(char*, int, Prop*, Prop*, char*);     // post a message
 void fn_8020B34C(Prop*);
 void fn_80253E94(char*, Debris*);
@@ -60,7 +60,7 @@ extern "C" void fn_8008D518(Prop* p)
     if (fn_80190D44(p->sound, "") == 0) {
         for (unsigned i = 0; i <= 6; i++) {
             if (fn_80190C20(lbl_803A0280[i].name, p->kind) == 0) {
-                fn_801C0BD0(lbl_803A0280[i].sound, p, 0, lbl_803A0280[i].volume, 0.0f);
+                fn_801C0BD0(lbl_803A0280[i].sound, p, lbl_803A0280[i].volume, 0.0f, 0);
                 break;
             }
         }

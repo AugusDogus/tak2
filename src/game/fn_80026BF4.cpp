@@ -10,7 +10,7 @@ char* fn_802AB650(void*, void*);
 char* fn_8023B9F8(void*, const char*);
 Vec3f fn_8023BE98(void*, int);          // node world position
 void fn_80215348(float, float, float, float, float, void*, Vec3f);
-int fn_8028D774(const char*, Vec3f*, int, int, int, int, float, float, float, float, int, int, int, int);
+int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
 void fn_801CA81C(void*, int, void*, void*, void*);
 }
 struct BlastMsg {
@@ -35,7 +35,7 @@ extern "C" void fn_80026BF4(char* a, void* b) {
     Vec3f* pp = &p;
     pp->y = F(float, t, 0x38) + up;
     fn_80215348(0.75f, 0.2f, 20.0f, 3.0f, 15.0f, lbl_8040572C, p);
-    fn_8028D774(lbl_80347244, pp, 0, 0, 0, 0, 0.0f, 1.0f, 1.0f, 1.0f, 0, -1, 0, 0);
+    fn_8028D774(lbl_80347244, pp, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
     if (fn_8018CF54(d.x * d.x + d.z * d.z) < 3.5f && op->y - pp->y < up) {
         BlastMsg m;
         BlastMsg* pm = &m;

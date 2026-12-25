@@ -35,8 +35,8 @@ int fn_802CE0CC(char*);                  // widget is active/hovered
 int fn_802CF198(char*);                  // current entry of a list widget
 int fn_8003CD40(int); int fn_8003CE3C(int); int fn_8003CF38(int); int fn_8003D034(int);
 int fn_8003D130(int); int fn_8003D1BC(int);   // pad button edges
-void fn_801C09A4(const char*, int, float, float);   // play a sound
-void fn_802CDD90(char*, int, float);
+int fn_801C09A4(const char*, float, int, float);   // play a sound
+void fn_802CDD90(char*, float, int);
 char* fn_802CE570(char*);                // texture bank of a widget
 void fn_802D24E4(char*, char*, int, int, int, int);
 char* fn_802D6284(const char*, ...);     // format a string
@@ -55,7 +55,7 @@ void fn_802D32EC(char*, float, float, float, float);
 void fn_802CE8B8(char*, const char*, int);
 void fn_802CF0E8(char*, int);
 void fn_802CF558(char*, int);
-void fn_802CDA1C(char*, int, float);
+void fn_802CDA1C(char*, float, int);
 void fn_802CD864(char*, int);
 void fn_802D31F4(char*, int);
 void fn_802CEAD4(char*, int);
@@ -93,11 +93,11 @@ extern "C" void fn_8004577C(Menu* p) {
     if (!sel) return;
     int old = fn_802CF198(p->slots);
     if (fn_8003CD40(0)) {
-        fn_801C09A4("menu_up", 0, 1.0f, 2.0f);
+        fn_801C09A4("menu_up", 1.0f, 0, 2.0f);
         PAN(sel, 0x3b0);
     }
     if (fn_8003CE3C(0)) {
-        fn_801C09A4("menu_down", 0, 1.0f, 2.0f);
+        fn_801C09A4("menu_down", 1.0f, 0, 2.0f);
         PAN(sel, 0x3b8);
     }
     if (fn_8003CF38(0)) PAN(sel, 0x3c0);
@@ -110,7 +110,7 @@ extern "C" void fn_8004577C(Menu* p) {
     if (sel == p->slots && pad->Pressed()) {
         int k = fn_802CF198(sel) - 0x210;
         if (!lbl_80404EDC->saves->Empty(k) && k <= 2) {
-            fn_802CDD90(page, 0, 0.2f);
+            fn_802CDD90(page, 0.2f, 0);
             fn_802D24E4(confirm, fn_802CE570(page), 9, 0, 1, 1);
             fn_802CED68(confirm, fn_802D6284("Do you really want to delete Game %d?", k + 1));
             fn_802D8B10(p->question, fn_802D405C(confirm) * 0.8f);
@@ -127,7 +127,7 @@ extern "C" void fn_8004577C(Menu* p) {
             fn_802CE8B8(confirm, "No", 0x207);
             fn_802CF0E8(confirm, 0x207);
             fn_802CF558(confirm, 1);
-            fn_802CDA1C(confirm, 0, 0.75f);
+            fn_802CDA1C(confirm, 0.75f, 0);
             fn_802CD864(confirm, 1);
             fn_802D31F4(confirm, 0xf000);
             fn_802CEAD4(confirm, 0x207);

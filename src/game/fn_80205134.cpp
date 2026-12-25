@@ -1,8 +1,8 @@
 #include "port/types.h"
 extern "C" {
-void fn_80205190(void* o, float);
+int fn_80205190(void* o, float);
 void fn_802052A4(void* o, float f);
-void fn_802053BC(void* o, float f);
+int fn_802053BC(void* o, float f);
 }
 // Applies the three channel setters.
 extern "C" void fn_80205134(char* o, float a, float b, float c)

@@ -2,8 +2,8 @@
 struct T5 { S32 w[5]; };
 struct O { GP(char) name; S32 useAlt; T5 a; T5 b; GP(T5) cur; T5 c; T5 d; char pad5c[0x18]; GP(T5) target; char pad78[0x28]; S32 xa0; GP(S32) xa4; };
 extern "C" GP(char) lbl_804056A0;
-extern "C" void fn_801C239C(char*, char*);
-extern "C" void fn_801C1D78(char*, char*);
+extern "C" int fn_801C239C(char*, char*);
+extern "C" int fn_801C1D78(char*, char*);
 extern "C" void fn_8011D124(O* p)
 {
     if (p->name) {

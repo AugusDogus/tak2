@@ -1,5 +1,5 @@
 #include "port/types.h"
-extern "C" void fn_80191044(char*, const char*, int);   // strncpy
+extern "C" int fn_80191044(char*, const char*, int);   // strncpy
 extern "C" void memset(void*, int, int);
 inline void* operator new(unsigned, void* p) { return p; }
 // Script variable: flags at +0, vptr at +4 (virtual dtor first).

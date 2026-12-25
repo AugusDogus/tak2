@@ -64,7 +64,7 @@ int fn_80289EA8(int, int);
 void fn_80289F10(int, int);
 void fn_801B791C(PartList*, Part*);
 void fn_801B79F0(PartList*, Part*);
-void fn_802935D0(void*);
+int fn_802935D0(void*);
 void fn_80290630(Part*, int);
 }
 // Per-frame update of the particle manager.

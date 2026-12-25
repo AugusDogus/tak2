@@ -2,7 +2,7 @@
 extern "C" {
 extern char lbl_8037B9D8[];   // vtable
 extern char lbl_803D5340[];   // global registry
-void fn_801CA60C(void* set, void* node);
+int fn_801CA60C(void* set, void* node);
 void fn_801CA6A0(void* registry, void* node);
 void fn_801BB9E0(void* p);    // operator delete
 }

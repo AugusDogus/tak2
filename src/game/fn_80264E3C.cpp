@@ -20,7 +20,7 @@ extern const F32 lbl_80381D3C[];
 extern const F32 lbl_80381D40[];
 int fn_8026556C(void*);
 void fn_802653E4(void*, unsigned);
-void fn_802648D4(void*, void*, float);
+int fn_802648D4(void*, void*, float);
 void fn_802650D8(void*, float);
 unsigned fn_80265480(void*, unsigned);
 int fn_80265664(void*);

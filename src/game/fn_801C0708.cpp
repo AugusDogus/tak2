@@ -17,15 +17,15 @@ void* fn_8025D384(char*, const char*, int);
 int fn_8025D4B0(char*, void*, int);
 int fn_8025CD2C(char*, int);
 int fn_8025BE20(char*, void*);
-int fn_80266304(void*, void*);
+void fn_80266304(void*, void*);
 int fn_801C0F68(void);
 int fn_801C0F74(void);
 int fn_801C0F80(void);
-int fn_801C0790(int);
-int fn_801C07F8(void*);
-int fn_8026B0BC(char*, int, float*);
+void fn_801C0790(int);
+void fn_801C07F8(void*);
+void fn_8026B0BC(char*, int, float*);
 void* fn_802640DC(void*);
-int fn_80263F68(void*, char*);
+void fn_80263F68(void*, char*);
 }
 // Release shader B.
 extern "C" void fn_801C0708(void)

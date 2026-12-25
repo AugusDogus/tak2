@@ -6,7 +6,7 @@ void* OSGetArenaHi(void);
 void OSSetArenaLo(void* p);
 void fn_801B9DB8(void);
 void* fn_801B9F00(void* lo, int size, int c, const char* name, int e, int f, int g);
-void fn_801BA014(void* heap);
+int fn_801BA014(void* heap);
 void* fn_80327F9C(void* a, int b);
 unsigned int fn_801B9E78(void* heap);
 void fn_801B77D8(const char* fmt, ...);

@@ -60,7 +60,7 @@ struct Emitter {
 };
 extern "C" {
 extern GP(Array<GP(Emitter)>) lbl_80406114;   // live emitters
-int fn_802B7A88(int, int, float);
+void fn_802B7A88(float, int, int);
 }
 static inline void Register(Emitter* e)
 {
@@ -75,6 +75,6 @@ extern "C" Emitter* fn_803092F0(Vec3f* pos, Vec3f* vel, int n80, int n84, float 
     Emitter* e = new Emitter(pos, vel, n80, n84, f88, f8c, f90, f60, f64, f68, f98, n9c, ff4, ctl, c0, c1, c2, s1,
                                 s2, s3, s4, s5);
     Register(e);
-    fn_802B7A88(0, 0, 1.0f);
+    fn_802B7A88(1.0f, 0, 0);
     return e;
 }

@@ -1,7 +1,7 @@
 #include "port/types.h"
 extern "C" { extern F32 lbl_8037CB04[]; }
 // Stores the new mode; when switching to 0 resets the axes (selected by the mask at +0x30 of the object at +0x4d8, all three when absent) to the constant.
-extern "C" void fn_801E2870(char* o, int v)
+extern "C" int fn_801E2870(char* o, int v)
 {
     if (v == 0) {
         int m = 7;

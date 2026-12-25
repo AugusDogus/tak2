@@ -10,7 +10,7 @@ extern GP(char) lbl_804056D4;   // parameter database
 extern char lbl_8038A828[];
 extern char lbl_8038B098[];     // vtable of SpriteEffectVars
 ParamSet* fn_801CD9DC(char*, const char*, int);   // find
-void fn_801CDA94(void*);                          // base constructor
+int fn_801CDA94(void*);                          // base constructor
 void fn_801CDB30(void*, const char*, const char*);
 void fn_801CDA84(char*, void*);                   // add
 }

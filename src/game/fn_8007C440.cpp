@@ -7,7 +7,7 @@ extern "C" {
 extern TypeId lbl_803C5D5C[];
 int fn_800862D4(char*, int);
 GP(char)* fn_80086358(char*, int);
-void fn_80080810(char*, Mtx33*, Vec3f*, Vec3f*, Vec3f*, S32*, GP(char)*, int, int);
+int fn_80080810(char*, Mtx33*, Vec3f*, Vec3f*, Vec3f*, S32*, GP(char)*, int, int);
 }
 struct Mat3 : Mtx33 {
     void SetIdentity()

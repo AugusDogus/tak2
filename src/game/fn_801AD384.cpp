@@ -68,7 +68,7 @@ struct MemoryCard : CardBase {
 extern "C" {
 int fn_801AE11C(MemoryCard*, int);                      // card error -> save state
 int fn_8031A75C(int chan, const char* name, CardFile*);        // CARDOpen
-int fn_8031A878(CardFile*);                                    // CARDClose
+void fn_8031A878(CardFile*);                                    // CARDClose
 int fn_8031B098(CardFile*, void* buf, int len, int offset);    // CARDRead
 int fn_8031B850(int chan, int fileNo, CardStat*);              // CARDGetStatus   out a3=27
 int CARDUnmount(int chan);

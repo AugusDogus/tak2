@@ -10,7 +10,7 @@ int fn_800384C4(char*, int);
 int fn_80038374(char*, int, int, int);  // read next token of the given kind
 char* fn_80191110(const char*, const char*);   // strstr
 void fn_801C0974(const char*, int);     // play 2D sound
-void fn_801C0A78(const char*, Vec3f*, int, int);   // play 3D sound
+int fn_801C0A78(const char*, Vec3f*, int, int);   // play 3D sound
 void fn_80038370(char*);
 int fn_80038530(char*);
 }

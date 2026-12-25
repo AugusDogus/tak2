@@ -105,7 +105,7 @@ struct O {
 extern "C" {
 float fn_802D2388(void);
 float fn_802D23D4(void);
-void fn_8029F1D4(int);
+int fn_8029F1D4(int);
 int fn_8029F760(int, int, GP(Vec3f)*, GP(QuadUV)*, GP(Rgba)*);   // out a3=1 a4=1 a5=1
 int fn_8029F85C(int);
 int fn_8029F828(int, int);

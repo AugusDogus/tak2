@@ -11,7 +11,7 @@ unsigned fn_802AFEBC(Anim*);
 void fn_802B117C(void*, void*, int);
 unsigned fn_802AFDA8(unsigned, int);
 void fn_802AFDE8(void);
-void fn_802B102C(void*, void (*)(void), int, int, unsigned, void*, void*);
+int fn_802B102C(void*, void (*)(void), int, int, unsigned, void*, void*);
 }
 extern "C" void fn_802A6700(O* o, int a, int b, unsigned fl, unsigned mask)
 {

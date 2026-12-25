@@ -7,7 +7,7 @@ char* fn_802AB73C(void*, void*, S32*);
 int fn_802AB650(void*, void*);
 float fn_802AB6B8(void*, void*);
 void fn_802AB564(void*, void*, int);
-void fn_8003AEE4(void*, const char*, int, int, int);
+int fn_8003AEE4(void*, const char*, int, int, int);
 }
 static inline char* Mgr() { return F(char*, lbl_80404EDC, 0x54a0); }
 

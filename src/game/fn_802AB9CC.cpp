@@ -3,7 +3,7 @@
 extern "C" {
 int fn_80190E70(const char* s);
 char* fn_801BA0CC(int n, int a);
-void fn_80190DEC(char* d, const char* s);
+int fn_80190DEC(char* d, const char* s);
 void fn_802AB5E4(void* o, int i, char* p, int a, int b);
 void fn_802AB788(void* o, int i, int n);
 }

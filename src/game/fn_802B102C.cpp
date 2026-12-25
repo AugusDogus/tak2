@@ -5,7 +5,7 @@ struct Pool { U32 count; int unk4, unk8; GP(Slot) slots; };
 extern "C" {
 int fn_802B115C(Slot*);
 void fn_802B01AC(Obj*, float);
-void fn_802B02D0(Obj*, int);
+int fn_802B02D0(Obj*, int);
 }
 extern "C" int fn_802B102C(Pool* l, int a, int b, int c, int d, Obj* obj, GP(Slot)* outp)
 {

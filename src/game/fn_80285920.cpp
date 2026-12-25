@@ -63,7 +63,7 @@ Slot* fn_8028435C(void);
 int fn_80286A2C(void*, void*, void*, Slot*);
 Ent* fn_8028BE9C(Slot*);
 void fn_8028734C(Slot*);
-void fn_8029AEA0(Inst*, int, int);
+int fn_8029AEA0(Inst*, int, int);
 }
 extern "C" U32 fn_80285920(Sphere* o, void* a, void* b, void* c, float t)
 {

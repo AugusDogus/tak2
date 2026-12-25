@@ -1,10 +1,10 @@
 #include "port/types.h"
 extern "C" {
 S32* fn_801B8D10(int, S32*, int);
-int fn_801B77D8(const char*, ...); void fn_801B7718(int, int);
+void fn_801B77D8(const char*, ...); void fn_801B7718(int, int);
 int OSDisableInterrupts(); int OSDisableScheduler(); int OSEnableScheduler(); void OSRestoreInterrupts(int);
 int fn_801B8FD4(S32*); void fn_801B9E58(int); void* fn_801BA0CC(int, int);
-void fn_801B9050(S32*, void*, int, int); void fn_801B91B0(S32*, int);
+int fn_801B9050(S32*, void*, int, int); int fn_801B91B0(S32*, int);
 }
 extern "C" S32* fn_801B8D84(int name, GP(void)* outBuf, S32* outSize) {
     int i;

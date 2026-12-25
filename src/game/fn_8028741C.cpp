@@ -139,8 +139,8 @@ extern "C" {
 extern GP(Voice) lbl_803D6200[];
 void fn_80275DD0(void*);
 void fn_80275DE0(void*);
-void fn_802935D0(void*);
-void fn_80293654(void*);
+int fn_802935D0(void*);
+int fn_80293654(void*);
 void fn_8028A978(void*, int);
 }
 extern "C" void fn_8028741C(unsigned id, int on)

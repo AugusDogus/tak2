@@ -11,7 +11,7 @@ typedef struct { char pad[20]; S32 count; char pad2[16]; GP(VarEntry) vars; } Va
 typedef struct { char pad[28]; GP(VarList) list; char pad2[8]; GP(F32) floats; } Slot;
 typedef struct { char pad[240]; GP(Slot) slots[1]; } AnimState;
 
-void fn_802A5B6C(AnimState *dst, int di, AnimState *src, int si) {
+int fn_802A5B6C(AnimState *dst, int di, AnimState *src, int si) {
     Slot *d = dst->slots[di];
     unsigned int i = 0;
     Slot *s = src->slots[si];

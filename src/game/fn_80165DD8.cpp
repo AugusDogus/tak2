@@ -407,7 +407,7 @@ struct HitRec {
 struct Engine;
 extern "C" {
 extern GP(Engine) lbl_80405750;
-void fn_8021D2EC(Engine*, int, int);
+int fn_8021D2EC(Engine*, int, int);
 void fn_8021D378(Engine*, Result*, Pool*, Query*);
 }
 struct Engine {

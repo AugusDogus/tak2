@@ -9,7 +9,7 @@ struct View;
 extern "C" {
 extern const U8 lbl_80406467;            // default wheel flag
 void fn_800E62BC(Kart* o);
-void fn_800EA674(View*);
+int fn_800EA674(View*);
 }
 struct View {                            // one wheel
     char p0[0x34];

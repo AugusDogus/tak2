@@ -1,11 +1,11 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
 void fn_801BF8F8(char*);
-void fn_801BAC74(void*);                 // free
-void fn_801B91B0(void*, int);            // close file
+int fn_801BAC74(void*);                 // free
+int fn_801B91B0(void*, int);            // close file
 }
 // Stream close: flush, free the write buffer, close the file, free owned data.
-extern "C" void fn_801BF868(char* s)
+extern "C" int fn_801BF868(char* s)
 {
     fn_801BF8F8(s);
     if (F(void*, s, 0x18)) {

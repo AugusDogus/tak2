@@ -153,8 +153,8 @@ extern "C" {
 extern M4 lbl_803E74EC;                  // view matrix
 M4* fn_802BA2CC(int);                    // projection matrix
 int fn_80003D10(char*, float, float);    // height-map shade at (x, z)
-int fn_80300CCC(Water*, int, int, Vec3f*, Vec3f*, Vec3f*);
-int fn_80300EA8(Water*, int, int, Vec3f*, Vec3f*);
+void fn_80300CCC(Water*, int, int, Vec3f*, Vec3f*, Vec3f*);
+void fn_80300EA8(Water*, int, int, Vec3f*, Vec3f*);
 }
 // Water surface: write vertex vi (position `pos`, normal `nrm`) into every layer's vertex buffer, the light buffers and the
 // optional caustics buffer. Per layer the texture coordinates come from the layer type: 0/4 planar (scaled position plus the

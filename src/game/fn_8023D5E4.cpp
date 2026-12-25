@@ -9,7 +9,7 @@ struct Obj { char pad[0x1a8]; Model slots[3]; S32 state[3]; };
 extern "C" {
 Model* fn_801C0398(int id);
 Model* fn_801CB364(void* g, int id, int a, int b);
-void fn_801C035C(Model* p, int id);
+int fn_801C035C(Model* p, int id);
 extern char lbl_803D53E4[];
 }
 extern "C" void fn_8023D5E4(int u, Obj* x, int i, int id) {

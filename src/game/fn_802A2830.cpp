@@ -32,7 +32,7 @@ int fn_802BD944(Mesh*, int);
 void fn_802BDD70(Mesh*, int, short, int, int, int, int, int);
 void fn_802BDD68(Mesh*, VertBuf*);
 void fn_802BDA0C(Mesh*, U16*, unsigned short);
-void fn_801BAC74(void*);
+int fn_801BAC74(void*);
 void fn_802A4D0C(unsigned, int);
 }
 extern "C" Ent* fn_802A2830(Tmpl* t, int ctx, float rate, int count, S32* color, float alpha, float life, int add, float f84)

@@ -51,7 +51,7 @@ void fn_80130734(Control*);
 void fn_80252418(Actor*);
 void fn_8010F194(Actor*, void*);
 float fn_8018C24C(float, float);         // atan2
-void fn_801187FC(Actor*, int, int, int, int, int);   // start player animation
+int fn_801187FC(Actor*, int, int, int, int, int);   // start player animation
 int fn_8023B8C8(Actor*, int, int, int, int);         // play animation
 int fn_802ABAD4(Model*, int, const char*);           // model int property
 int fn_8023B958(Actor*, const char*, U8*);           // out a3=1

@@ -10,7 +10,7 @@ extern GP(Game) lbl_80404F64;
 void fn_802CDD90(void*, float, int);
 void fn_8010F108(char*, int);
 void fn_801AB17C(void*);
-void fn_801BAC74(void*);
+int fn_801BAC74(void*);
 }
 // Frame clock: SetMode undoes the scaling of the old mode, then enters the new one (the entry code of modes 1 and 2 is unused here).
 struct Hud { char pad0[0x6cf28]; S32 frozen; char pad1[0x6d6e8 - 0x6cf2c]; char box[0x757c8 - 0x6d6e8]; GP(void) list; };

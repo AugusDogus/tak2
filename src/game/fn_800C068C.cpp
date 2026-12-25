@@ -61,8 +61,8 @@ void fn_800B65C8(Creature*, int);                       // set state
 }
 extern "C" {
 int fn_800939CC(Creature*, int);
-int fn_800B5FAC(Creature*);
-int fn_800B6A34(Creature*, int);
+void fn_800B5FAC(Creature*);
+void fn_800B6A34(Creature*, int);
 int fn_80294BF0(void*);
 }
 // Phase step of a creature's melee attack (not while busy). Phase 0: the effect +0x8dc is stopped, turn values

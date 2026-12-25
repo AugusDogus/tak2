@@ -14,7 +14,7 @@ struct Trail {
     F32 t168, t16c, t170;
 };
 extern "C" void fn_801788B0(Trail*, int);
-extern "C" void fn_8017854C(Trail*, int, float);
+extern "C" void fn_8017854C(Trail*, float, int);
 extern "C" void fn_8020F138(char*);
 extern "C" void fn_80177C6C(Trail* p, int a) {
     if (p->segs) {
@@ -33,7 +33,7 @@ extern "C" void fn_80177C6C(Trail* p, int a) {
     p->scale = 1.0f;
     p->a = 0;
     p->b = 0;
-    if (p->on) fn_8017854C(p, a, 0.0f);
+    if (p->on) fn_8017854C(p, 0.0f, a);
     fn_8020F138(p->d38);
     p->t168 = 0.0f;
     p->t16c = 0.0f;

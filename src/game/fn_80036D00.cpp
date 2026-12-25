@@ -36,7 +36,7 @@ char* fn_8029AC10(int);                // camera
 void fn_80217548(void*, const Vec3f&);
 void fn_80217520(void*, void*);
 void fn_80217568(void*, const Vec3f&);
-void fn_802174F8(void*, const Vec3f&);
+int fn_802174F8(void*, const Vec3f&);
 }
 struct Lens {
     F32 pad[2];

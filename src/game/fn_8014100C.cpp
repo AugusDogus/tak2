@@ -16,7 +16,7 @@ struct Sheep {
 };
 extern "C" {
 Sheep* fn_8013DBD8(Sheep*, char*, U32);       // base component constructor
-void fn_8011501C(char*, void (*)(), const char*, Sheep*, int);    // register a named callback on the player
+int fn_8011501C(char*, void (*)(), const char*, Sheep*, int);    // register a named callback on the player
 void fn_801826C8(), fn_801826EC(), fn_80182710(), fn_80182734(), fn_80182758();   // sheep script callbacks
 }
 // Constructor of the sheep component (owner, id): base component, vtable, two event handlers (+0x110, +0x120),

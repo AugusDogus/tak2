@@ -6,7 +6,7 @@ extern "C" {
 void* __builtin_new(unsigned);
 void* fn_8027937C(void*, int, char*, int, int);
 int fn_801BD8DC(void*, char*, char*, int);
-void fn_8029AEA0(char*, int, int);
+int fn_8029AEA0(char*, int, int);
 }
 extern "C" int fn_802802C4(L* l, int a, int b) {
     if (l->count >= l->cap) return 0;

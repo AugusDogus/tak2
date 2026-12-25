@@ -12,16 +12,16 @@ extern char lbl_80367808[], lbl_803677E8[], lbl_80367718[], lbl_803678C8[];   //
 extern char lbl_80379690[], lbl_80379750[];     // vtables of the base class
 extern char lbl_803D5340[];              // message hub
 extern GP(char) lbl_8040594C;
-int fn_80086274(void* v, int flags);
+void fn_80086274(void* v, int flags);
 void fn_800E85F0(void*, int);
 int fn_800EA37C(void*, int);
 void fn_801B2934(void*, int);
 int fn_801BAC74(void*);                 // free
 void fn_801CA458(void*, int);
 int fn_801CA60C(void* set, void* node);
-int fn_801E18E4(void* p, int v);
+void fn_801E18E4(void* p, int v);
 void fn_801FCF3C(void* p, int v);
-int fn_8025013C(void*, int);            // base destructor
+void fn_8025013C(void*, int);            // base destructor
 int fn_80264AB4(void*, void*);
 int fn_802E8364(void* g, void* h);
 }

@@ -1,6 +1,6 @@
 #include "port/types.h"
 extern "C" {
-void fn_8029AEA0(void* a, int b, int c);
+int fn_8029AEA0(void* a, int b, int c);
 void fn_802803C0(void* a, int b);
 }
 // Applies the argument to the owner (+0x80) when it has no controller, then to the controller (+0xa4).

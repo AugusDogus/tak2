@@ -1,7 +1,7 @@
 #include "port/types.h"
 #include "game/vtab.h"
 extern "C" {
-void fn_80262758(void* c, float a, float b);
+int fn_80262758(void* c, float a, float b);
 void fn_80268B6C(void* o);
 void fn_80268C28(void* o);
 }

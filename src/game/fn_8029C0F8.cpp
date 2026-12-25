@@ -26,36 +26,36 @@ struct Hooks {
 extern Hooks lbl_803D6B98;
 void* memset(void*, int, unsigned int);
 float fn_8018C24C(float, float);         // atan2f
-int fn_8029BCC8(char*);
+void fn_8029BCC8(char*);
 int fn_8020E6CC(char*, F32*);
-int fn_802989E4(char*);
+void fn_802989E4(char*);
 int fn_802B6DBC(char*);
 int fn_802B6ECC(char*);
-int fn_80270A7C(char*, F32*);
-int fn_80281FDC(char*, char*);
-int fn_802720AC(char*);
-int fn_8029CDB4(char*, int);
-int fn_80309520(F32*);
-int fn_801BCD70(int);
-int fn_801BCE44(int);
-int fn_8028201C(char*);
+void fn_80270A7C(char*, F32*);
+void fn_80281FDC(char*, char*);
+void fn_802720AC(char*);
+void fn_8029CDB4(char*, int);
+void fn_80309520(F32*);
+void fn_801BCD70(int);
+void fn_801BCE44(int);
+void fn_8028201C(char*);
 int fn_802BB2BC(void);
-int fn_802B1CE8(void);
-int fn_802B1D78(void);
+void fn_802B1CE8(void);
+void fn_802B1D78(void);
 void fn_8029CAF4(char*, int);
 int fn_8029D2E0(char*);
 unsigned fn_8029D2A8(char*);
-int fn_8029E374(char*);
+void fn_8029E374(char*);
 int fn_8029C8A4(char*);
-int fn_8028E024(char*);
+void fn_8028E024(char*);
 int fn_802A1674(void);
-int fn_8028B4EC(char*);
-int fn_802B1D44(int);
-int fn_802BA2C4(int);
-int fn_802B973C(F32*);
+void fn_8028B4EC(char*);
+void fn_802B1D44(int);
+void fn_802BA2C4(int);
+void fn_802B973C(F32*);
 int fn_802B56C4(void);
 int fn_802B8D50(void);
-int fn_802820B8(char*);
+void fn_802820B8(char*);
 }
 
 struct Mtx44 {

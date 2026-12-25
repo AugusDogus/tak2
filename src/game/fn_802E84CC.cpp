@@ -43,7 +43,7 @@ struct Mgr { S32 f0; GP(Shadow) def; char pad8[8]; List list; Shadow* Pick(Shado
 extern "C" {
 extern const F32 lbl_80405FAC;
 void* fn_801BA0CC(int, int);
-void fn_801BD5C4(Shadow*, Shadow*, void*, int);
+int fn_801BD5C4(Shadow*, Shadow*, void*, int);
 int fn_8029AEA0(Shadow*, int, int);
 }
 extern "C" Shadow* fn_802E84CC(Mgr* o, Shadow* src, Vec3f* pos, void* rot, float a, int tex, float b, int r8, float c, int r9, float d, float e)

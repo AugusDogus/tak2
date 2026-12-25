@@ -1,8 +1,8 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
 extern char lbl_80372280[];             // vtable
-void fn_802CE2C4(void*);                // widget ctor
-void fn_802C8158(void*);                // item ctor (0x540 bytes)
+int fn_802CE2C4(void*);                // widget ctor
+int fn_802C8158(void*);                // item ctor (0x540 bytes)
 void fn_802D2230(void*, void*);         // attach child
 }
 

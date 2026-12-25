@@ -15,7 +15,7 @@ extern F32 lbl_80406F6C;                 // 2 pi
 char* fn_802AB650(void*, void*);         // pop an object argument
 float fn_802AB6B8(void*, void*);         // pop a float argument
 float fn_8018C24C(float, float);         // atan2f
-int fn_8010F474(char*, const Vec3f&, float);  // in a2=3   move the player to a point over a time
+void fn_8010F474(char*, const Vec3f&, float);  // in a2=3   move the player to a point over a time
 }
 static inline float WrapPi(float a)
 {

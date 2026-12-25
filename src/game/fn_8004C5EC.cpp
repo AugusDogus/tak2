@@ -241,13 +241,13 @@ extern GP(char) lbl_80404F64;              // game globals
 extern GP(Pads) lbl_804055C4;
 extern LevelInfo lbl_80399440[];        // level table
 int fn_802CF198(void*);                 // focused button
-int fn_8025BCDC(void*, int);
+void fn_8025BCDC(void*, int);
 void fn_802D2FB0(void*, int, int, int, int);   // set page frame
 float fn_8025BB94(void*);
 float fn_8025BC04(void*);
 void fn_8025B5C0(void*, int);
 void fn_8025B510(void*, int);
-void fn_802605D0(void*, float);
+int fn_802605D0(void*, float);
 }
 
 // Two players on a split-screen level or in mode 5 (same test as fn_8004C3E0).

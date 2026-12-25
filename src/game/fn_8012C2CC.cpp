@@ -65,7 +65,7 @@ int fn_8010F17C(Player*);
 void fn_801150F4(Player*, const char*, int, int);
 int fn_8011515C(Player*, const char*, int);
 float fn_8011518C(Player*, const char* name, int b);
-void fn_801187FC(Player*, int, int, int, int, int);   // hit reaction / move start
+int fn_801187FC(Player*, int, int, int, int, int);   // hit reaction / move start
 int fn_8011A730(Meter*);
 int fn_8011B0F8(Meter*, int, float);
 float fn_80182684(Meter*, int);

@@ -17,7 +17,7 @@ struct Ability { GP(Player) pl; };
 extern "C" {
 extern S32 lbl_8040512C[2];             // input name (small data)
 int fn_8010F17C(Player*);
-int fn_801150F4(Player*, const char*, int, int);
+void fn_801150F4(Player*, const char*, int, int);
 int fn_801187FC(Player*, int, int, int, int, int);   // start a move
 int fn_8011A730(Inv*);
 int fn_8011B0F8(Inv*, int, float);

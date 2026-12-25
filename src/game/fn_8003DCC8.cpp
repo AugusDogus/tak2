@@ -1,11 +1,11 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
 extern char lbl_80372148[];             // vtable
-void fn_802D96B4(void*);                // base constructor
-void fn_8003D73C(void*);                // list menu constructor
-void fn_802C898C(void*);
-void fn_8004A0D8(void*);
-void fn_8004C8A4(void*);
+int fn_802D96B4(void*);                // base constructor
+int fn_8003D73C(void*);                // list menu constructor
+int fn_802C898C(void*);
+int fn_8004A0D8(void*);
+int fn_8004C8A4(void*);
 }
 
 // Main menu screen constructor.

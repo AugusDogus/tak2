@@ -15,7 +15,7 @@ void fn_801C1B80(char*, const char*, ...);   // warning
 void fn_801BCD70(int);                   // push heap
 void fn_801BCE44(int);                   // pop heap
 char* fn_80273FA0(const char*, int, int, int);   // load set
-void fn_80275938(int, int);
+int fn_80275938(int, int);
 }
 // Texture set name: the loaded one (activating its entries) or load it; 0 when the file is missing.
 extern "C" char* fn_80273AA0(const char* name, int a, int b)

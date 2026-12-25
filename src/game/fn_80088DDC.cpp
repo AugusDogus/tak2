@@ -8,7 +8,7 @@ char* fn_801E1F28(char*);
 char* fn_801CBA50(char*, char*, int, int);
 char* fn_801E1E58(char*, char*, char*);
 void fn_801E1E30(char*, char*, char*);
-void fn_801C0F1C(void);
+int fn_801C0F1C(void);
 void fn_801B77D8(char*, ...);
 }
 struct Xform { Mtx33 m; F32 pad[3]; Vec3f t; };

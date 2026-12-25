@@ -3,7 +3,7 @@ extern "C" char lbl_8036A348[];
 extern "C" S32 lbl_80358730[];
 extern "C" char lbl_80358740[];
 extern "C" char lbl_803D5340[];
-extern "C" void fn_801CA3F4(char*);
+extern "C" int fn_801CA3F4(char*);
 extern "C" void* Memset(void*, int, U32) asm("memset");
 extern "C" int fn_8018E650(char*, const char*, ...);
 extern "C" int fn_801D5974(char*, char*, int);

@@ -2,7 +2,7 @@
 #include "game/vtab.h"
 extern "C" {
 extern S32 lbl_80405708;
-void fn_80250BD4(void* o, void* c);
+int fn_80250BD4(void* o, void* c);
 }
 struct Ob { VS5(a) virtual char* Get(); };   // slot 5
 // Attaches the child object; caches its two sub-objects (+0x28 / +0x378) and merges the global flag into the second.

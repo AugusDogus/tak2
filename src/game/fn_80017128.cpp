@@ -30,7 +30,7 @@ char* fn_802AB73C(void*, void*, S32*);
 char* fn_801D5FBC(void*, void*, int);   // script object argument
 int fn_80214620(void*, int);            // switch camera mode
 void fn_80215158(void*, float);         // set blend time
-void fn_800FF848(void*, const char*);
+int fn_800FF848(void*, const char*);
 float fn_8026BB1C(void*);               // path length
 void fn_80066AC8(void*, int);
 int fn_8013D230(void*);

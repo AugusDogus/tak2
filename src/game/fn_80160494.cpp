@@ -12,7 +12,7 @@ extern F32 lbl_80406F68;           // pi
 extern F32 lbl_80406F6C;           // 2 pi
 extern F32 lbl_80406F74;           // pi / 4
 extern F32 lbl_80406F88;           // degrees to radians
-int fn_800F647C(Vec3f*, F32*, float, float);   // heading in degrees from a point to (x, z)
+int fn_800F647C(Vec3f*, float, float, F32*);   // heading in degrees from a point to (x, z)
 }
 template <class T> struct Array { GP(T) data; S32 count; T& operator[](int i) { return data[i]; } };
 struct Marker { Vec3f pos; char padc[0x14]; };
@@ -41,7 +41,7 @@ extern "C" int fn_80160494(Tongue* s)
         float d2 = LenSq(s->marks[i].pos - s->pl->pos);
         if (d2 < 225.0f) {
             F32 ang;
-            fn_800F647C(&s->pl->pos, &ang, s->marks[i].pos.x, s->marks[i].pos.z);
+            fn_800F647C(&s->pl->pos, s->marks[i].pos.x, s->marks[i].pos.z, &ang);
             ang = ang * lbl_80406F88;
             float a = Fabs(WrapPi(ang - h));
             if (a < lbl_80406F74) {

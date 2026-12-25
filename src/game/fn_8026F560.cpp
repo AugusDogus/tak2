@@ -8,7 +8,7 @@ static inline V3 Tx(const V3& v, const M* m)
               v.x * m->m[1] + v.y * m->m[5] + v.z * m->m[9] + m->m[13],
               v.x * m->m[2] + v.y * m->m[6] + v.z * m->m[10] + m->m[14]);
 }
-extern "C" void fn_8026F560(O* o, M* m)
+extern "C" int fn_8026F560(O* o, M* m)
 {
     for (int i = 0; i < o->n0; i++)
         {

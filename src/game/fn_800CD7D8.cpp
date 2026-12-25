@@ -49,8 +49,8 @@ struct Creature {
 };
 extern "C" {
 extern F32 lbl_803D527C[];               // game time
-int fn_800B5820(Creature*, Vec3f*);      // face a point
-int fn_800B6808(Creature*, int);         // set action
+void fn_800B5820(Creature*, Vec3f*);      // face a point
+void fn_800B6808(Creature*, int);         // set action
 void fn_801E8AE8(Creature*, float);
 int fn_8023B8C8(Creature*, int, int, int, int);   // play animation
 U32 fn_802AFFB4(char*);                  // current animation frame

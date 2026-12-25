@@ -55,7 +55,7 @@ void fn_800B6808(Creature*, int);                       // set action
 void fn_800B65C8(Creature*, int);                       // set state
 }
 extern "C" {
-void fn_800D7AF4(Creature*, float, float, float, float);
+int fn_800D7AF4(Creature*, float, float, float, float);
 void fn_802066D8(Creature*, float);
 }
 static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }

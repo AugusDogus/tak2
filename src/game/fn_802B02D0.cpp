@@ -6,7 +6,7 @@
 // ppcdiff-run: PPC_CMPVALS=1
 #include "port/types.h"
 struct O { char a[2]; S16 h2; char b[4]; U32 fl; };
-extern "C" void fn_802B02D0(O* o, unsigned v)
+extern "C" int fn_802B02D0(O* o, unsigned v)
 {
     unsigned r = (unsigned)(v * 10.000001f);
     if (r > 0x7fff) o->h2 = 0x7fff;

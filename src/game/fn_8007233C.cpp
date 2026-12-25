@@ -38,10 +38,10 @@ void fn_800FC350(void);
 void fn_80214814(Cam*);
 void fn_80070A14(void*);
 void fn_802A52C8(char*, int);
-void fn_8025BB40(char*, float);
-void fn_8025BBB4(char*, float);
+int fn_8025BB40(char*, float);
+int fn_8025BBB4(char*, float);
 float fn_8025BB94(char*);
-void fn_8025BC0C(char*, float);
+int fn_8025BC0C(char*, float);
 void fn_8023E3A4(char*);
 void fn_801CA8D4(char*, int, int*, char*);
 }

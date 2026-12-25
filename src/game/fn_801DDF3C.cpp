@@ -5,11 +5,11 @@ extern "C" {
 extern F32 lbl_80406F68;   // pi
 char* fn_801D5FBC(void* o, int ch, int stop);
 float fn_802AB6B8(void* o, int ch);
-void fn_801F8B64(void* g);
+int fn_801F8B64(void* g);
 float fn_801FCC18(void* g, float len, float f);
 void fn_801FCC98(void* t);
 float fn_8018C24C(float x, float z);
-int fn_801FB248(void* t, int z, float yaw, float f);
+int fn_801FB248(void* t, float yaw, float f, int z);
 void fn_802AB564(void* o, int ch, int v);
 }
 // Fixed pointer table, embedded in the target at +0x3c.
@@ -55,7 +55,7 @@ extern "C" void fn_801DDF3C(char* o, int ch)
     float z = pp->z - pos->z;
     float x = P.x - pos->x;
     float r = Heading(x, z);
-    int h = fn_801FB248(g->target, 0, r, dist);
+    int h = fn_801FB248(g->target, r, dist, 0);
     g->target->SetSource(0);
     g->target->dest = 0;
     g->target->SetSlot(0, 0);

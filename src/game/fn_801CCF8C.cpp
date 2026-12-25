@@ -8,8 +8,8 @@ struct Req { char pad[8]; GP(struct Q) q; char pad2[8]; S32 f14; S32 f18; };
 struct Q { char pad[0x8c]; S32 f8c; };
 struct O { char pad[0x144]; L l; char padx[8]; GP(Nd) cur; };
 extern "C" {
-void fn_801CC34C(O*, void*, int);
-void fn_80273C58(void*, int, int, int, O*, void*);
+int fn_801CC34C(O*, void*, int);
+int fn_80273C58(void*, int, int, int, O*, void*);
 int fn_80273BEC(void*, int, int, int, int, int);
 void fn_801CD090(O*, int);
 }

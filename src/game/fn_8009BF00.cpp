@@ -33,7 +33,7 @@ struct Pickup { char p0[0x64]; Vec3f vel; };
 // Drops a pickup: kind 0..3 spawns pickup class 3 / 4 / 5 / 1; kind -1 decides by the first player's health
 // (+0x21c): a health pickup (kind 0) with a chance of 0.2 below 25%, 0.15 below 50%, 0.1 below 74%, otherwise the
 // common kind 1. The new pickup gets the launch velocity (+0x64), its timer f and a 0.1 delay.
-extern "C" void fn_8009BF00(void* arg, Vec3f* vel, U32 w, float f, int kind)
+extern "C" void fn_8009BF00(void* arg, Vec3f* vel, U32 w, int kind, float f)
 {
     Player* pl = lbl_80404F64->Get(0);
     if (kind == -1) {

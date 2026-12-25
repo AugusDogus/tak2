@@ -110,7 +110,7 @@ void fn_800B65C8(Creature*, int);                       // set state
 int fn_8023B99C(Target*, const char*);                  // node index by name
 Vec3f fn_8023BF5C(Target*, int);                        // node world position
 void* fn_80293088(const char*, Vec3f*, int, int, int, int, int, int, int);   // looping effect
-void fn_800D7AF4(Creature*, float, float, float, float);
+int fn_800D7AF4(Creature*, float, float, float, float);
 void fn_802066D8(Creature*, float);
 void fn_8020B34C(Creature*);
 int fn_802ABEEC(Model*, int);
@@ -118,7 +118,7 @@ int fn_80294BF0(void*);
 void fn_800939F8(Creature*, int);
 void* fn_8023B9D0(Creature*, int);                      // node by index
 char* fn_8028646C(Creature*, Target*, void*, int, float, float);
-int fn_8028775C(char*);
+void fn_8028775C(char*);
 void fn_8029B57C(Model*, int);
 float fn_800D3B44(Creature*);
 }

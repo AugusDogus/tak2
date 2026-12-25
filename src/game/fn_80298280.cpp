@@ -24,7 +24,7 @@ extern GP(TexCache) lbl_804058E4;
 void *fn_802BCDF0(void *cache, void *args, int a, int b);
 void fn_802BFDA8(int id, int a, int b, int c);
 void fn_802BFEB4(int id, int a, int b);
-void fn_802C00C0(int id, int a, int b);
+int fn_802C00C0(int id, int a, int b);
 void fn_80323820(int a, int b);
 }
 extern "C" void fn_80298280(unsigned int id) {

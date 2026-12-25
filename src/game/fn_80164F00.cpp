@@ -11,9 +11,9 @@ struct BlastMsg {
 };
 extern "C" {
 extern char lbl_803D5340[];                   // message dispatcher
-void fn_80294BF0(char*);                      // release effect
+int fn_80294BF0(char*);                      // release effect
 void fn_801CA6EC(char*, int, int, char*, char*);   // post event
-int fn_8028D774(const char*, char*, int, int, int, int, float, float, float, float, int, int, int, int);   // spawn effect
+int fn_8028D774(const char*, char*, int, int, int, float, float, int, float, float, int, int, int, int);   // spawn effect
 int fn_801C0BD0(const char*, char*, float, float, char*);   // play sound on object
 void fn_801CA8D4(char*, int, BlastMsg*, char*);   // post message  // in a3=9
 }
@@ -29,7 +29,7 @@ extern "C" void fn_80164F00(char* o) {
     }
     char* t = F(GP(char), o, 0x154);
     fn_801CA6EC(lbl_803D5340, 0x2000d, 0, F(GP(char), o, 0), t ? t + 0x194 : 0);
-    fn_8028D774("JujuFleaHit", o + 0x1a8, 0, 0, 0, 0, 0.0f, 1.0f, 1.0f, 1.0f, 0, -1, 0, 0);
+    fn_8028D774("JujuFleaHit", o + 0x1a8, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
     fn_801C0BD0("thwark_xpld", F(GP(char), o, 0x154), 0.75f, 0.0f, 0);
     BlastMsg m;
     m.a = 0;

@@ -11,17 +11,17 @@ extern GP(void) lbl_80405698;
 extern char lbl_8037A23C[];
 char* fn_80274F60(int, const char*, void*, S32*);
 void* fn_80275B34(char*, int);
-void fn_8026648C(void*, void*);
-void fn_802665C8(void*, void*);
-void fn_80266594(void*);
-void fn_802665F8(void*);
+int fn_8026648C(void*, void*);
+int fn_802665C8(void*, void*);
+int fn_80266594(void*);
+int fn_802665F8(void*);
 void fn_801C0F8C(int);
 void fn_801C0FA0(int, void*);
-void fn_802648D4(Prog*, void*, float);
-void fn_8026491C(Prog*, void*, float);
-void fn_802649BC(Prog*, void*);
-void fn_80264154(Prog*, void*, int);
-void fn_802641E4(Prog*, void*, int);
+int fn_802648D4(Prog*, void*, float);
+int fn_8026491C(Prog*, void*, float);
+int fn_802649BC(Prog*, void*);
+int fn_80264154(Prog*, void*, int);
+int fn_802641E4(Prog*, void*, int);
 }
 extern "C" int fn_801C093C(void)
 {

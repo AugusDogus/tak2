@@ -6,7 +6,7 @@ void fn_80287DAC(unsigned short);
 char* fn_802735E8(Rec*, unsigned short, char*, int, U16*, GP(char)*, S32*, S32*);   // first entry
 char* fn_80273668(void);                 // next entry
 void fn_80274D00(char*, unsigned short); // unload entry
-void fn_801BAC74(void*);                 // free
+int fn_801BAC74(void*);                 // free
 void fn_802730E8(Rec*);                  // remove record's group
 }
 // Unload a file record (an active one only when forced); 0 when refused.

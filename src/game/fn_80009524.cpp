@@ -7,7 +7,7 @@ extern float lbl_80345994[], lbl_80345998[], lbl_8034599C[];
 void fn_802AB5A4(void*, void*, float);
 }
 struct Profile { char data[0x12c]; S32 mode; };
-extern "C" void fn_8000FC28(Profile* dst, const void* src);   // Profile copy constructor
+extern "C" int fn_8000FC28(Profile* dst, const void* src);   // Profile copy constructor
 
 // Script: return the colour (r, g, b) for the current profile mode.
 extern "C" void fn_80009524(void* a, void* b) {

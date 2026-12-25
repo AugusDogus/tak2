@@ -1,5 +1,5 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" void fn_80191044(char*, const char*, int);   // strncpy
+extern "C" int fn_80191044(char*, const char*, int);   // strncpy
 // Copy the string variable's buffer into buf of size bytes, terminated.
 extern "C" char* fn_801C52AC(char* v, char* buf, int size)
 {

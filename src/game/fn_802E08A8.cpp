@@ -4,7 +4,7 @@ extern "C" {
 void fn_8029B3C8(void*, int);
 void fn_801BBA44(void*);
 void fn_801BB9E0(void*);
-void fn_801BAC74(void*);
+int fn_801BAC74(void*);
 void fn_802EA61C(void*, int);
 void fn_802BD880(void*, int);
 void fn_802C0BD8(void*, int);

@@ -2,7 +2,7 @@
 extern "C" {
 int fn_802AB650(void* o, int ch);
 char* fn_802AB73C(void* o, int ch, S32* own);
-void fn_802A5348(void* o, int which, char* name, int kind, int z);
+int fn_802A5348(void* o, int which, char* name, int kind, int z);
 void fn_802A590C(void* o, int which, int v, int z);
 void fn_802A5A0C(void* o, int which, int z);
 void fn_8030C5F4(void* p);   // free

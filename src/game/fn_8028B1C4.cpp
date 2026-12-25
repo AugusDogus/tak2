@@ -8,7 +8,7 @@ struct List { GP(Node) head; GP(Node) tail; S32 count; };
 extern "C" {
 void fn_801BBB44(List* l, Node* p);      // unlink
 void fn_801BBC00(List* l, Node* p);      // append
-void fn_8028B01C(int id);
+int fn_8028B01C(int id);
 void fn_802BA81C(void* p);
 void fn_8028B2EC(void);
 }

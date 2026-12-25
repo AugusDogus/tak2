@@ -28,20 +28,20 @@ float fn_801CDFCC(char*, float, float);
 void fn_802068F8(char*, Vec3f*);   // in a2=3
 void fn_800B6374(char*);
 int fn_8023B764(char*, int, int, int, int, int, int);
-int fn_800B65C8(char*, int);
+void fn_800B65C8(char*, int);
 int fn_8023B99C(char*, const char*);
 int fn_800B6218(char*);
 Vec3f fn_8023BE98(char*, int);   // out a1=3
 char* fn_801CB92C(char*, const char*, int, int);
 int fn_8023B9D0(char*, int);
-int fn_80285C44(char*, char*, int, Vec3f*, float, float);
+int fn_80285C44(char*, char*, int, float, Vec3f*, float);
 int fn_80286054(const char*, char*, int, float, float);
 void fn_800B5C74(char*);
 int fn_8028AC10();
 void fn_8023C384(char*, int);
 void* fn_8028DAB4(const char*, int, int, int, int, int, int, float, float);
 int fn_80291AE4(void*, int);
-void fn_80291AAC(void*, S32*);   // in a2=1
+int fn_80291AAC(void*, S32*);   // in a2=1
 void fn_800CA9FC(char*, float, float, float, float);
 void fn_800B83D0(char*);
 }
@@ -99,13 +99,13 @@ extern "C" char* fn_800B295C(char* p)
                     char* ex = fn_801CB92C(lbl_803D53E4, "TikimenGrunt_Shield", 0, 0);
                     Q.z = lbl_80406F88 * 45.0f;
                     char* q = F(GP(char), ex, 0);
-                    F(S32, p, 0xa80) = fn_80285C44(q, p, fn_8023B9D0(p, b), &Q, 0.0f, 0.0f);
+                    F(S32, p, 0xa80) = fn_80285C44(q, p, fn_8023B9D0(p, b), 0.0f, &Q, 0.0f);
                     break;
                 }
                 case 4:
                 case 10: {
                     char* q = F(GP(char), fn_801CB92C(lbl_803D53E4, "DreamMana", 0, 0), 0);
-                    F(S32, p, 0xa80) = fn_80285C44(q, p, fn_8023B9D0(p, b), &Q, 0.7f, 0.0f);
+                    F(S32, p, 0xa80) = fn_80285C44(q, p, fn_8023B9D0(p, b), 0.7f, &Q, 0.0f);
                     F(S32, p, 0x990) = fn_80286054("NMHappyBallTrail", p, fn_8023B9D0(p, b), 0.0f, 1.0f);
                     break;
                 }

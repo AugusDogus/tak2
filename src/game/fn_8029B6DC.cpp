@@ -5,7 +5,7 @@ struct G { char pad[0x40]; S32 p40; S32 p44; S s48; S s5c; S32 p70; S s74; };
 extern "C" {
 extern G lbl_803D6A08;
 void* memset(void*, int, unsigned);
-void fn_801BAC74(void*);
+int fn_801BAC74(void*);
 void* fn_801BA0CC(int, int);
 void fn_8029A754(void);
 }

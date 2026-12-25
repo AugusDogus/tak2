@@ -2,8 +2,8 @@
 extern "C" {
 extern char lbl_803DAFC0[];              // global A
 extern char lbl_803DAFCC[];              // global B
-void fn_802C5638(char*);                 // A ctor
-void fn_802C5660(char*);                 // B ctor
+int fn_802C5638(char*);                 // A ctor
+int fn_802C5660(char*);                 // B ctor
 void fn_802C5674(char*, int);            // B dtor
 void fn_802C586C(void*, int);            // node dtor
 }

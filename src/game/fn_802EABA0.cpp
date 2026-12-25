@@ -7,7 +7,7 @@ float fn_8020CAB0(void);
 float fn_802EB94C(O*, Vec3f*, Vec3f*); // out a3=3
 float fn_8018D424(float);
 float fn_8018D25C(float);
-void fn_802EAE90(O*, Vec3f*, Vec3f*, Vec3f*, Vec3f*);
+int fn_802EAE90(O*, Vec3f*, Vec3f*, Vec3f*, Vec3f*);
 }
 static inline float X(const Vec3f& v) { return v.x; }
 static inline float Y(const Vec3f& v) { return v.y; }

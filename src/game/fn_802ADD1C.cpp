@@ -131,10 +131,10 @@ char* fn_802AD9D8(char* skel, int idx);
 void* fn_802AD9C0(char* o);
 void fn_8020F814(void* anim, void* v);
 void fn_8020F138(Quat* q);
-void fn_8020FC30(Quat* a, void* b, Quat* out, float t);
+void fn_8020FC30(Quat* a, void* b, float t, Quat* out);
 void fn_8020F41C(Quat* a, Quat* b, Quat* out);
 void fn_8020FA64(Quat* q, M4* m);
-void fn_802AD814(Bone* o, M4* m);
+int fn_802AD814(Bone* o, M4* m);
 }
 extern "C" void fn_802ADD1C(Bone* o)
 {
@@ -154,13 +154,13 @@ extern "C" void fn_802ADD1C(Bone* o)
         q.w = 1.0f;
     } else if (b->b0) {
         fn_8020F138(&tmp);
-        fn_8020FC30(&tmp, v, &q, (float)(int)b->b0 * 0.01f);
+        fn_8020FC30(&tmp, v, (float)(int)b->b0 * 0.01f, &q);
         if (b->b1 && b->t1) {
             Quat p = q;
             Quat r;
             fn_8020F814(fn_802AD9C0(fn_802AD9D8(o->skel, b->t1)), v);
             fn_8020F138(&tmp);
-            fn_8020FC30(&tmp, v, &r, (float)(int)b->b1 * 0.01f);
+            fn_8020FC30(&tmp, v, (float)(int)b->b1 * 0.01f, &r);
             fn_8020F41C(&p, &r, &q);
         }
     } else if (b->b2) {

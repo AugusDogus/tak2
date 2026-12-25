@@ -14,7 +14,7 @@ float fn_802AB6B8(Script*, void*);
 char* fn_801D5A28(const char*);        // object by name
 float fn_8018D424(float);              // sinf
 void fn_80205680(Actor*, float);       // set yaw
-int fn_80200884(void*, Vec3f*);
+void fn_80200884(void*, Vec3f*);
 }
 
 static inline float Rad(float d) { return lbl_80406F88 * d; }

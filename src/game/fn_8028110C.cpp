@@ -18,7 +18,7 @@ char* fn_80190CB4(char*, const char*);                 // strcat
 int fn_801C1D78(Settings*, const char*);
 int fn_801C211C(Settings*, const char*, const char*);
 int fn_801C28EC(Settings*, const char*, const char*, U8*, int, int, int, int, int);
-int fn_801C2AE0(Settings*, const char*, const char*, F32*, int, int, int, int, float);
+int fn_801C2AE0(float, Settings*, const char*, const char*, F32*, int, int, int, int);
 int fn_801C3164(Settings*, const char*, const char*, Vec3f*, int, int, int, int);
 int fn_801C239C(Settings*, const char*);
 }
@@ -59,11 +59,11 @@ extern "C" void fn_8028110C(SoftBodyParams* o, const char* name, const char* pre
     fn_801C28EC(lbl_804056A0, sec, "LowControlFlag", &o->b1f, 1, 0, 0, -1, 0);
     fn_801C28EC(lbl_804056A0, sec, "PeripheryControlFlag", &o->b20, 1, 0, 0, -1, 0);
     fn_801C28EC(lbl_804056A0, sec, "AbsentControlFlag", &o->b21, 1, 0, 0, -1, 0);
-    fn_801C2AE0(lbl_804056A0, sec, "IterationRate", &o->f24, 0, 0, -1, 0, 1.0f);
-    fn_801C2AE0(lbl_804056A0, sec, "GlobalDamping", &o->f28, 0, 0, -1, 0, 1.0f);
-    fn_801C2AE0(lbl_804056A0, sec, "DecayTimeConstant", &o->f2c, 0, 0, -1, 0, 1.0f);
+    fn_801C2AE0(1.0f, lbl_804056A0, sec, "IterationRate", &o->f24, 0, 0, -1, 0);
+    fn_801C2AE0(1.0f, lbl_804056A0, sec, "GlobalDamping", &o->f28, 0, 0, -1, 0);
+    fn_801C2AE0(1.0f, lbl_804056A0, sec, "DecayTimeConstant", &o->f2c, 0, 0, -1, 0);
     fn_801C3164(lbl_804056A0, sec, "Gravity", &o->gravity, 0, 0, -1, 0);
-    fn_801C2AE0(lbl_804056A0, sec, "DragCoefficient", &o->f3c, 0, 0, -1, 0, 1.0f);
+    fn_801C2AE0(1.0f, lbl_804056A0, sec, "DragCoefficient", &o->f3c, 0, 0, -1, 0);
     fn_801C3164(lbl_804056A0, sec, "ConstraintDir", &o->v40, 0, 0, -1, 0);
     fn_801C239C(lbl_804056A0, sec);
     fn_801C1D78(lbl_804056A0, sec);

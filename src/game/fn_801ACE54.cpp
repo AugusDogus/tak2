@@ -2,7 +2,7 @@
 struct O { S32 i0; S32 pad; S32 i8; char pad2[0x54]; GP(char) s60; GP(char) s64; S32 pad3; S32 arr[2]; };
 extern "C" {
 int fn_80190E70(const char*);
-void fn_80190DEC(char*, const char*);
+int fn_80190DEC(char*, const char*);
 }
 extern "C" int fn_801ACE54(O* o, const char* a, const char* name, int b)
 {

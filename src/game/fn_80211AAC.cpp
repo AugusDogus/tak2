@@ -33,7 +33,7 @@ extern F32 lbl_80405710, lbl_8040571C;   // view extents
 extern Vec3f lbl_803D6148;               // up
 Vec3f fn_80211FB8(BanjoCamera* c, Vec3f* move);
 Vec3f fn_80212554(BanjoCamera* c, Vec3f* eye, Vec3f* look);
-int fn_8021428C(Vec3f* eye, Vec3f* look, Vec3f* up, void* out);
+void fn_8021428C(Vec3f* eye, Vec3f* look, Vec3f* up, void* out);
 }
 // By value like the += and *= of math/vec.h.
 static inline Vec3f operator-=(Vec3f& a, const Vec3f& b) { Vec3f t = a - b; a = t; return t; }

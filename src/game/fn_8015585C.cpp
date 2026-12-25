@@ -66,15 +66,15 @@ extern "C" {
 extern GP(Game) lbl_80404F64;
 extern GP(char) lbl_80404EDC;            // HUD
 extern LevelTable lbl_80399440;          // level table (0x34 bytes per level, flags at +0x20)
-void fn_8005559C(char*, int, int, float);       // HUD prompt
+void fn_8005559C(char*, int, float, int);       // HUD prompt
 void fn_800DE194(Actor* p, char* v);
 void fn_80103000(Cam*, int);
 void fn_8010F194(Actor*, Timers*);
 char* fn_8010F250(Actor* p);
-void fn_801187FC(Actor*, int, int, int, int, int);   // start a move
+int fn_801187FC(Actor*, int, int, int, int, int);   // start a move
 Actor* fn_8012A244(char*);               // the mount of a ride handle
 Cam* fn_8021467C(char*, int);            // camera mode object by id
-void fn_80250BD4(Actor*, Actor*);
+int fn_80250BD4(Actor*, Actor*);
 }
 // Start riding a mount (s: player component, *s = player, ride handle +0xf0): the component is hooked up (its
 // state object is s+0x114 except in level 0x21), move 0x6e00 started, the player attached to the mount, the mount
@@ -98,5 +98,5 @@ extern "C" void fn_8015585C(Ride* s)
     fn_80103000(c, 3);
     s->pl->SetCarrier(fn_8012A244(s->handle));
     fn_8012A244(s->handle)->Follow(s->pl->link);
-    if (!(lbl_80399440.rows[lbl_80404F64->world[1]].flags & 0x80)) fn_8005559C(lbl_80404EDC + 0x516c, 0x3e, 1, 5.0f);
+    if (!(lbl_80399440.rows[lbl_80404F64->world[1]].flags & 0x80)) fn_8005559C(lbl_80404EDC + 0x516c, 0x3e, 5.0f, 1);
 }

@@ -9,7 +9,7 @@ int fn_801C6F40(void*, void*);
 int fn_801C6F58(void*, void*);
 int fn_801C2CD4(void*, const char*, const char*, void*, const char*, void*, void*, int, int, int);
 int fn_801C2DC8(void*, const char*, const char*, void*, const char*, void*, void*, int, int, int, int);
-void fn_8018E650(char*, const char*, ...);   // sprintf
+int fn_8018E650(char*, const char*, ...);   // sprintf
 }
 typedef int (*Conv)(void*, void*);
 extern "C" const float lbl_8037A65C[];   // pi / 180

@@ -3,9 +3,9 @@
 extern "C" {
 extern char lbl_80364770[];
 extern F32 lbl_80364D38[], lbl_80364D3C[];
-void fn_801187FC(char*, int, int, int, int, int);   // start a move
+int fn_801187FC(char*, int, int, int, int, int);   // start a move
 void fn_801150F4(char*, char*, int, int);
-void fn_8010F2C8(char*, char*, float, float, float);
+void fn_8010F2C8(char*, float, float, float, char*);
 void fn_8010F7AC(char*, int);
 }
 #define VTHIS(o, vo, d) ((char*)(o) + F(S16, F(GP(char), o, vo), d))
@@ -39,7 +39,7 @@ extern "C" void fn_80160C38(char* o) {
         char* s = F(GP(char), F(GP(char), o, 0), 0x3c4);
         VFN(void, (char*, F32*), s, 4, 0x10)(VTHIS(s, 4, 0x10), &h);
         char* p = F(GP(char), o, 0);
-        fn_8010F2C8(p, p + 0x34, lbl_80364D38[0], h, lbl_80364D3C[0]);
+        fn_8010F2C8(p, lbl_80364D38[0], h, lbl_80364D3C[0], p + 0x34);
         fn_8010F7AC(F(GP(char), o, 0), 1);
     }
 }

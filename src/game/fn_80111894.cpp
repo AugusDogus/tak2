@@ -18,11 +18,11 @@ struct Mtx44 {
 struct Node { char pad[0x40]; Mtx44 local; };
 extern "C" {
 char* fn_80066874(void);
-int fn_800FC350(void*);
+void fn_800FC350(void*);
 void fn_801BC5D8(int, int);
 int fn_8023D070(void*);
-int fn_8028741C(void*, int);
-int fn_802AD2A8(Node*);
+void fn_8028741C(void*, int);
+void fn_802AD2A8(Node*);
 int fn_802AF10C(void* tbl, GP(Node)* out, const char* name);
 }
 struct State {

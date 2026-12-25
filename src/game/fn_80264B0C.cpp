@@ -6,7 +6,7 @@ char* fn_8026942C(void* l, void* o, void* n);
 void fn_802685BC(void* n);
 }
 // Runs fn_802685BC on every entry of the object's list.
-extern "C" void fn_80264B0C(char* o)
+extern "C" int fn_80264B0C(char* o)
 {
     char* n = fn_80269408(PORT_F(char*, o, 0x24), o);
     if (n) do {

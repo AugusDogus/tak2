@@ -3,7 +3,7 @@ struct D {
     U32 mask; U32 attr[8]; S32 off; char pad[0xc]; S32 cnt; S32 o38, o3c, o40;
     S32 offs[8]; S32 kinds[8]; S32 total;
 };
-extern "C" void fn_802C1074(D* d, unsigned m, U32* src)
+extern "C" int fn_802C1074(D* d, unsigned m, U32* src)
 {
     d->mask = m;
     d->attr[0] = src[0];

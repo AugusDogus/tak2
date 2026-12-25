@@ -25,8 +25,8 @@ struct Chain {
 };
 extern "C" {
 int fn_802AD408(int);
-int fn_8023ED30(Chain*);
-int fn_8023F760(Chain*);
+void fn_8023ED30(Chain*);
+void fn_8023F760(Chain*);
 }
 // Puts all nodes back on the bones, at rest.
 extern "C" void fn_80249E80(Chain* o)

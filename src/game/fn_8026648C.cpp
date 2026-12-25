@@ -6,7 +6,7 @@ struct S { char pad[4]; char name[0x20]; S32 pos[3]; F32 f30; S32 i34, i38; F32 
 struct O { char pad[0x48]; F32 f48; char pad2[0x17c - 0x4c]; GP(char) p17c; S32 i180; };
 extern "C" {
 extern GP(char)* lbl_80405750;   // the pool: its first word is the current record
-T* fn_8021D270(T* out, GP(char)* pp);
+void fn_8021D270(T* out, GP(char)* pp);
 char* fn_802C44FC(void*, T*, float, int);
 char* fn_80265BB0(void*, int, void*, void*, float, float, float, float, float, int, int);
 int fn_802C4864(char*, char*);

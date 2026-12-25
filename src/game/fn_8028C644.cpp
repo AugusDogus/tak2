@@ -18,7 +18,7 @@ struct Mgr {
 extern "C" {
 extern Mgr lbl_803D62B4;
 void fn_8028CBB4(void*);
-void fn_801BAC74(void*);
+int fn_801BAC74(void*);
 void* memset(void*, int, unsigned int);
 }
 extern "C" void fn_8028C644(void)

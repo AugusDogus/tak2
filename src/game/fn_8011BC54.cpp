@@ -18,8 +18,8 @@ struct Inv {
 extern "C" {
 int fn_8011C2E0(Inv* p, int id, U32 mask, int keep);
 int fn_80190C20(const char*, const char*);   // strcmp
-void fn_801C0BA4(const char*, Actor*, void*);   // sound on an object
-void fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);   // spawn effect
+int fn_801C0BA4(const char*, Actor*, void*);   // sound on an object
+int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);   // spawn effect
 }
 // Uses up `amount` of inventory item `idx` (o: item table +0x1a4 with 0xd0-byte records - flags +0, use sound
 // +0x3a, use effect +0x9e -, owner +0x21c, per-item amount / flags at +0x18 + idx * 0xc, current item +0x1b8):

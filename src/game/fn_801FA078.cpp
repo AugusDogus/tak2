@@ -97,12 +97,12 @@ extern F32 lbl_80406F88;   // one degree
 float fn_8018C24C(float, float);   // atan2f
 float fn_8018D424(float);  // sinf
 float fn_8018D25C(float);  // cosf
-int fn_801FAA04(Target*);
+void fn_801FAA04(Target*);
 int fn_801FC19C(Target*);
 int fn_801E2870(Actor*, int);
-int fn_8020B4F8(Actor*);
-int fn_80205680(Actor*, float);
-int fn_80205D20(Actor*, float, float, float, float);
+void fn_8020B4F8(Actor*);
+void fn_80205680(Actor*, float);
+void fn_80205D20(Actor*, float, float, float, float);
 int fn_8023B8C8(Actor*, int, int, int, int);
 void fn_801E8AE8(Actor*, float);
 }

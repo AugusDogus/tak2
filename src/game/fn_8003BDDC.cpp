@@ -63,10 +63,10 @@ void fn_8003B8E8(char*);                // letterbox bars
 void fn_802152F4(void*, int);
 void fn_8003BAA0(char*);
 void fn_8005F40C(void*);
-void fn_8025BC0C(void*, float);
+int fn_8025BC0C(void*, float);
 void fn_8006D900(void*, float, float, int, int);
 void fn_8029BD18(int);
-void fn_8026063C(void*, int);
+int fn_8026063C(void*, int);
 int fn_80035CD0(char*, float);          // update a command
 void fn_8003C25C(char*);
 void fn_8023B864(void*, int, int);

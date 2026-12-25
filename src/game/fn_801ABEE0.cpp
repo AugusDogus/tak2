@@ -6,9 +6,9 @@ extern char* lbl_80405788;               // (+0x4e0)
 extern char* lbl_804055C0;               // (+0x700)
 extern char* lbl_804056A0;               // variable manager
 char* fn_801AC8A0(char*);                // base ctor
-void fn_801AE734(char*);                 // pads ctor
-void fn_8025A980(char*);
-void fn_801ACCDC(char*);
+int fn_801AE734(char*);                 // pads ctor
+int fn_8025A980(char*);
+int fn_801ACCDC(char*);
 void fn_801AC37C(char*);
 char* fn_801C1794(void*);                // variable manager ctor
 }

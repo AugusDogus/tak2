@@ -19,7 +19,7 @@ void fn_802F9D98(void);
 void fn_802F9CF4(void);
 void fn_8029EBE8(void);
 void fn_8029BAC8(void);
-void fn_802B328C(int);                   // end frame
+int fn_802B328C(int);                   // end frame
 }
 // Render one frame, calling the frame hooks at their stages.
 extern "C" void fn_80299188(void)

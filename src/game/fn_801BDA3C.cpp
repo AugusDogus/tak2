@@ -1,5 +1,5 @@
 extern "C" {
-void fn_80272B20(void*);
+int fn_80272B20(void*);
 void fn_80275DF0(void*);
 }
 extern "C" int fn_801BDA3C(void* p)

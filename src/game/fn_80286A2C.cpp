@@ -174,7 +174,7 @@ struct Emit { char pad[0x10]; Vec3f pos; Vec3f local; char pad28[0xc]; GP(Node) 
 struct Seg { Vec3f start, dir; };
 extern "C" {
 extern Seg lbl_803D620C;   // last ray cast
-int fn_80251F14(Obj*);
+void fn_80251F14(Obj*);
 int fn_802C3820(void*, Ray*, RayBoxPair*);
 Node* fn_802523B0(Obj*, int);
 }

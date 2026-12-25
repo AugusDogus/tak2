@@ -21,7 +21,7 @@ struct Move { Vec3f from, to, velFrom, velTo; S32 mask; S32 kind; F32 t; F32 f3c
 struct Obj { char pad[0x34]; Vec3f pos; char pad40[0x64 - 0x40]; Vec3f vel; char pad70[0x4d8 - 0x70]; GP(Move) move; F32 speed; };
 extern "C" int fn_801E2870(Obj* o, int on);
 // Starts a straight move to a point on the axes in the mask: duration t (from the distance and the speed at +0x4dc when 0); snaps when already there.
-extern "C" void fn_801E236C(Obj* o, Vec3f* to, float t, int mask)
+extern "C" int fn_801E236C(Obj* o, Vec3f* to, float t, int mask)
 {
     if (!o->move) o->move = PORT_NEW(Move);
     o->move->kind = 0;

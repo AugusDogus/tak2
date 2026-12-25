@@ -1,9 +1,9 @@
 #include "port/types.h"
 extern "C" {
 extern GP(char) lbl_80405788;
-void fn_8025BB40(char*, float);
-void fn_8025BBB4(char*, float);
-void fn_8025BC0C(char*, float);
+int fn_8025BB40(char*, float);
+int fn_8025BBB4(char*, float);
+int fn_8025BC0C(char*, float);
 }
 struct LevelInfo { char pad[0x28]; F32 a; F32 b; };
 struct Game { char pad[0x3a0]; GP(LevelInfo) info; char pad3a4[0x38b0 - 0x3a4]; S32 ready; };

@@ -9,7 +9,7 @@ extern char lbl_80404C60[];
 int DVDGetDriveStatus(void);
 int fn_801B97B0(int, int);
 int fn_801A0944(char*, void (*)(void));
-void fn_8019E800(char*, int, int, void (*)(void));
+int fn_8019E800(char*, int, int, void (*)(void));
 void fn_8026326C(void);
 void fn_802631F4(void);
 }

@@ -1,7 +1,7 @@
 #include "port/types.h"
 #include "game/vtab.h"
 extern "C" {
-void fn_80262554(void* o, int v);
+int fn_80262554(void* o, int v);
 void fn_80262AC0(void* p, void* n);
 }
 // Releases the member (+8) and marks the object finished (+0x20 = 3).

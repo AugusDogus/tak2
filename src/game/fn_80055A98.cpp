@@ -2,7 +2,7 @@
 struct Scene { char pad[0x90]; GP(void) music; char pad94[0x174 - 0x94]; GP(void) movie; char pad178[0x200 - 0x178]; };
 extern "C" {
 extern struct Scene lbl_803C5544;       // title-screen scene
-void fn_80272B20(void*);
+int fn_80272B20(void*);
 void fn_802B0D28(void*);
 void fn_802B7224(void*, int);           // dtor (3 = delete)
 }

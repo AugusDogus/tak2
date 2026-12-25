@@ -6,7 +6,7 @@ void fn_8023D5A0(void* o, Obj* p, int i);
 void fn_80275DF0(Obj* p);
 }
 // Resets the three slots, running the update for the occupied ones, then reselects slot 0.
-extern "C" void fn_8023D6B0(void* o, Obj* p)
+extern "C" int fn_8023D6B0(void* o, Obj* p)
 {
     for (int i = 0; i < 3; i++) {
         if (p->slots[i].a || p->slots[i].b) {

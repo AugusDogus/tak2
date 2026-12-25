@@ -1,9 +1,9 @@
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 extern "C" {
-void fn_801C211C(void*, char*, char*);
-void fn_801C2AE0(float, void*, char*, const char*, void*, int, int, int, int);
-void fn_801C239C(void*, char*);
+int fn_801C211C(void*, char*, char*);
+int fn_801C2AE0(float, void*, char*, const char*, void*, int, int, int, int);
+int fn_801C239C(void*, char*);
 extern GP(void) lbl_804056A0;
 typedef struct { char pad[8]; F32 f8; F32 f12; F32 f16; F32 f20; F32 f24; F32 f28; F32 f_32; } Self;
 }

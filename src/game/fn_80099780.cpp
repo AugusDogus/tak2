@@ -22,9 +22,9 @@ int fn_80190C20(const char*, const char*);   // strcmp
 int fn_80190DEC(char*, const char*);    // strcpy
 int fn_801D5974(void*, const char*, int);
 void fn_8020206C(Actor*, const char*);
-int fn_802020A8(Actor*, const char*);
+void fn_802020A8(Actor*, const char*);
 int fn_802020E4(void* unused, const char* s);
-int fn_8023B620(Actor*, Vec3f*, Mtx33*);  // in a2=3 a3=9   place with a rotation matrix
+void fn_8023B620(Actor*, Vec3f*, Mtx33*);  // in a2=3 a3=9   place with a rotation matrix
 }
 struct Actor {
     char pad[0x30];

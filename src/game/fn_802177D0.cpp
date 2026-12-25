@@ -63,7 +63,7 @@ extern GP(Mgr) lbl_804055C4;
 extern F32 lbl_803D5278[];
 extern Vec3f lbl_803D6148;
 int fn_80217BAC(LinkCamera*, Vec3f*);  // out a2=3
-int fn_8021428C(Vec3f*, Vec3f*, Vec3f*, void*);  // in a1=3 a2=3
+void fn_8021428C(Vec3f*, Vec3f*, Vec3f*, void*);  // in a1=3 a2=3
 }
 // Turns the camera with the stick, places the eye around the target and builds the view matrix.
 extern "C" void fn_802177D0(LinkCamera* o, void* out)

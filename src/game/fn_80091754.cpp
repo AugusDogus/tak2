@@ -21,8 +21,8 @@
 struct Floater;
 extern "C" {
 Floater* fn_80099780(const char* type, const char* model, const char*, const char*, const Vec3f& pos, int, float yaw);   // create an actor
-void fn_800DF4AC(Floater*, float);
-void fn_800DF4B4(Floater*, int);
+int fn_800DF4AC(Floater*, float);
+int fn_800DF4B4(Floater*, int);
 }
 struct River {
     char p0[0x34];

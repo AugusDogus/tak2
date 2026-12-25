@@ -1,7 +1,7 @@
 #include "port/types.h"
-extern "C" void fn_801187FC(char*, int, int, int, int, int);
-extern "C" void fn_800862D4(char*, int);
-extern "C" void fn_80086358(char*, int);
+extern "C" int fn_801187FC(char*, int, int, int, int, int);
+extern "C" int fn_800862D4(char*, int);
+extern "C" int fn_80086358(char*, int);
 extern "C" void fn_8011E288(char*, int);
 extern "C" void fn_8011E6A8(char*, int);
 // weapon block of the player at +0x5bfc: flag set at +0x50, mode at +0x3a4

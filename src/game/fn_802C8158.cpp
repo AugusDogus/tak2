@@ -2,8 +2,8 @@
 extern "C" {
 extern char lbl_80388288[];
 extern F32 lbl_80385004[];
-void fn_802D208C(void*);
-void fn_802D6D08(void*);
+int fn_802D208C(void*);
+int fn_802D6D08(void*);
 void fn_802D2230(void*, void*);
 }
 extern "C" char* fn_802C8158(char* o) {

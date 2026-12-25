@@ -28,8 +28,8 @@ struct Game { char p0[0x3a0]; GP(Level) level; };
 struct Blast { S32 kind, who; Vec3f pos; F32 radius; };
 extern "C" {
 extern GP(Game) lbl_80404F64;
-int fn_8009A874(Prop*, int);
-int fn_8020B464(Prop*, int, void*, void*);     // base message handler
+void fn_8009A874(Prop*, int);
+void fn_8020B464(Prop*, int, void*, void*);     // base message handler
 }
 struct PropDef { char p0[8]; U32 flags; };
 struct Model { U16 f0, flags; };

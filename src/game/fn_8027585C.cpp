@@ -4,7 +4,7 @@ extern "C" {
 extern Loader lbl_803D6DE0;
 void memcpy(void*, const void*, ...);
 void fn_80198560(char*, int);            // flush data cache
-void fn_801BA914(char*, int);            // shrink allocation
+int fn_801BA914(char*, int);            // shrink allocation
 }
 // Consume n bytes of the load buffer (moving the rest down in streaming mode).
 extern "C" void fn_8027585C(int n)

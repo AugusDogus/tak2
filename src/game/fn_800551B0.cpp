@@ -138,7 +138,7 @@ extern GP(char) lbl_80404F64;              // game globals
 int fn_80190C20(const char*, const char*);   // strcmp
 int fn_80190D44(const char*, const char*);
 int fn_800552DC(Store*, const char*);
-void fn_8006D5D8(void*, int, int);      // fire a game event
+int fn_8006D5D8(void*, int, int);      // fire a game event
 }
 
 // A flag-store entry changed: fire the trigger whose name/value/count it now matches.

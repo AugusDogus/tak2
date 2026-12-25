@@ -59,7 +59,7 @@ void fn_800B65C8(Creature*, int);                       // set state
 }
 extern "C" {
 void fn_800B5820(Creature*, Vec3f*);
-int fn_800DA1F0(void*, Creature*);               // group: release a member
+void fn_800DA1F0(void*, Creature*);               // group: release a member
 Creature* fn_800DA5B8(void*, Creature*, int);    // group: a partner in the given phase
 }
 static inline void AddY(Vec3f& v, float y) { v.y += y; }

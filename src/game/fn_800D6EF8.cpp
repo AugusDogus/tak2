@@ -14,7 +14,7 @@ extern char lbl_8034BB90[];              // ""
 extern U32 lbl_80405708;                 // flag bits given to linked targets
 char* fn_80099780(char*, const char*, char*, char*, char*, int, float);   // create an object by name; in a5=3
 void fn_800B6808(char*, int);            // set action
-void fn_8023B8C8(char*, int, int, int, int);   // play animation
+int fn_8023B8C8(char*, int, int, int, int);   // play animation
 }
 struct Helpers { GP(char) a[3]; GP(char)& operator[](int i) { return a[i]; } };
 struct HL { S32 n; S32 pad; GP(char) a[3]; GP(char)& operator[](int i) { return a[i]; } void Add(char* v) { a[n] = v; n++; } };

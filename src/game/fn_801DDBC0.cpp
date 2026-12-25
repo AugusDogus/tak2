@@ -6,7 +6,7 @@ extern "C" {
 int fn_802AB650(void* o, int ch);
 float fn_802AB6B8(void* o, int ch);
 char* fn_801D5FBC(void* o, int ch, int stop);
-void fn_801F8B64(char* g);
+int fn_801F8B64(char* g);
 void fn_801F9E80(char* t, char* p, float f1, float f2, int i, int h, int g, int e, float f3, int d, int c, int b, int a);
 void fn_801F9F00(char* t, float f1, float f2, float f3, int i, float f4, int h, int g, int e, float f5, int d, int c, int b, int a);
 }

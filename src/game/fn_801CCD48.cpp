@@ -11,7 +11,7 @@ extern "C" {
 int fn_801B914C(char *, int, char *, char *, char **);
 int fn_801B9050(char *, char *, int, char *);
 int fn_801B91B0(char *, int);
-int fn_801CCE2C(char *);
+void fn_801CCE2C(char *);
 void fn_801CCD48(char *arg0) {
     char *sp8;
     char *sp8_out;

@@ -5,7 +5,7 @@ extern "C" {
 extern GP(Ent) lbl_803D66E4[];
 void fn_80295788(void* e, float);
 }
-extern "C" int fn_80293748(unsigned h, int k, float v)
+extern "C" int fn_80293748(unsigned h, float v, int k)
 {
     Ent* e = &lbl_803D66E4[0][h >> 16];
     if (e->id != h) return 0;

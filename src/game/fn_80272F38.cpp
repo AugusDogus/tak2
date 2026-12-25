@@ -10,7 +10,7 @@ Group* fn_80273030(int, int);            // find/create group
 Entry* fn_801BBBB8(char*);               // pool alloc
 void fn_80272D20(void);                  // out of memory
 void fn_801BBC00(GP(Entry)*, Entry*);       // append
-void fn_80190DEC(char*, const char*);    // strcpy
+int fn_80190DEC(char*, const char*);    // strcpy
 int fn_802A52FC(char*);                  // next id
 void fn_80273898(Entry*, Group*, char*);
 }

@@ -6,7 +6,7 @@ extern "C" {
 extern char lbl_803D6D2C[];
 Ent* fn_8029E898(void);
 void fn_801BBC00(void* l, void* p);
-void fn_8029D664(int h, int a, float f);
+int fn_8029D664(int h, int a, float f);
 }
 extern "C" int fn_8029D534(int a, int b, float f)
 {

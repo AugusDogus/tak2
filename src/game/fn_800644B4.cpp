@@ -4,12 +4,12 @@ struct UV { F32 u, v; UV() {} };
 struct Quad { F32 x, y, w, h, lo, hi, sx, sy; S32 flip; F32 t; };
 struct Meter { S32 scene; Quad q; F32 target; S32 layer[3]; };
 extern "C" {
-void fn_8029F1D4(int);
+int fn_8029F1D4(int);
 void fn_80064218(Meter*, Quad*, Vec3f*, UV*);
 void fn_80064324(Meter*, Quad*, Vec3f*, UV*);
 void fn_800643E4(Meter*, Quad*, Vec3f*, UV*);
 int fn_8029F2E4(int, int, int, int, Vec3f*, UV*, int, int);
-void fn_8029F8BC(int, int);
+int fn_8029F8BC(int, int);
 }
 // Create the meter's three layers (fill, frame, marker image id) at (x, y) with scale (sx, sy).
 extern "C" void fn_800644B4(Meter* m, int id, float x, float y, float sx, float sy)

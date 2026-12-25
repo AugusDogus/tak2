@@ -53,8 +53,8 @@ extern Clock lbl_803D525C;
 extern const float lbl_80406F68;         // pi
 extern const float lbl_80406F70;         // pi / 2
 extern S32 lbl_80405F88;                 // random seed
-int fn_800B65C8(Creature*, int);         // set state
-int fn_800B6808(Creature*, int);         // set action
+void fn_800B65C8(Creature*, int);         // set state
+void fn_800B6808(Creature*, int);         // set action
 int fn_801C0BD0(const char*, Creature*, float, float, int);   // sound on an object
 float fn_801CDFCC(S32* seed, float lo, float hi);
 int fn_8023B8C8(Creature*, int, int, int, int);   // play animation

@@ -1,7 +1,7 @@
 #include "port/types.h"
 extern "C" {
 int fn_80190E70(const char*);            // strlen
-void fn_80190DEC(char*, const char*);    // strcpy
+int fn_80190DEC(char*, const char*);    // strcpy
 }
 extern "C" {
 void memset(void*, int, int);

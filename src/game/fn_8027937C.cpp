@@ -114,7 +114,7 @@ struct Instance {
 extern "C" {
 VertexBuffer* fn_802C0BCC(VertexBuffer*);   // constructors
 Strip* fn_802BD850(Strip*);
-void fn_802C0C28(VertexBuffer*, int, int, S32*);
+int fn_802C0C28(VertexBuffer*, int, int, S32*);
 void fn_802C0C7C(VertexBuffer*);
 void fn_802C0E3C(VertexBuffer*);
 int fn_802BD944(Strip*, int);

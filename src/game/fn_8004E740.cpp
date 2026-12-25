@@ -31,7 +31,7 @@ extern GP(char) lbl_80404EDC;              // HUD
 extern GP(char) lbl_80404F64;              // game globals
 extern GP(Pads) lbl_804055C4;
 int fn_801AB198(Ctl*);
-void fn_8006A5AC(void*);
+int fn_8006A5AC(void*);
 }
 
 // Pause check: give unassigned players a free controller that is pressing a button, then

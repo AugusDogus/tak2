@@ -2,7 +2,7 @@
 extern "C" {
 char* fn_801D5FBC(void* o, int ch, int stop);
 char* fn_802AB73C(void* o, int ch, S32* own);
-void fn_802AF10C(int tbl, S32* out, char* name);
+int fn_802AF10C(int tbl, S32* out, char* name);
 void fn_802AB564(void* o, int ch, int v);
 void fn_801BBA44(void* p);   // operator delete[]
 }

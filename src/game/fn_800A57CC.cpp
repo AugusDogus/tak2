@@ -83,7 +83,7 @@ struct Dangle {
 extern "C" {
 void fn_800A3A40(Dangle*);
 void fn_800A447C(Dangle*, Joint*, int);
-int fn_801B77D8(const char*, ...);            // debug print
+void fn_801B77D8(const char*, ...);            // debug print
 }
 // After a spring step over dt (only while active): a fast twisting joint starts the creak sound unless one of the
 // three creaks already plays (at the user when there is one). Then both joints are updated on their two sides; when

@@ -24,7 +24,7 @@ extern "C" {
 extern GP(Mg) lbl_804056B0;
 extern S32 lbl_80405778;
 extern Clock lbl_803D5278;
-int fn_8020B34C(Obj*);
+void fn_8020B34C(Obj*);
 void fn_80253EE0(int, void*);
 void fn_80253F04(int, void*);
 void fn_802A5A0C(Part*, int, unsigned);

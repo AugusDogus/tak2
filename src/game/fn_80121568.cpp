@@ -55,13 +55,13 @@ extern "C" {
 extern char lbl_803D5340[];              // message hub
 extern GP(CamMgr) lbl_8040572C;          // camera manager
 extern Flags lbl_80405BFC;               // "being ridden" flag bit
-int fn_800E3D24(Carrier*, int);
+void fn_800E3D24(Carrier*, int);
 void fn_800FE714(char*, int, float, float);
 void fn_800FE834(char*, int, float);
 void fn_800FE91C(char*, int, float);
 void fn_8010F520(Player*, Mount*);
 void fn_80119770(Player* p, int b);
-void fn_8012A15C(Handle*, char*);        // attach to a mount (0 = none)
+int fn_8012A15C(Handle*, char*);        // attach to a mount (0 = none)
 int fn_8012A234(Handle*);                // riding a mount object
 int fn_8012A23C(Handle*);                // riding a carrier
 Mount* fn_8012A244(Handle*);             // the mount

@@ -51,7 +51,7 @@ extern F32 lbl_80406F68;   // pi
 extern F32 lbl_80406F6C;   // 2 pi
 extern F32 lbl_80406F88;   // degrees -> radians
 extern F32 lbl_803D5278[]; // frame time
-int fn_800B65C8(Npc*, int);            // set state
+void fn_800B65C8(Npc*, int);            // set state
 void fn_800B6808(Npc*, int);           // set action
 void fn_801E8AE8(Npc*, float);
 int fn_8023B8C8(Npc*, int, int, int, int);   // play animation

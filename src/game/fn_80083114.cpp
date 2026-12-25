@@ -8,8 +8,8 @@ extern GP(char) lbl_80404FA0[2];
 extern char lbl_80354D58[];
 extern F32 lbl_80406F68;
 void fn_800826A8(Ent*, float);
-int fn_8028D774(char*, Vec3f*, char*, int, int, int, float, float, float, float, int, int, int, int);
-void fn_801C0BFC(char*, Vec3f*, int);
+int fn_8028D774(char*, Vec3f*, char*, int, int, float, float, int, float, float, int, int, int, int);
+int fn_801C0BFC(char*, Vec3f*, int);
 }
 // Something stepped at p: every active entry within 0.2 of its size pulses, splashes and sloshes (owns its literals).
 extern "C" void fn_80083114(char* o, Vec3f* p)
@@ -23,7 +23,7 @@ extern "C" void fn_80083114(char* o, Vec3f* p)
             if (!((d * d).Ref().Sum() >= r * r)) {
                 fn_800826A8(e, -lbl_80406F68);
                 GP(char)* tbl = lbl_80404FA0;
-                fn_8028D774(tbl[e->kind], &e->pos, e->rot, 0, 0, 0, 0.0f, 1.0f, 1.0f, 1.0f, 0, -1, 0, 0);
+                fn_8028D774(tbl[e->kind], &e->pos, e->rot, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
                 fn_801C0BFC(lbl_80354D58, &e->pos, 0);
             }
         }

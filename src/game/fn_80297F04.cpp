@@ -88,13 +88,13 @@ extern GP(FrameHeap) lbl_8040586C;
 extern S32 lbl_80406024;
 extern Vec2 lbl_803D578C[4];
 extern Quads lbl_803D62B4;
-void fn_80297EB0(void);
+int fn_80297EB0(void);
 void fn_802B8E6C(int, int, int, void*);
 void fn_802B8D7C(int);
 void fn_802B8F4C(int, int, int, void*);
 void fn_802B8EDC(int, int, int, void*);
 }
-extern "C" void fn_80297F04(S32* o)
+extern "C" int fn_80297F04(S32* o)
 {
     if (lbl_80406024 == 0) {
         Vec2* p = lbl_803D578C;

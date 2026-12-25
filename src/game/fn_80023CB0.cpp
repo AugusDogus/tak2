@@ -23,7 +23,7 @@ struct ParamSet {
     AIParams p;
 };
 extern "C" ParamSet* fn_801CD9DC(void*, const char*, int);   // find
-extern "C" void fn_801CDA94(void*);                         // base ctor
+extern "C" int fn_801CDA94(void*);                         // base ctor
 extern "C" void fn_801CDB30(void*, const char*, const char*);
 extern "C" void fn_801CDA84(void*, void*);                  // add
 

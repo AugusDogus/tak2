@@ -464,7 +464,7 @@ struct Engine {
 static inline int Cast(SegQuery& q, HitRec& h) { return h.Fill(q.GetRay(), lbl_80405750->Find(&q)); }
 
 extern "C" {
-void fn_801187FC(Obj*, int, int, int, int, int);
+int fn_801187FC(Obj*, int, int, int, int, int);
 void fn_8000BCB8(S32*);
 }
 // Object hook at obj+0xa8 (vptr at +0xc): slot 1 announces a script name.

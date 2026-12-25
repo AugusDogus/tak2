@@ -15,7 +15,7 @@ int fn_8010F17C(char*);                                   // player may use the 
 void fn_801150F4(char*, const char*, int, int);           // show / hide a prompt
 int fn_8011515C(char*, const char*, int);                 // prompt state
 int fn_802ABEEC(char*, int);                              // model property
-void fn_801187FC(char*, int, int, int, int, int);         // set the move mode
+int fn_801187FC(char*, int, int, int, int, int);         // set the move mode
 extern S32 lbl_803D5298[];                                // bolas unlocked
 extern const char lbl_8035FAA4[];                         // "bolaState"
 extern const char lbl_8035FAB0[];                         // "bolaMode"

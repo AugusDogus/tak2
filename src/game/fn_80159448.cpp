@@ -7,10 +7,10 @@ extern "C" {
 extern GP(char) lbl_80404EDC;               // HUD / game state
 extern char lbl_8035F6F4[], lbl_8035F700[];     // bone names
 extern char lbl_8036077C[];              // prompt name
-void fn_8005559C(char*, int, int, float);
+void fn_8005559C(char*, int, float, int);
 void fn_8010F194(void*, void*);
 void fn_801150F4(char*, const char*, int, int);
-void fn_801187FC(char*, int, int, int, int, int);
+int fn_801187FC(char*, int, int, int, int, int);
 void fn_80140B64(char* t, char* p);
 void fn_80140BC0(char* t, char* p);
 void fn_80155080(char*, const char*);
@@ -50,7 +50,7 @@ extern "C" void fn_80159448(char* s)
         S32 on = 1;
         pr->Set(&on);
     }
-    fn_8005559C(lbl_80404EDC + 0x516c, 0, 0, 0.0f);
+    fn_8005559C(lbl_80404EDC + 0x516c, 0, 0.0f, 0);
     F(S32, s, 0x19c) = 0;
     F(S32, s, 0x1a4) = 0;
     F(S32, s, 0x1a8) = 0;

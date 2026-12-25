@@ -32,7 +32,7 @@ void* fn_802B7190(void*, void*, void*, int, int);
 void fn_802B742C(void*, int);
 void fn_80277234(void*);
 void* fn_802B0CAC(int, void*);
-void fn_80281E38(const char*, void*, int);
+int fn_80281E38(const char*, void*, int);
 int fn_801CDE94(void*, int);
 }
 

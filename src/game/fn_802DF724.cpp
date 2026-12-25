@@ -363,7 +363,7 @@ static inline Color Lerp(const IColor& a, const IColor& b, float t)
 }
 // Bakes light into the grid: a cell with something right above it gets the shadow colour, then a segment towards the
 // sun gives a colour between shadow and lit by the distance of the hit, and marks the cell dark when the hit is near.
-extern "C" void fn_802DF724(void* self, Grid* o, Config* c)
+extern "C" int fn_802DF724(void* self, Grid* o, Config* c)
 {
     CellReq req;
     Vec3f up(0.0f, 1.0f, 0.0f);

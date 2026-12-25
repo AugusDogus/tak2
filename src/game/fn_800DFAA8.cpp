@@ -17,7 +17,7 @@ void fn_800E0B30(char* p, F32* v, float health);          // in a2=1   break che
 void fn_800E0874(char* p, char* tgt, float dist, float mass);
 void fn_800E0B6C(char* p, char* tgt, float dist, float mass);
 char* fn_800E0E20(char* p, float* out, Vec3f* at);        // out a2=1 in a3=3   nearest obstacle (distance out)
-void fn_800E0F40(char* p, int on, Vec3f* dir, float d2, float mass);
+void fn_800E0F40(char* p, int on, float d2, float mass, Vec3f* dir);
 void fn_800DB1B8(char*, float);                           // group step
 extern GP(char) lbl_80404F64;                             // game globals
 extern const float lbl_8035D6AC[];                        // 1e-7
@@ -46,7 +46,7 @@ extern "C" void fn_800DFAA8(char* p, float mass)
         }
         float od;
         char* obs = fn_800E0E20(p, &od, &at);
-        fn_800E0F40(p, (int)PORT_ADDR(obs), &at, od, mass);
+        fn_800E0F40(p, (int)PORT_ADDR(obs), od, mass, &at);
     }
     fn_800DB1B8(p + 0x7c8, mass);
 }

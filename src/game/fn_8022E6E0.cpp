@@ -12,7 +12,7 @@ struct Obj {
     int Count() { if (list) return list->Count(); return 0; }
 };
 struct Rec { S32 f0; char pad[0x50]; S32 f54; };
-extern "C" void fn_8022BB40(Obj* o);
+extern "C" int fn_8022BB40(Obj* o);
 // Prepares the object; when the child (+0x34) has entries clears the two fields of the record and returns 1.
 extern "C" int fn_8022E6E0(Obj* o, Rec* r)
 {

@@ -1,5 +1,5 @@
 #include "port/types.h"
-extern "C" void fn_801BF954(int f, int off, int whence);
+extern "C" int fn_801BF954(int f, int off, int whence);
 // Seek the file at +0 to its end... (whence 2, offset 0).
 extern "C" void fn_801CEDB0(char* o)
 {

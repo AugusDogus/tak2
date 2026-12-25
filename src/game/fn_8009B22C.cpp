@@ -14,7 +14,7 @@ struct Actor { U32 type; char p4[0x1fc - 4]; S32 kind; };
 extern "C" {
 extern TypeId lbl_803C5CFC[];            // class id / mask (actors)
 extern TypeId lbl_803C5D1C[];            // class id / mask (players)
-int fn_8009AF54(Prop* p, Actor* who);    // collected by
+void fn_8009AF54(Prop* p, Actor* who);    // collected by
 int fn_8009B394(Prop*, Actor*, Vec3f*, Vec3f*);   // in a3=3 a4=3   contact from above?
 int fn_8009BA50(Prop*, int);             // bounce off
 void fn_801E84A4(Prop*, Actor*, void*);   // base contact handling

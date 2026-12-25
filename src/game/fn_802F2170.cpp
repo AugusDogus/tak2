@@ -4,8 +4,8 @@ extern "C" {
 int fn_801C211C(void*, char*, char*);
 int fn_801C2EC4(void*, char*, char*, void*, int, int, int);
 int fn_801C3164(void*, char*, char*, void*, int, int, int, int);
-void fn_801C2AE0(float, void*, char*, char*, void*, int, int, int, int);
-void fn_801C239C(void*, char*);
+int fn_801C2AE0(float, void*, char*, char*, void*, int, int, int, int);
+int fn_801C239C(void*, char*);
 int fn_801C1D78(void*, char*);
 int fn_802F34BC(void*, void*, int);
 extern GP(void) lbl_804056A0;

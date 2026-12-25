@@ -99,7 +99,7 @@ Cam* fn_8021467C(char*, int);
 void fn_800FE834(Cam*, int, float);
 void fn_80138770(State*);
 float fn_80140E24(Anims*, int, int);
-void fn_8011B0F8(Inv*, int, float);
+int fn_8011B0F8(Inv*, int, float);
 }
 static inline int Flag(int x) { int r = 0; if (x) r = 1; return r; }
 static inline int On(int x) { int r = 1; if (!x) r = 0; return r; }

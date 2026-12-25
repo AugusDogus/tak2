@@ -14,7 +14,7 @@ extern char lbl_803826B8[];
 extern char lbl_80382070[];
 extern G lbl_80404C60;
 extern G lbl_80404C9C;
-void fn_80191044(O*, char*, int);
+int fn_80191044(O*, char*, int);
 void fn_80263290(char*, char*);
 int DVDConvertPathToEntrynum(char*);
 int fn_8019E38C(int, G*);

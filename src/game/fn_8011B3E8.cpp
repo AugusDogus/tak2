@@ -98,7 +98,7 @@ static inline void Approach(F32& v, float to, float step)
 }
 // Per-frame update of the player's power set (p): timers at +0x10/+0x14, the selected power's HUD entry, the two
 // pending slot changes and the marker sphere of power 13.
-extern "C" void fn_8011B3E8(Inv* p)
+extern "C" int fn_8011B3E8(Inv* p)
 {
     float dt = lbl_803D525C->dt;
     if (fn_80119C88(p->o->pad330)) p->blink ^= 1;

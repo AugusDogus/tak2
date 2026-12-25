@@ -42,14 +42,14 @@ extern char lbl_8034F364[];
 extern char lbl_8034F37C[];
 extern char lbl_8034F398[];
 void* fn_80055E38(void*, const char*);
-int fn_802752C4(void*, int);
+void fn_802752C4(void*, int);
 int fn_801C0580(const char*, int);
 int fn_80053B90(void*, const char*);   // load a data file
 int fn_80053CB8(void*, const char*);
 int fn_80053ECC(void*);
-int fn_802BEF44(void);
-int fn_80272E6C(void);
-int fn_800330A4(void*, const char*);
+void fn_802BEF44(void);
+void fn_80272E6C(void);
+void fn_800330A4(void*, const char*);
 }
 
 // Load the front-end resources: data files, sound banks and scripts.

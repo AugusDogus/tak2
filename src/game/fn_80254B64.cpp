@@ -130,7 +130,7 @@ extern "C" GP(World) lbl_80405750;
 extern "C" {
 extern GP(char) lbl_80405778;
 int fn_8023E000(char*, void*, char*);
-int fn_80246D68(char*, void*);
+void fn_80246D68(char*, void*);
 }
 // Moves the object between the stage lists and forgets its spawner link.
 extern "C" void fn_80254B64(char* o, void* obj)

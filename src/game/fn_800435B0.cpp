@@ -99,7 +99,7 @@ struct PickGameMenu : MenuList {
 };
 extern "C" {
 extern S32 lbl_80404E94;
-void fn_801C09A4(const char*, int, float, float);               // play a sound
+int fn_801C09A4(const char*, float, int, float);               // play a sound
 }
 
 // "Pick a Game" screen: build its widgets (backdrop, title, button hints, game list, slot list);
@@ -153,7 +153,7 @@ extern "C" void fn_800435B0(PickGameMenu* p, int newGame) {
     p->slots.SetTextFont(1, 0xff, 2, 2);
     p->slots.FadeIn(0, 0.0f);
     p->slots.text.SetWidth(p->w * 0.6f);
-    fn_801C09A4("menu_fade2", 0, 1.0f, 0.0f);
+    fn_801C09A4("menu_fade2", 1.0f, 0, 0.0f);
 }
 // ppcdiff-run: PPC_ARGS=a2=0 PPC_POKE=0x80404E94=0
 // ppcdiff-run: PPC_ARGS=a2=1 PPC_POKE=0x80404E94=1

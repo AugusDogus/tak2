@@ -106,11 +106,11 @@ int fn_802ABEEC(Model*, int);            // current animation id
 int fn_8023B8C8(Creature*, int, int, int, int);   // play animation
 void fn_801CA6EC(void*, int, void*, void*, int);
 void fn_800B6A34(Creature*, int);
-int fn_801C0E70(S32*);
+void fn_801C0E70(S32*);
 int fn_800B6218(Creature*);
 void fn_800B607C(Creature*);
 void fn_801E8AE8(Creature*, float);
-int fn_800DA1F0(Group*, Creature*);
+void fn_800DA1F0(Group*, Creature*);
 float fn_8018C24C(float, float);         // atan2f
 }
 static inline float Atan2(float x, float z)

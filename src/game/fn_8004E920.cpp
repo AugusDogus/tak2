@@ -139,9 +139,9 @@ int fn_8004E918(void);
 int fn_8004E740(void);
 void fn_802CDD90(void*, float, int);
 void fn_800682D0(void*, int, int, int);
-int fn_801CA6EC(void*, int, int, int, int);
+void fn_801CA6EC(void*, int, int, int, int);
 int fn_801AB198(void*);
-void fn_8006A5AC(void*);
+int fn_8006A5AC(void*);
 int fn_8003CF38(int);
 int fn_8003D034(int);
 }

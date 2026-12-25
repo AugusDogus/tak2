@@ -46,7 +46,7 @@ struct Out {
     S32 b;
 };
 extern "C" Settings lbl_803D6BE0;
-extern "C" void fn_80275E7C(Obj* o, S32* idx, F32* t, Out* out, float x)
+extern "C" void fn_80275E7C(Obj* o, float x, S32* idx, F32* t, Out* out)
 {
     float lo, hi;
     if (o->flags & 4) {

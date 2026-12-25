@@ -9,7 +9,7 @@ extern float lbl_8038416C[];
 extern int lbl_8040605C;
 float fn_801CDFCC(int*, float, float);
 }
-extern "C" float fn_802A5174(int a, float v) {
+extern "C" float fn_802A5174(float v, int a) {
     if (a) {
         float r = fn_801CDFCC(&lbl_8040605C, lbl_80384150[0], lbl_80384154[0]);
         if (a == 0xff) {

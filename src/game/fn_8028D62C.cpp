@@ -3,7 +3,7 @@ struct N { GP(void) h; char pad[4]; S32 key; char pad2[0xa8]; GP(N) next; U16 id
 extern "C" {
 extern GP(N) lbl_803D66F4[];
 int fn_8028D2FC(int);
-void fn_80294BF0(void*);
+int fn_80294BF0(void*);
 }
 extern "C" void fn_8028D62C(int a, int b)
 {

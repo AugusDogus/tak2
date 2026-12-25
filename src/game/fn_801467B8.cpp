@@ -5,7 +5,7 @@
 // ppcdiff-run: PPC_FEWVALS=2
 extern "C" char lbl_8034BA74[];
 extern "C" F32 lbl_80363278[];
-extern "C" void fn_802AF10C(char*, GP(char)*, char*);
+extern "C" int fn_802AF10C(char*, GP(char)*, char*);
 extern "C" void fn_802AD470(char*, float);
 extern "C" void fn_80239D48(char*);
 extern "C" int fn_80146D00(char*, int);

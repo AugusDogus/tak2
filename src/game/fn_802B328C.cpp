@@ -9,7 +9,7 @@ struct RenderMode {
     unsigned char sample[12][2];         // +0x1a
     unsigned char vfilter[7];            // +0x32
 };
-extern "C" void fn_801BAC74(char*);      // free
+extern "C" int fn_801BAC74(char*);      // free
 struct Node {
     GP(Node) next; GP(Node) prev; GP(char) data;
 #ifdef TAK2_HOST

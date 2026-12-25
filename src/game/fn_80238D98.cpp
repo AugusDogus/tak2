@@ -16,7 +16,7 @@ extern U16 lbl_80405FD8;
 void fn_80238BCC(int, void*);
 char* fn_801BA0CC(int, int);
 int fn_8019CB9C(void*, void*, int, char*, int, int, int);
-void fn_801BAC74(void*);
+int fn_801BAC74(void*);
 void OSResumeThread(void*);
 int fn_8019C5A0(void*);
 int fn_8019D024(void*, void*);
@@ -27,7 +27,7 @@ int DVDCheckDisk(void);
 void OSCancelThread(void*);
 void fn_8032C93C(int);
 void VIWaitForRetrace(void);
-void fn_80238F54(void);
+int fn_80238F54(void);
 }
 extern "C" int fn_80238D98(int a, int path, S32* out, int b, int c)
 {

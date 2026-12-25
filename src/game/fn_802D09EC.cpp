@@ -1,4 +1,4 @@
-extern "C" { extern char lbl_80385AC8[]; void fn_802CD674(void* o); void fn_802D6D08(void* p); void fn_802C8158(void* p); void fn_802D2230(void* a, void* b); }
+extern "C" { extern char lbl_80385AC8[]; int fn_802CD674(void* o); int fn_802D6D08(void* p); int fn_802C8158(void* p); void fn_802D2230(void* a, void* b); }
 static inline char* Inline1(char* a, const int& b) { return a + b; }
 static inline void Inline1(char* o) { char* p = o + 0x6be0; int n = 3; do { fn_802C8158(p); p += 0x540; } while (n-- != 0); }
 static inline char* Inline2(char* a, const int& b) { return a + b; }

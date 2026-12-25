@@ -82,9 +82,9 @@ extern TypeId lbl_803C5D5C[];                             // player type
 void fn_8007B054(Creature*, Vec3f* pos, Creature* victim);
 void fn_800B65C8(Creature*, int);                       // set state
 void fn_800B6808(Creature*, int);                       // set action
-int fn_800CA9FC(Creature*, float, float, float, float);
-int fn_800CAA10(Creature*, float, float);
-int fn_801E8AE8(Creature*, float);
+void fn_800CA9FC(Creature*, float, float, float, float);
+void fn_800CAA10(Creature*, float, float);
+void fn_801E8AE8(Creature*, float);
 int fn_8023B8C8(Creature*, int, int, int, int);         // play animation
 int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
 void* fn_80293088(const char* name, Vec3f* pos, void*, Vec3f*, int, int, int, int, int);

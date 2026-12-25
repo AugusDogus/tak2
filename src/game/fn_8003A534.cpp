@@ -23,15 +23,15 @@ extern Vec3f lbl_803D613C;              // zero offset
 void fn_8020B5C8(void*, int);
 void fn_80275DE0(void*);                // show model
 void fn_80275DD0(void*);                // hide model
-void fn_80293654(void*);                // start effect
-void fn_802935D0(void*);                // stop effect
+int fn_80293654(void*);                // start effect
+int fn_802935D0(void*);                // stop effect
 void fn_8003A004(char*, void*, unsigned char, Vec3f*);   // attach
 }
 static inline int IsA(void* o, const TypeId* t) { return (F(unsigned, o, 0x0) & t->mask) == t->value; }
 
 // Show or hide a command's object (actor, model, effect, attachment), set its hidden flag
 // (0x20000), and do the same for its child commands.
-extern "C" void fn_8003A534(char* p, int on) {
+extern "C" int fn_8003A534(char* p, int on) {
     switch (F(int, p, 0x18)) {
     case 2:
         F(Actor*, p, 0x28)->Show(on);

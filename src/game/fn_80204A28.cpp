@@ -11,9 +11,9 @@ extern "C" {
 extern char lbl_803D55F4[], lbl_803D53E4[];
 extern Vec3f lbl_803D5568, lbl_803D5578, lbl_803D5588, lbl_803D5598;   // function-level statics of the four fallback points
 extern S32 lbl_80405F94, lbl_80405F98, lbl_80405F9C, lbl_80405FA0;     // and their guards
-int fn_801E1DF8(char*, int, int);
-int fn_801E1DFC(char*);
-int fn_801E1E00(char*, const char*);
+void fn_801E1DF8(char*, int, int);
+void fn_801E1DFC(char*);
+void fn_801E1E00(char*, const char*);
 char* fn_801E1E58(char*, const char*, const char*);   // config lookup (primary key, fallback key)
 int fn_8018E650(char*, const char*, ...);             // sprintf
 int fn_80190C20(const char*, const char*);            // strcmp (0 = equal)
@@ -23,9 +23,9 @@ int fn_801CBA50(char*, char*, int, int);
 int fn_801CC020(char*, char*, int);
 double fn_8018F6F8(char*);                            // atof
 int fn_8018F71C(char*);                               // atoi
-int fn_802AB940(Script*, int, char*, int);            // set int parameter
-int fn_802AB988(Script*, int, char*, float);          // set float parameter
-int fn_802AB9CC(Script*, int, char*, const char*);    // set string parameter
+void fn_802AB940(Script*, int, char*, int);            // set int parameter
+void fn_802AB988(Script*, int, char*, float);          // set float parameter
+void fn_802AB9CC(Script*, int, char*, const char*);    // set string parameter
 }
 
 // Load an AI object's script parameters from its config: for each of up to 8 parameters read

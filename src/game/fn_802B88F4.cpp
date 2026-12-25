@@ -4,7 +4,7 @@ struct Pools { GP(Ent) ptr[3]; S32 cnt[3]; };
 extern "C" {
 extern Pools lbl_803DAF08;
 void fn_802BF038(int, int);
-void fn_801BAC74(void*);
+int fn_801BAC74(void*);
 }
 extern "C" void fn_802B88F4(void)
 {

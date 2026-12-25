@@ -101,7 +101,7 @@ extern S32 lbl_80405708;
 extern S32 lbl_80405F88;               // RNG
 extern F32 lbl_80406F6C;               // 2 pi
 extern F32 lbl_803D527C[];             // game time
-int fn_800B5820(Npc*, Vec3f*);
+void fn_800B5820(Npc*, Vec3f*);
 void fn_800B65C8(Npc*, int);            // set state
 void fn_800B6808(Npc*, int);           // set action
 int fn_800D0D74(Npc*, int);
@@ -111,15 +111,15 @@ float fn_8018D25C(float);              // cosf
 float fn_8018D424(float);              // sinf
 float fn_801CDFCC(S32* seed, float lo, float hi);
 void fn_801E8AE8(Npc*, float);
-int fn_80206B40(Npc*, Vec3f*, int, float, float);
+int fn_80206B40(Npc*, Vec3f*, float, float, int);
 void fn_8020B34C(Npc*);
-int fn_8020B538(Npc*, float, float);
+void fn_8020B538(Npc*, float, float);
 int fn_8023B8C8(Npc*, int, int, int, int);   // play animation
-int fn_8025145C(Npc*, int);
+void fn_8025145C(Npc*, int);
 int fn_80251500(Npc*, const char*);
-int fn_80251C28(Npc*);
+void fn_80251C28(Npc*);
 int fn_80251C44(Npc*, const char*, Vec3f*);
-int fn_80252418(Npc*);
+void fn_80252418(Npc*);
 void* fn_8026C034();
 int fn_8026C3A4(void*, const char*, int);
 }
@@ -249,7 +249,7 @@ extern "C" void fn_800B8D04(Npc* s)
             fn_8020B538(s, 0.5f, 0.5f);
             PORT_TEMP(Vec3f, v)(0.0f, 0.0f, 0.0f);
             v.Set(0.5f, 0.5f, 0.5f);
-            fn_80206B40(s, &v, 0, 0.01f, 0.0f);
+            fn_80206B40(s, &v, 0.01f, 0.0f, 0);
             return;
         }
         case 3:

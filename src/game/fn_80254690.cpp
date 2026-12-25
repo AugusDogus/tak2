@@ -167,7 +167,7 @@ extern GP(Stage) lbl_80405778;
 }
 extern "C" {
 int fn_8023E000(void* list, void* obj, void* to);
-int fn_80246AA8(void*, void*);
+void fn_80246AA8(void*, void*);
 }
 struct Entry {
     GP(void) obj;

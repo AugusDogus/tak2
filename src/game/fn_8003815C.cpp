@@ -6,7 +6,7 @@ int fn_8003A998(char*);
 int fn_80038374(char*, int, int, int);  // read next token of the given kind
 void* fn_8003BD30(void*, const char*);  // find command by name
 int fn_8023B99C(void*, const char*);    // bone index by name (0xff: none)
-void fn_8003A534(char*, int);
+int fn_8003A534(char*, int);
 void fn_80038370(char*);
 int fn_80038530(char*);
 void fn_80039688(char*, float);

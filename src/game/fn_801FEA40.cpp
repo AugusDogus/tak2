@@ -10,7 +10,7 @@ char* fn_8026C3A4(int a, char* name, int b);
 void fn_8026E8F4(void* p);
 float fn_801CDFCC(void* g, float a, float b);
 void fn_801FEB30(void* o);
-void fn_801E1E04(void* c, const char* a, const char* b);
+int fn_801E1E04(void* c, const char* a, const char* b);
 }
 // Looks up the two resources named after the object at +4 (primary name, then the fallback); on success applies them, computes the delay and starts the cursor.
 extern "C" void fn_801FEA40(char* o)

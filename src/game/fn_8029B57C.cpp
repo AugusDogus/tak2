@@ -8,7 +8,7 @@ extern GP(N) lbl_803D6A18[];
 Obj* fn_8029ABE0(unsigned h);
 int fn_8029B4D0(int self, unsigned h);
 void fn_8029B3C8(int self, unsigned h);
-void fn_8029AEA0(int self, unsigned h, int z);
+int fn_8029AEA0(int self, unsigned h, int z);
 }
 extern "C" void fn_8029B57C(int self, unsigned h)
 {

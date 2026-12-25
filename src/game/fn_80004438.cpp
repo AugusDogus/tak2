@@ -66,13 +66,13 @@ extern S32 lbl_80405B44, lbl_80405B48, lbl_80405B4C;   // guards of the function
 extern Vec3f lbl_803BE9AC;            // eye offset
 extern Vec3f lbl_803BE9B8[4][4];      // corners of the four screen quarters
 extern Vec2f lbl_803BEA78[4];         // and their texture coordinates
-int fn_8010F194(void*, void*);
-int fn_8005559C(void*, int, int, float);
+void fn_8010F194(void*, void*);
+void fn_8005559C(void*, int, float, int);
 int fn_80214620(void*, int);
 char* fn_8021467C(void*, int);
 Vec3f* fn_80217598(void*);
-int fn_80217548(void*, const Vec3f&);
-int fn_80217568(void*, Vec3f*);
+void fn_80217548(void*, const Vec3f&);
+void fn_80217568(void*, Vec3f*);
 Vec3f* fn_80217590(void*);
 int fn_802174F8(void*, Vec3f*);
 int fn_80190E70(const char*);                         // strlen
@@ -81,7 +81,7 @@ Actor* fn_801D5A28(const char*);
 float fn_8018C24C(float, float);                      // atan2f
 float fn_8018D424(float);                             // sinf
 float fn_8018D25C(float);                             // cosf
-void fn_80066874(void);
+int fn_80066874(void);
 float fn_800679F0(float);
 int fn_8029F1D4(void*);
 void* fn_8029FEEC(int);
@@ -104,7 +104,7 @@ static inline float Pitch(const Vec3f& v) { float y = v.y; return Atan2(y, LenXZ
 extern "C" void fn_80004438(Look* p) {
     fn_8010F194(p->avatar, p->state);
     p->actor = p->avatar->actor;
-    fn_8005559C(lbl_80404EDC + 0x516c, 0, 0, 0.0f);
+    fn_8005559C(lbl_80404EDC + 0x516c, 0, 0.0f, 0);
 
     Skeleton* sk = p->avatar->bones;
     if (fn_80214620((char*)sk + 0x70, 4)) {

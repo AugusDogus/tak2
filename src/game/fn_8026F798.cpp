@@ -27,7 +27,7 @@ typedef struct {
 } Instance;
 
 void fn_8026F8BC(void *, int);
-void fn_802B0364(S16 *);
+int fn_802B0364(S16 *);
 unsigned int fn_802AFDA8(unsigned int, U32 *);
 void fn_802AFDE8(void *, void *, int, void *, int);
 int fn_802B102C(void *, void (*)(void *, void *, int, void *, int), int, int, unsigned int, void *, void *);

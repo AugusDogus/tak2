@@ -6,7 +6,7 @@ void fn_80206A54(void*, float, float, float, int);
 void fn_80206AC8(void*, float, float, float, int);
 }
 // Starts the three channel ramps from the vector.
-extern "C" void fn_80206B40(void *self, F32 *vec, int dur, float rate0, float rate1) {
+extern "C" int fn_80206B40(void *self, F32 *vec, float rate0, float rate1, int dur) {
     float r0 = rate0;
     int d = dur;
     float r1 = rate1;

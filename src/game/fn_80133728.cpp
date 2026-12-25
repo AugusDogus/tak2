@@ -745,7 +745,7 @@ float fn_80140DDC(Surfaces* e, int x);
 float fn_80140E80(Surfaces* e, int x);
 void fn_80140F9C(Surfaces* e, int x, F32* a, F32* b);
 float fn_80140F10(Surfaces* e, int surf);
-void fn_8013C708(State* s, float d, F32* a, F32* b, int one, int flag);
+void fn_8013C708(State* s, F32* a, F32* b, int one, int flag, float d);
 void fn_801325F0(State* s, float dt, float yaw, float b, float c, float d);
 void fn_801327AC(State* s);
 void fn_801327D8(State* s, float dt);
@@ -755,13 +755,13 @@ void fn_80132944(State* s, float yaw, float b);
 void fn_8013296C(State* s, float dt, Vec3f* dir, Vec3f* c, Vec3f* b, float f);
 void fn_80133100(State* s, float dt, Vec3f* dir);
 void fn_80132B90(State* s, float dt, Vec3f* c, Vec3f* b, Vec3f* a, Vec3f* out);
-void fn_80133154(State* s, float dt, Vec3f* out, float f);
-void fn_80133558(State* s, float dt, Vec3f* out);
+void fn_80133154(State* s, Vec3f* out, float dt, float f);
+void fn_80133558(State* s, Vec3f* out, float dt);
 void fn_801335C4(State* s, float dt, Vec3f* a, Vec3f* d, Vec3f* out);
 void fn_80133650(State* s, Vec3f* out);
 void fn_8013368C(State* s, Vec3f* a, Vec3f* d, Vec3f* out);
 void fn_8013C474(State* s, Obj* sub, Vec3f* p, Vec3f* out);
-int fn_80139A78(State* s, Vec3f* p, HitRec* h, float a, float b);
+int fn_80139A78(State* s, Vec3f* p, float a, float b, HitRec* h);
 void fn_8013C37C(State* s, HitRec* h);
 void fn_8013C610(State* s);
 float fn_801107DC(Player* o, float h);
@@ -818,12 +818,12 @@ extern "C" void fn_80133728(State* s, float dt)
         if (onPath) {
             a = fn_80140D94(&s->surf, s->oldSurf);
             b = fn_80140DDC(&s->surf, s->oldSurf);
-            fn_8013C708(s, d, &a, &b, 1, 1);
+            fn_8013C708(s, &a, &b, 1, 1, d);
             fn_801325F0(s, dt, yaw, f25c, a, b);
         } else {
             a = s->surf.A();
             b = s->surf.B();
-            fn_8013C708(s, d, &a, &b, 1, 0);
+            fn_8013C708(s, &a, &b, 1, 0, d);
             fn_801325F0(s, dt, yaw, f25c, a, b);
         }
         break;
@@ -886,9 +886,9 @@ extern "C" void fn_80133728(State* s, float dt)
             }
         }
         if (onPath) fn_80132B90(s, dt, &C, &B, &A, &N);
-        else fn_80133154(s, dt, &N, s->surf.speeds->c);
+        else fn_80133154(s, &N, dt, s->surf.speeds->c);
         break;
-    case 4: fn_80133558(s, dt, &N); break;
+    case 4: fn_80133558(s, &N, dt); break;
     case 5: fn_801335C4(s, dt, &A, &D, &N); break;
     case 6: fn_80133650(s, &N); break;
     case 7: fn_8013368C(s, &A, &D, &N); break;
@@ -984,7 +984,7 @@ extern "C" void fn_80133728(State* s, float dt)
     q.Done();
     s->pos = s->oldPos + N;
     int ground = 0;
-    if (fn_80139A78(s, &P, &bh, s->surf.tune->height, s->Pos().y - P.y - s->f2864 - s->surf.tune->f1c)) ground = bh.nrm.y >= s->minSlope;
+    if (fn_80139A78(s, &P, s->surf.tune->height, s->Pos().y - P.y - s->f2864 - s->surf.tune->f1c, &bh)) ground = bh.nrm.y >= s->minSlope;
     Vec3f W, X;
     float dotN;
     if (ground) {

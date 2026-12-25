@@ -22,7 +22,7 @@ extern char lbl_803D617C[];              // light list
 int fn_802ABAD4(char*, int, const char*);      // model int property
 float fn_802ABB10(char*, int, const char*);    // model float property
 void* memset(void*, int, unsigned);
-int fn_802787E8(char*, Light*);
+void fn_802787E8(char*, Light*);
 }
 // Projectile light: darts (kinds 0xf-0x18) take an optional light colour from their model
 // properties plus life time and damage; glowing shots (0x41, 0x5e-0x61; 0x45, 0x49, 0x57, 0x59,

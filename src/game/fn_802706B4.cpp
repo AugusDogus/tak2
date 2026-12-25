@@ -37,7 +37,7 @@ float fn_8018D04C(float);  // atanf
 void fn_802709EC(Frustum*, int, float, float);
 }
 // Sets up the view volume from the clip distances, the vertical field of view (degrees) and the aspect ratio.
-extern "C" void fn_802706B4(Frustum* o, float zNear, float zFar, float fogA, float fogB, float fov, float aspect, int fog)
+extern "C" void fn_802706B4(Frustum* o, float zNear, float zFar, int fog, float fogA, float fogB, float fov, float aspect)
 {
     float a = fov * 0.5f;
     float q = lbl_80406F70;

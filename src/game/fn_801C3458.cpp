@@ -5,7 +5,7 @@ typedef struct __va_list_tag {
     char* reg_save_area;
 } va_list[1];
 extern "C" {
-void fn_8030C3B8(char*, const char*, va_list);   // vsprintf
+int fn_8030C3B8(char*, const char*, va_list);   // vsprintf
 void fn_801C3428(void*, int, const char*);
 }
 // Format and log a message.

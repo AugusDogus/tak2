@@ -11,7 +11,7 @@ struct TexDesc {
     U16 h20, h22, h24;
     char pad26[0x48 - 0x26];
 };
-extern "C" void fn_802BF5E4(unsigned short, int, TexDesc*, int);   // create texture
+extern "C" int fn_802BF5E4(unsigned short, int, TexDesc*, int);   // create texture
 // Create texture id from raw pixels: 1 byte per pixel -> format 0x21, 2 -> 0x12, 3 -> 3, 4 -> 0x1c.
 extern "C" void fn_802BF9BC(unsigned short id, unsigned short w, unsigned short h, int bpp, char* data)
 {

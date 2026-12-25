@@ -2,8 +2,8 @@
 extern "C" {
 extern int lbl_804055B0;
 int fn_801B86DC(); void fn_801B77A4(unsigned char, int); void fn_801B8620(int);
-int fn_801AC524(int); void fn_801B7AA8(int, int, int); void fn_801B8A90(int);
-void fn_801BBC24(int); void fn_801BC648(); void fn_801BC7EC(int);
+int fn_801AC524(int); int fn_801B7AA8(int, int, int); void fn_801B8A90(int);
+int fn_801BBC24(int); void fn_801BC648(); void fn_801BC7EC(int);
 }
 extern "C" int fn_801B8628() {
     if (lbl_803A6924.magic == (int)0x87654321) return 1;

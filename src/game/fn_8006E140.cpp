@@ -1,5 +1,5 @@
 #include "port/types.h"
-extern "C" void fn_8006E0C8(void*);
+extern "C" int fn_8006E0C8(void*);
 struct Game { char pad[0x1bc0]; F32 vx; F32 vy; F32 x; F32 y; F32 t; };
 // Advance the cursor move by dt (clamped to the time left) and refresh it (owns its literal).
 extern "C" void fn_8006E140(Game* g, float dt)

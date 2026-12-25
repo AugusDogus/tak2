@@ -22,7 +22,7 @@ extern "C" {
 extern Timing lbl_803D525C;
 void fn_800E7C10(Cata* o);
 void fn_800E7CA0(Cata* o);
-int fn_801C0C2C(const char*, Vec3f*, int, float, float);   // sound at a position with a volume
+int fn_801C0C2C(const char*, Vec3f*, float, float, int);   // sound at a position with a volume
 }
 static inline float Clamp(float v, float lo, float hi) {
     if (v < lo) return lo;
@@ -44,7 +44,7 @@ extern "C" void fn_800E6AF0(Cata* s, Hit* hit, void* a, void* b)
     if (hit->Ignored()) return;
     hit->Apply(a, b, -1);
     if (sq > 4.0f && lbl_803D525C.Time() > s->bumpTime + 2.0f) {
-        fn_801C0C2C("cata_bump", &s->pos, 0, Clamp(sq * 0.01f, 0.0f, 1.0f), 0.0f);
+        fn_801C0C2C("cata_bump", &s->pos, Clamp(sq * 0.01f, 0.0f, 1.0f), 0.0f, 0);
     }
     s->bumpTime = lbl_803D525C.Time();
 }

@@ -20,7 +20,7 @@ extern F32 lbl_80406F68;   // pi
 extern F32 lbl_80406F6C;   // 2 pi
 extern F32 lbl_80406F88;   // degrees -> radians
 extern F32 lbl_80406F8C;   // radians -> degrees
-int fn_800FC350(Camera*);
+void fn_800FC350(Camera*);
 float fn_8018C24C(float, float);   // atan2f
 float fn_8018D500(float);          // tanf
 void fn_8020F25C(Quat*, float, float, float);   // quaternion from Euler angles in degrees

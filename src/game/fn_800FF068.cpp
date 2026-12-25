@@ -38,7 +38,7 @@ struct FollowCam {
 };
 extern "C" {
 extern F32 lbl_80406F8C;                 // 180 / pi
-int fn_800F647C(void*, F32* ang, float x, float z);            // out a2=1
+int fn_800F647C(void*, float x, float z, F32* ang);            // out a2=1
 int fn_800FCD7C(FollowCam*, Vec3f*, Vec3f*, int, float);       // in a2=3 a3=3 out a3=3
 void fn_801B74A0(float, float, Vec3f*, Vec3f*);
 }
@@ -63,7 +63,7 @@ extern "C" void fn_800FF068(FollowCam* c, Vec3f* eye, Vec3f* look)
     F32 hint;
     c->flags &= ~0x04000000;
 #define TRY(a, d) fn_801B74A0(a, d, eye, look); fn_800FCD7C(c, &P, look, 2, 0.0f); if (!(c->flags & 2)) return;
-    if (fn_800F647C(c->hints, &hint, pos.x, P.z) == 1) {
+    if (fn_800F647C(c->hints, pos.x, P.z, &hint) == 1) {
         TRY(hint, -dist)
         TRY(hint, -dist * 0.7f)
         TRY(hint, -dist * 0.5f)

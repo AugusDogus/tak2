@@ -9,6 +9,6 @@ struct Inv { char pad[0x1a4]; GP(Rec) recs; char pad1a8[8]; S32 cur; bool Is(int
 struct Player { char pad[0x5bf8]; GP(Inv) inv; char pad5bfc[0x8dc]; GP(Held) held; };
 struct C { char pad[0x21c]; GP(Player) o; };
 extern "C" void fn_8009B680(Held*);
-extern "C" void fn_8011C064(C*, int, int, int);
+extern "C" int fn_8011C064(C*, int, int, int);
 extern "C" void fn_8023AF58(Held*, float);
 extern "C" void fn_8011C600(C* p) { fn_8009B680(p->o->held); p->o->held->Release(); fn_8011C064(p, p->o->held->type->id, p->o->held->flags, 0); if (!(p->o->inv->Is(p->o->inv->cur, 4))) { fn_8023AF58(p->o->held, 0.0f); p->o->held = 0; } else p->o->held->Drop(1); }

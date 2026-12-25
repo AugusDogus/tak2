@@ -1,6 +1,6 @@
 #include "port/types.h"
 extern "C" {
-void fn_8022BB40(void* o);
+int fn_8022BB40(void* o);
 void fn_8022E5F4(void* o);
 }
 // Prepares the object (once) and returns the sub-object at +0x80.

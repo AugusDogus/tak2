@@ -3,8 +3,8 @@
 struct O { char a[0x10]; GP(void) vt; S32 v14; char b[0x6c]; GP(O) v84; GP(O) v88; GP(O) v8c; S32 v90; S32 v94; };
 extern "C" {
 extern char lbl_803878D8[];
-void fn_802CC34C(O* o);
-void fn_802D65E4(void* p);
+int fn_802CC34C(O* o);
+int fn_802D65E4(void* p);
 void fn_802C9B18(O* o);
 }
 extern "C" O* fn_802C94C0(O* o)

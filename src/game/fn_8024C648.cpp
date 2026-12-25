@@ -230,7 +230,7 @@ int fn_8024E620(Chain* t, Vec3f* g, Vec3f* v);       // in a2=3 a3=3
 void fn_8024E710(Chain* t, int r, Body* b, Vec3f* g, Vec3f* v, Vec3f* pos);   // in a4=3 a5=3 a6=3
 void fn_8024D6EC(Chain* t, int idx, Body* b);
 const M4* fn_802AE24C(Node*);            // world matrix of a scene node
-void fn_8020E6CC(M4* m, M4* inv);        // in a1=16 out a2=16
+int fn_8020E6CC(M4* m, M4* inv);        // in a1=16 out a2=16
 }
 // Chain constraint pass: n relaxation sweeps of the link lengths, collision of the chain against every type-2 body of the
 // iterator, optional clamp of flagged links to a box in the frame of the attachment node, the owner hook, and the bounds.

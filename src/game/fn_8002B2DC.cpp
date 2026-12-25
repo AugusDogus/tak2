@@ -26,7 +26,7 @@ void* fn_8012A260(void* item);
 void fn_800E7C10(void* o);
 void fn_800E7CA0(void* o);
 void fn_8010F7AC(Actor* a, int x);
-void fn_80146D00(S32* p, int x);
+int fn_80146D00(S32* p, int x);
 void fn_8002B2DC(void* a, void* b) {
     int mode = 1;
     Actor* self = fn_801D5FBC(a, b, 0);

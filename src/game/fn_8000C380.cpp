@@ -37,9 +37,9 @@ void fn_802AB5A4(void*, void*, float);
 int fn_8023B958(void*, const char*, unsigned char*);   // out a3=1
 Vec3f fn_8023BF5C(void* actor, int node);
 void fn_801CA6EC(void*, int, int, void*, void*);
-int fn_8000BC5C(void*);
-float fn_8000BD2C(Vec3f*, Vec3f*, float, float, Vec3f*);
-int fn_8000BFD8(void*, Vec3f*, Vec3f*);
+void fn_8000BC5C(void*);
+float fn_8000BD2C(Vec3f*, Vec3f*, Vec3f*, float, float);
+void fn_8000BFD8(void*, Vec3f*, Vec3f*);
 }
 struct Anim {
     char pad[0xc];
@@ -114,7 +114,7 @@ extern "C" void fn_8000C380(char* a, void* b) {
         Vec3f* h = &hp;
         Vec3f* c = &cur;
         Vec3f* to = o ? &Pos(o) : c;
-        float step = fn_8000BD2C(h, c, 50.0f, Min(dist, 4.0f), to);
+        float step = fn_8000BD2C(h, c, to, 50.0f, Min(dist, 4.0f));
         writeBeam = 1;
         drawBeam = 1;
         if (!(step < dist)) {
@@ -129,7 +129,7 @@ extern "C" void fn_8000C380(char* a, void* b) {
     case 3:
         writeBeam = 1;
         {
-            float step = fn_8000BD2C(&hp, &cur, -25.0f, 0.1f, &cur);
+            float step = fn_8000BD2C(&hp, &cur, &cur, -25.0f, 0.1f);
             drawBeam = 1;
             if (!(step > 0.1f)) {
                 F(Anim*, self, 0xa8)->Play("frog_gulp");

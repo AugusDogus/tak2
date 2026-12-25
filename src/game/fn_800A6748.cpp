@@ -143,8 +143,8 @@ struct Teeter {
     Vec3f& Ang() { return ang; }
 };
 extern "C" {
-int fn_80206C10(Teeter*, float);         // integrate the rotation
-int fn_801E2C4C(Teeter*, float);
+void fn_80206C10(Teeter*, float);         // integrate the rotation
+void fn_801E2C4C(Teeter*, float);
 }
 static inline float Max(float a, float b) { if (!(a <= b)) return a; return b; }
 static inline float Min(float a, float b) { if (!(a >= b)) return a; return b; }

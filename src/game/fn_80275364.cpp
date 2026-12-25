@@ -7,7 +7,7 @@ void fn_801B9E58(int);                   // select heap
 void* fn_801C02F8(const char*);          // archived file
 int fn_801CF3A0(void*);                  // unpacked size
 char* fn_801BA0CC(int, int);             // aligned alloc
-void fn_801CF2D0(void*, void*);          // extract
+int fn_801CF2D0(void*, void*);          // extract
 char* fn_801B8C10(const char*, S32*, S32*);   // read whole file
 }
 // Read file name into memory (from the archive when packed there); 1 on success.

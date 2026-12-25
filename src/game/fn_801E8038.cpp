@@ -47,7 +47,7 @@ extern S32 lbl_80405BD4;
 extern char lbl_803D6148[];
 int fn_802C16D0(Contact*, void*, Vec3f*, Vec3f*);
 int fn_802C1648(Contact*, Vec3f*, Vec3f*);
-int fn_802C217C(Contact*, Vec3f*, Vec3f*, F32*, F32*);
+void fn_802C217C(Contact*, Vec3f*, Vec3f*, F32*, F32*);
 int fn_801E7370(Obj*, Vec3f*, Vec3f*);
 }
 static inline void Flip(Vec3f& v) { v = Vec3f(-v.x, -v.y, -v.z); }

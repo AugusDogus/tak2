@@ -50,7 +50,7 @@ extern F32 lbl_80406F6C;                 // 2 pi
 extern F32 lbl_80406F88;                 // degrees to radians
 extern F32 lbl_80406F8C;                 // radians to degrees
 extern TypeId lbl_803C5D4C[];
-void fn_800F647C(Vec3f*, F32*, float, float);   // in a1=3 out a2=1   (heading in degrees from a point to (x, z))
+int fn_800F647C(Vec3f*, float, float, F32*);   // in a1=3 out a2=1   (heading in degrees from a point to (x, z))
 }
 static inline bool IsType(Obj* o, TypeId* t) { return (o->type & t->mask) == t->value; }
 static inline float Y(const Vec3f& v) { return v.y; }
@@ -81,7 +81,7 @@ extern "C" S32 fn_80141CC4(Player* pl)
             d = p - q;
             if (__builtin_fabsf(Y(d)) < 0.25f && LenSqXZ(d) < 1.3225f) {
                 F32 ang;
-                fn_800F647C(&p, &ang, q.x, q.z);
+                fn_800F647C(&p, q.x, q.z, &ang);
                 ang = WrapPi(ang * lbl_80406F88 - yaw) * lbl_80406F8C;
                 if (__builtin_fabsf(ang) < 90.0f && __builtin_fabsf(yaw - oyaw) < 90.0f * lbl_80406F88) {
                     pl->target = o;

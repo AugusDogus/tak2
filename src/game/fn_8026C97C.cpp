@@ -24,7 +24,7 @@ extern F32 lbl_803D5768[];
 extern F32 lbl_804057B8, lbl_804057BC, lbl_804057C0, lbl_804057C4, lbl_804057C8, lbl_804057CC;
 int fn_8026BA3C(Path*, const char*);
 int fn_8026BB24(Path*);
-int fn_8026E158(Path*);
+void fn_8026E158(Path*);
 }
 static inline int Round(float f) { return (int)(f + 0.5f); }
 static inline float GX(const Vec3f& v) { return v.x; }

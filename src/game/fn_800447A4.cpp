@@ -130,7 +130,7 @@ void fn_802D0730(void*, const char*);   // dialog text
 void fn_802D32EC(void*, float, float, float, float);   // colour
 void fn_802D30A8(void*, float, float);
 void fn_802D31F4(void*, int);
-void fn_802CDA1C(void*, int, float);
+void fn_802CDA1C(void*, float, int);
 }
 
 // Show the "Accessing Data / Please wait" memory card box (+0x6548).
@@ -153,5 +153,5 @@ extern "C" void fn_800447A4(Scr* s) {
     fn_802D32EC(box, 0.0f, 0.0f, 0.0f, 0.0f);
     fn_802D30A8(p + 0xc1c8, 0.0f, 20.0f);
     fn_802D31F4(box, 0x6000);
-    fn_802CDA1C(box, 0, 0.75f);
+    fn_802CDA1C(box, 0.75f, 0);
 }

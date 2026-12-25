@@ -82,14 +82,14 @@ extern char lbl_803D5340[];              // message hub
 void fn_800B65C8(Creature*, int);            // set state
 void fn_800B6808(Creature*, int);            // set action
 int fn_800BA260(Creature*);
-int fn_801C0BD0(const char*, Creature*, S32*, float, float);
-int fn_801C0E70(S32*);
+int fn_801C0BD0(const char*, Creature*, float, float, S32*);
+void fn_801C0E70(S32*);
 void fn_801CA81C(void*, int, void*, void*, void*);
 void fn_80205600(Creature*, float);
 void fn_80205704(Creature*, float);
 void fn_8020669C(Creature*, float);
 void fn_80206714(Creature*, float);
-int fn_8023AF58(Creature*, float);
+void fn_8023AF58(Creature*, float);
 int fn_802ABAD4(Model*, int, const char*);      // model int property
 }
 // Enemy "float along a path" state (loop sound "happy_floating_loop"). Action 0: fn_800BA260 must find it a path
@@ -126,7 +126,7 @@ extern "C" void fn_800B87F8(Creature* o)
         m->f84 = 0;
         m->f90 = 0;
         fn_801C0E70(&o->sound);
-        fn_801C0BD0("happy_floating_loop", o, &o->sound, 1.0f, 0.0f);
+        fn_801C0BD0("happy_floating_loop", o, 1.0f, 0.0f, &o->sound);
         break;
     }
     case 3:

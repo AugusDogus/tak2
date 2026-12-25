@@ -23,9 +23,9 @@ extern char lbl_80354894[];              // effect name
 int fn_800B78E0(char*);
 int fn_800D0928(char*);
 int fn_801C0BFC(char*, Vec3f*, int);    // sound at position
-int fn_801CA6EC(void*, int, void*, void*, void*);   // post a message
-int fn_8023AF58(void*, float);
-int fn_8028D774(const char*, Vec3f*, int, int, int, int, float, float, float, float, int, int, int, int);   // spawn effect
+void fn_801CA6EC(void*, int, void*, void*, void*);   // post a message
+void fn_8023AF58(void*, float);
+int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);   // spawn effect
 int fn_80294BF0(void*);
 int fn_802ABEEC(char*, int);             // current animation id
 }
@@ -45,7 +45,7 @@ extern "C" int fn_800B6DB0(char* s)
         if (F(S32, s, 0x824) == 6 && (F(S32, s, 0x934) == 5 || F(S32, s, 0x934) == 1)) {
             fn_800D0928(s);
             fn_801C0BFC(lbl_8035BF70, (Vec3f*)(s + 0x34), 0);
-            fn_8028D774(lbl_80354894, (Vec3f*)(s + 0x34), 0, 0, 0, 0, 0.0f, 1.0f, 1.0f, 1.0f, 0, -1, 0, 0);
+            fn_8028D774(lbl_80354894, (Vec3f*)(s + 0x34), 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
             fn_8023AF58(s, 0.0f);
         }
         return 1;

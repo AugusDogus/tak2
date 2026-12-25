@@ -87,7 +87,7 @@ int fn_8023B8C8(Creature*, int, int, int, int);         // play animation
 void fn_800B6808(Creature*, int);                       // set action
 void fn_800B65C8(Creature*, int);                       // set state
 void fn_800B5820(Creature*, const Vec3f&);              // move to
-int fn_800D0A18(Creature*, int, Vec3f*, Vec3f*);        // take damage
+void fn_800D0A18(Creature*, int, Vec3f*, Vec3f*);        // take damage
 }
 // Enemy hit reaction (scheme of fn_800C563C) for a carried / riding enemy: reaction animation by the current move id
 // (o+0x924), dropped at once (state 0x10) when its carrier (o+0x908) is gone, otherwise damage by attack kind, turn

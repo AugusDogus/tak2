@@ -1,5 +1,5 @@
 #include "port/types.h"
-extern "C" { extern const F32 lbl_8038A368[]; void fn_8029F578(int a, int b, int c, int d, int e, int f, char* g); }
+extern "C" { extern const F32 lbl_8038A368[]; int fn_8029F578(int a, int b, int c, int d, int e, int f, char* g); }
 struct O { char pad[0x2c]; F32 f; S32 p30; S32 p34; char pad2[0x50]; char b88, b89, b8a, b8b, b8c, b8d, b8e, b8f; char pad3[3]; char b93; char pad4[3]; char b97; };
 extern "C" void fn_802F1F04(O* o) {
     float z = lbl_8038A368[0];

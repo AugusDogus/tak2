@@ -23,7 +23,7 @@ extern F32 lbl_80350004[];
 int OSSuspendThread(void*);
 int OSResumeThread(void*);
 void VIWaitForRetrace(void);
-void fn_8029F9D8(void*);                // free icon
+int fn_8029F9D8(void*);                // free icon
 void fn_80299590(int, int, int);
 void fn_80299ED0(void);
 int fn_80299860(int);
@@ -35,7 +35,7 @@ void fn_802AD470(void*, float);
 void fn_8029FA4C(int);
 void fn_8029F260(void*);
 void fn_8029D4F8(void);
-void fn_80294BF0(void*);
+int fn_80294BF0(void*);
 void fn_8028C858(int);
 void fn_8029A82C(void*);
 void fn_8029B7E8(int);

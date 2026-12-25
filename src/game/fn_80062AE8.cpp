@@ -8,15 +8,15 @@ struct Card { char pad[8]; U16 need[3]; char pad2[2]; S32 special; S32 found; ch
 extern "C" {
 extern GP(char) lbl_80404F64;
 extern Card lbl_8039A5CC[];
-int fn_80064074(char*, int);
+void fn_80064074(char*, int);
 char* fn_802D6284(const char*, ...);           // format into a static buffer
 void fn_802D7018(char*, const char*);          // set text
 void fn_802D3E30(char*);                 // hide
 void fn_802D3DB4(char*);                 // show
-int fn_802D8A88(char*, float);
-int fn_802D3010(char*, F32*, F32*); // get position; out a2=1 a3=1
-int fn_802D3004(char*, float, float);   // set position
-int fn_802D2FB0(char*, int, int, int, int);
+void fn_802D8A88(char*, float);
+void fn_802D3010(char*, F32*, F32*); // get position; out a2=1 a3=1
+void fn_802D3004(char*, float, float);   // set position
+void fn_802D2FB0(char*, int, int, int, int);
 }
 static inline char* Player0() {
     char* g = lbl_80404F64;

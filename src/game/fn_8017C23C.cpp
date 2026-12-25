@@ -92,7 +92,7 @@ struct State {
     F32 bias;                            // +0x1b8
     S32 boost;                           // +0x1bc
 };
-extern "C" int fn_80151F18(Body*);
+extern "C" void fn_80151F18(Body*);
 // Drive and steering targets of the ride state, a copy of fn_8011F11C with two overrides: the stick's magnitude is
 // replaced by 1.57 and the computed acceleration by -18 while boosting (the player's camera is then switched to mode
 // 15) or 0, so the acceleration's arithmetic is dead. The turn is linear in the stick up to the limit, and beyond it a

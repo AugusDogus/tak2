@@ -424,8 +424,8 @@ struct Engine {
 };
 static inline int Cast(SegQuery& q, HitRec& h) { return h.Fill(q.GetRay().Self(), lbl_80405750->Find(&q)); }
 
-extern "C" int fn_800DAA04(char*);
-extern "C" int fn_800DAA7C(char*);
+extern "C" void fn_800DAA04(char*);
+extern "C" void fn_800DAA7C(char*);
 // Cast an already initialised segment query (q) for object a and fill the hit record h; returns
 // whether the hit is usable. The two calls switch the collision layers of a for the cast and back.
 extern "C" int fn_800DAAF4(char* a, HitRec* h, SegQuery* q)

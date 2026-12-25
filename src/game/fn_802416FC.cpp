@@ -2,7 +2,7 @@
 #include "port/types.h"
 
 extern "C" {
-void fn_802416FC(char *arg0, char *arg1, char *arg2) {
+int fn_802416FC(char *arg0, char *arg1, char *arg2) {
     float temp_f0;
     float temp_f0_2;
     float temp_f13;

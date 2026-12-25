@@ -2,7 +2,7 @@
 #include "game/vtab.h"
 struct V { char pad[0x30]; VS8(a) VS3(b) virtual void F(int); };
 extern "C" F32 lbl_8035A1EC[];
-extern "C" void fn_80293654(char*);
+extern "C" int fn_80293654(char*);
 extern "C" void fn_80252418(V*);
 extern "C" void fn_8027734C(char*, int);
 extern "C" void fn_8020B5C8(V*, int);

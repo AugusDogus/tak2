@@ -6,7 +6,7 @@ float fn_802AB6B8(void*, void*);
 void fn_802AB564(void*, void*, int);
 char* fn_801D5FBC(void*, void*, int);   // script object argument
 extern float lbl_803467AC[];
-void fn_8011B9B8(void*, int, int, float);
+int fn_8011B9B8(void*, int, int, float);
 }
 
 // Script (object, v): fn_8011B9B8(object +0x5bf8, v, 0, 1.0).

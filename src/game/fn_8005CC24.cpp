@@ -128,7 +128,7 @@ void fn_80115A54(Player*, float);
 void fn_800682D0(void*, int, int, int);
 void fn_801AB17C(Pad*);
 void fn_80055000(void*, const char*, int);
-void fn_802602B8(void*, float);
+int fn_802602B8(void*, float);
 void fn_80260484(void*);
 void fn_8004A4E4(char*);
 void fn_8004C9D4(char*);

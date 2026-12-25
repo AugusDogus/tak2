@@ -10,8 +10,8 @@ struct A {
 };
 Obj* fn_802A5D44(int id);
 int fn_800DF184(A* a);
-void fn_80093B94(A* a, void* p, int save);
-void fn_800DF18C(A* a);
+int fn_80093B94(A* a, void* p, int save);
+int fn_800DF18C(A* a);
 void fn_800DF1C8(A* self, Rec* r, int save) {
     int i;
     if (save) {

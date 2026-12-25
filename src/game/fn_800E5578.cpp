@@ -28,9 +28,9 @@ void fn_800E5484(Cart*);
 void fn_800E62BC(Cart*);
 int fn_800EA674(Wheel*);            // wheel on the ground?
 void fn_800ED734(Wheel*, float dt); // wheel step
-void fn_801AFC98(Cart*);
-void fn_802935D0(Effect*);          // effect on
-void fn_80293654(Effect*);          // effect off
+int fn_801AFC98(Cart*);
+int fn_802935D0(Effect*);          // effect on
+int fn_80293654(Effect*);          // effect off
 }
 // Per-frame step of a four-wheeled cart over dt: base step, contact summary cleared, then each wheel is stepped; a
 // grounded wheel adds its surface id to the summary and switches its dust effect on, an airborne one switches it off.

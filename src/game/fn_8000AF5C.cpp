@@ -293,7 +293,7 @@ void fn_8020B4F8(void*);
 void fn_802057D4(void*, float, float, float);
 int fn_802DD678(void*, Segment*, Hit*, int);
 int fn_802FC184(void*, Segment*, Hit*, int);
-void fn_80088880(void*, int, Vec3f*);
+int fn_80088880(void*, int, Vec3f*);
 }
 static inline float Atan2(float y, float x) {
     if (x == 0.0f) {

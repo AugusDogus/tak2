@@ -30,7 +30,7 @@ extern "C" {
 extern S32 lbl_80405F88;                 // random seed
 float fn_801CDFCC(S32* seed, float lo, float hi);   // random float in a range
 int fn_8023B8C8(Creature*, int, int, int, int);   // play animation
-void fn_80287308(void* p);
+int fn_80287308(void* p);
 void fn_802B01AC(char*, float);
 }
 static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }

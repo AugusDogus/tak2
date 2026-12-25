@@ -29,7 +29,7 @@ struct LH {
 extern "C" {
 extern LH lbl_803D40C4; extern LH lbl_803D40D4; extern LH lbl_803D40E4; extern GP(CurNode) lbl_80405F20;
 extern char lbl_80405F38[12] __attribute__((section(".sbss")));
-void fn_801B7784(void*, void*); void fn_801BAC74(void*);
+void fn_801B7784(void*, void*); int fn_801BAC74(void*);
 }
 // 0 or 1 without a branch in the caller.
 static inline int On(int f) { int v = 1; if (!f) v = 0; return v; }

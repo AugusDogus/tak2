@@ -10,7 +10,7 @@ char* fn_801D5FBC(void*, void*, int);
 char* fn_802AB73C(void*, void*, S32*);
 char* fn_8021467C(void*, int);           // camera mode object by id
 
-void fn_801D5974(void*, const char*, int);
+int fn_801D5974(void*, const char*, int);
 }
 
 // Script (object, name): fn_801D5974(object model, name, 0).

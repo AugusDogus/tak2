@@ -30,14 +30,14 @@ struct Npc {
 };
 extern "C" {
 extern float lbl_803D527C[];             // game time
-int fn_800B65C8(Npc*, int);            // set state
+void fn_800B65C8(Npc*, int);            // set state
 void fn_800B6808(Npc*, int);            // set action
 int fn_800D5BC8(Npc*, float);
-int fn_800D6B70(Npc*);
+void fn_800D6B70(Npc*);
 int fn_800D7AF4(Npc*, float, float, float, float);
 void fn_801E8AE8(Npc*, float);
 int fn_8023B8C8(Npc*, int, int, int, int);   // play animation
-int fn_802AB940(void*, int, const char*, int);   // show / hide a model part
+void fn_802AB940(void*, int, const char*, int);   // show / hide a model part
 }
 static inline int B(int f) { int v = 0; if (f) v = 1; return v; }
 extern "C" void fn_800B9BF4(Npc* s)

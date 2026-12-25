@@ -11,7 +11,7 @@ extern GP(void) lbl_80405680;
 extern char lbl_8039A52C[];
 void* fn_801B8D84(const char*, S32*, S32*);   // open
 int fn_801B914C(void*, int, int, int, void*);
-void fn_801B91B0(void*, int);
+int fn_801B91B0(void*, int);
 void* fn_80273BEC(const char*, int, int, int, int, int);
 }
 struct Status { S32 a, b; };

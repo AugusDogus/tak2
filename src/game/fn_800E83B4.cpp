@@ -16,7 +16,7 @@ extern TypeId lbl_803C5E5C[];
 extern int lbl_80407084;
 extern Timing lbl_803D525C;
 int fn_801B10B8(Cata*, Actor*, void*, void*);
-int fn_801C0C2C(const char*, Vec3f*, int, float, float);
+int fn_801C0C2C(const char*, Vec3f*, float, float, int);
 }
 static inline float Clamp(float v, float lo, float hi) {
     if (v < lo) return lo;
@@ -29,7 +29,7 @@ extern "C" int fn_800E83B4(Cata* o, Actor* other, void* a, void* b)
     if ((other->type & lbl_803C5E5C[0].mask) == lbl_803C5E5C[0].value) return lbl_80407084;
     float sq = LenSq(o->vel);
     if (sq > 4.0f && lbl_803D525C.Time() > o->bumpTime + 2.0f) {
-        fn_801C0C2C("cata_bump", &o->pos, 0, Clamp(sq * 0.01f, 0.0f, 1.0f), 0.0f);
+        fn_801C0C2C("cata_bump", &o->pos, Clamp(sq * 0.01f, 0.0f, 1.0f), 0.0f, 0);
     }
     o->bumpTime = lbl_803D525C.Time();
     return fn_801B10B8(o, other, a, b);

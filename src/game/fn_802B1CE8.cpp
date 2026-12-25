@@ -1,5 +1,5 @@
 extern "C" {
-void fn_802B1C0C(int);
+int fn_802B1C0C(int);
 void fn_802B23FC(void);                  // mark all slots dirty
 }
 // Reset entries 0..30, then mark all channel slots dirty.

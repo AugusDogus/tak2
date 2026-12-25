@@ -6,8 +6,8 @@ int fn_801B8BA0(int a);
 int fn_801B8BE0();
 void fn_801B8BD8(int v);
 int fn_801BF5C4(int h, int a, int b);
-void fn_801BFA14(int f, const char* s, int n);
-void fn_801BF868(int f);
+int fn_801BFA14(int f, const char* s, int n);
+int fn_801BF868(int f);
 void fn_801BF510(int f, int flags);
 int fn_80190E70(const char* s);   // strlen
 }
@@ -20,7 +20,7 @@ struct Cfg {
     VS5(a) virtual int Item(int i, const char** key, const char** val);   // slot 5
 };
 // Write the settings file for the argument a: a fixed header, then for every section its key / value line followed by the listeners' own lines; the file is closed at the end.
-extern "C" void fn_801CE860(Cfg* o, int a)
+extern "C" int fn_801CE860(Cfg* o, int a)
 {
     const char* key;
     const char* val;

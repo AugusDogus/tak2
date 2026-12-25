@@ -5,7 +5,7 @@ extern "C" float fn_8018BDD4(float);   // acosf
 extern "C" float fn_8018D424(float);   // sinf
 // Spherical interpolation between two quaternions. The dot product really uses a.v twice.
 // out a3=4
-extern "C" void fn_8020FD74(Q* a, float t, Q* b, Q* out)
+extern "C" void fn_8020FD74(Q* a, Q* b, float t, Q* out)
 {
     float s0, s1;
     float c = (a->v * a->v).Ref().Sum() + a->w * b->w;

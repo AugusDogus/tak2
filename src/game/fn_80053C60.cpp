@@ -3,7 +3,7 @@
 extern "C" {
 void* fn_80273AA0(const char*, int, int);   // find resource
 void fn_802752C4(void*, int);
-void fn_802A5348(void*, int, const char*, int, int);
+int fn_802A5348(void*, int, const char*, int, int);
 }
 struct Loader { char d[0x1d0]; };
 

@@ -8,8 +8,8 @@ extern float lbl_80345968[], lbl_8034596C[], lbl_80345970[];
 int fn_802AB650(void*, void*);
 int fn_8023B958(void*, const char*, unsigned char*);
 Vec3f fn_8023BF5C(void* actor, int node);
-int fn_801CA6EC(void*, int, void*, void*, int);
-int fn_802AB564(void*, void*, int);
+void fn_801CA6EC(void*, int, void*, void*, int);
+void fn_802AB564(void*, void*, int);
 }
 struct NearQ { Vec3f pos; F32 radius; GP(char) best; };
 

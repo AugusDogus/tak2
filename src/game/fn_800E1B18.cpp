@@ -19,7 +19,7 @@ void* fn_800E84FC(void*);
 void* fn_80184254(void*);                 // wheel constructor
 void* fn_801AEEB4(void*, void*);          // base constructor
 void* fn_801CA3F4(void*);
-int fn_801CA53C(char*, void*, int);     // listen for messages
+void fn_801CA53C(char*, void*, int);     // listen for messages
 void* fn_801FCE74(void* p);
 char* fn_802E8268(char* a, char* b, Vec3f* pos, Mtx33* rot, int c, int d, int e, float x, float f2, float f3, float f4,
                   float f5, float f6);

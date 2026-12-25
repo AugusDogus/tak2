@@ -16,7 +16,7 @@ int fn_8026BB24(void*);                                      // path is closed
 void* fn_8026C034(void);
 struct PathObj* fn_8026C3A4(void*, const char*, int);
 float fn_8026DCDC(void* h, float f);                         // wrap a path parameter
-int fn_8026F918(void*, Vec3f*);
+void fn_8026F918(void*, Vec3f*);
 }
 struct PathObj {
     char pad[0x14];

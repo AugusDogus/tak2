@@ -1,5 +1,5 @@
 #include "port/types.h"
-extern "C" { void fn_802AB650(void*, void*); void* fn_802AB73C(void*, void*, S32*); void fn_801BBA44(void*); }
+extern "C" { int fn_802AB650(void*, void*); void* fn_802AB73C(void*, void*, S32*); void fn_801BBA44(void*); }
 extern "C" void fn_801DEE44(void* a, void* b) {
     int k;
     fn_802AB650(a, b);

@@ -12,9 +12,9 @@ extern "C" {
 extern char lbl_8037A5BC[], lbl_8037A5DC[], lbl_8037A5FC[], lbl_8037A600[], lbl_8037A610[],
     lbl_8037A61C[], lbl_8037A624[], lbl_8037A62C[];
 char* fn_801C1E9C(void*, const char*);   // element by name
-void fn_80190DEC(char*, const char*);    // strcpy
+int fn_80190DEC(char*, const char*);    // strcpy
 int fn_80190E70(const char*);            // strlen
-void fn_80190CB4(char*, const char*);    // strcat
+int fn_80190CB4(char*, const char*);    // strcat
 void fn_801C461C(void*, const char*, char*);   // build path
 const char* fn_801B8BA0(const char*);
 int fn_801B8BE0(void);

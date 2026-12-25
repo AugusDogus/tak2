@@ -424,7 +424,7 @@ struct HitRec {
 struct Engine;
 extern "C" {
 extern GP(Engine) lbl_80405750;
-void fn_8021D2EC(Engine*, int, int);
+int fn_8021D2EC(Engine*, int, int);
 void fn_8021D378(Engine*, Result*, Pool*, Query*);
 }
 struct Engine {
@@ -476,10 +476,10 @@ struct Ride {
 };
 extern "C" {
 extern struct { F32 dt; F32 w[3]; } lbl_803D5284;   // frame time
-int fn_80136478(Control*);
+void fn_80136478(Control*);
 void fn_801150F4(Player*, const char*, int, int);
 int fn_801C0BD0(const char*, Player*, float, float, int);
-int fn_8015DD10(Ride*, int);
+void fn_8015DD10(Ride*, int);
 int fn_80294BF0(int);
 }
 static inline float Y(const Vec3f& v) { return v.y; }

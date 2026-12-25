@@ -12,7 +12,7 @@ struct Weapon;
 struct Thrower;
 extern "C" {
 extern F32 lbl_803D5278[];               // frame time
-int fn_80084C54(Weapon* o);
+void fn_80084C54(Weapon* o);
 Weapon* fn_800863A8(void* slots, int);
 Vec3f fn_80093AB0(Thrower* s);           // muzzle position
 int fn_801E5D58(Thrower*);

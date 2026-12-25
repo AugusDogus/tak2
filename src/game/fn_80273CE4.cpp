@@ -3,12 +3,12 @@
 
 extern "C" {
 void fn_801BC1C4(void);
-int fn_80273A2C(void);
-int fn_802739E4(int);
-int fn_802739F8(int);
+void fn_80273A2C(void);
+void fn_802739E4(int);
+void fn_802739F8(int);
 int fn_80275454(int, int);
 int fn_80273FA0(void *, int, int, int);
-int fn_80273A54(void);
+void fn_80273A54(void);
 extern GP(GP(void)) lbl_80405F20;
 void fn_80273CE4(void) {
     void *temp_r30;

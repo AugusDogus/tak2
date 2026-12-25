@@ -77,7 +77,7 @@ struct Npc {
 extern "C" {
 extern F32 lbl_80406F88;               // pi / 180
 extern F32 lbl_803D527C[];             // game time
-int fn_800B65C8(Npc*, int);            // set state
+void fn_800B65C8(Npc*, int);            // set state
 void fn_800B6808(Npc*, int);           // set action
 float fn_800D6CFC(Npc*);
 int fn_800D6D10(Npc*, float, float, float);

@@ -137,7 +137,7 @@ void fn_802BDD70(Mesh*, int, int, int, int, int, int, int);
 void fn_802BE39C(Mesh*, M4*, M4*, M4*, int);
 int fn_802B7ED8();
 int fn_802B7DF8();
-int fn_802B7A88(float, int, int);
+void fn_802B7A88(float, int, int);
 int fn_802B7D20(int, int, float);
 int fn_802B7C6C(int, int, float);
 }

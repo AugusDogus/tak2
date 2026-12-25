@@ -1,6 +1,6 @@
 #include "port/types.h"
 extern "C" {
-void fn_801BF868(int f);
+int fn_801BF868(int f);
 void fn_801BF510(int f, int flags);
 }
 // Close the file held at +0 (flush, then close) and clear it.

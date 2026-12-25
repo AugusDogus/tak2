@@ -380,19 +380,19 @@ extern "C" {
 extern GP(Hud) lbl_80404EDC;             // HUD / session
 extern struct { F32 dt; F32 w[3]; } lbl_803D5278;   // frame time
 extern char lbl_803D5340[];              // message hub
-int fn_80205680(Object*, float);
-int fn_8005559C(char*, int, float, int);
+void fn_80205680(Object*, float);
+void fn_8005559C(char*, int, float, int);
 int fn_8011A730(char*);
 float fn_80182684(char*, int);
-void fn_801187FC(Player*, int, int, int, int, int);   // start player animation
+int fn_801187FC(Player*, int, int, int, int, int);   // start player animation
 int fn_8023B8C8(Object*, int, int, int, int);        // play animation
-int fn_802523D0(Object*);
+void fn_802523D0(Object*);
 int fn_80140F58(Moves*, int);
-int fn_8013C960(Control*, int, float);
+void fn_8013C960(Control*, int, float);
 void fn_801CA6EC(void*, int, int, Player*, char*);
-int fn_8015C52C(Carry*, int);
-int fn_80130734(Control*);
-int fn_80131CCC(Control*);
+void fn_8015C52C(Carry*, int);
+void fn_80130734(Control*);
+void fn_80131CCC(Control*);
 }
 static inline float Max(float a, float b) { if (a > b) return a; return b; }
 static inline float Min(float a, float b) { if (a < b) return a; return b; }

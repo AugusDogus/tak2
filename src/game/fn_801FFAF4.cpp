@@ -55,8 +55,8 @@ extern const Flag lbl_8040706C, lbl_80405BD8, lbl_80405BE8, lbl_80405BC4, lbl_80
 extern const S32 lbl_80407054;
 extern F32 lbl_80406F68;      // pi
 int fn_80202138(Rope*);
-int fn_801E1DFC(char*);
-int fn_801E1E00(char*, const char*);
+void fn_801E1DFC(char*);
+void fn_801E1E00(char*, const char*);
 int fn_801E1E04(char*, const char*, const char*);
 float fn_801E1E30(char*, const char*, const char*);
 char* fn_801E1E58(char*, const char*, const char*);

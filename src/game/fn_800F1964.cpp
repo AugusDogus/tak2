@@ -6,9 +6,9 @@ struct Vec2 { F32 x, y; Vec2() {} void Set(float a, float b) { x = a; y = b; } }
 struct Quad;
 extern "C" GP(Tex) lbl_80406440;                    // gauge textures
 extern "C" char lbl_8036A198[];                     // vtable
-extern "C" void fn_8029F1D4(Tex*);                  // select the quad texture set
+extern "C" int fn_8029F1D4(Tex*);                  // select the quad texture set
 extern "C" Quad* fn_8029F2E4(int, int, int, int, Vec3*, Vec2*, int, int);   // in a5=12 a6=8   create a screen quad
-extern "C" void fn_8029F8BC(Quad*, int);            // quad alpha
+extern "C" int fn_8029F8BC(Quad*, int);            // quad alpha
 extern "C" int fn_800F0F1C(int);                    // texture of marker i
 struct Sprite {
     F32 x, y, w, h;

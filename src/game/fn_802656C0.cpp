@@ -15,7 +15,7 @@ struct O {
 extern "C" {
 extern char lbl_80382418[];
 int fn_802C401C(O*, int, S*);
-void fn_80265600(char*, int);
+int fn_80265600(char*, int);
 }
 static inline float Min(float a, float b)
 {
@@ -24,7 +24,7 @@ static inline float Min(float a, float b)
 }
 static inline float Volume(const Vec3f& v) { return v.x * v.y * v.z; }
 static inline float Min3(float a, float b, float c) { return Min(Min(a, b), c); }
-extern "C" O* fn_802656C0(O* o, int a, S* s, float f1, int d, int e, float f2) {
+extern "C" O* fn_802656C0(O* o, int a, S* s, int d, float f1, int e, float f2) {
     fn_802C401C(o, a, s);
     o->vp4 = lbl_80382418;
     o->i64 = d;

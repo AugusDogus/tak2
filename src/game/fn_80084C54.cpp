@@ -1,5 +1,5 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" void fn_802935D0(char*);
+extern "C" int fn_802935D0(char*);
 // Show the model, restart its effect, reset the timer from the definition and mark active.
 extern "C" void fn_80084C54(char* o)
 {

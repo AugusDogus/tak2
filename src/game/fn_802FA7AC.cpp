@@ -4,7 +4,7 @@ extern char lbl_8038B3F8[];
 extern char lbl_80384500[];
 void fn_802FC7C8(void*);
 void fn_802FA97C(void*);
-void fn_801BAC74(void*);
+int fn_801BAC74(void*);
 void fn_801BBA44(void*);
 void fn_802BF038(int, int);
 void fn_80306BF8(void*, int);

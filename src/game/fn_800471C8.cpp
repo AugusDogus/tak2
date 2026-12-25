@@ -152,7 +152,7 @@ int fn_80071CEC(void*);
 void fn_800680E4(void*, int, int);
 const char* fn_802D6284(const char*, ...);   // format into a static buffer
 void fn_8005CBE4(void);
-int fn_801C09A4(const char*, int, float, float);   // play sound
+int fn_801C09A4(const char*, float, int, float);   // play sound
 void fn_801BC1C4(void);                 // end task
 }
 
@@ -179,7 +179,7 @@ extern "C" void fn_800471C8(Wd* w) {
         Menu()->Ask(fn_802D6284(lbl_8034D90C, F(int, F(char*, lbl_80404EDC, 0x54a4), 0x48) + 1),
                lbl_8034D91C, lbl_8034D118, lbl_8034D11C, 0x128, 0x129, fn_8005CBE4, 0, 1);
     } else {
-        fn_801C09A4(lbl_8034CE68, 0, lbl_8034D960[0], lbl_8034D964[0]);
+        fn_801C09A4(lbl_8034CE68, lbl_8034D960[0], 0, lbl_8034D964[0]);
         fn_802CDD90((char*)w + 0x17400, lbl_8034D95C[0], 0);
         Pair m = lbl_8034D954[0];
         w->Message(&m);

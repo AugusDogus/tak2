@@ -19,7 +19,7 @@ void *fn_801C0398(char*);
 int fn_80273A0C(int);
 void *fn_80273D64(const char*);
 void *fn_801CB364(GP(char)*, char*, int, void*);
-void fn_801C035C(void*, char*);
+int fn_801C035C(void*, char*);
 void fn_801C1B80(void*, const char*, ...);
 extern GP(char) lbl_803D53E4[];
 extern GP(void) lbl_804056A0;

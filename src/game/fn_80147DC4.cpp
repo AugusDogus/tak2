@@ -45,7 +45,7 @@ extern char lbl_8034BA74[];              // animation channel name
 void fn_801CA6EC(char*, int, void*, void*, void*);
 Vec3f fn_8023BF5C(void*, int);           // node position
 void fn_802AD470(int, float);            // playback rate of a channel
-void fn_802AF10C(char*, S32*, char*);
+int fn_802AF10C(char*, S32*, char*);
 unsigned fn_802B0008(char*);             // current animation frame
 unsigned fn_802AFE64(int);               // frame count
 }

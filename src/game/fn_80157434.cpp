@@ -16,7 +16,7 @@ extern GP(Game) lbl_80404F64;
 extern F32 lbl_80406F70;                 // pi / 2
 void fn_8010F194(Player*, void*);
 void fn_801150F4(Player*, const char*, int, int);
-void fn_801187FC(Player*, int, int, int, int, int);
+int fn_801187FC(Player*, int, int, int, int, int);
 void fn_80155080(char*, const char*);
 }
 struct Vehicle {

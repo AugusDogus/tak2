@@ -10,7 +10,7 @@ struct Actor { char pad0[0x34]; Vec3f pos; char pad40[0x260 - 0x40]; S32 touched
 extern "C" {
 extern TypeId lbl_803C5CFC[2];
 const Vec3f& fn_8022E5A8(Shape*);
-int fn_8020B2D8(Actor*, Vec3f*, Vec3f*, int, Thing*);
+void fn_8020B2D8(Actor*, Vec3f*, Vec3f*, int, Thing*);
 }
 static inline bool Normalize(Vec3f& v)
 {

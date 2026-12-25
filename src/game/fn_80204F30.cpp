@@ -29,7 +29,7 @@ int fn_80190D44(const char*, const char*);
 Vec3f* fn_801CC020(char*, char*, int);
 Inst* fn_801CBA50(char*, char*, int, int);
 }
-extern "C" void fn_80204F30(O* o)
+extern "C" int fn_80204F30(O* o)
 {
     o->f25c = 0;
     char* type = fn_801E1E58(lbl_803D55F4, "target_type", "target_type");

@@ -10,11 +10,11 @@ extern char lbl_8038A678[];
 extern char lbl_8038A688[];
 extern F32 lbl_8038A690[];
 int fn_8018E650(char*, ...);
-void fn_801C2EC4(void*, int, char*, F32*, int, int, int);
-void fn_801C3164(void*, int, char*, F32*, int, int, int, int);
-void fn_801C2AE0(float, void*, int, char*, F32*, int, int, int, int);
+int fn_801C2EC4(void*, int, char*, F32*, int, int, int);
+int fn_801C3164(void*, int, char*, F32*, int, int, int, int);
+int fn_801C2AE0(float, void*, int, char*, F32*, int, int, int, int);
 }
-extern "C" void fn_802F7EA4(int unused, int a, unsigned i, F32* out) {
+extern "C" int fn_802F7EA4(int unused, int a, unsigned i, F32* out) {
     char buf[0x100];
     if (i <= 4) {
         int n = i + 1;

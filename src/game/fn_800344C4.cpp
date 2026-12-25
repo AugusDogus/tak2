@@ -153,7 +153,7 @@ int fn_8003A998(Command*);
 int fn_8003A27C(Command*);
 int fn_8003A328(Command*);
 int fn_80281E8C(void*, void*, int);
-void fn_8020D0D8(void*, Vec3f*);         // matrix -> Euler angles
+int fn_8020D0D8(void*, Vec3f*);         // matrix -> Euler angles
 void fn_8020FA64(Rot*, M4*);             // angles -> matrix
 float fn_8018C24C(float, float);         // atan2f
 }

@@ -1,7 +1,7 @@
 #include "port/types.h"
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
-void fn_801BAC74(void*);   // free
+int fn_801BAC74(void*);   // free
 }
 struct Elem { ~Elem() {} };
 

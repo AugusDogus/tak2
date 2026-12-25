@@ -5,7 +5,7 @@ extern "C" {
 char* fn_802B7EE4(void);
 void fn_801BBC00(void*, void*);
 unsigned short fn_802B7F44(void*, int);
-int fn_802B7874(void*, void*);
+void fn_802B7874(void*, void*);
 int fn_802BF3FC(unsigned short, int);
 struct Texture { char pad[0x48]; };
 struct TextureSet { char pad[8]; S32 f8, count; union { S32 name; U16 id; } u; char pad2[4]; Texture textures[1]; };

@@ -9,7 +9,7 @@ char* fn_80190CB4(char*, const char*);   // strcat
 char* fn_80191044(char*, const char*, unsigned);   // strncpy
 int fn_801C1D78(Settings*, const char* sec);
 int fn_801C211C(Settings*, const char* sec, const char* parent);
-int fn_801C2AE0(Settings*, const char* sec, const char* key, F32* out, int, int, int, int, float);   // out a4=1
+int fn_801C2AE0(float, Settings*, const char* sec, const char* key, F32* out, int, int, int, int);   // out a4=1
 int fn_801C2EC4(Settings*, const char* sec, const char* key, S32* out, int, int, int);               // out a4=1
 int fn_801C3164(Settings*, const char* sec, const char* key, Vec3f* out, int, int, int, int);        // out a4=3
 int fn_801C307C(Settings*, const char* sec, const char* key, char* out, int, int, int, int);         // out a4=4
@@ -69,24 +69,24 @@ extern "C" void fn_8009FF30(PlantParams* p, char* name, char* prefix)
     char* sec = p->name;
     fn_801C1D78(lbl_804056A0, sec);
     fn_801C211C(lbl_804056A0, sec, parent);
-    fn_801C2AE0(lbl_804056A0, sec, "IterationRate", &p->iterationRate.cur, 0, 0, -1, 0, 1.0f);
-    fn_801C2AE0(lbl_804056A0, sec, "GlobalDamping", &p->globalDamping.cur, 0, 0, -1, 0, 1.0f);
+    fn_801C2AE0(1.0f, lbl_804056A0, sec, "IterationRate", &p->iterationRate.cur, 0, 0, -1, 0);
+    fn_801C2AE0(1.0f, lbl_804056A0, sec, "GlobalDamping", &p->globalDamping.cur, 0, 0, -1, 0);
     fn_801C2EC4(lbl_804056A0, sec, "FreeSwinging", &p->freeSwinging.cur, 0, -1, 0);
-    fn_801C2AE0(lbl_804056A0, sec, "BaseMass", &p->baseMass.cur, 0, 0, -1, 0, 1.0f);
-    fn_801C2AE0(lbl_804056A0, sec, "TipMass", &p->tipMass.cur, 0, 0, -1, 0, 1.0f);
-    fn_801C2AE0(lbl_804056A0, sec, "BaseNatFreq", &p->baseNatFreq.cur, 0, 0, -1, 0, 1.0f);
-    fn_801C2AE0(lbl_804056A0, sec, "TipNatFreq", &p->tipNatFreq.cur, 0, 0, -1, 0, 1.0f);
-    fn_801C2AE0(lbl_804056A0, sec, "BaseDampFact", &p->baseDampFact.cur, 0, 0, -1, 0, 1.0f);
-    fn_801C2AE0(lbl_804056A0, sec, "TipDampFact", &p->tipDampFact.cur, 0, 0, -1, 0, 1.0f);
-    fn_801C2AE0(lbl_804056A0, sec, "BaseDragCoeff", &p->baseDragCoeff.cur, 0, 0, -1, 0, 1.0f);
-    fn_801C2AE0(lbl_804056A0, sec, "TipDragCoeff", &p->tipDragCoeff.cur, 0, 0, -1, 0, 1.0f);
+    fn_801C2AE0(1.0f, lbl_804056A0, sec, "BaseMass", &p->baseMass.cur, 0, 0, -1, 0);
+    fn_801C2AE0(1.0f, lbl_804056A0, sec, "TipMass", &p->tipMass.cur, 0, 0, -1, 0);
+    fn_801C2AE0(1.0f, lbl_804056A0, sec, "BaseNatFreq", &p->baseNatFreq.cur, 0, 0, -1, 0);
+    fn_801C2AE0(1.0f, lbl_804056A0, sec, "TipNatFreq", &p->tipNatFreq.cur, 0, 0, -1, 0);
+    fn_801C2AE0(1.0f, lbl_804056A0, sec, "BaseDampFact", &p->baseDampFact.cur, 0, 0, -1, 0);
+    fn_801C2AE0(1.0f, lbl_804056A0, sec, "TipDampFact", &p->tipDampFact.cur, 0, 0, -1, 0);
+    fn_801C2AE0(1.0f, lbl_804056A0, sec, "BaseDragCoeff", &p->baseDragCoeff.cur, 0, 0, -1, 0);
+    fn_801C2AE0(1.0f, lbl_804056A0, sec, "TipDragCoeff", &p->tipDragCoeff.cur, 0, 0, -1, 0);
     fn_801C2EC4(lbl_804056A0, sec, "BoxActive", &p->boxActive.cur, 0, -1, 0);
     fn_801C2EC4(lbl_804056A0, sec, "BoxDisplay", &p->boxDisplay.cur, 0, -1, 0);
     fn_801C3164(lbl_804056A0, sec, "BoxLocation", &p->boxLocation.cur, 0, 0, -1, 0);
     fn_801C3164(lbl_804056A0, sec, "BoxRotation", &p->boxRotation.cur, 0, 0, -1, 0);
     fn_801C3164(lbl_804056A0, sec, "BoxExtent", &p->boxExtent.cur, 0, 0, -1, 0);
-    fn_801C2AE0(lbl_804056A0, sec, "OBBInflateTime", &p->obbInflateTime.cur, 0, 0, -1, 0, 1.0f);
-    fn_801C2AE0(lbl_804056A0, sec, "ConstraintScale", &p->constraintScale.cur, 0, 0, -1, 0, 1.0f);
+    fn_801C2AE0(1.0f, lbl_804056A0, sec, "OBBInflateTime", &p->obbInflateTime.cur, 0, 0, -1, 0);
+    fn_801C2AE0(1.0f, lbl_804056A0, sec, "ConstraintScale", &p->constraintScale.cur, 0, 0, -1, 0);
     fn_801C307C(lbl_804056A0, sec, "TouchedSound", p->touchedSound, 15, 0, -1, 0);
     fn_801C239C(lbl_804056A0, sec);
     fn_801C1D78(lbl_804056A0, sec);

@@ -9,8 +9,8 @@ int fn_8003A27C(char*);
 int fn_8003A328(char*);
 int fn_80038374(char*, int, int, int);  // read next token of the given kind
 int fn_80190C20(const char*, const char*);   // strcmp
-void fn_80088880(void*, int, Vec3f*);   // water splash of a size
-void fn_8028D774(const char* name, Vec3f* pos, int, int, int, int, float, float, float, float, int, int, int, int);   // spawn effect
+int fn_80088880(void*, int, Vec3f*);   // water splash of a size
+int fn_8028D774(const char* name, Vec3f* pos, int, int, int, float, float, int, float, float, int, int, int, int);   // spawn effect
 void fn_80038370(char*);
 int fn_80038530(char*);
 }
@@ -47,7 +47,7 @@ extern "C" int fn_800372CC(char* p, float t) {
                 else if (!fn_80190C20(name, lbl_8034BB40))
                     fn_80088880(F(void*, lbl_80404F64, 0x38fc), 2, &F(Vec3f, p, 0x68));
                 else
-                    fn_8028D774(name, &F(Vec3f, p, 0x68), 0, 0, 0, 0, 0.0f, 1.0f, 1.0f, 1.0f, 0, -1, 0, 0);
+                    fn_8028D774(name, &F(Vec3f, p, 0x68), 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
                 break;
             }
             default:

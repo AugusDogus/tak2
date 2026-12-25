@@ -83,8 +83,8 @@ struct Creature {
 };
 extern "C" {
 extern F32 lbl_803D527C[];               // game time
-int fn_800B65C8(Creature*, int);         // set state
-int fn_800B6808(Creature*, int);         // set action
+void fn_800B65C8(Creature*, int);         // set state
+void fn_800B6808(Creature*, int);         // set action
 int fn_8023B8C8(Creature*, int, int, int, int);   // play animation
 }
 static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }

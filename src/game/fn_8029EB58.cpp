@@ -2,7 +2,7 @@
 #include "game/vtab.h"
 extern "C" {
 extern char lbl_803D6F84[];
-void fn_801BAC74(void* p);
+int fn_801BAC74(void* p);
 void fn_8029FEA0(void);
 void* memset(void* p, int c, unsigned n);
 }

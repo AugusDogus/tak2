@@ -14,7 +14,7 @@ void fn_8010F210(char*, F32*, F32*);              // out a2=1 a3=1   stick
 void fn_80123E18(char*, float, float);                // steer the swim from the stick
 int fn_8010F1A8(char*, int);                          // player action flag
 void fn_801150F4(char*, const char*, int, int);       // play an animation by name
-void fn_801187FC(char*, int, int, int, int, int);     // set the move mode
+int fn_801187FC(char*, int, int, int, int, int);     // set the move mode
 void fn_80124038(char*);                              // start the dive
 void fn_80124098(char*);                              // start the surface swim
 extern const F32 lbl_80360A58[];                    // 0.0

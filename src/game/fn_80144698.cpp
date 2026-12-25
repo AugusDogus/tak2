@@ -9,7 +9,7 @@ struct Owner { char p0[0x34]; Vec3f pos; Mat rot; char p64[0x36c - 0x64]; F32 ya
 struct Point { char p0[0x28]; Vec3f pos; };   // 0x34 bytes
 struct Path;
 extern "C" {
-int fn_802417A4(Path*, int, Vec3f*);     // out a3=3   direction of a point
+void fn_802417A4(Path*, int, Vec3f*);     // out a3=3   direction of a point
 int fn_80242708(Path*, Vec3f*, Vec3f*, S32*, F32*);   // in a2=3 out a3=3 a5=1   closest point on the path
 float fn_8018D424(float);                // sinf
 float fn_8018D25C(float);                // cosf
@@ -48,7 +48,7 @@ static inline Vec3f Cross(const Vec3f& a, const Vec3f& b) { Vec3f r; SetCross(r,
 // camera basis (rows at cam+0x40: side, tangent, up) from the tangent and the camera pitch
 // (cam+0x36c) and places the camera (cam+0x34) at the path point minus the offset (+0x1c) carried
 // through the new basis.
-extern "C" void fn_80144698(Swing* s)
+extern "C" int fn_80144698(Swing* s)
 {
     PORT_TEMP0(Vec3f, fwd);
     s->veh->path.Dir(s->seg, fwd);

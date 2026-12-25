@@ -4,7 +4,7 @@ extern int lbl_80404ED4;
 void OSCancelThread(void*);
 void VISetBlack(int);
 void VIFlush(void);
-void fn_802B328C(int);
+int fn_802B328C(int);
 }
 
 // Stop the loading-screen thread; blank the screen for two frames if needed.

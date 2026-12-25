@@ -2,7 +2,7 @@
 #include "port/types.h"
 extern "C" {
 void* fn_80264054(void*, int, int, int);
-void fn_80264CB8(void*);
+int fn_80264CB8(void*);
 void fn_80266F74(void*, void*);
 extern char lbl_80382290[];
 struct SfxList { S32 head, tail, owned, count; };

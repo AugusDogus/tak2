@@ -16,12 +16,12 @@ extern GP(char) lbl_80404EDC;            // HUD / game state
 extern char lbl_803D5340[];              // message hub
 extern char lbl_803E0370[];
 void fn_8003C2D8(char* p);
-void fn_8005559C(char*, int, int, float);
+void fn_8005559C(char*, int, float, int);
 void fn_801CA6EC(void*, int, void*, void*, void*);   // post a message
 int fn_80214620(void*, int);             // camera mode switch
 char* fn_8021467C(void*, int);           // camera mode object by id
 void fn_80217568(void*, void*);
-void fn_80294BF0(void*);
+int fn_80294BF0(void*);
 void fn_802F3C6C(char*);
 }
 struct CamMode { char pad[0xc]; VS4(a) virtual S32 Id(); };
@@ -64,7 +64,7 @@ extern "C" void fn_80162618(char* s)
     fn_8003C2D8(F(GP(char), lbl_80404EDC, 0x54a0));
     char* tgt = F(GP(char), s, 0x154);
     fn_801CA6EC(lbl_803D5340, 0x2000d, 0, F(GP(char), s, 0), tgt != 0 ? tgt + 0x194 : (char*)0);
-    fn_8005559C(lbl_80404EDC + 0x516c, 0, 0, 0.0f);
+    fn_8005559C(lbl_80404EDC + 0x516c, 0, 0.0f, 0);
     fn_802F3C6C(lbl_803E0370);
     if (F(GP(void), s, 0x190) != 0) {
         fn_80294BF0(F(GP(void), s, 0x190));

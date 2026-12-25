@@ -33,7 +33,7 @@ struct Trail {
     char d60[0x104];
     S32 lock;
 };
-extern "C" int fn_80178BB0(Trail* s, S32* out, char* arg, char* zones, float f, int mode);
+extern "C" int fn_80178BB0(Trail* s, S32* out, float f, char* arg, char* zones, int mode);
 extern "C" int fn_801797C4(Trail* self, int a2, int a3, S32* a4);
 // Per-frame step of the combo tracker over dt, filling the 0x14-byte result `out`: while enabled the current combo is
 // tallied (always in mode 2, otherwise unless it is in stage 5), and the zone matcher runs (mode 7) when no lock is set
@@ -50,7 +50,7 @@ extern "C" void fn_80179028(Trail* s, S32* out, char* arg, float dt)
         }
         if ((!s->lock && !(__builtin_fabsf(s->x) > 90.0f) && !(__builtin_fabsf(s->y) > 90.0f) &&
              __builtin_fabsf(s->z) <= 90.0f) || held)
-            fn_80178BB0(s, out, arg, s->zones, dt, 7);
+            fn_80178BB0(s, out, dt, arg, s->zones, 7);
     }
     s->labelTime += dt;
     if (s->labelTime > 5.0f) {

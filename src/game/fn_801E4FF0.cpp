@@ -1,5 +1,5 @@
 #include "port/types.h"
-extern "C" void fn_801E3D9C(void* o);
+extern "C" int fn_801E3D9C(void* o);
 // When active, snapshots the state and clears +0x518.
 extern "C" void fn_801E4FF0(char* o)
 {

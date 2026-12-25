@@ -25,7 +25,7 @@ struct O {
 extern "C" {
 int DVDCancel(void*);
 int DVDClose(void*);
-void fn_801BAC74(void*);
+int fn_801BAC74(void*);
 void __builtin_delete(void*);
 void fn_80310400(void*);
 extern char lbl_80381FF0[];

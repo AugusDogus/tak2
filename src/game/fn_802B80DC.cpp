@@ -5,9 +5,9 @@ extern U16 lbl_804058D0;      // last texture id
 extern char lbl_803848AC[];              // "*** Error loading texture \"%s\": gfxTexCache fail..."
 unsigned short fn_802BEF4C(void);        // allocate texture id
 int fn_802BF5E4(unsigned short, int, TexDesc*, int);   // create texture (level)
-void fn_802BF3FC(unsigned short, int);   // set texture flag
+int fn_802BF3FC(unsigned short, int);   // set texture flag
 int fn_8018E650(char*, const char*, ...);    // sprintf
-int fn_801B77D8(const char*, ...);       // printf
+void fn_801B77D8(const char*, ...);       // printf
 }
 // Create the texture for d with its mip chain; its id, or the previous id on failure.
 extern "C" unsigned short fn_802B80DC(void*, int, TexDesc* d)

@@ -3,11 +3,11 @@ struct R { S32 f0; char pad[4]; U16 fl; char pad2[6]; S32 f10, f14; F32 f18, f1c
 extern "C" {
 extern const F32 lbl_80384000[];
 extern const F32 lbl_80384004[];
-R* fn_802A2830(float, float, float, int, int, int, int, int, float);
+R* fn_802A2830(int, int, float, int, int, float, float, int, float);
 }
-extern "C" int fn_802A0CE8(int a, int b, float f1, float f2, float f3, float f4, int c, int d, float u, float v)
+extern "C" int fn_802A0CE8(int a, int b, int c, float f1, float f2, float f3, float f4, float u, float v, int d)
 {
-    R* r = fn_802A2830(f3, f1, f2, 0, -1, 0, c, d, f4);
+    R* r = fn_802A2830(0, -1, f3, 0, c, f1, f2, d, f4);
     if (!r)
         return 0;
     r->f10 = a;

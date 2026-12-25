@@ -63,11 +63,11 @@ void* memset(void*, int, unsigned int);
 void fn_80163C28(Swing*);
 void fn_8010F194(Actor*, Links*);
 void fn_800557AC(char*);
-void fn_8005559C(char*, int, int, float);
+void fn_8005559C(char*, int, float, int);
 float fn_8018C24C(float, float);         // atan2
 float fn_8018D424(float);                // sin
 float fn_8018D25C(float);                // cos
-void fn_801187FC(Actor*, int, int, int, int, int);
+int fn_801187FC(Actor*, int, int, int, int, int);
 void fn_80205600(Hook*, float);
 void fn_80205680(Hook*, float);
 void fn_80205704(Hook*, float);
@@ -78,7 +78,7 @@ int fn_80214620(char*, int);             // camera mode switch
 char* fn_8021467C(char*, int);           // camera mode object by id
 Vec3f* fn_80217598(char*);
 void fn_80217548(char*, const Vec3f&);
-void fn_802174F8(char*, const Vec3f&);
+int fn_802174F8(char*, const Vec3f&);
 void fn_80217568(char*, const Vec3f&);
 char* fn_80293088(const char*, Vec3f*, int, int, int, int, int, int, int);
 Vec3f* fn_80217590(char*);
@@ -147,7 +147,7 @@ extern "C" void fn_80162004(Swing* p)
     p->links.Set(15, 0);
     p->links.Set(16, 0);
     fn_800557AC(lbl_80404EDC->hint);
-    fn_8005559C(lbl_80404EDC->hint, 0x15, 0, 3.0f);
+    fn_8005559C(lbl_80404EDC->hint, 0x15, 3.0f, 0);
     p->start = lbl_803D527C[0] + 15.0f;
     p->f188 = 0;
     p->f184 = 0;

@@ -66,7 +66,7 @@ struct Globals { char pad[0x3a0]; GP(Level) level; };
 extern "C" {
 extern GP(Globals) lbl_80404F64;
 void fn_80167D8C(Float*, const char*, int, float);   // start an animation on the float
-int fn_8023BDC4(Rider*, int, float);         // animation blend position
+void fn_8023BDC4(Rider*, int, float);         // animation blend position
 int fn_802ABEEC(char*, int);                 // current animation id
 }
 // Steering of the float with the stick (sx, sy). Outside levels 2 and 0x26 the rider's lean animation follows

@@ -1,7 +1,7 @@
 #include "port/types.h"
 extern "C" {
 int fn_80190E70(const char* s);              // strlen
-void fn_80190DEC(char* d, const char* s);    // strcpy
+int fn_80190DEC(char* d, const char* s);    // strcpy
 }
 struct PathStack { GP(char) cur; GP(char) prev; GP(char) prev2; };
 // Duplicate the current path into *out (0 when there is none).

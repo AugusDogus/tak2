@@ -2,7 +2,7 @@
 #include "game/vtab.h"
 extern "C" {
 extern char lbl_803810A8[];
-void fn_801CE59C(void* o);
+int fn_801CE59C(void* o);
 }
 // Constructor: base init, table pointer and cleared fields.
 extern "C" char* fn_802567C4(char* o)

@@ -69,8 +69,8 @@ int fn_8023B8C8(Creature*, int, int, int, int);         // play animation
 void fn_800B6808(Creature*, int);                       // set action
 void fn_800B65C8(Creature*, int);                       // set state
 void fn_800B5820(Creature*, Vec3f*);                    // move to
-int fn_800D0A18(Creature*, int, Vec3f*, Vec3f*);        // take damage
-int fn_801C0E70(S32*);
+void fn_800D0A18(Creature*, int, Vec3f*, Vec3f*);        // take damage
+void fn_801C0E70(S32*);
 int fn_80294BF0(void*);
 }
 // Phase step of a creature's hit state (not while +0x960 is set). Phase 0: move to the hit position +0xa54, play

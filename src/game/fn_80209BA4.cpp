@@ -310,7 +310,7 @@ struct Obj {
     F32 f300, f304;
 };
 extern "C" {
-int fn_80208090(Obj*);
+void fn_80208090(Obj*);
 void fn_8023AF58(Obj*, float);
 void fn_8023C578(Obj*, U16);
 void fn_8023C384(Obj*, int);

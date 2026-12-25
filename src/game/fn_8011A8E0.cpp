@@ -55,7 +55,7 @@ void fn_8004FADC(Player*, int slot, int item, int count, int show);
 void fn_8004FD88(Player*, int slot, int frame, int count, const char* msg, int rotate);
 int fn_8011ABCC(Inv*, int, S32*);       // in a3=1 out a3=1
 int fn_8011ABD4(Inv*, int, S32*);       // in a3=1 out a3=1
-void fn_801C09A4(const char*, int, float, float);     // play a sound
+int fn_801C09A4(const char*, float, int, float);     // play a sound
 }
 // Item selection step of the player's inventory wheel (s; dir < 0 = previous). Two item rows are tried, the row in
 // use first (s+0x1e0), falling over to the other when the first has nothing or reports "wrapped"; a change of the
@@ -87,9 +87,9 @@ extern "C" int fn_8011A8E0(Inv* s, int dir)
     }
     if (a != s->selA || b != s->selB) {
         if (dir < 0)
-            fn_801C09A4("menu_left", 0, 0.8f, 0.0f);
+            fn_801C09A4("menu_left", 0.8f, 0, 0.0f);
         else
-            fn_801C09A4("menu_right", 0, 0.8f, 0.0f);
+            fn_801C09A4("menu_right", 0.8f, 0, 0.0f);
     }
     s->selB = b;
     s->selA = a;

@@ -13,7 +13,7 @@ int fn_80274F60(int, int, int, int);
 void fn_80282664(A*, int, int);
 void fn_8028278C(A*, int, int);
 int fn_80282998(A*);
-void fn_80282594(A*, int);
+int fn_80282594(A*, int);
 }
 extern "C" int fn_80282280(A* a, B* b, GP(A)* o1, S32* o2) {
     int r28 = fn_80274FA8(0x67, fn_80273A7C(b), 0);

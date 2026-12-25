@@ -31,7 +31,7 @@ static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
 // Scatter nine debris objects (kind 0xd) around a creature's node (named by mode +0x824): a 3x3 grid two units
 // apart with a common random shift of +-3 and a per-object jitter of +-1 (height -0.25..0.75), relative to the
 // node's local position plus the creature's position.
-extern "C" void fn_800D34A0(Creature* s)
+extern "C" int fn_800D34A0(Creature* s)
 {
     Vec3f base;
     if (s->kind == 4) base = fn_8023B9F8(s, lbl_80354E30)->mtx.Pos();

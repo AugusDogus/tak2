@@ -12,7 +12,7 @@ extern "C" {
 int fn_80119BE8(char*, int);                      // button held
 int fn_80119C38(void*, int);                      // button pressed
 int fn_80119CC8(char* t, int i);                  // button released
-void fn_801187FC(char*, int, int, int, int, int); // set the move mode
+int fn_801187FC(char*, int, int, int, int, int); // set the move mode
 char* fn_8021467C(void*, int);                    // camera mode object by id
 void fn_80106A3C(char* p);                        // camera: snap behind
 }

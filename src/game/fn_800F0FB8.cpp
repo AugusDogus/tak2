@@ -4,13 +4,13 @@
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" {
-void fn_8029F1D4(int);                                                         // select the quad texture set
+int fn_8029F1D4(int);                                                         // select the quad texture set
 S32 fn_800F0F1C(int);                                                          // texture of marker i
 void fn_800F0B7C(char* h, char* e, Vec3f* verts, Vec2f* uvs);                  // out a3=12 a4=8   (frame quad)
 void fn_800F0C84(char* h, char* e, Vec3f* verts, Vec2f* uvs);                  // out a3=12 a4=8   (bar quad)
 void fn_800F0D40(char* h, char* e, Vec3f* verts, Vec2f* uvs);                  // out a3=12 a4=8   (marker quad)
 void* fn_8029F2E4(S32, int, int, int, Vec3f*, Vec2f*, int*, int);             // in a5=12 a6=8   create a screen quad
-void fn_8029F8BC(void*, int);                                                  // quad alpha
+int fn_8029F8BC(void*, int);                                                  // quad alpha
 extern const float lbl_8035E320[];                                             // 200
 extern const float lbl_8035E324[];                                             // 30
 }

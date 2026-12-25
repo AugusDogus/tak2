@@ -9,7 +9,7 @@ int fn_802AB650(void*, void*);
 void fn_802AB564(void*, void*, int);
 void fn_802AB5A4(void*, void*, float);
 char* fn_8021467C(void*, int);          // camera mode object by id
-void fn_800FA600(void*, Vec3f*, int, float);
+void fn_800FA600(void*, Vec3f*, float, int);
 }
 
 // Script (x, y, z): set camera mode 0xa's point (+0x30) and call fn_800FA600(mode, &out, 1, k).
@@ -22,5 +22,5 @@ extern "C" void fn_80017AA4(char* a, void* b) {
     char* c = fn_8021467C(lbl_8040572C + 0x70, 0xa);
     F(Vec3f, c, 0x30) = *pp;
     Vec3f out;
-    fn_800FA600(c, &out, 1, 0.0f);
+    fn_800FA600(c, &out, 0.0f, 1);
 }

@@ -1,7 +1,7 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
 void fn_801C0320(void);
-void fn_8003AC08(void*, int);
+int fn_8003AC08(void*, int);
 void fn_801BFE2C(int);
 }
 

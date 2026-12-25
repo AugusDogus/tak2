@@ -6,7 +6,7 @@ void fn_8029B6DC(int, int, int, int, int);
 }
 
 // Load the particle data and enable all effect layers.
-extern "C" void fn_80053ECC(void* h) {
+extern "C" int fn_80053ECC(void* h) {
     fn_80053C10(h, lbl_8034F3C0);
     fn_80053C60(h, lbl_8034F3D8);
     fn_80053C60(h, lbl_8034F3F0);

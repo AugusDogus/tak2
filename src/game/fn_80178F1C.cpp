@@ -18,8 +18,8 @@ struct Trail {
 struct Result { U32 flags; S32 r[4]; };
 extern "C" void* memset(void*, int, U32);
 extern "C" int fn_801797C4(Trail*, int, int, Result*);
-extern "C" void fn_80178BB0(Trail*, Result*, float, char*, char*, int);
-extern "C" void fn_80178F1C(Trail* p, Result* out, char* pad, float dt) {
+extern "C" int fn_80178BB0(Trail*, Result*, float, char*, char*, int);
+extern "C" void fn_80178F1C(Trail* p, float dt, Result* out, char* pad) {
     memset(out, 0, sizeof(Result));
     if (p->on) {
         if (p->a == 2 || (p->combo && p->combo->kind != 5) || p->segs) fn_801797C4(p, 1, 0, out);

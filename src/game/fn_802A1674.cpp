@@ -24,7 +24,7 @@ void fn_802BE39C(void*, char*, char*, char*, int);
 void fn_8028D378(int);
 void fn_802B1D44(int);
 }
-extern "C" void fn_802A1674(void) {
+extern "C" int fn_802A1674(void) {
     G* g = &lbl_803D7078;
     if (g->head) {
         fn_8028D338(0);

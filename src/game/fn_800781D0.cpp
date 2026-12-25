@@ -39,8 +39,8 @@ extern GP(char) lbl_8040594C;
 extern GP(World) lbl_80404F64;
 void* fn_80083D00(Obj*, char*);
 void fn_80078404(Obj*, GP(Model)*, void*, Def*, void*, void*, void*);
-int fn_802E82E0(char*, int, char*, char*, char*, int, int, float, float, float, float, float, float, float);
-void fn_802E8454(char*, int, float);
+int fn_802E82E0(char*, int, char*, char*, float, float, char*, int, int, float, float, float, float, float);
+int fn_802E8454(char*, int, float);
 }
 // Constructor with a definition: as fn_8007811C, plus a ground shadow sized from the model when it has a radius (owns its literals).
 extern "C" Obj* fn_800781D0(Obj* o, GP(Model)* a, void* b, Def* c, void* d, void* e, void* f)
@@ -58,8 +58,7 @@ extern "C" Obj* fn_800781D0(Obj* o, GP(Model)* a, void* b, Def* c, void* d, void
     o->shadow = 0;
     if (c->shadow != 0.0f) {
         float r = (*a)->radius + (*a)->radius;
-        o->shadow = fn_802E82E0(lbl_8040594C, lbl_80404F64->shadowTex, o->pos, (char*)o + 0x40,
-            o->model + 0x8c, 0, 0, r, r, 5.0f, 20.0f, 25.0f, 0.0f, 0.06f);
+        o->shadow = fn_802E82E0(lbl_8040594C, lbl_80404F64->shadowTex, o->pos, (char*)o + 0x40, r, r, o->model + 0x8c, 0, 0, 5.0f, 20.0f, 25.0f, 0.0f, 0.06f);
         fn_802E8454(lbl_8040594C, o->shadow, 0.8f);
     }
     return o;

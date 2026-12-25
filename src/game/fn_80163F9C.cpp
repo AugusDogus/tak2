@@ -136,7 +136,7 @@ void fn_80165040(Flea*, F32*, F32*, F32*, F32*);
 int fn_80119DC0(float, float);
 Camera* fn_8021467C(S32*, int);
 int fn_802174F8(Camera*, Vec3f*);
-int fn_80217548(Camera*, Vec3f*);
+void fn_80217548(Camera*, Vec3f*);
 void fn_802062E4(Body*, Vec3f*, float, float);
 }
 static inline float Min(float a, float b) { if (!(a >= b)) return a; return b; }

@@ -1,7 +1,7 @@
 #include "port/types.h"
 extern "C" {
 int fn_801CE3A8(void* t, const char* name, int len);
-void fn_80191044(void* d, const void* s, int n);   // memcpy
+int fn_80191044(void* d, const void* s, int n);   // memcpy
 }
 struct StrBase {
     S32 count;

@@ -24,7 +24,7 @@ void fn_8015124C(char*, char*);                      // copy transform
 void fn_8010F194(Player*, void*);                    // bind the path to the player
 void fn_8010F210(Player*, F32*, F32*);               // out a2=1 a3=1   stick
 void fn_8014B714(Board* s, float sx, float sy);      // steer from the stick
-void fn_801187FC(Player*, int, int, int, int, int);  // set the move mode
+int fn_801187FC(Player*, int, int, int, int, int);  // set the move mode
 void fn_8014C078(Board* p);                          // speed update
 }
 // Column form: the vector in the frame of the matrix rows.

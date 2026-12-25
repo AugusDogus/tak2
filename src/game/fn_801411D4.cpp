@@ -26,15 +26,15 @@ extern "C" {
 extern const S32 lbl_8040706C;
 extern F32 lbl_80406F8C;                 // radians to degrees
 extern char lbl_803D5340[];              // message hub
-int fn_800FE714(void*, int, float, float);
-int fn_8010F194(void*, void*);
+void fn_800FE714(void*, int, float, float);
+void fn_8010F194(void*, void*);
 int fn_801187FC(Pl*, int, int, int, int, int);
-int fn_80140B64(char* t, char* p);
-int fn_80140BC0(char* t, char* p);
-int fn_801B74A0(Vec3f*, Vec3f*, float, float);   // direction of a heading in degrees
+void fn_80140B64(char* t, char* p);
+void fn_80140BC0(char* t, char* p);
+void fn_801B74A0(float, float, Vec3f*, Vec3f*);   // direction of a heading in degrees
 void fn_801CA6EC(void*, int, void*, void*, void*);   // post a message
-int fn_801E2328(Ob*, Vec3f*);
-int fn_801E3D78(Ob*, int);
+void fn_801E2328(Ob*, Vec3f*);
+void fn_801E3D78(Ob*, int);
 CamMode* fn_8021467C(void*, int);           // camera mode object by id
 }
 // Start of the carry state (s; owner at +0, carried object at owner +0x6364, body at +0xf0): saves the object's
@@ -52,7 +52,7 @@ extern "C" void fn_801411D4(St* s)
     fn_801187FC(s->pl, 0x1800, 0, 0, 0, 1);
     fn_801CA6EC(lbl_803D5340, 0x20019, 0, s->pl, s->pl->held ? s->pl->held->brain : 0);
     Vec3f v = s->pl->held->pos;
-    fn_801B74A0(&s->pl->pos, &v, s->pl->yaw * lbl_80406F8C, 0.75f);
+    fn_801B74A0(s->pl->yaw * lbl_80406F8C, 0.75f, &s->pl->pos, &v);
     fn_801E2328(s->pl->held, &v);
     s->pl->held->vel.Zero();
     s->flags |= 2;

@@ -3,9 +3,9 @@
 #define F(T, p, off) PORT_F(T, p, off)
 extern "C" {
 void fn_801554D0(char*);
-void fn_80086358(char*, int);
+int fn_80086358(char*, int);
 void fn_8010F7AC(char*, int);
-void fn_80294BF0(char*);                      // release effect
+int fn_80294BF0(char*);                      // release effect
 }
 struct V3 { F32 x, y, z; };
 struct PosProp { char pad[4]; virtual void Set(V3*); };

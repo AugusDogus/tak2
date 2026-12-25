@@ -1,9 +1,9 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
 extern char lbl_8036A5D8[];
-void fn_8008495C(char*, void*);
+int fn_8008495C(char*, void*);
 char* fn_80293088(int, char*, int, int, int, int, int, int, int);
-void fn_80293654(char*);
+int fn_80293654(char*);
 }
 // Constructor: base, vtable at +0x50, and the definition's model when flagged 0x800.
 extern "C" char* fn_80080EC4(char* o, void* def)

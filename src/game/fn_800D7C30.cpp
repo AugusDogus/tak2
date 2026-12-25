@@ -18,7 +18,7 @@ struct Creature {
 };
 static inline void ZeroVec(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
 static inline void SetY(Vec3f& v, float k) { v.y = k; }
-extern "C" int fn_80205134(Creature*, float, float, float);   // set the collision extents
+extern "C" void fn_80205134(Creature*, float, float, float);   // set the collision extents
 // Sets the hit box of the creature (s): half extents e (ignored when zero), kept in +0xa9c with the centre height
 // h in +0xaa8 and passed to the body. Unless h is -100 the local centre (0, h, 0) goes to +0x288 and its world
 // position (through the matrix +0x40 and the position +0x34) to +0x27c.

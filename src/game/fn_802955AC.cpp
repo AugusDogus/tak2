@@ -16,8 +16,7 @@ struct Ent {
 };
 extern "C" {
 extern S32 lbl_80406058;                  // random state
-void fn_8028D870(int kind, int tex, Vec3f* pos, Vec3f* dir, F32* speed, Vec3f* acc, float x, float y, float z, float w,
-                 int g, int flags, int id, int a, int b, Ent* owner);
+void fn_8028D870(int kind, int tex, Vec3f* pos, Vec3f* dir, F32* speed, Vec3f* acc, float x, float y, float z, int g, int flags, float w, int id, int a, int b, Ent* owner);
 float fn_801CDF9C(S32*, float);
 }
 static inline float Vol(const Vec3f& a, const Vec3f& b) { return (b.x - a.x) * (b.y - a.y) * (b.z - a.z); }
@@ -36,7 +35,7 @@ extern "C" float fn_802955AC(Ent* o, int id, Box* b, float carry)
         p = p * d;
         int flags = 0x20000;
         if (o->fl & 0x100000) flags = 0x2020000;
-        fn_8028D870(o->kind, o->tex, &p, 0, 0, 0, 0.0f, o->size, 1.0f, 1.0f, o->x94, flags, id, 0, 0, o);
+        fn_8028D870(o->kind, o->tex, &p, 0, 0, 0, 0.0f, o->size, 1.0f, o->x94, flags, 1.0f, id, 0, 0, o);
     }
     return n;
 }

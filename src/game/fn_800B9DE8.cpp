@@ -56,7 +56,7 @@ void fn_800B5F04(Npc*);
 void fn_800B65C8(Npc*, int);            // set state
 void fn_800B6808(Npc*, int);            // set action
 void fn_800B6830(Npc*, Npc*);          // set +0x94c
-int fn_800D3024(Npc*);                 // release the last helper
+void fn_800D3024(Npc*);                 // release the last helper
 Npc* fn_800DA7AC(void*, int);           // group: a free member
 int fn_8023B8C8(Npc*, int, int, int, int);   // play animation
 }

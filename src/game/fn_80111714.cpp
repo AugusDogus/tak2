@@ -24,7 +24,7 @@ struct Player {
     Vec3f spots[20]; F32 headings[20]; S32 used[20];
 };
 extern "C" {
-int fn_80111894(Player*, Vec3f*, float);  // move the player to a checkpoint
+void fn_80111894(Player*, Vec3f*, float);  // move the player to a checkpoint
 }
 static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
 // Returns the player to the nearest of its 20 remembered safe spots: 0 when none is set. A spot floating less

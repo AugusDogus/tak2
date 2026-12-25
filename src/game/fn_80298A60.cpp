@@ -37,10 +37,10 @@ extern S32 lbl_80406028, lbl_8040602C;    // static object guards
 extern View lbl_803D57AC;
 extern char lbl_803D6148[], lbl_803D5B54[];
 int fn_802720D4(char*, char*, char*, int, int, int);
-void fn_802B6C9C(Proj*);
-void fn_8030C4FC(void (*)(void));
+int fn_802B6C9C(Proj*);
+int fn_8030C4FC(void (*)(void));
 void fn_80298A5C(void);
-void fn_802B139C(View*, View*);
+int fn_802B139C(View*, View*);
 void fn_801C98DC(Vec3f*, Vec3f*, Vec3f*);
 void fn_8020C6D4(Vec3f*, char*, char*, char*);
 int fn_8020E6CC(char*, char*);

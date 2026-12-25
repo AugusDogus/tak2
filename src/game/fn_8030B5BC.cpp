@@ -9,7 +9,7 @@ struct Grid {
 };
 extern "C" int fn_802BDA0C(Mesh*, U16*, unsigned);
 // Build the index buffer of a grid: one triangle strip per row of cells.
-extern "C" void fn_8030B5BC(Grid* g)
+extern "C" int fn_8030B5BC(Grid* g)
 {
     U16* idx = new U16[g->cols * 2 + 2];
     for (int i = 0; i < g->rows; i++) {

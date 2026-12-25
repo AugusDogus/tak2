@@ -186,7 +186,7 @@ extern Mgr lbl_803D6EAC;
 extern Clock lbl_803D5278;
 extern S32 lbl_80405818;           // debug draw on
 extern char lbl_80405F88;          // random generator
-int fn_801BDB9C(const Vec3f*, int, float);
+void fn_801BDB9C(const Vec3f*, int, float);
 float fn_801CDFCC(char*, float, float);
 void fn_80288F18(Pulse*);
 void fn_8028A8A4(Effect*);

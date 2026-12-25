@@ -41,9 +41,9 @@ struct Obj {
 extern "C" {
 Obj* fn_80099AD4(void*, int, Vec3f, int);
 Obj* fn_80099780(const char*, const char*, const char*, const char*, const Vec3f&, int, float);
-int fn_8009BF00(Vec3f*, const Vec3f&, int, int, float);
+void fn_8009BF00(Vec3f*, const Vec3f&, int, int, float);
 float fn_8020CB98(float, float);      // random in [a, b]
-void fn_80206B40(Obj*, const Vec3f&, int, float, float);
+int fn_80206B40(Obj*, const Vec3f&, float, float, int);
 void fn_8020B5C8(Obj*, int);
 void fn_802052A4(Obj*, float);
 int fn_80205190(Obj*, float);
@@ -95,7 +95,7 @@ extern "C" void fn_8008F3E8(Obj* p)
             w.x = fn_8020CB98(0.75f, 1.25f);
             w.y = fn_8020CB98(0.75f, 1.25f);
             w.z = fn_8020CB98(0.75f, 1.25f);
-            fn_80206B40(n, w, 0, 0.01f, 0.0f);
+            fn_80206B40(n, w, 0.01f, 0.0f, 0);
             fn_8020B5C8(n, 1);
             fn_802052A4(n, 0.5f);
         }

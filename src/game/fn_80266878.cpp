@@ -34,12 +34,12 @@ struct Rect { F32 x0, y0, x1, y1; };
 extern "C" {
 void* __builtin_new(unsigned);
 extern S32 lbl_80405750;
-Rect* fn_8021D270(Rect*, int);
+void fn_8021D270(Rect*, int);
 char* fn_802C44FC(void*, Rect*, float, int);
 int fn_8025F9D4(const char*);
 void* fn_802654D0(Params*, Def*);
 char* fn_802656C0(void*, int, Query*, int, float, Params*, float);
-void fn_802C4864(void*, void*);
+int fn_802C4864(void*, void*);
 }
 struct O { char pad[0xb0]; GP(char) grid; S32 cnt; };
 inline Vec3f Neg(const Vec3f& v) { return Vec3f(-v.x, -v.y, -v.z); }

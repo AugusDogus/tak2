@@ -8,7 +8,7 @@ extern "C" {
 extern char* lbl_80404F64;
 S32 fn_800F0F1C(int);                    // texture of marker i
 void* fn_801BB8D8(int);                  // new
-void fn_8029F1D4(S32);
+int fn_8029F1D4(S32);
 Widget* fn_802D208C(void*);              // sprite constructor
 }
 // Creates the icon sprite (+0x1c) of a HUD marker (o: texture set +0x10, position +0x14 / +0x18): frame 0x10 in

@@ -15,17 +15,17 @@
 struct ModelDesc { S32 w[2]; };
 struct Thrown { char pad0[0x128]; S32 mask; char pad12c[0x70]; F32 f19c, f1a0; char pad1a4[0x1d8]; };
 extern "C" {
-int fn_802760C4(void* model, ModelDesc* out);
-Thrown* fn_800A08A0(void*, ModelDesc*, const Vec3f&, const Mtx33&, const Vec3f&, const Vec3f&, float, float, int, int);
-int fn_80253E94(void* list, Thrown*);
+void fn_802760C4(void* model, ModelDesc* out);
+Thrown* fn_800A08A0(void*, ModelDesc*, const Vec3f&, const Mtx33&, const Vec3f&, const Vec3f&, float, int, int, float);
+void fn_80253E94(void* list, Thrown*);
 int fn_800A09C4(Thrown*, const char*);
 int fn_8028D774(const char*, const Vec3f*, const Vec3f*, int, int, float, float, int, float, float, int, int, int, int);
 int fn_80190D44(const char*, const char*);   // strcmp
 int fn_80190C20(const char*, const char*);   // stricmp
 int fn_801C0BD0(const char*, void*, float, float, int);
 int fn_801C0A78(const char*, const Vec3f*, int, int);
-int fn_800922E4(void*, float);
-int fn_8020B34C(void*);
+void fn_800922E4(void*, float);
+void fn_8020B34C(void*);
 void fn_801CA6EC(void*, int, void*, void*, void*);
 extern GP(void) lbl_80405778;            // object list
 extern char lbl_803D5340[];              // message hub
@@ -57,7 +57,7 @@ extern "C" void fn_8008E868(Prop* p)
         dir.x = 0.0f; dir.z = 0.0f; dir.y = -1.0f;
         ModelDesc d;
         fn_802760C4(c->model, &d);
-        c->obj = fn_800A08A0(::operator new(0x37c), &d, p->pos + c->pos, p->rot, dir, spin, p->f794, 2.0f, p->f760, p->f764);
+        c->obj = fn_800A08A0(::operator new(0x37c), &d, p->pos + c->pos, p->rot, dir, spin, p->f794, p->f760, p->f764, 2.0f);
         fn_80253E94(lbl_80405778, c->obj);
         if (p->bone[0] != 0) fn_800A09C4(c->obj, p->bone);
     }

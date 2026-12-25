@@ -7,7 +7,7 @@
 extern "C" {
 char* fn_801B8C10(char*, void*, S32*);
 int fn_801AB5F4(char*, char*);
-void fn_801BAC74(char*);
+int fn_801BAC74(char*);
 extern S32 lbl_803D5260[];
 extern S32 lbl_8040564C;
 extern S32 lbl_80405650;

@@ -36,9 +36,9 @@ extern "C" void fn_800F0B7C(Hud* h, Marker* m, Vec3* verts, Vec2* uvs);    // ou
 extern "C" void fn_800F0C84(Hud* h, Marker* m, Vec3* verts, Vec2* uvs);    // out a3=12 a4=8
 extern "C" void fn_800F0D40(Hud* h, Marker* m, Vec3* verts, Vec2* uvs);    // out a3=12 a4=8
 extern "C" int fn_800F0F1C(int);                    // texture of marker i
-extern "C" void fn_8029F1D4(void*);                 // select the quad texture set
+extern "C" int fn_8029F1D4(void*);                 // select the quad texture set
 extern "C" Quad* fn_8029F2E4(int, int, int, int, Vec3*, Vec2*, int, int);   // in a5=12 a6=8   create a screen quad
-extern "C" void fn_8029F8BC(Quad*, int);            // quad alpha
+extern "C" int fn_8029F8BC(Quad*, int);            // quad alpha
 // Build the screen quads of the player markers: three markers, or two when the level is split-screen. Each marker
 // gets a backing quad, a frame quad and an icon quad (icon texture by marker index and mode), with alphas 0, 0x7f, 0x7f.
 extern "C" void fn_800F1110(Hud* h)

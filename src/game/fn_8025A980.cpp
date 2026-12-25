@@ -8,7 +8,7 @@ extern "C" {
 extern char lbl_803821D0[];              // sound channel vtable
 int fn_8025DAE0(void*);                  // base constructor
 int fn_8025FF6C(void*);                  // channel base constructor
-int fn_8026014C(void*, const char*);     // names a channel
+void fn_8026014C(void*, const char*);     // names a channel
 }
 #ifdef TAK2_HOST
 #include <string.h>

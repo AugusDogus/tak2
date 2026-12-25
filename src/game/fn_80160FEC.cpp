@@ -14,15 +14,15 @@ extern char lbl_80364784[];              // state name
 extern char lbl_8035F6F4[], lbl_8035F700[];     // bone names
 extern char lbl_80364770[], lbl_8036077C[];     // input names
 U32 fn_80054618(char*, int, int);
-void fn_8005559C(char*, int, int, float);       // HUD prompt
+void fn_8005559C(char*, int, float, int);       // HUD prompt
 void fn_8010F194(void*, void*);
 char* fn_8010F250(char* p);
 void fn_801150F4(char*, const char*, int, int);
-void fn_801187FC(char*, int, int, int, int, int);   // start a move
+int fn_801187FC(char*, int, int, int, int, int);   // start a move
 void fn_80140B64(char* t, char* p);
 void fn_80140BC0(char* t, char* p);
 void fn_80155080(char*, const char*);
-void fn_8023B958(void*, const char*, U8*);      // bone index by name
+int fn_8023B958(void*, const char*, U8*);      // bone index by name
 }
 struct Meter { char pad[4]; VS1(a) virtual void Read(char* out); };
 struct Probe { char pad[4]; virtual void Set(S32* v); };
@@ -78,5 +78,5 @@ extern "C" void fn_80160FEC(char* s)
     fn_801150F4(F(GP(char), s, 0), lbl_8036077C, 1, 0);
     fn_801187FC(F(GP(char), s, 0), 0x100, 1, 1, 0, 1);
     { Probe* pr = F(GP(Probe), F(GP(char), s, 0), 0x3e0); S32 on = 1; pr->Set(&on); }
-    fn_8005559C(lbl_80404EDC + 0x516c, 0, 0, lbl_80364D7C[0]);
+    fn_8005559C(lbl_80404EDC + 0x516c, 0, lbl_80364D7C[0], 0);
 }

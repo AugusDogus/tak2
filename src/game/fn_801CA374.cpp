@@ -1,7 +1,7 @@
 #include "port/types.h"
 extern "C" {
 extern char lbl_8037B988[];   // vtable
-void fn_801BAC74(void* p);
+int fn_801BAC74(void* p);
 void fn_801BB9E0(void* p);    // operator delete
 }
 struct Child { char pad[0x24]; virtual ~Child(); };

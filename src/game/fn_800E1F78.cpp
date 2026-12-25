@@ -57,8 +57,8 @@ Vec3f fn_8023BAB8(Player*, int);
 int fn_802AF10C(char* skel, GP(Part)* out, const char* name);
 M4* fn_802AF104(Part*);
 int fn_8020CD84(M33*, M33*);             // inverse, 0 if singular
-int fn_802AF75C(Part*, Vec3f* out);
-int fn_802AF730(Part*, Vec3f* out);
+void fn_802AF75C(Part*, Vec3f* out);
+void fn_802AF730(Part*, Vec3f* out);
 float fn_8018C020(float);                // asinf
 float fn_8018D424(float);                // sinf
 float fn_8018D25C(float);                // cosf
@@ -74,7 +74,7 @@ void fn_800EA494(View*, const char*);
 void fn_800EA584(View*, const char*);
 char* fn_8025D44C(char*, const char*);
 int fn_801C0BD0(const char*, Kart*, float, float, S32*);
-int fn_8008BA90(const char*, GP(Piece)*);
+void fn_8008BA90(const char*, GP(Piece)*);
 int fn_801CE3A8(void*, const char*, int);
 void fn_800E301C(Kart*);
 Helper* fn_801E18B4(void* mem, const char* name, char* skel);   // constructor, 0x44 bytes
@@ -281,7 +281,7 @@ static inline void SetGlow(const char* name)
 // the body node. Per axle the mount points, strut length and strut angle are averaged from the two wheel nodes and
 // mirrored to both sides. Then tuning (read with prefix cfg), suspension defaults, wheel emitters, looping sound, debris
 // pieces, the point between both players, surface ids, and the reset fn_800E301C.
-extern "C" void fn_800E1F78(Kart* o, int unused, const char* cfg, int pad, Vec3f* start, float yaw, int rider)
+extern "C" int fn_800E1F78(Kart* o, int unused, const char* cfg, int pad, Vec3f* start, float yaw, int rider)
 {
     o->fire = 0;
     o->grounded = 0;

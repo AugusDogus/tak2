@@ -2,7 +2,7 @@
 extern "C" {
 extern S32 lbl_80405788;
 float fn_801CA0F4(float x);
-void fn_802605D0(char* g, float f);
+int fn_802605D0(char* g, float f);
 }
 struct Fx { char pad[0xc]; S32 on; F32 base; F32 cur; };
 // Switch the effect on: cur = global default, then apply base scaled by the time factor.

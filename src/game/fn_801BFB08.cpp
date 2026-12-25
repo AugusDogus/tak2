@@ -7,7 +7,7 @@ typedef struct __va_list_tag {
 } va_list[1];
 #define va_start(AP, LAST) (__builtin_next_arg(LAST), *(AP) = *(struct __va_list_tag*)__builtin_saveregs())
 extern "C" {
-void fn_8030C3B8(char*, const char*, va_list);   // vsprintf
+int fn_8030C3B8(char*, const char*, va_list);   // vsprintf
 int fn_80190E70(const char*);            // strlen
 int fn_801BFA14(void*, const char*, int);
 }

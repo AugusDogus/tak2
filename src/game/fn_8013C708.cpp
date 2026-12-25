@@ -10,7 +10,7 @@
 #include "math/vec.h"
 extern "C" {
 extern F32 lbl_80406F88;                 // degrees -> radians
-int fn_80140F9C(void*, int, F32*, F32*);
+void fn_80140F9C(void*, int, F32*, F32*);
 }
 struct Obj { char p0[0x3a4]; Vec3f vel; };
 struct Slide {

@@ -4,10 +4,10 @@ struct UV { F32 u, v; UV() {} };
 struct Quad { F32 x, y, w, h, lo, hi, sx, sy; S32 flip; F32 t; };
 struct Meter { S32 scene; Quad q; F32 target; S32 layer[3]; };
 extern "C" {
-void fn_8029F1D4(int);
+int fn_8029F1D4(int);
 void fn_80064218(Meter*, Quad*, Vec3f*, UV*);
-void fn_8029F578(int, int, int, int, Vec3f*, UV*, int);
-void fn_8029F8BC(int, int);
+int fn_8029F578(int, int, int, int, Vec3f*, UV*, int);
+int fn_8029F8BC(int, int);
 }
 // Meter update: move the fill toward its target by at most 0.1 per call; rebuild the fill quad,
 // and show the meter while the target is above 0 (owns its literals).

@@ -1,9 +1,9 @@
 extern "C" {
 extern const char** lbl_80405680;        // {pattern, replacement} pairs, 0-terminated
-void fn_80190DEC(char*, const char*);    // strcpy
+int fn_80190DEC(char*, const char*);    // strcpy
 void fn_8030C6CC(char*);                 // lower-case in place
 char* fn_80191110(char*, const char*);   // strstr
-void fn_80190CB4(char*, const char*);    // strcat
+int fn_80190CB4(char*, const char*);    // strcat
 }
 // Resource file name: lower-cased copy of name with the first matching table pattern (and the
 // rest of the name) replaced.

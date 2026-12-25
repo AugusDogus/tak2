@@ -16,7 +16,7 @@ extern F32 lbl_80406F6C;           // 2 pi
 float fn_801CDFCC(S32*, float, float);
 int fn_801CDEFC(S32*, int, int);
 void* fn_8023B9F8(void*, const char*);
-void fn_80285C44(void*, void*, void*, Vec3f*, float, float);
+int fn_80285C44(void*, void*, void*, float, Vec3f*, float);
 }
 
 // Script (fire): attach a fire effect to a random one of 15 nodes with a random orientation.
@@ -31,5 +31,5 @@ extern "C" void fn_8002383C(char* a, void* b) {
     r.x = fn_801CDFCC(&lbl_80405F88, lbl_80347040[0], lbl_80406F74);
     pr->y = fn_801CDFCC(&lbl_80405F88, lbl_80347040[0], lbl_80406F6C);
     pr->z = fn_801CDFCC(&lbl_80405F88, lbl_80347040[0], lbl_80406F74);
-    fn_80285C44(fx, sys, node, pr, fn_801CDFCC(&lbl_80405F88, lbl_80347040[0], lbl_80347044[0]), lbl_80347040[0]);
+    fn_80285C44(fx, sys, node, fn_801CDFCC(&lbl_80405F88, lbl_80347040[0], lbl_80347044[0]), pr, lbl_80347040[0]);
 }

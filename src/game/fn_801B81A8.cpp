@@ -6,7 +6,7 @@ int fn_801B92D8(void*, S32*, int);
 char* fn_801B8390();
 void fn_801B93A0(int); int fn_801B94C4(int); int fn_801B94D4(void*, int, int);
 void* fn_801BA0CC(int, int); void fn_801B83D8(void*);
-void fn_801B99AC(int, int, int, int, int);
+int fn_801B99AC(int, int, int, int, int);
 }
 extern "C" char* fn_801B81A8(void* name, int data, int flags) {
     int h;

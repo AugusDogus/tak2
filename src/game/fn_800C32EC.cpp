@@ -70,8 +70,8 @@ void fn_800B6808(Creature*, int);                       // set action
 void fn_800B65C8(Creature*, int);                       // set state
 }
 extern "C" {
-int fn_800D0A18(Creature*, int, Vec3f*, Vec3f*);     // take damage
-int fn_801C0E70(S32*);
+void fn_800D0A18(Creature*, int, Vec3f*, Vec3f*);     // take damage
+void fn_801C0E70(S32*);
 int fn_80294BF0(void*);
 }
 // Variant of fn_800C29E4 (hit state of another creature kind): no repositioning or initial hit report; animation

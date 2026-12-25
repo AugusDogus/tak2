@@ -26,7 +26,7 @@ void fn_802B3F6C(int);
 void fn_802B3F78(float);
 void fn_8028AB9C(void*);
 void fn_802F8064(O*, Src*, Light*);
-void fn_8028B01C(int);
+int fn_8028B01C(int);
 int fn_8028AD28(Light*);
 }
 extern "C" void fn_802F7BEC(O* o, int doList)

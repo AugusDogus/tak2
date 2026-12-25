@@ -7,7 +7,7 @@ extern F32 lbl_8034BAC4[];           // 0.0
 int fn_80038374(char*, int, int, int); // read next token of the given kind
 void fn_8028E98C(F32*);
 void* fn_80293088(char*, Vec3f*, int, int, int, int, int, int, int);
-void fn_80293654(void*);
+int fn_80293654(void*);
 int fn_80038620(char*);
 int fn_80038530(char*);
 }

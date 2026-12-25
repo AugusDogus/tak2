@@ -26,7 +26,7 @@ void fn_8027BA84(Obj*);
 void fn_8027A6C0(Obj*, float, unsigned);
 void fn_80279F90(Obj*);
 void fn_8027A224(Obj*, float);
-void fn_8027BEB8(Obj*, int, void*, Fold);
+int fn_8027BEB8(Obj*, int, void*, Fold);
 void fn_8027C8FC(Obj*, int);
 }
 extern "C" int fn_80279C40(Obj* o, float dt, int arg)

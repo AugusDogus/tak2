@@ -22,7 +22,7 @@ extern "C" {
 extern char lbl_8038B200[];
 extern char lbl_8038B220[];
 void fn_8029FA4C(int);
-void fn_801BAC74(void*);
+int fn_801BAC74(void*);
 void fn_801BBA44(void*);
 void fn_802EC928(O*);
 }

@@ -4,10 +4,10 @@ extern char* lbl_80405788;
 extern char lbl_80352188[];
 extern char lbl_80352198[];
 void fn_8025B694(char*, int);
-void fn_8025D4B0(char*, int, int);
-void fn_8025CD2C(char*, char*);
+int fn_8025D4B0(char*, int, int);
+int fn_8025CD2C(char*, char*);
 void fn_801C0708(void);
-void fn_8025BD5C(char*);
+int fn_8025BD5C(char*);
 }
 // Tear down the level's sound environment ("Plants", "EnvironmentalAI" banks).
 extern "C" void fn_8006D4A8(char* g)

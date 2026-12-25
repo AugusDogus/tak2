@@ -52,7 +52,7 @@ Mtx33* fn_8020D210(Mtx33*, const Vec3f*, int, int, int);    // look-along matrix
 int fn_8023B99C(Creature*, const char*);             // bone by name
 Vec3f fn_8023BE98(Creature*, int);                   // bone position
 void fn_800D2EEC(Creature*, const char*, Vec3f*, Vec3f*);   // spawn a body part
-void fn_800A09C4(char*, const char*);                // attach an effect
+int fn_800A09C4(char*, const char*);                // attach an effect
 float fn_801CDFCC(char*, float, float);
 }
 static inline void SetYZX(Vec3f& v, float x, float y, float z) { v.y = y; v.z = z; v.x = x; }

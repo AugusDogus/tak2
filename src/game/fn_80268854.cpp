@@ -1,6 +1,6 @@
 #include "port/types.h"
 #include "game/vtab.h"
-extern "C" { void fn_80268914(void* o); int fn_80262948(int a); int fn_8026849C(void* o); void fn_802624F8(int a, int b); }
+extern "C" { void fn_80268914(void* o); int fn_80262948(int a); int fn_8026849C(void* o); int fn_802624F8(int a, int b); }
 struct OB { char pad[8]; S32 c8, cc; char pad2[0x10]; S32 c20, c24, c28; char pad3[0x54 - 0x2c]; VS8(f0) VS3(f1) virtual void s11(); };
 extern "C" int fn_80268854(OB* o, int a) {
     int s = o->c20;

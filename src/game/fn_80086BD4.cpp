@@ -21,10 +21,10 @@ char* fn_801E1E58(char*, char*, char*);
 int fn_80190E70(const char*);
 int fn_80190C20(const char*, const char*);
 char* fn_80068908(void*);
-void fn_80190DEC(char*, const char*);
-void fn_80190CB4(char*, const char*);
+int fn_80190DEC(char*, const char*);
+int fn_80190CB4(char*, const char*);
 void fn_80205134(char*, float, float, float);
-void fn_80191044(char*, const char*, int);
+int fn_80191044(char*, const char*, int);
 }
 struct LevelInfo { S32 pad0; S32 world; };
 struct Globals { char pad0[0x3a0]; GP(LevelInfo) info; };

@@ -57,7 +57,7 @@ extern GP(char) lbl_80404EDC;
 extern F32 lbl_80406F88;          // degrees -> radians
 void fn_801CA6EC(char*, int, int, char*, char*);
 void fn_8005559C(char*, int, float, int);
-int fn_802F3C6C(char*);
+void fn_802F3C6C(char*);
 void fn_80164F00(Flea*);
 Body* fn_802ABAD4(char*, int, const char*);
 float fn_802ABB10(char*, int, const char*);

@@ -3,8 +3,8 @@ struct Loader { S32 flags; char pad04[0x10]; GP(char) data; GP(char) cur; };
 extern "C" {
 extern Loader lbl_803D6DE0;
 extern GP(char) lbl_803D6DF4[];             // loader +0x14 (data)
-void fn_801BAC74(char*);                 // free
-void fn_801BA914(char*, int);            // shrink allocation
+int fn_801BAC74(char*);                 // free
+int fn_801BA914(char*, int);            // shrink allocation
 }
 // Finish a load: keep (drop the reference), free (all consumed) or shrink the buffer to what was used.
 extern "C" int fn_80275938(int done, int keep)

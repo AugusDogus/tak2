@@ -82,7 +82,7 @@ float fn_80178B48(char*, int);
 // Combo step: updates the current combo (kind 0: held, kind 5: sequence with the state in mode) and scans the list. For
 // type 6 the kinds 0 and 4 start when the input history fits, kinds 1 to 3 report the side of a stick axis; kind 5
 // starts whenever none is current. Results are flag bits and a trick id.
-extern "C" void fn_80178BB0(Trail* s, Result* out, char* pad, float dt, Combo* q, int type)
+extern "C" int fn_80178BB0(Trail* s, Result* out, float dt, char* pad, Combo* q, int type)
 {
     out->flags = 0;
     int fresh = 1;

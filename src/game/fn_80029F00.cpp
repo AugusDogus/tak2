@@ -11,7 +11,7 @@ char* fn_8021467C(void*, int);           // camera mode object
 void fn_80102178(void*, void*);          // set look target
 void fn_80102158(void*, Vec3f*);         // set look offset
 
-void fn_800FA600(char*, Vec3f*, int, float);
+void fn_800FA600(char*, Vec3f*, float, int);
 }
 static inline char* Player0() {
     char* g = lbl_80404F64;
@@ -63,7 +63,7 @@ extern "C" void fn_80029F00(char* a, void* b) {
     if (((Modes*)(cam + 0x70))->CurId() == 6) {
         char* n = fn_8021467C(cam + 0x70, 10);
         F(Vec3f, n, 0x30) = v;
-        fn_800FA600(n, &r, 1, 0.0f);
+        fn_800FA600(n, &r, 0.0f, 1);
     }
 }
 // ppcdiff-run: PPC_POKE=0x80404F64=0x92400000,0x924003e4=1,0x924003dc=0x92500000,0x92505bc4=0x92700000,0x92700080=0x92710000 PPC_RETFSEQ=fn_802AB6B8=1.0/2.0/3.0 PPC_RET=fn_8021467C=0x92800000 PPC_VRET=6

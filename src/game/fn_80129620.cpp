@@ -39,7 +39,7 @@ extern F32 lbl_80406F68;                 // pi
 extern TypeId lbl_803C5E5C[], lbl_803C5D3C[];
 int fn_802C1648(void*, Vec3f*, Vec3f*);   // out a2=3 a3=3
 void fn_8011512C(Player*, const char*, float, int);
-void fn_801187FC(Player*, int, int, int, int, int);
+int fn_801187FC(Player*, int, int, int, int, int);
 float fn_8018C24C(float, float);         // atan2
 float fn_8018D25C(float);                // cos
 float fn_8018D424(float);                // sin

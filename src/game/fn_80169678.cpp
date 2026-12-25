@@ -8,7 +8,7 @@ struct Obj {
 };
 struct A { GP(Obj) o; };
 extern "C" {
-void fn_801187FC(Obj* o, int a, int b, int c, int d, int e);
+int fn_801187FC(Obj* o, int a, int b, int c, int d, int e);
 void fn_8010F108(Obj* o, int a);
 extern const F32 lbl_803655B0[];
 void fn_80169678(A* self) {

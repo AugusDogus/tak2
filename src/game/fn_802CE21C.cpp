@@ -1,8 +1,8 @@
 extern "C" {
 extern char lbl_80386770[];
-void fn_802CC34C(void*);
-void fn_802D6D08(void*);
-void fn_802D208C(void*);
+int fn_802CC34C(void*);
+int fn_802D6D08(void*);
+int fn_802D208C(void*);
 void fn_802CE2B4(void*, int);
 void fn_802D2230(void*, void*);
 }

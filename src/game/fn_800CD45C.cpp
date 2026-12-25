@@ -38,9 +38,9 @@ extern "C" {
 extern F32 lbl_803D527C[];               // game time
 extern Vec3f lbl_803D613C;               // zero vector
 extern S32 lbl_80405F88;                 // RNG
-int fn_800B5820(Creature*, Vec3f*);
-int fn_800B65C8(Creature*, int);         // set state
-int fn_800B6808(Creature*, int);         // set action
+void fn_800B5820(Creature*, Vec3f*);
+void fn_800B65C8(Creature*, int);         // set state
+void fn_800B6808(Creature*, int);         // set action
 Creature* fn_80118788(Vec3f*);           // nearest player
 int fn_801B6534(void* a, Vec3f* b, Vec3f* c, Vec3f* d, int e, int g, float f);
 float fn_801CDFCC(S32* seed, float lo, float hi);

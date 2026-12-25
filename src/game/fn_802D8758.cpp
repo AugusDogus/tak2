@@ -1,7 +1,7 @@
 #include "port/types.h"
 extern "C" {
 void* fn_801BB95C(int);
-void fn_8029F9D8(void*);
+int fn_8029F9D8(void*);
 void fn_801BBA44(void*);
 void fn_802D21F8(void*);
 void* memcpy(void*, const void*, ...);

@@ -1,9 +1,9 @@
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 extern "C" {
-void fn_802605D0(void*, float);
+int fn_802605D0(void*, float);
 }
-extern "C" void fn_8025BBB4(void *arg0, float farg0) {
+extern "C" int fn_8025BBB4(void *arg0, float farg0) {
     float lo = 0.0f;
     float hi = 1.0f;
     float r = lo;

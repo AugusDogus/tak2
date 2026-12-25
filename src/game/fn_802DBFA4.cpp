@@ -1,6 +1,6 @@
 extern "C" {
 extern char lbl_803DC248[];              // the TU's global object
-void fn_802C7870(char*);                 // its ctor
+int fn_802C7870(char*);                 // its ctor
 void fn_802C788C(char*, int);            // its dtor
 }
 // Static initialisation (init != 0) / destruction of the TU's global, priority 0xffff.

@@ -17,7 +17,7 @@ struct Ability { GP(Player) pl; char pad4[0xec]; GP(Mount) mount; char padf4[0x2
 extern "C" {
 extern Clock lbl_803D525C;               // game clock
 int fn_801187FC(Player*, int, int, int, int, int);  // start a move
-int fn_801194EC(Player*, Vec3f*, Vec3f*);
+void fn_801194EC(Player*, Vec3f*, Vec3f*);
 Vec3f fn_8023BE1C(Player*, int, Vec3f*); // bone-space point to world
 int fn_8011A730(Inv*);
 int fn_8011B0F8(Inv*, int, float);       // drain the item meter

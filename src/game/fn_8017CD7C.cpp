@@ -1,6 +1,6 @@
 #include "port/types.h"
 extern "C" char lbl_803D617C[];
-extern "C" void fn_80294BF0(char*);
+extern "C" int fn_80294BF0(char*);
 extern "C" int fn_801C0D14(char*);
 extern "C" void fn_801C0E70(char*);
 extern "C" void fn_801C0ED8(char*);

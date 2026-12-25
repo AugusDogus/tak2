@@ -12,7 +12,7 @@ struct Node;
 struct NodeTable;
 extern "C" {
 int fn_802AF10C(NodeTable*, GP(Node)* out, const char* name);   // out a2=1   find a node by name
-void fn_802AF940(Node*, int);
+int fn_802AF940(Node*, int);
 void fn_802AD2A8(Node*);                 // node transform changed
 float fn_8018D424(float x);              // sinf
 float fn_8018D25C(float x);              // cosf

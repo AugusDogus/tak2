@@ -124,7 +124,7 @@ struct Wd {
 struct Panel { char pad[0x60]; S32 slot[8]; };
 extern "C" {
 extern GP(char) lbl_80404EDC;              // HUD
-void fn_80071A48(void*);
+int fn_80071A48(void*);
 }
 
 // Clear the HUD panel slot of this widget and refresh the panel.

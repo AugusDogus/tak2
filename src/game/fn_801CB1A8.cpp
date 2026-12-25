@@ -2,8 +2,8 @@
 extern "C" {
 extern const char lbl_8037B0A0[];   // "/"
 int fn_80190E70(const char* s);              // strlen
-void fn_80190DEC(char* d, const char* s);    // strcpy
-void fn_80190CB4(char* d, const char* s);    // strcat
+int fn_80190DEC(char* d, const char* s);    // strcpy
+int fn_80190CB4(char* d, const char* s);    // strcat
 }
 struct PathStack { GP(char) cur; GP(char) prev; GP(char) prev2; };
 // Push a sub-directory: cur becomes cur + path (with a trailing separator), the old paths shift down. Returns 0 when out of memory.

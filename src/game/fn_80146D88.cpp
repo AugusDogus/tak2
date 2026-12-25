@@ -104,10 +104,10 @@ extern "C" {
 extern GP(Session) lbl_80404EDC;
 extern Vec3f lbl_803D6148;               // up
 void fn_8010F194(Player*, char*);
-int fn_8005559C(char*, int, float, int); // HUD prompt
+void fn_8005559C(char*, int, float, int); // HUD prompt
 int fn_801187FC(Player*, int, int, int, int, int);   // start an animation
 void fn_8009B680(char*);
-int fn_8011BDD8(char*, int);             // end the item mode
+void fn_8011BDD8(char*, int);             // end the item mode
 void fn_80115880(Player*, float);
 int fn_8023B958(Actor*, const char*, U8*);   // node by name
 Vec3f fn_8023BF5C(Actor*, int);          // node position

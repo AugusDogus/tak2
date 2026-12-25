@@ -13,12 +13,12 @@ struct View { char pad[0x260]; };
 extern "C" {
 extern GP(char) lbl_80404F64;
 extern GP(char) lbl_80404EDC;            // HUD / game state
-void fn_8005559C(char*, int, int, float);
+void fn_8005559C(char*, int, float, int);
 void fn_800FC350(void*);
-void fn_801187FC(Player*, int, int, int, int, int);   // start a move
+int fn_801187FC(Player*, int, int, int, int, int);   // start a move
 int fn_80214620(void*, int);             // camera mode switch
 int fn_8023B8C8(char*, int, int, int, int);   // play animation
-void fn_80294BF0(void*);
+int fn_80294BF0(void*);
 }
 struct Pose {
     Vec3f pos;
@@ -65,7 +65,7 @@ extern "C" void fn_80163C28(Aim* s)
         fn_801187FC(s->own, 0x5f00, 0, 0, 0, 1);
         fn_8023B8C8(s->model, 0x400, 0, 0, 0);
     }
-    fn_8005559C(lbl_80404EDC + 0x516c, 0, 0, 0.0f);
+    fn_8005559C(lbl_80404EDC + 0x516c, 0, 0.0f, 0);
     if (s->effect != 0) {
         fn_80294BF0(s->effect);
         s->effect = 0;

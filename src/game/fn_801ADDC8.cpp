@@ -64,11 +64,11 @@ extern "C" {
 unsigned fn_80190E70(const char*);       // strlen
 int fn_801AE11C(MemoryCard*, int);                      // card error -> save state
 int fn_8031A75C(int chan, const char* name, CardFile*);        // CARDOpen
-int fn_8031A878(CardFile*);                                    // CARDClose
+void fn_8031A878(CardFile*);                                    // CARDClose
 int fn_8031B414(CardFile*, void* buf, int len, int offset);    // CARDWrite
 int CARDUnmount(int chan);
 void* fn_801BA0CC(int, int);             // aligned heap allocation
-void fn_801BAC74(void*);                 // heap free
+int fn_801BAC74(void*);                 // heap free
 Stream* fn_801BF5C4(char*, int, int);    // open a file stream
 int fn_801BF94C(Stream*);                // stream size
 int fn_801BFBC8(Stream*, void*, int);    // stream read

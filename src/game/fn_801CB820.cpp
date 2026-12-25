@@ -1,9 +1,9 @@
 extern "C" {
 extern char lbl_8037B0A0[];
 extern char lbl_8037B0B8[];
-void fn_80190DEC(char*, const char*);
+int fn_80190DEC(char*, const char*);
 int fn_80190E70(const char*);
-void fn_80190CB4(char*, const char*);
+int fn_80190CB4(char*, const char*);
 char* fn_8030C7F0(const char*, int);
 char* fn_8030C630(const char*, int);
 }

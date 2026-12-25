@@ -113,7 +113,7 @@ struct Node { GP(Node) next; char pad[0x70]; S32 id; char pad2[0x108 - 0x78]; };
 struct Owner { Pool<Node> pool; S32 pad; S32 spare; S32 serial; };
 extern "C" {
 void fn_802F7658(Owner*);
-void fn_802F61C4(Node*);
+int fn_802F61C4(Node*);
 extern char lbl_8038B150[];
 }
 static inline Node* Construct(Node* n)

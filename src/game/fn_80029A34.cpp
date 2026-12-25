@@ -19,7 +19,7 @@ int fn_802AB650(Script*, void*);
 float fn_802AB6B8(Script*, void*);
 int fn_802DD678(void*, Seg*, Hit*, int);
 int fn_802FC184(void*, Seg*, Hit*, int);
-void fn_80088880(void*, int, Hit*);
+int fn_80088880(void*, int, Hit*);
 }
 
 static inline void ReadVec(Script* a, void* b, Vec3f& v)

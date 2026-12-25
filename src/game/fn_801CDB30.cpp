@@ -6,7 +6,7 @@ char* fn_801BB95C(unsigned int);
 char* fn_80190CB4(char*, const char*);
 int fn_801C1D78(void*, const char*);
 int fn_801C211C(void*, const char*, const char*);
-void fn_801C239C(void*, const char*);
+int fn_801C239C(void*, const char*);
 char* fn_80190DEC(char*, const char*);
 int fn_80190E70(const char*);
 extern GP(void) lbl_804056A0;

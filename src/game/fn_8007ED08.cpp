@@ -60,7 +60,7 @@ extern Rng lbl_80405F88;
 float fn_801CDFCC(Rng*, float, float);   // random float in [a, b)
 void fn_80093CFC(Body*);
 void fn_8007FDD0(Body*);
-void fn_8020D3A0(M33*, Vec3f*, int, int, int);   // orientation with an axis along dir; out a1=9
+int fn_8020D3A0(M33*, Vec3f*, int, int, int);   // orientation with an axis along dir; out a1=9
 int fn_8020CD84(M33*, M33*);             // 3x3 transpose; out a2=9
 void fn_801B05A4(Body*);
 }

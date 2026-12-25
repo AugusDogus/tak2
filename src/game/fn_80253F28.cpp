@@ -262,8 +262,8 @@ extern "C" GP(World) lbl_80405750;
 extern "C" {
 int fn_8023E000(void* list, void* obj, void* to);
 void fn_8023E12C(void* list);
-int fn_80246D68(void*, void*);
-int fn_80246AA8(void*, void*);
+void fn_80246D68(void*, void*);
+void fn_80246AA8(void*, void*);
 }
 struct Entry {
     GP(void) obj;

@@ -47,7 +47,7 @@ struct Water {
 };
 extern "C" {
 Cell* fn_80308024(Water*, int, int);
-int fn_802BDD70(Prim*, int, int, int, int, int, int, int);
+void fn_802BDD70(Prim*, int, int, int, int, int, int, int);
 int fn_802C0C28(VertBuf*, int, int, S32*);
 void fn_802C0C7C(VertBuf*);
 void fn_802BDD68(Prim*, VertBuf*);
@@ -58,7 +58,7 @@ void fn_802E49BC(Water*, Color*);
 void fn_802E4A30(Water*);
 void fn_802C0E3C(VertBuf*);
 }
-extern "C" int fn_802E0DF4(Water* o, int W, int H, int flag, int edge, int tint, int a7, int a8, Color* col, float cx, float cy)
+extern "C" int fn_802E0DF4(Water* o, int W, int H, float cx, float cy, int flag, int edge, int tint, int a7, int a8, Color* col)
 {
     if (!o->layers || W <= 1 || H <= 1) return 0;
     o->fd0 = flag;

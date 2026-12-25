@@ -40,7 +40,7 @@ extern Globals* lbl_80404F64;
 int fn_80083270(char* o, Vec3f* p);
 void fn_80115880(Player*, float);          // change the player's health by an amount
 int fn_80115E5C(Player*, const char*, float);    // play an animation on the player
-void fn_801187FC(Player*, int, int, int, int, int);   // hit reaction
+int fn_801187FC(Player*, int, int, int, int, int);   // hit reaction
 void fn_80138A7C(Comp*);
 void fn_80138B2C(Comp*);
 void fn_8028741C(char*, int);            // effect on/off

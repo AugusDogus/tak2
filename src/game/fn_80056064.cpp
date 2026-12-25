@@ -109,7 +109,7 @@ extern Vec3f lbl_803D613C;
 extern char lbl_80404BD8[];
 extern const Vec3f lbl_8034FFB8;         // ambient colour
 int fn_80273AA0(const char*, int, int);
-void fn_8029F1D4(int);
+int fn_8029F1D4(int);
 int fn_8029F2E4(int, int, int, int, Vec3f*, int, int, int);
 void fn_8020C6D4(Vec3f*, Vec3f*, Vec3f*, char*);
 void fn_8029B7E8(int);

@@ -2,8 +2,8 @@
 extern "C" {
 extern char lbl_8037A91C[];              // default extension
 int fn_801C46E0(const char*);            // has a directory part
-void fn_80190DEC(char*, const char*);    // strcpy
-void fn_80190CB4(char*, const char*);    // strcat
+int fn_80190DEC(char*, const char*);    // strcpy
+int fn_80190CB4(char*, const char*);    // strcat
 int fn_80190E70(const char*);            // strlen
 void fn_801C43FC(char*);                 // strip trailing blanks
 }

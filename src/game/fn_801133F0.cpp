@@ -384,7 +384,7 @@ extern Clock lbl_803D525C;
 int fn_8023CF50(Owner*, Vec3f*, Vec3f*);  // object bounds // out a2=3 a3=3
 void fn_8023D020(Owner*, void*);          // in a2=4 ign a2=0
 void fn_8023CA50(Owner*, int, int);
-void fn_8011512C(Owner*, const char*, int, float);
+void fn_8011512C(Owner*, const char*, float, int);
 void fn_8011E3FC(void*);
 void fn_80251F14(Owner*);
 }
@@ -426,7 +426,7 @@ extern "C" void fn_801133F0(Owner* self)
         q.Destroy(2);
     }
     fn_8023D020(self, &near);
-    if (self->state != 7) fn_8011512C(self, "currentTime", 0, lbl_803D525C.now);
+    if (self->state != 7) fn_8011512C(self, "currentTime", lbl_803D525C.now, 0);
     if (!(self->f6370 <= 0.0f)) self->moved = 1;
     fn_8023CA50(self, self->moved, 0);
     self->moved = 0;

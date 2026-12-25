@@ -65,7 +65,7 @@ int fn_802FD370(Obj*, int, const char*);
 int fn_802FD238(Obj*, int, const char*);
 int fn_80190E70(const char*);
 void fn_802FCC64(Obj*, int);
-void fn_80190DEC(char*, const char*);
+int fn_80190DEC(char*, const char*);
 int fn_802FC454(int, const char*);
 Rec* fn_802DCA4C(int, const char*);
 }

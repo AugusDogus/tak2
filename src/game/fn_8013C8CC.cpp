@@ -5,7 +5,7 @@ struct P { GP(char) pl; char p4[0x27f4]; F32 speed; };
 extern "C" E lbl_803A2BEC[];
 extern "C" GP(char) lbl_803A2F88[];
 extern "C" GP(char) lbl_803A2F34[];
-extern "C" void fn_801C0C2C(char*, char*, int, float, float);
+extern "C" int fn_801C0C2C(char*, char*, float, float, int);
 extern "C" void fn_8013C8CC(P* p, int i)
 {
     char* s;
@@ -17,5 +17,5 @@ extern "C" void fn_8013C8CC(P* p, int i)
         s = lbl_803A2F34[i];
         f = lbl_803A2BEC[i].b;
     }
-    if (s) fn_801C0C2C(s, p->pl + 0x34, 0, f, 0.0f);
+    if (s) fn_801C0C2C(s, p->pl + 0x34, f, 0.0f, 0);
 }

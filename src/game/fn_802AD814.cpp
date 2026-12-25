@@ -3,7 +3,7 @@
 struct P { char a[0x18]; S32 v18; };
 struct O { char a[0x40]; F32 m[16]; char b[0x48]; GP(O) c8; char c[4]; GP(P) p0d0; char d[8]; U32 dc; };
 extern "C" { void fn_802AD320(O* o); }
-extern "C" void fn_802AD814(O* o, F32* src)
+extern "C" int fn_802AD814(O* o, F32* src)
 {
     if (o) {
         F32* d = o->m;

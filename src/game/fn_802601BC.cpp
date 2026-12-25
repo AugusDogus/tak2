@@ -2,7 +2,7 @@
 struct S { S32 pad; S32 flag; char path[1]; };
 extern "C" {
 extern char lbl_803819F0[];
-void fn_80190CB4(char*, const char*);
+int fn_80190CB4(char*, const char*);
 int fn_80190E70(char*);
 }
 extern "C" void fn_802601BC(S* s, const char* p)

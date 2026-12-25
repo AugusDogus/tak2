@@ -5,14 +5,14 @@ extern const F32 lbl_8035FA00[];  // min (and start volume)
 extern const F32 lbl_8035FA04[];  // step
 extern const F32 lbl_8035FA08[];  // max
 extern char lbl_8035F9F4[];
-void fn_801C0BD0(const char* name, A* owner, S32* handle, float vol, float start);
-void fn_801C0D58(int handle, float vol);
+int fn_801C0BD0(const char* name, A* owner, float vol, float start, S32* handle);
+int fn_801C0D58(int handle, float vol);
 void fn_801C0E70(S32* handle);
 void fn_80111B88(A* self, int on) {
     if (on) {
         int h = self->handle;
         if (h == 0) {
-            fn_801C0BD0(lbl_8035F9F4, self, &self->handle, self->vol, lbl_8035FA00[0]);
+            fn_801C0BD0(lbl_8035F9F4, self, self->vol, lbl_8035FA00[0], &self->handle);
         } else {
             float v = self->vol + lbl_8035FA04[0];
             float nv;

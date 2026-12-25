@@ -124,7 +124,7 @@ struct Node { M4 world; M4 local; char pad[0xc0 - 0x80]; GP(Node) parent; char p
 struct Stats { char pad[0x80]; S32 updates; };
 extern "C" Node* fn_802AE24C(Node*);
 extern "C" Node* fn_802AD9D8(char*, int);
-extern "C" void fn_802AF3BC(char* skel, int i, M4* out)
+extern "C" int fn_802AF3BC(char* skel, int i, M4* out)
 {
     Node* o = fn_802AD9D8(skel, i);
     if (o) out->Mul(*o->info, fn_802AE24C(o)->world);

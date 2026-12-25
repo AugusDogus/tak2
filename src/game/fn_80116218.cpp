@@ -48,7 +48,7 @@ struct Player {
 extern "C" {
 extern GP(Game) lbl_80404F64;
 int fn_80083270(char* o, Vec3f p);
-int fn_8028741C(void*, int);
+void fn_8028741C(void*, int);
 int fn_802AB650(void*, int);
 }
 // Decide whether animation channel `ch` of a player may loop: cleared first; in levels 0xf and 0x14 it is allowed

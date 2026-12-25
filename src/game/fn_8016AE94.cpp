@@ -12,7 +12,7 @@ static inline float Dot(const Vec3f& a, const Vec3f& b) { Vec3f p = a * b; retur
 
 // Near either end of the segment (within 0.5 of 0 or of its length), report whether d points out of the segment
 // at that end; 0 in the middle.
-extern "C" int fn_8016AE94(char* c, Vec3f* d, float t) {
+extern "C" int fn_8016AE94(char* c, float t, Vec3f* d) {
     float k = lbl_803656E8[0];
     int r = 0;
     if (t <= k || t >= fn_8026BB1C(c) - k) {

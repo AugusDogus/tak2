@@ -577,7 +577,7 @@ extern F32 lbl_803D5278[];                  // frame time
 extern S32 lbl_8040514C;
 extern F32 lbl_804050FC, lbl_80405100, lbl_80405104, lbl_80405108, lbl_8040510C;
 extern F32 lbl_80406F68, lbl_80406F6C, lbl_80406F88, lbl_80406F8C;   // pi, 2 pi, degrees to radians and back
-void fn_801B74A0(Vec3f* from, Vec3f* to, float degrees, float dist);
+void fn_801B74A0(float degrees, float dist, Vec3f* from, Vec3f* to);
 void fn_8021428C(Vec3f* eye, Vec3f* at, Vec3f* up, void* m);
 int fn_802C1648(Hit*, Vec3f* point, Vec3f* normal);
 }
@@ -646,7 +646,7 @@ extern "C" void fn_80104DC0(ChaseCam* c, void* m)
         Approach(c->turn, turn / time, rate, dt);
         ang = c->turn * dt + c->heading;
     }
-    fn_801B74A0(&zero, &dir, ang * lbl_80406F8C + 90.0f, 1.0f);
+    fn_801B74A0(ang * lbl_80406F8C + 90.0f, 1.0f, &zero, &dir);
     if (c->Is(2)) c->state = 0;
     vel = c->target->vel;
     SetY(vel, 0.0f);

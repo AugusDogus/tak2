@@ -65,13 +65,13 @@ extern const F32 lbl_80406F6C;          // 2 pi
 int fn_8026FC4C(char*, Vec3f*);
 int fn_80292544(int, int);
 float fn_802922DC(Particle*, int);      // animated channel value
-void fn_8029264C(Particle*, float);
+int fn_8029264C(Particle*, float);
 void fn_80291FA4(Particle*, int, Vec3f*, Vec3f*);   // spawn the follow-up effect
 void fn_80291B40(Particle*);            // free the particle
 Vec3f fn_80291C08(Vec3f*, Vec3f*);      // reflect
 void fn_80287EC4(Vec3f*, Vec3f*, int);
 int fn_802FC184(int, Seg*, Hit*, int);
-void fn_802FC390(int, int, int, Hit*, Vec3f*);
+int fn_802FC390(int, int, int, Hit*, Vec3f*);
 int fn_802DD678(int, Seg*, Hit2*, int);
 float fn_8026BB1C(Path*);               // path length
 }

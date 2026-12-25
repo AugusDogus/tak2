@@ -27,7 +27,7 @@ struct Obj {
 };
 extern "C" void fn_80208090(Obj*);
 // Sets the half size z and rebuilds the symmetric box.
-extern "C" void fn_802053BC(Obj* o, float a)
+extern "C" int fn_802053BC(Obj* o, float a)
 {
     Vec3f& h = Deref(&o->halfSize);
     h.z = a * 0.5f;

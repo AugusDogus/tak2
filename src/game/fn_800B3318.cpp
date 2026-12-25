@@ -622,13 +622,13 @@ void fn_800DA1F0(void*, Creature*);
 int fn_800DA568(void*, int, int);
 int fn_801C0BA4(const char*, Creature*, S32*);
 int fn_801C0BFC(const char*, const Vec3f*, int);
-int fn_801C0E70(S32*);
+void fn_801C0E70(S32*);
 float fn_801CDFCC(S32* seed, float lo, float hi);
 void fn_801E8AE8(Creature*, float);
 void fn_802062BC(Creature*, float, float, float);
 void fn_8020B34C(Creature*);
 void fn_8020B464(Creature*, int, void*, Object*);
-int fn_8020B538(Creature*, float, float);
+void fn_8020B538(Creature*, float, float);
 void fn_8020B644(Creature*);
 void fn_8023AF58(Creature*, float);
 void fn_8023B864(Creature*, int, int);
@@ -638,11 +638,11 @@ Vec3f fn_8023BE98(Creature*, int);                      // node position
 void fn_802523D0(Creature*);
 void fn_80252418(Creature*);
 void fn_8026F95C(Anim*, int, int);
-void fn_80287308(void*);
+int fn_80287308(void*);
 int fn_8028D774(const char* name, Vec3f* pos, Vec3f* dir, F32* scale, int, float, float, int, float, float, int, int, int, int);
 void* fn_80293088(const char* name, Vec3f* pos, int, Vec3f* vel, int, int, int, int, int);
 int fn_80294BF0(void*);
-int fn_802AB940(Anim*, int, const char*, void*);
+void fn_802AB940(Anim*, int, const char*, void*);
 void fn_802B01AC(char*, float);
 }
 static inline bool IsType(Object* o, TypeId* t) { return (o->type & t->mask) == t->value; }

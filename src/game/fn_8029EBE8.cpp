@@ -57,7 +57,7 @@ void fn_802B8D7C(int);
 void fn_802B22BC(int, int, int, int, int, int, int);
 void fn_802B1C4C(void);
 void fn_802B1C94(void);
-void fn_802B1C0C(int);
+int fn_802B1C0C(int);
 void fn_80198560(void*, int);            // flush data cache
 void fn_802B8FE0(int, int, int);         // draw quads
 }

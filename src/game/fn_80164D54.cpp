@@ -31,7 +31,7 @@ struct Flea {
 };
 extern "C" {
 int fn_8010F1DC(Player*);
-int fn_8011B0F8(Meter*, float, int);     // spend meter energy
+int fn_8011B0F8(Meter*, int, float);     // spend meter energy
 float fn_80182684(Meter*, int);          // meter energy
 int fn_801C0BD0(const char*, Body*, float, float, int);   // sound on an object
 Vec3f fn_8023BF5C(Body*, int);           // node position
@@ -50,7 +50,7 @@ extern "C" void fn_80164D54(Flea* s)
     if (!fn_8010F1DC(s->own)) return;
     float cost = 400.0f;
     if (fn_80182684(s->own->meter, 0x14) < cost) return;
-    fn_8011B0F8(s->own->meter, cost, 0);
+    fn_8011B0F8(s->own->meter, 0, cost);
     s->anchor = fn_8023BF5C(s->body, s->node);
     fn_8028D774("JujuFleaIgnite", &s->anchor, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
     s->effect = fn_80293088("JujuFleaTrail", &s->anchor, &s->body->vel, 0, 0, 0, 0, 0, -1);

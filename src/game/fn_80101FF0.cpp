@@ -11,7 +11,7 @@
 struct Level { char pad[4]; S32 id; };
 struct Game { char pad[0x3a0]; GP(Level) level; };
 extern "C" GP(Game) lbl_80404F64;
-extern "C" int fn_8021428C(Vec3f* eye, Vec3f* at, Vec3f* up, void* out);   // in a1=3 a2=3 a3=3   look at a point with an up vector
+extern "C" void fn_8021428C(Vec3f* eye, Vec3f* at, Vec3f* up, void* out);   // in a1=3 a2=3 a3=3   look at a point with an up vector
 struct Actor { char pad[0x30]; VS8(a) VS2(b) virtual Vec3f* Centre(); };
 struct Cam { char pad[0x10]; Vec3f eye; GP(Actor) target; };
 static inline float Z(const Vec3f& v) { return v.z; }

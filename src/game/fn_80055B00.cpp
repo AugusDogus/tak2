@@ -11,9 +11,9 @@ extern S32 lbl_804063FC;
 extern S32 lbl_80404F40;
 int fn_8019AB50(void*, void*, int);     // OSReceiveMessage
 int fn_8019AA88(void*, void*, int);     // OSSendMessage
-void fn_802D208C(void*);                // page ctor
+int fn_802D208C(void*);                // page ctor
 void fn_802D2124(void*, int);           // page dtor
-void fn_802D6D08(void*);                // text ctor
+int fn_802D6D08(void*);                // text ctor
 void fn_802D6D6C(void*, int);           // text dtor
 void fn_802D2690(void*);
 void fn_802D2230(void*, void*);         // attach child

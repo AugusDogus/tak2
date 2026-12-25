@@ -130,7 +130,7 @@ static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
 // Places the camera goal behind `target`: the offset (0, height, dist) is turned by the camera's yaw plus `yaw`
 // (degrees); close up and without a scripted mode the height is fixed (flag 0x400000). Unless `raw`, fn_800FAB3C
 // adjusts the goal and the camera's own offset is added.
-extern "C" void fn_800F6C7C(Camera* c, Vec3f* target, Vec3f* out, float dist, float yaw, float height, float k, int raw)
+extern "C" void fn_800F6C7C(Camera* c, float dist, float yaw, float height, Vec3f* target, Vec3f* out, float k, int raw)
 {
     Vec3f v, ang, d;
     PORT_TEMP0(M4, m);

@@ -13,4 +13,4 @@ struct List {
     if (clear) Memset(d + n, 0, sizeof(E));
   }
 };
-extern "C" void fn_801078C8(char* p, int k) { List& l = *(List*)(p + 0x9c); delete l[k].p; l.Remove(k); }
+extern "C" int fn_801078C8(char* p, int k) { List& l = *(List*)(p + 0x9c); delete l[k].p; l.Remove(k); }

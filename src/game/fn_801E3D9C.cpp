@@ -2,7 +2,7 @@
 #include "math/vec.h"
 extern "C" void fn_802098AC(void* o);
 // When active: snapshots the position (+0x34) and the vector at +0x64, copies the mode and the buffer's value.
-extern "C" void fn_801E3D9C(char* o)
+extern "C" int fn_801E3D9C(char* o)
 {
     if (PORT_F(S32, o, 0x250)) {
         fn_802098AC(o);

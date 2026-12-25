@@ -6,7 +6,7 @@ typedef void (State::*Method)();
 extern "C" {
 extern char lbl_8036AF20[], lbl_8036B048[], lbl_8036B030[];   // vtables
 int fn_80119EA8(char*);
-void fn_8011501C(Player*, void (*)(), const char*, State*, int);   // subscribe owner to a named event
+int fn_8011501C(Player*, void (*)(), const char*, State*, int);   // subscribe owner to a named event
 void fn_80182A84();
 void fn_80182AA8();
 }

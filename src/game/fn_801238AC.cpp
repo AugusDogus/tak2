@@ -15,7 +15,7 @@ struct Functor {
 };
 struct FunctorA : Functor { void Init(State* o, Handler f) { vt = lbl_8036C088; owner = o; fn = f; } };
 struct FunctorB : Functor { void Init(State* o, Handler f) { vt = lbl_8036C070; owner = o; fn = f; } };
-extern "C" void fn_80115048(void*, void*, const char*, int);   // register a named member handler on the player
+extern "C" int fn_80115048(void*, void*, const char*, int);   // register a named member handler on the player
 struct EventFunctor : Functor {
     void Clear() { vt = lbl_8036C058; owner = 0; fn = 0; }
     EventFunctor* Set(State* o, Handler f) { owner = o; fn = f; return this; }

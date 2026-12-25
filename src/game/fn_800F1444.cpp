@@ -36,9 +36,9 @@ struct Hud {
     Marker m[3];
 };
 extern "C" void fn_800F0B7C(Hud* h, Marker* m, Vec3* verts, Vec2* uvs);    // out a3=12 a4=8
-extern "C" void fn_8029F1D4(void*);                 // select the quad texture set
-extern "C" void fn_8029F578(Quad*, int, int, int, Vec3*, Vec2*, int);      // in a5=12 a6=8   set a screen quad
-extern "C" void fn_8029F8BC(Quad*, int);            // quad alpha
+extern "C" int fn_8029F1D4(void*);                 // select the quad texture set
+extern "C" int fn_8029F578(Quad*, int, int, int, Vec3*, Vec2*, int);      // in a5=12 a6=8   set a screen quad
+extern "C" int fn_8029F8BC(Quad*, int);            // quad alpha
 static inline float Abs(float x) { return __builtin_fabsf(x); }
 static inline float Min(float a, float b) { if (!(a >= b)) return a; return b; }
 // HUD meter animation of the first marker: the shown value moves towards the target by at most 0.1 per step; the

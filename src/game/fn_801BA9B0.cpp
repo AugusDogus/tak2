@@ -22,10 +22,10 @@ struct Block {
 struct Heap;
 extern "C" {
 extern char lbl_803D49A0[]; extern GP(Heap) lbl_80405F34;
-int fn_8019DD60(void*); int fn_8019DE3C(void*);
+void fn_8019DD60(void*); void fn_8019DE3C(void*);
 int fn_801BA314(unsigned); Heap* fn_801BA238(Heap*, void*); int fn_801BA334(Block*, unsigned);
 char* fn_801BA7E4(Block*, int); unsigned fn_801BD3EC(Block*); int fn_801BD324(Block*); int fn_801BD370(Block*);
-Block* fn_801BA2E8(Heap*, void*); int fn_801BA2A0(Heap*, Block*); int fn_801BA550(Heap*, void*, void*);
+Block* fn_801BA2E8(Heap*, void*); void fn_801BA2A0(Heap*, Block*); void fn_801BA550(Heap*, void*, void*);
 char* fn_801BA0CC(int, int); int fn_801BA58C(Heap*, Block*, int, int);
 void* CopyBytes(void*, const void*, unsigned) asm("memcpy");
 }

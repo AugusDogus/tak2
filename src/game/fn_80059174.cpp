@@ -75,7 +75,7 @@ struct Scr : public ScrBase {
     Frame frames[4];                         // +0x8110
 };
 extern "C" {
-void fn_802CA594(void*, const char*);
+int fn_802CA594(void*, const char*);
 void fn_802CA66C(void*);
 void fn_802D2230(void*, void*);
 void fn_802D8A88(void*, float);

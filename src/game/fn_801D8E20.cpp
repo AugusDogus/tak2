@@ -3,7 +3,7 @@ extern "C" {
 extern F32 lbl_8037C944[];
 float fn_802AB6B8(void* o, int ch);
 char* fn_802AB73C(void* o, int ch, S32* own);
-void fn_802AF10C(int tbl, GP(char)* out, char* name);
+int fn_802AF10C(int tbl, GP(char)* out, char* name);
 int fn_80286054(char* n1, char* g, char* item, float f1, float f2);
 void fn_802AB564(void* o, int ch, int v);
 void fn_801BBA44(void* p);   // operator delete[]

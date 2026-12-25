@@ -97,7 +97,7 @@ int fn_8023B8C8(Creature*, int, int, int, int);         // play animation
 void fn_800B6808(Creature*, int);                       // set action
 void fn_800B65C8(Creature*, int);                       // set state
 void fn_800B5820(Creature*, const Vec3f&);              // move to
-int fn_800D0A18(Creature*, int, Vec3f*, Vec3f*);        // take damage
+void fn_800D0A18(Creature*, int, Vec3f*, Vec3f*);        // take damage
 }
 // Enemy takes a hit (same scheme as fn_800C563C, a heavier enemy): in state 0 by attack kind with flinch animations
 // 0x500 / 0x800 / 0x900 and a flat knock-back; in state 1 (already staggered) a second flinch chosen by the current

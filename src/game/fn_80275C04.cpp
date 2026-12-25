@@ -4,7 +4,7 @@ extern S32 lbl_803D53F4[];
 extern char lbl_803831D4[];
 U16* fn_80274F60(int, char*, int, int);
 S32* fn_80275B34(U16*, int);
-void fn_80275BA0(void);
+int fn_80275BA0(void);
 }
 extern "C" void fn_80275C04(S32* src, int flag)
 {

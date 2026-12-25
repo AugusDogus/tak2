@@ -17,7 +17,7 @@ void fn_802D1F1C(void*);
 void fn_802C71CC(void*, int);
 void fn_802C6DA8(void*, float, float);
 void fn_802C722C(void*, int);
-int fn_801C09A4(const char*, int, float, float);
+int fn_801C09A4(const char*, float, int, float);
 }
 struct Snd { char d[0xe8]; virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
     virtual void v5(); virtual void Play(int, int, int); };   // vptr +0xe8, Play +0x38
@@ -53,8 +53,8 @@ extern "C" void fn_8005AC80(char* s)
         char* pad = lbl_804055C4;
         F(float, s, 0x276dc) = best + 10.0f;
         ((Pad*)pad)->Get(0)->Play(0x1f4, 0x150, 0);
-        fn_801C09A4("Help_icon1", 0, 1.0f, 0.0f);
-        fn_801C09A4("Help_icon2", 0, 1.0f, 0.0f);
+        fn_801C09A4("Help_icon1", 1.0f, 0, 0.0f);
+        fn_801C09A4("Help_icon2", 1.0f, 0, 0.0f);
     }
 }
 // ppcdiff-run: PPC_POKE=a1+0x2753c=0,0x803D527C=0x41200000,a1+0x276dc=0x40000000 PPC_VRET=0x92600000

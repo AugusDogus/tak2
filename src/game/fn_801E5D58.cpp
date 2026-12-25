@@ -23,7 +23,7 @@ struct Obj : Base {
     void UpdateWorld() { if (!world) worldPos = local * rot + pos; }
 };
 // Pushes the position/rotation to the attached object (+0x57c), refreshes the world position, copies its two vectors and updates.
-extern "C" void fn_801E5D58(Obj* o)
+extern "C" int fn_801E5D58(Obj* o)
 {
     if (o->att) {
         o->att->SetPos(&o->pos);

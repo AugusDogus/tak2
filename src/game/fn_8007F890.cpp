@@ -7,7 +7,7 @@ extern "C" {
 extern char lbl_803D5340[];
 void fn_8007F834(char*);
 void fn_8007C690(char*, void*, void*);
-void fn_8028D774(char*, char*, int, int, int, int, float, float, float, float, int, int, int, int);
+int fn_8028D774(char*, char*, int, int, int, float, float, int, float, float, int, int, int, int);
 int fn_8007FB0C(char*, void*, void*, void*, int);
 void fn_8023B620(char*, char*, char*);
 void fn_8008462C(char*, int, float);
@@ -26,7 +26,7 @@ extern "C" void fn_8007F890(char* o, void* pt, void* nrm, void* col)
     if (*d->hitFx) {
         int defl = F(Kind*, o, 0x34c)->deflected;
         if (!defl && (!d->hitFx2 || !*d->hitFx2))
-            fn_8028D774(d->hitFx, o + 0x34, 0, 0, 0, 0, 0.0f, 1.0f, 1.0f, 1.0f, 0, -1, defl, defl);
+            fn_8028D774(d->hitFx, o + 0x34, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, defl, defl);
     }
     if (F(Kind*, o, 0x34c)->deflected == 1 && fn_8007FB0C(o, pt, nrm, col, kind)) return;
     fn_8023B620(o, o + 0x34, o + 0x40);

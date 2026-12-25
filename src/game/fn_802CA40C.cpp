@@ -4,7 +4,7 @@ struct Y { char pad[0x2c]; virtual ~Y(); };
 extern "C" {
 extern char lbl_803876C0[];
 extern S32 lbl_8040592C;
-void fn_802CA5FC(void*);
+int fn_802CA5FC(void*);
 void fn_802C68FC(void*, int);
 void fn_802D2124(void*, int);
 void fn_802C9548(void*, int);

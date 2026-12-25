@@ -3,7 +3,7 @@
 extern "C" {
 extern char lbl_8036F350[];             // vtable
 void fn_80058670(void*);
-void fn_801BAC74(void*);
+int fn_801BAC74(void*);
 void fn_802D2124(void*, int);           // sprite dtor
 void fn_802D6D6C(void*, int);           // text widget dtor
 void fn_8004A2DC(void*, int);
@@ -12,7 +12,7 @@ void fn_80060E74(void*, int);
 void fn_802CC880(void*, int);
 void fn_802CD700(void*, int);
 void fn_802CE3F8(void*, int);
-void fn_802C936C(void*, int);           // base screen dtor
+int fn_802C936C(void*, int);           // base screen dtor
 }
 // Member layout, so that g++ itself generates the member destruction (the widget arrays are
 // destroyed element by element through the vtable).

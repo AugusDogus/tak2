@@ -87,11 +87,11 @@ extern "C" {
 extern GP(Session) lbl_80404EDC;
 extern U32 lbl_80405708;                 // flag bits given to linked targets
 extern F32 lbl_803D527C[];               // game time
-int fn_800B5820(Actor*, Vec3f*);         // face a point
-int fn_800B65C8(Actor*, int);            // set state
+void fn_800B5820(Actor*, Vec3f*);         // face a point
+void fn_800B65C8(Actor*, int);            // set state
 void fn_800B6808(Actor*, int);            // set action
 void fn_800B6830(Actor*, Actor*);         // set +0x94c
-int fn_800B6838(Actor*, int);            // set +0x944
+void fn_800B6838(Actor*, int);            // set +0x944
 int fn_800D5BC8(Actor*, float);
 void fn_801E8AE8(Actor*, float);
 int fn_8023B8C8(Actor*, int, int, int, int);   // play animation

@@ -18,7 +18,7 @@ struct TANode {
 void fn_8029F2C0(TexSet*);
 void fn_802BF038(int, int);
 void fn_802B807C(TANode*);
-void fn_801BAC74(void*);
+int fn_801BAC74(void*);
 void fn_801BBB44(S32*, void*);
 void fn_801BBC00(S32*, void*);
 extern S32 lbl_803DAF28[];

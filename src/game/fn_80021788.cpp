@@ -11,7 +11,7 @@ struct LevelInfo { char pad[0x8]; GP(const char) name; char pad2[0x14]; U32 flag
 extern LevelInfo lbl_80399440[];
 
 void fn_801BBA44(void*);
-void fn_801C0BFC(char*, Vec3f*, int);
+int fn_801C0BFC(char*, Vec3f*, int);
 }
 
 // Script (name, x, y, z): fn_801C0BFC(name, (x, y, z), 0). Note: the original frees an owned

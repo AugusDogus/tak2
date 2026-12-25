@@ -21,7 +21,7 @@ extern char lbl_803D5340[];   // message dispatcher
 int fn_801187FC(Player*, int, int, int, int, int);
 void* fn_8012A2F0(Handle*);
 void fn_801CA6EC(void*, int, void*, void*, void*);   // post event
-void fn_8012A15C(Handle*, void*);
+int fn_8012A15C(Handle*, void*);
 void fn_80121568(Ride*);
 }
 struct Rot : Mtx33 { Vec3f Fwd() const { return Vec3f(m[6], m[7], m[8]); } };

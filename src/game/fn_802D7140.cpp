@@ -298,10 +298,10 @@ float fn_802C8150(Font*);                // descent
 int fn_8029F1D4(int);                  // select sprite texture set
 int fn_802D4B74(Widget*);            // draw depth
 int fn_8029F2E4(int, int, int, int, Vec3*, UV*, Rgba*, int);   // create sprite
-void fn_8029F578(int, int, int, int, Vec3*, UV*, Rgba*);   // set sprite quad
-void fn_8029F8F0(int);
-void fn_8029F92C(int);                   // hide sprite
-void fn_8029F9D8(int);                   // destroy sprite
+int fn_8029F578(int, int, int, int, Vec3*, UV*, Rgba*);   // set sprite quad
+int fn_8029F8F0(int);
+int fn_8029F92C(int);                   // hide sprite
+int fn_8029F9D8(int);                   // destroy sprite
 int fn_8029F760(int, U32*, GP(Vec3)*, GP(UV)*, GP(Rgba)*);   // sprite buffers
 }
 // The bits of a float as an integer: a cheap test of its sign and an ordered compare of positive values.

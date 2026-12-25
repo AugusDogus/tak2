@@ -28,7 +28,7 @@ struct Throne {
 struct RideHandle { char pad0[0x538]; GP(Throne) throne; };
 struct State { GP(Player) player; char pad4[0xec]; GP(RideHandle) ride; };
 extern "C" {
-void fn_801187FC(Player*, int, int, int, int, int);
+int fn_801187FC(Player*, int, int, int, int, int);
 void fn_800F38C0(Throne*);
 int fn_8012A15C(RideHandle*, int);
 int fn_80250BD4(Player*, void*);

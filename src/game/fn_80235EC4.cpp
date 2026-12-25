@@ -4,7 +4,7 @@
 extern "C" {
 typedef struct Part { char b[48]; } Part;
 typedef struct Mesh { S32 root; Part parts[32]; S32 count; } Mesh;
-void fn_802355B8(Part *);
+int fn_802355B8(Part *);
 void fn_80235618(Part *, int, char *);
 
 Mesh *fn_80235EC4(Mesh *self, int root, S32 *sizes, char *data) {

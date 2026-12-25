@@ -97,10 +97,10 @@ extern Flags lbl_80405BBC, lbl_80405BC0, lbl_80405BC4, lbl_80405BC8, lbl_80405BC
     lbl_80405C1C, lbl_80405C20, lbl_80405C24, lbl_80405C28;
 extern U32 lbl_80405C2C;
 extern U32 lbl_8040516C, lbl_80405170, lbl_80405174, lbl_80405178, lbl_8040517C, lbl_80405180;
-void fn_80052B88(System*);
+int fn_80052B88(System*);
 void fn_80052D04(System*, int);
-void fn_80053F78(Actor*);
-void fn_8011A688(Actor2*);
+int fn_80053F78(Actor*);
+int fn_8011A688(Actor2*);
 void fn_8011A6FC(Actor2*, int);
 }
 // Static initialisation (init != 0) / destruction (init == 0) of this TU's globals, priority 0xffff.

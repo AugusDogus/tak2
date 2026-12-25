@@ -2,7 +2,7 @@
 extern "C" {
 extern char lbl_8037E1A8[], lbl_8037E188[], lbl_8037E0B8[], lbl_8037E250[];
 extern char lbl_803C5D4C[];
-void fn_801E2090(void* o, void* t);
+int fn_801E2090(void* o, void* t);
 void* fn_801BB95C(unsigned n);   // operator new[]
 }
 struct V3 { F32 x, y, z; };

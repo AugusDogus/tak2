@@ -12,7 +12,7 @@ void fn_802A6700(void*, int, int, int, int);
 int fn_8003A0A0(char*);
 int fn_8003A27C(char*);
 int fn_8003A328(char*);
-void fn_8003A534(char*, int);
+int fn_8003A534(char*, int);
 void fn_80038370(char*);
 int fn_80038530(char*);
 void fn_80039688(char*, float);

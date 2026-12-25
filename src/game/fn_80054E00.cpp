@@ -5,7 +5,7 @@ extern "C" {
 int fn_80191044(char*, const char*, int);   // strncpy
 Entry* fn_80055060(Store*, const char*, const char*, int, int, int);   // find
 Entry* fn_80054E00(Store*, const char*, const char*, int, int);
-int fn_800551B0(Store*, Entry*);
+void fn_800551B0(Store*, Entry*);
 }
 
 // Append an entry (0x140 at most).

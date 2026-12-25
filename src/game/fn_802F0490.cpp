@@ -2,7 +2,7 @@
 #include "math/vec.h"
 extern "C" {
 float fn_8020CAB0(void);
-float fn_802F149C(Vec3f*, int, float, float, float, float);
+float fn_802F149C(float, float, float, float, Vec3f*, int);
 void fn_802F12E4(const Vec3f&, const Vec3f&, char*);
 }
 struct V2 { F32 x, y; V2() {} V2(float a, float b) { x = a; y = b; } void Set(float a, float b) { x = a; y = b; } };
@@ -21,7 +21,7 @@ extern "C" void fn_802F0490(Vec3f* c, float rad, float h, M4* o, int a)
     Vec3f t;
     rp.x = u.x * rad + c->x;
     rp.z = u.y * rad + c->z;
-    float g = fn_802F149C(&t, a, rp.x, rp.z, c->y, 0.5f);
+    float g = fn_802F149C(rp.x, rp.z, c->y, 0.5f, &t, a);
     float hh = rad * 0.1f;
     rp.y = (1.0f - (u.x * u.x + u.y * u.y)) * hh + (g + h);
     Vec3f n = RandUp(); fn_802F12E4(t, n, (char*)o);

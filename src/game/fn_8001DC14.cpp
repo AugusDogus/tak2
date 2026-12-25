@@ -9,8 +9,8 @@ int fn_802AB650(void*, void*);
 float fn_802AB6B8(void*, void*);
 void fn_802AB5A4(void*, void*, float);
 char* fn_802AB73C(void*, void*, S32*);
-int fn_801BB9E0(void*);
-int fn_801BBA44(void*);
+void fn_801BB9E0(void*);
+void fn_801BBA44(void*);
 
 extern S32 lbl_80405F88;              // random seed
 int fn_801CDEFC(S32*, int, int);      // random int in [lo, hi] (ppcdiff: returns a2..a3)

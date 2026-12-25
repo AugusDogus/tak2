@@ -21,7 +21,7 @@ int fn_801E2198(O* o);
 void fn_801E1DFC(void* g);
 void fn_801E1E00(void* g, const char* s);
 float fn_801E1E30(void* g, const char* a, const char* b);
-void fn_801E4CF0(O* o, float f);
+int fn_801E4CF0(O* o, float f);
 void* fn_801BB8D8(unsigned n);   // operator new
 Res* fn_801E18B4(void* mem, const char* s, int v);
 void fn_801E18E4(Res* p, int flags);

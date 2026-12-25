@@ -192,12 +192,12 @@ extern GP(PadMgr) lbl_804055C4;
 extern GP(char) lbl_8040572C;                                    // active camera
 extern Clock lbl_803D5278;                                       // frame time
 void fn_800FA600(Cam*, Vec3f*, float dt, int);                    // out a2=3
-int fn_800F6634(Cam*, Vec3f*, F32*, float, float);               // in a2=3 out a3=1
+void fn_800F6634(Cam*, Vec3f*, float, F32*, float);               // in a2=3 out a3=1
 void fn_800F6C7C(Cam*, float, float, float, Vec3f*, Vec3f*, float, int);   // in a2=3 out a3=3
 void fn_800FC83C(Cam*, Vec3f*, Vec3f*, float, float);             // in a2=3 a3=3 out a2=3
 void fn_800FF4B0(Cam*, Vec3f*, float);                            // in a2=3 out a2=3
 void fn_800FC7D0(Vec3f*);                                        // in a1=3 out a1=3
-int fn_800F7288(Cam*, Vec3f*);                                   // in a2=3 out a2=3
+void fn_800F7288(Cam*, Vec3f*);                                   // in a2=3 out a2=3
 void fn_800FCD7C(Cam*, Vec3f*, Vec3f*, float, int);              // in a2=3 a3=3 out a3=3
 int fn_800F74F0(Cam*, Vec3f*, Vec3f*, Vec3f*, S32*);             // in a2=3 a3=3 out a4=3 a5=1
 int fn_800F647C(Vec3f*, float, float, F32*);                     // in a1=3 out a2=1
@@ -208,7 +208,7 @@ void fn_800FF068(Cam*, Vec3f*, Vec3f*);                          // in a2=3 out 
 int fn_800F905C(Cam*, Vec3f*, float, float, Vec3f*);             // in a2=3 out a3=3
 void fn_800FED5C(Cam*, float, int, Vec3f*, Vec3f*);              // in a3=3 a4=3
 Vec3f fn_80215160(char*, Vec3f*);                                // in a3=3 out a1=3
-int fn_8021428C(Vec3f*, Vec3f*, Vec3f*, void*);                  // in a1=3 a2=3 a3=3
+void fn_8021428C(Vec3f*, Vec3f*, Vec3f*, void*);                  // in a1=3 a2=3 a3=3
 }
 static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
 static inline void SetZ(Vec3f& v, float z) { v.z = z; }
@@ -261,7 +261,7 @@ extern "C" void fn_800F4D2C(Cam* p, void* out)
     fn_800FA600(p, &eye, frame, 0);
     if (p->target->state == 5) AddY(eye, 1.5f);
     float a0 = WrapPi(p->target->yaw) * lbl_80406F8C;
-    fn_800F6634(p, &eye, &yaw, a0, frame);
+    fn_800F6634(p, &eye, a0, &yaw, frame);
     yaw = WrapPi(yaw * lbl_80406F88) * lbl_80406F8C;
     fn_800F6C7C(p, p->dist, yaw, p->height, &eye, &goal, frame, 1);
     fn_800FC83C(p, &goal, &eye, frame, 1.0f);
@@ -285,7 +285,7 @@ extern "C" void fn_800F4D2C(Cam* p, void* out)
         if (vel.x != 0.0f || vel.z != 0.0f || vel.y != 0.0f) moving = 1;
         if (p->mode & 1) {
             fn_800F7288(p, &eye);
-            fn_800F6634(p, &eye, &yaw, heading, step);
+            fn_800F6634(p, &eye, heading, &yaw, step);
             yaw = WrapPi(yaw * lbl_80406F88) * lbl_80406F8C;
             if (p->distMoving) {
                 float dv = p->distRate * step;

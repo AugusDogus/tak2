@@ -18,7 +18,7 @@ struct Mesh;
 VertBuf* VbCtor(void*) asm("fn_802C0BCC");
 Mesh* MeshCtor(void*) asm("fn_802BD850");
 extern "C" {
-void fn_802BD944(Mesh*, int);
+int fn_802BD944(Mesh*, int);
 void fn_802BDD68(Mesh*, VertBuf*);
 int fn_802BDA0C(Mesh*, U16*, int);
 }

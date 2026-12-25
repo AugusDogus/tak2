@@ -1,6 +1,6 @@
 #include "port/types.h"
 #include "game/vtab.h"
-extern "C" void fn_8029AEA0(char* p, int a, int b);
+extern "C" int fn_8029AEA0(char* p, int a, int b);
 extern "C" void fn_802EEDB8(int u, char* e, int n)
 {
     if (n > 0) {

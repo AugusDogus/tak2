@@ -14,8 +14,8 @@ struct Pad {
     void SetAxis(int i, int v) { axes[i] = curve[i][v + 128]; }
 };
 extern "C" {
-int fn_801AB1F4(Pad*);      // last frame = now
-int fn_801AB210(Pad*);      // stick to d-pad
+void fn_801AB1F4(Pad*);      // last frame = now
+void fn_801AB210(Pad*);      // stick to d-pad
 }
 extern "C" void fn_801AE470(Pad* o)
 {

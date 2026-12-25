@@ -58,7 +58,7 @@ struct Obj {
     GP(Pool) pool;                       // +0x160
 };
 // Frees the two buffers, returns the nodes of the four lists to the pool and deletes the pool.
-extern "C" void fn_801CADA8(Obj* o)
+extern "C" int fn_801CADA8(Obj* o)
 {
     delete[] o->buf;
     o->buf = 0;

@@ -5,16 +5,16 @@ struct P { GP(Player) pl; char p4[0xec]; GP(char) xf0; char pf4[0x3c]; S32 state
 extern "C" char lbl_8035F9D0[];
 extern "C" F32 lbl_803D527C[];
 extern "C" int fn_801187FC(Player*, int, int, int, int, int);
-extern "C" int fn_8028D774(char*, char*, int, int, int, int, float, float, float, float, int, int, int, int);
+extern "C" int fn_8028D774(char*, char*, int, int, int, float, float, int, float, float, int, int, int, int);
 extern "C" int fn_801C0BFC(char*, char*, int);
-extern "C" int fn_80131DD0(char*);
+extern "C" void fn_80131DD0(char*);
 extern "C" void fn_8013E720(P* p)
 {
     if (p->pl->st->state != p->state) {
         fn_801187FC(p->pl, 0xf000, 1, 1, 0, 1);
         p->state = p->pl->st->state;
         p->time = lbl_803D527C[0];
-        fn_8028D774(lbl_8035F9D0, p->pl->pos, 0, 0, 0, 0, 0.0f, 1.0f, 1.0f, 1.0f, 0, -1, 0, 0);
+        fn_8028D774(lbl_8035F9D0, p->pl->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
         fn_801C0BFC(lbl_8035F9D0, p->pl->pos, 0);
     }
     fn_80131DD0(p->xf0);

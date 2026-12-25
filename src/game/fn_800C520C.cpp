@@ -88,7 +88,7 @@ int fn_8023B8C8(Creature*, int, int, int, int);         // play animation
 void fn_800B6808(Creature*, int);                       // set action
 void fn_800B65C8(Creature*, int);                       // set state
 void fn_800B5820(Creature*, Vec3f*);                    // turn to
-int fn_800D0A18(Creature*, int, Vec3f*, Vec3f*);        // drop loot
+void fn_800D0A18(Creature*, int, Vec3f*, Vec3f*);        // drop loot
 int fn_801C0BFC(const char*, Vec3f*, int);              // sound at position
 int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
 }

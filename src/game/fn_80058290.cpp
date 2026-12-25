@@ -3,16 +3,16 @@ extern "C" {
 extern char lbl_8036F350[];             // vtable
 extern char lbl_8036FEC8[];             // panel vtable
 extern const float lbl_80350368[];
-void fn_802C9328(void*);
-void fn_802D208C(void*);                // page ctor
-void fn_802CC79C(void*);
-void fn_802CE2C4(void*);                // widget ctor
-void fn_80060B00(void*);
-void fn_802D04E0(void*);
-void fn_8004A0D8(void*);                // memory card screen ctor
-void fn_8004C8A4(void*);
-void fn_802D6D08(void*);                // text ctor
-void fn_802D09EC(void*);
+int fn_802C9328(void*);
+int fn_802D208C(void*);                // page ctor
+int fn_802CC79C(void*);
+int fn_802CE2C4(void*);                // widget ctor
+int fn_80060B00(void*);
+int fn_802D04E0(void*);
+int fn_8004A0D8(void*);                // memory card screen ctor
+int fn_8004C8A4(void*);
+int fn_802D6D08(void*);                // text ctor
+int fn_802D09EC(void*);
 }
 
 static inline void Panel(char* q) {

@@ -2,7 +2,7 @@
 #include "game/vtab.h"
 struct E { GP(E) next; };
 struct T { GP(E) head; S32 a; S32 b; S32 c; S32 d; };
-extern "C" { void fn_801BAC74(void* p); }
+extern "C" { int fn_801BAC74(void* p); }
 extern "C" void fn_8028BFFC(T* t)
 {
     E* e = t->head;

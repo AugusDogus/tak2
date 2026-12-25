@@ -12,7 +12,7 @@ extern F32 lbl_8034BA9C[];           // 1.0
 int fn_80038374(char*, int, int, int); // read next token of the given kind
 int fn_80190C20(const char*, const char*);   // strcmp
 int fn_80038620(char*);
-void fn_8020EB48(Mtx44*, Vec3f*);      // matrix -> Euler angles
+int fn_8020EB48(Mtx44*, Vec3f*);      // matrix -> Euler angles
 void fn_800386BC(char*, Vec3f*);      // set rotation from angles
 int fn_80038530(char*);
 }

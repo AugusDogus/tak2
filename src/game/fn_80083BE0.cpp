@@ -4,7 +4,7 @@
 struct Ent { GP(Ent) prev; GP(Ent) next; S32 pad8; Vec3f pos; char pad18[0xac - 0x18]; F32 stamp; char padb0[0xc8 - 0xb0];
     unsigned char kind; };
 struct Msg { S32 type; S32 kind; Vec3f pos; F32 r1, r2; };
-extern "C" void fn_80082594(Ent*, float);
+extern "C" int fn_80082594(Ent*, float);
 // Blast message 0xb0015: puff every idle kind-0 entry inside the blast radius (owns its literals).
 extern "C" void fn_80083BE0(char* o, int msg, Msg* m)
 {

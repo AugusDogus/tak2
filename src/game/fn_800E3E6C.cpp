@@ -55,7 +55,7 @@ float fn_80182684(Energy*, int);
 int fn_8011B0F8(Energy*, int, float);
 int fn_800862D4(Bag*, int);
 char* fn_80086358(Bag*, int);
-void fn_8023B8C8(Kart*, int, int, int, int);
+int fn_8023B8C8(Kart*, int, int, int, int);
 int fn_800E6F0C(Kart*);
 void fn_800E7034(Kart*);
 void fn_800E787C(Kart*);

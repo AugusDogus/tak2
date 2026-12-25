@@ -1,7 +1,7 @@
 #include "port/types.h"
 extern "C" char* strcpy(char*, const char*);
 extern "C" char* fn_80190CB4(char*, const char*);      // strcat
-extern "C" void fn_801CE860(char*, char*);
+extern "C" int fn_801CE860(char*, char*);
 extern "C" int fn_8014A8CC(char* p, const char* s)
 {
     char buf[100];

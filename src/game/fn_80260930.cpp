@@ -29,7 +29,7 @@ struct Self {
     int Count() { return (f80 != 0) + l.Num(); }
 };
 extern "C" {
-void fn_80190DEC(char*, char*);
+int fn_80190DEC(char*, char*);
 int fn_80190E70(char*);
 void fn_80260AC8(Self*, char*, char*);
 }

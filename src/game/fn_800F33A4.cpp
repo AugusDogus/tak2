@@ -30,9 +30,9 @@ void* fn_8026C034(void);
 Path* fn_8026C3A4(void*, const char*, int);
 float fn_8026BB1C(Path*);                // path length
 void fn_8023AF58(Throne*, float);
-void fn_80205190(Throne* o, float f);
+int fn_80205190(Throne* o, float f);
 void fn_802052A4(Throne* o, float f);
-void fn_802053BC(Throne* o, float f);
+int fn_802053BC(Throne* o, float f);
 void fn_8020B5C8(Throne*, int);
 float fn_8018C24C(float, float);         // atan2
 }

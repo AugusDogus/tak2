@@ -24,8 +24,8 @@ extern const F32 lbl_8034CDC0[];      // 0.0
 void fn_80260484(void*);
 void fn_8025B510(void*, int);
 void* fn_802383FC(void*);               // movie player constructor
-void fn_8023857C(void*, const char*, int);   // open
-void fn_802384E8(void*, void (*)(void));
+int fn_8023857C(void*, const char*, int);   // open
+int fn_802384E8(void*, void (*)(void));
 void fn_8004F378(void);
 int fn_802386CC(void*, S32*);           // play a frame
 void fn_802388AC(void*);                // close

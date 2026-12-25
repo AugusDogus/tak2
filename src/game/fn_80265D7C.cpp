@@ -8,14 +8,14 @@ extern "C" {
 int fn_802648D4(void*, int, float);
 int fn_8026491C(void*, int, float);
 int fn_8026422C(void*, int, float);
-int fn_80264274(void*, int, float);
+int fn_80264274(float, void*, int);
 int fn_802649BC(void*, int);
 int fn_80264A80(void*, int);
 void fn_801B77D8(const char*, ...);
-void fn_8026A5CC(int, int);
+int fn_8026A5CC(int, int);
 int fn_8020CB54(int, int);
-void fn_8026410C(void*, int, void*);
-int fn_802642BC(void*, int, float);
+int fn_8026410C(void*, int, void*);
+int fn_802642BC(float, void*, int);
 typedef struct EnvSource {
     char pad[0x20];
     S32 voice;
@@ -38,9 +38,9 @@ extern "C" void fn_80265D7C(EnvSource* s, char* player, int now)
     fn_802648D4(player, s->voice, s->f44);
     fn_8026491C(player, s->voice, s->f48);
     fn_8026422C(player, s->voice, s->f4c);
-    fn_80264274(player, s->voice, s->f50);
+    fn_80264274(s->f50, player, s->voice);
     fn_8026410C(player, s->voice, s->pos);
-    fn_802642BC(player, s->voice, s->f40);
+    fn_802642BC(s->f40, player, s->voice);
     fn_802649BC(player, s->voice);
     if (fn_80264A80(player, s->voice) == 0) {
         if (!HasTimes(s)) {

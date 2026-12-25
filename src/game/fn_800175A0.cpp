@@ -26,12 +26,12 @@ extern GP(char) lbl_8040572C;              // camera
 extern GP(char) lbl_80404F64;              // game globals
 extern S32 lbl_80405B5C;                // camera mode saved before the follow camera
 int fn_802AB650(void*, void*);
-int fn_802AB564(void*, void*, int);
+void fn_802AB564(void*, void*, int);
 int fn_80214620(void*, int);            // switch camera mode
-int fn_80215158(void*, float);         // set blend time
+void fn_80215158(void*, float);         // set blend time
 void fn_80217520(void*, void*);
 void fn_80217548(void*, int);
-int fn_80066AC8(void*, int);
+void fn_80066AC8(void*, int);
 }
 struct V3 { F32 x, y, z; };
 static inline void Copy9(F32* d, const F32* s) {

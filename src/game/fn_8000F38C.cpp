@@ -7,7 +7,7 @@ char* fn_802AB650(void*, void*);
 float fn_802AB6B8(void*, void*);
 float fn_801CDFCC(S32* seed, float lo, float hi);    // random float in [lo, hi]
 Vec3f fn_80291928(void* obj);         // position
-void fn_802918DC(void* obj, Vec3f* p);  // set position
+int fn_802918DC(void* obj, Vec3f* p);  // set position
 }
 
 static inline Vec3f Add(Vec3f p, float x, float y, float z) { return Vec3f(p.x + x, p.y + y, p.z + z); }

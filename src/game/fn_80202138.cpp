@@ -422,23 +422,23 @@ int fn_80190C20(const char*, const char*);
 int fn_80190D44(const char*, const char*);
 char* fn_80190DEC(char* dst, const char* src);   // out a1=1
 char* fn_80191044(char* dst, const char* src, int n);
-int fn_801C1B80(int out, const char* fmt, ...);
+void fn_801C1B80(int out, const char* fmt, ...);
 int fn_801CB128(char* mgr, const char* path);
 Geo* fn_801CB92C(char* mgr, const char* name, const char* path, int a);
 Inst* fn_801CBA50(char* mgr, const char* name, int a, int b);
-int fn_801E1DF8(char* s, int a, int b);
-int fn_801E1DFC(char* s);
-int fn_801E1E00(char* s, const char* sect);
+void fn_801E1DF8(char* s, int a, int b);
+void fn_801E1DFC(char* s);
+void fn_801E1E00(char* s, const char* sect);
 int fn_801E1E04(char* s, const char* k, const char* d);
 float fn_801E1E30(char* s, const char* k, const char* d);
 char* fn_801E1E58(char* s, const char* k, const char* d);
 Vec3f* fn_801E1ED0(char* s, const char* k, const char* d);
 char* fn_801E1F28(char* s);
-int fn_802020A8(Obj* p, const char* name);
+void fn_802020A8(Obj* p, const char* name);
 int fn_80204F30(Obj* p);
-void fn_80205190(Obj* p, float f);
+int fn_80205190(Obj* p, float f);
 void fn_802052A4(Obj* p, float f);
-void fn_802053BC(Obj* p, float f);
+int fn_802053BC(Obj* p, float f);
 void fn_802054D4(Obj* p);
 void fn_80205600(Obj* p, float f);
 void fn_80205680(Obj* p, float f);
@@ -450,7 +450,7 @@ void fn_8020679C(Obj* p, const Vec3f* s);   // in a2=3
 char* fn_80207D58(Obj* p, const char* s, int a);
 void fn_8020B34C(Obj* p);
 int fn_8020D0D8(M33* m, Vec3f* ang);
-void fn_8020F088(M4* src, M33* rot, Vec3f* pos, F32* sx, F32* sy, F32* sz, F32* a, F32* b, F32* c);   // out a4=1 a5=1 a6=1 a7=1 a8=1 a9=1
+int fn_8020F088(M4* src, M33* rot, Vec3f* pos, F32* sx, F32* sy, F32* sz, F32* a, F32* b, F32* c);   // out a4=1 a5=1 a6=1 a7=1 a8=1 a9=1
 void fn_8023AE1C(Obj* p, const char* set);
 void fn_8023AE8C(Obj* p, int set);
 int fn_8023B764(Obj* p, const char* sub, const char* motion, const char* script, int action, int a, int b);

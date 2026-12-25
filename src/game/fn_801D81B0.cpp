@@ -3,7 +3,7 @@ extern "C" {
 extern F32 lbl_8037C920[];
 float fn_802AB6B8(void* o, int ch);
 char* fn_802AB73C(void* o, int ch, S32* own);
-void fn_802AF10C(int tbl, GP(char)* out, char* name);
+int fn_802AF10C(int tbl, GP(char)* out, char* name);
 int fn_802A0F40(char* n1, char* g, int b, float f1, float f2, float f3);
 int fn_802A0E44(char* n1, char* hi, char* lo, float f1);
 void fn_802AB564(void* o, int ch, int v);

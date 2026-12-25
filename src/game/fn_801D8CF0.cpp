@@ -2,7 +2,7 @@
 extern "C" {
 float fn_802AB6B8(void* o, int ch);
 char* fn_802AB73C(void* o, int ch, S32* own);
-void fn_80251C44(char* g, char* name, F32* v);
+int fn_80251C44(char* g, char* name, F32* v);
 void fn_801BBA44(void* p);   // operator delete[]
 }
 struct V3 { F32 x, y, z; };

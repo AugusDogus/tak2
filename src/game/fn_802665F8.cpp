@@ -1,6 +1,6 @@
 #include "port/types.h"
 #include "game/vtab.h"
-extern "C" { void fn_802C497C(void* p); char* fn_802C4FD4(void* o, int i); int fn_802C4FC8(void* o); }
+extern "C" { int fn_802C497C(void* p); char* fn_802C4FD4(void* o, int i); int fn_802C4FC8(void* o); }
 struct W {
     char d[0x60];
     VS8(f0)

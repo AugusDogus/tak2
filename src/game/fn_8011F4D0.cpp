@@ -28,7 +28,7 @@ extern Hub lbl_803D5340;                 // message hub
 extern GP(Hud) lbl_80404EDC;             // HUD
 extern GP(CamSlot) lbl_8040572C;         // camera manager (0xe0 bytes per player)
 extern U32 lbl_80405BFC;                 // object flag "has a rider"
-int fn_8010F194(Player*, char*);
+void fn_8010F194(Player*, char*);
 char* fn_8012A2BC(Ride*);
 int fn_802B0364(char*);
 char* fn_8012A2F0(Ride*);
@@ -36,17 +36,17 @@ void fn_801CA6EC(Hub*, int, int, Player*, char*);
 int fn_8012A234(Ride*);                  // mounting a creature (else a vehicle)
 Creature* fn_8012A244(Ride*);            // current mount
 Vehicle* fn_8012A260(Ride*);             // current vehicle
-int fn_800E3D24(Vehicle*, int);
+void fn_800E3D24(Vehicle*, int);
 int fn_801187FC(Player*, int, int, int, int, int);
-int fn_8005559C(char*, int, int, float);       // button hint
+void fn_8005559C(char*, int, float, int);       // button hint
 int fn_80250BD4(Player*, Item*);         // attach to a carrier
 CamMode* fn_8021467C(char*, int);        // camera mode object by id
 void fn_800FE714(CamMode*, int, float, float);
 void fn_800FE834(CamMode*, int, float);
-int fn_800FE91C(CamMode*, int, float);
+void fn_800FE91C(CamMode*, int, float);
 int fn_8011B9B8(Inv*, int, int, float);
 int fn_8011B814(Inv*, int, int);
-int fn_800FC4C8(CamMode*, int);
+void fn_800FC4C8(CamMode*, int);
 }
 // Player state entry: getting onto a mount or into a vehicle (state machine s+0xf0). Announces it (hub message
 // 0x20012), plays the mounting animation (0x3200 on a creature, with a button hint for kind 0x1a; 0x6800 into a
@@ -68,7 +68,7 @@ extern "C" void fn_8011F4D0(S* s)
             break;
         case 0x1a:
             fn_801187FC(s->pl, 0x3200, 1, 1, 0, 1);
-            fn_8005559C(lbl_80404EDC->hints, 0x34, 1, 5.0f);
+            fn_8005559C(lbl_80404EDC->hints, 0x34, 5.0f, 1);
             break;
         case 0x24:
             fn_801187FC(s->pl, 0x3200, 1, 1, 0, 1);

@@ -7,8 +7,8 @@ struct L { GP(N) head; GP(N) tail; S32 a8; S32 count; };
 struct O { char pad[0x10]; L l; };
 extern "C" {
 void fn_8029B3C8(N*, int);
-void fn_801BDA3C(N*);
-void fn_801BAC74(void*);
+int fn_801BDA3C(N*);
+int fn_801BAC74(void*);
 }
 extern "C" void fn_802E8700(O* o, N* n) {
     L* l = &o->l;

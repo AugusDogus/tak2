@@ -8,13 +8,13 @@ extern "C" {
 extern GP(char) lbl_8040572C;
 extern char lbl_8034BD84[];
 char* fn_80068070(void*, char*, const char*);
-void fn_802F79BC(char*, char*, const char*, int);
+int fn_802F79BC(char*, char*, const char*, int);
 void fn_802F7BEC(char*, int);
 char* fn_8029A7A4(char*, int, int);
 char* fn_8029ABE0(char*);
 void fn_802B6F90(char*, float, float, float, float);
 char* fn_80274F60(int, char*, int, int);
-void fn_8029ACC0(char*, char*, int);
+int fn_8029ACC0(char*, char*, int);
 }
 struct Cfg { char pad[0x10]; S32 lang; };
 extern "C" Cfg lbl_803D53E4;

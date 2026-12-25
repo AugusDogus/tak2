@@ -10,8 +10,8 @@ void fn_80140B64(char* t, char* p);                   // copy a transform (rotat
 void fn_80140BC0(char* t, char* p);                   // copy a transform
 void fn_8010F194(void*, void*);                       // bind the path to the player
 void fn_801150F4(char*, const char*, int, int);       // show / hide a prompt
-void fn_801187FC(char*, int, int, int, int, int);     // set the move mode
-void fn_8005559C(char*, int, int, float);             // HUD meter show
+int fn_801187FC(char*, int, int, int, int, int);     // set the move mode
+void fn_8005559C(char*, int, float, int);             // HUD meter show
 extern GP(char) lbl_80404EDC;                         // HUD
 extern const char lbl_8035F6F4[];                     // lbl_8035F6F4
 extern const char lbl_8035F700[];                     // lbl_8035F700
@@ -46,5 +46,5 @@ extern "C" void fn_8015ABA4(char* c)
     Aim* aim = F(GP(Aim), F(GP(char), c, 0), 0x3e0);
     int on = 1;
     aim->Set(&on);
-    fn_8005559C(lbl_80404EDC + 0x516c, 0, 0, 0.0f);
+    fn_8005559C(lbl_80404EDC + 0x516c, 0, 0.0f, 0);
 }

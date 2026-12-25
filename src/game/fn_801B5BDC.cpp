@@ -2,7 +2,7 @@
 // ppcdiff-run: PPC_ARGS=a1=0,a2=0xffff
 // ppcdiff-run: PPC_ARGS=a1=1,a2=0xfffe
 #include "math/vec.h"
-extern "C" { extern Vec3f lbl_803D3C40; extern Vec3f lbl_803D3C4C; extern char lbl_803D3C58[]; void fn_801B4934(void*); void fn_801B499C(void*, int); }
+extern "C" { extern Vec3f lbl_803D3C40; extern Vec3f lbl_803D3C4C; extern char lbl_803D3C58[]; int fn_801B4934(void*); void fn_801B499C(void*, int); }
 extern "C" void fn_801B5BDC(int a, int b) {
     if (b == 0xffff) {
         if (a) {

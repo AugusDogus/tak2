@@ -127,7 +127,7 @@ extern GP(char) lbl_80404F64;              // game globals
 extern const F32 lbl_8034D328[];
 extern const F32 lbl_8034D32C[];
 void fn_802CDD90(void*, float, int);
-void fn_802602B8(void*, float);
+int fn_802602B8(void*, float);
 void fn_80260484(void*);
 }
 

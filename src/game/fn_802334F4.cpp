@@ -625,7 +625,7 @@ struct SphereMesh : Block {
 };
 // Collects the triangles of the mesh that the sphere touches: every triangle inside the sphere's query box is tested (plane
 // distance, then edge by edge) and gets a contact record; the contact buffers are then sized from the record count.
-extern "C" void fn_802334F4(SphereMesh* o)
+extern "C" int fn_802334F4(SphereMesh* o)
 {
     o->flags |= 1;
     o->sphere->Bounds(o->it.recs.box, lbl_80406F90);

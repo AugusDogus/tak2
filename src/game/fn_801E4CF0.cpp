@@ -10,7 +10,7 @@ struct Offset {
     void Set(const Origin& q) { neg = q.neg; pos = q.pos; len = pos.Length(); }
 };
 // Sets the step-up height (+0x528), moves the origin at +0x148 halfway toward it and lifts the box centre (+0x288) by the same amount.
-extern "C" void fn_801E4CF0(char* o, float f)
+extern "C" int fn_801E4CF0(char* o, float f)
 {
     PORT_F(F32, o, 0x528) = f;
     Origin q;

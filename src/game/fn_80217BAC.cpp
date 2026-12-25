@@ -3,7 +3,7 @@
 struct A { char pad[0x34]; Vec3f p; };
 struct O { char pad[0x10]; GP(A) a; GP(A) b; Vec3f c; char pad2[0x34 - 0x24]; F32 f34; };
 extern "C" float lbl_8037F24C[];
-extern "C" void fn_80217BAC(O* o, Vec3f* out) {
+extern "C" int fn_80217BAC(O* o, Vec3f* out) {
     Vec3f v1 = o->a->p;
     Vec3f v2;
     if (o->b) v2 = o->b->p;

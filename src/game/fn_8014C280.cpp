@@ -10,8 +10,8 @@ struct Vehicle {
     void OnHook() asm("fn_8014F8A8");
 };
 extern "C" int fn_80150BE0(char*, char*);
-extern "C" int fn_8014AB68(char*);
-extern "C" int fn_80123B04(char*);
+extern "C" void fn_8014AB68(char*);
+extern "C" void fn_80123B04(char*);
 extern "C" void fn_8014C280(Vehicle* p)
 {
     p->f57c = 0;

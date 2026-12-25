@@ -35,7 +35,7 @@ extern "C" {
 int fn_801ADA44(MemoryCard* o, int chan, int size);     // create the save file
 int fn_801AE11C(MemoryCard*, int);                      // card error -> save state
 int fn_8031A75C(int chan, const char* name, CardFile*);        // CARDOpen
-int fn_8031A878(CardFile*);                                    // CARDClose
+void fn_8031A878(CardFile*);                                    // CARDClose
 int fn_8031B414(CardFile*, void* buf, int len, int offset);    // CARDWrite
 int CARDUnmount(int chan);
 long long OSGetTime(void);

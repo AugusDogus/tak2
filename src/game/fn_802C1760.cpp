@@ -121,7 +121,7 @@ extern S32 lbl_80407024, lbl_80407028, lbl_8040702C;     // flags: relative fram
 extern S32 lbl_80407040;                                 // flag: edge contacts
 void fn_8022A118(BoxPair*, M4*, Vec3f*, Box*, int);
 int fn_8020EA44(M4*, M4*);
-int fn_8022AE00(BoxPair*);
+void fn_8022AE00(BoxPair*);
 }
 // Pair of two shapes; kind 2 is a box and a mesh, kind 3 are two boxes.
 struct PairBase {

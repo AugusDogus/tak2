@@ -26,7 +26,7 @@ float fn_8018C24C(float, float);
 int fn_80250BD4(O*, O*);
 int fn_802E8418(int, int, float, float);
 int fn_8020D0D8(M33*, Vec3f*);  // out a2=3
-int fn_8020B34C(O*);
+void fn_8020B34C(O*);
 }
 static inline bool IsType(O* o, TypeId* t) { return (o->type & t->mask) == t->value; }
 static inline float Atan2(float x, float z)

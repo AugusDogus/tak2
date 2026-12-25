@@ -28,7 +28,7 @@ void fn_800CFCCC(char*);
 void fn_800CFCD0(char* o);
 void fn_800D0100(char* o);
 void fn_800D0530(void* a);
-int fn_801C0BD0(const char*, char*, char*, float, float);   // sound on an object (returns int)
+int fn_801C0BD0(const char*, char*, float, float, char*);   // sound on an object (returns int)
 void fn_801C0E70(char*);                 // stop a sound handle
 void fn_8020B34C(char*);
 }
@@ -42,8 +42,8 @@ extern "C" void fn_800CDEB0(char* s)
         F(S32, s, 0x24c) = 1;
         fn_8020B34C(s);
         if (F(S32, s, 0x8e8) != 0) fn_801C0E70(s + 0x8e8);
-        fn_801C0BD0(lbl_8035CC6C, s, s + 0x8e8, lbl_8035CC88[0], lbl_8035CC8C[0]);
-        fn_801C0BD0(lbl_8035CC7C, s, 0, lbl_8035CC88[0], lbl_8035CC8C[0]);
+        fn_801C0BD0(lbl_8035CC6C, s, lbl_8035CC88[0], lbl_8035CC8C[0], s + 0x8e8);
+        fn_801C0BD0(lbl_8035CC7C, s, lbl_8035CC88[0], lbl_8035CC8C[0], 0);
     }
     switch (F(S32, s, 0x824)) {
     case 0: fn_800CE054(s); break;

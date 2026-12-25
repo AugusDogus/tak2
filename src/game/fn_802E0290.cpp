@@ -246,7 +246,7 @@ Vec3f fn_802E3480(Grid*, int, int);      // world position of a cell
 int fn_802E1610(Grid*, int, int, CellReq*);
 }
 // Cast a vertical segment at every cell of the grid and clear the radius of each cell that hits something.
-extern "C" void fn_802E0290(void* self, Grid* o)
+extern "C" int fn_802E0290(void* self, Grid* o)
 {
     CellReq req;
     req.mask = 4;

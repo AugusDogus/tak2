@@ -7,7 +7,7 @@ extern char lbl_803790F0[];
 extern F32 lbl_80378D90[];
 extern F32 lbl_80378D94[];
 extern F32 lbl_80378D98[];
-void fn_801AADF0(void*);
+int fn_801AADF0(void*);
 int fn_801AE2F8(void*, int, int, float, float, float);
 }
 extern "C" char* fn_801AE1C4(char* t, int idx, char* o)

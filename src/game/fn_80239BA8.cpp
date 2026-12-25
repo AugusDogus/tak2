@@ -1,5 +1,5 @@
 #include "port/types.h"
-extern "C" { void fn_802B117C(void* a, void* b, int c); void fn_80239C30(void); void fn_802B102C(int a, void* cb, void* o, int d, int e, int f, void* g); }
+extern "C" { void fn_802B117C(void* a, void* b, int c); void fn_80239C30(void); int fn_802B102C(int a, void* cb, void* o, int d, int e, int f, void* g); }
 struct X { char pad[0x174]; S32 p174; };
 struct O { S32 pad; S32 p4; S32 p8; };
 extern "C" void fn_80239BA8(O* o, X* x, int cb) {

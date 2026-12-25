@@ -1,7 +1,7 @@
 #include "port/types.h"
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
-void fn_80294BF0(char*);
+int fn_80294BF0(char*);
 void fn_8029B3C8(char*, int);
 void fn_80275DF0(char*);
 }

@@ -14,7 +14,7 @@ U32 fn_80054618(char*, int, int);
 void fn_8010F194(void*, void*);
 char* fn_8010F250(char* p);
 void fn_801150F4(char*, const char*, int, int);
-void fn_801187FC(char*, int, int, int, int, int);   // start a move
+int fn_801187FC(char*, int, int, int, int, int);   // start a move
 void fn_80140B64(char* t, char* p);
 void fn_80140BC0(char* t, char* p);
 int fn_8023B958(void*, const char*, U8*);      // bone index by name

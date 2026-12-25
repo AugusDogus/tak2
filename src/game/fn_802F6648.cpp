@@ -2,7 +2,7 @@
 extern "C" {
 int fn_80190E70(char* s);
 void* fn_801BB95C(int n);
-void fn_80190DEC(char* d, char* s);
+int fn_80190DEC(char* d, char* s);
 int fn_80273AA0(char* s, int a, int b);
 void fn_802F69B8(void* o, int h, float f);
 }

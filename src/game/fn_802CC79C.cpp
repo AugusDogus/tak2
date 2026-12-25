@@ -1,5 +1,5 @@
 #include "port/types.h"
-extern "C" { extern char lbl_80386BA0[]; void fn_802CC34C(void* o); void fn_802D208C(void* p); void fn_802D9A8C(void* p); void fn_802C8158(void* p); void fn_802D2190(void* a, void* b); void fn_802D2230(void* a, void* b); void fn_802D3EEC(void* a, int b); }
+extern "C" { extern char lbl_80386BA0[]; int fn_802CC34C(void* o); int fn_802D208C(void* p); int fn_802D9A8C(void* p); int fn_802C8158(void* p); void fn_802D2190(void* a, void* b); void fn_802D2230(void* a, void* b); void fn_802D3EEC(void* a, int b); }
 extern "C" char* fn_802CC79C(char* o) {
     char* s14 = o + 0x14;
     fn_802CC34C(o);

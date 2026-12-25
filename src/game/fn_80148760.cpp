@@ -1,7 +1,7 @@
 #include "port/types.h"
 extern "C" char lbl_803D5340[];
 extern "C" int fn_801150AC(char*, int);
-extern "C" void fn_8011B814(char*, int, char*);
+extern "C" int fn_8011B814(char*, int, char*);
 extern "C" void fn_8011BDD8(char*, int);
 extern "C" void fn_80086FA8(char*, char*);
 extern "C" void fn_801CA6EC(char*, int, GP(char)*, char*, char*);

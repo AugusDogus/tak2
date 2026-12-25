@@ -11,7 +11,7 @@ struct ChaseCamera {
 };
 extern "C" {
 extern Vec3f lbl_803D6148;
-int fn_8021428C(void*, Vec3f*, Vec3f*, void*);  // in a1=3 a2=3
+void fn_8021428C(void*, Vec3f*, Vec3f*, void*);  // in a1=3 a2=3
 }
 static inline Vec3f operator-=(Vec3f& a, const Vec3f& b) { Vec3f t = a - b; a = t; return t; }
 static inline void AddY(Vec3f& v, float y) { v.y += y; }

@@ -40,9 +40,9 @@ struct Rider {
 extern "C" {
 extern F32 lbl_80406F88;                 // degrees -> radians
 extern char lbl_803C5D4C[];              // class id / mask
-int fn_801150F4(Actor*, const char*, int, int);
-int fn_801169A4(Actor*, void*, int, S32*, int, float, float, float);   // out a4=1   nearest object of a type / kind in a cone
-void fn_801187FC(Actor*, int, int, int, int, int);
+void fn_801150F4(Actor*, const char*, int, int);
+int fn_801169A4(Actor*, void*, int, S32*, float, float, int, float);   // out a4=1   nearest object of a type / kind in a cone
+int fn_801187FC(Actor*, int, int, int, int, int);
 int fn_80119BE8(char*, int);
 void fn_80136478(Control*);
 void fn_801550F8(char*, float);
@@ -63,7 +63,7 @@ extern "C" void fn_80159730(Rider* s)
         fn_80159F58(s);
         S32 found;
         if (s->ctl->ground && fn_80119BE8(s->owner->pad, 5) && s->ctl->speed > 0.01f &&
-                     fn_801169A4(s->owner, lbl_803C5D4C, 0xb0, &found, 0, 2.5f, lbl_80406F88 * 90.0f, 1.0f) &&
+                     fn_801169A4(s->owner, lbl_803C5D4C, 0xb0, &found, 2.5f, lbl_80406F88 * 90.0f, 0, 1.0f) &&
                      found == s->target && s->ctl->groundObj != found)
             s->canPush = 1;
         else

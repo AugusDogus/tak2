@@ -12,7 +12,7 @@ void fn_8010F520(char*, int);                      // player ability flag
 void fn_80115318(void*, int);                      // set stance
 void fn_80115440(char*, int, int);                 // set the held item
 int fn_8011515C(char*, const char*, int);          // prompt / handle lookup
-void fn_80287308(void* p);                         // release an emitter handle
+int fn_80287308(void* p);                         // release an emitter handle
 void fn_801150F4(char*, const char*, int, int);    // show / hide a prompt
 void fn_8011539C(char* p);                         // refresh the bola prompts
 extern float lbl_803D5278[];                       // frame time

@@ -5,7 +5,7 @@ struct Hit { S32 w[4]; };
 struct Box { S32 type; S32 id; };
 struct Watcher { S32 f0; S32 hit; Box box; };
 struct Contact { char p0[0x14]; S32 kind; S32 p18; S32 id; };
-extern "C" int fn_8022B108(Contact*, Hit*, Vec3f*); // out a2=4 a3=3
+extern "C" void fn_8022B108(Contact*, Hit*, Vec3f*); // out a2=4 a3=3
 extern "C" void fn_8013D8B4(Box*, Hit*);
 extern "C" int fn_8013D700(Watcher* p, Contact* q) {
     if (q->kind == 3) {

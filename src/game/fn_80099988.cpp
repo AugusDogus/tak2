@@ -4,7 +4,7 @@ extern "C" {
 extern char lbl_80405F88;
 int fn_801CDEFC(void*, int, int);
 }
-extern "C" void fn_80099988(S32 *list, int n, int lo, int hi) {
+extern "C" int fn_80099988(S32 *list, int n, int lo, int hi) {
     int tries = 0;
     int found;
     int r;

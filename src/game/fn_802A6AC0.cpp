@@ -6,7 +6,7 @@ struct Thread {
 };
 struct Anim { char a[0x14]; };
 struct O { char a[0xf0]; GP(Thread) s[6]; Anim anims[4]; };
-extern "C" int fn_802A6700(O*, int, int, int, int);
+extern "C" void fn_802A6700(O*, int, int, int, int);
 extern "C" int fn_802B02D0(Anim*, int);
 extern "C" int fn_802A6AC0(O* o, int i, S32* pc)
 {

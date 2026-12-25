@@ -6,7 +6,7 @@
 #include "port/types.h"
 
 extern "C" {
-void fn_802EA668(char *, int, float);
+void fn_802EA668(char *, float, int);
 
 void fn_8002E950(char *arg0, int arg1, float farg0, float farg1) {
     int var_r4;
@@ -19,7 +19,7 @@ void fn_8002E950(char *arg0, int arg1, float farg0, float farg1) {
     PORT_F(S32, arg0, 0) = var_r4;
     PORT_F(F32, arg0, 4) = farg0;
     if ((unsigned int) (var_r4 - 4) <= 1U) {
-        fn_802EA668(arg0 + 0xC, 0x80, farg0);
+        fn_802EA668(arg0 + 0xC, farg0, 0x80);
     }
 }
 }

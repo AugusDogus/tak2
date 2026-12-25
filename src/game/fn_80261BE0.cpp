@@ -17,7 +17,7 @@ void DCInvalidateRange(void*, int);
 void ARStartDMA(int, void*, int, int);
 int ARGetDMAStatus(void);
 void fn_8025E2F8(void*, void*);
-void fn_80262BFC(void*, void*, void*, int, void*);
+int fn_80262BFC(void*, void*, void*, int, void*);
 }
 extern "C" Obj* fn_80261BE0(Owner* o, int unused, Src* s)
 {

@@ -8,7 +8,7 @@ extern char lbl_8034D10C[], lbl_8034D4AC[], lbl_8034D4E4[], lbl_8034D4FC[], lbl_
     lbl_8034D5C0[], lbl_8034D5F4[], lbl_8034D600[], lbl_8034D65C[], lbl_8034D670[], lbl_8034D29C[],
     lbl_8034D6E8[], lbl_8034D7E4[], lbl_8034D8BC[], lbl_8034DE10[];
 int fn_8007487C(char*, int);
-void fn_800743D4(char*);
+int fn_800743D4(char*);
 void fn_802CEA2C(char*);
 void fn_802CF558(char*, int);
 void fn_802CDFF0(char*, char*);

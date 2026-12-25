@@ -1,6 +1,6 @@
 extern "C" {
 extern char lbl_803BF0E0[];        // global sound group list
-void fn_80033030(void*);           // its constructor
+int fn_80033030(void*);           // its constructor
 void fn_80033058(void*, int);      // its destructor
 }
 

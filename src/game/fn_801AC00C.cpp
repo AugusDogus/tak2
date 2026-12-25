@@ -13,11 +13,11 @@ extern GP(Platform) lbl_80404ED8;
 extern S32 lbl_804055B8;
 void fn_801B76F4(void);
 int fn_80190E70(const char*);            // strlen
-void fn_80190DEC(char*, const char*);    // strcpy
+int fn_80190DEC(char*, const char*);    // strcpy
 char* fn_801AE1A8(void*, char*);         // variable-manager link ctor
 void fn_801C1A40(char*, char*);
 int fn_801AC51C(char*);
-void fn_801C20F8(char*, char*);
+int fn_801C20F8(char*, char*);
 void fn_801B88BC(int); void fn_801B8898(int); void fn_801B888C(int); void fn_801B88A4(int); void fn_801B88B0(int);
 int fn_801B8628(void);
 int fn_801AC490(char*);
@@ -26,7 +26,7 @@ void fn_802724B8(int); void fn_802724C4(int); void fn_802724D0(int); void fn_802
 void fn_80272470(int); void fn_802724F4(int); void fn_802724DC(int); void fn_802724E8(int);
 void fn_80272524(int); void fn_80272500(int); void fn_8027250C(int); void fn_80272518(int);
 int fn_80272128(void);
-void fn_801B88C8(void);
+int fn_801B88C8(void);
 }
 // Game init: remember the start path, configure the platform, link the variable manager, apply the
 // config (+0x3ac.. +0x3fc) to the subsystems, then start them; 0 on the first failure.

@@ -2,7 +2,7 @@
 #include "port/types.h"
 
 extern "C" {
-void fn_802B742C(void *, unsigned short);
+int fn_802B742C(void *, unsigned short);
 void fn_802B74D4(void *);
 extern S32 lbl_804058C8;
 void *fn_802B7190(void *self, int a0, int a1, unsigned short a2, unsigned short a3) {

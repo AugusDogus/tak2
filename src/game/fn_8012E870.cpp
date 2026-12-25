@@ -9,7 +9,7 @@ void fn_8012BF00(void* a);                          // reset the steering
 void fn_8012AA6C(void* p);                          // reset the drive
 void fn_801150F4(void*, const char*, int, int);     // show / hide a prompt
 void fn_8010F194(void*, void*);                     // bind the path to the player
-void fn_801187FC(void*, int, int, int, int, int);   // set the move mode
+int fn_801187FC(void*, int, int, int, int, int);   // set the move mode
 extern F32 lbl_803D527C[];                          // frame time
 }
 struct Aim { char pad[4]; virtual void Set(S32* on); };

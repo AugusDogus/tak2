@@ -10,7 +10,7 @@
 extern "C" {
 extern F32 lbl_80406F68;
 extern F32 lbl_80406F6C;
-void fn_802B742C(void*, unsigned short);
+int fn_802B742C(void*, unsigned short);
 }
 static inline float WrapPi(float a)
 {

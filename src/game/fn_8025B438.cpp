@@ -3,7 +3,7 @@
 #include "port/types.h"
 extern "C" {
 int fn_80261218(int, void*);
-int fn_8026A334(void);
+void fn_8026A334(void);
 int fn_8025DBA8(void*, int);
 int fn_80260120(void*, int);
 }

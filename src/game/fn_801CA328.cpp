@@ -2,8 +2,8 @@
 extern "C" {
 extern S32 lbl_80405788;
 extern const F32 lbl_8037B09C[];
-int fn_801CA128(void*);
-int fn_801CA17C(void*);
+void fn_801CA128(void*);
+void fn_801CA17C(void*);
 int fn_80261180(char* g, int a2, void* on, void* off, void* user, int z, float f, float);
 }
 // Registers the on/off callbacks (fn_801CA128 / fn_801CA17C) with the global effect list, storing x as the base.

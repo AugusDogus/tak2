@@ -114,7 +114,7 @@ struct M4 {
 extern "C" {
 extern F32 lbl_80406F88;        // degrees to radians
 extern Vec3f lbl_803D6148;      // world up
-int fn_8021428C(Vec3f*, Vec3f*, Vec3f*, void*);
+void fn_8021428C(Vec3f*, Vec3f*, Vec3f*, void*);
 }
 struct Camera { char p0[0x10]; Vec3f pos; F32 pitch, yaw; };
 extern "C" void fn_802170AC(Camera* o, void* out)

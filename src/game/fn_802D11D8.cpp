@@ -1,7 +1,7 @@
 extern "C" {
 extern char lbl_80389498[];
 extern char lbl_803895A0[];
-void fn_802C68A4(void*);
+int fn_802C68A4(void*);
 }
 extern "C" char* fn_802D11D8(char* o)
 {

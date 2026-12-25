@@ -145,7 +145,7 @@ void fn_802C8BDC(void*, float, float, float);
 void fn_802C8A14(void*, int);
 void fn_802C8E28(void*, int, float, float);
 void fn_802CEA2C(void*);
-void fn_802CDA1C(void*, int, float);
+void fn_802CDA1C(void*, float, int);
 void fn_802CD864(void*, int);
 }
 
@@ -182,6 +182,6 @@ extern "C" void fn_800443E8(Scr* s, int msg) {
     fn_802C8E28(hints, 2, 280.0f, 8.0f);
     fn_802CEA2C(box);
     s->Show(msg);
-    fn_802CDA1C(box, 0, 0.75f);
+    fn_802CDA1C(box, 0.75f, 0);
     fn_802CD864(box, 1);
 }

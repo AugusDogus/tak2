@@ -7,7 +7,7 @@ extern char lbl_8037A3D8[];
 extern S32 lbl_803A6B4C[];               // default table (10 x 16 bytes)
 char* fn_801C5EF8(char*, const char*, int, int);
 char* fn_801C63AC(char*);
-void fn_801C1C1C(void*, char*);
+int fn_801C1C1C(void*, char*);
 }
 inline void* operator new(unsigned, void* p) { return p; }
 struct Ring {

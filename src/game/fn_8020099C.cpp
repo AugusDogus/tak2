@@ -23,7 +23,7 @@ float fn_8018C46C(float);                // exp
 float fn_8030BA8C(float);                // log
 Catenary* fn_80201A4C(Catenary* c);      // constructor
 int fn_80201A74(Catenary* c, float total, float horiz, float dy);
-int fn_801B751C(Catenary* c, F32* scale, int iters, float tol1, float tol2);
+int fn_801B751C(Catenary* c, F32* scale, float tol1, float tol2, int iters);
 void fn_80200E94(Rope* o);
 }
 inline float Cosh(float x) { return (fn_8018C46C(x) + fn_8018C46C(-x)) * 0.5f; }
@@ -48,7 +48,7 @@ extern "C" void fn_8020099C(Rope* o, Vec3f* t)
     fn_80201A4C(&st);
     float len = LenXZ(d);
     F32 scale = 1.0f;
-    if (!fn_80201A74(&st, sum, len, Y(d)) || !fn_801B751C(&st, &scale, 100, 0.01f, 0.005f)) {
+    if (!fn_80201A74(&st, sum, len, Y(d)) || !fn_801B751C(&st, &scale, 0.01f, 0.005f, 100)) {
         if (!o->pts) o->pts = new Vec3f[o->sim.Count()];
         for (i = 0; i < o->sim.Count(); i++) o->pts[i] = o->sim.Pos(i);
         o->pts[o->cur] = *t;

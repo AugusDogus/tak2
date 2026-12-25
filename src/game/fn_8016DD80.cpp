@@ -207,7 +207,7 @@ void fn_802F3A24(char*, int, float, float);
 int fn_801C0BD0(const char*, Player*, float, float, S32*);
 int fn_802935D0(int);
 int fn_8028D774(const char*, Vec3f*, Vec3f*, F32*, int, float, float, int, float, float, int, int, int, int);   // in a3=3 a4=1
-int fn_802F3C6C(char*);
+void fn_802F3C6C(char*);
 void fn_801C0E70(S32*);
 void fn_801782CC(Tracker*);
 void fn_801782D8(Tracker*, char*);

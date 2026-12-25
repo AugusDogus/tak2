@@ -2,8 +2,8 @@
 extern "C" {
 extern char lbl_803C5D3C[];
 extern char lbl_8037DDF8[], lbl_8037DDD8[], lbl_8037DEA0[], lbl_8037E070[];
-void fn_80201DFC(void* o, void* t);
-void fn_80248CD0(void* m);
+int fn_80201DFC(void* o, void* t);
+int fn_80248CD0(void* m);
 }
 // Constructor: base init, member init, tables and the small list at +0x588 (capacity 0x14, storage at +0x598).
 extern "C" char* fn_801FF9B0(char* o)

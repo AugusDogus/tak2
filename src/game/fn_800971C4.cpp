@@ -6,7 +6,7 @@ extern "C" {
 extern char lbl_803D617C[];              // light manager
 void* memset(void*, int, unsigned long);
 void fn_802787E8(char*, void*);           // register a light
-int fn_802AB564(void*, void*, void*);    // push an object result
+void fn_802AB564(void*, void*, void*);    // push an object result
 float fn_802AB6B8(void*, void*);         // pop a float argument
 }
 struct Color {

@@ -5,11 +5,11 @@ extern F32 lbl_8034503C[];
 extern GP(char) lbl_80404F64;
 char* fn_8021467C(void*, int);
 void fn_80217568(void*, void*);
-void fn_80066874(void);
+int fn_80066874(void);
 float fn_800679F0(float);
 int fn_80214620(void*, int);
 void fn_800FC350(void*);
-void fn_8029F9D8(void*);
+int fn_8029F9D8(void*);
 }
 
 static inline void Copy9(F32* d, const F32* s) {

@@ -6,7 +6,7 @@ extern F32 lbl_80383BC8[], lbl_80383BCC[], lbl_80383BD0[], lbl_80383BD4[], lbl_8
 extern char lbl_80406058[4];
 float fn_801CDFCC(void* g, float lo, float hi);
 }
-extern "C" float fn_8029243C(int n, float x)
+extern "C" float fn_8029243C(float x, int n)
 {
     if (n) {
         float r = fn_801CDFCC(lbl_80406058, lbl_80383BC8[0], lbl_80383BCC[0]);

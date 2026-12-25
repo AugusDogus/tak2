@@ -49,8 +49,8 @@ struct Npc {
 };
 extern "C" {
 extern F32 lbl_803D527C[];             // game time
-int fn_800B5820(Npc*, Vec3f*);         // in a2=3
-int fn_800B65C8(Npc*, int);            // set state
+void fn_800B5820(Npc*, Vec3f*);         // in a2=3
+void fn_800B65C8(Npc*, int);            // set state
 void fn_800B6808(Npc*, int);           // set action
 int fn_800D3714(Npc*);
 extern S32 lbl_80405F88;               // RNG

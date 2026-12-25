@@ -3,8 +3,8 @@
 extern "C" {
 char* fn_8026A61C(void* p);
 int fn_80268480(void* p);
-void fn_80264AB4(int a, void* p);
-void fn_8026A5CC(void* p, int v);
+int fn_80264AB4(int a, void* p);
+int fn_8026A5CC(void* p, int v);
 }
 // Releases the entry (+0x20): through the owner when it resolves, else directly.
 extern "C" void fn_80265B44(char* o)

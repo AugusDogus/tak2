@@ -28,7 +28,7 @@ Vec3f fn_8023BF5C(Player*, int);                // node position
 void fn_80205680(FrogBody*, float);             // set yaw
 int fn_801187FC(Player*, int, int, int, int, int);
 void fn_801E2328(FrogBody*, Vec3f*);            // set position
-void fn_801B74A0(Vec3f*, Vec3f*, float, float); // point at a heading (degrees) and distance
+void fn_801B74A0(float, float, Vec3f*, Vec3f*); // point at a heading (degrees) and distance
 void fn_80131CCC(Tongue*);
 }
 static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
@@ -94,7 +94,7 @@ extern "C" void fn_80141508(Ride* s)
         PORT_TEMP0(Vec3f, goal);
         Vec3f zero;
         step = dt * 3.0f;
-        fn_801B74A0(&p, &goal, s->pl->yaw * lbl_80406F8C, 1.25f);
+        fn_801B74A0(s->pl->yaw * lbl_80406F8C, 1.25f, &p, &goal);
         d = q - goal;
         Zero(zero);
         if (__builtin_fabsf(d.x) > 0.2f) {

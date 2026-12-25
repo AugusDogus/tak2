@@ -6,7 +6,7 @@ struct O { R r[4]; S32 n; };
 extern "C" {
 extern F32 lbl_803D5280[];
 extern P2 lbl_803A9820[];
-int fn_802F3CD8(O*);
+void fn_802F3CD8(O*);
 void fn_802B3720(int, int);
 }
 extern "C" void fn_802F3B00(O* o)

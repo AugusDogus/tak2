@@ -1,1 +1,1 @@
-extern "C" void fn_80246A68(void) {}
+extern "C" int fn_80246A68(void) {}

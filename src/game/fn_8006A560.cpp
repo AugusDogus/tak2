@@ -1,6 +1,6 @@
 #include "port/types.h"
 extern "C" {
-void fn_8027506C(int);
+int fn_8027506C(int);
 char* fn_80274F60(int, char*, int, int);
 extern char lbl_8034BD84[];
 }

@@ -5,7 +5,7 @@ extern "C" {
 extern const F32 lbl_8034BAFC[];     // 0.0
 void* fn_8029AC10(int);
 void fn_8029D2B0(void*, void*, void*);
-void fn_8003A498(char*);
+int fn_8003A498(char*);
 int fn_80038374(char*, int, int, int); // read next token of the given kind
 int fn_80038530(char*);
 }

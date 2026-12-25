@@ -156,7 +156,7 @@ int fn_8003CF38(int);
 int fn_8003D034(int);
 int fn_8003D1BC(int);
 int fn_8003D130(int);
-void fn_801C09A4(const char*, int, float, float);   // play sound
+int fn_801C09A4(const char*, float, int, float);   // play sound
 }
 
 // Menu input: poll the controlling pad(s) and dispatch up/down/left/right/select/back.
@@ -172,11 +172,11 @@ extern "C" void fn_8004B858(Wd* w) {
         void* c = lbl_804055C4->Connected(i) ? lbl_804055C4->Get(i) : 0;
         if (!c) continue;
         if (fn_8003CD40(i)) {
-            fn_801C09A4(lbl_8034C650, 0, lbl_8034DF50[0], lbl_8034DF54[0]);
+            fn_801C09A4(lbl_8034C650, lbl_8034DF50[0], 0, lbl_8034DF54[0]);
             w->Up();
         }
         if (fn_8003CE3C(i)) {
-            fn_801C09A4(lbl_8034C63C, 0, lbl_8034DF50[0], lbl_8034DF58[0]);
+            fn_801C09A4(lbl_8034C63C, lbl_8034DF50[0], 0, lbl_8034DF58[0]);
             w->Down();
         }
         if (fn_8003CF38(i)) w->Left();

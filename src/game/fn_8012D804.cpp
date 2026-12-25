@@ -21,10 +21,10 @@ void fn_801150F4(char*, const char*, int, int);
 void* fn_8011515C(void*, const char*, int);
 int fn_801152A8(char*);
 void fn_80115318(void*, int);            // set stance
-void fn_801187FC(char*, int, int, int, int, int);   // start a move
-void fn_8011B814(void*, int, int);
-void fn_8011B9B8(void*, int, int, float);
-void fn_80287308(void* p);
+int fn_801187FC(char*, int, int, int, int, int);   // start a move
+int fn_8011B814(void*, int, int);
+int fn_8011B9B8(void*, int, int, float);
+int fn_80287308(void* p);
 }
 #define Reset(s) \
     fn_8011B9B8(F(GP(void), F(GP(char), s, 0), 0x5bf8), 5, 0, lbl_80360EA0[0]); \

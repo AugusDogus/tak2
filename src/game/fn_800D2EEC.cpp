@@ -9,7 +9,7 @@ struct Desc2 { S32 w[2]; };
 char* fn_801BA0CC(int, int);                    // aligned heap allocation
 void* fn_801BB8D8(int);                         // new
 Desc2* fn_801CB92C(char*, char*, int, int);     // level registry: object description by name
-char* fn_800A08A0(char*, Desc2*, Vec3f*, char*, Vec3f*, Vec3f*, int, int, float, float);   // in a2=2 a3=3 a5=3 a6=3   construct an object
+char* fn_800A08A0(char*, Desc2*, Vec3f*, char*, Vec3f*, Vec3f*, float, int, int, float);   // in a2=2 a3=3 a5=3 a6=3   construct an object
 void fn_80253E94(char*, char*);                 // add to the object list
 void fn_801B20C4(Vec3f v);                      // in a1=3   set the gravity
 extern char lbl_803D53E4[];                     // level registry
@@ -29,7 +29,7 @@ extern "C" void fn_800D2EEC(char* o, char* name, Vec3f* pos, Vec3f* rot)
     if (node == 0) return;
     Desc2* desc = fn_801CB92C(lbl_803D53E4, name, 0, 0);
     char* mem = (char*)fn_801BB8D8(0x37c);
-    char* obj = fn_800A08A0(mem, desc, pos, o + 0x40, rot, &zero, 1, 1, 3.39e38f, 0.0f);
+    char* obj = fn_800A08A0(mem, desc, pos, o + 0x40, rot, &zero, 3.39e38f, 1, 1, 0.0f);
     F(GP(char), node, 0) = obj;
     fn_80253E94(lbl_80405778, obj);
     F(GP(char), node, 4) = F(GP(char), o, 0xa78);

@@ -17,7 +17,7 @@ extern "C" {
 extern char lbl_80382E80[];
 extern F32 lbl_80382D68[];
 extern F32 lbl_80382D6C[];
-void fn_8026C97C(O*, int, char*, int, int, int);
+int fn_8026C97C(O*, int, char*, int, int, int);
 }
 extern "C" O* fn_8026E740(O* o, int a, char* b, int c, int d) {
     fn_8026C97C(o, a, b, c, 3, d);

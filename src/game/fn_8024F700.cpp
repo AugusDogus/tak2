@@ -3,10 +3,10 @@ struct Vec { F32 x, y, z; };
 extern "C" {
 extern const U32 lbl_80407058;
 extern const U32 lbl_80407054;
-int fn_801BDB9C(Vec*, int, float);
+void fn_801BDB9C(Vec*, int, float);
 void fn_801BE7D0(Vec*, Vec*, int, float);
-int fn_801BDA74(Vec*, Vec*, int);
-int fn_801BDB48(Vec*, int, float);
+void fn_801BDA74(Vec*, Vec*, int);
+void fn_801BDB48(Vec*, int, float);
 }
 struct Bone { S32 id; char pad4[0x24]; Vec pos; };
 struct Node {

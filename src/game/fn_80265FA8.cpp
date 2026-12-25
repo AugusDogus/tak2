@@ -8,10 +8,10 @@ int fn_8030C594(void);
 int fn_802648D4(void *, int, float);
 int fn_8026491C(void *, int, float);
 int fn_8026422C(void *, int, float);
-int fn_80264274(void *, int, float);
+int fn_80264274(float, void *, int);
 int fn_802649BC(void *, int);
 int fn_80264A80(void *, int);
-void fn_8026A5CC(int, int);
+int fn_8026A5CC(int, int);
 int fn_8026410C(void *, int, void *);
 int fn_8026419C(void *, int, void *);
 
@@ -55,7 +55,7 @@ void fn_80265FA8(void *arg0, void *arg1, void *arg2, int arg3) {
     fn_8026410C(arg2, PORT_F(S32, arg0, 0x20), pos);
     fn_8026419C(arg2, PORT_F(S32, arg0, 0x20), (char *) arg0 + 0x44);
     fn_8026422C(arg2, PORT_F(S32, arg0, 0x20), PORT_F(F32, arg0, 0x58));
-    fn_80264274(arg2, PORT_F(S32, arg0, 0x20), PORT_F(F32, arg0, 0x5C));
+    fn_80264274(PORT_F(F32, arg0, 0x5C), arg2, PORT_F(S32, arg0, 0x20));
     fn_802649BC(arg2, PORT_F(S32, arg0, 0x20));
     looping = fn_80264A80(arg2, PORT_F(S32, arg0, 0x20));
     if (looping == 0) {

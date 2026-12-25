@@ -18,7 +18,7 @@ extern const float lbl_80347344[], lbl_80347348[], lbl_8034734C[], lbl_80347350[
 extern const float lbl_80347358[], lbl_8034735C[], lbl_80347360[];
 int fn_80288AD0(Vec3f*, int, int, int, float, float, float, float, float, float, float);
 void fn_80287D5C(void);
-void fn_8010F2C8(char*, Vec3f*, float, float, float);
+void fn_8010F2C8(char*, float, float, float, Vec3f*);
 void fn_8029D624(void*, int);
 }
 static inline char* Player0() {
@@ -36,13 +36,13 @@ extern "C" void fn_8002A414(char* a, void* b) {
         fn_80288AD0(&v, 0, 0, 0, lbl_8034734C[0], z, lbl_80347350[0], lbl_80347354[0], lbl_80347358[0], z, z);
         Vec3f* pp = &F(Vec3f, p, 0x34);
         float y = pp->y;
-        fn_8010F2C8(p, pp, z, y - lbl_8034735C[0], y + lbl_8034735C[0]);
+        fn_8010F2C8(p, z, y - lbl_8034735C[0], y + lbl_8034735C[0], pp);
         fn_8029D624(F(void*, p, 0x80), 0);
     } else {
         fn_80287D5C();
         float z = lbl_80347344[0];
         Vec3f v(z, z, z);
-        fn_8010F2C8(p, &v, lbl_80347360[0], z, z);
+        fn_8010F2C8(p, lbl_80347360[0], z, z, &v);
         fn_8029D624(F(void*, p, 0x80), 1);
     }
 }

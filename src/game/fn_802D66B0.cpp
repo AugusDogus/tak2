@@ -4,7 +4,7 @@
 extern "C" {
 char *fn_801BB95C(int);
 void fn_801BBA44(void *);
-void fn_802D63E4(char *, char *, int);
+int fn_802D63E4(char *, char *, int);
 
 void fn_802D66B0(void *self, int newsize) {
     char *newbuf;

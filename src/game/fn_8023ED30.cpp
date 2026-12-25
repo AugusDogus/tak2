@@ -146,8 +146,8 @@ extern "C" {
 int fn_80240344(Chain* o, F32* scale, M4* S, Mtx33* N, M4* Q);  // out a3=16 out a4=9 out a5=16
 int fn_802AD814(Node*, M4*);
 const M4* fn_802AE24C(Node*);
-int fn_802AD470(Node*, float);
-int fn_802AD8FC(Node*);
+void fn_802AD470(Node*, float);
+void fn_802AD8FC(Node*);
 }
 // Places the first link of the chain, then lays the links out in their rest pose and refreshes the bounds.
 extern "C" void fn_8023ED30(Chain* o)

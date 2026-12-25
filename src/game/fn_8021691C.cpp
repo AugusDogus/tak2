@@ -83,7 +83,7 @@ extern Vec3f lbl_803D6148;      // world up
 int fn_8018E650(char*, const char*, ...);
 void fn_802D7018(Text*, const char*);
 void fn_802D2A60(Text*);
-int fn_8021428C(Vec3f*, Vec3f*, Vec3f*, void*);
+void fn_8021428C(Vec3f*, Vec3f*, Vec3f*, void*);
 }
 // Free camera: turns with the stick, moves along its own axes, builds the view matrix and shows position and focus.
 extern "C" void fn_8021691C(FreeCam* o, void* out)

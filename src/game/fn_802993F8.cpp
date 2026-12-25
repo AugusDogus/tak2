@@ -5,7 +5,7 @@ extern F32 lbl_80383D38[];
 extern S32 lbl_803D6C30[];
 void fn_802B1920(int a, int b);
 int fn_802B1F64(float f);
-void fn_802B1C0C(int a);
+int fn_802B1C0C(int a);
 void fn_802B1D28(int a);
 void fn_802B2458(void);
 void fn_802B8D7C(int a);

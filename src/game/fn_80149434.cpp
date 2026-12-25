@@ -7,7 +7,7 @@ extern Mode lbl_80405BEC;
 extern F32 lbl_803D5278[];
 extern F32 lbl_80406F68;       // pi
 extern F32 lbl_80406F6C;       // 2 pi
-int fn_801B77D8(const char*, ...);
+void fn_801B77D8(const char*, ...);
 float fn_8018C24C(float, float);
 struct Pl;
 int fn_801187FC(Pl*, int, int, int, int, int);

@@ -24,7 +24,7 @@ void fn_802A57D4(char*, int);
 void fn_8023AD9C(O*);
 void fn_8023E42C(O*);
 void fn_801CA8D4(char*, unsigned, int, O*);
-void fn_801BAC74(void*);
+int fn_801BAC74(void*);
 void __builtin_delete(void*);
 }
 extern "C" void fn_8023A8B4(O* o, int a) {

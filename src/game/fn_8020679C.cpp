@@ -18,7 +18,7 @@ struct O : OB {
     V3 v2e8, v2f4;
     const V3& Size() const { return size; }
 };
-extern "C" int fn_80208090(O*);
+extern "C" void fn_80208090(O*);
 inline int AnyNot(const V3& v) { return v.x != 1.0f || v.y != 1.0f || v.z != 1.0f; }
 extern "C" void fn_8020679C(O* o, V3* d)
 {

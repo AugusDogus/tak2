@@ -106,7 +106,7 @@ struct Swing {
 struct Clock { char p0[0x1c]; F32 dt, now; };
 struct Mode { S32 f0; S32 level; };
 struct World { char pad[0x3a0]; GP(Mode) mode; };
-extern "C" int fn_8005559C(char*, int, int, float);
+extern "C" void fn_8005559C(char*, int, float, int);
 struct Hint {
     char p0[0xfc];
     U8 depth;
@@ -138,7 +138,7 @@ void fn_802062E4(Hook*, const Vec3f&, float, float);
 void fn_801CA8D4(char*, int, Hook*, int);
 void fn_801CA6EC(char*, int, int, void*, char*);
 void fn_802F3A24(char*, int, float, float);
-void fn_80206B40(Hook*, char*, int, float, float);
+int fn_80206B40(Hook*, char*, float, float, int);
 void fn_80130734(Control*);
 int fn_802ABEEC(Rig*, int);
 }
@@ -220,10 +220,10 @@ extern "C" void fn_801627EC(Swing* s)
     case 0:
         if (lbl_803D525C.now > s->hintTime) {
             if (s->hintOn) {
-                fn_8005559C((char*)&lbl_80404EDC->hint, 0x16, 0, 3.0f);
+                fn_8005559C((char*)&lbl_80404EDC->hint, 0x16, 3.0f, 0);
             } else {
                 lbl_80404EDC->hint.Pop();
-                fn_8005559C((char*)&lbl_80404EDC->hint, 0x15, 0, 3.0f);
+                fn_8005559C((char*)&lbl_80404EDC->hint, 0x15, 3.0f, 0);
                 const char* names[2] = { "JIB_840", "JIB_850" };
                 if (++s->hints <= 4) fn_8003371C(lbl_803BF0E0, names[s->hints & 1], 2);
             }
@@ -261,12 +261,12 @@ extern "C" void fn_801627EC(Swing* s)
             if (Level() == 0x29) {
                 fn_80163DAC(s);
             } else if (s->target->rig->flags & 0x1000000) {
-                fn_8005559C((char*)&lbl_80404EDC->hint, 0x19, 0, 0.0f);
+                fn_8005559C((char*)&lbl_80404EDC->hint, 0x19, 0.0f, 0);
                 s->links.Set(15, s->onC);
             } else {
-                fn_8005559C((char*)&lbl_80404EDC->hint, 0x18, 0, 0.0f);
+                fn_8005559C((char*)&lbl_80404EDC->hint, 0x18, 0.0f, 0);
             }
-            fn_80206B40(s->hook, lbl_803D613C, 0, 0.25f, 0.0f);
+            fn_80206B40(s->hook, lbl_803D613C, 0.25f, 0.0f, 0);
         } else {
             s->state = 12;
         }
@@ -274,14 +274,14 @@ extern "C" void fn_801627EC(Swing* s)
     case 7:
         if (lbl_803D525C.now > s->timer) {
             fn_801CA6EC(lbl_803D5340, 0x200ba, 0, s->hook, s->target ? s->target->brain : 0);
-            fn_80206B40(s->hook, lbl_803C63F4, 0, 0.25f, 0.0f);
+            fn_80206B40(s->hook, lbl_803C63F4, 0.25f, 0.0f, 0);
             s->state = 12;
         }
         break;
     case 8:
     case 9:
         if (lbl_803D525C.now > s->timer) {
-            fn_80206B40(s->hook, lbl_803C63F4, 0, 0.25f, 0.0f);
+            fn_80206B40(s->hook, lbl_803C63F4, 0.25f, 0.0f, 0);
             s->state = 16;
             fn_801CA6EC(lbl_803D5340, 0x2000e, 0, s->owner, s->hook ? s->hook->brain : 0);
             fn_80130734(s->ctl);

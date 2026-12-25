@@ -17,13 +17,13 @@ extern "C" {
 extern GP(char) lbl_80404EDC;                 // front-end state (+0x516c fader)
 extern char lbl_803D5340[];                   // message dispatcher
 int fn_80143574(St*);
-int fn_801C0E70(char*);
+void fn_801C0E70(char*);
 int fn_80146658(char*);
-int fn_8005559C(char*, int, int, float);     // fade
+void fn_8005559C(char*, int, float, int);     // fade
 CamMode* fn_8021467C(char*, int);                // camera mode object by id
 void fn_800FE714(CamMode*, int, float, float);
 void fn_800FE834(CamMode*, int, float);
-int fn_8010F520(Pl*, int);
+void fn_8010F520(Pl*, int);
 void fn_801CA6EC(char*, int, int, Pl*, char*);   // post event
 }
 
@@ -51,7 +51,7 @@ extern "C" void fn_80142D40(St* o) {
     fn_80143574(o);
     fn_801C0E70(o->c8);
     fn_80146658(o->gun);
-    fn_8005559C(lbl_80404EDC + 0x516c, 0, 0, 0.0f);
+    fn_8005559C(lbl_80404EDC + 0x516c, 0, 0.0f, 0);
     RestoreCam((char*)(CamMgr*)o->pl->cam, o);
     fn_8010F520(o->pl, 0);
     o->pl->ride = 0;

@@ -22,16 +22,16 @@ void fn_80130734(char*);
 int fn_801152A8(char*);
 void fn_80115318(char*, int);
 int fn_8011515C(char*, const char*, int);
-void fn_80287308(unsigned h);   // the handle fn_8011515C returned (PORT proto_asm 2026-10-06)
+int fn_80287308(unsigned h);   // the handle fn_8011515C returned (PORT proto_asm 2026-10-06)
 void fn_801150F4(char*, const char*, int, int);
 void fn_801380EC(char*);
-int fn_801CA8D4(char*, int, int, char*);
+void fn_801CA8D4(char*, int, int, char*);
 void fn_80115880(char*, float);
 float fn_8018C24C(float, float);
 void fn_80118E08(char*);
 void fn_80130B38(char*);
 int fn_801386D8(char*);
-void fn_801187FC(char*, int, int, int, int, int);
+int fn_801187FC(char*, int, int, int, int, int);
 }
 struct Ctl { char pad[0x4]; VS8(a) VS8(b) VS8(c) virtual int s24(); };
 static inline Vec3f Neg(const Vec3f& d) { return Vec3f(-d.x, -d.y, -d.z); }

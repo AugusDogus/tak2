@@ -157,7 +157,7 @@ void fn_80181DE0(void*, char*, int);
 int fn_80071A48(void*);
 void fn_802CDD90(void*, float, int);
 void fn_802CE990(void*, int);
-void fn_802CDA1C(void*, int, float);
+void fn_802CDA1C(void*, float, int);
 }
 
 // Delete the selected game from the memory card (show progress for at least 2.75 s), update
@@ -187,5 +187,5 @@ extern "C" void fn_80045F9C(Wd* w) {
     fn_802CDD90((char*)w + 0x19c, 0.2f, 0);
     fn_802CE990((char*)w + 0x220f8, 0x213);
     w->Refresh();
-    fn_802CDA1C((char*)w + 0x17400, 0, 0.75f);
+    fn_802CDA1C((char*)w + 0x17400, 0.75f, 0);
 }

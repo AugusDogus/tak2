@@ -9,7 +9,7 @@ char* fn_801E1E58(char*, char*, char*);
 char* fn_80087670(const char*);
 Flags fn_80087624(const char*);
 void fn_80088368(void*, char*);
-void fn_8020496C(char*, int);
+int fn_8020496C(char*, int);
 void fn_80204A28(char*);
 void fn_80204A04(char*);
 }

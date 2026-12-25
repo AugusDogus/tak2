@@ -54,11 +54,11 @@ float fn_8018D25C(float);
 void fn_801B64C4(void*, Vec3f*, Vec3f*, float);    // trajectory solver
 void fn_80205680(void*, float);                     // set yaw
 void fn_80205600(void*, float);                     // set pitch
-void fn_8023B958(void*, const char*, unsigned char*);
+int fn_8023B958(void*, const char*, unsigned char*);
 Vec3f fn_8023BE98(void* actor, int node);
 int fn_802DD678(void*, Segment*, Hit*, int);
 int fn_802FC184(void*, Segment*, Hit*, int);
-void fn_80088880(void*, int, Vec3f*);               // impact effect
+int fn_80088880(void*, int, Vec3f*);               // impact effect
 }
 
 static inline float Atan2(float y, float x) {

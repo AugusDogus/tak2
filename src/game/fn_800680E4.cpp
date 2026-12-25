@@ -8,7 +8,7 @@ extern char lbl_80351DDC[];
 int fn_8029989C(int);
 int fn_80299838(int);
 void fn_80299590(int, int, int);
-void fn_802602B8(char*, float);
+int fn_802602B8(char*, float);
 void fn_80055000(char*, char*, int);
 }
 struct Fade { char pad[0x28]; F32 level; char pad2c[0x3c - 0x2c]; S32 mode; S32 steps; };

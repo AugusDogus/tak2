@@ -5,7 +5,7 @@ extern "C" {
 extern S lbl_803D62B4;
 void DCFlushRangeNoSync(void* p, unsigned n);
 }
-extern "C" void fn_80297EB0(void)
+extern "C" int fn_80297EB0(void)
 {
     S* s = &lbl_803D62B4;
     if (s->p1) {

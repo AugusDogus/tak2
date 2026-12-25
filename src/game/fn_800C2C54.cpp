@@ -55,7 +55,7 @@ int fn_8023B8C8(Creature*, int, int, int, int);         // play animation
 void fn_800B6808(Creature*, int);                       // set action
 void fn_800B65C8(Creature*, int);                       // set state
 void fn_800B5820(Creature*, const Vec3f&);                    // move to
-int fn_800D0A18(Creature*, int, Vec3f*, Vec3f*);        // take damage
+void fn_800D0A18(Creature*, int, Vec3f*, Vec3f*);        // take damage
 int fn_80294BF0(void*);
 int fn_80287308(char*);
 void fn_801E8AE8(Creature*, float);

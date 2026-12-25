@@ -149,7 +149,7 @@ extern GP(char) lbl_804056D4;  // parameter database
 extern char lbl_80381028[];    // vtable of ChainSet
 struct ChainSet;
 ChainSet* fn_801CD9DC(char*, const char*, int);   // find
-void fn_801CDA94(void*);                         // base constructor
+int fn_801CDA94(void*);                         // base constructor
 void fn_801CDB30(void*, const char*, const char*);
 void fn_801CDA84(char*, void*);                    // add
 char* fn_80190DEC(char*, const char*);

@@ -93,18 +93,18 @@ int fn_800D7278(Creature*);
 int fn_80093B94(Creature*, char* p, int save);
 int fn_800D7280(Creature*);
 void fn_800D7C30(Creature*, Vec3f* v, float f);       // in a2=3
-int fn_8025145C(Creature*, int);
+void fn_8025145C(Creature*, int);
 int fn_80251500(Creature*, const char*);
-int fn_80251C28(Creature*);
+void fn_80251C28(Creature*);
 int fn_80251C44(Creature*, const char*, Vec3f* v);    // in a3=3
 void fn_80206BCC(Creature*, float);
 int fn_8025265C(Creature*);
 void fn_80252418(Creature*);
 int fn_800D43A8(Creature*, float);
-void fn_800D34A0(Creature*);
+int fn_800D34A0(Creature*);
 void fn_8027734C(Model*, int);
 void fn_802523D0(Creature*);
-void fn_800D7AF4(Creature*, float, float, float, float);
+int fn_800D7AF4(Creature*, float, float, float, float);
 void fn_800B65C8(Creature*, int);
 }
 

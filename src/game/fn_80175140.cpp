@@ -47,7 +47,7 @@ void fn_80176980(Ride*);
 int fn_80171538(Ride*, Vec3f*, Vec3f*, HitRec*, F32*, int);   // out a4=18 a5=1   (ground probe)
 void fn_80170A74(Ride*, M4*);            // out a2=16
 float fn_8018BDD4(float);                // acos
-void fn_80177E10(Tracker*, int, float);
+void fn_80177E10(Tracker*, float, int);
 }
 static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
 static inline float Y(const Vec3f& v) { return v.y; }
@@ -102,7 +102,7 @@ extern "C" void fn_80175140(Ride* s, Model* model, float dt)
     if (!(d <= dt * 20.0f)) d = dt * 20.0f;
     if (!(d >= dt * -20.0f)) d = dt * -20.0f;
     s->level += d;
-    fn_80177E10(&s->tracker, 2, d);
+    fn_80177E10(&s->tracker, d, 2);
     if (!(s->speed.x <= 0.0f)) {
         s->speed.x -= s->drag * dt;
         if (!(s->speed.x >= 0.01f)) s->speed.x = 0.01f;

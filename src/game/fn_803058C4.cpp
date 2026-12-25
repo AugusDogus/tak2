@@ -30,12 +30,12 @@ struct Patch {
     char p8c[0x9c];
     Vec3f scale;
 };
-extern "C" int fn_8030562C(Patch* t, int node, int depth, float cx, float cz, float half, float x0, float z0, float x1, float z1);
+extern "C" int fn_8030562C(Patch* t, int node, float cx, float cz, float half, int depth, float x0, float z0, float x1, float z1);
 static inline int Stamp(Patch* t, int k, const Vec3f& p, float r)
 {
     float hx = r * t->scale.x;
     float hz = r * t->scale.z;
-    return fn_8030562C(t, 0, k, 0.5f, 0.5f, 0.5f, p.x - hx, p.z - hz, p.x + hx, p.z + hz);
+    return fn_8030562C(t, 0, 0.5f, 0.5f, 0.5f, k, p.x - hx, p.z - hz, p.x + hx, p.z + hz);
 }
 // Stamps every ring of every emitter (walked from the last) into the patch's quadtree, the ring index as depth.
 // Stops when a stamp returns over 0x100.

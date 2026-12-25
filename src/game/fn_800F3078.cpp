@@ -16,9 +16,9 @@ extern Game* lbl_80404F64;
 extern Level lbl_80399440[];             // level table, flags at +0x20
 extern char lbl_8036A170[];              // vtable
 extern S32 lbl_80406444;                 // divider texture
-void fn_8029F1D4(S32);
+int fn_8029F1D4(S32);
 void* fn_8029F2E4(S32, int, int, int, Vec3f*, UV*, int, int);   // create a screen quad
-void fn_8029F8BC(void*, int);            // quad alpha
+int fn_8029F8BC(void*, int);            // quad alpha
 }
 static inline int SplitVertical() { return (lbl_80399440[lbl_80404F64->level->index].flags >> 13) & 1; }
 // Constructor of the split-screen divider (o): a bar 0.12 wide across the middle of the screen, vertical when the

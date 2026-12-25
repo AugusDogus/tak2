@@ -84,8 +84,8 @@ void fn_800B6808(Creature*, int);                       // set action
 void fn_800B65C8(Creature*, int);                       // set state
 }
 extern "C" {
-int fn_800B5820(Creature*, Vec3f*);              // face a point
-int fn_800B6A34(Creature*, int);
+void fn_800B5820(Creature*, Vec3f*);              // face a point
+void fn_800B6A34(Creature*, int);
 int fn_800D5BC8(Creature*, float);
 int fn_800D829C(void*, Creature*, int);
 int fn_800DA1A0(void*, Creature*, Vec3f*);

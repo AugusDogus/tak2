@@ -19,7 +19,7 @@ struct AvatarState {
     void A() asm("fn_8018277C");
     void B() asm("fn_8018278C");
 };
-extern "C" void fn_8013DBD8(AvatarState*, int, int);
+extern "C" int fn_8013DBD8(AvatarState*, int, int);
 // state constructor
 extern "C" AvatarState* fn_801512A8(AvatarState* p, int a, int b) {
     fn_8013DBD8(p, a, b);

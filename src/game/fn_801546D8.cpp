@@ -30,7 +30,7 @@ float fn_8018C24C(float, float);         // atan2
 float fn_8018D424(float);                // sin
 float fn_8018D25C(float);                // cos
 void fn_8011512C(Actor*, const char*, float, int);
-void fn_801187FC(Actor*, int, int, int, int, int);
+int fn_801187FC(Actor*, int, int, int, int, int);
 }
 static inline bool IsType(Object* o, TypeId* t) { return (o->type & t->mask) == t->value; }
 static inline float Atan2(float x, float z)

@@ -8,13 +8,13 @@ struct Uv {
 };
 extern "C" {
 extern Uv lbl_803E0330[];
-void fn_8029F8F0(int h);
+int fn_8029F8F0(int h);
 int fn_8029F578(int h, int a, int layer, int flags, Vec3f* pos, Uv* uv, Color* col);
 float fn_8018D424(float);   // sinf
 float fn_8018D25C(float);   // cosf
 }
 struct Sprite { S32 h; };
-extern "C" void fn_802EE2AC(Sprite* o, float cx, float cy, float w, Color* col, float asp, float ang)
+extern "C" void fn_802EE2AC(Sprite* o, float cx, float cy, float w, float asp, float ang, Color* col)
 {
     fn_8029F8F0(o->h);
     Vec3f q[4];

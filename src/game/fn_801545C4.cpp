@@ -1,5 +1,5 @@
 #include "port/types.h"
-extern "C" void fn_801187FC(char*, int, int, int, int, int);
+extern "C" int fn_801187FC(char*, int, int, int, int, int);
 extern "C" int fn_800AFD0C(char*);
 extern "C" void fn_80153B50(char*);
 static inline S16 Cur(char* p) { return PORT_F(S16, PORT_F(GP(char), PORT_F(GP(char), PORT_F(GP(char), p, 0), 0x80), 0xf0), 0xa); }

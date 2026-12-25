@@ -8,8 +8,8 @@ extern GP(char) lbl_80404EDC;
 extern Item lbl_8039A5CC[];
 extern char lbl_8034CE68[];
 extern char lbl_803D5340[];   // message dispatcher
-void fn_801C09A4(char*, int, float, float);
-void fn_8011BC54(char*, int, float, int);
+int fn_801C09A4(char*, float, int, float);
+void fn_8011BC54(char*, int, int, float);
 void fn_80060A38(int);
 void fn_8004E3E8(int, int);
 void fn_8004E4F0(int);
@@ -23,11 +23,11 @@ void fn_80062AE8(char*);
 // literals).
 extern "C" void fn_80063B5C(char* p, int i, int sound)
 {
-    if (sound) fn_801C09A4(lbl_8034CE68, 0, 1.0f, 0.0f);
+    if (sound) fn_801C09A4(lbl_8034CE68, 1.0f, 0, 0.0f);
     char* pl = ((Globals*)lbl_80404F64)->Get(0);
-    fn_8011BC54(F(char*, pl, 0x5bf8), 0x11, (float)lbl_8039A5CC[i].cost[0], 0);
-    fn_8011BC54(F(char*, pl, 0x5bf8), 0x10, (float)lbl_8039A5CC[i].cost[1], 0);
-    fn_8011BC54(F(char*, pl, 0x5bf8), 0xf, (float)lbl_8039A5CC[i].cost[2], 0);
+    fn_8011BC54(F(char*, pl, 0x5bf8), 0x11, 0, (float)lbl_8039A5CC[i].cost[0]);
+    fn_8011BC54(F(char*, pl, 0x5bf8), 0x10, 0, (float)lbl_8039A5CC[i].cost[1]);
+    fn_8011BC54(F(char*, pl, 0x5bf8), 0xf, 0, (float)lbl_8039A5CC[i].cost[2]);
     lbl_8039A5CC[i].unlocked = 1;
     fn_80060A38(i);
     int t = lbl_8039A5CC[i].type;

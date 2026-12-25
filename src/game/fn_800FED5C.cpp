@@ -29,8 +29,8 @@ struct FollowCam {
     F32 radius;
 };
 extern "C" {
-void fn_800F647C(void*, F32* ang, float x, float z);            // out a2=1   (heading in degrees from a point to (x, z))
-int fn_800F905C(FollowCam*, Vec3f*, Vec3f*, float, float);     // in a2=3 out a3=3
+int fn_800F647C(void*, float x, float z, F32* ang);            // out a2=1   (heading in degrees from a point to (x, z))
+int fn_800F905C(FollowCam*, Vec3f*, float, float, Vec3f*);     // in a2=3 out a3=3
 void fn_800FED0C(FollowCam*, int);
 void fn_800FED44(FollowCam*, float);
 void fn_801B74A0(float, float, Vec3f*, Vec3f*);                // in a1=3 out a2=3   (direction of a heading in degrees)
@@ -41,7 +41,7 @@ static inline float Rate(float m, float d) { return Fabs((Fabs(d) - Fabs(m - d))
 // Boom distance step of a follower: dist is the current offset (nearDist = dist - 0.3 and farDist = dist + 0.7
 // are kept beside it), rest the rest offset. pull != 0: pull in towards -0.8 at a rate from the measured offset;
 // pull == 0: let out towards the rest offset, unless the swept point is blocked.
-extern "C" void fn_800FED5C(FollowCam* s, int pull, float dt, Vec3f* pos, Vec3f* tgt)
+extern "C" void fn_800FED5C(FollowCam* s, float dt, int pull, Vec3f* pos, Vec3f* tgt)
 {
     float k;
     if (pull) {
@@ -85,10 +85,10 @@ extern "C" void fn_800FED5C(FollowCam* s, int pull, float dt, Vec3f* pos, Vec3f*
             PORT_TEMP0(F32, yaw);
             float step = k * dt;
             step = -step;
-            fn_800F647C(pos, &yaw, tgt->x, tgt->z);
+            fn_800F647C(pos, tgt->x, tgt->z, &yaw);
             fn_801B74A0(yaw, step, &p, &to);
             to.y = pos->y;
-            if (fn_800F905C(s, &to, &hit, s->radius, 4.0f) == 1)
+            if (fn_800F905C(s, &to, s->radius, 4.0f, &hit) == 1)
                 return;
             s->flags &= ~1;
             s->dist += step;

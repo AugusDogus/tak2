@@ -461,7 +461,7 @@ extern "C" {
 extern Flags lbl_80405C0C, lbl_80405BF8;
 int fn_801AFC98(Mover*);
 void fn_80078728(Mover*, SurfMap*, Vec3f*, Vec3f*, Hit*);   // impact
-int fn_8007F890(Mover*, Vec3f*, Vec3f*, int);
+void fn_8007F890(Mover*, Vec3f*, Vec3f*, int);
 }
 // Projectile sweep: unless stopped, cast a segment from the previous position to the current one,
 // ignoring the owner and using the projectile's collision mask; on a usable hit report the impact

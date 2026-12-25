@@ -33,7 +33,7 @@ int fn_8003CD38(int);                   // player active?
 }
 extern "C" {
 int fn_8003D4A0(int);
-void fn_8006A5AC(void*);
+int fn_8006A5AC(void*);
 }
 
 // Join: a player without a pad takes the first free connected pad that pressed start (+0x68)

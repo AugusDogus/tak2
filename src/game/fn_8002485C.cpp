@@ -7,7 +7,7 @@ void fn_802AB564(void*, void*, int);
 char* fn_801D5FBC(void*, void*, int);
 void* fn_801BB8D8(int);
 
-void fn_80106BA0(void*, int, int, float, float);
+int fn_80106BA0(void*, int, int, float, float);
 }
 
 // Script (id, v0, v1, mode): fn_80106BA0(globals + 0x3600, id, mode, v0, v1).

@@ -12,7 +12,7 @@ void fn_801BB9E0(void*);
 void fn_801BBA44(void*);
 
 extern GP(char) lbl_8040572C;
-int fn_8028D774(char*, Vec3f*, int, int, int, int, float, float, float, float, int, int, int, int);
+int fn_8028D774(char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
 void fn_801CA8D4(void*, int, void*, void*);
 void fn_80215348(float, float, float, float, float, void*, Vec3f*);
 }
@@ -37,7 +37,7 @@ extern "C" void fn_8001DA58(char* a, void* b) {
     float h = fn_802AB6B8(a, b);
     float r = fn_802AB6B8(a, b);
     float w = fn_802AB6B8(a, b);
-    fn_8028D774(name, pp, 0, 0, 0, 0, 0.0f, 1.0f, 1.0f, 1.0f, 0, -1, 0, 0);
+    fn_8028D774(name, pp, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
     BlastMsg m;
     BlastMsg* pm = &m;
     m.a = 0;

@@ -5,7 +5,7 @@ extern "C" char lbl_8036DD90[];
 extern "C" char lbl_8036DD70[];
 extern "C" char lbl_8036DCA0[];
 extern "C" char lbl_8036DE38[];
-extern "C" void fn_801E43F0(char*, char*);
+extern "C" int fn_801E43F0(char*, char*);
 extern "C" void fn_8009A810(char*, int);
 extern "C" void fn_8020206C(char*, int);
 extern "C" void fn_80099C5C(char*);

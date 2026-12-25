@@ -21,7 +21,7 @@ extern "C" {
 void* __builtin_new(unsigned);
 void fn_8023AD9C(Obj*);
 int fn_801BD5C4(Def*, Inst*, void*, int);
-void fn_8029AEA0(Inst*, int, int);
+int fn_8029AEA0(Inst*, int, int);
 void fn_802806DC(Inst*, void*);
 Extra* fn_8028016C(void*, int, Inst*);
 int fn_802802C4(Extra*, Geo*, Obj*);

@@ -34,7 +34,7 @@ struct Mount { char pad[0x2824]; S32 on; };
 struct Ability { GP(Player) pl; char pad4[0xec]; GP(Mount) mount; char padf4[0x238]; F32 next; Vec3f dir; Vec3f pos; };
 extern "C" {
 extern Clock lbl_803D525C;               // game clock
-int fn_801150F4(Player*, const char*, int, int);    // set an animation input
+void fn_801150F4(Player*, const char*, int, int);    // set an animation input
 void fn_8012F080(Ability*);
 void fn_8012F8C8(Ability*);
 Vec3f fn_8023BF5C(Player*, int);         // bone position

@@ -14,7 +14,7 @@ struct Color { U8 r, g, b, a; };
 extern "C" {
 void* memset(void*, int, unsigned int);
 int fn_8029F2E4(int, int, int, int, V3*, V2*, Color*, int);
-void fn_8029F92C(int);
+int fn_8029F92C(int);
 }
 struct FlareSet { char pad[0x34]; S32 prim; };
 extern "C" void fn_802F372C(FlareSet* o, int tex) {

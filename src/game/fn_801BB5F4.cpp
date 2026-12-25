@@ -53,7 +53,7 @@ struct Block {
 struct Heap;
 extern "C" {
 int fn_801BD324(Block*); int fn_801BD370(Block*);
-int fn_801BA2A0(Heap*, Block*); int fn_801BA550(Heap*, void*, void*);
+void fn_801BA2A0(Heap*, Block*); void fn_801BA550(Heap*, void*, void*);
 int fn_801BA58C(Heap*, Block*, int, int); Block* fn_801BA574(void*, void*);
 }
 static inline char* End(Block* b) { return (char*)b + (fn_801BD324(b) + 4) + fn_801BD370(b); }

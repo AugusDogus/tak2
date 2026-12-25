@@ -34,8 +34,8 @@ int fn_80119DC0(float, float);
 float fn_8018D424(float);    // sinf
 float fn_8018D25C(float);    // cosf
 char* fn_8021467C(void*, int);
-void fn_802174F8(void*, Vec3f*);
-void fn_80066874(void);
+int fn_802174F8(void*, Vec3f*);
+int fn_80066874(void);
 float fn_800679F0(float);
 }
 

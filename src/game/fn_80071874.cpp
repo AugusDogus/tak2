@@ -9,7 +9,7 @@ void fn_8023E3A4(char*);
 void fn_80071000(char*);
 int fn_80071190(char*, int);
 void fn_80071290(char*, int);
-void fn_801CF3A0(char*);
+int fn_801CF3A0(char*);
 char* fn_801CF2D0(char*, char*);
 void fn_800732C8(char*, int);
 void fn_8007323C(char*);

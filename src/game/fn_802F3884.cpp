@@ -4,7 +4,7 @@ struct O { char pad[0x34]; S32 p34; F32 f38; };
 extern "C" {
 int fn_8029F92C(int);
 int fn_8029F8F0(int);
-void fn_8029F578(int, int, int, int, void*, void*, Col*);
+int fn_8029F578(int, int, int, int, void*, void*, Col*);
 }
 extern "C" void fn_802F3884(O* o, float a, float b) {
     if (a < 0.0f || !(b >= o->f38)) {

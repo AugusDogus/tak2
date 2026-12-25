@@ -12,7 +12,7 @@ unsigned fn_80054618(char*, int, int);
 void fn_8010F194(void*, void*);
 char* fn_8010F250(char* p);
 void fn_801150F4(char*, const char*, int, int);
-void fn_801187FC(char*, int, int, int, int, int);
+int fn_801187FC(char*, int, int, int, int, int);
 int fn_80214620(void*, int);             // camera mode switch
 }
 // One player's camera (0xe0 bytes): current view, mode switch at +0x70, blend timer, view the blend starts from.

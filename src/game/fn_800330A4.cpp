@@ -1,7 +1,7 @@
 #include "port/types.h"
 #include "game/array.h"
 extern "C" {
-int fn_801B77D8(const char*, ...);                     // printf
+void fn_801B77D8(const char*, ...);                     // printf
 void* fn_801BF5C4(const char*, int, int);              // open the file (0 on failure)
 int fn_801BFC48(void*, char*, int);                    // read a line (0 at end)
 int fn_80033774(char*, char*);                         // classify a line: 1 section, 2 key, 3 value

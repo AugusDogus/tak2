@@ -23,7 +23,7 @@ extern "C" {
 extern TypeId lbl_803C5E8C[];               // class id / mask
 extern S32 lbl_80405124[2];             // input name (small data)
 int fn_8010F17C(Player*);
-int fn_801150F4(Player*, const char*, int, int);
+void fn_801150F4(Player*, const char*, int, int);
 int fn_801187FC(Player*, int, int, int, int, int);   // start a move
 int fn_80119790(Player*, int);
 int fn_8011A730(Inv*);

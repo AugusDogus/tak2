@@ -2,7 +2,7 @@
 extern "C" const F32 lbl_80406F70;
 extern "C" char lbl_8035BF8C[];
 extern "C" int fn_800B7140(char*, int);
-extern "C" void fn_801C0BFC(char*, char*, int);
+extern "C" int fn_801C0BFC(char*, char*, int);
 extern "C" int fn_800B7994(char*);
 extern "C" int fn_800B7A1C(char*, int);
 static inline int Kind(char* m) { return PORT_F(S16, PORT_F(GP(char), PORT_F(GP(char), m, 0x80), 0xf0), 0xa); }

@@ -1,8 +1,8 @@
 #include "port/types.h"
 extern "C" {
 int fn_802AB650(void* o, int ch);
-void fn_802935D0(int h);
-void fn_80293654(int h);
+int fn_802935D0(int h);
+int fn_80293654(int h);
 }
 // Applies fn_802935D0 (flag set) or fn_80293654 to the handle in the channel.
 extern "C" void fn_801D7BDC(char* o, int ch)

@@ -6,7 +6,7 @@ float fn_8018C24C(float x, float z);   // atan2
 void fn_80205B5C(void* o, float y, float a, float b);
 }
 // Heading from the object to the point to the object (x/z), then forwards it with the two arguments.
-extern "C" void fn_80206454(char* o, float a, float b, F32* p)
+extern "C" void fn_80206454(char* o, F32* p, float a, float b)
 {
     float dz = p[2] - PORT_F(F32, o, 0x3c);
     float dx = p[0] - PORT_F(F32, o, 0x34);

@@ -50,7 +50,7 @@ extern F32 lbl_80406F6C;                 // 2 pi
 extern Vec3f lbl_803C63D0;               // hand offset in body space
 int fn_800AE304(Swing*, Vec3f*, float);  // is the point within reach of the swing
 Vec3f* fn_800AE444(Swing*, Vec3f*, float);   // nearest point on the swing
-void fn_80250BD4(Actor*, Swing*);        // attach to a carrier
+int fn_80250BD4(Actor*, Swing*);        // attach to a carrier
 float fn_8018D25C(float);                // cos
 float fn_8018D424(float);                // sin
 }

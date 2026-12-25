@@ -41,7 +41,7 @@ struct Node {
 struct Def { GP(Model) model; GP(Model) lods; };
 struct Buf54 { char b[0x54]; };
 extern "C" {
-void* memset(void*, int, unsigned); void fn_80191044(char*, const char*, int);
+void* memset(void*, int, unsigned); int fn_80191044(char*, const char*, int);
 void fn_80277234(Node*); Model* fn_80276090(Node*, int); int fn_802735E8(void*, int, int, int, int, int, int, int);
 Track* fn_802B85EC(void*, void*, int, int); void* fn_802776E0(void*);
 }

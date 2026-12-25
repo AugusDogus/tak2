@@ -47,13 +47,13 @@ struct Handle;
 struct Ride { GP(Body) pl; char pad4[0xec]; GP(Handle) h; };
 extern "C" {
 extern F32 lbl_80406F68;                 // pi
-int fn_800E67B0(Carrier*, Vec3f*);       // seat position on a carrier
+void fn_800E67B0(Carrier*, Vec3f*);       // seat position on a carrier
 int fn_8012A234(Handle*);                // riding a mount object
 int fn_8012A23C(Handle*);                // riding a carrier
 Mount* fn_8012A244(Handle*);             // the mount
 Carrier* fn_8012A260(Handle*);           // the carrier
 float fn_8018C24C(float, float);         // atan2
-int fn_8023BDC4(Body*, int, float);
+void fn_8023BDC4(Body*, int, float);
 }
 static inline float Atan2(float y, float x)
 {

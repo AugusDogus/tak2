@@ -6,13 +6,13 @@
 extern "C" {
 extern GP(char) lbl_80404F64;
 extern GP(char) lbl_804056A0;               // tunables
-void fn_80068070(void*, const char*, const char*);   // out a2=4   tunables file path of a section
+int fn_80068070(void*, const char*, const char*);   // out a2=4   tunables file path of a section
 void fn_8016BA98(void*);
-void fn_801C1D78(void*, const char*);
-void fn_801C211C(void*, const char*, const char*);
-void fn_801C239C(void*, const char*);
+int fn_801C1D78(void*, const char*);
+int fn_801C211C(void*, const char*, const char*);
+int fn_801C239C(void*, const char*);
 int fn_801C26E8(void*, const char*, const char*, void*, int, int, int, int);            // int tunable
-int fn_801C2AE0(void*, const char*, const char*, F32*, int, int, int, int, float);      // float tunable
+int fn_801C2AE0(float, void*, const char*, const char*, F32*, int, int, int, int);      // float tunable
 }
 // state-machine slots, each points at one of the state objects of the ride
 struct Slots {
@@ -47,13 +47,13 @@ extern "C" void fn_8016B868(Ride* s)
     fn_801C1D78(lbl_804056A0, "snow");
     fn_801C211C(lbl_804056A0, "snow", path);
     s->turboMultiplier = 0.2f;
-    fn_801C2AE0(lbl_804056A0, "snow", "turboSpeedMultiplier", &s->turboMultiplier, 0, 0, -1, 0, 1.0f);
+    fn_801C2AE0(1.0f, lbl_804056A0, "snow", "turboSpeedMultiplier", &s->turboMultiplier, 0, 0, -1, 0);
     s->adrenalineMax = 20000;
     fn_801C26E8(lbl_804056A0, "snow", "adrenalineMaxScore", &s->adrenalineMax, 0, 0, -1, 0);
     s->adrenalineDrain = 0.2f;
-    fn_801C2AE0(lbl_804056A0, "snow", "adrenalineDrainPerSecond", &s->adrenalineDrain, 0, 0, -1, 0, 1.0f);
+    fn_801C2AE0(1.0f, lbl_804056A0, "snow", "adrenalineDrainPerSecond", &s->adrenalineDrain, 0, 0, -1, 0);
     s->driftSpeed = 2.5f;
-    fn_801C2AE0(lbl_804056A0, "snow", "driftSpeed", &s->driftSpeed, 0, 0, -1, 0, 1.0f);
+    fn_801C2AE0(1.0f, lbl_804056A0, "snow", "driftSpeed", &s->driftSpeed, 0, 0, -1, 0);
     s->feather2 = 8000;
     fn_801C26E8(lbl_804056A0, "snow", "featherMultiplier2", &s->feather2, 0, 0, -1, 0);
     s->feather3 = 16000;

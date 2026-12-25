@@ -4,7 +4,7 @@ extern "C" {
 extern char lbl_803825E0[];
 extern F32 lbl_80381D00[];
 extern F32 lbl_80381D04[];
-void fn_80191044(void*, const char*, int);
+int fn_80191044(void*, const char*, int);
 }
 extern "C" O* fn_80264784(O* o, const char* name, int a, int b)
 {

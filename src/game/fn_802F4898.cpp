@@ -86,7 +86,7 @@ struct Leaf {
     Vec3f spin;
     S32 asleep;
 };
-extern "C" int fn_8020CDD8(M33*);          // orthonormalizes
+extern "C" void fn_8020CDD8(M33*);          // orthonormalizes
 // One Euler step of the rigid body: position, orientation, momentum, world inverse inertia, spin.
 extern "C" void fn_802F4898(Leaf* o, float dt)
 {

@@ -3,7 +3,7 @@
 extern "C" {
 extern F32 lbl_80381E3C[];
 extern char lbl_80382570[];
-void fn_80268384(void* o, int, int);
+int fn_80268384(void* o, int, int);
 }
 // Constructor: base init, table pointer (+0x54) and the default (+0x58).
 extern "C" char* fn_80267628(char* o, int pa4, int pa5)

@@ -32,20 +32,20 @@ extern S32 lbl_803D6A94[];
 extern S32 lbl_80405F88;                 // random state
 extern GP(Globals) lbl_80404F64;
 extern LevelTable lbl_80399440;
-int fn_801E4F90(Pickup*);
+void fn_801E4F90(Pickup*);
 int fn_8028D774(const char* name, Vec3f* pos, int, int, int, float, float, int, float, float, int, int, int, int);
 int fn_8009C0C0(Pickup*);
-int fn_8023AF58(Pickup*, float);
-int fn_8020B34C(Pickup*);
-int fn_8020B5C8(Pickup*, int);
-int fn_802523D0(Pickup*);
+void fn_8023AF58(Pickup*, float);
+void fn_8020B34C(Pickup*);
+void fn_8020B5C8(Pickup*, int);
+void fn_802523D0(Pickup*);
 int fn_801E2870(Pickup*, int);
-int fn_8009B50C(Pickup*);
-int fn_80206BCC(Pickup*, float);
+void fn_8009B50C(Pickup*);
+void fn_80206BCC(Pickup*, float);
 int fn_8009C20C(Pickup*);
 int fn_8009BA50(Pickup*, int);
 float fn_801CDFCC(S32*, float, float);   // random in [a, b]
-int fn_801E3D78(Pickup*, int);
+void fn_801E3D78(Pickup*, int);
 int fn_801C0BFC(const char*, Vec3f*, int);
 }
 

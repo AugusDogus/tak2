@@ -9,8 +9,8 @@ struct Obj {
     GP(char) items[5];
     S32 count;   // 0x538
 };
-extern "C" int fn_801B77D8(const char*, ...);
-extern "C" int fn_80207B1C(Obj*, char*);
+extern "C" void fn_801B77D8(const char*, ...);
+extern "C" void fn_80207B1C(Obj*, char*);
 // Removes o from the owner's list, then hands it to the base class.
 extern "C" void fn_800A6678(Obj* p, char* o)
 {

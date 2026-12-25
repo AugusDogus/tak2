@@ -92,7 +92,7 @@ extern GP(Shared) lbl_8040507C;      // per-size tables
 extern char lbl_803D55F4[];          // parameter file
 extern Mtx33 lbl_803D60B8;           // world matrix
 int fn_80202138(Bridge*);
-void fn_80207D58(Bridge*, const char*, int);
+int fn_80207D58(Bridge*, const char*, int);
 int fn_8018E650(char*, const char*, ...);                 // sprintf
 int fn_8023B958(Bridge*, const char*, U8*);              // in a2=1 ign a2=0 out a3=1
 void* fn_8023B9D0(Bridge*, int);                          // bone matrix

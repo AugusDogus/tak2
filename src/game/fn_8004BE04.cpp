@@ -171,10 +171,10 @@ struct Wd {
 };
 extern "C" {
 extern GP(char) lbl_80405788;
-void fn_8025BB40(void*, float);
-void fn_8025BBB4(void*, float);
+int fn_8025BB40(void*, float);
+int fn_8025BBB4(void*, float);
 void fn_8025BB94(void*);
-void fn_8025BC0C(void*);
+int fn_8025BC0C(void*);
 }
 
 // Options screen update: while active, push the two volume sliders (+0x1a1d8/+0x1a1dc) to the

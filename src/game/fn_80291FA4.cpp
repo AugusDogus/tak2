@@ -19,8 +19,7 @@ struct Eff {
 extern "C" {
 Vec3f* fn_802926DC(Eff*);
 void fn_80291E4C(Vec3f*, Vec3f*);
-void fn_8028D870(int kind, int tex, Vec3f* pos, Vec3f* dir, F32* speed, Vec3f* acc, float x, float y, float z, float w,
-                 int g, int flags, int id, int a, int b, int c);
+void fn_8028D870(int kind, int tex, Vec3f* pos, Vec3f* dir, F32* speed, Vec3f* acc, float x, float y, float z, int g, int flags, float w, int id, int a, int b, int c);
 }
 extern "C" void fn_80291FA4(Eff* o, int idx, Vec3f* pos, Vec3f* n)
 {
@@ -62,5 +61,5 @@ extern "C" void fn_80291FA4(Eff* o, int idx, Vec3f* pos, Vec3f* n)
         break;
     }
     }
-    fn_8028D870(o->kind, o->def->slots[idx].tex, pos, pd, ps, 0, 0.0f, o->f54, o->f58, o->f5c, 0, fl, -1, 0, 0, 0);
+    fn_8028D870(o->kind, o->def->slots[idx].tex, pos, pd, ps, 0, 0.0f, o->f54, o->f58, 0, fl, o->f5c, -1, 0, 0, 0);
 }

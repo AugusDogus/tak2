@@ -458,7 +458,7 @@ extern GP(SurfNames) lbl_80405780;
 extern GP(Camera) lbl_8040572C;
 const char* fn_802D6284(const char*, ...);     // format into a static buffer
 void fn_8006E1B8(int line, const char*);       // debug text line (empty in this build)
-void fn_8020EB48(Mtx44*, Vec3f*);              // matrix -> Euler angles
+int fn_8020EB48(Mtx44*, Vec3f*);              // matrix -> Euler angles
 void fn_801BE16C(Vec3f*, Vec3f*, int, int, int, float);   // debug arrow
 void fn_80237434(void*, int);
 void fn_802374D4(void*, int);

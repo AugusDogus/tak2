@@ -44,7 +44,7 @@ extern GP(Screen) lbl_80404EDC;          // HUD / game state
 extern LevelInfo lbl_80399440[];         // level table
 void fn_80115A54(Player*, float);
 void fn_80115CA4(Player*, float);
-void fn_8011B0F8(void*, float, int);
+int fn_8011B0F8(void*, int, float);
 void* fn_8023B9D0(Player*, int);
 int fn_80286054(const char*, void*, void*, float, float);   // attached effect
 }
@@ -67,7 +67,7 @@ extern "C" void fn_80115880(Player* pl, float d)
         if (pl->invulnerable != 0.0f || lbl_80404EDC->IsBusy()) return;
         void* bone = fn_8023B9D0(pl, pl->hitBone);
         if (bone) fn_80286054("Health", pl, bone, 1.0f, 0.0f);
-        fn_8011B0F8(pl->trail, -d * 100.0f, 1);
+        fn_8011B0F8(pl->trail, 1, -d * 100.0f);
     }
     fn_80115CA4(pl, d);
     if (!NoDamage()) fn_80115A54(pl, pl->health + d);

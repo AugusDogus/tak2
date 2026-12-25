@@ -7,7 +7,7 @@ extern "C" {
 extern char lbl_803D55F4[];              // level settings
 extern char lbl_803D53E4[];              // world (named points)
 extern const char lbl_8034BB90[];        // ""
-int fn_801E1DF8(char*, int, int);
+void fn_801E1DF8(char*, int, int);
 int fn_801E1E04(char*, const char*, const char*);      // setting int
 float fn_801E1E30(char*, const char*, const char*);    // setting float
 char* fn_801E1E58(char*, const char*, const char*);    // setting string

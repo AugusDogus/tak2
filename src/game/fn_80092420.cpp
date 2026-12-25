@@ -17,9 +17,9 @@ extern S32 lbl_8040594C;
 int fn_80092678(Actor* p);
 int fn_801C0A78(const char*, Vec3f*, char*, int);   // play a sound at a position
 void fn_8020679C(Actor*, Vec3f*);         // set scale
-int fn_80206B40(Actor*, Vec3f*, int, float, float);   // scale to, over time
-int fn_8020B34C(Actor*);
-int fn_802523D0(Actor*);
+int fn_80206B40(Actor*, Vec3f*, float, float, int);   // scale to, over time
+void fn_8020B34C(Actor*);
+void fn_802523D0(Actor*);
 int fn_8028D774(const char* name, Vec3f* pos, int, int, int, float, float, int, float, float, int, int, int, int);   // spawn effect
 int fn_802E8418(int, char*, float, float);
 }
@@ -73,7 +73,7 @@ extern "C" void fn_80092420(Actor* s)
         v.Set(0.001f, 0.001f, 0.001f);
         fn_8020679C(s, &v);
         v.Set(1.0f, 1.0f, 1.0f);
-        fn_80206B40(s, &v, 0, 1.5f, 0.0f);
+        fn_80206B40(s, &v, 1.5f, 0.0f, 0);
         fn_802E8418(lbl_8040594C, s->light, 1.0f, 2.5f);
         fn_8028D774(s->effect, &s->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
         fn_801C0A78(s->sound, &s->pos, 0, 0);

@@ -40,7 +40,7 @@ void fn_8003D950(char*);
 void fn_8003DA90(char*);
 void fn_8003DAA8(char*);
 void fn_8003DA9C(char*);
-int fn_801C09A4(const char*, int, float, float);   // play a sound
+int fn_801C09A4(const char*, float, int, float);   // play a sound
 int fn_80054FD4(char*, const char*);    // is the name in the set
 void fn_802D7018(Text*, const char*);   // set text
 float fn_802D84D0(Text*);
@@ -183,16 +183,16 @@ extern "C" void fn_80040AEC(Screen* s) {
             break;
         }
         if (moved) {
-            fn_801C09A4("menu_up", 0, 1.0f, 0.0f);
+            fn_801C09A4("menu_up", 1.0f, 0, 0.0f);
             s->Moved();
         }
     }
     Widget* cur = fn_8003DB30(LIST(s));
     if (cur == fn_8003DC0C(LIST(s), 2) && lbl_80404EDC->screen == 0xd) {
         if (!fn_80054FD4(lbl_80404EDC->unlocks, "XMenu_Music") && !lbl_80404EDC->allUnlocked) {
-            fn_801C09A4("menu_error", 0, 1.0f, 2.0f);
+            fn_801C09A4("menu_error", 1.0f, 0, 2.0f);
         } else {
-            if (lbl_80404F64->mode->type != 1 && lbl_80404F64->mode->type != 7) fn_801C09A4("menu_right", 0, 1.0f, 0.0f);
+            if (lbl_80404F64->mode->type != 1 && lbl_80404F64->mode->type != 7) fn_801C09A4("menu_right", 1.0f, 0, 0.0f);
             lbl_803C64B4.item[0]++;
             if (lbl_803C64B4.item[0] > 0x20) lbl_803C64B4.item[0] = -1;
             fn_8003D954(LIST(s));
@@ -213,9 +213,9 @@ extern "C" void fn_80040AEC(Screen* s) {
     }
     if (cur == fn_8003DC0C(LIST(s), 3) && lbl_80404EDC->screen == 0xd) {
         if (!fn_80054FD4(lbl_80404EDC->unlocks, "XMenu_SFX1") && !lbl_80404EDC->allUnlocked) {
-            fn_801C09A4("menu_error", 0, 1.0f, 2.0f);
+            fn_801C09A4("menu_error", 1.0f, 0, 2.0f);
         } else {
-            if (lbl_80404F64->mode->type != 1 && lbl_80404F64->mode->type != 7) fn_801C09A4("menu_right", 0, 1.0f, 0.0f);
+            if (lbl_80404F64->mode->type != 1 && lbl_80404F64->mode->type != 7) fn_801C09A4("menu_right", 1.0f, 0, 0.0f);
             lbl_803C64B4.item[1]++;
             if (lbl_803C64B4.item[1] > 0x6) lbl_803C64B4.item[1] = -1;
             fn_8003D954(LIST(s));
@@ -236,9 +236,9 @@ extern "C" void fn_80040AEC(Screen* s) {
     }
     if (cur == fn_8003DC0C(LIST(s), 4) && lbl_80404EDC->screen == 0xd) {
         if (!fn_80054FD4(lbl_80404EDC->unlocks, "XMenu_SFX2") && !lbl_80404EDC->allUnlocked) {
-            fn_801C09A4("menu_error", 0, 1.0f, 2.0f);
+            fn_801C09A4("menu_error", 1.0f, 0, 2.0f);
         } else {
-            if (lbl_80404F64->mode->type != 1 && lbl_80404F64->mode->type != 7) fn_801C09A4("menu_right", 0, 1.0f, 0.0f);
+            if (lbl_80404F64->mode->type != 1 && lbl_80404F64->mode->type != 7) fn_801C09A4("menu_right", 1.0f, 0, 0.0f);
             lbl_803C64B4.item[2]++;
             if (lbl_803C64B4.item[2] > 0x5) lbl_803C64B4.item[2] = -1;
             fn_8003D954(LIST(s));

@@ -49,7 +49,7 @@ struct Vent : Entity, Body {
     float Bottom() { float y = GetShape()->pos->y; return y + GetShape()->lo.y; }
 };
 extern "C" {
-void fn_8010F2C8(Player*, Vec3f*, float, float, float);        // lift the player
+void fn_8010F2C8(Player*, float, float, float, Vec3f*);        // lift the player
 int fn_801C0BD0(const char*, char*, float, float, S32*);   // sound on an object
 }
 // Updraft of a vent (s) on the player pl while the player's glider is open (meter +0x5bf8 in mode 0xe, or its
@@ -67,5 +67,5 @@ extern "C" void fn_800ACC68(Vent* s, Player* pl)
     if (!(lift <= s->max)) lift = s->max;
     float bottom = s->Bottom();
     Vec3f& v = s->pos;
-    fn_8010F2C8(pl, &v, lift, p.y - bottom, top - v.y);
+    fn_8010F2C8(pl, lift, p.y - bottom, top - v.y, &v);
 }

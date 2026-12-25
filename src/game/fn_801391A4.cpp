@@ -24,7 +24,7 @@ void fn_8013C8CC(Feet*, int);
 Vec3f fn_8023BF5C(Player*, int);         // bone position
 void fn_802EABA0(Decals* o, Vec3f* p, float t);   // footprint decal
 void fn_80139748(Feet*, Vec3f*);
-int fn_8028D774(const char*, Vec3f*, int, int, int, int, float, float, float, float, int, int, int, int);
+int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
 }
 static inline void SetY(Vec3f& v, float y) { v.y = y; }
 static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
@@ -77,8 +77,8 @@ extern "C" void fn_801391A4(Feet* s)
     case 2: l = b; r = a; break;
     case 3: r = a; l = a; break;
     }
-    fn_8028D774(l, &left, 0, 0, 0, 0, 0.0f, 1.0f, 1.0f, s->player->size, 0, -1, 0, 0);
-    fn_8028D774(r, &right, 0, 0, 0, 0, 0.0f, 1.0f, 1.0f, s->player->size, 0, -1, 0, 0);
+    fn_8028D774(l, &left, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, s->player->size, 0, -1, 0, 0);
+    fn_8028D774(r, &right, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, s->player->size, 0, -1, 0, 0);
 }
 // ppcdiff-run: PPC_RET=fn_801150AC=0,fn_80140F58=3 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000,0x92600200=0x92610000,0x92600204=0x11,0x92600208=0x22,a1+0x2824=0,a1+0x280c=0,a1+0x2828=0x92620000,0x803C5D1C=7,0x803C5D20=0xff,0x92620000=9,0x926201fc=0x2,0x92600064=0x40800000,0x92600068=0,0x9260006c=0x3f000000,0x926000c8=0x3f800000,0x92600038=0x40000000,0x9260036c=0xbf7d08cd
 // ppcdiff-run: PPC_RET=fn_801150AC=1,fn_80140F58=14 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000,0x92600200=0x92610000,0x92600204=0x11,0x92600208=0x22,a1+0x2824=0,a1+0x280c=0,a1+0x2828=0,0x803C5D1C=7,0x803C5D20=0xff,0x92620000=7,0x926201fc=0x5,0x92600064=0x3f000000,0x92600068=0,0x9260006c=0x3f000000,0x926000c8=0x3f800000,0x92600038=0x40000000,0x9260036c=0xbf823791

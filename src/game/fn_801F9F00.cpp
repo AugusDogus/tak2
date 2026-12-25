@@ -19,13 +19,13 @@ struct Target {
     S32 f9c, fa0;
 };
 extern "C" {
-int fn_801FCC98(Target* t);
-int fn_801FAA04(Target* t);
+void fn_801FCC98(Target* t);
+void fn_801FAA04(Target* t);
 void* memset(void* p, int c, unsigned n);
 }
 static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
 // Base initialiser: stores the placement (x, z, extents, flags, ids), links to the owner at +0 and snaps its position when it is already close.
-extern "C" void fn_801F9F00(Target* t, float x, float z, float speed, float v4, int a, int b, int c, int d, int e, int f, int g, int h, float radius)
+extern "C" void fn_801F9F00(Target* t, float x, float z, float speed, int a, float v4, int b, int c, int d, float radius, int e, int f, int g, int h)
 {
     t->f8 = 0;
     t->fc = 0;

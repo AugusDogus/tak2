@@ -67,7 +67,7 @@ extern char lbl_803C60B0[];         // breadcrumb table
 Vec3f fn_8010C2E0(Player*);
 void fn_800FC7D0(Vec3f*);
 void fn_800F65B0(Camera*, int, char*, S32*);
-int fn_800F647C(Vec3f*, F32*, float, float);
+int fn_800F647C(Vec3f*, float, float, F32*);
 void fn_802152D8(char*);
 void* memset(void*, int, unsigned);
 }
@@ -125,7 +125,7 @@ extern "C" void fn_800FA600(Camera* c, Vec3f* out, float dt, int commit)
         c->focus = *c->player->Centre();
         SetY(c->focus, Y(c->focus) + c->height);
         F32 yaw = Y(c->angles);
-        fn_800F647C(&c->eye, &yaw, out->x, out->z);
+        fn_800F647C(&c->eye, out->x, out->z, &yaw);
         SetY(c->angles, yaw);
         c->yaw = Y(c->angles) * lbl_80406F88;
         c->lastFocus = c->focus;

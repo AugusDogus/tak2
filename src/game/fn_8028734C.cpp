@@ -14,7 +14,7 @@ extern char lbl_803D61E8[];
 void fn_8029B3C8(void* p, int a);
 void fn_80277718(void* p, int a);
 void fn_8028BEF8(void* p);
-void fn_80294BF0(void* p);
+int fn_80294BF0(void* p);
 void fn_8028A934(void* p);
 void fn_801BBB44(void* l, void* n);
 void fn_801BBC00(void* l, void* n);

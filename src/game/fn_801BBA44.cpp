@@ -1,5 +1,5 @@
 #include "game/sysglob.h"
-extern "C" { extern int lbl_80405F34; void* fn_801BA238(int, void*); void fn_801BAC74(void*); }
+extern "C" { extern int lbl_80405F34; void* fn_801BA238(int, void*); int fn_801BAC74(void*); }
 // operator delete[]: only blocks that belong to a heap are released.
 extern "C" void fn_801BBA44(void* p) {
     int has = 1;

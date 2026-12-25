@@ -60,7 +60,7 @@ void* fn_801BB8D8(unsigned int);        // operator new
 Game* fn_8003C2E8(void*, void*, void*);
 void fn_802C7904(void);
 void fn_80272310(void);
-void fn_80190DEC(char*, const char*);
+int fn_80190DEC(char*, const char*);
 void fn_802601BC(void*, char*);
 int fn_801AC1EC(void*);
 void fn_80093D68(void);

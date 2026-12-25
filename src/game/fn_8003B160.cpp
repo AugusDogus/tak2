@@ -74,7 +74,7 @@ extern GP(void) lbl_80404E74;
 extern S32 lbl_80405684;
 extern Clock lbl_803D525C;
 int fn_801B914C(void*, int, int, int, S32*);  // file loaded?
-void fn_801B91B0(void*, int);           // release file request
+int fn_801B91B0(void*, int);           // release file request
 void fn_80273A2C(void);
 void fn_802739E4(int);
 void* fn_80273BEC(const char*, void*, void*, int, int, int);   // load resource group

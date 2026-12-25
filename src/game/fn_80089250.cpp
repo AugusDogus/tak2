@@ -8,7 +8,7 @@ extern char lbl_803552A0[], lbl_80355334[], lbl_80355340[], lbl_80355348[], lbl_
 char* fn_801E1F28(char*);
 char* fn_801CBA50(char*, char*, int, int);
 float fn_801E1E30(char*, char*, char*);
-void fn_80288AD0(Vec3f*, int, int, int, float, float, float, float, float, float, float);
+int fn_80288AD0(Vec3f*, int, int, int, float, float, float, float, float, float, float);
 }
 // Row vector times a 4x4 matrix (with translation row).
 static inline Vec3f Xform(const Vec3f& v, const Mtx44& M)

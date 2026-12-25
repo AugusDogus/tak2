@@ -56,7 +56,7 @@ struct Player { char p0[0x80]; GP(Anim) model; char p84[0x15c]; U32 flags; };
 extern "C" {
 Weapon* fn_800863A8(char* slots, int);
 void fn_80078084(Weapon*, Vec3f*);       // hit sound and effect
-int fn_801150F4(Player*, const char*, int, int);     // animation event
+void fn_801150F4(Player*, const char*, int, int);     // animation event
 Pad* fn_8010F250(Player*);
 void* memset(void*, int, unsigned int);
 void* CopyBytes(void*, const void*, ...) asm("memcpy");

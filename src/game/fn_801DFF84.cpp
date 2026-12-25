@@ -2,7 +2,7 @@
 extern "C" {
 int fn_802AB650(void* o, int ch);
 char* fn_801D5FBC(void* o, int ch, int stop);
-void fn_8023B8C8(char* e, int v, int a, int b, int c);
+int fn_8023B8C8(char* e, int v, int a, int b, int c);
 }
 // Calls fn_8023B8C8 on the entry (stop = 1) with the channel value (16 bits) and flag 1.
 extern "C" void fn_801DFF84(char* o, int ch)

@@ -1,7 +1,7 @@
 #include "port/types.h"
 #include "game/vtab.h"
 extern "C" {
-void fn_801CED04(void* rd, int);
+int fn_801CED04(void* rd, int);
 int fn_801CEDE4(void* rd, char* buf, int n);
 void fn_801CED5C(void* rd);
 int fn_801CEBB8(void* o, char* line, S32* key, S32* val);

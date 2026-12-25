@@ -87,7 +87,7 @@ int fn_802A6598(Anim*, int);
 int fn_802A65C0(Anim*, int);
 int fn_801D5F04(Anim*, int, int, int);
 int fn_802A6400(Anim*, char*, int);
-int fn_802A6700(Anim*, int, int, int, int);
+void fn_802A6700(Anim*, int, int, int, int);
 }
 // Saves the object with its animation state to a buffer, or restores it. Returns the size of the record.
 extern "C" int fn_8023D11C(Obj* o, Save* s, int save)

@@ -53,7 +53,7 @@ struct ResultBase {
     ~ResultBase() { vt = lbl_80344EA0; }
 };
 struct RayBoxPair;
-extern "C" int fn_802250D8(RayBoxPair*);  // out a1=32
+extern "C" void fn_802250D8(RayBoxPair*);  // out a1=32
 struct RayBoxPair : ResultBase {
     S32 kind;
     GP(Ray) ray;

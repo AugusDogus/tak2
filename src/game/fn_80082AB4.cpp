@@ -129,7 +129,7 @@ extern GP(char) lbl_80405788;
 extern Handle lbl_80404F80;
 extern GP(char) lbl_80404F90;
 extern GP(char) lbl_80404F94;
-void fn_801CA3F4(Mgr*);
+int fn_801CA3F4(Mgr*);
 void fn_801CA53C(char*, Mgr*, int);
 Handle* fn_801CB364(char*, const char*, int, int);
 int fn_8025C378(char*, const char*, int, int);

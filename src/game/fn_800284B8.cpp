@@ -7,7 +7,7 @@ char* fn_801D5FBC(void*, void*, int);          // script object argument
 char* fn_802AB73C(void*, void*, S32*);         // script string argument (own flag out) out a3=1 in a3=0
 float fn_802AB6B8(void*, void*);               // script float argument
 struct Node* fn_8023B9F8(char*, char*);        // node of an object by name
-void fn_8020EB48(M4*, Vec3f*);                 // matrix -> Euler angles; out a2=3
+int fn_8020EB48(M4*, Vec3f*);                 // matrix -> Euler angles; out a2=3
 float fn_8018D424(float);                      // sinf
 float fn_8018D25C(float);                      // cosf
 void fn_802AD2A8(struct Node*);                // node transform changed

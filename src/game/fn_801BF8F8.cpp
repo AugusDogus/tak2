@@ -1,5 +1,5 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" void fn_801B90DC(void*, void*, int, int);   // write
+extern "C" int fn_801B90DC(void*, void*, int, int);   // write
 // Stream flush: write the buffered bytes.
 extern "C" void fn_801BF8F8(char* s)
 {

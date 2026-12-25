@@ -3,11 +3,11 @@ extern "C" {
 extern char lbl_80354C38[];
 extern char lbl_80354C48[];
 char* fn_80293088(char*, char*, char*, int, int, int, int, int, int);
-void fn_80294C84(char*, int, float);
-void fn_80294D88(char*, float);
+int fn_80294C84(char*, int, float);
+int fn_80294D88(char*, float);
 }
 // Emit: zipline smoke burst once (when +0xcc is set), otherwise keep a steam wisp effect alive (owns its literal).
-extern "C" void fn_80082594(char* o, float t)
+extern "C" int fn_80082594(char* o, float t)
 {
     if (F(int, o, 0xcc)) {
         if (F(float, o, 0xac) == 0.0f) {

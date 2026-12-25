@@ -5,7 +5,7 @@ extern "C" {
 extern F32 lbl_80382D64[];
 int fn_8026BB24(O*);
 void fn_801BDA74(V3*, V3*, int);
-void fn_801BDB48(V3*, float, int);
+void fn_801BDB48(V3*, int, float);
 }
 extern "C" void fn_8026E448(O* o) {
     for (int i = 0; i < o->n; i++) {
@@ -18,8 +18,8 @@ extern "C" void fn_8026E448(O* o) {
             b = o->p[i + 1];
         }
         fn_801BDA74(&a, &b, 3);
-        fn_801BDB48(&a, lbl_80382D64[0], 3);
-        if (i == 0) fn_801BDB48(&a, lbl_80382D64[0], 1);
-        if (i == o->n - 1) fn_801BDB48(&b, lbl_80382D64[0], 0);
+        fn_801BDB48(&a, 3, lbl_80382D64[0]);
+        if (i == 0) fn_801BDB48(&a, 1, lbl_80382D64[0]);
+        if (i == o->n - 1) fn_801BDB48(&b, 0, lbl_80382D64[0]);
     }
 }

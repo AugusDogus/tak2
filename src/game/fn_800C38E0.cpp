@@ -85,7 +85,7 @@ int fn_8023B8C8(Creature*, int, int, int, int);         // play animation
 void fn_800B6808(Creature*, int);                       // set action
 void fn_800B65C8(Creature*, int);                       // set state
 void fn_800B5820(Creature*, Vec3f*);                    // move to
-int fn_800D0A18(Creature*, int, Vec3f*, Vec3f*);        // take damage
+void fn_800D0A18(Creature*, int, Vec3f*, Vec3f*);        // take damage
 void fn_800D3024(Creature*);
 void fn_800D31D8(Creature*, Vec3f*, float, float);
 int fn_801C0BFC(const char*, Vec3f*, int);              // sound at position

@@ -7,12 +7,12 @@ struct Q { char pad[0x8c]; S32 f8c; };
 struct L { GP(Nd) head; GP(Nd) tail; S32 pad; S32 count; };
 struct O { char pad[0x134]; L l; char pad2[0x14]; GP(Nd) cur; S32 padx; GP(GP(Nd)) l2; S32 h; };
 extern "C" {
-void fn_801CC34C(O*, void*, int);
+int fn_801CC34C(O*, void*, int);
 int fn_801B8D10(void*, int, int);
 void fn_801B77D8(const char*, ...);
 int fn_801B8FD4(int);
 void* fn_801BA0CC(int, int);
-void fn_801B91B0(int, int);
+int fn_801B91B0(int, int);
 void fn_801CA940(Nd*, int);
 int fn_801B9050(int, void*, int, int);
 void fn_801CCE2C(O*);

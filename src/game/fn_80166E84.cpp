@@ -35,7 +35,7 @@ struct FloatRide {
     void Push(const Vec3f& v) { push += v * 0.03333f * (1.0f / lbl_803D5278[0]); }
 };
 extern "C" {
-void fn_80167D8C(FloatRide*, const char*, float, int);   // start an animation on the float
+void fn_80167D8C(FloatRide*, const char*, int, float);   // start an animation on the float
 int fn_802ABEEC(char*, int);                       // current animation id
 }
 // Hit reaction of the float (s) to a hit of kind 0x3f at point p, unless animation 0x5000 plays: the offset of p
@@ -47,5 +47,5 @@ extern "C" void fn_80166E84(FloatRide* s, void* unused, Vec3f* p, int kind)
     if (fn_802ABEEC(s->actor->model, 0) == 0x5000) return;
     const M44& m = s->mtx;
     s->Push(m.Local(*p) * 5.0f);
-    fn_80167D8C(s, "Float_WoodyHit", s->tuning->hitBlend, 0x5300);
+    fn_80167D8C(s, "Float_WoodyHit", 0x5300, s->tuning->hitBlend);
 }

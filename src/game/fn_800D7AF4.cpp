@@ -19,7 +19,7 @@ struct Creature {
 };
 // Sets the creature's collision extents and its height; unless the height is the -100 "unset" value, the local
 // offset (0, height, 0) and its world position are stored as well.
-extern "C" void fn_800D7AF4(Creature* o, float x, float y, float z, float h)
+extern "C" int fn_800D7AF4(Creature* o, float x, float y, float z, float h)
 {
     Vec3f up(0.0f, h, 0.0f);
     o->extents.Set(x, y, z);

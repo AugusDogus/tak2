@@ -5,7 +5,7 @@
 extern "C" {
 int fn_8018E650(char*, const char*, ...);       // sprintf
 unsigned fn_80190E70(const char*);
-int fn_801CEB50(U32 file, const char* s, int n);     // write to a text file
+void fn_801CEB50(U32 file, const char* s, int n);     // write to a text file
 }
 struct Rec { F32 staticCOF, dynamicCOF, maxTurnRate, turnTimeConstant, turnDampingFactor, maxSpeed, speedTimeConstant, escapeVelocity, initialJumpThrust; S32 footEffectID, fallEffectID; };
 struct Table {

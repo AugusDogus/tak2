@@ -3,7 +3,7 @@ extern "C" {
 extern S32 lbl_80405624;
 void fn_801BCD70(int); void fn_801BCE44(int);
 int fn_801B7C98(int, int, int, int); int fn_801B7F1C(int); int fn_801B7F34(int);
-void* fn_801BA0CC(int, int); int fn_801B7CB8(void*, int, int); void fn_801BAC74(void*);
+void* fn_801BA0CC(int, int); int fn_801B7CB8(void*, int, int); int fn_801BAC74(void*);
 }
 // Load a whole file: returns a malloc'd buffer (size in *outSize, error code in *outErr) or 0.
 extern "C" void* fn_801B8C10(int e, S32* outSize, S32* outErr) {

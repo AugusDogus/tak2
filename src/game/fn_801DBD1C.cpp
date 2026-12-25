@@ -4,7 +4,7 @@ extern "C" {
 extern F32 lbl_8037C9AC[];
 int fn_802AB650(void* o, int ch);
 float fn_802AB6B8(void* o, int ch);
-void fn_801E26B4(char* g, Vec3f* a, float f, Vec3f* b, Vec3f* c);
+void fn_801E26B4(char* g, Vec3f* a, Vec3f* b, Vec3f* c, float f);
 }
 // Passes a point (channel x, y, z), a float, and either a zero vector or the owner's vector (+0x64), plus a zero vector, to fn_801E26B4.
 extern "C" void fn_801DBD1C(char* o, int ch)
@@ -27,5 +27,5 @@ extern "C" void fn_801DBD1C(char* o, int ch)
     C.x = k2;
     C.y = k2;
     C.z = k2;
-    fn_801E26B4(g, &A, f, &B, &C);
+    fn_801E26B4(g, &A, &B, &C, f);
 }
