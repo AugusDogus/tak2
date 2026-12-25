@@ -40,24 +40,15 @@ template <class T> struct Array {
         clearOnFree = 0;
         f14 = 0;
     }
-    Array(int c, int g)
-    {
-        data = ARR_NEW(T, c);
-        cap = c;
-        count = 0;
-        grow = g;
-        clearOnFree = 0;
-        f14 = 0;
-    }
-    Array(int c, int g, int clear)
+    Array(int c, int g, int clear = 0)
     {
         if (c) data = ARR_NEW(T, c);
         else data = 0;
-        grow = g;
         count = 0;
         cap = c;
-        f14 = 0;
+        grow = g;
         clearOnFree = clear;
+        f14 = 0;
         if (clearOnFree && data) memset(data, 0, cap * sizeof(T));
     }
     ~Array() { if (data) ARR_DEL(data); }

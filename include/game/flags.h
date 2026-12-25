@@ -9,12 +9,16 @@
 struct Flags {
     U32 v;
     Flags() {}
+    explicit Flags(U32 x) : v(x) {}
     Flags(const Flags& o) : v(o.v) {}
     Flags& operator=(const Flags& o) { v = o.v; return *this; }
     void operator|=(const Flags& o) { v |= o.v; }
     void operator&=(const Flags& o) { v &= o.v; }
-    Flags operator|(const Flags& o) const { Flags r(*this); r.v |= o.v; return r; }
-    Flags operator&(const Flags& o) const { Flags r(*this); r.v &= o.v; return r; }
+    Flags operator|(const Flags& o) const { return Flags(v | o.v); }
+    Flags operator&(const Flags& o) const { return Flags(v & o.v); }
+    // The same in two steps, through a copy: other code. For callers that do not match with the operators.
+    Flags Plus(const Flags& o) const { Flags r(*this); r.v |= o.v; return r; }
+    Flags Only(const Flags& o) const { Flags r(*this); r.v &= o.v; return r; }
     void Clear() { v = 0; }
 };
 SIZE_CHECK(Flags, 0x4);
