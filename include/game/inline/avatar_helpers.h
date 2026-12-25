@@ -72,10 +72,6 @@ enum SwimCommand {
     SWIM_DIVE = 3           // from the surface
 };
 
-// Rows, by the keys of the default mapping, and columns of AvatarInputMap::handlers.
-enum { INPUT_B = 0, INPUT_Y = 2, INPUT_A = 4, INPUT_X = 5 };
-enum { INPUT_PRESSED = 0, INPUT_RELEASED = 1 };
-
 enum { INTERACT_PICK_UP = 9 };
 
 // Animations of the avatar; the high byte is the class.

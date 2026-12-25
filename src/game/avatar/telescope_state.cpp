@@ -13,7 +13,6 @@
 
 extern "C" {
 extern Vec3f kUpVector;                              // up vector of the camera
-
 }
 
 static U32 white = 0xFFFFFFFF;

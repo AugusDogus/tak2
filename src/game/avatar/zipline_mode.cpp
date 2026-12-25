@@ -278,7 +278,7 @@ AvatarZiplineState::AvatarZiplineState(CAvatar* avatar, AvatarModeZipline* mode)
 void AvatarZiplineState::Init()
 {
     AvatarInputMap& map = inputs;
-    map.handlers[INPUT_A][INPUT_PRESSED] = &onLetGo;
+    map.handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &onLetGo;
     map.stick = &onStick;
 }
 

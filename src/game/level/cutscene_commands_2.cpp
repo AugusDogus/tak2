@@ -907,7 +907,7 @@ CActor* CutsceneCommand__AcquireActor(CutsceneCommand* self)
     name[31] = 0;
     if (!strcasecmp(name, "tak")) {
         CAvatar* tak = gWorld->GetPlayer(0);
-        ((AvatarIdleMode*)tak->modes[AVATAR_MODE_1])->active = 1;
+        ((AvatarIdleMode*)tak->modes[AVATAR_MODE_IDLE])->active = 1;
         actor = tak;
         if (READ_SWITCH(kToken_RestoreToStartPos)) self->flags |= kCommandFlag_RestoreStartPos;
         if (READ_SWITCH(kToken_ShowThwark)) self->flags |= kCommandFlag_ShowThwark;

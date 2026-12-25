@@ -15,7 +15,6 @@
 
 extern "C" {
 extern GP(Task) gCurrentTask;                           // the task that runs
-
 }
 
 // AvatarRoamSheep::flags
@@ -70,11 +69,11 @@ void AvatarRoamSheep::Init()
 {
     AvatarInputMap& map = inputs;
     flags = 0;
-    map.handlers[INPUT_X][INPUT_PRESSED] = &onPutDown;
-    map.handlers[INPUT_B][INPUT_PRESSED] = &onBleat;
-    map.handlers[INPUT_Y][INPUT_PRESSED] = &onBleat;
-    map.handlers[INPUT_A][INPUT_PRESSED] = &onBleat;
-    map.handlers[INPUT_11][INPUT_PRESSED] = &onBleat;
+    map.handlers[AVATAR_INPUT_X][AVATAR_INPUT_PRESSED] = &onPutDown;
+    map.handlers[AVATAR_INPUT_B][AVATAR_INPUT_PRESSED] = &onBleat;
+    map.handlers[AVATAR_INPUT_Y][AVATAR_INPUT_PRESSED] = &onBleat;
+    map.handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &onBleat;
+    map.handlers[INPUT_11][AVATAR_INPUT_PRESSED] = &onBleat;
     map.stick = &onStick;
 }
 

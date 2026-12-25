@@ -215,7 +215,7 @@ public:
     AvatarModeUpdraft updraftMode;      // 0x43B4
     AvatarModeSwim swimMode;            // 0x4AD0
     AvatarModeMount mountMode;          // 0x50D4
-    AvatarIdleMode mode1;            // 0x5618
+    AvatarIdleMode idleMode;            // 0x5618
     AvatarDeadMode deadMode;         // 0x562C
     AvatarModeFloat floatMode;          // 0x5648
     S32 canLeaveCatapult;               // 0x5BA0, set by event 0xF3

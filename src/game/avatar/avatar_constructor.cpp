@@ -6,7 +6,7 @@
 
 CAvatar::CAvatar(AvatarInventory* items)
     : CProtagonist(kClass_Avatar[0]), noLedgeHang(0), boardMode(this), interactMode(this), ledgeMode(this), ropeMode(this),
-      ziplineMode(this), roamMode(this), updraftMode(this), swimMode(this), mountMode(this), mode1(this), deadMode(this),
+      ziplineMode(this), roamMode(this), updraftMode(this), swimMode(this), mountMode(this), idleMode(this), deadMode(this),
       floatMode(this), cameraOverrides(8), inventory(items), weapons(this), guises(this), nearby(8), voice(this)
 {
     modes[AVATAR_MODE_ZIPLINE] = &ziplineMode;
@@ -19,7 +19,7 @@ CAvatar::CAvatar(AvatarInventory* items)
     modes[AVATAR_MODE_MOUNT] = &mountMode;
     modes[AVATAR_MODE_BOARD] = &boardMode;
     modes[AVATAR_MODE_INTERACT] = &interactMode;
-    modes[AVATAR_MODE_1] = &mode1;
+    modes[AVATAR_MODE_IDLE] = &idleMode;
     modes[AVATAR_MODE_DEAD] = &deadMode;
     state = 0;
     canLeaveCatapult = 0;

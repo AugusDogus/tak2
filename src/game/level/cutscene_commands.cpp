@@ -121,7 +121,7 @@ void CutsceneCommand__Release(CutsceneCommand* self)
         if (!actor) break;
         if (IsType(actor, kClass_Avatar)) {
             CAvatar* avatar = (CAvatar*)actor;
-            ((AvatarIdleMode*)(AvatarMode*)avatar->modes[AVATAR_MODE_1])->active = 0;
+            ((AvatarIdleMode*)(AvatarMode*)avatar->modes[AVATAR_MODE_IDLE])->active = 0;
             if (self->flags & kCommandFlag_ShowThwark) CActor__ShowBone(avatar, avatar->thwarkBone, 0);
             if (self->flags & kCommandFlag_ShowBolas) CActor__ShowBone(avatar, avatar->bolasBone, 0);
             if (self->flags & kCommandFlag_ShowDreamshaker) CActor__ShowBone(avatar, avatar->dreamshakerBone, 0);

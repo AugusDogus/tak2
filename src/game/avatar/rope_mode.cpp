@@ -767,10 +767,10 @@ AvatarRopeState::~AvatarRopeState()
 void AvatarRopeState::Init()
 {
     AvatarInputMap& map = inputs;
-    map.handlers[INPUT_A][INPUT_PRESSED] = &onJumpOff;
-    map.handlers[INPUT_X][INPUT_PRESSED] = &onStartSwing;
-    map.handlers[INPUT_X][INPUT_RELEASED] = &onStopReleased;
-    map.handlers[INPUT_B][INPUT_PRESSED] = &onButtonB;
+    map.handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &onJumpOff;
+    map.handlers[AVATAR_INPUT_X][AVATAR_INPUT_PRESSED] = &onStartSwing;
+    map.handlers[AVATAR_INPUT_X][AVATAR_INPUT_RELEASED] = &onStopReleased;
+    map.handlers[AVATAR_INPUT_B][AVATAR_INPUT_PRESSED] = &onButtonB;
     map.stick = &onClimb;
 }
 
@@ -781,7 +781,7 @@ void AvatarRopeState::Begin()
     CAvatar__StartAnimation(avatar, ANIM_ROPE_GRAB, 0, 0, 0, 1);
     AnimPlayer__SetRate(&avatar->ts->players[0], 1.0f);
     CAvatar__SetInputMap(avatar, &inputs);
-    if (mode->rope->pump && CAvatar__IsInputHeld(avatar, INPUT_B)) swings = 1;
+    if (mode->rope->pump && CAvatar__IsInputHeld(avatar, AVATAR_INPUT_B)) swings = 1;
     swinging = swings;
     jumpingOff = 0;
     gear = ROPE_GEAR_IDLE;

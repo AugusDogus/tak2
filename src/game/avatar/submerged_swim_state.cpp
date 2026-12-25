@@ -29,7 +29,7 @@ AvatarSwimSubmerged::AvatarSwimSubmerged(CAvatar* avatar, AvatarModeSwim* mode)
 void AvatarSwimSubmerged::Init()
 {
     inputs.stick = &onStick;
-    inputs.handlers[INPUT_B][INPUT_PRESSED] = &onTryPickUp;
+    inputs.handlers[AVATAR_INPUT_B][AVATAR_INPUT_PRESSED] = &onTryPickUp;
     AvatarConfig__RegisterFloatSetting(&avatar->tuning, &SwimSubmergedStrokeSpeed, "SwimSubmergedStrokeSpeed", 2.0f, 0.0f, 10.0f, 1);
     AvatarConfig__RegisterFloatSetting(&avatar->tuning, &SwimSubmergedKickSpeed, "SwimSubmergedKickSpeed", 1.0f, 0.0f, 10.0f, 1);
     AvatarConfig__RegisterFloatSetting(&avatar->tuning, &SwimStrokeWindow, "SwimStrokeWindow", 0.25f, 0.0f, 2.0f, 0);
@@ -60,9 +60,9 @@ void AvatarSwimSubmerged::Begin()
     CAvatar__GetStick(avatar, &x, &y);
     OnStick(x, y);
     if (mode->diveStarted) {
-        map->handlers[INPUT_A][INPUT_PRESSED] = &onQueueStroke;
-        map->handlers[INPUT_A][INPUT_RELEASED] = &onSwimReleased;
-        int held = CAvatar__IsInputHeld(avatar, INPUT_A);
+        map->handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &onQueueStroke;
+        map->handlers[AVATAR_INPUT_A][AVATAR_INPUT_RELEASED] = &onSwimReleased;
+        int held = CAvatar__IsInputHeld(avatar, AVATAR_INPUT_A);
         if (held) swimHeld = 1;
         else swimHeld = held;
         strokeWindow = SwimStrokeWindow;
@@ -71,7 +71,7 @@ void AvatarSwimSubmerged::Begin()
         CActor__SetAnimScriptVarInt(avatar, "swimCommand", SWIM_STROKE, 0);
         CAvatar__StartAnimation(avatar, ANIM_SWIM_DIVE, 1, 1, 0, 1);
     } else {
-        if (CAvatar__IsInputHeld(avatar, INPUT_A)) StartKick();
+        if (CAvatar__IsInputHeld(avatar, AVATAR_INPUT_A)) StartKick();
         else StartGlide();
         CAvatar__StartAnimation(avatar, ANIM_SWIM_SUBMERGED, 1, 1, 0, 1);
     }
@@ -92,8 +92,8 @@ void AvatarSwimSubmerged::OnStick(float x, float y)
 void AvatarSwimSubmerged::StartStroke()
 {
     AvatarInputMap* map = &inputs;
-    map->handlers[INPUT_A][INPUT_PRESSED] = &onQueueStroke;
-    map->handlers[INPUT_A][INPUT_RELEASED] = &onSwimReleased;
+    map->handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &onQueueStroke;
+    map->handlers[AVATAR_INPUT_A][AVATAR_INPUT_RELEASED] = &onSwimReleased;
     CActor__SetAnimScriptVarInt(avatar, "swimCommand", SWIM_STROKE, 0);
     command = SWIM_STROKE;
     QueueStroke();

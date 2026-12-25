@@ -49,8 +49,8 @@ void AvatarSwimSubmerged::StartKick()
     int held = 1;
     command = SWIM_KICK;
     AvatarInputMap* inputs = &this->inputs;
-    inputs->handlers[INPUT_A][INPUT_PRESSED] = &onSwimPressed;
-    inputs->handlers[INPUT_A][INPUT_RELEASED] = &onStartGlide;
+    inputs->handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &onSwimPressed;
+    inputs->handlers[AVATAR_INPUT_A][AVATAR_INPUT_RELEASED] = &onStartGlide;
     CActor__SetAnimScriptVarInt(avatar, "swimCommand", SWIM_KICK, 0);
     swimHeld = held;
 }
@@ -61,8 +61,8 @@ void AvatarSwimSubmerged::StartGlide()
     int held = 0;
     command = SWIM_GLIDE;
     AvatarInputMap* inputs = &this->inputs;
-    inputs->handlers[INPUT_A][INPUT_PRESSED] = &onStartStroke;
-    inputs->handlers[INPUT_A][INPUT_RELEASED] = &onSwimReleased;
+    inputs->handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &onStartStroke;
+    inputs->handlers[AVATAR_INPUT_A][AVATAR_INPUT_RELEASED] = &onSwimReleased;
     CActor__SetAnimScriptVarInt(avatar, "swimCommand", SWIM_GLIDE, 0);
     swimHeld = held;
 }

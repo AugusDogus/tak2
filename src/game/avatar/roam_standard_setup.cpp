@@ -46,6 +46,6 @@ AvatarRoamStandard::~AvatarRoamStandard() {}
 void AvatarRoamStandard::Init()
 {
     AvatarInputMap* map = &inputs;
-    map->handlers[INPUT_A][INPUT_PRESSED] = &onJump;
+    map->handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &onJump;
     map->stick = &onStick;
 }

@@ -3021,7 +3021,7 @@ enum AvatarTripFlags {
 // CAvatar::mode, also the index in CAvatar::modes (descriptive names).
 enum AvatarModeId {
     AVATAR_MODE_DEAD = 0,
-    AVATAR_MODE_1 = 1,
+    AVATAR_MODE_IDLE = 1,
     AVATAR_MODE_INTERACT = 2,
     AVATAR_MODE_BOARD = 3,
     AVATAR_MODE_MOUNT = 4,

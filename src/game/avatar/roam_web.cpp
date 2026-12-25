@@ -23,8 +23,8 @@ AvatarRoamWeb::AvatarRoamWeb(CAvatar* avatar, AvatarModeRoam* mode)
 void AvatarRoamWeb::Init()
 {
     AvatarInputMap* map = &inputs;
-    map->handlers[INPUT_A][INPUT_PRESSED] = &onButtonPressed;
-    map->handlers[INPUT_A][INPUT_RELEASED] = &onButtonReleased;
+    map->handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &onButtonPressed;
+    map->handlers[AVATAR_INPUT_A][AVATAR_INPUT_RELEASED] = &onButtonReleased;
     map->stick = &onStick;
 }
 
@@ -39,7 +39,7 @@ static inline void FindWeb(AvatarRoamWeb* self)
 void AvatarRoamWeb::Begin()
 {
     CAvatar__SetInputMap(avatar, &inputs);
-    if (CAvatar__IsInputHeld(avatar, INPUT_A)) flags |= WEB_JUMP_HELD;
+    if (CAvatar__IsInputHeld(avatar, AVATAR_INPUT_A)) flags |= WEB_JUMP_HELD;
     else flags &= ~WEB_JUMP_HELD;
     CAvatar__StartAnimation(avatar, ANIM_STAND, 1, 1, 0, 1);
     AvatarRoamTuning__SetForm(&mode->tuning, &mode->tuning.Upright);

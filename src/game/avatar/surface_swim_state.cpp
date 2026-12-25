@@ -50,8 +50,8 @@ void AvatarSwimSurface::Init()
 {
     AvatarInputMap* map = &inputs;
     map->stick = &onStick;
-    map->handlers[INPUT_A][INPUT_PRESSED] = &onStartJump;
-    map->handlers[INPUT_B][INPUT_PRESSED] = &onTryPickUp;
+    map->handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &onStartJump;
+    map->handlers[AVATAR_INPUT_B][AVATAR_INPUT_PRESSED] = &onTryPickUp;
 #define SETTING(member, name, notify, def, min, max) AvatarConfig__RegisterFloatSetting(&avatar->tuning, &member, name, def, min, max, notify)
     SETTING(swim.NoThrustThreshold, "SwimSurfaceNoThrustThreshold", 0, 0.1f, 0.0f, 1.0f);
     SETTING(swim.StrokeSpeed, "SwimSurfaceStrokeSpeed", 1, 3.0f, 0.0f, 10.0f);

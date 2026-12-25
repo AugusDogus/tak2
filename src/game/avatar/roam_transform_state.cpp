@@ -22,7 +22,7 @@ AvatarRoamTransform::AvatarRoamTransform(CAvatar* avatar, AvatarModeRoam* mode)
 void AvatarRoamTransform::Init()
 {
     AvatarInputMap* map = &inputs;
-    map->handlers[INPUT_A][INPUT_PRESSED] = &onButton;
+    map->handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &onButton;
     map->stick = &onStick;
 }
 

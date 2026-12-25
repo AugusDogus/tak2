@@ -74,9 +74,9 @@ AvatarRoamSquirrel::AvatarRoamSquirrel(CAvatar* avatar, AvatarModeRoam* mode)
 void AvatarRoamSquirrel::Init()
 {
     AvatarInputMap& map = inputs;
-    map.handlers[INPUT_A][INPUT_PRESSED] = &onJumpPressed;
-    map.handlers[INPUT_A][INPUT_RELEASED] = &onJumpReleased;
-    map.handlers[INPUT_X][INPUT_RELEASED] = &onEndAcornThrow;
+    map.handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &onJumpPressed;
+    map.handlers[AVATAR_INPUT_A][AVATAR_INPUT_RELEASED] = &onJumpReleased;
+    map.handlers[AVATAR_INPUT_X][AVATAR_INPUT_RELEASED] = &onEndAcornThrow;
     map.stick = &onStick;
     glide.Init(this, &AvatarRoamSquirrel::ComputeGlide);
     avatar->squirrelMeter = &glide;
@@ -312,7 +312,7 @@ void AvatarRoamSquirrel::AfterSteps()
                 float smoothDt = gTime.smoothDt;
                 flapTimer = 0.0f;
                 if (avatar->GetVelocity()->y < 0.0f) {
-                    if (AvatarInput__IsHeld(avatar->input, INPUT_A)) {
+                    if (AvatarInput__IsHeld(avatar->input, AVATAR_INPUT_A)) {
                         CActor__SetAnimScriptVarInt(avatar, "squirrelFlap", 1, 0);
                     } else {
                         CActor__SetAnimScriptVarInt(avatar, "squirrelFlap", 0, 0);
@@ -336,7 +336,7 @@ void AvatarRoamSquirrel::AfterSteps()
             wasOnGround = 1;
             {
                 AvatarInputMap* map = &inputs;
-                map->handlers[INPUT_A][INPUT_PRESSED] = &onJumpPressed;
+                map->handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &onJumpPressed;
             }
             liftGoal = mode->tuning.LiftTargetMin;
             liftNow = 0.0f;
@@ -422,10 +422,10 @@ void AvatarRoamSquirrel__UpdateUseAction(AvatarRoamSquirrel* self)
     float seconds = 0.0f;
     int hint = HINT_NONE;
     if (CAvatar__FindTarget(self->avatar, kClass_Simple, ACTOR_ACORNPILE, &self->acornPile, 1.5f, Rad(360.0f), 0, 1.0f) && self->mode->onGround) {
-        self->inputs.handlers[INPUT_X][INPUT_PRESSED] = &self->onStartAcornThrow;
+        self->inputs.handlers[AVATAR_INPUT_X][AVATAR_INPUT_PRESSED] = &self->onStartAcornThrow;
         hint = HINT_ACORNS;
     } else if (!self->onPath && AvatarRoamSquirrel__FindClimbPath(self, &self->path, &self->pathTime) && self->mode->onGround) {
-        self->inputs.handlers[INPUT_X][INPUT_PRESSED] = &self->onStartClimb;
+        self->inputs.handlers[AVATAR_INPUT_X][AVATAR_INPUT_PRESSED] = &self->onStartClimb;
         hint = HINT_CLIMB;
     }
     if (hint) HintTable__Show(&gGame->hints, hint, seconds, 0);

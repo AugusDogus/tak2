@@ -51,8 +51,7 @@ struct BolaTaskArgs {
 extern "C" {
 extern S32 gFinalFightRunning;                // the thwark is used in the last level, instead of the dreamshaker
 extern GP(Task) gCurrentTask;           // the running task
-extern Vec3f kZeroVector;              // zero
-
+extern Vec3f kZeroVector;
 }
 
 extern "C" {

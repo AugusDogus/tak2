@@ -32,7 +32,7 @@ void AvatarThroneState::Init()
     throneValue.Init(this, &AvatarThroneState::ComputeThroneValue);
     avatar->throneValue = &throneValue;
     avatar->throneValue->Set(&firstThroneValue);
-    inputs.handlers[INPUT_B][INPUT_PRESSED] = &onGetOff;
+    inputs.handlers[AVATAR_INPUT_B][AVATAR_INPUT_PRESSED] = &onGetOff;
 }
 
 // Every frame: the stick of the rider sets the two layers of the animation, and the avatar takes over the place and the

@@ -36,8 +36,8 @@ AvatarUpdraftSquirrel::AvatarUpdraftSquirrel(CAvatar* avatar, AvatarModeUpdraft*
 void AvatarUpdraftSquirrel::Init()
 {
     AvatarInputMap& map = inputs;
-    map.handlers[INPUT_A][INPUT_PRESSED] = &onFlapPressed;
-    map.handlers[INPUT_A][INPUT_RELEASED] = &onFlapReleased;
+    map.handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &onFlapPressed;
+    map.handlers[AVATAR_INPUT_A][AVATAR_INPUT_RELEASED] = &onFlapReleased;
     map.stick = &onStick;
     SETTING(SquirrelUpdraftMaxPitch, 45.0f, 0.0f, 90.0f, 0);
     SETTING(SquirrelUpdraftUpdraftScale, 0.1f, 0.0f, 1.0f, 0);
