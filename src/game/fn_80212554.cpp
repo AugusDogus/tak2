@@ -141,210 +141,457 @@
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000,a2=0x92001000,a3=0x92002000,a4=0x92003000 PPC_RET=V@00001111=0x92004000,fn_80210214=0 PPC_AFTER=fn_8021D378#1:a2+0x14=0;fn_8021D378#2:a2+0x14=0x92800000;fn_8021D378#2:a4+0x88=0x92840000;fn_8021D378#2:a4+0x84=0x3e99999a;fn_8021D378#2:a4+0x78=0x44;fn_8021D378#2:a4+0x88>+0x14=1;fn_8021D378#3:a2+0x14=0x92800000;fn_8021D378#3:a4+0x88=0x92840000;fn_8021D378#3:a4+0x84=0x3f000000;fn_8021D378#3:a4+0x78=0x33;fn_8021D378#3:a4+0x88>+0x14=1;fn_8021D378#4:a2+0x14=0x92800000;fn_8021D378#4:a4+0x88=0x92840000;fn_8021D378#4:a4+0x84=0x3f800000;fn_8021D378#4:a4+0x78=0x44;fn_8021D378#4:a4+0x88>+0x14=4;fn_8021D378#5:a2+0x14=0;fn_8021D378#6:a2+0x14=0x92800000;fn_8021D378#6:a4+0x88=0x92840000;fn_8021D378#6:a4+0x84=0x3f000000;fn_8021D378#6:a4+0x78=0x33;fn_8021D378#6:a4+0x88>+0x14=0 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92800028=0,0x9280001c=0x92810000,0x92810028=0,0x9281001c=0x92820000,0x92800018=0x92830000,0x92820034=0x92850000,0x92880018=0x92830000,0x9288001c=0x92820000,0x92880028=0,0x92890028=0x92891000,0x92891028=0,0x9289001c=0x92899000,0x92891000=0,0x80406fd8=0xff,0x80406fc4=0x11,0x80406fcc=51,0x80406fc0=341,0x803c5c6c=0x10,0x803c5c70=0xff,0x803c5cfc=0x20,0x803c5d00=0xff,0x92830098=0,0x928a0000=0x928b0000,0x803c5d1c=0x40,0x803c5d20=0xff,a2+0x1c=0x3f000000,a2+0x20=0x3f000000,a2+0x18=0x40400000,a2+0x14=0xc0000000,a2+0x28=0x3f800000,a3+0=0x40a00000,a3+4=0x40a00000,a3+8=0x3f800000,a4+0=0x40000000,a4+4=0x40000000,a4+8=0x40000000,0x803d5278=0x3d4ccccd,0x92840034=0,0x92850000=0x92860000,0x80406fc8=0x33,0x9284007c=0x3f800000
 #include "port/types.h"
 #include "math/vec.h"
-#include "game/rayquery.h"
-#include "game/segquery.h"
-#define F(T, p, off) PORT_F(T, p, off)
 #include "game/vtab.h"
-#include "game/fcmp.h"
-#include "game/rayhit.h"
-#define VTHIS(o, vo, d) ((char*)(o) + F(S16, F(char*, o, vo), d))
-#define VFN(R, args, o, vo, d) PORT_FNAT(R, args, F(char*, o, vo), (d) + 4)
-#define BAR(p) __asm__ __volatile__("" : : "r"(p) : "memory")
+// Segment query against the collision manager lbl_80405750 (as in fn_8010137C, with the hit point and normal of the result). The
+// members of Id16 are assigned one by one and the destructor goes through Self(): both decide the registers.
+struct Pool;
+struct Result;
+struct Query;
+struct CollMgr;
+struct Id16 {
+    S32 a, b, c, d;
+    Id16& operator=(const Id16& o) { a = o.a; b = o.b; c = o.c; d = o.d; return *this; }
+};
+struct Flags {
+    U32 v;
+    Flags() {}
+    Flags(const Flags& o) : v(o.v) {}
+    Flags& operator=(const Flags& o) { v = o.v; return *this; }
+    void operator|=(const Flags& o) { v |= o.v; }
+};
 extern "C" {
-extern F32 lbl_8037EFBC[], lbl_8037EFC0[], lbl_8037EFC4[], lbl_8037EFC8[], lbl_8037EFCC[], lbl_8037EFD0[];
-extern float lbl_80405710, lbl_803D5278, lbl_80406F68;
-extern char lbl_803D525C[];
-float fn_8018D424(float);
-float fn_8018D25C(float);
-void fn_8002E9AC(char* q, int flags);
-int fn_80210214(Vec3f*, Vec3f*);                 // in a1=3 a2=3
-Vec3f fn_802107B0(char* a, Vec3f* p, Vec3f* vp);   // returns by value like its definition (was an out pointer; host ABI, 2026-10-07)   // out a1=3 in a3=3 a4=3
-void fn_80211AA0(char* m, float lim, float f);
+extern GP(CollMgr) lbl_80405750;
+extern Id16 lbl_803C5C9C;
+extern Flags lbl_80405BBC, lbl_80405BEC, lbl_80405BC8, lbl_80405BF4;
+extern const U32 lbl_80406FAC, lbl_80406FBC, lbl_80406FC0, lbl_80406FC4, lbl_80406FC8, lbl_80406FCC, lbl_80406FD0, lbl_80406FD4, lbl_80406FD8;
+extern char lbl_80381640[], lbl_8037FC10[], lbl_80384B70[], lbl_80344E68[], lbl_80344E50[];
+void fn_8021D378(CollMgr*, Result*, Pool*, Query*);   // runs the query: fills the result's hit list
+void fn_8002E9AC(Query*, int);                        // query destructor
 }
-#define SQ(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" { extern int lbl_80405BF4; extern unsigned lbl_80406FC4, lbl_80406FC8; }
-static inline Vec3f Cross(const Vec3f& a, const Vec3f& b) {
-    return Vec3f(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
-}
-static inline bool NotFinite(float f) { return ((*(unsigned*)&f) & 0x7f800000) == 0x7f800000; }
-// Flags of the finished query must be one of the two ground/wall kinds before its primitive may be read.
-static inline bool PrimOk(char* R) {
-    unsigned fl = SQ(unsigned, R, 0x1c) & lbl_80406FD8;
-    return fl == lbl_80406FC4 || fl == lbl_80406FC8;
-}
-// Hit position (what != 0) or surface normal of the primitive (kind 0: mesh triangle, 1: shape, 4: plane); false for other kinds.
-static inline bool PrimVec(char* R, Vec3f* out, int normal) {
-    if (!PrimOk(R)) return false;
-    char* prim = SQ(char*, R, 0x2c);
-    switch (SQ(int, prim, 0x14)) {
-    case 0: {
-        char* m = SQ(int, prim, 0x34) ? prim + 0x34 : 0;
-        if (normal) *out = SQ(Vec3f, SQ(char*, m, 0), 8);
-        else *out = SQ(Vec3f, m, 4);
-        return true;
+// A block taken from the pool; its users have their vtable pointer at +0x10.
+struct Chunk { GP(Pool) pool; S32 prev, self, end; };
+struct Mark {
+    GP(Chunk) node;
+    GP(Mark) prev;
+    GP(Mark) next;
+    S32 top, last;
+    Mark() { node = 0; prev = 0; next = 0; top = 0; last = -1; }
+};
+// Stack-like pool for query results.
+struct Pool {
+    GP(char) base;
+    S32 f4;
+    S32 size;
+    S32 top;
+    S32 last;
+    S32 limit;
+    char pad[0x30 - 0x18];
+    GP(Mark) marks;
+    void* Alloc(unsigned n)
+    {
+        if ((unsigned)(top + n) >= (unsigned)limit) return 0;
+        Chunk* p = (Chunk*)(base + top);
+        p->prev = last;
+        last = top;
+        top = last + n;
+        p->self = top;
+        p->end = top;
+        return p;
     }
-    case 1:
-        *out = SQ(Vec3f, prim, normal ? 0x88 : 0x7c);
-        return true;
-    case 4:
-        *out = SQ(Vec3f, prim, normal ? 0x70 : 0x64);
-        return true;
+    void Free(Chunk* n)
+    {
+        if (n->end == top) {
+            last = n->prev;
+            if (last == -1) {
+                top = 0;
+            } else {
+                Chunk* p = (Chunk*)(base + last);
+                top = p->end;
+                p->self = top;
+            }
+        } else {
+            ((Chunk*)(base + n->self))->prev = n->prev;
+            if (n->prev != -1) ((Chunk*)(base + n->prev))->self = n->self;
+        }
     }
-    return false;
-}
-static inline void SetSeg(char* R, const Vec3f& s, const Vec3f& d) {
-    SQ(Vec3f, R, 0x4) = s;
-    SQ(Vec3f, R, 0x10) = d;
-}
-// m: the orbit state. +0x10 owner (vtable at +0x30), +0x14 height offset, +0x18 radius, +0x1c angular velocity, +0x20 speed scale, +0x28 follow weight,
-// +0x44 last owner position, +0x9c frame for fn_802107B0.
-// Moves the point `start` around `vp` by the angular velocity, keeps its radius, follows the owner and the ground, and pushes it out of walls.
-extern "C" void fn_80212554(Vec3f* ret, char* m, Vec3f* start, Vec3f* vp)
+    void Rewind()
+    {
+        top = marks->top;
+        last = marks->last;
+        limit = size;
+    }
+};
+struct Result {
+    GP(Pool) pool;
+    S32 prev, self, end;
+    GP(void) vt;
+    GP(void) hits;
+#ifdef TAK2_HOST
+    void* operator new(size_t n) { return port_alloc(n, 0); }
+    void* operator new(size_t n, Pool* p) throw() { return p->Alloc(n); }
+#else
+    void* operator new(unsigned n) { return ::operator new(n); }
+    void* operator new(unsigned n, Pool* p) throw() { return p->Alloc(n); }
+#endif
+    Result(Pool* p) { vt = lbl_80344E50; pool = p; hits = 0; }
+};
+static inline Result* NewResult(Pool* p) { if (p) return new (p) Result(p); return new Result(p); }
+static inline void Dtor(Result* n, int f) { PORT_FNAT(void, (void*, int), n->vt, 0xc)((char*)n + PORT_F(S16, n->vt, 8), f); }
+static inline void Delete(Result* n)
 {
-    Vec3f P = *start;
+    if (n->pool) {
+        Dtor(n, 2);
+        n->pool->Free((Chunk*)n);
+    } else
+        Dtor(n, 3);
+}
+struct CollMgr {
+    S32 f0;
+    Pool pool;
+    Result* Find(Query* q)
     {
-        char* owner = F(char*, m, 0x10);
-        Vec3f* a = VFN(Vec3f*, (char*), owner, 0x30, 0x58)(VTHIS(owner, 0x30, 0x58));
-        Vec3f d = *a - F(Vec3f, m, 0x44);
-        d *= F(float, m, 0x28);
-        P = P + d;
-    }
-    float zero = lbl_8037EFBC[0], one = lbl_8037EFC0[0];
-    Vec3f N(zero, one, zero);
-    Vec3f w = P - *vp;
-    Vec3f c = Cross(w, N);
-    float len = c.Length();
-    c *= one / len;
-    Vec3f u = c;
-    Vec3f nu(-u.x, -u.y, -u.z);
-    {   // lateral probes: the way we are turning must be free
-        PORT_TEMP0(RayQuery, rq);
-        char* Q = (char*)&rq;
-        char* R = Q + 0x5c;
-        SegPoolReset();
-        SegQueryInitBase(&rq, zero, one);
-        SQ(unsigned, R, 0x1c) = RqIns(SQ(unsigned, R, 0x1c), lbl_80406FCC, lbl_80406FD8);
-        SQ(int, Q, 0x14) = lbl_80405BF4;
-        if (F(float, m, 0x1c) < zero) {
-            SetSeg(R, P, u);
-            if (SegQueryCast(&rq)) F(float, m, 0x1c) = zero;
+        Pool* p = &pool;
+        Result* n = NewResult(p);
+        if (!n) return 0;
+        fn_8021D378(this, n, p, q);
+        if (!n->hits) {
+            Delete(n);
+            n = 0;
         }
-        if (F(float, m, 0x1c) > zero) {
-            SetSeg(R, P, nu);
-            if (SegQueryCast(&rq)) F(float, m, 0x1c) = zero;
-        }
-        fn_8002E9AC(Q, 2);
+        return n;
     }
-    float dt = F(float, lbl_803D525C, 0x1c);
-    float ang = F(float, m, 0x20) * F(float, m, 0x1c) * dt;
-    if (NotFinite(ang)) {
-        F(float, m, 0x1c) = zero;
-        ang = zero;
+};
+struct Bits {
+    U32 v;
+    Bits() {}
+    void Set(U32 x, U32 mask) { v = (v & ~mask) | (x & mask); }
+    static U32 Mix(U32 f, U32 x, U32 mask) { return (f & ~mask) | (x & mask); }
+};
+static inline void ZeroVec(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+// What a segment hit: kind 0 is a triangle of a mesh, 1 a shape, 4 a plane.
+struct Mat { char p0[8]; Vec3f nrm; Vec3f Nrm() const { return nrm; } };
+struct Contact { GP(Mat) mat; Vec3f pos; };
+struct Prim {
+    char p0[0x14];
+    S32 kind;
+    char p18[0x34 - 0x18];
+    Contact tri;                        // 0x34
+    char p44[0x64 - 0x44];
+    Vec3f planePos, planeNrm;           // 0x64, 0x70
+    Vec3f shapePos, shapeNrm;           // 0x7c, 0x88
+    const Contact* Tri() const { const Contact* c = &tri; if (!tri.mat) c = 0; return c; }
+};
+struct Ray {
+    S32 type;
+    Vec3f start, dir;
+    Bits flags;
+    F32 t0, t1, t;
+    GP(Prim) prim;
+    S32 f30;
+    Ray() {
+        type = 1;
+        ZeroVec(start);
+        dir.Set(1.0f, 0.0f, 0.0f);
+        t0 = 0.0f;
+        t1 = 1.0f;
+        U32 f = 0;
+        f = Bits::Mix(f, lbl_80406FBC, lbl_80406FD4);
+        f = Bits::Mix(f, lbl_80406FAC, lbl_80406FD0);
+        f = Bits::Mix(f, lbl_80406FC0, lbl_80406FD8);
+        flags.v = f;
+        f30 = 0;
     }
-    F(float, m, 0x1c) = F(float, m, 0x1c) - ang;
-    float s = fn_8018D424(ang);
-    float co = fn_8018D25C(ang);
-    Mtx33 M;
-    M.m[0] = co; M.m[1] = zero; M.m[2] = -s;
-    M.m[3] = zero; M.m[4] = one; M.m[5] = zero;
-    M.m[6] = s; M.m[7] = zero; M.m[8] = co;
-    Vec3f w2 = (P - *vp) * M;
-    float wy = w2.y;
-    w2.y = zero;
-    float inv = one / w2.Length();
-    w2 *= inv;
-    w2 *= F(float, m, 0x18);
-    P = Vec3f(vp->x + w2.x, vp->y + wy, vp->z + w2.z);
-    float ground;
-    {   // target height from the owner; rise or sink toward it unless blocked
-        char* owner = F(char*, m, 0x10);
-        Vec3f* a = VFN(Vec3f*, (char*), owner, 0x30, 0x58)(VTHIS(owner, 0x30, 0x58));
-        ground = a->y + F(float, m, 0x14);
-    }
-    float sy = start->y;
-    P.y = sy;
-    Vec3f tmp0;
-    if (ground > sy) {
-        tmp0 = Vec3f(P.x, sy, P.z);
-        Vec3f q = tmp0;
-        q.y = q.y + one;
-        if (!fn_80210214(&tmp0, &q))
-            P.y = P.y + (ground - sy) * (F(float, lbl_803D525C, 0x1c) * lbl_8037EFC4[0]);
-    } else if (ground < sy) {
-        tmp0 = Vec3f(P.x, sy, P.z);
-        Vec3f q = tmp0;
-        q.y = q.y - one;
-        if (fn_80210214(&tmp0, &q)) {
-            P.y = sy;
-        } else {
-            P.y = P.y + (ground - sy) * (F(float, lbl_803D525C, 0x1c) * lbl_8037EFC4[0]);
-            PORT_TEMP0(RayQuery, rq);
-            char* Q = (char*)&rq;
-            char* R = Q + 0x5c;
-            SegQueryInitBase(&rq, zero, one);
-            SQ(unsigned, R, 0x1c) = RqIns(SQ(unsigned, R, 0x1c), lbl_80406FC4, lbl_80406FD8);
-            SQ(int, Q, 0x14) = lbl_80405BF4;
-            Vec3f t3(P.x, P.y, P.z);
-            t3.y = t3.y - one;
-            BAR(&t3);
-            Vec3f d3 = t3 - P;
-            SetSeg(R, P, d3);
-            SegPoolReset();
-            if (SegQueryCast(&rq)) {
-                Vec3f pos;
-                if (PrimVec(R, &pos, 0)) P.y = pos.y + one;
-            }
-            fn_8002E9AC(Q, 2);
-        }
-    }
-    tmp0 = fn_802107B0(m + 0x9c, &P, vp);
-    P = P + tmp0;
+    Vec3f& Start() { return start; }
+    Vec3f& Dir() { return dir; }
+    void Set(const Vec3f& s, const Vec3f& d) { Start() = s; Dir() = d; }
+    int IsSolid() const
     {
-        PORT_TEMP0(RayQuery, rq);
-        char* Q = (char*)&rq;
-        char* R = Q + 0x5c;
-        SegPoolReset();
-        SegQueryInitBase(&rq, zero, one);
-        SQ(unsigned, R, 0x1c) = RqIns(SQ(unsigned, R, 0x1c), lbl_80406FC4, lbl_80406FD8);
-        SQ(int, Q, 0x14) = lbl_80405BF4;
-        Vec3f e = P - *vp;
-        e.y = zero;
-        float il = one / e.Length();
-        e *= il;
-        Vec3f n = e;
-        SetSeg(R, P, n);
-        bool pushed = false;
-        char* hit = SegQueryCast(&rq);
-        if (hit) {
-            float depth = one - SQ(float, R, 0x28);
-            Vec3f off = n * depth;
-            P = P - off;
-            F(float, m, 0x18) = F(float, m, 0x18) - depth;
-            pushed = true;
-        } else {
-            Vec3f nn(-n.x, -n.y, -n.z);
-            SetSeg(R, P, nn);
-            if (SegQueryCast(&rq)) {
-                float depth = one - SQ(float, R, 0x28);
-                Vec3f e2 = nn * -depth;
-                Vec3f hn = n;
-                PrimVec(R, &hn, 1);
-                Vec3f cr = Cross(e2, hn);
-                if (cr.y > zero) {
-                    float lim = lbl_80406F68 * lbl_8037EFC8[0];
-                    if (!(F(float, m, 0x1c) < lbl_8037EFCC[0]) && F(float, m, 0x1c) < lim) fn_80211AA0(m, lim, one);
-                } else {
-                    float lim = -lbl_80406F68 * lbl_8037EFC8[0];
-                    if (!(F(float, m, 0x1c) > lbl_8037EFD0[0]) && F(float, m, 0x1c) > lim) fn_80211AA0(m, lim, one);
-                }
-                P = P + e2;
-                F(float, m, 0x18) = F(float, m, 0x18) + depth;
-                pushed = true;
-            }
-        }
-        if (!pushed)
-            F(float, m, 0x18) = F(float, m, 0x18) + (lbl_80405710 - F(float, m, 0x18)) * lbl_803D5278;
-        *ret = P;
-        fn_8002E9AC(Q, 2);
+        U32 k = flags.v & lbl_80406FD8;
+        return k == lbl_80406FC4 || k == lbl_80406FC8;
     }
+    int GetPos(Vec3f& out) const
+    {
+        if (!IsSolid()) return 0;
+        const Prim* p = prim;
+        switch (p->kind) {
+        case 0: out = p->Tri()->pos; break;
+        case 1: out = p->shapePos; break;
+        case 4: out = p->planePos; break;
+        default: return 0;
+        }
+        return 1;
+    }
+    int GetNormal(Vec3f& out) const
+    {
+        if (!IsSolid()) return 0;
+        const Prim* p = prim;
+        switch (p->kind) {
+        case 0: out = p->Tri()->mat->Nrm(); break;
+        case 1: out = p->shapeNrm; break;
+        case 4: out = p->planeNrm; break;
+        default: return 0;
+        }
+        return 1;
+    }
+    void SetKind(U32 k) { flags.v = (flags.v & ~lbl_80406FD8) | (k & lbl_80406FD8); }
+};
+struct StageEntity {
+    Id16 id;
+    Flags f10, f14, f18, f1c, f20;
+    S32 f24, f28;
+    GP(void) f2c;
+    GP(char) vt;
+    StageEntity(const Id16& i) {
+        vt = lbl_80381640;
+        id = i;
+        f10 = lbl_80405BBC;
+        f14 = lbl_80405BEC;
+        f18 = lbl_80405BBC;
+        f1c = lbl_80405BBC;
+        f20 = lbl_80405BBC;
+        f24 = 1;
+        f28 = 0;
+        f2c = 0;
+    }
+};
+struct Filter {
+    GP(char) vt;
+    GP(Ray) ray;
+    Filter() { vt = lbl_80344E68; ray = 0; }
+    void SetRay(Ray* r) { ray = r; }
+};
+struct Targets { char p0[0x18]; S32 count; S32 f1c; GP(S32) ids; };
+struct QueryVt : StageEntity {
+    QueryVt(const Id16& i) : StageEntity(i) { vt = lbl_8037FC10; }
+};
+struct Query : QueryVt {
+    S32 f34;
+    Filter filter;
+    GP(Targets) targets;
+    S32 owns;
+    Mark mark;
+    Query(const Id16& i) : QueryVt(i) {
+        f10 |= lbl_80405BC8;
+        targets = 0;
+        owns = 0;
+        f24 = 1;
+        f28 = 0;
+        f34 = 0;
+    }
+    void SetTargets() {
+        if (targets == 0) {
+            f24 = 0;
+            f28 = 0;
+            return;
+        }
+        int n = targets->count;
+        if (n > 1) {
+            f24 = 1;
+        } else {
+            f24 = 0;
+            if (n == 1) f28 = targets->ids[0];
+            else f28 = 0;
+        }
+    }
+};
+struct SegQueryVt : Query {
+    SegQueryVt(const Id16& i) : Query(i) { vt = lbl_80384B70; }
+};
+struct SegQuery : SegQueryVt {
+    Ray ray;
+    SegQuery(const Id16& i = lbl_803C5C9C) : SegQueryVt(i) {
+        f24 = 0;
+        f34 = 1;
+        f2c = &ray;
+        filter.SetRay(&ray);
+        SetTargets();
+    }
+    SegQuery* Self() { return this; }
+    ~SegQuery() { fn_8002E9AC(Self(), 2); }
+};
+// Followed object: slot 10 gives its focus point.
+struct Target {
+    char p0[0x30];
+    VS8(a) VS2(b) virtual Vec3f* Focus();
+};
+// The host build keeps queries in guest memory (PORT_TEMP0), where the destructor has to be called by hand.
+#ifdef TAK2_HOST
+#define END_QUERY(q) q.~SegQuery()
+#else
+#define END_QUERY(q)
+#endif
+struct OrbitCam {
+    char p0[0x10];
+    GP(Target) target;
+    F32 height;                         // 0x14, above the target
+    F32 radius;                         // 0x18
+    F32 spin;                           // 0x1c, angular speed
+    F32 decay;                          // 0x20
+    char p24[4];
+    F32 follow;                         // 0x28, share of the target's movement
+    char p2c[0x44 - 0x2c];
+    Vec3f lastFocus;                    // 0x44
+    char p50[0x9c - 0x50];
+    char feelers[4];                    // 0x9c
+};
+struct Clock { char p0[0x1c]; F32 dt; };
+extern "C" {
+extern Clock lbl_803D525C;
+extern F32 lbl_803D5278[];               // frame time
+extern F32 lbl_80405710;                 // wanted radius
+extern F32 lbl_80406F68;                 // pi
+float fn_8018D424(float);    // sinf
+float fn_8018D25C(float);    // cosf
+int fn_80210214(Vec3f*, Vec3f*);         // is anything between two points
+Vec3f fn_802107B0(char* feelers, Vec3f* eye, Vec3f* look);   // push away from walls
+void fn_80211AA0(OrbitCam*, float spin, float decay);
+}
+static inline void Flip(Vec3f& v) { v = Vec3f(-v.x, -v.y, -v.z); }
+static inline float X(const Vec3f& v) { return v.x; }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+static inline void AddY(Vec3f& v, float y) { v.y += y; }
+static inline void SetCross(Vec3f& r, const Vec3f& a, const Vec3f& b)
+{
+    r.Set(Y(a) * Z(b) - Y(b) * Z(a), -(X(a) * Z(b) - X(b) * Z(a)), X(a) * Y(b) - X(b) * Y(a));
+}
+static inline Vec3f Cross(const Vec3f& a, const Vec3f& b)
+{
+    Vec3f r;
+    SetCross(r, a, b);
+    return r;
+}
+static inline Vec3f operator-=(Vec3f& a, const Vec3f& b) { Vec3f t = a - b; a = t; return t; }
+static inline void NormFast(Vec3f& r) { float l = r.Length(); r *= 1.0f / l; }
+static inline int Bad(float f) { return (*(unsigned*)&f & 0x7f800000) == 0x7f800000; }   // infinite or not a number
+static inline void SetRotY(Mtx33& r, float a)
+{
+    float s = fn_8018D424(a);
+    float c = fn_8018D25C(a);
+    r.m[0] = c; r.m[1] = 0.0f; r.m[2] = -s;
+    r.m[3] = 0.0f; r.m[4] = 1.0f; r.m[5] = 0.0f;
+    r.m[6] = s; r.m[7] = 0.0f; r.m[8] = c;
+}
+// Next eye point of the orbit camera: follows the target, turns around `at` unless a wall is beside it, eases to the wanted
+// height, and moves in when something is between the two points.
+extern "C" Vec3f fn_80212554(OrbitCam* c, Vec3f* eye, Vec3f* at)
+{
+    Vec3f pos = *eye;
+    Vec3f move = *c->target->Focus();
+    move -= c->lastFocus;
+    move *= c->follow;
+    pos += move;
+    {
+        Vec3f up;
+        up.Set(0.0f, 1.0f, 0.0f);
+        Vec3f fwd = pos - *at;
+        Vec3f side = Cross(fwd, up);
+        NormFast(side);
+        Vec3f back(-side.x, -side.y, -side.z);
+        lbl_80405750->pool.Rewind();
+        PORT_TEMP0(SegQuery, q);         // handed to guest code by address
+        Ray& r = q.ray;
+        r.SetKind(lbl_80406FCC);
+        q.f14 = lbl_80405BF4;
+        if (!(c->spin >= 0.0f)) {
+            q.ray.Set(pos, side);
+            if (lbl_80405750->Find(&q)) c->spin = 0.0f;
+        }
+        if (!(c->spin <= 0.0f)) {
+            q.ray.Set(pos, back);
+            if (lbl_80405750->Find(&q)) c->spin = 0.0f;
+        }
+        END_QUERY(q);
+    }
+    float turn = c->decay * c->spin * lbl_803D525C.dt;
+    if (Bad(turn)) turn = c->spin = 0.0f;
+    c->spin -= turn;
+    Mtx33 rot;
+    SetRotY(rot, turn);
+    Vec3f rel = pos;
+    rel -= *at;
+    rel = rel * rot;
+    float y = rel.y;
+    SetY(rel, 0.0f);
+    NormFast(rel);
+    rel *= c->radius;
+    rel.y = y;
+    pos = *at + rel;
+    float want = c->target->Focus()->y + c->height;
+    float now = eye->y;
+    SetY(pos, now);
+    if (!(want <= now)) {
+        PORT_TEMP(Vec3f, a)(pos);
+        a.y = now;
+        PORT_TEMP(Vec3f, b)(a);
+        b.y += 1.0f;
+        if (!fn_80210214(&a, &b)) {
+            float k = lbl_803D525C.dt * 4.0f;
+            AddY(pos, (want - now) * k);
+        }
+    } else if (!(want >= now)) {
+        PORT_TEMP(Vec3f, a)(pos);
+        a.y = now;
+        PORT_TEMP(Vec3f, b)(a);
+        b.y -= 1.0f;
+        if (fn_80210214(&a, &b)) {
+            SetY(pos, now);
+        } else {
+            float k = lbl_803D525C.dt * 4.0f;
+            AddY(pos, (want - now) * k);
+            Vec3f low = pos;
+            low.y -= 1.0f;
+            PORT_TEMP0(SegQuery, q);         // handed to guest code by address
+            q.f14 = lbl_80405BF4;
+            Ray& r = q.ray;
+            q.ray.Set(pos, low - pos);
+            r.SetKind(lbl_80406FC4);
+            lbl_80405750->pool.Rewind();
+            if (lbl_80405750->Find(&q)) {
+                Vec3f p;
+                if (r.GetPos(p)) SetY(pos, p.y + 1.0f);
+            }
+            END_QUERY(q);
+        }
+    }
+    Vec3f push = fn_802107B0(c->feelers, &pos, at);
+    int hit = 0;
+    pos += push;
+    lbl_80405750->pool.Rewind();
+    PORT_TEMP0(SegQuery, q);         // handed to guest code by address
+    Ray& r = q.ray;
+    q.f14 = lbl_80405BF4;
+    r.SetKind(lbl_80406FC4);
+    q.ray.start = pos;
+    q.ray.Dir() = pos - *at;
+    SetY(q.ray.Dir(), 0.0f);
+    NormFast(q.ray.Dir());
+    if (lbl_80405750->Find(&q)) {
+        hit = 1;
+        pos -= q.ray.Dir() * (1.0f - r.t);
+        c->radius -= 1.0f - r.t;
+    } else {
+        Flip(q.ray.Dir());
+        if (lbl_80405750->Find(&q)) {
+            float k = 1.0f - r.t;
+            Vec3f d = q.ray.Dir() * -k;
+            Vec3f n;
+            r.GetNormal(n);
+            Vec3f s = Cross(d, n);
+            if (!(s.y <= 0.0f)) {
+                float lim = lbl_80406F68 * 0.25f;
+                if (!(c->spin < -0.01f) && !(c->spin >= lim)) fn_80211AA0(c, lim, 1.0f);
+            } else {
+                float lim = -lbl_80406F68 * 0.25f;
+                if (!(c->spin > 0.01f) && !(c->spin <= lim)) fn_80211AA0(c, lim, 1.0f);
+            }
+            hit = 1;
+            pos += d;
+            c->radius += k;
+        }
+    }
+    if (!hit) c->radius += (lbl_80405710 - c->radius) * lbl_803D5278[0];
+    END_QUERY(q);
+    return pos;
 }

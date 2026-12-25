@@ -139,552 +139,715 @@
 // ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x264=0x1,a1+0x404=0x0,a1+0x80=0x92200000,0x92200078=0x92300000,0x92200000=0x17644,0x92300000=0x92310000,0x92300004=0x92311000,0x92300008=0x3f800000,0x9230000c=0x3f800000,0x92200090=0x92340000,0x922000ac=0x3f800000,0x92100000=0x0,0x92100090=0x0,0x9214000c=0x0,0x92140008=0x7fff,0x92100098=0x5,0x921000ac=0x1,a1+0xa4=0x92500000,0x92500004=0x2,0x9250000c=0x92510000,a1+0xa0=0x0,0x92400000=0x0,0x92410000=0x0,0x9241017c=0x92420000,0x92410008=0x1,0x9241003c=0x92430000,0x92420000=0x0,0x9242017c=0x0,0x92420008=0x2,0x9242003c=0x92440000,a1+0x408=0xfffffffe,a1+0x108=0xff000000,a1+0x2a0=0x44fa0001,a1+0x2a4=0x40800000,a1+0x2a8=0x45000000,0x92600000=0x41000000,0x92600100=0x0,0x92700000=0x7f7f0906,a1+0x1b4=0x0 PPC_RET=fn_801CBA50=0x92100000,fn_802503A4=0x1,fn_801E1ED0=0x92700000,fn_802B8654=0x0 PPC_RETSEQ=fn_801E1F28=0x0,fn_801CB92C=0x0/0x92800000/0x0,fn_801E1E58=0x92600000/0x92600000/0x0/0x92600000/0x0/0x92600000/0x0/0x92600000/0x92600000/0x92600000/0x92600000/0x92600100/0x92600100/0x92600000/0x0/0x0/0x92600000/0x0/0x92600000/0x92600000/0x92600000/0x92600000/0x92600000/0x92600000/0x92600100/0x0/0x92600000/0x92600000/0x92600100/0x0/0x92600100/0x92600000/0x92600100/0x92600000/0x92600000/0x92600000/0x92600000/0x92600100/0x92600100/0x0,fn_80190D44=0/0/0/0/1/0/1/0/0/1/1/1,fn_80190C20=1/0/1/0/1/1/1/1/1/0/0/1,fn_801E1E04=0x7fffffff/0x2/0x1/0x1/0x1/0x2/0x1/0x2/0x1/0x2/0x7fffffff/0x1/0x0/0x1/0x2/0x1/0x1/0x7fffffff/0x1/0x2/0x0/0x7fffffff/0x0/0x7fffffff/0x1/0x1/0x7fffffff/0x7fffffff/0x1/0x0 PPC_RETFSEQ=fn_801E1E30=-500/-2000/1e-9/0x7f7f0906/1e-9/0x7fc00000/0x7f7f0906/1e-9/-500/4.0/4.0/0x7f7f0906/0/1.5/4.0/0/0x7fc00000/0x7f7f0906/1.5/2000 PPC_AFTER=fn_8020F088:a4+0=0x3f800000
 // ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x264=0x1,a1+0x404=0x92100000,a1+0x80=0x92200000,0x92200078=0x92300000,0x92200000=0x800004,0x92300000=0x92310100,0x92300004=0x92311000,0x92300008=0x3f800000,0x9230000c=0xbf800000,0x92200090=0x0,0x922000ac=0x0,0x92100000=0x80,0x92100090=0x92140000,0x9214000c=0x1,0x92140008=0x0,0x92100098=0x0,0x921000ac=0x3fc00000,a1+0xa4=0x0,0x92500004=0x2,0x9250000c=0x92510000,a1+0xa0=0x0,0x92400000=0x0,0x92410000=0x0,0x9241017c=0x0,0x92410008=0x1,0x9241003c=0x92430000,0x92420000=0x0,0x9242017c=0x0,0x92420008=0x2,0x9242003c=0x92440000,a1+0x408=0x5,a1+0x108=0xff000000,a1+0x2a0=0x0,a1+0x2a4=0xc0800000,a1+0x2a8=0x40c00000,0x92600000=0x41000000,0x92600100=0x0,0x92700000=0x3f800000 PPC_RET=fn_801CBA50=0x0,fn_802503A4=0x1,fn_801E1ED0=0x92700000,fn_802B8654=0x0 PPC_RETSEQ=fn_801E1F28=0x92600000,fn_801CB92C=0x0/0x92800000/0x92800000,fn_801E1E58=0x0/0x92600000/0x92600000/0x92600100/0x92600000/0x92600000/0x92600000/0x0/0x92600000/0x92600000/0x92600100/0x92600000/0x92600000/0x92600000/0x92600000/0x92600000/0x0/0x92600000/0x0/0x92600000/0x92600000/0x92600000/0x92600000/0x0/0x92600000/0x92600000/0x92600000/0x0/0x92600000/0x92600000/0x92600100/0x92600100/0x92600000/0x92600000/0x0/0x0/0x0/0x92600000/0x0/0x0,fn_80190D44=1/1/0/1/1/1/1/1/0/0/1/1,fn_80190C20=1/0/1/0/0/0/0/1/1/0/0/0,fn_801E1E04=0x0/0x1/0x2/0x0/0x7fffffff/0x2/0x2/0x2/0x2/0x1/0x1/0x2/0x1/0x7fffffff/0x1/0x0/0x2/0x7fffffff/0x7fffffff/0x1/0x7fffffff/0x7fffffff/0x7fffffff/0x1/0x1/0x7fffffff/0x1/0x7fffffff/0x7fffffff/0x7fffffff PPC_RETFSEQ=fn_801E1E30=0x7f7f0906/0/0x7f7f0906/1e-9/0x7f7f0906/0x7fc00000/-4.0/2000/4.0/-2000/-4.0/1e-9/0/-4.0/4.0/1e-9/-500/0x7fc00000/2000/0x7f7f0906 PPC_AFTER=fn_80206714:a1+0x208=1;fn_8020669C:a1+0x208=1
 // ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x264=0x0,a1+0x404=0x92100000,a1+0x80=0x92200000,0x92200078=0x92300000,0x92200000=0x200004,0x92300000=0x92310000,0x92300004=0x92311000,0x92300008=0x92312000,0x9230000c=0xbf800000,0x92200090=0x0,0x922000ac=0x0,0x92100000=0xc00001,0x92100090=0x92140000,0x9214000c=0x0,0x92140008=0xffff,0x92100098=0x10000,0x921000ac=0x7fc00000,a1+0xa4=0x0,0x92500004=0x1,0x9250000c=0x92510000,a1+0xa0=0x92400000,0x92400000=0x92410000,0x92410000=0x92420000,0x9241017c=0x92420000,0x92410008=0x1,0x9241003c=0x92430000,0x92420000=0x0,0x9242017c=0x0,0x92420008=0x0,0x9242003c=0x92440000,a1+0x408=0x5,a1+0x108=0x0,a1+0x2a0=0x7fc00000,a1+0x2a4=0xc0800000,a1+0x2a8=0xbf000000,0x92600000=0x41000000,0x92600100=0x0,0x92700000=0x3f800000 PPC_RET=fn_801CBA50=0x0,fn_802503A4=0x1,fn_801E1ED0=0x92700000,fn_802B8654=0x0 PPC_RETSEQ=fn_801E1F28=0x92600000,fn_801CB92C=0x92800000/0x0/0x92800000,fn_801E1E58=0x0/0x92600000/0x0/0x92600100/0x92600000/0x0/0x0/0x92600000/0x0/0x92600000/0x0/0x92600000/0x92600000/0x92600100/0x92600000/0x0/0x0/0x92600100/0x0/0x92600000/0x92600000/0x92600000/0x92600000/0x92600000/0x92600100/0x92600100/0x92600100/0x92600000/0x92600000/0x92600100/0x92600100/0x92600100/0x92600000/0x92600000/0x92600000/0x92600100/0x0/0x92600100/0x92600000/0x0,fn_80190D44=0/0/0/0/0/0/0/1/1/1/0/1,fn_80190C20=1/0/1/1/0/1/0/0/0/0/0/1,fn_801E1E04=0x7fffffff/0x7fffffff/0x2/0x1/0x7fffffff/0x1/0x1/0x1/0x1/0x7fffffff/0x1/0x1/0x0/0x2/0x1/0x2/0x2/0x1/0x7fffffff/0x7fffffff/0x1/0x1/0x0/0x1/0x7fffffff/0x2/0x1/0x1/0x2/0x1 PPC_RETFSEQ=fn_801E1E30=1.5/1.5/0/4.0/4.0/1e-9/-500/0x7f7f0906/0x7f7f0906/-2000/0x7f7f0906/-2000/-4.0/0x7fc00000/-4.0/2000/0x7f7f0906/0x7f7f0906/-2000/-4.0 PPC_AFTER=fn_8020F088:a6+0=0x3f800000;fn_80206714:a1+0x208=1;fn_8020669C:a1+0x208=1
-// fn_80202138: set up a placed entity instance from the level stream (lbl_803D55F4): instance name, template / replacement
-// geometry, model flags copied from the template, fade distances, rotations, bounds, initial position, save attributes,
-// visibility set, simple_info / animation / bounding_box sections. Returns 0 when the name or the geometry is missing.
 #include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
-#define F(T, p, off) PORT_F(T, p, off)
-#define VTHIS(o, vo, d) ((char*)(o) + F(S16, F(char*, o, vo), d))
-#define VFN(R, args, o, vo, d) PORT_FNAT(R, args, F(char*, o, vo), (d) + 4)
+#include "game/vtab.h"
+struct M33 : Mtx33 {
+    M33() {}
+    M33& operator=(const M33& b) {
+        m[0] = b.m[0]; m[1] = b.m[1]; m[2] = b.m[2];
+        m[3] = b.m[3]; m[4] = b.m[4]; m[5] = b.m[5];
+        m[6] = b.m[6]; m[7] = b.m[7]; m[8] = b.m[8];
+        return *this;
+    }
+    void SetRotX(float a);
+    void SetRotY(float a);
+    void SetRotZ(float a);
+    // *this = *this * r
+    void Mul(const M33& r) {
+        M33 t;
+        t.m[0] = m[0] * r.m[0] + m[1] * r.m[3] + m[2] * r.m[6];
+        t.m[1] = m[0] * r.m[1] + m[1] * r.m[4] + m[2] * r.m[7];
+        t.m[2] = m[0] * r.m[2] + m[1] * r.m[5] + m[2] * r.m[8];
+        t.m[3] = m[3] * r.m[0] + m[4] * r.m[3] + m[5] * r.m[6];
+        t.m[4] = m[3] * r.m[1] + m[4] * r.m[4] + m[5] * r.m[7];
+        t.m[5] = m[3] * r.m[2] + m[4] * r.m[5] + m[5] * r.m[8];
+        t.m[6] = m[6] * r.m[0] + m[7] * r.m[3] + m[8] * r.m[6];
+        t.m[7] = m[6] * r.m[1] + m[7] * r.m[4] + m[8] * r.m[7];
+        t.m[8] = m[6] * r.m[2] + m[7] * r.m[5] + m[8] * r.m[8];
+        *this = t;
+    }
+    void RotateY(float a);
+    void RotateZ(float a);
+};
+// Diagonal scale matrix.
+struct Mat3 : Mtx33 {
+    Mat3(const Vec3f& s)
+    {
+        m[0] = s.x; m[1] = 0.0f; m[2] = 0.0f;
+        m[3] = 0.0f; m[4] = s.y; m[5] = 0.0f;
+        m[6] = 0.0f; m[7] = 0.0f; m[8] = s.z;
+    }
+};
+struct M4 {
+    F32 m[4][4];
+    Vec3f Transform(const Vec3f& v) const
+    {
+        return Vec3f(v.x * m[0][0] + v.y * m[1][0] + v.z * m[2][0] + m[3][0],
+                     v.x * m[0][1] + v.y * m[1][1] + v.z * m[2][1] + m[3][1],
+                     v.x * m[0][2] + v.y * m[1][2] + v.z * m[2][2] + m[3][2]);
+    }
+};
+static inline Vec3f Sub(const Vec3f& v, float r) { return Vec3f(v.x - r, v.y - r, v.z - r); }
+static inline Vec3f Add(const Vec3f& v, float r) { return Vec3f(v.x + r, v.y + r, v.z + r); }
+static inline float GY(const Vec3f& v) { return v.y; }
+static inline void AddY(Vec3f& v, float d) { v.y += d; }
+static inline void AddZ(Vec3f& v, float d) { v.z += d; }
+static inline void SetY(Vec3f& v, float d) { v.y = d; }
+static inline void SetZ(Vec3f& v, float d) { v.z = d; }
+static inline Vec3f Neg(const Vec3f& v) { return Vec3f(-v.x, -v.y, -v.z); }
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+static inline bool Near(float a, float b) { return __builtin_fabsf(a - b) < 0.0000001f; }
+
+struct Aabb {
+    Vec3f lo, hi;
+    Aabb() {}
+    void Set(const Vec3f& a, const Vec3f& b) { lo = a; hi = b; }
+};
+// Collision box of the object, with the frame it follows.
+struct Box {
+    S32 kind;
+    Aabb b;
+    F32 radius;
+    GP(M33) rot;        // 0x158
+    GP(Vec3f) pos;      // 0x15c
+    void SetFrame(M33* r, Vec3f* p) { rot = r; pos = p; }
+    void Set(const Aabb& s) {
+        b.Set(s.lo, s.hi);
+        radius = b.hi.Length();
+        { Vec3f u, v, w; }   // unused, only its stack space remains
+    }
+};
+// Fade record of a model.
+struct Fade {
+    char p0[0xa]; S16 rate; char pc[2]; U16 flags; char p10[8];
+    F32 f18, f1c, f20, f24, f28, f2c;
+    void Set18(float v);
+    void Set1c(float v);
+    void Set20(float v);
+    void Set24(float v);
+    void Set28(float v);
+    void Set2c(float v);
+    float Rate() { return 1000.0f / (float)rate; }
+    void SetRate(float r)
+    {
+        if (r == 0.0f) rate = -1;
+        else rate = (int)(1000.0f / r);
+    }
+};
+struct Inst;
+struct Sphere { U8 b0, b1; U16 flags; Vec3f c; F32 r; Aabb box; char p2c[0x64 - 0x2c]; S32 fade; };
+struct LodSet { GP(Sphere) s0; GP(Sphere) s1; union { GP(Sphere) s2; F32 d0; }; F32 d1; };
+struct Bounder {
+    VS3(a)
+    virtual void Update(Inst* i);      // vtable +0x20
+    VS2(b)
+    virtual Aabb* GetBox();            // vtable +0x38
+};
+// Render component of an object
+struct Inst {
+    U8 b0, flags; U16 h2; S32 mask[2]; S32 fc;
+    M4 m;                                           // +0x10
+    Vec3f center; F32 radius; Vec3f lo; Vec3f hi;   // +0x50
+    union { GP(Bounder) bounder; GP(Sphere) sphere; GP(LodSet) lods; };   // +0x78
+    char p7c[0x90 - 0x7c];
+    GP(Fade) fade;                                  // +0x90
+    char p94[4];
+    U16 f98, f9a;
+    char p9c[8];
+    F32 fa4, fa8, fac;
+    char pb0[0xd0 - 0xb0];
+    char name[0x20];                                // +0xd0
+    Sphere* Lod(float d)
+    {
+        if (!(h2 & 4)) return sphere;
+        if (!(d >= lods->d0)) return lods->s0;
+        if (!(d >= lods->d1)) return lods->s1;
+        return lods->s2;
+    }
+    Aabb* GetBox(float d)
+    {
+        if (flags & 0x20) return bounder->GetBox();
+        return &Lod(d)->box;
+    }
+    void Bounds()
+    {
+        if (flags & 0x20) {
+            bounder->Update(this);
+        } else {
+            Sphere* s = Lod(0.0f);
+            if (s) {
+                center = m.Transform(s->c);
+                lo = Sub(center, radius);
+                hi = Add(center, radius);
+            }
+        }
+    }
+};
+struct Part { U8 b0, flags; U16 h2; char p4[0xb0 - 4]; };
+struct Parts { S32 f0; S32 count; S32 f8; GP(Part) data; int Count() { return count; } Part& At(int i) { return data[i]; } };
+// Chain node of the simulation, 0x6c bytes.
+struct Node { S32 f0; U32 flags; char p8[0x4c]; F32 invLen; char p58[0x14]; };
+struct Chain {
+    GP(Chain) next; S32 f4; S32 count; char pc[0x3c - 0xc]; GP(Node) nodes; char p40[8]; Vec3f gravity;
+    char p54[0x17c - 0x54]; GP(Chain) sub;
+    void SetFlags(int i, U32 f) { if (i >= 0 && i < count) nodes[i].flags = f; }
+    void SetLength(int i, float len) { if (i >= 0 && i < count && !IsZero(len, 1.0f)) nodes[i].invLen = 1.0f / len; }
+    int Count() { return count; }
+};
+struct Chains { GP(Chain) first; };
+struct Geo { S32 a, b; };
+struct Loader { char p0[0x30]; S32 f30; S32 world; };
+extern "C" Fade* fn_802B8654(int a);
+extern "C" void fn_802B7464(Fade* q);
+inline void Fade::Set18(float v) { f18 = v; fn_802B7464(this); }
+inline void Fade::Set1c(float v) { f1c = v; fn_802B7464(this); }
+inline void Fade::Set20(float v) { f20 = v; fn_802B7464(this); }
+inline void Fade::Set24(float v) { f24 = v; fn_802B7464(this); }
+inline void Fade::Set28(float v) { f28 = v; fn_802B7464(this); }
+inline void Fade::Set2c(float v) { f2c = v; fn_802B7464(this); }
+struct ObjBase {
+    char p0[0x28]; S32 f28; char p2c[4];
+    VS8(a) VS3(b)
+    virtual void Hide(int);            // vtable +0x60
+    VS8(c)
+    virtual void Reset();              // vtable +0xa8
+};
+struct Obj : ObjBase {
+    Vec3f pos;          // 0x34
+    M33 rot;            // 0x40
+    Vec3f f64;          // 0x64
+    Vec3f rate;         // 0x70
+    char p7c[4];
+    GP(Inst) inst;      // 0x80
+    S32 f84, f88;
+    char p8c[0xa0 - 0x8c];
+    GP(Chains) chains;  // 0xa0
+    GP(Parts) parts;    // 0xa4
+    char pa8[0x108 - 0xa8];
+    U32 save;           // 0x108
+    char p10c[0x138 - 0x10c];
+    Box box;            // 0x138
+    char p160[0x1b0 - 0x160];
+    S32 f1b0, f1b4;
+    char name[0x20];    // 0x1b8
+    char geoName[0x20]; // 0x1d8
+    S32 f1f8, f1fc, f200, f204;
+    S32 turned;         // 0x208
+    S32 f20c, f210, f214, f218, f21c, f220, f224, f228, f22c, f230, f234, f238, f23c, f240, f244, f248, f24c, f250, f254;
+    S32 onStage;        // 0x258
+    S32 f25c, f260;
+    S32 configured;     // 0x264
+    S32 f268, f26c, f270, f274, f278;
+    Vec3f world;        // 0x27c
+    Vec3f local;        // 0x288
+    Vec3f offset;       // 0x294
+    Vec3f ang;          // 0x2a0
+    Vec3f f2ac;
+    Vec3f f2b8;
+    Vec3f scale;        // 0x2c4
+    Vec3f size;         // 0x2d0
+    char p2dc[0x2e8 - 0x2dc];
+    Vec3f f2e8, f2f4;
+    char p300[4];
+    F32 f304;
+    Vec3f f308;
+    char p314[0x36c - 0x314];
+    S32 f36c, f370, f374, f378, f37c;
+    Vec3f f380;
+    F32 f38c, f390;
+    Vec3f half;         // 0x394
+    F32 radius;         // 0x3a0
+    S32 f3a4;
+    char p3a8[0x3b8 - 0x3a8];
+    S32 f3b8;
+    char p3bc[8];
+    Vec3f f3c4;
+    char p3d0[0x3f0 - 0x3d0];
+    S32 f3f0, f3f4;
+    S32 phase[3];       // 0x3f8
+    GP(Inst) templ;     // 0x404
+    S32 visSet;         // 0x408
+    void Xf(Vec3f& d, const Vec3f& v) const { d = v * rot + pos; }
+    Vec3f& Ang() { return ang; }
+    void SetBox(const Aabb& b, int fixed)
+    {
+        box.Set(b);
+        f270 = fixed;
+        if (f270 == 0) Xf(world, local);
+    }
+    Vec3f& Size() { return size; }
+    // Copies the fade distances and the fade rate of the template.
+    void CopyFade()
+    {
+        if (templ && templ->fade && (templ->fade->flags & 1)) {
+            if (!inst->fade) {
+                inst->fade = fn_802B8654(inst->sphere->fade);
+                if (!inst->fade) return;
+            }
+            inst->fade->Set18(templ->fade->f18);
+            inst->fade->Set24(templ->fade->f24);
+            inst->fade->Set1c(templ->fade->f1c);
+            inst->fade->Set28(templ->fade->f28);
+            inst->fade->Set20(templ->fade->f20);
+            inst->fade->Set2c(templ->fade->f2c);
+        }
+        Fade* q = inst->fade;
+        if (q) {
+            if (templ && templ->fade) q->SetRate(templ->fade->Rate());
+            else q->rate = -1;
+        }
+    }
+    void SetSave(U32 bits) { save = bits | (save & 0xffffff); }
+    void Shift(const Vec3f& d)
+    {
+        local += d * Mat3(scale);
+        Xf(world, local);
+    }
+};
 extern "C" {
-extern char lbl_803D55F4[];   // level stream cursor
+extern char lbl_803D55F4[];   // level stream
 extern char lbl_803D53E4[];   // resource manager (+0 current path)
-extern char lbl_803D6A08[];   // loader globals (+0x30 geometry load, +0x34 world visibility)
+extern Loader lbl_803D6A08;
 extern char lbl_803A8040[];   // alternate geometry path
 extern S32 lbl_804056A0, lbl_80405778;
-extern S32 lbl_80407054, lbl_80407058, lbl_80407060;
-extern F32 lbl_8037D98C[], lbl_8037D990[], lbl_8037D994[], lbl_8037D998[], lbl_8037D99C[];
-extern F32 lbl_8037D9A8[], lbl_8037D9AC[], lbl_8037D9B0[], lbl_8037D9B4[], lbl_8037D9B8[];
-extern F32 lbl_80406F68, lbl_80406F6C, lbl_80406F88;
-extern GP(char) lbl_8037D95C[];
-extern GP(char) lbl_8037D980[];
-extern char lbl_8037C8B8[], lbl_8037CA90[], lbl_8037D084[], lbl_8037D198[], lbl_8037D368[], lbl_8037D3B0[], lbl_8037D3BC[];
-extern char lbl_8037D410[], lbl_8037D420[], lbl_8037D430[], lbl_8037D438[], lbl_8037D44C[], lbl_8037D460[], lbl_8037D478[];
-extern char lbl_8037D498[], lbl_8037D4A0[], lbl_8037D4A8[], lbl_8037D4B4[], lbl_8037D4BC[], lbl_8037D4D0[], lbl_8037D4DC[];
-extern char lbl_8037D4F0[], lbl_8037D4FC[], lbl_8037D510[], lbl_8037D51C[], lbl_8037D53C[], lbl_8037D558[], lbl_8037D570[];
-extern char lbl_8037D580[], lbl_8037D5A0[], lbl_8037D5BC[], lbl_8037D5D4[], lbl_8037D5E4[], lbl_8037D604[], lbl_8037D620[];
-extern char lbl_8037D638[], lbl_8037D648[], lbl_8037D654[], lbl_8037D66C[], lbl_8037D67C[], lbl_8037D690[], lbl_8037D6A0[];
-extern char lbl_8037D6A8[], lbl_8037D6B4[], lbl_8037D6C4[], lbl_8037D6CC[], lbl_8037D6D8[], lbl_8037D6E8[], lbl_8037D6F0[];
-extern char lbl_8037D6FC[], lbl_8037D708[], lbl_8037D718[], lbl_8037D724[], lbl_8037D730[], lbl_8037D74C[], lbl_8037D754[];
-extern char lbl_8037D770[], lbl_8037D788[], lbl_8037D798[], lbl_8037D7A8[], lbl_8037D7B4[], lbl_8037D7C4[], lbl_8037D7D4[];
-extern char lbl_8037D7DC[], lbl_8037D7EC[], lbl_8037D7F8[], lbl_8037D808[], lbl_8037D81C[], lbl_8037D82C[], lbl_8037D83C[];
-extern char lbl_8037D844[], lbl_8037D858[], lbl_8037D868[], lbl_8037D878[], lbl_8037D880[], lbl_8037D894[], lbl_8037D8A4[];
-extern char lbl_8037D8B4[], lbl_8037D8BC[], lbl_8037D8D0[], lbl_8037D8D8[], lbl_8037D8EC[], lbl_8037D8F4[], lbl_8037D908[];
-extern char lbl_8037D910[], lbl_8037D924[];
-float fn_8018D424(float);   // sinf
-float fn_8018D25C(float);   // cosf
-int fn_80190C20(const char* a, const char* b);
-int fn_80190D44(const char* a, const char* b);
-void fn_80190DEC(char* dst, const char* src);   // out a1=1
-void fn_80191044(char* dst, const char* src, int n);
-void fn_801C1B80(int out, const char* fmt, ...);
-void fn_801CB128(char* mgr, const char* path);
-char* fn_801CB92C(char* mgr, char* name, char* path, int a);
-char* fn_801CBA50(char* mgr, char* name, int a, int b);
-void fn_801E1DF8(char* s, int a, int b);
-void fn_801E1DFC(char* s);
-void fn_801E1E00(char* s, const char* sect);
+extern const U32 lbl_80407054, lbl_80407058, lbl_80407060;
+extern F32 lbl_80406F68;      // pi
+extern F32 lbl_80406F6C;      // 2*pi
+extern F32 lbl_80406F88;      // one degree
+char* strcpy(char*, const char*);
+float fn_8018D424(float);     // sinf
+float fn_8018D25C(float);     // cosf
+int fn_80190C20(const char*, const char*);
+int fn_80190D44(const char*, const char*);
+char* fn_80190DEC(char* dst, const char* src);   // out a1=1
+char* fn_80191044(char* dst, const char* src, int n);
+int fn_801C1B80(int out, const char* fmt, ...);
+int fn_801CB128(char* mgr, const char* path);
+Geo* fn_801CB92C(char* mgr, const char* name, const char* path, int a);
+Inst* fn_801CBA50(char* mgr, const char* name, int a, int b);
+int fn_801E1DF8(char* s, int a, int b);
+int fn_801E1DFC(char* s);
+int fn_801E1E00(char* s, const char* sect);
 int fn_801E1E04(char* s, const char* k, const char* d);
 float fn_801E1E30(char* s, const char* k, const char* d);
 char* fn_801E1E58(char* s, const char* k, const char* d);
-char* fn_801E1ED0(char* s, const char* k, const char* d);
+Vec3f* fn_801E1ED0(char* s, const char* k, const char* d);
 char* fn_801E1F28(char* s);
-void fn_802020A8(char* p, char* name);
-void fn_80204F30(char* p);
-void fn_80205190(char* p, float f);
-void fn_802052A4(char* p, float f);
-void fn_802053BC(char* p, float f);
-void fn_802054D4(char* p);
-void fn_80205600(char* p, float f);
-void fn_80205680(char* p, float f);
-void fn_80205704(char* p, float f);
-void fn_8020669C(char* p, float f);
-void fn_802066D8(char* p, float f);
-void fn_80206714(char* p, float f);
-void fn_8020679C(char* p, Vec3f* s);   // in a2=3
-void fn_80207D58(char* p, const char* s, int a);
-void fn_8020B34C(char* p);
-void fn_8020D0D8(char* m, char* ang);
-void fn_8020F088(char* src, char* rot, char* pos, float* sx, float* sy, float* sz, float* a, float* b, float* c);   // out a4=1 a5=1 a6=1 a7=1 a8=1 a9=1
-void fn_8023AE1C(char* p, char* set);
-void fn_8023AE8C(char* p, int set);
-void fn_8023B764(char* p, char* sub, char* motion, char* script, int action, int a, int b);
-void fn_8023CE74(char* p, float f);
-int fn_802503A4(char* p, char* geo);
-void fn_80252418(char* p);
-void fn_80253E3C(int list, char* p);
-void fn_802760C4(char* tmpl, char* geo);
-void fn_802B7464(char* q);
-char* fn_802B8654(int a);
+int fn_802020A8(Obj* p, const char* name);
+int fn_80204F30(Obj* p);
+void fn_80205190(Obj* p, float f);
+void fn_802052A4(Obj* p, float f);
+void fn_802053BC(Obj* p, float f);
+void fn_802054D4(Obj* p);
+void fn_80205600(Obj* p, float f);
+void fn_80205680(Obj* p, float f);
+void fn_80205704(Obj* p, float f);
+void fn_8020669C(Obj* p, float f);
+void fn_802066D8(Obj* p, float f);
+void fn_80206714(Obj* p, float f);
+void fn_8020679C(Obj* p, const Vec3f* s);   // in a2=3
+char* fn_80207D58(Obj* p, const char* s, int a);
+void fn_8020B34C(Obj* p);
+int fn_8020D0D8(M33* m, Vec3f* ang);
+void fn_8020F088(M4* src, M33* rot, Vec3f* pos, F32* sx, F32* sy, F32* sz, F32* a, F32* b, F32* c);   // out a4=1 a5=1 a6=1 a7=1 a8=1 a9=1
+void fn_8023AE1C(Obj* p, const char* set);
+void fn_8023AE8C(Obj* p, int set);
+int fn_8023B764(Obj* p, const char* sub, const char* motion, const char* script, int action, int a, int b);
+void fn_8023CE74(Obj* p, float f);
+int fn_802503A4(Obj* p, Geo* geo);
+void fn_80252418(Obj* p);
+void fn_80253E3C(int list, Obj* p);
+void fn_802760C4(Inst* tmpl, Geo* geo);
+void fn_802B7464(Fade* q);
+Fade* fn_802B8654(int a);
 }
-
-#define ST lbl_803D55F4
-#define MGR lbl_803D53E4
-#define K_ONE lbl_8037D98C[0]
-#define K_ZERO lbl_8037D994[0]
-#define K_UNSET lbl_8037D998[0]
-
-static inline Vec3f LdV(char* p, int off) { return Vec3f(F(F32, p, off), F(F32, p, off + 4), F(F32, p, off + 8)); }
-static inline void StV(char* p, int off, const Vec3f& v) { F(F32, p, off) = v.x; F(F32, p, off + 4) = v.y; F(F32, p, off + 8) = v.z; }
-static inline void CpV(char* d, int doff, char* s, int soff) { F(S32, d, doff) = F(S32, s, soff); F(S32, d, doff + 4) = F(S32, s, soff + 4); F(S32, d, doff + 8) = F(S32, s, soff + 8); }
-static inline Mtx33 LdM(char* p) { Mtx33 m; for (int i = 0; i < 9; i++) m.m[i] = F(F32, p, i * 4); return m; }
-static inline void StM(char* p, const Mtx33& m) { for (int i = 0; i < 9; i++) F(F32, p, i * 4) = m.m[i]; }
-static inline Mtx33 Mul(const Mtx33& a, const Mtx33& b) {
-    Mtx33 r;
-    for (int i = 0; i < 3; i++)
-        for (int j = 0; j < 3; j++)
-            r.m[i * 3 + j] = a.m[i * 3] * b.m[j] + a.m[i * 3 + 1] * b.m[3 + j] + a.m[i * 3 + 2] * b.m[6 + j];
-    return r;
+inline void M33::SetRotX(float a) {
+    float s = fn_8018D424(a);
+    float c = fn_8018D25C(a);
+    m[0] = 1.0f; m[1] = 0.0f; m[2] = 0.0f;
+    m[3] = 0.0f; m[4] = c; m[5] = s;
+    m[6] = 0.0f; m[7] = -s; m[8] = c;
 }
-// a string value counts when it is non-empty and not "None"
-static inline int Named(char* s) { return s && s[0] && fn_80190D44(s, lbl_8037D430) != 0; }
-// an int value counts when present (not 0x7fffffff) and non-zero
-static inline int On(int v) { return v != 0x7fffffff && v != 0; }
-// angle clamp to +-1000 (else 0) and wrap into [-pi, pi]
-static inline float Wrap(float a) {
-    if (OGt(a, lbl_8037D9A8[0]) || !OGe(a, lbl_8037D9AC[0])) a = K_ZERO;
-    float pi = lbl_80406F68;
-    while (OLt(a, -pi)) a += lbl_80406F6C;
-    while (OGt(a, pi)) a -= lbl_80406F6C;
+inline void M33::SetRotY(float a) {
+    float s = fn_8018D424(a);
+    float c = fn_8018D25C(a);
+    m[0] = c; m[1] = 0.0f; m[2] = -s;
+    m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
+    m[6] = s; m[7] = 0.0f; m[8] = c;
+}
+inline void M33::SetRotZ(float a) {
+    float s = fn_8018D424(a);
+    float c = fn_8018D25C(a);
+    m[0] = c; m[1] = s; m[2] = 0.0f;
+    m[3] = -s; m[4] = c; m[5] = 0.0f;
+    m[6] = 0.0f; m[7] = 0.0f; m[8] = 1.0f;
+}
+// Rotation about one axis.
+struct RotY : M33 { RotY(float a) { SetRotY(a); } };
+struct RotZ : M33 { RotZ(float a) { SetRotZ(a); } };
+inline void M33::RotateY(float a) { RotY r(a); Mul(r); }
+inline void M33::RotateZ(float a) { RotZ r(a); Mul(r); }
+static inline float WrapPi(float a)
+{
+    if (a > 1000.0f || a < -1000.0f) a = 0.0f;
+    while (a < -lbl_80406F68) a += lbl_80406F6C;
+    while (a > lbl_80406F68) a -= lbl_80406F6C;
     return a;
 }
-// "unset" test of a stream float: not the sentinel and not zero
-static inline int Set(float f) { return !OLt(__builtin_fabsf(f - K_UNSET), lbl_8037D99C[0]) && !OLt(__builtin_fabsf(f), lbl_8037D99C[0]); }
-// level of detail record of model m (x78) picked by the LOD distances when flag 4 is set
-static inline char* Lod(char* m) {
-    char* l = F(char*, m, 0x78);
-    if (!(F(U16, m, 2) & 4)) return l;
-    if (!OGe(K_ZERO, F(F32, l, 8))) return F(char*, l, 0);
-    if (!OGe(K_ZERO, F(F32, l, 0xc))) return F(char*, l, 4);
-    return F(char*, l, 8);
-}
-// bounding box (min at +0, max at +0xc) of model m
-static inline char* Box(char* m) {
-    if (F(U8, m, 1) & 0x20) { char* o = F(char*, m, 0x78); return VFN(char*, (char*), o, 0, 0x38)(VTHIS(o, 0, 0x38)); }
-    return Lod(m) + 0x14;
-}
-// world centre x27c = local centre x288 rotated by the frame (+0x40) plus the position (+0x34)
-static inline void Centre(char* p) {
-    Vec3f c = LdV(p, 0x288) * LdM(p + 0x40) + LdV(p, 0x34);
-    StV(p, 0x27c, c);
-}
-// shift the local centre by d scaled by the bounds scale x2c4
-static inline void Shift(char* p, const Vec3f& d) {
-    Vec3f s = LdV(p, 0x2c4);
-    Vec3f t(d.x * s.x, d.y * s.y, d.z * s.z);
-    StV(p, 0x288, LdV(p, 0x288) + t);
-    Centre(p);
-}
-// one axis of the initial position: override flag, value, delta flag
-static inline void PosAxis(char* p, int off, const char* ko, const char* kv, const char* kd) {
-    if (On(fn_801E1E04(ST, ko, lbl_8037D420))) {
-        float d = fn_801E1E30(ST, kv, lbl_8037C8B8);
-        if (fn_801E1E04(ST, kd, lbl_8037C8B8) == 0) F(F32, p, off) = d;
-        else F(F32, p, off) = F(F32, p, off) + d;
+#define UNSET 3.39e38f
+#define ST lbl_803D55F4
+#define MGR lbl_803D53E4
+
+static inline void GetPath(char* d) { fn_80190DEC(d, PORT_F(char*, MGR, 0)); }
+// Sets up a placed object from the level stream: instance name, template or replacement geometry, model flags of the
+// template, fade distances, rotations, bounds, initial position, save attributes, visibility set and the sections
+// simple_info, animation and bounding_box. Returns 0 when the name or the geometry is missing.
+extern "C" int fn_80202138(Obj* p)
+{
+    char* name = p->name;
+    float f;
+    char* s;
+    fn_801E1DF8(ST, p->f1b4, p->f1b0);
+    p->f3f0 = 2;
+    p->f248 = 1;
+    p->f3f4 = 0;
+    if (p->configured) name = fn_801E1F28(ST);
+    if (!name) {
+        fn_801C1B80(lbl_804056A0, ">>>>>>>>>>>>>>No instance name found in XML/OA entity\n<<<<<<<<<<<<<<<<");
+        return 0;
     }
-}
-static inline void FadeCopy(char* p, int off) {
-    char* q = F(char*, F(char*, p, 0x80), 0x90);
-    F(F32, q, off) = F(F32, F(char*, F(char*, p, 0x404), 0x90), off);
-    fn_802B7464(q);
-}
-static inline void Mask(char* d, char* s) {
-    F(U16, d, 2) &= 0x89bf;
-    F(U16, d, 2) |= F(U16, s, 2) & 0x7640;
-    F(U8, d, 1) &= 0x7f;
-    F(U8, d, 1) |= F(U8, s, 1) & 0x80;
-}
+    if (p->configured) p->templ = fn_801CBA50(MGR, name, 0, 0);
 
-extern "C" int fn_80202138(char* p) {
-    fn_801E1DF8(ST, F(S32, p, 0x1b4), F(S32, p, 0x1b0));
-    char* name = p + 0x1b8;
-    F(S32, p, 0x3f0) = 2;
-    F(S32, p, 0x248) = 1;
-    F(S32, p, 0x3f4) = 0;
-    if (F(S32, p, 0x264)) name = fn_801E1F28(ST);
-    if (!name) { fn_801C1B80(lbl_804056A0, lbl_8037D368); return 0; }
-    if (F(S32, p, 0x264)) F(char*, p, 0x404) = fn_801CBA50(MGR, name, 0, 0);
-
-    // geometry: the template's, a replacement, or the instance's own
     int own = 0;
-    S32 geo[2];
-    if (!F(char*, p, 0x404)) {
-        char* used = name;
+    Geo geo;
+    if (!p->templ) {
+        const char* used = name;
         char* path = lbl_803A8040;
-        if (!path[0]) path = 0;
-        char* g = fn_801CB92C(MGR, name, path, 0);
+        if (!*path) path = 0;
+        Geo* g = fn_801CB92C(MGR, name, path, 0);
         if (!g) {
-            if (F(S32, p, 0x264)) {
+            if (p->configured) {
                 fn_801E1DFC(ST);
-                used = fn_801E1E58(ST, lbl_8037D3B0, lbl_8037D3B0);
+                used = fn_801E1E58(ST, "model_name", "model_name");
                 if (used) g = fn_801CB92C(MGR, used, path, 0);
             }
-            if (!g) { fn_801C1B80(lbl_804056A0, lbl_8037D3BC, name); return 0; }
+            if (!g) {
+                fn_801C1B80(lbl_804056A0, ">>>>>>>>>>>>>Could not find replace geometry for instance %s<<<<<<<<<<<<<<<<<<<\n", name);
+                return 0;
+            }
         }
-        geo[0] = F(S32, g, 0); geo[1] = F(S32, g, 4);
+        geo = *g;
         own = 1;
         fn_802020A8(p, used);
     } else {
-        F(U16, F(char*, p, 0x80), 0x98) = F(U16, F(char*, p, 0x404), 0x98);
-        F(U16, F(char*, p, 0x80), 0x98) = F(U16, F(char*, p, 0x404), 0x98);
-        fn_802760C4(F(char*, p, 0x404), (char*)geo);
+        p->inst->f98 = p->templ->f98;
+        p->inst->f98 = p->templ->f98;
+        fn_802760C4(p->templ, &geo);
         fn_801E1DFC(ST);
-        if (fn_801E1E04(ST, lbl_8037D410, lbl_8037D410)) {
-            char* s = fn_801E1E58(ST, lbl_8037D3B0, lbl_8037D420);
-            if (!Named(s)) {
-                s = fn_801E1E58(ST, lbl_8037CA90, lbl_8037D420);
-                if (!Named(s)) s = (char*)geo[0] + 0x30;
+        if (fn_801E1E04(ST, "replace_model", "replace_model")) {
+            const char* s = fn_801E1E58(ST, "model_name", "unsupported_key");
+            if (!s || !*s || !fn_80190D44(s, "None")) {
+                s = fn_801E1E58(ST, "env_name", "unsupported_key");
+                if (!s || !*s || !fn_80190D44(s, "None")) s = (char*)geo.a + 0x30;
             }
-            char* alt = fn_801E1E58(ST, lbl_8037D438, lbl_8037D420);
-            if (alt && !alt[0]) alt = 0;
-            char* g = fn_801CB92C(MGR, s, alt, 0);
+            const char* alt = fn_801E1E58(ST, "alternate_load_path", "unsupported_key");
+            if (alt && !*alt) alt = 0;
+            Geo* g = fn_801CB92C(MGR, s, alt, 0);
             if (g) {
-                geo[0] = F(S32, g, 0); geo[1] = F(S32, g, 4);
+                geo = *g;
                 own = 1;
                 fn_802020A8(p, s);
             }
         }
     }
-    F(S32, lbl_803D6A08, 0x30) = 0;
-    int ok = fn_802503A4(p, (char*)geo);
-    F(S32, lbl_803D6A08, 0x30) = 1;
+    lbl_803D6A08.f30 = 0;
+    int ok = fn_802503A4(p, &geo);
+    lbl_803D6A08.f30 = 1;
     if (!ok) return 0;
 
-    // frame, position and scale from the template's transform
-    if (F(char*, p, 0x404)) {
-        float sx;
-        float sy;
-        float sz;
-        float a;
-        float b;
-        float c;
-        fn_8020F088(F(char*, p, 0x404) + 0x10, p + 0x40, p + 0x34, &sx, &sy, &sz, &a, &b, &c);
-        float one = K_ONE;
-        if (!OGe(__builtin_fabsf(sx - one), lbl_8037D990[0])) sx = one;
-        if (!OGe(__builtin_fabsf(sy - one), lbl_8037D990[0])) sy = one;
-        if (!OGe(__builtin_fabsf(sz - one), lbl_8037D990[0])) sz = one;
-        F(F32, p, 0x2d0) = sx; F(F32, p, 0x2d4) = sy; F(F32, p, 0x2d8) = sz;
+    if (p->templ) {
+        F32 sx, sy, sz, a, b, c;
+        fn_8020F088(&p->templ->m, &p->rot, &p->pos, &sx, &sy, &sz, &a, &b, &c);
+        if (!(__builtin_fabsf(sx - 1.0f) >= 0.0001f)) sx = 1.0f;
+        if (!(__builtin_fabsf(sy - 1.0f) >= 0.0001f)) sy = 1.0f;
+        if (!(__builtin_fabsf(sz - 1.0f) >= 0.0001f)) sz = 1.0f;
+        p->size.Set(sx, sy, sz);
     }
-    StV(p, 0x64, Vec3f(K_ZERO, K_ZERO, K_ZERO));
-    fn_80190DEC(F(char*, p, 0x80) + 0xd0, name);
+    Zero(p->f64);
+    fn_80190DEC(p->inst->name, name);
 
-    // model flags
-    char* m = F(char*, p, 0x80);
-    if (!F(char*, p, 0x404) || own) {
-        for (int i = 0; i < 2; i++) F(S32, F(char*, p, 0x80), 4 + i * 4) = 0;
+    if (!p->templ || own) {
+        for (int i = 0; i < 2; i++) p->inst->mask[i] = 0;
     } else {
-        for (int i = 0; i < 2; i++) F(S32, F(char*, p, 0x80), 4 + i * 4) = F(S32, F(char*, p, 0x404), 4 + i * 4);
-        m = F(char*, p, 0x80);
-        F(U8, F(char*, p, 0x80), 1) &= 0xfe;
-        F(U8, F(char*, p, 0x80), 1) |= F(U8, F(char*, p, 0x404), 1) & 1;
-        F(U16, F(char*, p, 0x80), 2) &= 0xff7f;
-        F(U16, F(char*, p, 0x80), 2) |= F(U16, F(char*, p, 0x404), 2) & 0x80;
+        for (int i = 0; i < 2; i++) p->inst->mask[i] = p->templ->mask[i];
+        p->inst->flags &= ~1;
+        p->inst->flags |= p->templ->flags & 1;
+        p->inst->h2 &= ~0x80;
+        p->inst->h2 |= p->templ->h2 & 0x80;
     }
-    if (F(char*, p, 0x404)) {
-        Mask(F(char*, p, 0x80), F(char*, p, 0x404));
-        char* arr = F(char*, p, 0xa4);
-        if (arr && 0 < F(S32, arr, 4))
-            for (int i = 0; i < F(S32, F(char*, p, 0xa4), 4); i++)
-                Mask(F(char*, F(char*, p, 0xa4), 0xc) + i * 0xb0, F(char*, p, 0x404));
-        F(U16, F(char*, p, 0x80), 0x9a) = F(U16, F(char*, p, 0x404), 0x9a);
-        F(F32, F(char*, p, 0x80), 0xa4) = F(F32, F(char*, p, 0x404), 0xa4);
-        m = F(char*, p, 0x80);
-        if ((F(U16, F(char*, m, 0x78), 2) & 0x100) && F(U16, F(char*, p, 0x404), 0x9a) == 0) {
-            F(U16, m, 0x9a) |= 7;
-            F(F32, F(char*, p, 0x80), 0xa4) = K_ONE;
-        }
-        float f = F(F32, F(char*, p, 0x404), 0xac);
-        if (Set(f)) F(F32, F(char*, p, 0x80), 0xac) = f;
-        fn_801E1DFC(ST);
-        fn_801E1E00(ST, lbl_8037D44C);
-        f = fn_801E1E30(ST, lbl_8037D460, lbl_8037D460);
-        if (Set(f)) F(F32, F(char*, p, 0x80), 0xac) = f;
-        if (F(F32, F(char*, p, 0x80), 0xac) == K_ZERO) {
-            f = fn_801E1E30(ST, lbl_8037D478, lbl_8037D478);
-            if (Set(f)) F(F32, F(char*, p, 0x80), 0xac) = -f;
-        }
-    } else {
-        m = F(char*, p, 0x80);
-        if (F(U16, F(char*, m, 0x78), 2) & 0x100) {
-            F(U16, m, 0x9a) |= 7;
-            F(F32, F(char*, p, 0x80), 0xa4) = K_ONE;
-        }
-    }
-
-    // fade record of the model, inverse-distance from the template
-    if (F(char*, p, 0x404) && F(char*, F(char*, p, 0x404), 0x90) && (F(U16, F(char*, F(char*, p, 0x404), 0x90), 0xe) & 1)) {
-        m = F(char*, p, 0x80);
-        if (!F(char*, m, 0x90)) {
-            F(char*, m, 0x90) = fn_802B8654(F(S32, F(char*, m, 0x78), 0x64));
-            if (!F(char*, F(char*, p, 0x80), 0x90)) goto fade_done;
-        }
-        FadeCopy(p, 0x18); FadeCopy(p, 0x24); FadeCopy(p, 0x1c); FadeCopy(p, 0x28); FadeCopy(p, 0x20); FadeCopy(p, 0x2c);
-    }
-    {
-        char* q = F(char*, F(char*, p, 0x80), 0x90);
-        if (q) {
-            if (F(char*, p, 0x404) && F(char*, F(char*, p, 0x404), 0x90)) {
-                float t = lbl_8037D9A8[0] / (float)F(S16, F(char*, F(char*, p, 0x404), 0x90), 0xa);
-                if (t != K_ZERO) { F(S16, q, 0xa) = (short)(int)(lbl_8037D9A8[0] / t); goto fade_done; }
+    if (p->templ) {
+        p->inst->h2 &= ~0x7640;
+        p->inst->h2 |= p->templ->h2 & 0x7640;
+        p->inst->flags &= ~0x80;
+        p->inst->flags |= p->templ->flags & 0x80;
+        if (p->parts) {
+            for (int i = 0; i < p->parts->Count(); i++) {
+                Part& e = p->parts->At(i);
+                e.h2 &= ~0x7640;
+                e.h2 |= p->templ->h2 & 0x7640;
+                e.flags &= ~0x80;
+                e.flags |= p->templ->flags & 0x80;
             }
-            F(S16, q, 0xa) = -1;
         }
-    }
-fade_done:
-
-    // reset of the instance state
-    float zero = K_ZERO;
-    StV(p, 0x70, Vec3f(zero, zero, zero));
-    F(S32, p, 0x20c) = 0; F(S32, p, 0x210) = 0; F(S32, p, 0x214) = 0;
-    StV(p, 0x2b8, Vec3f(zero, zero, zero));
-    F(S32, p, 0x218) = 0;
-    StV(p, 0x2e8, Vec3f(zero, zero, zero));
-    StV(p, 0x2f4, Vec3f(zero, zero, zero));
-    F(S32, p, 0x224) = 0; F(S32, p, 0x228) = 0; F(S32, p, 0x22c) = 0; F(S32, p, 0x230) = 0; F(S32, p, 0x234) = 0;
-    F(F32, p, 0x304) = zero;
-    F(S32, p, 0x238) = 0;
-    F(S32, p, 0x26c) = 0;
-    fn_80207D58(p, lbl_8037D498, 0);
-    F(S32, p, 0x268) = 0;
-    F(S32, p, 0x24c) = 0;
-    StV(p, 0x3c4, Vec3f(K_UNSET, K_UNSET, K_UNSET));
-    F(S32, p, 0x3a4) = 0;
-    F(S32, p, 0x3b8) = 0;
-    fn_8020D0D8(p + 0x40, p + 0x2a0);
-    F(S32, p, 0x208) = 0;
-    {
-        float ax = Wrap(F(F32, p, 0x2a0));
-        float ay = Wrap(F(F32, p, 0x2a4));
-        float az = Wrap(F(F32, p, 0x2a8));
-        F(F32, p, 0x2a0) = ax; F(F32, p, 0x2a8) = az; F(F32, p, 0x2a4) = ay;
-    }
-    F(S32, p, 0x36c) = 0;
-    F(S32, p, 0x370) = -1;
-
-    // bounds: local box, half extents, sphere
-    {
-        Vec3f mn = LdV(Box(F(char*, p, 0x80)), 0);
-        Vec3f mx = LdV(Box(F(char*, p, 0x80)), 0xc);
-        Vec3f half = (mx - mn) * lbl_8037D9B0[0];
-        Vec3f c = mn + half;
-        StV(p, 0x288, c);
-        if (!OGe(__builtin_fabsf(mn.y), lbl_8037D9B4[0])) F(F32, p, 0x28c) = half.y;
-        CpV(p, 0x294, p, 0x288);
-        StV(p, 0x13c, Vec3f(-half.x, -half.y, -half.z));
-        StV(p, 0x148, half);
-        Vec3f h = LdV(p, 0x148);
-        Vec3f sq = h * h;
-        F(F32, p, 0x154) = fn_8018CF54(sq.Ref().Sum());
-        F(S32, p, 0x270) = 0;
-        Centre(p);
-        F(char*, p, 0x15c) = p + 0x27c;
-        F(char*, p, 0x158) = p + 0x40;
-        CpV(p, 0x394, p, 0x148);
-        float one = K_ONE;
-        F(F32, p, 0x2c4) = one;
-        F(F32, p, 0x3a0) = F(F32, F(char*, p, 0x80), 0x5c);
-        F(F32, p, 0x2c8) = one;
-        F(F32, p, 0x2cc) = one;
-        if (F(F32, p, 0x2d0) != one || F(F32, p, 0x2d4) != one || F(F32, p, 0x2d8) != one) {
-            PORT_TEMP(Vec3f, s)(K_ONE, K_ONE, K_ONE);
-            fn_8020679C(p, &s);
+        p->inst->f9a = p->templ->f9a;
+        p->inst->fa4 = p->templ->fa4;
+        if ((p->inst->sphere->flags & 0x100) && p->templ->f9a == 0) {
+            p->inst->f9a |= 7;
+            p->inst->fa4 = 1.0f;
         }
-    }
-    if (F(char*, p, 0x404) && (F(U16, F(char*, p, 0x404), 2) & 1))
-        VFN(void, (char*, int), p, 0x30, 0x60)(VTHIS(p, 0x30, 0x60), 1);
-    F(S32, p, 0x374) = 0; F(S32, p, 0x378) = 0; F(S32, p, 0x28) = 0;
-    StV(p, 0x308, Vec3f(K_ZERO, K_ZERO, K_ZERO));
-    F(S32, p, 0x23c) = 0; F(S32, p, 0x240) = 0; F(S32, p, 0x25c) = 0;
-    StV(p, 0x380, Vec3f(K_ZERO, K_ZERO, K_ZERO));
-    F(F32, p, 0x390) = K_ZERO;
-    F(F32, p, 0x38c) = K_ZERO;
-
-    if (F(S32, p, 0x264)) {
-        F(S32, p, 0x1b8) = F(S32, lbl_8037D4A0, 0);
-        F(S32, p, 0x1bc) = F(S32, lbl_8037D4A0, 4);
+        float dist = p->templ->fac;
+        if (!Near(dist, UNSET) && !Near(dist, 0.0f)) p->inst->fac = dist;
         fn_801E1DFC(ST);
-        fn_801E1E00(ST, lbl_8037D4A8);
-        char* s = fn_801E1E58(ST, lbl_8037CA90, lbl_8037D4B4);
-        if (s && s[0]) { fn_80191044(p + 0x1b8, s, 0x20); F(U8, p, 0x1d7) = 0; }
-        F(S32, p, 0x1fc) = -1;
-        float f = fn_801E1E30(ST, lbl_8037D4BC, lbl_8037D4D0);
-        if (f != K_UNSET) fn_8020669C(p, f * lbl_80406F88);
-        f = fn_801E1E30(ST, lbl_8037D4DC, lbl_8037D4F0);
-        if (f != K_UNSET) fn_802066D8(p, f * lbl_80406F88);
-        f = fn_801E1E30(ST, lbl_8037D4FC, lbl_8037D510);
-        if (f != K_UNSET) fn_80206714(p, f * lbl_80406F88);
-        if (On(fn_801E1E04(ST, lbl_8037D51C, lbl_8037D53C))) {
-            f = fn_801E1E30(ST, lbl_8037D558, lbl_8037D570);
-            if (f != K_UNSET) fn_80205600(p, Wrap(f * lbl_80406F88));
+        fn_801E1E00(ST, "InstanceSettings");
+        float fadeDist = fn_801E1E30(ST, "simple_fadeout_distance", "simple_fadeout_distance");
+        if (!Near(fadeDist, UNSET) && !Near(fadeDist, 0.0f)) p->inst->fac = fadeDist;
+        if (p->inst->fac == 0.0f) {
+            fadeDist = fn_801E1E30(ST, "simple_close_fadeout_distance", "simple_close_fadeout_distance");
+            if (!Near(fadeDist, UNSET) && !Near(fadeDist, 0.0f)) p->inst->fac = -fadeDist;
         }
-        if (On(fn_801E1E04(ST, lbl_8037D580, lbl_8037D5A0))) {
-            f = fn_801E1E30(ST, lbl_8037D5BC, lbl_8037D5D4);
-            if (f != K_UNSET) fn_80205680(p, Wrap(f * lbl_80406F88));
+    } else {
+        if (p->inst->sphere->flags & 0x100) {
+            p->inst->f9a |= 7;
+            p->inst->fa4 = 1.0f;
         }
-        if (On(fn_801E1E04(ST, lbl_8037D5E4, lbl_8037D604))) {
-            f = fn_801E1E30(ST, lbl_8037D620, lbl_8037D638);
-            if (f != K_UNSET) fn_80205704(p, Wrap(f * lbl_80406F88));
-        }
+    }
 
-        // frame from the stored angles: RotX(x) * RotZ(z) * RotY(y)
-        if (F(S32, p, 0x208)) {
-            float one = K_ONE, z0 = K_ZERO;
-            float a = F(F32, p, 0x2a0);
-            float sn = fn_8018D424(a), cs = fn_8018D25C(a);
-            char* M = p + 0x40;
-            F(F32, M, 0) = one;
-            F(F32, M, 0x1c) = -sn; F(F32, M, 0x20) = cs; F(F32, M, 0x10) = cs; F(F32, M, 0x14) = sn;
-            F(F32, M, 4) = z0; F(F32, M, 8) = z0; F(F32, M, 0xc) = z0; F(F32, M, 0x18) = z0;
-            a = F(F32, p, 0x2a8);
-            sn = fn_8018D424(a); cs = fn_8018D25C(a);
-            Mtx33 B;
-            B.m[0] = cs; B.m[4] = cs; B.m[1] = sn; B.m[3] = -sn;
-            B.m[7] = z0; B.m[2] = z0; B.m[5] = z0; B.m[6] = z0; B.m[8] = one;
-            StM(M, Mul(LdM(M), B));
-            a = F(F32, p, 0x2a4);
-            sn = fn_8018D424(a); cs = fn_8018D25C(a);
-            Mtx33 C;
-            C.m[0] = cs; C.m[4] = one; C.m[7] = z0; C.m[2] = -sn; C.m[1] = z0;
-            C.m[8] = cs; C.m[3] = z0; C.m[5] = z0; C.m[6] = sn;
-            StM(M, Mul(LdM(M), C));
-            F(S32, p, 0x208) = 0;
+    p->CopyFade();
+    Zero(p->rate);
+    p->f20c = 0;
+    p->f210 = 0;
+    p->f214 = 0;
+    Zero(p->f2b8);
+    p->f218 = 0;
+    Zero(p->f2e8);
+    Zero(p->f2f4);
+    p->f224 = 0;
+    p->f228 = 0;
+    p->f22c = 0;
+    p->f230 = 0;
+    p->f234 = 0;
+    p->f304 = 0.0f;
+    p->f238 = 0;
+    p->f26c = 0;
+    fn_80207D58(p, "Default", 0);
+    p->f268 = 0;
+    p->f24c = 0;
+    p->f3a4 = 0;
+    p->f3b8 = 0;
+    p->f3c4.Set(UNSET, UNSET, UNSET);
+    fn_8020D0D8(&p->rot, &p->ang);
+    p->turned = 0;
+    {
+        float x = WrapPi(p->Ang().x);
+        float y = WrapPi(p->Ang().y);
+        float z = WrapPi(p->Ang().z);
+        p->Ang().Set(x, y, z);
+    }
+    p->f36c = 0;
+    p->f370 = -1;
+
+    Vec3f lo, hi;
+    lo = p->inst->GetBox(0.0f)->lo;
+    hi = p->inst->GetBox(0.0f)->hi;
+    Vec3f half = (hi - lo) * 0.5f;
+    p->local = lo + half;
+    if (!(__builtin_fabsf(GY(lo)) >= 0.001f)) SetY(p->local, half.y);
+    p->offset = p->local;
+    Aabb b;
+    b.lo = Neg(half);
+    b.hi = half;
+    p->SetBox(b, 0);
+    p->box.SetFrame(&p->rot, &p->world);
+    p->half = p->box.b.hi;
+    p->radius = p->inst->radius;
+    p->scale.Set(1.0f, 1.0f, 1.0f);
+    if (p->Size().x != 1.0f || p->Size().y != 1.0f || p->Size().z != 1.0f) {
+        PORT_TEMP(Vec3f, s)(1.0f, 1.0f, 1.0f);
+        fn_8020679C(p, &s);
+    }
+    if (p->templ && (p->templ->h2 & 1)) p->Hide(1);
+    p->f374 = 0;
+    p->f378 = 0;
+    p->f28 = 0;
+    Zero(p->f308);
+    p->f23c = 0;
+    p->f240 = 0;
+    p->f25c = 0;
+    Zero(p->f380);
+    p->f38c = 0.0f;
+    p->f390 = 0.0f;
+
+    if (p->configured) {
+        strcpy(p->name, "No name");
+        fn_801E1DFC(ST);
+        fn_801E1E00(ST, "simple_info");
+        s = fn_801E1E58(ST, "env_name", "name");
+        if (s && *s) {
+            fn_80191044(p->name, s, 0x20);
+            p->name[0x1f] = 0;
+        }
+        p->f1fc = -1;
+        f = fn_801E1E30(ST, "simple_x_rotation", "x_rotation");
+        if (f != UNSET) fn_8020669C(p, f * lbl_80406F88);
+        f = fn_801E1E30(ST, "simple_y_rotation", "y_rotation");
+        if (f != UNSET) fn_802066D8(p, f * lbl_80406F88);
+        f = fn_801E1E30(ST, "simple_z_rotation", "z_rotation");
+        if (f != UNSET) fn_80206714(p, f * lbl_80406F88);
+        int v = fn_801E1E04(ST, "simple_x_init_rotation_override", "x_init_rotation_override");
+        if (v != 0x7fffffff && v) {
+            f = fn_801E1E30(ST, "simple_x_init_rotation", "x_init_rotation");
+            if (f != UNSET) fn_80205600(p, WrapPi(f * lbl_80406F88));
+        }
+        v = fn_801E1E04(ST, "simple_y_init_rotation_override", "y_init_rotation_override");
+        if (v != 0x7fffffff && v) {
+            f = fn_801E1E30(ST, "simple_y_init_rotation", "y_init_rotation");
+            if (f != UNSET) fn_80205680(p, WrapPi(f * lbl_80406F88));
+        }
+        v = fn_801E1E04(ST, "simple_z_init_rotation_override", "z_init_rotation_override");
+        if (v != 0x7fffffff && v) {
+            f = fn_801E1E30(ST, "simple_z_init_rotation", "z_init_rotation");
+            if (f != UNSET) fn_80205704(p, WrapPi(f * lbl_80406F88));
+        }
+        if (p->turned) {
+            p->rot.SetRotX(p->ang.x);
+            p->rot.RotateZ(p->Ang().z);
+            p->rot.RotateY(p->Ang().y);
+            p->turned = 0;
         }
         fn_80204F30(p);
-        s = fn_801E1E58(ST, lbl_8037D648, lbl_8037D648);
-        if (s && s[0] && fn_80190C20(s, lbl_8037D084)) fn_80207D58(p, s, 0);
-
-        // stiffen chains: gravity and stiffness on every chain node
-        if (fn_801E1E04(ST, lbl_8037D654, lbl_8037D66C) == 1) {
-            char* ch = F(char*, p, 0xa0);
-            char* n;
-            if (ch && (n = F(char*, ch, 0)) != 0) {
-                S32 w0 = lbl_80407054, w1 = lbl_80407058, w2 = lbl_80407060;
-                do {
-                    StV(n, 0x48, Vec3f(K_ZERO, lbl_8037D9B8[0], K_ZERO));
-                    if (0 < F(S32, n, 8)) F(F32, F(char*, n, 0x3c), 0x54) = K_ONE;
-                    if (0 < F(S32, n, 8)) F(S32, F(char*, n, 0x3c), 4) = w0;
-                    for (int i = 1; i < F(S32, n, 8); i++)
-                        if (i >= 0 && i < F(S32, n, 8)) F(S32, F(char*, n, 0x3c) + i * 0x6c, 4) = w1 | w2;
-                    n = F(char*, n, 0) ? F(char*, n, 0) : F(char*, n, 0x17c);
-                } while (n);
+        s = fn_801E1E58(ST, "SurfaceType", "SurfaceType");
+        if (s && *s && fn_80190C20(s, "none")) fn_80207D58(p, s, 0);
+        if (fn_801E1E04(ST, "simple_stiffen_chains", "stiffen_chains") == 1 && p->chains) {
+            Chain* c = p->chains->first;
+            while (c) {
+                c->gravity.Set(0.0f, -9.81f, 0.0f);
+                c->SetLength(0, 1.0f);
+                c->SetFlags(0, lbl_80407054);
+                for (int i = 1; i < c->Count(); i++) c->SetFlags(i, lbl_80407058 | lbl_80407060);
+                if (c->next) c = c->next;
+                else c = c->sub;
             }
         }
 
-        // initial position: a vector, or per-axis value / delta
         fn_801E1DFC(ST);
-        char* v = fn_801E1ED0(ST, lbl_8037D420, lbl_8037D67C);
-        S32 vx = F(S32, v, 0), vy = F(S32, v, 4), vz = F(S32, v, 8);
-        S32 tmp = vx;
-        if (*(float*)&tmp != K_UNSET) {
-            F(S32, p, 0x34) = vx; F(S32, p, 0x38) = vy; F(S32, p, 0x3c) = vz;
+        Vec3f pos;
+        pos = *fn_801E1ED0(ST, "unsupported_key", "initial_position");
+        if (pos.x != UNSET) {
+            p->pos = pos;
         } else {
-            PosAxis(p, 0x34, lbl_8037D690, lbl_8037D6A0, lbl_8037D6A8);
-            PosAxis(p, 0x38, lbl_8037D6B4, lbl_8037D6C4, lbl_8037D6CC);
-            PosAxis(p, 0x3c, lbl_8037D6D8, lbl_8037D6E8, lbl_8037D6F0);
-        }
-        if (On(fn_801E1E04(ST, lbl_8037D6FC, lbl_8037D420))) {
-            F(U16, F(char*, p, 0x80), 2) |= 0x8000;
-            fn_80205680(p, K_ZERO);
-        }
-    }
-    if (F(S32, p, 0x264)) {
-        char* s = fn_801E1E58(ST, lbl_8037D708, lbl_8037D084);
-        U32 bits = 0x10000000;
-        if (s && fn_80190C20(s, lbl_8037D718)) {
-            bits = 0x40000000;
-            if (!fn_80190C20(s, lbl_8037D724)) bits = 0x20000000;
-        }
-        F(U32, p, 0x108) = bits | (F(U32, p, 0x108) & 0xffffff);
-    } else {
-        F(U32, p, 0x108) = (F(U32, p, 0x108) & 0xffffff) | 0x10000000;
-    }
-    VFN(void, (char*), p, 0x30, 0xa8)(VTHIS(p, 0x30, 0xa8));
-    fn_8023CE74(p, K_ZERO);
-
-    // model sphere and box in world space
-    {
-        char* m4 = F(char*, p, 0x80);
-        if (F(U8, m4, 1) & 0x20) {
-            char* o = F(char*, m4, 0x78);
-            VFN(void, (char*, char*), o, 0, 0x20)(VTHIS(o, 0, 0x20), m4);   // Refresh(obj): r4 = m4 in the original
-        } else {
-            char* l = Lod(m4);
-            if (l) {
-                Vec3f lc = LdV(l, 4);
-                Vec3f c(lc.x * F(F32, m4, 0x10) + lc.y * F(F32, m4, 0x20) + lc.z * F(F32, m4, 0x30) + F(F32, m4, 0x40),
-                        lc.x * F(F32, m4, 0x14) + lc.y * F(F32, m4, 0x24) + lc.z * F(F32, m4, 0x34) + F(F32, m4, 0x44),
-                        lc.x * F(F32, m4, 0x18) + lc.y * F(F32, m4, 0x28) + lc.z * F(F32, m4, 0x38) + F(F32, m4, 0x48));
-                StV(m4, 0x50, c);
-                float r = F(F32, m4, 0x5c);
-                Vec3f c2 = LdV(m4, 0x50);
-                StV(m4, 0x60, Vec3f(c2.x - r, c2.y - r, c2.z - r));
-                r = F(F32, m4, 0x5c);
-                c2 = LdV(m4, 0x50);
-                StV(m4, 0x6c, Vec3f(c2.x + r, c2.y + r, c2.z + r));
+            v = fn_801E1E04(ST, "x_pos_override", "unsupported_key");
+            if (v != 0x7fffffff && v) {
+                f = fn_801E1E30(ST, "x_pos", "");
+                if (fn_801E1E04(ST, "x_pos_delta", "") == 0) p->pos.x = f;
+                else p->pos.x += f;
+            }
+            v = fn_801E1E04(ST, "y_pos_override", "unsupported_key");
+            if (v != 0x7fffffff && v) {
+                f = fn_801E1E30(ST, "y_pos", "");
+                if (fn_801E1E04(ST, "y_pos_delta", "") == 0) SetY(p->pos, f);
+                else AddY(p->pos, f);
+            }
+            v = fn_801E1E04(ST, "z_pos_override", "unsupported_key");
+            if (v != 0x7fffffff && v) {
+                f = fn_801E1E30(ST, "z_pos", "");
+                if (fn_801E1E04(ST, "z_pos_delta", "") == 0) SetZ(p->pos, f);
+                else AddZ(p->pos, f);
             }
         }
+        v = fn_801E1E04(ST, "billboard", "unsupported_key");
+        if (v != 0x7fffffff && v) {
+            p->inst->h2 |= 0x8000;
+            fn_80205680(p, 0.0f);
+        }
     }
+    if (p->configured) {
+        char* s = fn_801E1E58(ST, "saveGameAttribs", "none");
+        U32 bits = 0x10000000;
+        if (s && fn_80190C20(s, "respawner")) {
+            bits = 0x40000000;
+            if (!fn_80190C20(s, "saveState")) bits = 0x20000000;
+        }
+        p->SetSave(bits);
+    } else {
+        p->SetSave(0x10000000);
+    }
+    p->Reset();
+    fn_8023CE74(p, 0.0f);
+    p->inst->Bounds();
 
-    // visibility set
-    if (F(S32, p, 0x408) != -2) {
-        fn_8023AE8C(p, F(S32, p, 0x408));
+    if (p->visSet != -2) {
+        fn_8023AE8C(p, p->visSet);
     } else {
         int world = 1;
         char* set = 0;
-        if (F(S32, p, 0x264)) {
-            char* s = fn_801E1E58(ST, lbl_8037D730, lbl_8037D420);
-            if (s && !fn_80190C20(s, lbl_8037D74C)) world = 0;
-            set = fn_801E1E58(ST, lbl_8037D754, lbl_8037D420);
+        if (p->configured) {
+            char* s = fn_801E1E58(ST, "visibility_set_placement", "unsupported_key");
+            if (s && !fn_80190C20(s, "world")) world = 0;
+            set = fn_801E1E58(ST, "visibility_set_specific_set", "unsupported_key");
         }
-        F(S32, lbl_803D6A08, 0x34) = world;
+        lbl_803D6A08.world = world;
         fn_8023AE1C(p, set);
-        F(S32, lbl_803D6A08, 0x34) = 0;
+        lbl_803D6A08.world = 0;
     }
     fn_80253E3C(lbl_80405778, p);
-    F(S32, p, 0x88) = 1;
-    F(S32, p, 0x258) = 0;
-    F(S32, p, 0x254) = 1;
-    if (F(S32, p, 0x264)) {
+    p->f254 = 1;
+    p->onStage = 0;
+    p->f88 = 1;
+    if (p->configured) {
         fn_801E1DFC(ST);
-        fn_801E1E00(ST, lbl_8037D4A8);
-        if (fn_801E1E04(ST, lbl_8037D770, lbl_8037D788) == 1) fn_80252418(p);
-        if (fn_801E1E04(ST, lbl_8037D798, lbl_8037D798) == 1) F(S32, p, 0x258) = 1;
+        fn_801E1E00(ST, "simple_info");
+        if (fn_801E1E04(ST, "simple_non_protagonist", "non_protagonist") == 1) fn_80252418(p);
+        if (fn_801E1E04(ST, "always_on_stage", "always_on_stage") == 1) p->onStage = 1;
         fn_801E1DFC(ST);
-        fn_801E1E00(ST, lbl_8037D7A8);
-        char* mot = fn_801E1E58(ST, lbl_8037D7B4, lbl_8037D7B4);
-        if (mot && mot[0] && fn_80190C20(mot, lbl_8037D084)) {
-            char* scr = fn_801E1E58(ST, lbl_8037D7C4, lbl_8037D7C4);
-            char* sub = fn_801E1E58(ST, lbl_8037D7D4, lbl_8037D7D4);
-            int act = fn_801E1E04(ST, lbl_8037D7DC, lbl_8037D7DC);
-            PORT_TEMP0(char, buf[0x100]);
-            fn_80190DEC(buf, F(char*, MGR, 0));
-            fn_801CB128(MGR, lbl_8037D7EC);
-            fn_8023B764(p, sub, mot, scr, (unsigned short)act, 0, 0xffff);
-            fn_801CB128(MGR, buf);
+        fn_801E1E00(ST, "animation");
+        s = fn_801E1E58(ST, "motion_filename", "motion_filename");
+        if (s && *s && fn_80190C20(s, "none")) {
+            char* script = fn_801E1E58(ST, "script_filename", "script_filename");
+            char* sub = fn_801E1E58(ST, "subdir", "subdir");
+            int action = fn_801E1E04(ST, "start_action", "start_action");
+            PORT_TEMP0(char, old[0x100]);
+            GetPath(old);
+            fn_801CB128(MGR, "environ\\");
+            fn_8023B764(p, sub, s, script, (U16)action, 0, 0xffff);
+            fn_801CB128(MGR, old);
         }
         fn_801E1DFC(ST);
-        fn_801E1E00(ST, lbl_8037D7F8);
-        if (fn_801E1E04(ST, lbl_8037D808, lbl_8037D81C) == 1) fn_80205190(p, fn_801E1E30(ST, lbl_8037D82C, lbl_8037D83C));
-        if (fn_801E1E04(ST, lbl_8037D844, lbl_8037D858) == 1) fn_802052A4(p, fn_801E1E30(ST, lbl_8037D868, lbl_8037D878));
-        if (fn_801E1E04(ST, lbl_8037D880, lbl_8037D894) == 1) fn_802053BC(p, fn_801E1E30(ST, lbl_8037D8A4, lbl_8037D8B4));
-        if (fn_801E1E04(ST, lbl_8037D8BC, lbl_8037D8D0) == 1) fn_802054D4(p);
-        float f = fn_801E1E30(ST, lbl_8037D8D8, lbl_8037D8EC);
-        if (f != K_UNSET) Shift(p, Vec3f(f, K_ZERO, K_ZERO));
-        f = fn_801E1E30(ST, lbl_8037D8F4, lbl_8037D908);
-        if (f != K_UNSET) Shift(p, Vec3f(K_ZERO, f, K_ZERO));
-        f = fn_801E1E30(ST, lbl_8037D910, lbl_8037D924);
-        if (f != K_UNSET) Shift(p, Vec3f(K_ZERO, K_ZERO, f));
+        fn_801E1E00(ST, "bounding_box");
+        if (fn_801E1E04(ST, "bounding_x_override", "xsize_enable") == 1)
+            fn_80205190(p, fn_801E1E30(ST, "bounding_x_size", "xsize"));
+        if (fn_801E1E04(ST, "bounding_y_override", "ysize_enable") == 1)
+            fn_802052A4(p, fn_801E1E30(ST, "bounding_y_size", "ysize"));
+        if (fn_801E1E04(ST, "bounding_z_override", "zsize_enable") == 1)
+            fn_802053BC(p, fn_801E1E30(ST, "bounding_z_size", "zsize"));
+        if (fn_801E1E04(ST, "bounding_tight_xz", "tightxz") == 1) fn_802054D4(p);
+        f = fn_801E1E30(ST, "bounding_x_center", "xcenter");
+        if (f != UNSET) p->Shift(Vec3f(f, 0.0f, 0.0f));
+        f = fn_801E1E30(ST, "bounding_y_center", "ycenter");
+        if (f != UNSET) p->Shift(Vec3f(0.0f, f, 0.0f));
+        f = fn_801E1E30(ST, "bounding_z_center", "zcenter");
+        if (f != UNSET) p->Shift(Vec3f(0.0f, 0.0f, f));
+        const char* keys[3] = { "phase1_enable", "phase2_enable", "phase3_enable" };
+        const char* alts[3] = { "Phase 1", "Phase 2", "Phase 3" };
         for (int i = 0; i < 3; i++) {
-            char* s = fn_801E1E58(ST, lbl_8037D95C[i], lbl_8037D980[i]);
-            int v = 0;
-            if (!s || fn_80190D44(s, lbl_8037D198) != 0) v = 1;
-            F(S32, p, 0x3f8 + i * 4) = v;
+            int on = 0;
+            char* s = fn_801E1E58(ST, keys[i], alts[i]);
+            if (!s || fn_80190D44(s, "False")) on = 1;
+            p->phase[i] = on;
         }
     }
-    F(S32, p, 0x278) = 0;
-    F(S32, p, 0x274) = 0;
+    p->f274 = 0;
+    p->f278 = 0;
     fn_8020B34C(p);
     return 1;
 }
