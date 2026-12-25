@@ -8,6 +8,7 @@
 #include "game/light.h"
 #include "game/menu.h"
 #include "game/query.h"
+#include "game/query_aabb.h"
 #include "game/scene.h"
 #include "game/surface_types.h"
 #include "game/world.h"

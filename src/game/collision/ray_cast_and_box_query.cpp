@@ -2,6 +2,7 @@
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/query.h"
+#include "game/query_aabb.h"
 #include "game/unit.h"
 #include "game/inline/helpers.h"
 

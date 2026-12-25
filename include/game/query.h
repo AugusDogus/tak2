@@ -4,7 +4,7 @@
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/check.h"
-#include "game/query_aabb.h"
+#include "game/query_base.h"
 
 // Entities in a sphere. Type string "Sphere", vtable 0x80373530.
 class CQuerySphere : public CQuery {

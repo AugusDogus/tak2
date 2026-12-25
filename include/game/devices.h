@@ -23,6 +23,7 @@
 #include "game/device.h"
 #include "game/enemy_class.h"
 #include "game/napalm.h"
+#include "game/query_aabb.h"
 #include "game/zipline.h"
 #include "game/trampoline.h"
 #include "game/teeter.h"
