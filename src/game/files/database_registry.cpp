@@ -65,7 +65,7 @@ int Database__RegisterRecord(void* object, int kind, char* data, int type, int f
     }
     DatabaseRecord* record = (DatabaseRecord*)SList__PopFront(&gDatabase.freeRecords);
     if (!record) {
-        Database__OutOfRecords();
+        Database__OnPoolEmpty();
         return 0;
     }
     SList__PushFront(&entry->records, record);
@@ -89,7 +89,7 @@ DatabaseObjectEntry* Database__GetOrCreateObject(void* object, int kind) {
     if (!entry) {
         entry = (DatabaseObjectEntry*)SList__PopFront(&gDatabase.freeObjects);
         if (!entry) {
-            Database__OutOfRecords();
+            Database__OnPoolEmpty();
             return 0;
         }
         SList__PushFront(&gDatabase.objects, entry);

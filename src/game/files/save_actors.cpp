@@ -369,7 +369,7 @@ extern "C" void SaveGame__CreateMissingActors(SaveGame* self, U32 stateMask)
                 for (int thread = TS_THREAD_AI; thread >= 0; thread--) {
                     int source = saved->anims[thread];
                     if (!source || created->ts->threads[thread]) continue;
-                    char* file = Database__GetFileNameForObject(source, 0);
+                    char* file = Database__GetFileNameByRecordId(source, 0);
                     int type = thread == TS_THREAD_AI ? kChunkAiScript : kChunkAnimScript;
                     if (AnimScript__LoadThread(created->ts, thread, file, type, 1) && thread == TS_THREAD_AI) {
                         created->ts->threads[TS_THREAD_AI]->flags |= TS_STARTED;

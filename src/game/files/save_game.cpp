@@ -130,7 +130,7 @@ extern "C" void SaveGame__SetNumCollected(SaveGame* self, int count)
     for (int i = 2; i >= 0; i--) records[i].numCollected = count;
 }
 
-extern "C" void SaveGame__CopySharedDataToRecords(SaveGame* self, DateTime* date)
+extern "C" void SaveGame__SetDate(SaveGame* self, DateTime* date)
 {
     SaveRecord* records = self->records;
     for (int i = 0; i <= 2; i++) records[i].date = *date;
@@ -225,7 +225,7 @@ extern "C" void SaveGame__BuildRecord(SaveGame* self)
         break;
     }
     DateTime date = gMemoryCard->GetCurrentDateTime();
-    SaveGame__CopySharedDataToRecords(self, &date);
+    SaveGame__SetDate(self, &date);
     GameSetup* setup = &gGame->setup;
     self->record->stereo = setup->stereo;
     self->record->rumble = setup->rumble[0];

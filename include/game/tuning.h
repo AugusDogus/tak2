@@ -19,7 +19,7 @@ public:
 
 // The values of the tuning table of a name, loaded from its .var file when it is first asked for.
 template <class T> static inline T& GetTuningValues(TuningTableList* tables, const char* name, const char* extension) {
-    TuningTableOf<T>* table = (TuningTableOf<T>*)TuningTable__FindByName(tables, name, sizeof(T));
+    TuningTableOf<T>* table = (TuningTableOf<T>*)TuningTableList__FindByName(tables, name, sizeof(T));
     if (!table) {
         table = new TuningTableOf<T>;
         TuningTable__Load(table, name, extension);

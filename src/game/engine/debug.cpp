@@ -17,7 +17,7 @@ static char sUnusedText[0x80];                      // nothing uses it
 const char* gMissingFileName;                       // argument of the last Debug__ReportMissingFile
 Task* gCurrentTask;                                 // the running task, 0 outside of tasks
 S32 gDebugMessageBuffer[kMessageBufferWords];       // message buffer
-U8 gDebugMessageFill;                               // first argument of Debug__InitializeMessageBuffer
+U8 gDebugMessageValue;                               // first argument of Debug__InitializeMessageBuffer
 char gDebugStream[0x200];                           // text of the last DebugPrintf
 
 extern "C" {
@@ -54,7 +54,7 @@ void Debug__InitializeMessageBuffer(U8 value, int fillWithOnes) {
     if (fillWithOnes) fill = -1;
     S32* p = gDebugMessageBuffer;
     for (int i = 0; i < kMessageBufferWords; i++) *p++ = fill;
-    gDebugMessageFill = value;
+    gDebugMessageValue = value;
 }
 
 // The text is formatted but not printed anywhere.

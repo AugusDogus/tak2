@@ -118,7 +118,7 @@ int DynamicBoneChain::Attach(Instance* inst, const Mtx44* mtx)
 // read straight into the chain and the table gets a copy. Then sets up the box, on its bone or in the instance.
 extern "C" void DynamicBoneChain__LoadParams(DynamicBoneChain* self)
 {
-    DynamicBoneChainParams* params = (DynamicBoneChainParams*)TuningTable__FindByName(gTuning, self->name, sizeof(ChainVars));
+    DynamicBoneChainParams* params = (DynamicBoneChainParams*)TuningTableList__FindByName(gTuning, self->name, sizeof(ChainVars));
     if (!params) {
         params = new DynamicBoneChainParams;
         params->Settings()->chain = self;

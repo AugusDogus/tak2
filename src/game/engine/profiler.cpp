@@ -28,7 +28,7 @@ U32 gLastTime = 0;                  // result of the last Timer__GetMilliseconds
 typedef long long Ticks __attribute__((aligned(4)));
 
 S32 gNextFrameStart;                // next entry of gFrameStartTimes
-Ticks gTimerLo_A;                   // time of the last Timer__GetMilliseconds call, in ticks
+Ticks gTimerTicks;                   // time of the last Timer__GetMilliseconds call, in ticks
 static Ticks sUnusedTime;           // nothing uses it
 Ticks gTimerStart;                  // start of the timer
 U32 gFirstTimerStart;               // milliseconds at the first start, never read
@@ -58,7 +58,7 @@ extern "C" {
 // Starts the timer at 0.
 void Timer__Init() {
     long long ticks = OSGetTime();
-    gTimerLo_A = ticks;
+    gTimerTicks = ticks;
     gTimerStart = ticks;
     U32 now = Timer__GetMilliseconds();
     gLastTime = now;
@@ -77,7 +77,7 @@ void Timer__Shutdown() {}
 unsigned Timer__GetMilliseconds() {
     if (gUseRecordedTime) return gRecordedTime;
     long long ticks = OSGetTime();
-    gTimerLo_A = ticks;
+    gTimerTicks = ticks;
     unsigned long long ms = (unsigned long long)(ticks - gTimerStart) / (OS_TIMER_CLOCK / 1000);
     gLastTime = ms;
     return ms;
@@ -161,7 +161,7 @@ void Profiler__Shutdown() {
 
 // Once per frame: prints the legend of the bars if sections were added, files the times of the finished frame in the
 // history and starts the next one.
-void Profiler__Print() {
+void Profiler__NextFrame() {
     int i;
     if (!gProfilerRecords) return;
     if (gProfilerLegendChanged) {
@@ -211,12 +211,12 @@ void Profiler__Start(int id) {
     if (!gProfilerRecords || id == -1 || !gProfilerRunning) return;
     Timer__GetMilliseconds();
     if (gProfilerRecords[id].overlapping == 1) {
-        gProfilerRecords[id].start = gTimerLo_A;
+        gProfilerRecords[id].start = gTimerTicks;
         return;
     }
     if (gProfilerDepth > 0) Profiler__AccumulateSection(gProfilerStack[gProfilerDepth - 1]);
     gProfilerStack[gProfilerDepth++] = id;
-    gProfilerRecords[id].start = gTimerLo_A;
+    gProfilerRecords[id].start = gTimerTicks;
 }
 
 // Stops timing section `id` and resumes the one it interrupted.
@@ -226,13 +226,13 @@ void Profiler__Stop(int id) {
     Profiler__AccumulateSection(id);
     if (gProfilerRecords[id].overlapping != 1) {
         gProfilerDepth--;
-        if (gProfilerDepth > 0) gProfilerRecords[gProfilerStack[gProfilerDepth - 1]].start = gTimerLo_A;
+        if (gProfilerDepth > 0) gProfilerRecords[gProfilerStack[gProfilerDepth - 1]].start = gTimerTicks;
     }
 }
 
 // Adds the time since the start of the section to the current frame.
 void Profiler__AccumulateSection(int id) {
-    int ticks = (S32)gTimerLo_A - (S32)gProfilerRecords[id].start;
+    int ticks = (S32)gTimerTicks - (S32)gProfilerRecords[id].start;
     if (ticks < 0) ticks = 0;
     gProfilerRecords[id].ticks[gProfilerFrame] += ticks;
 }

@@ -1363,7 +1363,7 @@ address	name	origin	evidence
 800711AC	SaveGame__SetLevel	descriptive	writes level in all three records and in the object
 800711D0	SaveGame__SetHealth	descriptive	writes the health fraction in all three records
 800711F0	SaveGame__SetNumCollected	descriptive	writes numCollected in all three records
-80071210	SaveGame__CopySharedDataToRecords	descriptive, from dbzsagas-decomp (same engine)	
+80071210	SaveGame__SetDate	descriptive	writes the date in all three records, like SetLevel, SetHealth and SetNumCollected
 80071290	SaveGame__AllocUnpacked	descriptive	allocates and clears the unpacked record, sets its size
 80071314	SaveGame__SerializePersistentData	descriptive	saves PersistentData in record 98, or reads it back when save is 0
 800714AC	SaveGame__BuildRecord	descriptive	fills all sections and the head of the current record, then packs it
@@ -4888,7 +4888,7 @@ address	name	origin	evidence
 801BC884	Profiler__Reset	descriptive	Clears all records and counters and registers the standard sections again
 801BC8D4	Profiler__InitTimingBars	descriptive, from dbzsagas-decomp (same engine)	
 801BCA60	Profiler__Shutdown	descriptive	Frees the records and the order table; called by App__ShutdownRuntime
-801BCAAC	Profiler__Print	descriptive	
+801BCAAC	Profiler__NextFrame	descriptive	called once per frame: files the times of the finished frame and starts the next one; prints only the legend, when it changed
 801BCCA8	Profiler__SetName	descriptive	
 801BCD70	Profiler__Start	descriptive	
 801BCE44	Profiler__Stop	descriptive	
@@ -5258,7 +5258,7 @@ address	name	origin	evidence
 801CD85C	CameraLOD__GetNearestCameraDistance	descriptive, from dbzsagas-decomp (same engine)	
 801CD958	TuningTableList__Construct	descriptive	Clears the head and returns this; its result goes to gTuning
 801CD964	TuningTableList__Destroy	descriptive, from dbzsagas-decomp (same engine)	
-801CD9DC	TuningTable__FindByName	descriptive, from dbzsagas-decomp (same engine)	
+801CD9DC	TuningTableList__FindByName	descriptive	walks a TuningTableList for a table with this name and data size
 801CDA84	TuningTableList__Add	descriptive	Pushes a table on the front of the list
 801CDA94	TuningTable__Construct	descriptive	Constructor of TuningTable: EventHandler constructor, vtable, clears name and next
 801CDADC	TuningTable__Destroy	descriptive, from dbzsagas-decomp (same engine)	
@@ -7207,7 +7207,7 @@ address	name	origin	evidence
 80272C78	Database__GetItem	descriptive	item of the chunk of a type and name
 80272CD0	Database__GetSurfaceTypeCount	descriptive	Item count of chunk type 0x83, whose names fill the surface type table
 80272CF8	Database__GetSurfaceTypeName	descriptive	Item of chunk type 0x83, compared with the surface type names
-80272D20	Database__OutOfRecords	descriptive	Empty; called by Database__RegisterRecord when no free record is left
+80272D20	Database__OnPoolEmpty	descriptive	empty; called when no free record or no free object entry is left
 80272D24	Database__Initialize	descriptive	Clears the registry lbl_803D6D58 and allocates its two pools
 80272DEC	Database__ResetQueries	descriptive	Clears the current object and the current record of the running searches
 80272E10	Database__Shutdown	descriptive, from dbzsagas-decomp (same engine)	
@@ -7248,7 +7248,7 @@ address	name	origin	evidence
 80273C58	Database__LoadFromMemoryAsync	descriptive, from dbzsagas-decomp (same engine)	
 80273CE4	Database__AsyncLoadTask	descriptive, from dbzsagas-decomp (same engine)	
 80273D64	dblFind	descriptive	
-80273DC8	Database__GetFileNameForObject	descriptive, from dbzsagas-decomp (same engine)	
+80273DC8	Database__GetFileNameByRecordId	descriptive	searches the loaded files for a record with this id, returns the name of the file
 80273E4C	Database__GetFirstRecordId	descriptive	id of the first record in the list of the loaded file with this name, the one registered last
 80273ED8	Database__PathSuffixMatches	descriptive, from dbzsagas-decomp (same engine)	
 80273FA0	Database__ParseFile	descriptive	walks the chunks of the file in the buffer, calls their loaders and registers the results
@@ -12013,14 +12013,14 @@ address	name	origin	evidence
 80405F18	sPathPositionReady	descriptive	guard of the static local sPathPosition
 80405F1C	gMissingFileName	descriptive	argument of the last Debug__ReportMissingFile
 80405F20	gCurrentTask	descriptive	the task that runs
-80405F24	gDebugMessageFill	descriptive	first argument of Debug__InitializeMessageBuffer
+80405F24	gDebugMessageValue	descriptive	first argument of Debug__InitializeMessageBuffer; the second one chooses the fill
 80405F26	gUnusedAppValue	descriptive	written by App__SetUnusedValue, never read
 80405F2C	gCurMemPool	descriptive	
 80405F30	gFreeMemPools	descriptive	
 80405F34	gMemPoolList	descriptive	
 80405F38	gMainContext	descriptive	saved context of the main program
 80405F44	gNextFrameStart	descriptive	next entry of the times of the last frames
-80405F48	gTimerLo_A	descriptive	
+80405F48	gTimerTicks	descriptive	64-bit time of the last Timer__GetMilliseconds call, in ticks
 80405F58	gTimerStart	descriptive	start of the timer in ticks
 80405F60	gFirstTimerStart	descriptive	milliseconds at the first start
 80405F64	gProfilerSectionCount	descriptive	sections registered

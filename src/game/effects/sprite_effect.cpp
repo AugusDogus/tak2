@@ -22,7 +22,7 @@ SIZE_CHECK(SpriteEffectVars, 0x114);
 // The settings with this name; they are created and loaded if there are none yet.
 static inline SpriteEffectVars* FindSettings(TuningTableList* tables, const char* name, const char* extension)
 {
-    SpriteEffectVars* table = (SpriteEffectVars*)TuningTable__FindByName(tables, name, sizeof(SpriteEffectSettings));
+    SpriteEffectVars* table = (SpriteEffectVars*)TuningTableList__FindByName(tables, name, sizeof(SpriteEffectSettings));
     if (!table) {
         table = new SpriteEffectVars;
         TuningTable__Load(table, name, extension);

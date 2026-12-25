@@ -163,7 +163,7 @@ DatabaseFile* dblFind(const char* name) {
 }
 
 // Name of the loaded file that has the record with this id. outType: type of the record, may be 0.
-char* Database__GetFileNameForObject(int id, U16* outType) {
+char* Database__GetFileNameByRecordId(int id, U16* outType) {
     for (DatabaseFile* file = FirstFile(); file; file = NextFile()) {
         if (Database__FindRecord(file, kRecordAny, 0, id, outType, 0, 0, 0)) return file->name;
     }

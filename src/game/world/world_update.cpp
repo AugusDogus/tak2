@@ -57,7 +57,7 @@ int CWorld::Update() {
         Fade__StartInPreset(0, 0, 0);
         fadeInFrame = kNoFrame;
     }
-    if (showProfiler) Profiler__Print();
+    if (showProfiler) Profiler__NextFrame();
     Profiler__Start(PROFILE_GAME_LOGIC);
     CWorld__UpdateGameSpeed(this);
     ApproachZero(gPlantFeatherDelay, gTime.dt);

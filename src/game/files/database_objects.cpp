@@ -146,7 +146,7 @@ char* Database__GetSurfaceTypeName(DatabaseFile* database, int index) {
 }
 
 // Called when no free object or record is left. Empty in this build.
-void Database__OutOfRecords() {}
+void Database__OnPoolEmpty() {}
 
 // Sets up the registry with pools for this many objects and records.
 void Database__Initialize(int objects, int records) {

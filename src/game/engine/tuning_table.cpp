@@ -21,7 +21,7 @@ TuningTableList::~TuningTableList()
 
 extern "C" {
 // The data size tells tables of different classes with the same name apart.
-TuningTable* TuningTable__FindByName(TuningTableList* self, const char* name, int dataSize)
+TuningTable* TuningTableList__FindByName(TuningTableList* self, const char* name, int dataSize)
 {
     if (name && *name) {
         for (TuningTable* table = self->first; table; table = table->next) {
