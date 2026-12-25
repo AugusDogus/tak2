@@ -79,9 +79,6 @@ enum AvatarSwing {
     AVATAR_SWING_UP = 0x3E04
 };
 
-// ts_Actor::scriptFlags of a mover: stands on something, set and cleared with CMover::onGround.
-enum { kScriptOnGround = 0x10000000 };
-
 // Piece of a burst enemy. The pieces gather again when a tikimen rises (ENEMY_STATE_RESPAWN).
 struct EnemyPiece {
     GP(CShatterPieces) body;

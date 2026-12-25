@@ -452,7 +452,7 @@ extern "C" void CEnemy__StateGrapnel(CEnemy* self)
         ZeroVec(v);
         self->vel = v;
         self->onGround = 1;
-        self->ts->scriptFlags |= kScriptOnGround;
+        self->ts->scriptFlags |= TS_ON_GROUND;
         if (self->kind == ENEMY_GRUNT) CActor__StartAnimation(self, 0x1900, 0, 0, 0);
         if (self->kind == ENEMY_IMP) CActor__StartAnimation(self, 0xE00, 0, 0, 0);
         CEnemy__SetPhase(self, kPhaseEnd);
@@ -510,7 +510,7 @@ extern "C" void CEnemy__StateMerv(CEnemy* self)
         // Here partner is the attacker and event the id of the emitter.
         self->partner = (CEnemy*)self->hit.by;
         self->onGround = 0;
-        self->ts->scriptFlags &= ~kScriptOnGround;
+        self->ts->scriptFlags &= ~TS_ON_GROUND;
         SetY(v, 0.9f);
         self->gravity = 0.0f;
         self->vel = v;

@@ -14,7 +14,7 @@ static inline const RectXZ& Flatten(StageVolume* bounds)
 {
     const Aabb* box = &bounds->box;
     switch (bounds->kind) {
-    case 1: {
+    case StageVolume::kSegment: {
         RectXZ& r = bounds->rect;
         const Vec3f& start = bounds->start;
         const Vec3f& delta = bounds->delta;
@@ -34,7 +34,7 @@ static inline const RectXZ& Flatten(StageVolume* bounds)
         }
         break;
     }
-    case 2:
+    case StageVolume::kBox:
         Rect__SetFromAabbXZ(&bounds->rect, box);
         break;
     }

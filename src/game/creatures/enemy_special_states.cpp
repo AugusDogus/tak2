@@ -607,7 +607,7 @@ void Grunt__UpdateMount(CEnemy* self)
             ZeroVec(v);
             self->gravity = 0.0f;
             self->onGround = 0;
-            self->ts->scriptFlags &= ~kScriptOnGround;
+            self->ts->scriptFlags &= ~TS_ON_GROUND;
             switch (self->event) {
             case 1: CActor__StartAnimation(self, 0xF00, 0, 0, 0); break;
             case 2: CActor__StartAnimation(self, 0x1100, 0, 0, 0); break;

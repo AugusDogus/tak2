@@ -265,7 +265,7 @@ extern "C" void CEnemy__IdlePuffer(CEnemy* self)
     case 1:     // leaps
         CEnemy__SetBox(self, 1.0f, 1.0f, 1.0f, -100.0f);
         self->onGround = 0;
-        self->ts->scriptFlags &= ~kScriptOnGround;
+        self->ts->scriptFlags &= ~TS_ON_GROUND;
         SetY(v, 16.0f);
         self->vel = v;
         WaitForAnimation(self);

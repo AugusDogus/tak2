@@ -429,7 +429,7 @@ void CEnemy__DyingImp(CEnemy* self)
         break;
     case kPhaseRun:
         self->onGround = 0;
-        self->ts->scriptFlags &= ~kScriptOnGround;
+        self->ts->scriptFlags &= ~TS_ON_GROUND;
         if (self->respawnTime < gTime.prevTime) {
             self->gravity = -9.81f;
             if (self->trails[0]) Attacher__FreeById((U32)self->trails[0]);

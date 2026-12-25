@@ -324,7 +324,7 @@ int CProtagonist::SaveRestore(void* record, int save)
 // Bounds of the turned box in the world.
 static inline int GetBounds(const ObbShape& box, StageVolume* out)
 {
-    out->kind = 2;
+    out->kind = StageVolume::kBox;
     Vec3f e;
     e.x = X(box.box.hi) * fabsf(box.rot->m[0]) + Y(box.box.hi) * fabsf(box.rot->m[3]) + Z(box.box.hi) * fabsf(box.rot->m[6]);
     e.y = X(box.box.hi) * fabsf(box.rot->m[1]) + Y(box.box.hi) * fabsf(box.rot->m[4]) + Z(box.box.hi) * fabsf(box.rot->m[7]);
