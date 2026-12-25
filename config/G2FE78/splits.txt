@@ -12729,6 +12729,98 @@ game/fn_80187FD8.cpp:
 game/fn_80188004.cpp:
 	.text       start:0x80188004 end:0x80188030
 
+libm/ef_acos.c:
+	.text       start:0x8018BDD4 end:0x8018C020
+	.sdata      start:0x804051A8 end:0x804051F0
+	.sdata2     start:0x8040646C end:0x804064A4
+
+libm/ef_asin.c:
+	.text       start:0x8018C020 end:0x8018C24C
+	.sdata      start:0x804051F0 end:0x80405230
+	.sdata2     start:0x804064A4 end:0x804064E0
+
+libm/ef_atan2.c:
+	.text       start:0x8018C24C end:0x8018C46C
+	.sdata      start:0x80405230 end:0x80405260
+	.sdata2     start:0x804064E0 end:0x804064F8
+
+libm/ef_exp.c:
+	.text       start:0x8018C46C end:0x8018C698
+	.sdata      start:0x80405260 end:0x804052A8
+	.sdata2     start:0x804064F8 end:0x8040653C
+
+libm/ef_fmod.c:
+	.text       start:0x8018C698 end:0x8018C860
+	.sdata2     start:0x8040653C end:0x80406548
+
+libm/ef_pow.c:
+	.text       start:0x8018C860 end:0x8018CF54
+	.sdata      start:0x804052A8 end:0x80405338
+	.sdata2     start:0x80406548 end:0x804065CC
+
+libm/ef_sqrt.c:
+	.text       start:0x8018CF54 end:0x8018D04C
+	.sdata2     start:0x804065CC end:0x804065D4
+
+libm/sf_atan.c:
+	.text       start:0x8018D04C end:0x8018D25C
+	.sdata      start:0x80405338 end:0x8040534C
+	.sdata2     start:0x804065D4 end:0x80406628
+
+libm/sf_cos.c:
+	.text       start:0x8018D25C end:0x8018D338
+	.sdata      start:0x8040534C end:0x80405350
+	.sdata2     start:0x80406628 end:0x8040662C
+
+libm/sf_fabs.c:
+	.text       start:0x8018D338 end:0x8018D35C
+
+libm/sf_floor.c:
+	.text       start:0x8018D35C end:0x8018D424
+	.sdata      start:0x80405350 end:0x80405358
+	.sdata2     start:0x8040662C end:0x80406630
+
+libm/sf_sin.c:
+	.text       start:0x8018D424 end:0x8018D500
+	.sdata      start:0x80405358 end:0x8040535C
+
+libm/sf_tan.c:
+	.text       start:0x8018D500 end:0x8018D580
+	.sdata      start:0x8040535C end:0x80405360
+
+libm/sf_scalbn.c:
+	.text       start:0x8018D580 end:0x8018D69C
+	.sdata      start:0x80405360 end:0x80405370
+	.sdata2     start:0x80406630 end:0x80406640
+
+libm/kf_cos.c:
+	.text       start:0x8018D69C end:0x8018D788
+	.sdata      start:0x80405370 end:0x80405394
+	.sdata2     start:0x80406640 end:0x8040665C
+
+libm/kf_sin.c:
+	.text       start:0x8018D788 end:0x8018D834
+	.sdata      start:0x80405394 end:0x804053B0
+	.sdata2     start:0x8040665C end:0x80406678
+
+libm/kf_tan.c:
+	.text       start:0x8018D834 end:0x8018DA48
+	.sdata      start:0x804053B0 end:0x804053D0
+	.sdata2     start:0x80406678 end:0x804066B8
+
+libm/ef_rem_pio2.c:
+	.text       start:0x8018DA48 end:0x8018DD98
+	.sdata      start:0x804053D0 end:0x80405408
+	.sdata2     start:0x804066B8 end:0x80406A78
+
+libm/sf_copysign.c:
+	.text       start:0x8018DD98 end:0x8018DDCC
+
+libm/kf_rem_pio2.c:
+	.text       start:0x8018DDCC end:0x8018E650
+	.sdata      start:0x80405408 end:0x80405430
+	.sdata2     start:0x80406A78 end:0x80406AC0
+
 libc/strtoul.c:
 	.text       start:0x8019079C end:0x8019096C
 
@@ -12855,6 +12947,7 @@ libc/readr.c:
 
 libc/writer.c:
 	.text       start:0x801957B4 end:0x8019580C
+
 libgcc/_ashldi3.c:
 	.text       start:0x8019580C end:0x8019584C
 
@@ -12887,97 +12980,6 @@ libgcc/_eh.c:
 	.text       start:0x80196D20 end:0x80196DFC
 	.data       start:0x803A4150 end:0x803A4158
 	.bss        start:0x803D1250 end:0x803D126C
-libm/ef_acos.c:
-	.text       start:0x8018BDD4 end:0x8018C020
-	.sdata      start:0x804051A8 end:0x804051F0
-	.sdata2     start:0x8040646C end:0x804064A4
-
-libm/ef_asin.c:
-	.text       start:0x8018C020 end:0x8018C24C
-	.sdata      start:0x804051F0 end:0x80405230
-	.sdata2     start:0x804064A4 end:0x804064E0
-
-libm/ef_atan2.c:
-	.text       start:0x8018C24C end:0x8018C46C
-	.sdata      start:0x80405230 end:0x80405260
-	.sdata2     start:0x804064E0 end:0x804064F8
-
-libm/ef_exp.c:
-	.text       start:0x8018C46C end:0x8018C698
-	.sdata      start:0x80405260 end:0x804052A8
-	.sdata2     start:0x804064F8 end:0x8040653C
-
-libm/ef_fmod.c:
-	.text       start:0x8018C698 end:0x8018C860
-	.sdata2     start:0x8040653C end:0x80406548
-
-libm/ef_pow.c:
-	.text       start:0x8018C860 end:0x8018CF54
-	.sdata      start:0x804052A8 end:0x80405338
-	.sdata2     start:0x80406548 end:0x804065CC
-
-libm/ef_sqrt.c:
-	.text       start:0x8018CF54 end:0x8018D04C
-	.sdata2     start:0x804065CC end:0x804065D4
-
-libm/sf_atan.c:
-	.text       start:0x8018D04C end:0x8018D25C
-	.sdata      start:0x80405338 end:0x8040534C
-	.sdata2     start:0x804065D4 end:0x80406628
-
-libm/sf_cos.c:
-	.text       start:0x8018D25C end:0x8018D338
-	.sdata      start:0x8040534C end:0x80405350
-	.sdata2     start:0x80406628 end:0x8040662C
-
-libm/sf_fabs.c:
-	.text       start:0x8018D338 end:0x8018D35C
-
-libm/sf_floor.c:
-	.text       start:0x8018D35C end:0x8018D424
-	.sdata      start:0x80405350 end:0x80405358
-	.sdata2     start:0x8040662C end:0x80406630
-
-libm/sf_sin.c:
-	.text       start:0x8018D424 end:0x8018D500
-	.sdata      start:0x80405358 end:0x8040535C
-
-libm/sf_tan.c:
-	.text       start:0x8018D500 end:0x8018D580
-	.sdata      start:0x8040535C end:0x80405360
-
-libm/sf_scalbn.c:
-	.text       start:0x8018D580 end:0x8018D69C
-	.sdata      start:0x80405360 end:0x80405370
-	.sdata2     start:0x80406630 end:0x80406640
-
-libm/kf_cos.c:
-	.text       start:0x8018D69C end:0x8018D788
-	.sdata      start:0x80405370 end:0x80405394
-	.sdata2     start:0x80406640 end:0x8040665C
-
-libm/kf_sin.c:
-	.text       start:0x8018D788 end:0x8018D834
-	.sdata      start:0x80405394 end:0x804053B0
-	.sdata2     start:0x8040665C end:0x80406678
-
-libm/kf_tan.c:
-	.text       start:0x8018D834 end:0x8018DA48
-	.sdata      start:0x804053B0 end:0x804053D0
-	.sdata2     start:0x80406678 end:0x804066B8
-
-libm/ef_rem_pio2.c:
-	.text       start:0x8018DA48 end:0x8018DD98
-	.sdata      start:0x804053D0 end:0x80405408
-	.sdata2     start:0x804066B8 end:0x80406A78
-
-libm/sf_copysign.c:
-	.text       start:0x8018DD98 end:0x8018DDCC
-
-libm/kf_rem_pio2.c:
-	.text       start:0x8018DDCC end:0x8018E650
-	.sdata      start:0x80405408 end:0x80405430
-	.sdata2     start:0x80406A78 end:0x80406AC0
 
 dolphin/base/PPCArch.c:
 	.text       start:0x80196DFC end:0x80196F10
@@ -28206,6 +28208,21 @@ game/fn_8030B8F8.cpp:
 game/fn_8030B924.cpp:
 	.text       start:0x8030B924 end:0x8030B950
 
+libm/ef_log.c:
+	.text       start:0x8030BA8C end:0x8030BD0C
+	.sdata      start:0x80405998 end:0x804059E0
+	.sdata2     start:0x8040711C end:0x80407148
+
+libm/ef_log10.c:
+	.text       start:0x8030BD0C end:0x8030BE18
+	.sdata      start:0x804059E0 end:0x80405A08
+	.sdata2     start:0x80407148 end:0x8040715C
+
+libm/sf_ceil.c:
+	.text       start:0x8030BE18 end:0x8030BEDC
+	.sdata      start:0x80405A08 end:0x80405A10
+	.sdata2     start:0x8040715C end:0x80407160
+
 libc/tolower.c:
 	.text       start:0x8030BEDC end:0x8030BEF8
 
@@ -28244,6 +28261,11 @@ libc/strncmp.c:
 
 libc/strrchr.c:
 	.text       start:0x8030C7F0 end:0x8030C83C
+
+libgcc/__main.c:
+	.text       start:0x8030C83C end:0x8030C904
+	.data       start:0x803A9868 end:0x803A986C
+	.bss        start:0x803E75F0 end:0x803E75F8
 
 dolphin/ar/ar.c:
 	.text       start:0x8030E2F4 end:0x8030FDD4
@@ -28384,6 +28406,30 @@ dolphin/card/CARDUnlock.c:
 dolphin/card/CARDRdwr.c:
 	.text       start:0x8031CD80 end:0x8031D000
 
+dolphin/gx/GXMisc.c:
+	.text       start:0x803200A8 end:0x80320900
+	.data       start:0x803AF298 end:0x803AF2F0
+	.sbss       start:0x804062E8 end:0x80406300
+
+dolphin/gx/GXGeometry.c:
+	.text       start:0x80320900 end:0x80320C3C
+
+dolphin/gx/GXFrameBuf.c:
+	.text       start:0x80320C3C end:0x803215A0
+	.data       start:0x803AF2F0 end:0x803AFA70
+	.sdata2     start:0x80407368 end:0x80407378
+
+dolphin/gx/GXLight.c:
+	.text       start:0x803215A0 end:0x80321B88
+	.data       start:0x803AFA70 end:0x803AFA90
+	.sdata2     start:0x80407378 end:0x804073E0
+
+dolphin/gx/GXTexture.c:
+	.text       start:0x80321B88 end:0x803229D4
+	.data       start:0x803AFA90 end:0x803AFDA8
+	.sdata      start:0x80405A90 end:0x80405AD8
+	.sdata2     start:0x804073E0 end:0x80407418
+
 dolphin/gx/GXBump.c:
 	.text       start:0x803229D4 end:0x80322C48
 	.sdata2     start:0x80407418 end:0x80407430
@@ -28428,6 +28474,11 @@ bink/shared/radmem.c:
 	.text       start:0x8032DAF4 end:0x8032DC20
 	.data       start:0x803B3B58 end:0x803B3B60
 
+bink/src/sdk/decode/yuv.cpp:
+	.text       start:0x8032DC20 end:0x80334BF4
+	.data       start:0x803B3B60 end:0x803BE440
+	.bss        start:0x80403708 end:0x80404730
+
 bink/src/sdk/decode/binkacd.c:
 	.text       start:0x80334BF4 end:0x803358D0
 	.rodata     start:0x8038BC78 end:0x8038BCD8
@@ -28435,6 +28486,11 @@ bink/src/sdk/decode/binkacd.c:
 
 bink/shared/time/radcb.c:
 	.text       start:0x803358D0 end:0x80336004
+
+bink/src/sdk/decode/expand.c:
+	.text       start:0x80336004 end:0x80339694
+	.rodata     start:0x8038BCE0 end:0x8038C1A0
+	.data       start:0x803BE580 end:0x803BE5C0
 
 bink/src/sdk/popmal.c:
 	.text       start:0x80339694 end:0x8033985C
@@ -28447,47 +28503,6 @@ bink/src/sdk/decode/ngc/ngcrgb.c:
 bink/src/sdk/decode/ngc/ngcyuy2.c:
 	.text       start:0x8033C75C end:0x8033D08C
 
-bink/src/sdk/decode/ngc/binkngc.c:
-	.text       start:0x8034394C end:0x80343B08
-	.data       start:0x803BE5D8 end:0x803BE5E0
-libgcc/__main.c:
-	.text       start:0x8030C83C end:0x8030C904
-	.data       start:0x803A9868 end:0x803A986C
-	.bss        start:0x803E75F0 end:0x803E75F8
-dolphin/gx/GXMisc.c:
-	.text       start:0x803200A8 end:0x80320900
-	.data       start:0x803AF298 end:0x803AF2F0
-	.sbss       start:0x804062E8 end:0x80406300
-
-dolphin/gx/GXGeometry.c:
-	.text       start:0x80320900 end:0x80320C3C
-
-dolphin/gx/GXFrameBuf.c:
-	.text       start:0x80320C3C end:0x803215A0
-	.data       start:0x803AF2F0 end:0x803AFA70
-	.sdata2     start:0x80407368 end:0x80407378
-
-dolphin/gx/GXLight.c:
-	.text       start:0x803215A0 end:0x80321B88
-	.data       start:0x803AFA70 end:0x803AFA90
-	.sdata2     start:0x80407378 end:0x804073E0
-
-dolphin/gx/GXTexture.c:
-	.text       start:0x80321B88 end:0x803229D4
-	.data       start:0x803AFA90 end:0x803AFDA8
-	.sdata      start:0x80405A90 end:0x80405AD8
-	.sdata2     start:0x804073E0 end:0x80407418
-bink/src/sdk/decode/expand.c:
-	.text       start:0x80336004 end:0x80339694
-	.rodata     start:0x8038BCE0 end:0x8038C1A0
-	.data       start:0x803BE580 end:0x803BE5C0
-
-bink/src/sdk/bitplane.c:
-	.text       start:0x80341FB8 end:0x8034394C
-bink/src/sdk/decode/yuv.cpp:
-	.text       start:0x8032DC20 end:0x80334BF4
-	.data       start:0x803B3B60 end:0x803BE440
-	.bss        start:0x80403708 end:0x80404730
 bink/src/sdk/fft.c:
 	.text       start:0x8033D08C end:0x80341370
 	.rodata     start:0x8038C1A0 end:0x8038C1F8
@@ -28495,17 +28510,10 @@ bink/src/sdk/fft.c:
 bink/src/sdk/dct.c:
 	.text       start:0x80341370 end:0x80341FB8
 	.rodata     start:0x8038C200 end:0x80390700
-libm/ef_log.c:
-	.text       start:0x8030BA8C end:0x8030BD0C
-	.sdata      start:0x80405998 end:0x804059E0
-	.sdata2     start:0x8040711C end:0x80407148
 
-libm/ef_log10.c:
-	.text       start:0x8030BD0C end:0x8030BE18
-	.sdata      start:0x804059E0 end:0x80405A08
-	.sdata2     start:0x80407148 end:0x8040715C
+bink/src/sdk/bitplane.c:
+	.text       start:0x80341FB8 end:0x8034394C
 
-libm/sf_ceil.c:
-	.text       start:0x8030BE18 end:0x8030BEDC
-	.sdata      start:0x80405A08 end:0x80405A10
-	.sdata2     start:0x8040715C end:0x80407160
+bink/src/sdk/decode/ngc/binkngc.c:
+	.text       start:0x8034394C end:0x80343B08
+	.data       start:0x803BE5D8 end:0x803BE5E0

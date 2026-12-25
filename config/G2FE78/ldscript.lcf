@@ -216,29 +216,33 @@ FORCEFILES
     auto_03_8038A6E8_rodata.o
     auto_03_8038B6C8_rodata.o
     auto_03_8038BCD8_rodata.o
+    auto_03_8038C1F8_rodata.o
+    auto_03_80390700_rodata.o
     auto_04_80390900_data.o
     auto_04_803A40F8_data.o
+    auto_04_803A4158_data.o
     auto_04_803A4D80_data.o
     auto_04_803A68D4_data.o
     auto_04_803A8018_data.o
+    auto_04_803A986C_data.o
     auto_04_803AEDE0_data.o
     auto_04_803AFF88_data.o
-    auto_04_803B3B60_data.o
-    auto_04_803BE580_data.o
     auto_04_803BE5E0_data.o
     auto_05_803BE9A0_bss.o
-    auto_05_803D1250_bss.o
+    auto_05_803D126C_bss.o
     auto_05_803D3420_bss.o
+    auto_05_803E75F8_bss.o
     auto_05_80402A00_bss.o
-    auto_05_80403708_bss.o
     auto_05_80404830_bss.o
     auto_06_80404CE0_sdata.o
+    auto_06_80405430_sdata.o
     auto_06_80405460_sdata.o
     auto_06_804055A8_sdata.o
     auto_06_804056E4_sdata.o
-    auto_06_804059A8_sdata.o
+    auto_06_80405A10_sdata.o
     auto_06_80405A68_sdata.o
     auto_06_80405A78_sdata.o
+    auto_06_80405AD8_sdata.o
     auto_07_80405B40_sbss.o
     auto_07_80405F00_sbss.o
     auto_07_804062A0_sbss.o
@@ -246,10 +250,9 @@ FORCEFILES
     auto_08_80406460_sdata2.o
     auto_08_80406B40_sdata2.o
     auto_08_80406F50_sdata2.o
+    auto_08_80407160_sdata2.o
     auto_08_80407340_sdata2.o
     auto_08_804074C8_sdata2.o
-    auto_08_80406F48_sdata2.o
-    auto_08_80407418_sdata2.o
     /* The end of .rodata, after Bink's dct.c: tables and strings whose users retail dropped */
     auto_03_80390700_rodata.o
     auto_08_80406AC0_sdata2.o
