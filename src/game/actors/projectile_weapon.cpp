@@ -239,9 +239,7 @@ int ProjectileWeapon::TestHit(CActor* owner, RayHit* hit, RingRef<CActor>* ignor
 // Moves the weapon with its holder and fires it. The missile leaves along dir, or along the barrel without one.
 // It leaves only when the holder's animation is past the frame def->launchFrame (in ticks), unless *fire is set. An avatar whose Thwark is hidden
 // puts a Thwark weapon away instead.
-// Slot 1 of ProjectileWeapon.
-extern "C" void ProjectileWeapon__Update(ProjectileWeapon* self, CActor* owner, int part, int active, Vec3f* dir, int ticks, S32* fire, float power,
-                            Vec3f* target, int keepSpeed)
+void ProjectileWeapon::Update(CActor* owner, int part, int active, Vec3f* dir, short ticks, S32* fire, float power, Vec3f* target, int keepSpeed)
 {
     int putAway = 0;
     S32 unused = 0;
@@ -263,9 +261,9 @@ extern "C" void ProjectileWeapon__Update(ProjectileWeapon* self, CActor* owner, 
     Mtx33 barrel;
     Mtx33 rot;
     Vec3f start;
-    if (!Weapon__UpdatePose(self, owner, part, (Mat33*)&barrel, (Mat33*)&rot, &start, ticks, &unused)) return;
-    if (owner->ts->players[0].frame <= ((ProjectileWeaponDef*)(WeaponDef*)self->def)->launchFrame && !*fire) return;
-    ProjectileWeaponDef* d = (ProjectileWeaponDef*)(WeaponDef*)self->def;
+    if (!Weapon__UpdatePose(this, owner, part, (Mat33*)&barrel, (Mat33*)&rot, &start, ticks, &unused)) return;
+    if (owner->ts->players[0].frame <= ((ProjectileWeaponDef*)(WeaponDef*)def)->launchFrame && !*fire) return;
+    ProjectileWeaponDef* d = (ProjectileWeaponDef*)(WeaponDef*)def;
     Vec3f v;
     if (!dir) {
         v = barrel.Fwd();
@@ -307,8 +305,8 @@ extern "C" void ProjectileWeapon__Update(ProjectileWeapon* self, CActor* owner, 
             if (reserve < 0.0f) v.y += 1.0f;
         } while (reserve < 0.0f);
     }
-    ProjectileWeaponDef__FireMissile(d, &rot, &start, &v, Vec3f(0.0f, 0.0f, 0.0f), owner, self, target, keepSpeed);
-    Weapon__Hide(self);
+    ProjectileWeaponDef__FireMissile(d, &rot, &start, &v, Vec3f(0.0f, 0.0f, 0.0f), owner, this, target, keepSpeed);
+    Weapon__Hide(this);
 }
 
 // The missiles of this owner or weapon forget who fired them and are removed.

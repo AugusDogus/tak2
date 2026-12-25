@@ -455,45 +455,44 @@ static inline Vec3f Transform(const Vec3f& v, const Mat33& m)
 
 // Moves the blade and its box with the hand of the owner. Without a hand, or while it does not strike, the weapon is
 // inactive. In the first active frame the previous blade is the present one.
-// Slot 1 of MeleeWeapon.
-extern "C" void MeleeWeapon__Update(MeleeWeapon* self, CActor* owner, int part, int strike, Vec3f*, short ticks, S32* fire, float, Vec3f*, int)
+void MeleeWeapon::Update(CActor* owner, int part, int strike, Vec3f*, short ticks, S32* fire, float, Vec3f*, int)
 {
-    MeleeWeaponDef*& def = (MeleeWeaponDef*&)self->def;
+    MeleeWeaponDef*& def = (MeleeWeaponDef*&)this->def;
     Mtx33 turned;
     Mat33 hand;
     Vec3f pos;
-    if (!Weapon__UpdatePose(self, owner, part, &hand, (Mat33*)&turned, &pos, ticks, fire)) {
-        self->active = 0;
+    if (!Weapon__UpdatePose(this, owner, part, &hand, (Mat33*)&turned, &pos, ticks, fire)) {
+        active = 0;
         return;
     }
     if (!strike) {
-        self->active = 0;
+        active = 0;
         return;
     }
-    self->lastBlade.Set(self->blade.a, self->blade.b);
-    Vec3f newStart = pos + Transform(def->start * self->scale, hand);
-    Vec3f newEnd = pos + Transform(def->end * self->scale, hand);
+    lastBlade.Set(blade.a, blade.b);
+    Vec3f newStart = pos + Transform(def->start * scale, hand);
+    Vec3f newEnd = pos + Transform(def->end * scale, hand);
     Mat33 handRotation;
     F32 scaleX, scaleY, scaleZ;
     F32 shear0, shear1, shear2;
     Matrix3__Decompose(&hand, &handRotation, &scaleX, &scaleY, &scaleZ, &shear0, &shear1, &shear2);
     Vec3f handScale(scaleX, scaleY, scaleZ);
-    self->center = Transform(Transform(handScale, Mat33(def->offset)), hand) + pos;
+    center = Transform(Transform(handScale, Mat33(def->offset)), hand) + pos;
     Mat33 turn;
     turn.SetIdentity();
     if (LenSq(def->angles) > 0.0f) turn.SetEuler(def->angles);
-    self->rotation.Assign(turn);
-    self->rotation.Mul(handRotation);
+    rotation.Assign(turn);
+    rotation.Mul(handRotation);
     Segment corners;
     Vec3f size;
     size = Transform(def->size, Mat33(handScale));
     corners.Set(-Transform(size * 0.5f, Mat33(handScale)), Transform(size * 0.5f, Mat33(handScale)));
-    FitBox(self->box, corners.a, corners.b.Ref());
-    self->blade.Set(newStart, newEnd);
+    FitBox(box, corners.a, corners.b.Ref());
+    blade.Set(newStart, newEnd);
     int on = 1;
-    if (!self->active) {
-        self->lastBlade.Set(self->blade.a, self->blade.b);
-        self->active = on;
+    if (!active) {
+        lastBlade.Set(blade.a, blade.b);
+        active = on;
     }
 }
 

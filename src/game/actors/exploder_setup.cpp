@@ -128,6 +128,7 @@ static Tak1Level gTak1Levels[] = {
     { "STempleBoss", 1 },
     { "", 0 }
 };
+static S32 gUnusedTak1Level = 0;       // nothing uses it either, the name is a guess
 
 // Next setting of the section. As inline functions these would load the arguments in another order.
 #define READ_STRING(key) Attr__ReadString(&gAttrReader, key, key)

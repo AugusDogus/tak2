@@ -44,7 +44,7 @@ public:
     MeleeWeapon(MeleeWeaponDef* def);                                   // 0x80074A4C
     virtual ~MeleeWeapon();                                             // slot 0, 0x80074CB4
     virtual void Update(CActor* owner, int part, int active, Vec3f* dir, short ticks, S32* fire, float power,
-                        Vec3f* target, int keepSpeed) asm("MeleeWeapon__Update");  // slot 1, 0x8007777C
+                        Vec3f* target, int keepSpeed);  // slot 1, 0x8007777C
     virtual void DetachMissiles(CActor* owner, Weapon* weapon);         // slot 2, 0x80182630
     virtual int TestHit(CActor* owner, RayHit* hit, RingRef<CActor>* ignore);// slot 3, 0x80074D00
     virtual float GetDamage();                                          // slot 4, 0x80182634

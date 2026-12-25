@@ -13,8 +13,6 @@
 #include "game/surface_types.h"
 #include "game/world.h"
 
-static S32 gUnusedDebugFlag = 0;           // nothing uses it, the name is a guess
-
 extern "C" {
 S32 gShowPlants = 1;                        // 0 hides all plants
 

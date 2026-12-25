@@ -2205,7 +2205,6 @@ void MeleeWeaponDef__InitRecord(void*, void*);
 char* MeleeWeapon__ctor(char*, void*);
 void MeleeWeapon__dtor(char*, int);
 int MeleeWeapon__TestHit(void*, int, void*, void*);
-void MeleeWeapon__Update(MeleeWeapon* self, CActor* owner, int part, int strike, Vec3f* dir, short ticks, S32* fire, float power, Vec3f* target, int keepSpeed);
 void MeleeWeapon__PlayHitEffects(MeleeWeapon* self, Vec3f* pos);
 #endif
 #ifndef OWNS_8007811C
@@ -2268,7 +2267,6 @@ void ProjectileWeaponDef__InitRecord(ProjectileWeaponDef* self, void* data);
 CMissile* ProjectileWeaponDef__FireMissile(ProjectileWeaponDef* def, Mtx33* rot, Vec3f* start, Vec3f* velocity, const Vec3f& angVel, CActor* owner, Weapon* weapon, Vec3f* target, int keepSpeed);
 char* ProjectileWeapon__ctor(char*, void*);
 int ProjectileWeapon__TestHit();
-void ProjectileWeapon__Update(ProjectileWeapon* self, CActor* owner, int part, int active, Vec3f* dir, int ticks, S32* fire, float power, Vec3f* target, int keepSpeed);
 void ProjectileWeapon__DetachMissiles(ProjectileWeapon* self, CActor* owner, Weapon* weapon);
 void NapalmBlob__dtor(NapalmBlob* self, int flags);
 int NapalmBlob__Update(NapalmBlob* self, float dt);

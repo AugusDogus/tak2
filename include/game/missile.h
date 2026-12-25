@@ -60,7 +60,7 @@ public:
     ProjectileWeapon(ProjectileWeaponDef* def);                         // 0x80080EC4
     virtual ~ProjectileWeapon();                                        // slot 0, 0x801831A4
     virtual void Update(CActor* owner, int part, int active, Vec3f* dir, short ticks, S32* fire, float power,
-                        Vec3f* target, int keepSpeed) asm("ProjectileWeapon__Update"); // slot 1, 0x80080F60
+                        Vec3f* target, int keepSpeed); // slot 1, 0x80080F60
     virtual void DetachMissiles(CActor* owner, Weapon* weapon);         // slot 2, 0x8008152C
     virtual int TestHit(CActor* owner, RayHit* hit, RingRef<CActor>* ignore);// slot 3, 0x80080F58
     virtual float GetDamage();                                          // slot 4, 0x801831D4
