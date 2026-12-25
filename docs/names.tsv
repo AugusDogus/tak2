@@ -10,6 +10,9 @@ address	name	origin	evidence
 80003BAC	AvatarDeadMode__WantsControl	descriptive	slot 6: 1 when healthState > 2, remembers the previous mode
 80003BEC	Bilinear__SampleFloatGrid	descriptive, from dbzsagas-decomp (same engine)	
 80003D10	Bilinear__SampleByteGrid	descriptive	the byte version of Bilinear__SampleFloatGrid
+80003EAC	CollisionInterface__RejectsPair	descriptive	name of the method in the source
+80003EB4	CollisionInterface__ReportCollision	descriptive	name of the method in the source
+80003EB8	CollisionInterface__NextChild	descriptive	name of the method in the source
 80003EC0	SingleShapeInterface__GetShape	descriptive	slot 0 of vtable 0x80344E68, returns the shape
 80003EC8	PooledListChunk__dtor	descriptive	slot 0 of vtable 0x80344E50, deletes the owned contacts of the list
 80004020	CQueryXZ__dtor	descriptive	wrong class: it is the destructor of CQueryXZ
@@ -23,17 +26,32 @@ address	name	origin	evidence
 80004260	AvatarState__Init	descriptive	slot 0 of AvatarState, empty
 80004264	AvatarState__TuningChanged	descriptive	slot 1 of AvatarState, empty
 80004268	AvatarState__Place	descriptive	slot 2 of AvatarState, empty
+8000426C	AvatarState__Appear	descriptive	name of the method in the source
+80004270	AvatarState__UpdateAppear	descriptive	name of the method in the source
 80004274	AvatarState__End	descriptive	slot 6 of AvatarState, empty
 80004278	AvatarState__Think	descriptive	slot 7 of AvatarState, empty
 8000427C	AvatarState__BeginStep	descriptive	slot 8 of AvatarState, empty
 80004280	AvatarState__EndStep	descriptive	slot 10 of AvatarState, empty
 80004284	AvatarState__AfterSteps	descriptive	slot 11 of AvatarState, empty
+80004288	AvatarState__AdjustModelMatrix	descriptive	name of the method in the source
+8000428C	AvatarState__FollowSupport	descriptive	name of the method in the source
+80004290	AvatarState__GetCollision	descriptive	name of the method in the source
+80004298	AvatarState__ResolveContactForBoth	descriptive	name of the method in the source
+800042A0	AvatarState__ResolveContact	descriptive	name of the method in the source
+800042A8	AvatarState__TryGrab	descriptive	name of the method in the source
 800042B0	AvatarState__Touch	descriptive	slot 18 of AvatarState, empty
+800042B4	AvatarState__GetIgnoredInterface	descriptive	name of the method in the source
+800042BC	AvatarState__ForceOnGround	descriptive	name of the method in the source
 800042C0	AvatarState__HandleEvent	descriptive	slot 21 of AvatarState, empty
+800042CC	AvatarState__AllowsCameraPitch	descriptive	name of the method in the source
+800042D4	AvatarState__OnHit	descriptive	name of the method in the source
 800042DC	AvatarState__GetSaveSize	descriptive	slot 25 of AvatarState, returns 0
 800042E4	AvatarState__Save	descriptive	slot 26 of AvatarState, returns 0
+800042EC	AvatarState__DebugDraw	descriptive	name of the method in the source
 800042F0	AvatarDeadState__Begin	descriptive	slot 5: not landed, stop time 5 seconds from now
 80004314	AvatarDeadMode__Place	descriptive	slot 3 of mode 0, empty
+80004318	AvatarDeadMode__Appear	descriptive	name of the method in the source
+8000431C	AvatarDeadMode__UpdateAppear	descriptive	name of the method in the source
 80004320	AvatarDeadMode__Continue	descriptive	slot 9 of mode 0, returns the state
 80004328	PooledObject__dtor	descriptive	slot 0 of vtable 0x80344EA0
 8000435C	AvatarRoamTelescope__ctor	descriptive	Constructor of AvatarRoam_345088; binds the leave handler to inputs 0, 4 and 5 and the stick handler.
@@ -961,8 +979,22 @@ address	name	origin	evidence
 8004E460	DinkyTemple__IsCharacterUnlocked	descriptive	Reads dinkyChar_%s of a character; 0, 3 and 4 are always unlocked
 8004E4F0	DinkyTemple__UnlockCharacter	descriptive	Stores 1 in dinkyChar_%s
 8004E554	DinkyTemple__GetCharacterModel	descriptive	Returns the player model index (lbl_8039A314) of a character
+8004E568	DinkyTemple__ctor	descriptive	name of the method in the source
+8004E57C	DinkyTemple__dtor	descriptive	name of the method in the source
+8004E5B0	DinkyTemple__RefreshUnlocked	descriptive	name of the method in the source
+8004E68C	DinkyTemple__Reset	descriptive	name of the method in the source
+8004E738	DinkyTemple__GetNumLevels	descriptive	name of the method in the source
 8004E740	DinkyTemple__CheckButtonY	descriptive	Gives players without a controller a free one, then returns whether a player pressed Y; closes the message in Update
 8004E918	DinkyTemple__CheckButtonA	descriptive	always 0; DinkyTemple::Update handles its result as the A button, next to DinkyTemple__CheckButtonY
+8004E920	DinkyTemple__Update	descriptive	name of the method in the source
+8004EE44	DinkyTemple__DestroyText_8004EE44	descriptive	name of the method in the source
+8004F120	DinkyTemple__Leave	descriptive	name of the method in the source
+8004F184	DinkyTemple__StartGame	descriptive	name of the method in the source
+8004F1EC	DinkyTemple__OnLeft	descriptive	name of the method in the source
+8004F228	DinkyTemple__OnRight	descriptive	name of the method in the source
+8004F264	DinkyTemple__OnButtonA	descriptive	name of the method in the source
+8004F2A0	DinkyTemple__OnButtonY	descriptive	name of the method in the source
+8004F2DC	DinkyTemple__OnButtonX	descriptive	name of the method in the source
 8004F318	ItemDisplay__LoadIcons	descriptive	Loads fluff\inventoryicons_gcn.dbl into lbl_80404EA0
 8004F34C	ItemDisplay__LoadCatapultSprites	descriptive	Loads the database given by name; the only caller passes fluff\catapultsprites.dbl
 8004F378	GetDiscErrorText	descriptive	Returns the message for a disc drive error (cover open, wrong or no disc, read error)
@@ -1053,10 +1085,13 @@ address	name	origin	evidence
 80055384	PersistentData__GetSaveSize	descriptive	slot 0 of the vtable
 800553A4	PersistentData__SaveState	descriptive	slot 1 of the vtable, writes or reads count and entries
 80055420	HintTable__ctor	descriptive	constructor, sets maxCount of twelve hints
+800554B4	HintTable__dtor	descriptive	name of the method in the source
 800554DC	HintTable__Update	descriptive	counts down the delay of all 67 hints and the time of the current one, then removes it
 8005559C	HintTable__Show	descriptive	its first argument is the HintTable, like HintTable__ShowCustom and HintTable__Clear
 8005574C	HintTable__ShowCustom	descriptive	shows a given text as hint 9, whose table text is CUSTOM HINT
 800557AC	HintTable__Clear	descriptive	sets current and locked to 0 and closes the hint box
+800557E0	LoadingScreen__ctor	descriptive	name of the method in the source
+80055840	LoadingScreen__dtor	descriptive	name of the method in the source
 80055868	LoadingScreen__StartThread	descriptive	creates and resumes the drawing thread and initialises its three message queues
 800558FC	LoadingScreen__CreateTak	descriptive	initialises the instance LoadingTak with model, texture animation, mixer and animation table
 80055A98	LoadingScreen__DestroyTak	descriptive	frees the instance data, mixer and texture animation of that instance
@@ -1360,6 +1395,7 @@ address	name	origin	evidence
 8007777C	MeleeWeapon__Update	descriptive	Slot 1: moves the blade and the box with the owner's hand
 80078084	MeleeWeapon__PlayHitEffects	descriptive	Plays hitSound and spawns hitEffect of the MeleeRecord at a position
 8007811C	CMissile__ctor	descriptive	
+800781D0	CMissile__ctor_800781D0	descriptive	name of the method in the source
 80078328	CMissile__dtor	descriptive	
 80078404	CMissile__Init	descriptive	Common setup called by both constructors: weapon setup, definition, times, owner, position, cleared state, layers, onLaunch hook
 800785D0	CMissile__PlayFlySound	descriptive	Virtual slot 49: starts the named sound on the missile and keeps its handle in `sound`; the header already uses this name
@@ -1521,6 +1557,7 @@ address	name	origin	evidence
 8008B57C	CExploder__ReadRiver3Settings	descriptive	Slot 67: the same with the RR3_Floater names
 8008BA90	BreakPiece__FindAll	descriptive	Finds instances name0, name1, ... of the level, hides them and adds a BreakPiece for each to the list
 8008BBC0	BreakPiece__HideAll	descriptive	Same search, but only sets kInstanceHidden and never touches the list
+8008BC84	CExploder__TryGrab	descriptive	name of the method in the source
 8008BC8C	CExploder__OnTouch	descriptive	slot 33 override: decides by the class of the touching actor whether it breaks
 8008C35C	CExploder__OnWeaponHit	descriptive	slot 35 override: melee hits and special attacks count hits, then break it
 8008CA94	CExploder__PreUpdate	descriptive	slot 14
@@ -1892,6 +1929,7 @@ address	name	origin	evidence
 800B3124	CEnemy__WakeWithSupport	descriptive	CEnemy::Simple_v50
 800B3178	CEnemy__ResolveContact	descriptive	CEnemy::Protagonist_v31
 800B32F8	CEnemy__OnTouched	descriptive	CEnemy::Protagonist_v33
+800B3318	CEnemy__HandleEvent	descriptive	name of the method in the source
 800B4BC4	CEnemy__HitByWeapon	descriptive	CEnemy::Protagonist_v35
 800B4DAC	CEnemy__ReadSettings	descriptive	Sets the defaults of the kind, then reads every level setting (iEnemy_type, fAlertDist, sPatrolPath and so on)
 800B557C	CEnemy__UpdateTarget	descriptive	Takes the nearest avatar as target and computes goal, distance, yaw and turn
@@ -2254,6 +2292,7 @@ address	name	origin	evidence
 800E9838	WheelSurfaceRecord__WriteProperties	descriptive	slot 3, writes the five values as text
 800E998C	WheelSurfaceRecord__FreeCells	descriptive	slot 4, frees properties
 800E99CC	WheelSurfaceRecord__CopyNames	descriptive	copies size and row and column names of the pair table to the editor side, then Refresh
+800E9BC8	WheelSurfaceRecord__OnFirstChange	descriptive	name of the method in the source
 800E9BCC	WheelSurfaceRecord__GetCellOf	descriptive	table side slot 0, copies the cell only to its own stack
 800E9C4C	WheelSurfaceRecord__SetCellOf	descriptive	table side slot 1, stores the five values
 800E9CEC	WheelSurfaceRecord__AddName	descriptive	table side slot 4, returns 1
@@ -2265,6 +2304,7 @@ address	name	origin	evidence
 800E9F80	WheelParticleRecord__WriteProperties	descriptive	slot 3, writes sideSprayID as text
 800E9FE4	WheelParticleRecord__FreeCells	descriptive	slot 4, frees sideSprayIDs
 800EA024	WheelParticleRecord__CopyNames	descriptive	same as WheelSurfaceRecord__CopyNames for the spray record
+800EA220	WheelParticleRecord__OnFirstChange	descriptive	name of the method in the source
 800EA224	WheelParticleRecord__GetCellOf	descriptive	table side slot 0, looks up the pair and ignores it
 800EA25C	WheelParticleRecord__SetCellOf	descriptive	table side slot 1, stores the low half of sideSprayID
 800EA2BC	WheelParticleRecord__AddName	descriptive	table side slot 4, returns 1
@@ -2349,12 +2389,14 @@ address	name	origin	evidence
 800F176C	DinkMeters__CreateWhoWon_800F176C	descriptive	sets up the two hidden texts, only called by DinkMeters__CreateWhoWon
 800F18B4	DinkMeters__ShowWhoWon_800F18B4	descriptive	counts the win and shows the texts, only called by DinkMeters__ShowWhoWon
 800F1964	DinkyProgressMeters__ctor	descriptive	constructor
+800F1D3C	DinkyProgressMeters__dtor	descriptive	name of the method in the source
 800F1DCC	DinkyProgressMeters__Update	descriptive	member of that name
 800F1EFC	DinkyMenu__GetControllerImage	descriptive	image index of the controller picture by level, always 0
 800F1FC8	DinkyMenu__ShowNextPage	descriptive	builds the goal page, then the controller page; returns 0 when nothing is left to show
 800F2E70	DinkyMenu__Close	descriptive	deletes all items of the current menu and clears lbl_804050EC
 800F3060	DinkyMenu__IsOpen	descriptive	returns lbl_804050EC != 0
 800F3078	DinkySplitScreenBorder__ctor	descriptive	constructor
+800F326C	DinkySplitScreenBorder__dtor	descriptive	name of the method in the source
 800F32C4	DinkySplitScreenBorder__Update	descriptive	member of that name
 800F3308	DinkySplitScreenBorder__Hide	descriptive	member of that name
 800F3330	CNutcracker__ctor	descriptive	constructor
@@ -2580,6 +2622,7 @@ address	name	origin	evidence
 80112500	CAvatar__Step	descriptive	CAvatar slot 26: calls Step of the state
 801126A4	CAvatar__EndStep	descriptive	CAvatar slot 27: calls EndStep of the state
 801126E8	CAvatar__PostUpdate	descriptive	CAvatar slot 16: after the steps, calls AfterSteps of the state
+801133B8	CAvatar__AdjustInstanceMatrix	descriptive	name of the method in the source
 801133F0	CAvatar__UpdateModel	descriptive	Slot 12, after all movement: chains with nearby shapes, animation step, instance bounds, weapon, collision volumes
 80113E44	CAvatar__GetCollisionInterface	descriptive	Slot 1: shape tree against another entity, from the state or its own box, 0 for the ignored actor
 80113EA4	CAvatar__GetCollisionShape	descriptive	CollisionInterface slot 0: returns the address of its box
@@ -2591,6 +2634,7 @@ address	name	origin	evidence
 80114794	CAvatar__NeedsPushOut	descriptive	Decides whether a contact moves the avatar and by which part of the overlap
 801148DC	CAvatar__Damage	descriptive	Slot 45: sends the hit events and calls Hit of the current mode
 80114A08	CAvatar__HitByWeapon	descriptive	Slot 35: blocks weapon types 6 and 0x1A while a script flag is set, else calls Damage
+80114C48	CAvatar__OnParentRemoved	descriptive	name of the method in the source
 80114C80	CAvatar__WorldToLocalPoint	descriptive	(point - pos) by the rows of rot
 80114D28	CAvatar__LocalToWorldPoint	descriptive	pos + point * rot
 80114DD0	CAvatar__GetVelocityAt	descriptive	vel plus the cross product of the lever arm and the angular velocity
@@ -2823,6 +2867,7 @@ address	name	origin	evidence
 8012465C	AvatarLedgeState__Step	descriptive	override of slot 9: moves and turns with the actor of the ledge, or falls
 801257A4	AvatarLedgeState__EndStep	descriptive	empty override of slot 10
 801257A8	AvatarLedgeState__AfterSteps	descriptive	empty override of slot 11
+801257AC	AvatarLedgeState__ResolveContact	descriptive	name of the method in the source
 801257B4	AvatarLedgeState__GetSupportInterface	descriptive	override of slot 19: returns the collision interface of the actor from fn_8010F4E0, or 0
 801257EC	AvatarLedgeState__Begin	descriptive	override of slot 5: installs the input map and calls slot 31
 80125838	AvatarLedgeState__Attach	descriptive	slot 31: sets flag 1, clears the fall flag and calls Simple_v48(avatar, 1.0) on the actor of the ledge
@@ -2861,6 +2906,11 @@ address	name	origin	evidence
 80129B1C	EndProneGetup	original: registered for scripts	
 80129B40	AvatarRoamWallSplat__GetSaveSize	descriptive	that member
 80129B48	AvatarRoamWallSplat__Save	descriptive	that member
+80129B68	AvatarModeMount__ctor	descriptive	name of the method in the source
+80129C4C	AvatarModeMount__Init	descriptive	name of the method in the source
+80129D04	AvatarModeMount__TuningChanged	descriptive	name of the method in the source
+80129D08	AvatarModeMount__AcceptsStart	descriptive	name of the method in the source
+80129D10	AvatarModeMount__Place	descriptive	name of the method in the source
 80129D14	AvatarModeMount__WantsControl	descriptive	slot 6 of the vtable at 8036B4A0
 80129FD4	AvatarModeMount__Begin	descriptive	slot 7
 8012A03C	AvatarModeMount__End	descriptive	slot 8
@@ -2878,10 +2928,18 @@ address	name	origin	evidence
 8012A2F0	AvatarModeMount__GetMountEventHandler	descriptive	returns the EventHandler base of the mover (0x194) or catapult (0x348)
 8012A32C	AvatarModeMount__ComputeMountShape	descriptive	compute method of the lazy value CAvatar::mountShape: only marks it valid; name already used in avatar_modes.h
 8012A338	AvatarModeMount__SaveRecordSize	descriptive	returns 16, the size GetSaveSize reports
+8012A340	AvatarModeMount__GetSaveSize	descriptive	name of the method in the source
 8012A360	AvatarModeMount__Save	descriptive	slot 13, writes or reads mount key and state
 8012A3F8	AvatarModeMount__GetStateId	descriptive	number of the running state for the save record
 8012A43C	AvatarModeMount__SetStateId	descriptive	selects the state from the saved number
 8012A468	AvatarModeMount__Hit	descriptive	slot 11, damages only the driver of a catapult
+8012A4C8	AvatarMountState__ctor	descriptive	name of the method in the source
+8012A514	AvatarMountState__Begin	descriptive	name of the method in the source
+8012A540	AvatarMountState__Think	descriptive	name of the method in the source
+8012A544	AvatarMountState__BeginStep	descriptive	name of the method in the source
+8012A568	AvatarMountState__Step	descriptive	name of the method in the source
+8012A58C	AvatarMountState__EndStep	descriptive	name of the method in the source
+8012A5B0	AvatarMountState__AfterSteps	descriptive	name of the method in the source
 8012A5B4	AvatarRoamStandard__ctor	descriptive	constructor
 8012AA20	AvatarRoamStandard__dtor	descriptive	destructor
 8012AA54	AvatarRoamStandard__Init	descriptive	that member
@@ -3048,8 +3106,12 @@ address	name	origin	evidence
 8013D610	AvatarModeRoam__GetStateSaveSize	descriptive	calls GetSaveSize (slot 25) of the running state
 8013D648	AvatarModeRoam__SaveState	descriptive	calls Save (slot 26) of the running state
 8013D680	AvatarGroundProbe__ctor	descriptive	constructor of AvatarGroundProbe
+8013D6F0	AvatarGroundProbe__GetCollisionShape	descriptive	name of the method in the source
+8013D700	AvatarGroundProbe__RejectsPair	descriptive	name of the method in the source
+8013D7D0	AvatarGroundProbe__NextChild	descriptive	name of the method in the source
 8013D7F8	AvatarGroundVolume__Init	descriptive	stores the body and sets a box with half extents of 5 and its radius
 8013D8B4	AvatarGroundVolume__Place	descriptive	places the box at the feet, turned to the contact and tilted by 35 degrees
+8013DBD0	AvatarGroundVolume__GetCollisionShape	descriptive	name of the method in the source
 8013DBD8	AvatarRoamState__ctor	descriptive	constructor
 8013DC5C	AvatarRoamState__Begin	descriptive	that member
 8013DCBC	AvatarRoamState__Think	descriptive	that member
@@ -3163,12 +3225,31 @@ address	name	origin	evidence
 80145E04	AvatarRopeState__Swing	descriptive	applies the swing force to the rope node that the avatar holds
 80146380	AvatarRopeState__Climb	descriptive	stick handler: heading rate from x, climbing speed and sound from y
 80146658	AvatarRopeState__StopSound	descriptive	stops the loop in AvatarRopeState::sound
+80146688	AvatarModeInteract__ctor	descriptive	name of the method in the source
+801466D4	AvatarModeInteract__Init	descriptive	name of the method in the source
+80146714	AvatarModeInteract__TuningChanged	descriptive	name of the method in the source
+80146718	AvatarModeInteract__AcceptsStart	descriptive	name of the method in the source
+80146720	AvatarModeInteract__Place	descriptive	name of the method in the source
+80146724	AvatarModeInteract__WantsControl	descriptive	name of the method in the source
+80146750	AvatarModeInteract__Begin	descriptive	name of the method in the source
+801467B8	AvatarModeInteract__End	descriptive	name of the method in the source
+8014687C	AvatarModeInteract__Continue	descriptive	name of the method in the source
+801468B8	AvatarModeInteract__Update	descriptive	name of the method in the source
 801468BC	AvatarInteractState__GetSaveSize	descriptive	returns 0, called by GetSaveSize of the mode
+801468C4	AvatarModeInteract__GetSaveSize	descriptive	name of the method in the source
+801468E4	AvatarModeInteract__Save	descriptive	name of the method in the source
+80146904	AvatarInteractState__ctor	descriptive	name of the method in the source
+80146CD8	AvatarInteractState__Init	descriptive	name of the method in the source
 80146D00	AvatarInteractState__Start	descriptive	sets step and active of a move, 14 ends the current one
+80146D88	AvatarInteractState__Begin	descriptive	name of the method in the source
 801475E8	AvatarInteractState__OnYReleased	descriptive	Handler of Y released: plays the end of moves 6 and 7
 80147678	AvatarInteractState__OnYPressed	descriptive	Handler of Y pressed: ends moves 3 and 9 when PickupObject is done
 801476C8	AvatarInteractState__Cancel	descriptive	button handler that ends steps 10, 13 and 22
 801477F4	AvatarInteractState__OnStick	descriptive	stick handler for steps 10 and 13
+801478A8	AvatarInteractState__End	descriptive	name of the method in the source
+80147940	AvatarInteractState__Think	descriptive	name of the method in the source
+80147944	AvatarInteractState__AfterSteps	descriptive	name of the method in the source
+80147DC4	AvatarInteractState__FollowSupport	descriptive	name of the method in the source
 80148234	ComputeSmoothTransition_80148234	original: registered for scripts	
 80148510	SmoothTransition_80148510	original: registered for scripts	
 80148648	SmoothTransitionFinish_80148648	original: registered for scripts	
@@ -3179,6 +3260,8 @@ address	name	origin	evidence
 80148FE8	SetCamera_80148FE8	original: registered for scripts	
 8014900C	GremlinAttack_8014900C	original: registered for scripts	
 80149434	StumbleToTarget_80149434	original: registered for scripts	
+80149A04	AvatarInteractState__GetIgnoredInterface	descriptive	name of the method in the source
+80149A30	AvatarInteractState__Step	descriptive	name of the method in the source
 80149B64	AvatarInteractState__StartWalking	descriptive	step 13: animation 0x3402, texture speed -2, sends EVENT_GO to the partner
 80149C24	AvatarInteractState__StopWalking	descriptive	step 13: animation 0x3401, texture speed 0, sends EVENT_STOP to the partner
 80149CE4	AvatarSurfaceRecord__ctor	descriptive	constructor, sets the vtables 8036ADD0 and 8036AD50
@@ -3189,6 +3272,7 @@ address	name	origin	evidence
 80149F3C	AvatarSurfaceRecord__ReadProperty	descriptive	slot 2, reads one named value
 8014A410	AvatarSurfaceRecord__WriteProperties	descriptive	slot 3, writes the eleven values as text
 8014A6CC	AvatarSurfaceRecord__FreeCells	descriptive	slot 4, frees the properties
+8014A710	AvatarSurfaceRecord__OnFirstChange	descriptive	name of the method in the source
 8014A714	AvatarSurfaceRecord__GetCellOf	descriptive	slot 0 of the table side, same as in WheelSurfaceRecord
 8014A7C4	AvaSurf__SetPairProperties	descriptive	Slot 1 (SetCellOf) of the table side of the AvaSurf record, vtable 0x8036AD50; same role as SurfSurf__SetPairProperties
 8014A8C4	AvaSurf__AddName	descriptive	Slot 4 of the same vtable, returns 1
@@ -3323,10 +3407,26 @@ address	name	origin	evidence
 801550F8	AvatarItemUse__AfterSteps	descriptive	called from AfterSteps of the states: button changes form or back, boundary, sliding ice and juju cost end the form
 801553CC	AvatarItemUse__FindTotem	descriptive	looks for an animal totem within 5 units with another form, sets active and shows hint 17
 801554D0	AvatarItemUse__End	descriptive	called from End of the squirrel updraft state; in Glide Ride sends level event 0x58 when the avatar is no squirrel any more
+80155534	AvatarCannonState__ctor	descriptive	name of the method in the source
+801555D4	AvatarCannonState__Init	descriptive	name of the method in the source
+801555D8	AvatarCannonState__FollowSupport	descriptive	name of the method in the source
+8015585C	AvatarCannonState__Begin	descriptive	name of the method in the source
+80155A4C	AvatarCannonState__End	descriptive	name of the method in the source
+80155AFC	AvatarCannonState__Step	descriptive	name of the method in the source
 80155DCC	AvatarCannonState__GetOut	descriptive	its class is now AvatarCannonState
+801561C0	AvatarCannonState__GetIgnoredInterface	descriptive	name of the method in the source
+801561F8	AvatarCannonState__HandleEvent	descriptive	name of the method in the source
+80156274	AvatarUpdraftChicken__ctor	descriptive	name of the method in the source
+8015632C	AvatarUpdraftChicken__Init	descriptive	name of the method in the source
 801565DC	AvatarUpdraftChicken__FlapPressed	descriptive	handler of input 4 pressed: animation chickenFlap, speed + ChickenUpdraftSpeedStep
 801566A4	AvatarUpdraftChicken__FlapReleased	descriptive	handler of input 4 released: clears the pressed flag
+801566B0	AvatarUpdraftChicken__Begin	descriptive	name of the method in the source
+8015685C	AvatarUpdraftChicken__BeginStep	descriptive	name of the method in the source
+8015692C	AvatarUpdraftChicken__AfterSteps	descriptive	name of the method in the source
+80156A58	AvatarUpdraftChicken__End	descriptive	name of the method in the source
 80156AD4	AvatarUpdraftChicken__Stick	descriptive	stick handler: pulls the avatar to the axis of the updraft, then steers
+80156E20	AvatarUpdraftChicken__GetSaveSize	descriptive	name of the method in the source
+80156E28	AvatarUpdraftChicken__Save	descriptive	name of the method in the source
 80156ED8	AvatarUpdraftSquirrel__ctor	descriptive	constructor
 80156FA4	AvatarUpdraftSquirrel__Init	descriptive	that member
 80157380	AvatarUpdraftSquirrel__TuningChanged	descriptive	that member
@@ -3417,12 +3517,22 @@ address	name	origin	evidence
 8015DE98	AvatarRoamChicken__GetSaveSize	descriptive	AvatarRoamChicken::GetSaveSize
 8015DEA0	AvatarRoamChicken__Save	descriptive	AvatarRoamChicken::Save
 8015E00C	AvatarRoamFrog__GetTongueRoot	descriptive	returns the position of the bone "jaw", the start of the tongue
+8015E044	AvatarRoamFrog__ctor	descriptive	name of the method in the source
+8015E160	AvatarRoamFrog__Init	descriptive	name of the method in the source
+8015E1AC	AvatarRoamFrog__TuningChanged	descriptive	name of the method in the source
 8015E1B0	AvatarRoamFrog__OnJumpPressed	descriptive	handler [4][0]: starts jump 0x300 on the ground, a second one in the air while rising
 8015E29C	AvatarRoamFrog__OnTongueReleased	descriptive	handler [0][1] and [1][1]: sets the tongue phase to release
 8015E2A8	AvatarRoamFrog__OnTonguePressed	descriptive	handler [0][0] and [1][0]: throws the tongue at the best point or 15 units ahead
+8015F0F0	AvatarRoamFrog__Begin	descriptive	name of the method in the source
+8015F25C	AvatarRoamFrog__BeginStep	descriptive	name of the method in the source
+8015F280	AvatarRoamFrog__Step	descriptive	name of the method in the source
+8015F2AC	AvatarRoamFrog__AfterSteps	descriptive	name of the method in the source
+8015FE34	AvatarRoamFrog__End	descriptive	name of the method in the source
 8015FEA0	AvatarRoamFrog__OnStick	descriptive	stick handler, passes the stick on unless the tongue is out
 8015FEEC	AvatarRoamFrog__CollectTonguePoints	descriptive	fills marks from the named points FrogTongueGrapnel and FrogTongueSwing
 80160494	AvatarRoamFrog__FindTonguePoint	descriptive	index of the best point within 15 units and 45 degrees, -1 for none
+801606F0	AvatarRoamFrog__GetSaveSize	descriptive	name of the method in the source
+801606F8	AvatarRoamFrog__Save	descriptive	name of the method in the source
 80160770	AvatarRoamSquirrel__ctor	descriptive	constructor
 80160970	AvatarRoamSquirrel__Init	descriptive	that member
 801609F4	AvatarRoamSquirrel__TuningChanged	descriptive	that member
@@ -3444,6 +3554,8 @@ address	name	origin	evidence
 80161B04	AvatarRoamSquirrel__UpdateUseAction	descriptive	installs the use handler for an acorn pile or a path and shows its hint
 80161C00	AvatarRoamSquirrel__GetSaveSize	descriptive	that member
 80161C08	AvatarRoamSquirrel__Save	descriptive	that member
+80161CF0	AvatarRoamFlea__ctor	descriptive	name of the method in the source
+80161F8C	AvatarRoamFlea__dtor	descriptive	name of the method in the source
 80162004	AvatarRoamFlea__Begin	descriptive	Slot 5 of vtable 8036C720 (AvatarState::Begin): resets the state, installs the input map, starts the aim animation and the camera
 80162618	AvatarRoamFlea__End	descriptive	Slot 6: restores the camera and its up vector, sends EVENT_STOP to the flea, kills the reticle and the trail
 801627EC	AvatarRoamFlea__Think	descriptive	Slot 7: per-frame step machine
@@ -3462,6 +3574,8 @@ address	name	origin	evidence
 80165D50	AvatarModeFloat__WantsControl	descriptive	slot 6: 1 if the river surface at the avatar has a color and a shade below 1
 80165DD8	AvatarModeFloat__AcceptsStart	descriptive	slot 2: casts down from a start point and looks for a river surface
 8016670C	AvatarModeFloat__Place	descriptive	slot 3: puts the avatar at rest on the surface with a heading
+80166BC4	AvatarModeFloat__Appear	descriptive	name of the method in the source
+80166BFC	AvatarModeFloat__UpdateAppear	descriptive	name of the method in the source
 80166C34	AvatarModeFloat__Begin	descriptive	slot 7: selects and begins the state
 80166C84	AvatarModeFloat__End	descriptive	slot 8: ends the current state
 80166CBC	AvatarModeFloat__Continue	descriptive	slot 9: switches the state if it differs
@@ -3476,8 +3590,21 @@ address	name	origin	evidence
 80167438	AvatarModeFloat__TouchSurface	descriptive	filters a contact by surface type and passes it to the floating body, returns the contact result
 80167D8C	AvatarModeFloat__PlayEvent	descriptive	applies damage, plays the named sound, voice line and particle effect, and starts an animation
 80168024	FCB_GroundNormal__Evaluate	descriptive	slot 0 of that class, same name as its siblings
+801680C8	AvatarFloatState__ctor	descriptive	name of the method in the source
+80168114	AvatarFloatState__Begin	descriptive	name of the method in the source
+80168140	AvatarFloatState__Think	descriptive	name of the method in the source
+80168178	AvatarFloatState__BeginStep	descriptive	name of the method in the source
+801681B0	AvatarFloatState__Step	descriptive	name of the method in the source
+801681E8	AvatarFloatState__EndStep	descriptive	name of the method in the source
+80168220	AvatarFloatState__AfterSteps	descriptive	name of the method in the source
 80168258	AvatarFloatTuning__Register	descriptive	registers all settings under a prefix
 80169070	AvatarFloatTuning__SetDefaults	descriptive	stores the initial value of every setting
+801691C0	AvatarFloatKayakState__ctor	descriptive	name of the method in the source
+8016934C	AvatarFloatKayakState__Init	descriptive	name of the method in the source
+8016939C	AvatarFloatKayakState__Begin	descriptive	name of the method in the source
+8016957C	AvatarFloatKayakState__End	descriptive	name of the method in the source
+80169580	AvatarFloatKayakState__UpdateAppear	descriptive	name of the method in the source
+80169678	AvatarFloatKayakState__Appear	descriptive	name of the method in the source
 801696F8	AvatarFloatKayakState__JumpPressed	descriptive	handler: jumps at once or starts to charge the jump (Float_JumpTrigger, Float_JumpCharge)
 80169998	AvatarFloatKayakState__JumpReleased	descriptive	handler: releases the charged jump, also called when the longest press time is over
 80169B04	AvatarFloatKayakState__DuckPressed	descriptive	handler: starts to duck (Float_DuckStart)
@@ -3487,6 +3614,13 @@ address	name	origin	evidence
 80169D38	AvatarFloatKayakState__Steer	descriptive	stick handler: lean animation, torque and control forces
 8016A084	AvatarFloatKayakState__SetPaddleRate	descriptive	sets the script variable paddleRate and the rate of the lean animation
 8016A104	AvatarFloatKayakState__JujuAccelerate	descriptive	adds the forward force JujuAccelStrength
+8016A1B0	AvatarFloatKayakState__BeginStep	descriptive	name of the method in the source
+8016A290	AvatarFloatKayakState__EndStep	descriptive	name of the method in the source
+8016A59C	AvatarFloatKayakState__Step	descriptive	name of the method in the source
+8016A7B4	AvatarFloatKayakState__ResolveContact	descriptive	name of the method in the source
+8016A880	AvatarFloatKayakState__GetCollision	descriptive	name of the method in the source
+8016A8A4	AvatarFloatKayakState__Touch	descriptive	name of the method in the source
+8016A964	AvatarFloatKayakState__HandleEvent	descriptive	name of the method in the source
 8016A9F8	FloatEmitter__ctor	descriptive	clears the active flag and the emitter id, returns this
 8016AA0C	FloatEmitter__Activate	descriptive	sets the flag and calls Emitter__Activate if it was off
 8016AA50	FloatEmitter__Deactivate	descriptive	clears the flag and calls Emitter__Deactivate if it was on
@@ -3559,6 +3693,8 @@ address	name	origin	evidence
 801778DC	AvatarModeBoard__Begin	descriptive	slot 7
 80177934	AvatarModeBoard__End	descriptive	slot 8
 8017798C	AvatarModeBoard__Place	descriptive	slot 3
+801779C8	AvatarModeBoard__Appear	descriptive	name of the method in the source
+80177A00	AvatarModeBoard__UpdateAppear	descriptive	name of the method in the source
 80177A38	AvatarModeBoard__AcceptsStart	descriptive	slot 2
 80177A78	AvatarModeBoard__Init	descriptive	slot 0
 80177A9C	AvatarModeBoard__GetSaveSize	descriptive	slot 12, rounds up to 16
@@ -3691,6 +3827,8 @@ address	name	origin	evidence
 801814B0	ActorInterface__GetActor	descriptive	base version of slot 5, returns 0
 801814B8	ActorInterface__GetNewestPart	descriptive	base version of slot 12, returns -1; SurfaceMap returns newestPart
 801814C0	ActorInterface__SetCurrentPart	descriptive	base version of slot 13, empty; the override is SurfaceMap__SetCurrentPart
+801814C4	ActorInterface__GetBox	descriptive	name of the method in the source
+801814CC	ActorInterface__SetVolumes	descriptive	name of the method in the source
 801814D4	ActorInterface__GetVolumes	descriptive	base version of slot 16, returns 0
 801814DC	ActorInterface__SetUseVolumes	descriptive	base version of slot 17, empty; RigidBodyInterface stores useVolumes
 801814E0	ActorInterface__GetIgnoredInterface	descriptive	base version of slot 18, returns 0; CSimple returns ignoreInterface
@@ -3776,15 +3914,31 @@ address	name	origin	evidence
 8018292C	ScriptThunk_SetYVel	original: registered for scripts	
 80182950	AvatarUpdraftFan__AllowsCameraPitch	descriptive	Slot 23 of AvatarState, returns 1; the follow camera (m-800F905C follow_camera_motion.cpp) sets canPitch when it is nonzero
 80182958	AvatarArenaUpdraft__AllowsCameraPitch	descriptive	wrong name: the same class is AvatarArenaUpdraft everywhere else
+80182960	AvatarModeUpdraft__Appear	descriptive	name of the method in the source
 80182964	AvatarSwimSubmerged__OnSwimPressed	descriptive	Input handler on_104, installed as the pressed handler of INPUT_SWIM while kicking; sets the held flag 0x1A8
 80182970	AvatarSwimSubmerged__OnSwimReleased	descriptive	Input handler on_114, installed as the released handler of INPUT_SWIM; clears the held flag 0x1A8
+8018297C	AvatarModeSwim__Appear	descriptive	name of the method in the source
+80182980	AvatarModeSwim__UpdateAppear	descriptive	name of the method in the source
 80182984	CNutcracker__dtor	descriptive	Slot 6, stores the four CNutcracker vtables and calls CMover__dtor
+801829E0	AvatarModeMount__Appear	descriptive	name of the method in the source
+801829E4	AvatarModeMount__UpdateAppear	descriptive	name of the method in the source
+801829E8	AvatarModeInteract__Appear	descriptive	name of the method in the source
+801829EC	AvatarModeInteract__UpdateAppear	descriptive	name of the method in the source
 801829F0	AvatarMode1__Place	descriptive	slot 3 of AvatarMode_36B3A0, empty
+801829F4	AvatarIdleMode__Appear	descriptive	name of the method in the source
+801829F8	AvatarIdleMode__UpdateAppear	descriptive	name of the method in the source
 801829FC	AvatarMode1__WantsControl	descriptive	slot 6 of AvatarMode_36B3A0
 80182A04	AvatarMode1__Continue	descriptive	slot 9 of AvatarMode_36B3A0
+80182A0C	AvatarModeFloat__ThinkStep	descriptive	name of the method in the source
+80182A10	AvatarModeFloat__BeginStep	descriptive	name of the method in the source
+80182A44	AvatarModeFloat__Step	descriptive	name of the method in the source
+80182A7C	AvatarModeFloat__EndStep	descriptive	name of the method in the source
+80182A80	AvatarModeFloat__AfterSteps	descriptive	name of the method in the source
 80182A84	ScriptThunk_LedgeGravity	original: registered for scripts	
 80182AA8	ScriptThunk_SetLedgeCriteriaGround	original: registered for scripts	
 80182ACC	AvatarModeLedge__TuningChanged	descriptive	slot 1, empty
+80182AD0	AvatarModeLedge__Appear	descriptive	name of the method in the source
+80182AD4	AvatarModeLedge__UpdateAppear	descriptive	name of the method in the source
 80182AD8	AvatarWeapons__dtor	descriptive	Destroys hitActors and the WeaponInventory at 0x50, frees the object on flag 1
 80182C0C	AvaSurf__GetTypeName	descriptive	Slot 8 of vtable 8036AD50 (RecordTable), returns "AvaSurf"
 80182C18	AvaSurf__GetVersion	descriptive	Slot 9 of the same vtable, returns 1
@@ -3881,8 +4035,93 @@ address	name	origin	evidence
 80184E08	TrampolineVars__GetDataSize	descriptive	Slot 3, returns 0x2C
 80184E10	NapalmBlobVars__HandleEvent	descriptive	Slot 1, does nothing
 80184E14	NapalmBlobVars__GetDataSize	descriptive	Slot 3, returns 0x1C
+80184E1C	LazyValue_CAvatar_CActor__Set	descriptive	name of the method in the source
+80184E30	LazyValue_CAvatar_CActor__Get	descriptive	name of the method in the source
+80184ED4	EventFunctor_AvatarBoardState__Call	descriptive	name of the method in the source
+80184F5C	FunctorA_AvatarBoardState__Call	descriptive	name of the method in the source
+80184FDC	FunctorB_AvatarBoardState__Call	descriptive	name of the method in the source
 8018505C	AvatarSurfaceTable__Load	descriptive	Slot 3 of vtables 8036AD50 and 8036AE08, calls the table loader fn_8017F734
 8018507C	AvatarSurfaceTable__GetCell	descriptive	Slot 7, address of the cell of a row and column (AvatarSurface)
+80185098	EventFunctor_AvatarWeapons__Call	descriptive	name of the method in the source
+801850E4	FunctorA_AvatarLedgeState__Call	descriptive	name of the method in the source
+80185164	FunctorB_AvatarLedgeState__Call	descriptive	name of the method in the source
+801851E4	LazyValue_AvatarModeFloat_float__Set	descriptive	name of the method in the source
+801851F8	LazyValue_AvatarModeFloat_float__Get	descriptive	name of the method in the source
+8018529C	LazyValue_AvatarModeFloat_RayHit__Set	descriptive	name of the method in the source
+80185354	LazyValue_AvatarModeFloat_RayHit__Get	descriptive	name of the method in the source
+8018548C	FunctorA_AvatarFloatKayakState__Call	descriptive	name of the method in the source
+8018550C	FunctorB_AvatarFloatKayakState__Call	descriptive	name of the method in the source
+8018558C	LazyValue_AvatarModeMount_voidPtr__Set	descriptive	name of the method in the source
+801855A0	LazyValue_AvatarModeMount_voidPtr__Get	descriptive	name of the method in the source
+80185644	LazyValue_AvatarModeMount_CActor__Set	descriptive	name of the method in the source
+80185658	LazyValue_AvatarModeMount_CActor__Get	descriptive	name of the method in the source
+801856FC	FunctorA_AvatarThroneState__Call	descriptive	name of the method in the source
+8018577C	LazyValue_AvatarThroneState_int__Set	descriptive	name of the method in the source
+80185790	LazyValue_AvatarThroneState_int__Get	descriptive	name of the method in the source
+80185834	FunctorA_AvatarCannonState__Call	descriptive	name of the method in the source
+801858B4	LazyValue_AvatarCannonState_int__Set	descriptive	name of the method in the source
+801858C8	LazyValue_AvatarCannonState_int__Get	descriptive	name of the method in the source
+8018596C	FunctorB_AvatarRideState__Call	descriptive	name of the method in the source
+801859EC	FunctorA_AvatarRideState__Call	descriptive	name of the method in the source
+80185A6C	LazyValue_AvatarModeSwim_Vec3f__Set	descriptive	name of the method in the source
+80185A94	LazyValue_AvatarModeSwim_Vec3f__Get	descriptive	name of the method in the source
+80185B4C	LazyValue_AvatarModeSwim_int__Set_80185B4C	descriptive	name of the method in the source
+80185B60	LazyValue_AvatarModeSwim_int__Get_80185B60	descriptive	name of the method in the source
+80185C04	LazyValue_AvatarModeSwim_float__Set	descriptive	name of the method in the source
+80185C18	LazyValue_AvatarModeSwim_float__Get	descriptive	name of the method in the source
+80185CBC	LazyValue_AvatarModeSwim_int__Set_80185CBC	descriptive	name of the method in the source
+80185CD0	LazyValue_AvatarModeSwim_int__Get_80185CD0	descriptive	name of the method in the source
+80185D74	EventFunctor_AvatarSwimSubmerged__Call	descriptive	name of the method in the source
+80185DFC	FunctorA_AvatarSwimSubmerged__Call	descriptive	name of the method in the source
+80185E7C	FunctorB_AvatarSwimSubmerged__Call	descriptive	name of the method in the source
+80185EFC	EventFunctor_AvatarSwimSurface__Call	descriptive	name of the method in the source
+80185F84	FunctorA_AvatarSwimSurface__Call	descriptive	name of the method in the source
+80186004	FunctorB_AvatarSwimSurface__Call	descriptive	name of the method in the source
+80186084	LazyValue_AvatarModeUpdraft_AvatarUpdraft__Set	descriptive	name of the method in the source
+801860C4	LazyValue_AvatarModeUpdraft_AvatarUpdraft__Get	descriptive	name of the method in the source
+80186194	FunctorA_AvatarArenaUpdraft__Call	descriptive	name of the method in the source
+80186214	FunctorB_AvatarArenaUpdraft__Call	descriptive	name of the method in the source
+80186294	FunctorA_AvatarUpdraftFan__Call	descriptive	name of the method in the source
+80186314	FunctorB_AvatarUpdraftFan__Call	descriptive	name of the method in the source
+80186394	LazyValue_AvatarModeRoam_float__Set	descriptive	name of the method in the source
+801863A8	LazyValue_AvatarModeRoam_float__Get	descriptive	name of the method in the source
+8018644C	LazyValue_AvatarModeRoam_int__Set	descriptive	name of the method in the source
+80186460	LazyValue_AvatarModeRoam_int__Get	descriptive	name of the method in the source
+80186504	LazyValue_AvatarModeRoam_RayHit__Set	descriptive	name of the method in the source
+801865BC	LazyValue_AvatarModeRoam_RayHit__Get	descriptive	name of the method in the source
+801866F4	EventFunctor_AvatarModeRoam__Call	descriptive	name of the method in the source
+8018677C	FunctorA_AvatarModeRoam__Call	descriptive	name of the method in the source
+801867FC	FunctorB_AvatarRoamFlea__Call	descriptive	name of the method in the source
+8018687C	FunctorA_AvatarRoamFlea__Call	descriptive	name of the method in the source
+801868FC	FunctorA_AvatarUpdraftChicken__Call	descriptive	name of the method in the source
+8018697C	FunctorB_AvatarUpdraftChicken__Call	descriptive	name of the method in the source
+801869FC	LazyValue_AvatarRoamChicken_float__Set	descriptive	name of the method in the source
+80186A10	LazyValue_AvatarRoamChicken_float__Get	descriptive	name of the method in the source
+80186AB4	FunctorA_AvatarRoamChicken__Call	descriptive	name of the method in the source
+80186B34	FunctorB_AvatarRoamChicken__Call	descriptive	name of the method in the source
+80186BB4	FunctorA_AvatarRoamGuardian__Call	descriptive	name of the method in the source
+80186C34	FunctorB_AvatarRoamGuardian__Call	descriptive	name of the method in the source
+80186CB4	FunctorA_AvatarRoamFrog__Call	descriptive	name of the method in the source
+80186D34	FunctorB_AvatarRoamFrog__Call	descriptive	name of the method in the source
+80186DB4	FunctorA_AvatarRoamBoar__Call	descriptive	name of the method in the source
+80186E34	FunctorB_AvatarRoamBoar__Call	descriptive	name of the method in the source
+80186EB4	FunctorA_AvatarRoamBear__Call	descriptive	name of the method in the source
+80186F34	FunctorB_AvatarRoamBear__Call	descriptive	name of the method in the source
+80186FB4	FunctorA_AvatarUpdraftSquirrel__Call	descriptive	name of the method in the source
+80187034	FunctorB_AvatarUpdraftSquirrel__Call	descriptive	name of the method in the source
+801870B4	LazyValue_AvatarRoamSquirrel_float__Set	descriptive	name of the method in the source
+801870C8	LazyValue_AvatarRoamSquirrel_float__Get	descriptive	name of the method in the source
+8018716C	FunctorA_AvatarRoamSquirrel__Call	descriptive	name of the method in the source
+801871EC	FunctorB_AvatarRoamSquirrel__Call	descriptive	name of the method in the source
+8018726C	FunctorA_AvatarRoamTransform__Call	descriptive	name of the method in the source
+801872EC	FunctorB_AvatarRoamTransform__Call	descriptive	name of the method in the source
+8018736C	EventFunctor_AvatarRoamWallSplat__Call	descriptive	name of the method in the source
+801873F4	LazyValue_AvatarRoamGoTo_AvatarGoal__Set	descriptive	name of the method in the source
+80187434	LazyValue_AvatarRoamGoTo_AvatarGoal__Get	descriptive	name of the method in the source
+80187504	FunctorB_AvatarRoamGoTo__Call	descriptive	name of the method in the source
+80187584	FunctorA_AvatarRoamWeb__Call	descriptive	name of the method in the source
+80187604	EventFunctor_AvatarInteractState__Call	descriptive	name of the method in the source
+8018768C	FunctorB_AvatarInteractState__Call	descriptive	name of the method in the source
 8018770C	AvatarInteractState__FunctorA_Call	descriptive	FunctorA<AvatarInteractState>::Call, taken from the order of the definitions in template_members.cpp; pattern of AvatarRoamTelescope__FunctorA_Call
 8018778C	AvatarRoamBoomDust__FunctorA_Call	descriptive	same, second definition
 8018780C	AvatarRoamSheep__FunctorA_Call	descriptive	same, third
@@ -4095,6 +4334,7 @@ address	name	origin	evidence
 80196D90	eh_context_static	library source	
 80196E14	PPCMthid0	library source	
 80196E34	PPCSync	library source	
+80197820	__OSDBJump	library source	
 8019799C	__OSGetDIConfig	library source	
 80197CFC	OSSetPeriodicAlarm	library source	
 80198114	OnReset_80198114	library source	
@@ -4413,6 +4653,7 @@ address	name	origin	evidence
 801B74A0	MathUtil__OffsetPointXZByAngle	descriptive, from dbzsagas-decomp (same engine)	
 801B751C	MathUtil__FindRootSecant	descriptive	Secant iteration on the virtual Eval of a function object
 801B768C	RowTableBase__dtor	descriptive	destructor with the vtable of the base of RowTable
+801B76C0	RowTableMiddle__dtor	descriptive	name of the method in the source
 801B76F4	Platform__Startup	descriptive	first call of CEngine::Init, only calls an empty function
 801B7714	Platform__StartupHook	descriptive	the empty function behind fn_801B76F4
 801B7718	Debug__ReportMissingFile	descriptive	Called with the file name and 1 when UberFile_OpenAsync cannot open a file; stores the name and calls a stub
@@ -5631,6 +5872,7 @@ address	name	origin	evidence
 8020BE88	CSimple__ProtagonistOnWithMass	descriptive	slot 48: calls ProtagonistOn(who), ignores the mass
 8020BEBC	CSimple__HasFixedRotation	descriptive	CSimple::Simple_v51
 8020BEC4	CSimple__UpdateObbCenter	descriptive	slot 17: obbCenter = obbCenterLocal * rot + pos
+8020BF80	CSimple__UpdateInstanceMatrix	descriptive	name of the method in the source
 8020BFA0	CSimple__GetActor	descriptive	ActorInterface slot 5: returns this
 8020BFA4	CSimple__GetBox	descriptive	ActorInterface slot 14: address of the box at 0x138
 8020BFAC	CSimple__GetVolumes	descriptive	ActorInterface slot 16: forwards to Protagonist_v36
@@ -6054,6 +6296,7 @@ address	name	origin	evidence
 8023E514	ActorNode__dtor	descriptive	slot 0 of vtable 803814E0, unlinks the node from both lists
 8023E5B8	ActorNode__MoveToList	descriptive	unlinks a node and links it into the given list behind another node or at the front
 8023E690	ActorNode__InsertAfter	descriptive, from dbzsagas-decomp (same engine)	
+8023E708	ActorListState__ctor	descriptive	name of the method in the source
 8023E714	BoneChain__ctor	descriptive	constructor of BoneChain
 8023E73C	BoneChain__dtor	descriptive	destructor of BoneChain
 8023E7CC	BoneChain__ClearBones	descriptive, from dbzsagas-decomp (same engine)	
@@ -6191,7 +6434,11 @@ address	name	origin	evidence
 80254DB4	CActorMgr__Advance	descriptive	
 8025678C	CStageEntity__GetBounds	descriptive	slot 0 of CStageEntity, default: no bounds, returns 0
 80256794	CStageEntity__GetCollisionInterface	descriptive	slot 1 of CStageEntity, default: no shape tree, returns 0
+8025679C	CStageEntity__EndCollision	descriptive	name of the method in the source
+802567A4	CStageEntity__DebugDraw	descriptive	name of the method in the source
 802567A8	CStageEntity__GetTypeName	descriptive	slot 4 of CStageEntity, returns "StageEntity"
+802567B4	CStageEntity__AppendInstanceName	descriptive	name of the method in the source
+802567B8	StageEntityState__ctor	descriptive	name of the method in the source
 802567C4	SurfacePairMap__Construct	descriptive, from dbzsagas-decomp (same engine)	
 80256818	SurfacePairMap__Destroy	descriptive	destructor of SurfacePairMap, slot 0 of its vtable
 80256860	SurfacePairMap__Build	descriptive, from dbzsagas-decomp (same engine)	
@@ -6216,7 +6463,13 @@ address	name	origin	evidence
 80257658	SurfaceType__FormatRow	descriptive, from dbzsagas-decomp (same engine)	
 802577A0	SurfaceMap__Construct	descriptive, from dbzsagas-decomp (same engine)	
 802577F0	SurfaceMap__SetDefaultSurface	descriptive	sets SurfaceMap::defaultSurface
+8025783C	CActor__CanRemove	descriptive	name of the method in the source
 80257844	CActor__GetPosition	descriptive	slot 10 of CActor, returns &pos
+8025784C	CActor__PreUpdate	descriptive	name of the method in the source
+80257850	CActor__Step	descriptive	name of the method in the source
+80257854	CActor__OnMoved	descriptive	name of the method in the source
+80257858	CActor__DebugDrawInRect	descriptive	name of the method in the source
+8025785C	CActor__AdjustInstanceMatrix	descriptive	name of the method in the source
 80257860	SpatialTree__InsertEntry	descriptive	puts an entry into the smallest node that holds it, creating nodes down to minArea
 80257F24	SpatialTree__SinkEntry	descriptive	the same without a result, used while the tree is rebalanced
 802585E4	SpatialTree__Rebalance	descriptive	moves the entries of a subtree to the nodes that fit them now and gives empty children back to the pool
@@ -6240,6 +6493,7 @@ address	name	origin	evidence
 80259890	CProtagonist__AttachmentReplaced	descriptive	empty default of slot 40
 80259894	CProtagonist__GetVelocity	descriptive	slot 41, returns the address of vel
 8025989C	CProtagonist__ParentRemoved	descriptive	empty default of slot 43
+802598A0	CProtagonist__OnParentMoved	descriptive	name of the method in the source
 802598A4	CProtagonist__UpdateReach	descriptive	slot 42, stores the XZ rectangle that the box can reach in dt at its velocity
 80259990	ProtagonistSubgroupList__First	descriptive	returns the head of a list of subgroups; used by the loops in 80246FB4 and 802484A4
 80259998	ProtagonistSubgroupList__IsEmpty	descriptive	true if the head of the list is 0
@@ -9774,35 +10028,102 @@ address	name	origin	evidence
 80343A60	RADTimerRead	library source	
 803443CC	XmlParse	library source	
 80344718	XmlFree	library source	
+80344CE0	AvatarDeadMode__vtable	descriptive	name of the method in the source
+80344D60	AvatarDeadState__vtable	descriptive	name of the method in the source
 80344E50	PooledListChunk__vtable	descriptive	vtable of PooledListChunk
 80344E68	SingleShapeInterface__vtable	descriptive	vtable whose slot 0 is SingleShapeInterface__GetShape
 80344EA0	PooledObject__vtable	descriptive	vtable
+80345088	AvatarRoamTelescope__vtable	descriptive	name of the method in the source
+80345180	FunctorB_AvatarRoamTelescope__vtable	descriptive	name of the method in the source
+80345198	FunctorA_AvatarRoamTelescope__vtable	descriptive	name of the method in the source
 80345358	StickCamera__vtable	descriptive	
 80345390	Camera__vtable	descriptive	vtable of Camera
+80345CF0	FunctorB_AvatarRoamState__vtable	descriptive	name of the method in the source
+80345D08	AvatarState__vtable	descriptive	name of the method in the source
+80347550	TuningTableOf_NeedlzParameters__vtable	descriptive	name of the method in the source
+80347580	TuningTableOf_PinzParameters__vtable	descriptive	name of the method in the source
 80358C2C	kPickupTable	descriptive	table of PickupType; kPickupTypes is taken by an enum in actors/pickup.cpp
 8035FF84	kAvatarButtons	descriptive	action and shift rule for each of the 19 inputs of AvatarInputMap
 80366348	WheelParticleRecord__RecordTable_vtable	descriptive	its vtable as a RecordTable
 803663C8	WheelParticleRecord__vtable	descriptive	vtable
+80366438	RecordTable_WheelParticleCell__vtable	descriptive	name of the method in the source
 803664B8	WheelSurfaceRecord__RecordTable_vtable	descriptive	its vtable as a RecordTable
 80366538	WheelSurfaceRecord__vtable	descriptive	vtable
+80366570	RecordTable_WheelSurface__vtable	descriptive	name of the method in the source
 803665F0	WheelSurfaceTable__vtable	descriptive	vtable
+80366630	TuningTableOf_RiverRunWoodyTuning__vtable	descriptive	name of the method in the source
+80366660	TuningTableOf_TrampolineTarget__vtable	descriptive	name of the method in the source
+80366690	TuningTableOf_TrampolineTuning__vtable	descriptive	name of the method in the source
+803666C0	CRiverFloater__vtable_EventHandler	descriptive	name of the method in the source
+803666E0	CRiverFloater__vtable_ActorInterface	descriptive	name of the method in the source
+80366788	CRiverFloater__vtable	descriptive	name of the method in the source
+80366958	CRiverRunWoody__vtable_PathFollower	descriptive	name of the method in the source
+80366A28	CRiverRunWoody__vtable_EventHandler	descriptive	name of the method in the source
+80366A48	CRiverRunWoody__vtable_ActorInterface	descriptive	name of the method in the source
+80366AF0	CRiverRunWoody__vtable	descriptive	name of the method in the source
+80366D20	TuningTableOf_NapalmBlobSettings__vtable	descriptive	name of the method in the source
+80366D50	CTippyDisc__vtable_PathFollower	descriptive	name of the method in the source
+80366E20	CTippyDisc__vtable_EventHandler	descriptive	name of the method in the source
+80366E40	CTippyDisc__vtable_ActorInterface	descriptive	name of the method in the source
+80366EE8	CTippyDisc__vtable	descriptive	name of the method in the source
+803670D0	CBeeSwarm__vtable_PathFollower	descriptive	name of the method in the source
+803671A0	CBeeSwarm__vtable_EventHandler	descriptive	name of the method in the source
+803671C0	CBeeSwarm__vtable_ActorInterface	descriptive	name of the method in the source
+80367268	CBeeSwarm__vtable	descriptive	name of the method in the source
+80367480	CSuspensionBridge__vtable_EventHandler	descriptive	name of the method in the source
+803674A0	CSuspensionBridge__vtable_ActorInterface	descriptive	name of the method in the source
 80367548	CSuspensionBridge__vtable	descriptive	
 80367718	CCatapult__PathFollower_vtable	descriptive	its vtable as a PathFollower
 803677E8	CCatapult__EventHandler_vtable	descriptive	its vtable as an EventHandler
 80367808	CCatapult__RigidBodyInterface_vtable	descriptive	its vtable as a RigidBodyInterface
 803678C8	CCatapult__vtable	descriptive	vtable
+80367A68	CPowerCannon__vtable_PathFollower	descriptive	name of the method in the source
+80367B38	CPowerCannon__vtable_EventHandler	descriptive	name of the method in the source
+80367B58	CPowerCannon__vtable_ActorInterface	descriptive	name of the method in the source
+80367C00	CPowerCannon__vtable	descriptive	name of the method in the source
+80367E30	CTeeter__vtable_PathFollower	descriptive	name of the method in the source
+80367F00	CTeeter__vtable_ActorInterface	descriptive	name of the method in the source
+80367FA8	CTeeter__vtable_EventHandler	descriptive	name of the method in the source
 80367FC8	CTeeter__vtable	descriptive	
+803681B0	CTrampoline__vtable_EventHandler	descriptive	name of the method in the source
+803681D0	CTrampoline__vtable_ActorInterface	descriptive	name of the method in the source
 80368278	CTrampoline__vtable	descriptive	
+80368448	CZipline__vtable_ActorInterface	descriptive	name of the method in the source
+803684F0	CZipline__vtable_EventHandler	descriptive	name of the method in the source
 80368510	CZipline__vtable	descriptive	
 803686E0	ZiplineChain__vtable	descriptive	vtable
+80368728	CQueryAabb__vtable	descriptive	name of the method in the source
 80368778	NapalmManager__vtable	descriptive	vtable of NapalmManager
+80368798	CEnemy__vtable_PathFollower	descriptive	name of the method in the source
+80368868	CEnemy__vtable_EventHandler	descriptive	name of the method in the source
+80368888	CEnemy__vtable_ActorInterface	descriptive	name of the method in the source
+80368930	CEnemy__vtable	descriptive	name of the method in the source
+80368B60	CDevice__vtable_PathFollower	descriptive	name of the method in the source
+80368C30	CDevice__vtable_EventHandler	descriptive	name of the method in the source
+80368C50	CDevice__vtable_ActorInterface	descriptive	name of the method in the source
 80368CF8	CDevice__vtable	descriptive	
+80368EE0	CExploder__vtable_PathFollower	descriptive	name of the method in the source
+80368FB0	CExploder__vtable_EventHandler	descriptive	name of the method in the source
+80368FD0	CExploder__vtable_ActorInterface	descriptive	name of the method in the source
 80369078	CExploder__vtable	descriptive	
+803692A8	CShatterPieces__vtable_RigidBodyInterface	descriptive	name of the method in the source
 80369368	CShatterPieces__vtable	descriptive	
+803694F8	CPlant__vtable_EventHandler	descriptive	name of the method in the source
+80369518	CPlant__vtable_ActorInterface	descriptive	name of the method in the source
 803695C0	CPlant__vtable	descriptive	
+80369790	CVolTrigger__vtable_EventHandler	descriptive	name of the method in the source
+803697B0	CVolTrigger__vtable_ActorInterface	descriptive	name of the method in the source
 80369858	CVolTrigger__vtable	descriptive	
+80369A28	CTriggerBox__vtable_PathFollower	descriptive	name of the method in the source
+80369AF8	CTriggerBox__vtable_EventHandler	descriptive	name of the method in the source
+80369B18	CTriggerBox__vtable_ActorInterface	descriptive	name of the method in the source
 80369BC0	CTriggerBox__vtable	descriptive	
+80369DA8	CFighter__vtable_PathFollower	descriptive	name of the method in the source
+80369E78	CFighter__vtable_EventHandler	descriptive	name of the method in the source
+80369E98	CFighter__vtable_ActorInterface	descriptive	name of the method in the source
 80369F40	CFighter__vtable	descriptive	
+8036A170	DinkySplitScreenBorder__vtable	descriptive	name of the method in the source
+8036A198	DinkyProgressMeters__vtable	descriptive	name of the method in the source
 8036A1B8	DinkyGoingWrongWay__vtable	descriptive	vtable
 8036A1D8	DinkyLap__vtable	descriptive	vtable
 8036A1F8	DinkyScoreWithIcon__vtable	descriptive	vtable
@@ -9813,20 +10134,164 @@ address	name	origin	evidence
 8036A2D0	DinkyStartUpMenu__vtable	descriptive	vtable
 8036A2F0	DinkyCountDown__vtable	descriptive	vtable
 8036A328	DinkyHudElement__vtable	descriptive	vtable
+8036A348	LevelScript__vtable	descriptive	name of the method in the source
+8036A378	CMissile__vtable_RigidBodyInterface	descriptive	name of the method in the source
 8036A438	CMissile__vtable	descriptive	
+8036A5D8	ProjectileWeapon__vtable	descriptive	name of the method in the source
 8036A618	ProjectileWeaponDef__vtable	descriptive	vtable
+8036A650	CWeapon__vtable_RigidBodyInterface	descriptive	name of the method in the source
 8036A710	CWeapon__vtable	descriptive	
+8036A8A8	AvatarSurfaceTable__vtable	descriptive	name of the method in the source
+8036A8E8	CAvatar__vtable_WaterPoolFloater	descriptive	name of the method in the source
+8036A910	CAvatar__vtable_EventHandler	descriptive	name of the method in the source
+8036A930	CAvatar__vtable_ActorInterface	descriptive	name of the method in the source
 8036A9D8	CAvatar__vtable	descriptive	
+8036AB58	LazyValue_CAvatar_CActor__vtable	descriptive	name of the method in the source
+8036AB78	AvatarModeBoard__vtable	descriptive	name of the method in the source
+8036ABF8	AvatarBoardState__vtable	descriptive	name of the method in the source
+8036AD08	EventFunctor_AvatarBoardState__vtable	descriptive	name of the method in the source
+8036AD20	FunctorA_AvatarBoardState__vtable	descriptive	name of the method in the source
+8036AD38	FunctorB_AvatarBoardState__vtable	descriptive	name of the method in the source
 8036AD50	AvatarSurfaceRecord__vtable_RecordTable	descriptive	vtable of the second base
 8036ADD0	AvatarSurfaceRecord__vtable	descriptive	vtable
+8036AE08	RecordTable_AvatarSurface__vtable	descriptive	name of the method in the source
+8036AE88	EventFunctor_AvatarWeapons__vtable	descriptive	name of the method in the source
+8036AEA0	AvatarModeLedge__vtable	descriptive	name of the method in the source
+8036AF20	AvatarLedgeState__vtable	descriptive	name of the method in the source
+8036B030	FunctorA_AvatarLedgeState__vtable	descriptive	name of the method in the source
+8036B048	FunctorB_AvatarLedgeState__vtable	descriptive	name of the method in the source
+8036B060	AvatarModeFloat__vtable	descriptive	name of the method in the source
+8036B108	LazyValue_AvatarModeFloat_float__vtable	descriptive	name of the method in the source
+8036B128	LazyValue_AvatarModeFloat_RayHit__vtable	descriptive	name of the method in the source
 8036B148	FCB_GroundNormal__vtable	descriptive	vtable of FCB_Behavior_36B148
+8036B168	FloatingBody__vtable	descriptive	name of the method in the source
+8036B190	AvatarFloatKayakState__vtable	descriptive	name of the method in the source
+8036B280	FunctorA_AvatarFloatKayakState__vtable	descriptive	name of the method in the source
+8036B298	FunctorB_AvatarFloatKayakState__vtable	descriptive	name of the method in the source
+8036B2B0	AvatarFloatState__vtable	descriptive	name of the method in the source
+8036B3A0	AvatarIdleMode__vtable	descriptive	name of the method in the source
+8036B420	AvatarModeInteract__vtable	descriptive	name of the method in the source
+8036B4A0	AvatarModeMount__vtable	descriptive	name of the method in the source
+8036B520	LazyValue_AvatarModeMount_voidPtr__vtable	descriptive	name of the method in the source
+8036B540	LazyValue_AvatarModeMount_CActor__vtable	descriptive	name of the method in the source
+8036B560	AvatarThroneState__vtable	descriptive	name of the method in the source
+8036B650	FunctorA_AvatarThroneState__vtable	descriptive	name of the method in the source
+8036B668	LazyValue_AvatarThroneState_int__vtable	descriptive	name of the method in the source
+8036B688	CNutcracker__vtable_PathFollower	descriptive	name of the method in the source
+8036B758	CNutcracker__vtable_ActorInterface	descriptive	name of the method in the source
+8036B800	CNutcracker__vtable_EventHandler	descriptive	name of the method in the source
+8036B820	CNutcracker__vtable	descriptive	name of the method in the source
+8036BA40	AvatarCannonState__vtable	descriptive	name of the method in the source
+8036BB30	FunctorA_AvatarCannonState__vtable	descriptive	name of the method in the source
+8036BB48	LazyValue_AvatarCannonState_int__vtable	descriptive	name of the method in the source
+8036BB68	AvatarAttachedState__vtable	descriptive	name of the method in the source
+8036BC58	AvatarRideState__vtable	descriptive	name of the method in the source
+8036BD48	FunctorB_AvatarRideState__vtable	descriptive	name of the method in the source
+8036BD60	FunctorA_AvatarRideState__vtable	descriptive	name of the method in the source
+8036BD78	AvatarMountState__vtable	descriptive	name of the method in the source
 8036BE68	AvatarModeSwim__vtable	descriptive	vtable
+8036BEE8	LazyValue_AvatarModeSwim_Vec3f__vtable	descriptive	name of the method in the source
+8036BF08	LazyValue_AvatarModeSwim_int__vtable_8036BF08	descriptive	name of the method in the source
+8036BF28	LazyValue_AvatarModeSwim_float__vtable	descriptive	name of the method in the source
+8036BF48	LazyValue_AvatarModeSwim_int__vtable_8036BF48	descriptive	name of the method in the source
+8036BF68	AvatarSwimSubmerged__vtable	descriptive	name of the method in the source
+8036C058	EventFunctor_AvatarSwimSubmerged__vtable	descriptive	name of the method in the source
+8036C070	FunctorA_AvatarSwimSubmerged__vtable	descriptive	name of the method in the source
+8036C088	FunctorB_AvatarSwimSubmerged__vtable	descriptive	name of the method in the source
+8036C0A0	AvatarSwimSurface__vtable	descriptive	name of the method in the source
+8036C190	EventFunctor_AvatarSwimSurface__vtable	descriptive	name of the method in the source
+8036C1A8	FunctorA_AvatarSwimSurface__vtable	descriptive	name of the method in the source
+8036C1C0	FunctorB_AvatarSwimSurface__vtable	descriptive	name of the method in the source
+8036C1D8	AvatarSwimState__vtable	descriptive	name of the method in the source
+8036C2C8	AvatarModeUpdraft__vtable	descriptive	name of the method in the source
+8036C350	LazyValue_AvatarModeUpdraft_AvatarUpdraft__vtable	descriptive	name of the method in the source
+8036C370	AvatarArenaUpdraft__vtable	descriptive	name of the method in the source
+8036C460	FunctorA_AvatarArenaUpdraft__vtable	descriptive	name of the method in the source
+8036C478	FunctorB_AvatarArenaUpdraft__vtable	descriptive	name of the method in the source
+8036C490	AvatarUpdraftFan__vtable	descriptive	name of the method in the source
+8036C580	FunctorA_AvatarUpdraftFan__vtable	descriptive	name of the method in the source
+8036C598	FunctorB_AvatarUpdraftFan__vtable	descriptive	name of the method in the source
+8036C5B0	AvatarModeRoam__vtable	descriptive	name of the method in the source
+8036C630	LazyValue_AvatarModeRoam_float__vtable	descriptive	name of the method in the source
+8036C650	LazyValue_AvatarModeRoam_int__vtable	descriptive	name of the method in the source
+8036C670	LazyValue_AvatarModeRoam_RayHit__vtable	descriptive	name of the method in the source
+8036C690	EventFunctor_AvatarModeRoam__vtable	descriptive	name of the method in the source
+8036C6A8	FunctorA_AvatarModeRoam__vtable	descriptive	name of the method in the source
+8036C6C0	AvatarGroundProbe__vtable	descriptive	name of the method in the source
+8036C6F0	AvatarGroundVolume__vtable	descriptive	name of the method in the source
+8036C720	AvatarRoamFlea__vtable	descriptive	name of the method in the source
+8036C818	FunctorB_AvatarRoamFlea__vtable	descriptive	name of the method in the source
+8036C830	FunctorA_AvatarRoamFlea__vtable	descriptive	name of the method in the source
+8036C848	AvatarUpdraftChicken__vtable	descriptive	name of the method in the source
+8036C938	FunctorA_AvatarUpdraftChicken__vtable	descriptive	name of the method in the source
+8036C950	FunctorB_AvatarUpdraftChicken__vtable	descriptive	name of the method in the source
+8036C968	AvatarRoamChicken__vtable	descriptive	name of the method in the source
+8036CA60	LazyValue_AvatarRoamChicken_float__vtable	descriptive	name of the method in the source
+8036CA80	FunctorA_AvatarRoamChicken__vtable	descriptive	name of the method in the source
+8036CA98	FunctorB_AvatarRoamChicken__vtable	descriptive	name of the method in the source
+8036CAB0	AvatarRoamGuardian__vtable	descriptive	name of the method in the source
+8036CBA8	FunctorA_AvatarRoamGuardian__vtable	descriptive	name of the method in the source
+8036CBC0	FunctorB_AvatarRoamGuardian__vtable	descriptive	name of the method in the source
+8036CBD8	AvatarRoamFrog__vtable	descriptive	name of the method in the source
+8036CCD0	FunctorA_AvatarRoamFrog__vtable	descriptive	name of the method in the source
+8036CCE8	FunctorB_AvatarRoamFrog__vtable	descriptive	name of the method in the source
+8036CD00	AvatarRoamBoar__vtable	descriptive	name of the method in the source
+8036CDF8	FunctorA_AvatarRoamBoar__vtable	descriptive	name of the method in the source
+8036CE10	FunctorB_AvatarRoamBoar__vtable	descriptive	name of the method in the source
+8036CE28	AvatarRoamBear__vtable	descriptive	name of the method in the source
+8036CF20	FunctorA_AvatarRoamBear__vtable	descriptive	name of the method in the source
+8036CF38	FunctorB_AvatarRoamBear__vtable	descriptive	name of the method in the source
+8036CF50	AvatarUpdraftSquirrel__vtable	descriptive	name of the method in the source
+8036D040	FunctorA_AvatarUpdraftSquirrel__vtable	descriptive	name of the method in the source
+8036D058	FunctorB_AvatarUpdraftSquirrel__vtable	descriptive	name of the method in the source
+8036D070	AvatarUpdraftState__vtable	descriptive	name of the method in the source
+8036D160	AvatarRoamSquirrel__vtable	descriptive	name of the method in the source
+8036D258	LazyValue_AvatarRoamSquirrel_float__vtable	descriptive	name of the method in the source
+8036D278	FunctorA_AvatarRoamSquirrel__vtable	descriptive	name of the method in the source
+8036D290	FunctorB_AvatarRoamSquirrel__vtable	descriptive	name of the method in the source
+8036D2A8	AvatarRoamTransform__vtable	descriptive	name of the method in the source
+8036D3A0	FunctorA_AvatarRoamTransform__vtable	descriptive	name of the method in the source
+8036D3B8	FunctorB_AvatarRoamTransform__vtable	descriptive	name of the method in the source
+8036D3D0	AvatarRoamWallSplat__vtable	descriptive	name of the method in the source
+8036D4C8	EventFunctor_AvatarRoamWallSplat__vtable	descriptive	name of the method in the source
+8036D4E0	AvatarRoamGoTo__vtable	descriptive	name of the method in the source
+8036D5D8	LazyValue_AvatarRoamGoTo_AvatarGoal__vtable	descriptive	name of the method in the source
+8036D5F8	FunctorB_AvatarRoamGoTo__vtable	descriptive	name of the method in the source
+8036D610	LazyValueBase__vtable	descriptive	name of the method in the source
+8036D630	AvatarRoamTrampoline__vtable	descriptive	name of the method in the source
+8036D728	AvatarRoamWeb__vtable	descriptive	name of the method in the source
+8036D820	FunctorA_AvatarRoamWeb__vtable	descriptive	name of the method in the source
+8036D838	AvatarInteractState__vtable	descriptive	name of the method in the source
+8036D928	EventFunctor_AvatarInteractState__vtable	descriptive	name of the method in the source
+8036D940	FunctorB_AvatarInteractState__vtable	descriptive	name of the method in the source
+8036D958	FunctorA_AvatarInteractState__vtable	descriptive	name of the method in the source
+8036D970	AvatarRoamBoomDust__vtable	descriptive	name of the method in the source
+8036DA68	FunctorA_AvatarRoamBoomDust__vtable	descriptive	name of the method in the source
+8036DA80	AvatarRoamSheep__vtable	descriptive	name of the method in the source
+8036DB78	FunctorA_AvatarRoamSheep__vtable	descriptive	name of the method in the source
+8036DB90	AvatarRoamStandard__vtable	descriptive	name of the method in the source
+8036DC88	FunctorA_AvatarRoamStandard__vtable	descriptive	name of the method in the source
+8036DCA0	CPickup__vtable_PathFollower	descriptive	name of the method in the source
+8036DD70	CPickup__vtable_EventHandler	descriptive	name of the method in the source
+8036DD90	CPickup__vtable_ActorInterface	descriptive	name of the method in the source
 8036DE38	CPickup__vtable	descriptive	
+8036E050	AvatarInventory__vtable	descriptive	name of the method in the source
+8036E070	MeleeWeapon__vtable	descriptive	name of the method in the source
+8036E0B0	MeleeWeaponDef__vtable	descriptive	name of the method in the source
+8036E0E8	AvatarRoamState__vtable	descriptive	name of the method in the source
 8036E1F8	AvatarModeRope__vtable	descriptive	vtable
 8036E278	AvatarRopeState__vtable	descriptive	vtable
+8036E368	FunctorB_AvatarRopeState__vtable	descriptive	name of the method in the source
+8036E380	FunctorA_AvatarRopeState__vtable	descriptive	name of the method in the source
+8036E398	AvatarModeZipline__vtable	descriptive	name of the method in the source
+8036E418	AvatarZiplineState__vtable	descriptive	name of the method in the source
+8036E508	FunctorB_AvatarZiplineState__vtable	descriptive	name of the method in the source
+8036E520	FunctorA_AvatarZiplineState__vtable	descriptive	name of the method in the source
+8036E628	EventFunctor_AvatarTuning__vtable	descriptive	name of the method in the source
 8036E640	WaterPoolFloater__vtable	descriptive	vtable of WaterPoolFloater
 8036E668	CWorld__EventHandler_vtable	descriptive	vtable of CWorld as EventHandler
 8036E688	CWorld__vtable	descriptive	vtable of CWorld
+8036E6D0	Weapon__vtable	descriptive	name of the method in the source
 8036E710	WeaponDef__vtable	descriptive	vtable
 8036E748	FCB_Offset__vtable	descriptive	vtable of FCB_Behavior_36E748
 8036E768	FCB_DoubleCollisionSphere__vtable	descriptive	
@@ -9844,6 +10309,7 @@ address	name	origin	evidence
 8036E978	AttachedCamera__vtable	descriptive	
 8036E9B0	SpectatorCamera__vtable	descriptive	
 8036E9E8	TakBanjoCamera__vtable	descriptive	
+8036EA28	TakBanjoCamera__vtable_EventHandler	descriptive	name of the method in the source
 8036EA48	PadFirstPersonCamera__vtable	descriptive	
 8036EA80	TakFirstPersonCamera__vtable	descriptive	
 8036EAB8	TakTetherCamera__vtable	descriptive	
@@ -9857,8 +10323,21 @@ address	name	origin	evidence
 803703F8	UnusedStatusScreen__vtable	descriptive	vtable of UnusedStatusScreen
 80370730	CardCheckState__vtable	descriptive	vtable
 80370760	TitleState__vtable	descriptive	vtable
+80370790	MemoryCardBootCheck__vtable	descriptive	name of the method in the source
+80370C60	SaveGameMenu__vtable	descriptive	name of the method in the source
+80371128	LoadGameMenu__vtable	descriptive	name of the method in the source
+803715E8	MemoryCardMenu__vtable	descriptive	name of the method in the source
+80371AA8	PickGameMenu__vtable	descriptive	name of the method in the source
+80371FE0	MainMenu__vtable	descriptive	name of the method in the source
+80372148	MainMenuBase__vtable	descriptive	name of the method in the source
+80372280	ControlInfoMenu__vtable	descriptive	name of the method in the source
+803727C0	AudioOptionsMenu__vtable	descriptive	name of the method in the source
+80372D18	MainMenuList__vtable	descriptive	name of the method in the source
+803730F8	MainMenuItem__vtable	descriptive	name of the method in the source
 80373448	CGameMgr__vtable	descriptive	vtable of CGameMgr
+80373498	DinkyTemple__vtable	descriptive	name of the method in the source
 80373510	PersistentData__vtable	descriptive	vtable of PersistentData
+80373530	CQuerySphere__vtable	descriptive	name of the method in the source
 80373580	CQueryObb__vtable	descriptive	vtable; also in cxx_names.tsv and the .set line in board_camera.cpp
 803735D0	PooledArray_CActor__vtable	descriptive	vtable
 80373600	ActorInterface__vtable	descriptive	vtable
@@ -9882,9 +10361,15 @@ address	name	origin	evidence
 80378464	vec_delete_warning	library source	
 803784BC	eh_malloc_error	library source	message of new_eh_context (libgcc)
 80378E18	CEngine__vtable	descriptive	vtable
+80378E48	MemoryCard__vtable	descriptive	name of the method in the source
+80378F48	StorageDevice__vtable	descriptive	name of the method in the source
 80379048	ConsoleLink__vtable	descriptive	vtable
+80379068	CInputMgr__vtable	descriptive	name of the method in the source
+803790F0	InputDevicePad__vtable	descriptive	name of the method in the source
+80379160	InputMgrBase__vtable	descriptive	name of the method in the source
 803791E8	EngineBase__vtable	descriptive	vtable
 80379218	InputDevice__vtable	descriptive	vtable
+80379288	GameApp__vtable	descriptive	name of the method in the source
 803792E0	ConsoleOutput__vtable	descriptive	vtable, slot 1 is pure
 80379520	SurfSurfRecord__table_vtable	descriptive	vtable of the RecordTable side
 803795A0	SurfSurfRecord__vtable	descriptive	vtable of the record side
@@ -9894,21 +10379,55 @@ address	name	origin	evidence
 80379B90	RowTable__vtable	descriptive	vtable
 80379BC0	RowTableBase__vtable	descriptive	vtable
 8037A2E0	RayMeshPair__vtable	descriptive	vtable
+8037A2F8	CollisionSoundOcclusion__vtable	descriptive	name of the method in the source
+8037AB48	VarVector__vtable	descriptive	name of the method in the source
+8037ABD8	VarToggle__vtable	descriptive	name of the method in the source
+8037AC20	VarBool__vtable	descriptive	name of the method in the source
+8037AC68	VarString__vtable	descriptive	name of the method in the source
+8037ACB0	VarInt8__vtable	descriptive	name of the method in the source
+8037AD40	VarInt32__vtable	descriptive	name of the method in the source
+8037AD88	VarInt__vtable	descriptive	name of the method in the source
+8037ADD0	VarInteger__vtable	descriptive	name of the method in the source
 8037AE18	VarRealUnit__vtable	descriptive	vtable
+8037AE60	Variable__vtable	descriptive	name of the method in the source
 8037AEA8	VariableBase__vtable	descriptive	vtable
+8037B858	AvatarVoice__vtable	descriptive	name of the method in the source
+8037B890	TuningTable__vtable	descriptive	name of the method in the source
 8037B8C0	SurfaceRecord__vtable	descriptive	vtable
+8037B8F8	SurfacePairTable__vtable	descriptive	name of the method in the source
+8037B938	SurfaceTypeTable__vtable	descriptive	name of the method in the source
+8037B960	NameTable__vtable	descriptive	name of the method in the source
 8037B988	BufferOwner__vtable	descriptive	vtable
 8037B9A0	UnusedOwnedObject__vtable	descriptive	vtable
+8037B9B8	CameraLOD__vtable	descriptive	name of the method in the source
+8037B9D8	EventHandler__vtable	descriptive	name of the method in the source
 8037CCC8	kAvoidTurnAngles	descriptive	0, 10, 30, 60, 90, 120, 150, 180 degrees tried by CMover__AdjustHeadingToAvoidObstacles
+8037DDB8	RopeCatenaryFunction__vtable	descriptive	name of the method in the source
+8037DDD8	CRope__vtable_EventHandler	descriptive	name of the method in the source
+8037DDF8	CRope__vtable_ActorInterface	descriptive	name of the method in the source
 8037DEA0	CRope__vtable	descriptive	
+8037E070	RopeChain__vtable	descriptive	name of the method in the source
+8037E0B8	CMover__vtable_PathFollower	descriptive	name of the method in the source
+8037E188	CMover__vtable_EventHandler	descriptive	name of the method in the source
+8037E1A8	CMover__vtable_ActorInterface	descriptive	name of the method in the source
 8037E250	CMover__vtable	descriptive	
+8037E468	CFloater__vtable_PathFollower	descriptive	name of the method in the source
+8037E538	CFloater__vtable_EventHandler	descriptive	name of the method in the source
+8037E558	CFloater__vtable_ActorInterface	descriptive	name of the method in the source
 8037E600	CFloater__vtable	descriptive	
+8037E7E8	PathFollower__vtable	descriptive	name of the method in the source
+8037E8B8	CSimple__vtable_EventHandler	descriptive	name of the method in the source
+8037E8D8	CSimple__vtable_ActorInterface	descriptive	name of the method in the source
 8037E980	CSimple__vtable	descriptive	
+8037F3A8	TetherCamera__vtable	descriptive	name of the method in the source
 8037F418	OrbitCamera__vtable	descriptive	
 8037F450	LinkCamera__vtable	descriptive	
 8037F488	GeneralCamera__vtable	descriptive	
 8037F4C0	FixedCamera__vtable	descriptive	
+8037F4F8	FreeCamera__vtable	descriptive	name of the method in the source
+8037F538	FirstPersonCamera__vtable	descriptive	name of the method in the source
 8037F570	CinematicCamera__vtable	descriptive	vtable of TrackCamera
+8037F5A8	BanjoCamera__vtable	descriptive	name of the method in the source
 8037F5E8	CameraStack__vtable	descriptive	vtable of CameraStack
 8037FBC8	PooledArray_Segment__vtable	descriptive	vtable of PooledArray<Segment>
 8037FBE0	PooledArray_Vec3f__vtable	descriptive	vtable of PooledArray<Vec3f>
@@ -9935,6 +10454,8 @@ address	name	origin	evidence
 8037FEF0	AabbObbPair__vtable	descriptive	vtable of AabbObbPair
 8037FF08	AabbAabbPair__vtable	descriptive	vtable of AabbAabbPair
 80381028	DynamicBoneChainParams__vtable	descriptive	vtable of the tuning table of a bone chain
+80381058	CSurfaceTable__vtable	descriptive	name of the method in the source
+803810A8	SurfacePairMap__vtable	descriptive	name of the method in the source
 803810E8	ActorNodeOwner__vtable	descriptive	vtable of the first member of CActorMgr, which makes the nodes of its lists
 80381108	SurfaceMap__vtable	descriptive	vtable
 803811B0	ProtagonistNodeOwner__vtable	descriptive	vtable of the first member of ProtagonistGroup, which makes its nodes
@@ -9945,25 +10466,96 @@ address	name	origin	evidence
 803813D0	ModelBoneChain__vtable	descriptive	vtable
 80381418	DynamicBoneChain__vtable	descriptive	vtable
 80381460	BoneChain__vtable	descriptive	vtable
+803814A8	ActorList__vtable	descriptive	name of the method in the source
+803814E0	ActorListNode__vtable	descriptive	name of the method in the source
 80381570	CActor__vtable	descriptive	
 80381640	CStageEntity__vtable	descriptive	
 80381680	CActorSoundEmitter__vtable	descriptive	
+80381FF0	AxStream__vtable	descriptive	name of the method in the source
+80382048	SoundBankGcn__vtable	descriptive	name of the method in the source
+80382070	DvdStream__vtable	descriptive	name of the method in the source
+803820C8	SoundOcclusion__vtable	descriptive	name of the method in the source
+803820F8	SoundGroup3D__vtable	descriptive	name of the method in the source
+80382128	SoundGroup2D__vtable	descriptive	name of the method in the source
+80382158	VoiceReclaimFarthest__vtable	descriptive	name of the method in the source
+80382170	VoiceReclaimQuietest__vtable	descriptive	name of the method in the source
+80382188	VoiceReclaimRandom__vtable	descriptive	name of the method in the source
+803821A0	VoiceReclaimFirst__vtable	descriptive	name of the method in the source
+803821B8	VoiceReclaimNone__vtable	descriptive	name of the method in the source
+803821D0	DialogStreamQueue__vtable	descriptive	name of the method in the source
+80382210	MusicStreamQueue__vtable	descriptive	name of the method in the source
+80382250	StreamQueue__vtable	descriptive	name of the method in the source
+80382290	SfxEnvPlayer__vtable	descriptive	name of the method in the source
 803822C8	FadeInCurve__vtable	descriptive	vtable
 803822F0	FadeOutCurve__vtable	descriptive	vtable
+80382318	FadeCurve__vtable	descriptive	name of the method in the source
+80382340	EnvSoundPoint__vtable	descriptive	name of the method in the source
 80382368	EnvSoundEmitter__zoneVtable	descriptive	vtable of the ZoneSphere base
+803823A8	EnvSoundEmitter__vtable	descriptive	name of the method in the source
+803823D0	EnvSoundSource__vtable	descriptive	name of the method in the source
 80382418	EnvZone__vtable	descriptive	vtable
+80382458	ActorSfxPlayer__vtable	descriptive	name of the method in the source
+80382490	Sfx3DPlayer__vtable	descriptive	name of the method in the source
+803824C8	Voice3D__vtable	descriptive	name of the method in the source
+80382538	Sfx2DPlayer__vtable	descriptive	name of the method in the source
+80382570	Voice2D__vtable	descriptive	name of the method in the source
+803825E0	SfxPlayer__vtable	descriptive	name of the method in the source
+80382618	SoundGroup__vtable	descriptive	name of the method in the source
+80382648	Voice__vtable	descriptive	name of the method in the source
+803826B8	Stream__vtable	descriptive	name of the method in the source
+80382710	SoundSample__vtable	descriptive	name of the method in the source
+80382728	SoundSampleData__vtable	descriptive	name of the method in the source
+80382740	SoundDriverGcn__vtable	descriptive	name of the method in the source
+803828B0	SoundDriver__vtable	descriptive	name of the method in the source
+80382A20	SoundListener__vtable	descriptive	name of the method in the source
+80382A40	SoundBank__vtable	descriptive	name of the method in the source
+80382AA8	EnvSoundSpawner__vtable	descriptive	name of the method in the source
 80382AC8	Zone__vtable	descriptive	vtable of Zone
+80382E08	PathManager__vtable	descriptive	name of the method in the source
+80382E20	TrackPath__vtable	descriptive	name of the method in the source
+80382E80	BezierPath__vtable	descriptive	name of the method in the source
+80382EE0	SplinePath__vtable	descriptive	name of the method in the source
+80382F30	Path__vtable	descriptive	name of the method in the source
+80383010	CopiedBezierPath__vtable	descriptive	name of the method in the source
+80384470	MeshLOD__vtable	descriptive	name of the method in the source
 80384488	SecondaryModel__vtable	descriptive	vtable
 80384500	RenderEffect__vtable	descriptive	vtable of RenderEffect
+803849F8	ProcModel__vtable	descriptive	name of the method in the source
 80384B20	CQueryXZ__vtable	descriptive	vtable
 80384B70	CQueryLine__vtable	descriptive	vtable of CQueryLine
 80384BC0	CollisionVolumeSet__vtable	descriptive	vtable stored by its constructor and destructor
+80384BF0	CollisionVolume__vtable	descriptive	name of the method in the source
 80384C20	ZoneBox__vtable	descriptive	vtable stored by ZoneBox__ctor
 80384C60	ZoneSphere__vtable	descriptive	vtable stored by ZoneSphere__ctor
+80384F48	DebugConsole__vtable	descriptive	name of the method in the source
+803855A8	FullScreenMenu__vtable	descriptive	name of the method in the source
+803856B0	TextRowTree__vtable	descriptive	name of the method in the source
+80385A08	TextRow__vtable	descriptive	name of the method in the source
+80385AC8	TextPanel__vtable	descriptive	name of the method in the source
+80385E90	MessagePanel__vtable	descriptive	name of the method in the source
+80386240	MenuList__vtable	descriptive	name of the method in the source
+80386770	MenuListEntry__vtable	descriptive	name of the method in the source
+80386820	MenuPanel__vtable	descriptive	name of the method in the source
+80386BA0	ItemSelector__vtable	descriptive	name of the method in the source
+80386D98	DebugMenuScreen__vtable	descriptive	name of the method in the source
+803870D8	MenuScreen__vtable	descriptive	name of the method in the source
 80387418	DebugMenu__vtable	descriptive	
 803876C0	GameMenu__vtable	descriptive	
 803878D8	BaseMenu__vtable	descriptive	
 80387AB0	EzNode__vtable	descriptive	
+80387B50	ButtonHintBar__vtable	descriptive	name of the method in the source
+80387F18	ScrollBar__vtable	descriptive	name of the method in the source
+80388288	ButtonHint__vtable	descriptive	name of the method in the source
+803885E8	WindowFrame__vtable	descriptive	name of the method in the source
+80388958	ScrollingText__vtable	descriptive	name of the method in the source
+80388CF8	TwirlTextEffect__vtable	descriptive	name of the method in the source
+80388D18	TextItem__vtable	descriptive	name of the method in the source
+80389160	MenuItem__vtable	descriptive	name of the method in the source
+80389498	MenuItemAnimSet__vtable	descriptive	name of the method in the source
+803894B0	EzString__vtable	descriptive	name of the method in the source
+80389588	Font__vtable	descriptive	name of the method in the source
+803895A0	UiUIntAnimator__vtable	descriptive	name of the method in the source
+80389918	UiAnimator__vtable	descriptive	name of the method in the source
 80389A38	TextEffect__vtable	descriptive	vtable
 8038ACE0	gWaterCenterVertex	descriptive	vertex number of the centre of the node
 8038AD20	gWaterCornerVertex	descriptive	vertex number of the corner of the node
@@ -9982,6 +10574,9 @@ address	name	origin	evidence
 8038B258	CollPartRecord__table_vtable	descriptive	vtable of the RecordTable side
 8038B2D8	CollPartRecord__vtable	descriptive	vtable of the record side
 8038B3C8	ImpactListeners__vtable	descriptive	vtable of ImpactListeners
+8038B3F8	WaterPoolSurface__vtable	descriptive	name of the method in the source
+8038B440	WaterPathMesh__vtable	descriptive	name of the method in the source
+8038B490	WaterMesh__vtable	descriptive	name of the method in the source
 8038B4E0	RenderNode__vtable	descriptive	vtable of RenderNode
 8038B748	ImpactListener__vtable	descriptive	vtable of ImpactListener
 8038B8D0	WorldSpaceDistortion__vtable	descriptive	

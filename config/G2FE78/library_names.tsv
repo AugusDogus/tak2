@@ -1,4 +1,3 @@
-__OSDBJump	fn_80197820
 Callback	Callback_80199A74
 SystemCallVector	__OSSystemCallVectorStart
 __builtin_new	Heap_New
