@@ -12726,6 +12726,9 @@ game/fn_80187FB8.cpp:
 game/fn_80187FD8.cpp:
 	.text       start:0x80187FD8 end:0x80188004
 
+game/fn_80188004.cpp:
+	.text       start:0x80188004 end:0x80188030
+
 dolphin/base/PPCArch.c:
 	.text       start:0x80196DFC end:0x80196F10
 
@@ -27843,3 +27846,21 @@ game/fn_80309CCC.cpp:
 
 game/fn_80309E04.cpp:
 	.text       start:0x80309E04 end:0x8030B54C
+
+game/fn_8030B54C.cpp:
+	.text       start:0x8030B54C end:0x8030B5BC
+
+game/fn_8030B5BC.cpp:
+	.text       start:0x8030B5BC end:0x8030B6A8
+
+game/fn_8030B6A8.cpp:
+	.text       start:0x8030B6A8 end:0x8030B808
+
+game/fn_8030B808.cpp:
+	.text       start:0x8030B808 end:0x8030B8F8
+
+game/fn_8030B8F8.cpp:
+	.text       start:0x8030B8F8 end:0x8030B924
+
+game/fn_8030B924.cpp:
+	.text       start:0x8030B924 end:0x8030B950
