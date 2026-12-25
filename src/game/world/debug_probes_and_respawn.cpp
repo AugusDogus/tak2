@@ -12,9 +12,6 @@
 #include "game/world.h"
 
 extern "C" {
-
-
-
 // The menus of the level, and the title screen of the main menu world.
 void CWorld__UpdateMenus(CWorld* self) {
     self->hud->PollInput();

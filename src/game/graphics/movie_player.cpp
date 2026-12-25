@@ -86,13 +86,6 @@ void VIWaitForRetrace();
 void DCFlushRange(void* data, unsigned size);
 void GXDrawDone();
 void GXInvalidateTexAll();
-
-Bink* OpenBink(const char* path, int flags) asm("BinkOpen");
-void CloseBink(Bink* movie) asm("BinkClose");
-U16 NewTextureId() asm("TexBind__Alloc");
-void* TextureImage(int id) asm("TexBind__GetImageData");
-void ClearFrame(int flags, Color* color, F32* rect) asm("Gfx__Clear");
-
 }
 
 // The corners of the movie, in units of the screen, and their texture coordinates.
@@ -217,7 +210,7 @@ extern "C" int MoviePlayer__Play(void* self, const char* name, S32* failed, Skip
         // The stack of the cancelled thread is not freed.
         if (gMovieDiscError && !gMovieStarted) {
             OSCancelThread(&thread);
-            if (gMovie) CloseBink(gMovie);
+            if (gMovie) BinkClose(gMovie);
             gMovie = 0;
             if (gMovieTexture) TexBind__Release(gMovieTexture, 0);
             gMovieTexture = 0;
@@ -236,7 +229,7 @@ extern "C" int MoviePlayer__Play(void* self, const char* name, S32* failed, Skip
 extern "C" int MoviePlayer__ThreadMain()
 {
     Clock__SetSingleStepLength(1);                     // clock steps of 1/60 s
-    gMovie = OpenBink(gMoviePath, 0);
+    gMovie = BinkOpen(gMoviePath, 0);
     if (!gMovie) return 0;
     BinkSetVolume(gMovie, 0, (int)(gMovieVolume * 32768.0f));
     int width = gMovie->width;
@@ -245,7 +238,7 @@ extern "C" int MoviePlayer__ThreadMain()
         TexBind__Release(gMovieTexture, 0);
         gMovieTexture = 0;
     }
-    gMovieTexture = NewTextureId();
+    gMovieTexture = TexBind__Alloc();
     if (!gMovieTexture) return 0;
     TextureDesc desc;
     memset(&desc, 0, sizeof(desc));
@@ -253,7 +246,7 @@ extern "C" int MoviePlayer__ThreadMain()
     desc.width = width;
     desc.height = height;
     TexBind__Create(gMovieTexture, 0, &desc, 1);
-    void* image = TextureImage(gMovieTexture);
+    void* image = TexBind__GetImageData(gMovieTexture);
     int imageSize = TexBind__GetImageSize(gMovieTexture);
     TextureStageState__SetupStage(0, 1, gMovieTexture, kTevMode_Replace, 0, 0, 1);
     if (width < gDisplay.width || height < gDisplay.height) {
@@ -279,7 +272,7 @@ extern "C" int MoviePlayer__ThreadMain()
     black.a = 255;
     int stop;                           // not initialised in the original: undefined without a skip test
     for (;;) {
-        ClearFrame(kClear_Color | kClear_Depth, &black, 0);
+        Gfx__Clear(kClear_Color | kClear_Depth, &black, 0);
         GXFlush();
         BinkDoFrame(gMovie);
         BinkCopyToBuffer(gMovie, image, width * 4, height, 0, 0, kBinkSurface32A);
@@ -288,19 +281,19 @@ extern "C" int MoviePlayer__ThreadMain()
         VertexStream__Draw(kDrawQuads, 0, 4);
         Gfx__EndFrame(1);
         if (gMovie->frameNum == gMovie->frames) {
-            CloseBink(gMovie);
+            BinkClose(gMovie);
             gMovie = 0;
             return 0;
         }
         if (gMovieSkipTest) stop = gMovieSkipTest(gMovieSkipContext);
         if (stop) {
-            CloseBink(gMovie);
+            BinkClose(gMovie);
             gMovie = 0;
             return 0;
         }
         BinkNextFrame(gMovie);
         if (gMovie->readError) {
-            CloseBink(gMovie);
+            BinkClose(gMovie);
             gMovie = 0;
             // Any file that is on the disc will do: the read is cancelled when the drive is ready again.
             DVDFileInfo file;
@@ -312,7 +305,7 @@ extern "C" int MoviePlayer__ThreadMain()
             VIWaitForRetrace();
             DiscMessage* message = new DiscMessage;
             while (gMovieDiscError) {
-                ClearFrame(kClear_Color | kClear_Depth, &black, 0);
+                Gfx__Clear(kClear_Color | kClear_Depth, &black, 0);
                 EffectHandle__SwapBuffers();
                 message->text.SetText(gMovieErrorText(gMovieDiscError));
                 message->background.Draw();
@@ -324,7 +317,7 @@ extern "C" int MoviePlayer__ThreadMain()
             DVDCancel(&file);
             DVDClose(&file);
             delete message;
-            gMovie = OpenBink(gMoviePath, 0);
+            gMovie = BinkOpen(gMoviePath, 0);
             if (!gMovie) return 0;
             BinkSetVolume(gMovie, 0, (int)(gMovieVolume * 32768.0f));
             MoviePlayer__SetupRendering();

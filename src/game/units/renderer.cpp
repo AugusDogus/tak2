@@ -1,5 +1,5 @@
 #include "game/inline/matrix_copy.h"
-#include "game/camera.h"
+#include "game/camera.h"                 // before game/gx.h, for the order of the inline functions at the end of the unit
 #include "game/inline/sound_driver.h"
 #include "game/inline/new.h"
 #include "game/inline/frame.h"
