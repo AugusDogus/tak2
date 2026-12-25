@@ -2903,6 +2903,7 @@ _._6EzNode	EzNode__dtor
 _._6Stream	Stream__Destroy
 _._6VarInt	VarInt__dtor
 _._6Weapon	Weapon__dtor
+_._7CAvatar	CAvatar__dtor
 _._7CDevice	CDevice__dtor
 _._7CEngine	CEngine__dtor
 _._7CPickup	CPickup__dtor
@@ -3544,7 +3545,6 @@ _vt.15AvatarRoamSheep	lbl_8036DA80
 _vt.15AvatarRoamState	lbl_8036E0E8
 _vt.15AvatarRopeState	AvatarRopeState__vtable
 _vt.15AvatarSwimState	lbl_8036C1D8
-_vt.15AvatarWaterPart	WaterPoolFloater__vtable
 _vt.15CinematicCamera	CinematicCamera__vtable
 _vt.15CollisionVolume	lbl_80384BF0
 _vt.15ControlInfoMenu	lbl_80372280
@@ -3677,7 +3677,7 @@ _vt.6Weapon	lbl_8036E6D0
 _vt.7CAvatar	CAvatar__vtable
 _vt.7CAvatar.12EventHandler	lbl_8036A910
 _vt.7CAvatar.14ActorInterface	lbl_8036A930
-_vt.7CAvatar.15AvatarWaterPart	lbl_8036A8E8
+_vt.7CAvatar.16WaterPoolFloater	lbl_8036A8E8
 _vt.7CDevice	CDevice__vtable
 _vt.7CDevice.12EventHandler	lbl_80368C30
 _vt.7CDevice.12PathFollower	lbl_80368B60

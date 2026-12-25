@@ -25,8 +25,6 @@ struct AlchemyIngredient {
 };
 
 extern "C" {
-extern char CAvatar__vtable[], lbl_8036A930[], lbl_8036A910[], lbl_8036A8E8[];    // of CAvatar and its three other bases
-extern char ActorInterface__vtable[], WaterPoolFloater__vtable[];     // ActorInterface, WaterPoolFloater
 extern GP(Skeleton) lbl_803C5550[];
 extern Vec3f kUpVector;                              // up, the direction to an actor at the same place
 
@@ -71,9 +69,6 @@ static AlchemyIngredient gAlchemyIngredients[30] = {
     { "ALCMY_V_red_pinecone", PICKUP_ALCHEMY_VEGETABLE, 50.0f },
 };
 
-// The end of the inline destructors: a base gets its own vtable back.
-static inline void DestroyFloater(AvatarInterface& floater) { OFF(char*, &floater, 0x18) = WaterPoolFloater__vtable; }
-
 static inline void SetFrame_AvatarCore(ObbShape& box, Mtx33* rot, Vec3f* pos)
 {
     box.rot = rot;
@@ -88,61 +83,38 @@ static inline int IsUnlocked(const char* name)
     return unlocked;
 }
 
-extern "C" {
-// Ends the transformations and the state, releases sounds and effects, then destroys the members and the bases.
+// Ends the transformations and the state, releases sounds and effects.
 // Only every other camera override is freed: the loop removes the first one while its index grows.
-void CAvatar__dtor(CAvatar* self, int flags)
+CAvatar::~CAvatar()
 {
-    OFF(char*, self, 0x190) = lbl_8036A930;
-    OFF(char*, self, 0x1AC) = lbl_8036A910;
-    OFF(char*, self, 0x1C8) = lbl_8036A8E8;
-    OFF(char*, self, 0x30) = CAvatar__vtable;
-    CAvatar__EndTransformations(self, 0);
+    CAvatar__EndTransformations(this, 0);
     ItemDisplay__Destroy();
-    self->held = 0;
-    self->state->End();
-    if (self->input && self->input->owned) delete self->input;
+    held = 0;
+    state->End();
+    if (input && input->owned) delete input;
     Task__KillMatching(0x1B000000, 0xFF000000);
-    if (self->powerSound) {
-        SfxLoop__Stop(&self->powerSound);
-        self->powerSound = 0;
+    if (powerSound) {
+        SfxLoop__Stop(&powerSound);
+        powerSound = 0;
     }
-    if (self->tether) {
-        SwooshStreak__Free(self->tether);
-        self->tether = 0;
+    if (tether) {
+        SwooshStreak__Free(tether);
+        tether = 0;
     }
-    if (self->snowTrack) delete self->snowTrack;
-    AvatarInventory__SetAvatar(self->inventory, 0);
-    CAvatar__DestroyPowerEffect(self);
-    JujuGauge__Destroy(self->playerIndex);
+    if (snowTrack) delete snowTrack;
+    AvatarInventory__SetAvatar(inventory, 0);
+    CAvatar__DestroyPowerEffect(this);
+    JujuGauge__Destroy(playerIndex);
     if (gGame->guise) GuiseIcon__Destroy();
-    if (self->ts->skeleton == lbl_803C5550[0]) self->ts->skeleton = 0;
-    SfxLoop__Stop(&self->spiritSound.id);
-    SfxLoop__Stop(&self->spiritRumble.id);
-    SfxLoop__Stop(&self->scriptSound);
-    for (int i = 0; i < self->cameraOverrides.Count(); i++) {
-        AvatarCameraOverride* first = self->cameraOverrides[0];
-        self->cameraOverrides.RemoveAt(0);
+    if (ts->skeleton == lbl_803C5550[0]) ts->skeleton = 0;
+    SfxLoop__Stop(&spiritSound.id);
+    SfxLoop__Stop(&spiritRumble.id);
+    SfxLoop__Stop(&scriptSound);
+    for (int i = 0; i < cameraOverrides.Count(); i++) {
+        AvatarCameraOverride* first = cameraOverrides[0];
+        cameraOverrides.RemoveAt(0);
         delete first;
     }
-
-    self->doorTimerText.TextItem::~TextItem();
-    self->voice.AvatarVoice::~AvatarVoice();
-    self->nearby.~Array();
-    self->guises.~AvatarGuises();
-    self->weapons.~AvatarWeapons();
-    self->cameraOverrides.~Array();
-    self->swimMode.~AvatarModeSwim();
-    self->roamMode.~AvatarModeRoam();
-    self->ziplineMode.~AvatarModeZipline();
-    self->ropeMode.~AvatarModeRope();
-    self->boardMode.~AvatarModeBoard();
-    self->tuning.~AvatarTuning();
-    DestroyFloater(*self);
-    EventHandler__dtor((EventHandler*)((char*)self + 0x194), 0);
-    OFF(char*, self, 0x190) = ActorInterface__vtable;
-    CProtagonist__dtor(self, flags);
-}
 }
 
 #define REGISTER_FUNCTION(name) AvatarRegisterScriptFunction(self, (void*)ScriptThunk_##name, #name, self, 0)

@@ -1,28 +1,7 @@
 // The constructor of the avatar.
 #include "game/functions.h"
 #include "game/sound.h"
-#include "game/water.h"
-#include "game/water_waves.h"
-
-class CAvatar;
-
-// WaterPoolFloater with the constructor that the header does not declare.
-struct AvatarWaterPart {
-    F32 minRadius, maxRadius;
-    U8 rings;
-    S32 unk_0C;
-    F32 weight;
-    F32 topSpeed;
-
-    AvatarWaterPart() { unk_0C = 0; }
-    virtual const Vec3f& GetPos();
-    virtual void* GetShape();
-    virtual const Vec3f& GetVel();
-};
-SIZE_CHECK(AvatarWaterPart, sizeof(WaterPoolFloater));
-#define WaterPoolFloater AvatarWaterPart
 #include "game/avatar.h"
-#undef WaterPoolFloater
 #include "game/avatar_modes.h"
 
 CAvatar::CAvatar(AvatarInventory* items)

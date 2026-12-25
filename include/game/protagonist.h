@@ -101,7 +101,6 @@ OFFSET_CHECK(CProtagonist, nonProtagonist, 0x18C);
 // collision code and riders see them.
 class ActorInterface : public CollisionInterface {
 public:
-    virtual void* GetCollisionShape() { return GetBox(); }             // slot 0, 0x801814E8
     virtual ~ActorInterface() {}                                            // slot 4, 0x8018147C
     virtual CActor* GetActor() { return 0; }                      // slot 5, the actor, or 0
     virtual Vec3f WorldToLocalPoint(const Vec3f& point) = 0;               // slot 6, point: world to local
@@ -117,6 +116,7 @@ public:
     virtual CollisionVolumeSet* GetVolumes() { return 0; }          // slot 16, the volumes when they are used
     virtual void UseVolumes(int use) {}                             // slot 17
     virtual ActorInterface* GetIgnoredInterface() { return 0; }              // slot 18, the one it does not collide with
+    virtual void* GetCollisionShape() { return GetBox(); }             // slot 0, 0x801814E8
 };
 SIZE_CHECK(ActorInterface, 0x4);
 
