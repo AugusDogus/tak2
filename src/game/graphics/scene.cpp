@@ -26,9 +26,6 @@ enum {
 
 
 extern "C" {
-extern Vec3f lbl_803D5C0C;          // the x axis, a static of Scene__Render
-extern S32 lbl_8040603C;            // and its guard
-
 int Frustum_TestInstance(const Vec3f* sphere, const Aabb* box, U8* crossed, S32* unused, int sky) asm("Frustum__IsSphereAndAABBVisible");
 int Frustum_TestInstanceIn(const Frustum* frustum, const Vec3f* sphere, const Aabb* box, U8* crossed, S32* unused, int sky)
     asm("Frustum__TestSphereAndAABBIn");
@@ -142,14 +139,9 @@ extern "C" void Scene__Render(Scene* scene, int keepCamera)
     View* view = &scene->view;
     View__Apply(view);
     View__CopyToDisplay(view);
-    if (!lbl_8040603C) {
-        lbl_803D5C0C.x = 1.0f;
-        lbl_803D5C0C.y = 0.0f;
-        lbl_803D5C0C.z = 0.0f;
-        lbl_8040603C = 1;
-    }
+    static Vec3f worldX(1.0f, 0.0f, 0.0f);
     Vec3f xAxis;
-    RotateTo(xAxis, lbl_803D5C0C, gViewMatrix);
+    RotateTo(xAxis, worldX, gViewMatrix);
     gBillboardYaw = Atan2(Z(xAxis), X(xAxis));
 
     Frustum* frustum = &scene->view.frustum;

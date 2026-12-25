@@ -3,6 +3,8 @@
 #include "game/animation.h"
 #include "math/quat.h"
 
+AnimSample gDefaultAnimSample(Vec3f(0.0f, 0.0f, 0.0f), Vec3f(1.0f, 1.0f, 1.0f), Vec3f(0.0f, 0.0f, 0.0f), 1.0f);
+
 extern "C" {
 
 // The value between a key and the next one.

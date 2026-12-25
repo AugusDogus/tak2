@@ -46,6 +46,8 @@ void AnimScript__SetThreadSaved(ts_Actor* ts, int thread, int saved) {
     if (t) t->saved = saved;
 }
 
+GFN(int, gSaveExclusionTest, (CActor*)) = 0;
+
 // Sets the test for actors that must not be saved by reference.
 void AnimScript__SetSaveExclusionTest(int (*isExcluded)(CActor*)) { gSaveExclusionTest = isExcluded; }
 
@@ -101,12 +103,13 @@ void AnimScript__MakeStackAbsolute(int code, ts_Thread* t) {
 
 // Writes the running threads that are marked as saved. Returns their bit mask.
 unsigned AnimScript__SaveState(ts_Actor* ts, SavedThread* out) {
+    static F32 vars[200];           // copy of the variables while they are written
     unsigned mask = 0;
     for (int i = 0; i < TS_THREAD_COUNT; i++) {
         ts_Thread* t = 0;
         if (ts->threads[i] && ts->threads[i]->pc) t = ts->threads[i];
         if (!t) continue;
-        memcpy(gSavedVariables, t->vars, t->script->varCount * 4);
+        memcpy(vars, t->vars, t->script->varCount * 4);
         AnimScript__ConvertVariableReferences(ts, i, 1);
         if (t->saved) {
             int code = ts->threads[i] ? (int)ts->threads[i]->script->code : 0;
@@ -155,7 +158,7 @@ unsigned AnimScript__SaveState(ts_Actor* ts, SavedThread* out) {
             out = (SavedThread*)((char*)out + size);
         }
         AnimScript__ConvertVariableReferences(ts, i, 0);
-        memcpy(t->vars, gSavedVariables, t->script->varCount * 4);
+        memcpy(t->vars, vars, t->script->varCount * 4);
     }
     return mask;
 }

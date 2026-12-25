@@ -5,9 +5,7 @@
 #include "game/gfx.h"
 
 extern "C" {
-extern S32 lbl_80406028, lbl_8040602C;      // guards of the next two
-extern Scene gSavedScene;                  // copy of the scene that is drawn
-extern Mtx44 gMirroredCamera;                  // the mirrored camera
+ReflectionMgr gReflectionMgr;
 void CopyFramebuffer() asm("TexBind__CopyFramebuffer");      // to the texture given to TexBind__BeginRenderTarget
 }
 
@@ -99,11 +97,6 @@ extern "C" void ReflectionMgr__RenderAll(Scene* scene)
     }
 }
 
-// Destructor of the saved scene, called at exit.
-extern "C" void ReflectionMgr__DestroySavedScene() {}
-
-static inline void Construct(Scene* scene) { View__InitOffscreen(&scene->view); }
-
 // Draws the scene from the camera behind the mirror into the texture of the mirror. The scene is changed for that and then
 // restored.
 extern "C" void ReflectionMgr__RenderEntry(Reflection* r, Scene* scene)
@@ -111,17 +104,13 @@ extern "C" void ReflectionMgr__RenderEntry(Reflection* r, Scene* scene)
     View* view = &scene->view;
     if (!Frustum__TestSphereAndAABBIn(&scene->view.frustum, (const Sphere*)&r->instance->center, &r->instance->box, 0, 0, 0)) return;
     if (!(Dot(r->normal, scene->pos) + r->dist > 0.0f)) return;
-    if (!lbl_80406028) {
-        Construct(&gSavedScene);
-        lbl_80406028 = 1;
-        atexit(ReflectionMgr__DestroySavedScene);
-    }
-    Scene__Copy(&gSavedScene, scene);
+    static Scene saved;
+    saved = *scene;
     Plane__MirrorPoint((const Plane*)&r->normal.x, &scene->pos, &scene->pos);
-    if (!lbl_8040602C) lbl_8040602C = 1;
-    Matrix__LookAt(&scene->pos, &r->pos, &kUpVector, &gMirroredCamera);
-    scene->camera = &gMirroredCamera;
-    Matrix__InvertAffine(&gMirroredCamera, &scene->cameraToWorld);
+    static Mtx44 mirrored;
+    Matrix__LookAt(&scene->pos, &r->pos, &kUpVector, &mirrored);
+    scene->camera = &mirrored;
+    Matrix__InvertAffine(&mirrored, &scene->cameraToWorld);
     View__SetPixelSize(view, r->width, r->height);
     // The view just covers the mirror: the angles between the middles of opposite edges.
     Vec3f a, b;
@@ -144,7 +133,7 @@ extern "C" void ReflectionMgr__RenderEntry(Reflection* r, Scene* scene)
     Scene__Render(scene, 1);
     Instance__Show_80275DD0(r->instance);
     CopyFramebuffer();
-    Scene__Copy(scene, &gSavedScene);
+    *scene = saved;
 }
 
 // A new mirror with a new handle, not in the used list yet; 0 if there is no room.

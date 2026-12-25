@@ -8,6 +8,7 @@
 #include "game/model.h"
 #include "game/pickups.h"
 #include "game/query.h"
+#include "game/random.h"
 #include "game/script.h"
 #include "game/simple.h"
 #include "game/weapons.h"
@@ -721,13 +722,6 @@ void CCatapult__Break(CCatapult* self)
                 "TRK_PART_SMOKE");
     self->sounds->PlaySoundNoOffset("cata_boom");
 }
-
-// Random numbers with a seed of their own.
-struct RandomSource {
-    S32 seed;
-    RandomSource(int s) { Rand__Construct(&seed, s); }
-    float Range(float lo, float hi) { return RandRange(&seed, lo, hi); }
-};
 
 // Throws the pieces from their places around pos, `scale` times as far from it and `lift` higher. Each flies away from
 // the middle at minSpeed to maxSpeed times its distance and fades for minFade to maxFade seconds. smoke is not used.

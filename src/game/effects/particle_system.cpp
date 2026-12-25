@@ -20,6 +20,9 @@ template <int kind> static inline void UpdateSearchSize()
 }
 
 extern "C" {
+ParticleMgr gParticleSystem;
+GP(ParticleHideBox) gParticleHideBoxes[kParticleHideBoxes];
+
 // Sets the system up with room for so many particles, emitters and spawn requests.
 int ParticleMgr__Initialize(int particleCount, int emitterCount, int requestCount)
 {

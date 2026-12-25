@@ -7,11 +7,10 @@
 
 
 extern "C" {
-extern S32 gParticleFogAllowed[];                      // fog is allowed
-extern Color kParticleWhite;                      // white
-
 Vec3f* SceneLights_GetAmbient() asm("SceneLights__GetAmbientColor");
 }
+
+static Color white = { 255, 255, 255, 255 };
 
 // Finds an effect by name.
 extern "C" int ParticleMgr__FindEffect(const char* name, S32* library, S32* index)
@@ -410,7 +409,7 @@ extern "C" void ParticleMgr__Render(Scene* scene)
     for (i = 0; i < kParticleLibraries; i++)
         if (gParticleSystem.libraries[i] && gParticleSystem.active[i].head) break;
     if (i == kParticleLibraries) return;
-    gParticleSystem.fog = RenderState__Get(kRenderState_Fog) && gParticleFogAllowed[0];
+    gParticleSystem.fog = RenderState__Get(kRenderState_Fog) && gRenderSettings.fog;
     View* view = &scene->view;
     gParticleSystem.fogStart = view->fogStart;
     gParticleSystem.fogEnd = view->fogEnd;
@@ -466,7 +465,7 @@ extern "C" void ParticleMgr__Render(Scene* scene)
     GXSetVtxDesc(9, 3);         // position, 16-bit index
     GXSetVtxDesc(11, 3);        // colour, 16-bit index
     GXSetVtxDesc(13, 2);        // texture coordinates, 8-bit index
-    Gfx__SetMaterialChannel(gGfxContext, 1, &kParticleWhite);
+    Gfx__SetMaterialChannel(gGfxContext, 1, &white);
     for (int j = 0; j < kParticleLibraries; j++)
         if (gParticleSystem.libraries[j]) ParticleMgr__RenderLibrary(j, viewIndex, &quads);
     MatrixStack__Select(kMatrixStack_Projection);

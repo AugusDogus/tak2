@@ -1029,6 +1029,8 @@ struct View {
     S32 savedFogCulls;                    // 0x270
     S32 savedFrustumFogOn;                // 0x274
 
+    View();                               // with values of its own instead of those of the display
+    ~View() {}
     void SetFov(float v) { if (fov != v) { fov = v; frustumDirty = 1; projectionDirty = 1; } }
     void SetAspect(float v) { if (aspect != v) { aspect = v; frustumDirty = 1; projectionDirty = 1; } }
     void SetNearClip(float v) { if (nearClip != v) { nearClip = v; frustumDirty = 1; projectionDirty = 1; } }

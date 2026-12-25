@@ -5,21 +5,16 @@
 #include "game/camera.h"
 #include "game/effect.h"
 #include "game/floater.h"
+#include "game/random.h"
 #include "math/color.h"
 
 enum { kNoLibrary = kParticleLibraries };
 
 extern "C" {
-extern S32 gSwooshRandomSeed;            // state of the random numbers of the swooshes
-// Texture coordinates of the two edges with their guards, set at the first use.
-extern Vec2f kSwooshTexCoordStart;
-extern S32 gSwooshTexCoordStartReady;
-extern Vec2f kSwooshTexCoordEnd;
-extern S32 gSwooshTexCoordEndReady;
-extern Mtx44 gIdentityMatrix;          // identity matrix
-
 void* memset_varargs(void*, int, ...) asm("memset");    // this call sets the varargs flag
 }
+
+static RandomSource swooshRandom(0);
 
 __asm__(".set _._15SwooshGenerator,SwooshGenerator__Destroy");
 
@@ -438,8 +433,8 @@ extern "C" int SwooshGenerator__AdvanceSpirals(SwooshGenerator* self, float dt)
                 self->riseSpeeds[self->current] = Swoosh__RandomVary(self->riseSpeed, self->riseSpeedVar);
                 self->swooshTimes[self->current] = 0.0f;
             } else {
-                self->heights[self->current] = Rand__FloatMax(&gSwooshRandomSeed, self->height);
-                self->angles[self->current] = Rand__FloatMax(&gSwooshRandomSeed, kTwoPI);
+                self->heights[self->current] = Rand__FloatMax(&swooshRandom.seed, self->height);
+                self->angles[self->current] = Rand__FloatMax(&swooshRandom.seed, kTwoPI);
                 self->radii[self->current] = Swoosh__RandomVary(self->orbitRadius, self->orbitRadiusVar);
                 self->riseSpeeds[self->current] = Swoosh__RandomVary(self->riseSpeed, self->riseSpeedVar);
                 self->swooshTimes[self->current] = Swoosh__RandomVary(self->swooshLife, self->swooshLifeVar);
@@ -559,10 +554,10 @@ extern "C" SwooshStreak* SwooshStreak__Create(SwooshDef* def, int library, float
     VertexBufferRef__Create(s->vertices, vertexCount, 1, sizes);
     VertexBufferRef__BeginWrite(s->vertices);
     for (i = 0; i < vertexCount; i += 2) {
-        if (!gSwooshTexCoordStartReady) { kSwooshTexCoordStart.Set(0.0f, 0.0f); gSwooshTexCoordStartReady = 1; }
-        if (!gSwooshTexCoordEndReady) { kSwooshTexCoordEnd.Set(1.0f, 0.0f); gSwooshTexCoordEndReady = 1; }
-        s->vertices->TexCoord(i) = kSwooshTexCoordStart;
-        s->vertices->TexCoord(i + 1) = kSwooshTexCoordEnd;
+        static Vec2f start(0.0f, 0.0f);
+        static Vec2f end(1.0f, 0.0f);
+        s->vertices->TexCoord(i) = start;
+        s->vertices->TexCoord(i + 1) = end;
     }
     VertexBufferRef__Flush(s->vertices);
     int texture;
@@ -1008,7 +1003,7 @@ extern "C" void SwooshDef__MixColor(SwooshDef* def, U8* color, float t)
 extern "C" float Swoosh__RandomVary(float value, int variance)
 {
     if (variance) {
-        float r = RandRange(&gSwooshRandomSeed, -1.0f, 1.0f);
+        float r = RandRange(&swooshRandom.seed, -1.0f, 1.0f);
         if (variance == 0xff) {
             value = value * r;
         } else if (value >= 0.0f) {

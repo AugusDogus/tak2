@@ -11,6 +11,9 @@ static inline SecondaryModel* ModelOf(const SecondaryModelSet* set, int i) { ret
 
 extern "C" {
 
+MeshLOD gMeshLod;
+GP(SoftBodyParams) gSoftBodyParams = 0;
+
 // The constructor: room for `capacity` models that follow the instance `owner`.
 SecondaryModelSet* SecondaryModelSet__Construct(SecondaryModelSet* set, int capacity, Instance* owner)
 {
@@ -43,7 +46,7 @@ void SecondaryModelSet__Destroy(SecondaryModelSet* set, int flags)
 int SecondaryModelSet__AddModel(SecondaryModelSet* set, ClothDef* def, CActor* actor)
 {
     if (set->count >= set->capacity) return 0;
-    SecondaryModel* model = SecondaryModel__Construct((SecondaryModel*)operator new(sizeof(SecondaryModel)), def, set->owner, 0, 0);
+    SecondaryModel* model = new SecondaryModel(def, set->owner, 0, 0);
     InstanceInfo* info = new InstanceInfo;
     if (!Instance__InitFromEffect(model, &set->instances[set->count], info, 1)) {
         delete info;

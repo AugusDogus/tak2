@@ -6,6 +6,7 @@
 enum { kProfileAnimMixer = 13 };    // section of the profiler
 
 extern "C" {
+U32 gAnimMixerPass = 1;
 
 AnimMixer* AnimMixer__Create(int count, Skeleton* skeleton) {
     int size = count * sizeof(AnimMixerEntry);

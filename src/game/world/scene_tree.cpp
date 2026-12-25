@@ -5,29 +5,25 @@
 #include "game/scene.h"
 
 extern "C" {
-extern S32 gSceneNodeVisible;            // the node being drawn is in the frustum
-extern S32 gSceneNodeDebugVisible;            // the same for the debug view
-extern GP(char) gSceneTreeBase;       // start of the tree that is relocated
-extern GP(DatabaseTable) gSceneTreeInstances; // instances of its file
-
 // Draws a node and its children, unless the node is hidden or outside the frustum.
 void SceneTree__Render(SceneNode* node)
 {
     int flags = node->flags;
     if (((flags ^ kSceneNode_Hidden) & kSceneNode_Hidden) == 0) return;
-    gSceneNodeVisible = 1;
+    static S32 visible;              // the node being drawn is in the frustum
+    visible = 1;
     switch (node->Kind()) {
     case kSceneNode_Instance:
         SceneMgr__QueueNode(node);
         break;
     case kSceneNode_Group:
-        gSceneNodeVisible = Frustum__IsAABBVisible(node->bounds, ((unsigned)flags >> 29) & 1);     // kSceneNode_Sky
+        visible = Frustum__IsAABBVisible(node->bounds, ((unsigned)flags >> 29) & 1);     // kSceneNode_Sky
         break;
     case 2:
     case 3:
         break;
     }
-    if (gSceneNodeVisible == 0) return;
+    if (visible == 0) return;
     for (SceneNode* child = node->child; child != 0; child = child->next) SceneTree__Render(child);
 }
 
@@ -35,20 +31,21 @@ void SceneTree__Render(SceneNode* node)
 void SceneTree__DebugDrawBounds(SceneNode* node)
 {
     if (node->Visible()) {
-        gSceneNodeDebugVisible = 1;
+        static S32 visible;
+        visible = 1;
         switch (node->Kind()) {
         case kSceneNode_Instance:
             AABB__DebugDraw(&node->instance->box);
             break;
         case kSceneNode_Group:
-            gSceneNodeDebugVisible = Frustum__IsAABBVisible(node->bounds, (node->flags >> 29) & 1);     // kSceneNode_Sky
-            if (gSceneNodeDebugVisible == 0) return;
+            visible = Frustum__IsAABBVisible(node->bounds, (node->flags >> 29) & 1);     // kSceneNode_Sky
+            if (visible == 0) return;
             AABB__DebugDraw(node->bounds);
             break;
         case 2:
             break;
         }
-        if (gSceneNodeDebugVisible != 0) {
+        if (visible != 0) {
             for (SceneNode* child = node->child; child != 0; child = child->next) SceneTree__DebugDrawBounds(child);
         }
     }

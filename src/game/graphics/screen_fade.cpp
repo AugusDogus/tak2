@@ -23,11 +23,7 @@ struct DistortionWave {
 SIZE_CHECK(DistortionWave, 0x14);
 
 extern "C" {
-extern Color kFadeStartColors[4];       // colours the sprite starts with
-extern Vec3f gScreenCorners[4];       // corners of the screen
-extern S32 gScreenCornersSet;            // gScreenCorners is set
-extern Vec3f gFadedViewCorners[4];       // corners of the last scene that was faded
-extern S32 gFadedViewCornersSet;            // gFadedViewCorners was constructed
+static Color startColors[4] = { { 0, 0, 0, 0 }, { 1, 1, 1, 1 }, { 2, 2, 2, 2 }, { 3, 3, 3, 3 } };  // of the sprite; replaced at the first update
 
 // Starts fade out number `preset` of the table. For all functions here scene 0 is the whole screen.
 void Fade__StartOutPreset(int preset, int gameTime, int scene) {
@@ -135,34 +131,21 @@ void Fade__Start(U32 flags, float seconds, Color from, Color to, int additive, f
         fade->flags |= Random__IntRange(0, 4);
     }
     if (!fade->sprite) {
-        if (!gScreenCornersSet) {
-            Vec3f* corner = gScreenCorners;
-            corner->Set(0.0f, 0.0f, 0.0f);
-            corner++;
-            corner->Set(1.0f, 0.0f, 0.0f);
-            corner++;
-            corner->Set(1.0f, 1.0f, 0.0f);
-            corner++;
-            corner->Set(0.0f, 1.0f, 0.0f);
-            gScreenCornersSet = 1;
-        }
+        static Vec3f screen[4] = { Vec3f(0.0f, 0.0f, 0.0f), Vec3f(1.0f, 0.0f, 0.0f), Vec3f(1.0f, 1.0f, 0.0f), Vec3f(0.0f, 1.0f, 0.0f) };
         Vec3f* corners;
         if (!scene) {
-            corners = gScreenCorners;
+            corners = screen;
         } else {
-            if (!gFadedViewCornersSet) {
-                for (int n = 4; n > 0; n--) {}      // the empty constructors of the static array
-                gFadedViewCornersSet = 1;
-            }
+            static Vec3f view[4];
             Vec4f& rect = SceneMgr__GetScene(scene)->view.viewport;
-            gFadedViewCorners[0].Set(rect.x, rect.y, 0.0f);
-            gFadedViewCorners[1].Set(rect.x + rect.z, rect.y, 0.0f);
-            gFadedViewCorners[2].Set(rect.x + rect.z, rect.y + rect.w, 0.0f);
-            gFadedViewCorners[3].Set(rect.x, rect.y + rect.w, 0.0f);
-            corners = gFadedViewCorners;
+            view[0].Set(rect.x, rect.y, 0.0f);
+            view[1].Set(rect.x + rect.z, rect.y, 0.0f);
+            view[2].Set(rect.x + rect.z, rect.y + rect.w, 0.0f);
+            view[3].Set(rect.x, rect.y + rect.w, 0.0f);
+            corners = view;
         }
         int priority = 0xFDFF - i;
-        fade->sprite = EffectHandle__Create(kQuadNoTexture, 0, (U16)priority, additive ? kQuadAdditive : 0, corners, 0, kFadeStartColors, -1);
+        fade->sprite = EffectHandle__Create(kQuadNoTexture, 0, (U16)priority, additive ? kQuadAdditive : 0, corners, 0, startColors, -1);
         EffectHandle__GetInfo(fade->sprite, 0, 0, 0, &fade->colors);
         if (!fade->sprite) return;
     }

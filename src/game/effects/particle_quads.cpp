@@ -11,11 +11,12 @@ enum {
 extern "C" {
 extern Mtx44 gCameraToWorld;                                      // camera to world
 extern Vec3f kUpVector;                                      // up
-extern S32 gParticleQuadCornersReady;                                        // guard of kParticleQuadCorners
-extern Vec2f kParticleQuadCorners[4];                                   // texture coordinates of the corners
-extern U16 gParticleTexture;                                        // texture bound last
 void DCFlushRangeNoSync(void* p, unsigned size);
 }
+
+static U16 boundTexture = 0;                                    // texture bound last
+static U16 unusedTexture = 0xFFFF, unusedTexture2 = 0xFFFF;
+static S32 unusedFlag = 1;
 
 struct BoxFace { Vec3f normal, point; };
 struct BoxFaces { BoxFace x0, x1, y0, y1, z0, z1; };
@@ -218,17 +219,10 @@ extern "C" void ParticleMgr__FlushVertexBuffers()
 // Starts new vertex buffers for up to 200 quads: positions, one colour for each quad, and the shared texture coordinates.
 extern "C" void ParticleMgr__BeginVertexBuffers(S32* next)
 {
-    if (gParticleQuadCornersReady == 0) {
-        Vec2f* corner = kParticleQuadCorners;
-        gParticleQuadCornersReady = 1;
-        corner->Set(0.0f, 0.0f); corner++;
-        corner->Set(1.0f, 0.0f); corner++;
-        corner->Set(1.0f, 1.0f); corner++;
-        corner->Set(0.0f, 1.0f);
-    }
+    static Vec2f corners[4] = { Vec2f(0.0f, 0.0f), Vec2f(1.0f, 0.0f), Vec2f(1.0f, 1.0f), Vec2f(0.0f, 1.0f) };
     ParticleMgr__FlushVertexBuffers();
     gParticleSystem.quadPos = (Vec3f*)gFrameMemory->Alloc(kQuadPosSize);
-    gParticleSystem.quadTexCoord = kParticleQuadCorners;
+    gParticleSystem.quadTexCoord = corners;
     gParticleSystem.quadColor = (U32*)gFrameMemory->Alloc(kQuadColorSize);
     VertexStream__SetPositionArray(3, 1, 0, gParticleSystem.quadPos);
     VertexStream__Enable(kVertexStream_Position);
@@ -273,17 +267,17 @@ extern "C" void ParticleMgr__BindTexture(unsigned id)
 {
     FullMaterial material;
     int none = 0;
-    if (id == gParticleTexture) return;
-    gParticleTexture = id;
+    if (id == boundTexture) return;
+    boundTexture = id;
     if (id == 0) return;
     material.count = 1;
     material.stages[0].flags = none;
     material.stages[0].texture = id;
     material.stages[0].tevMode = 3;
     TevMaterial* tev = (TevMaterial*)TevMaterialCache__Get(gGfxContext, &material, 0, 0);
-    TexBind__SetWrap(gParticleTexture, 0, 0, 0);
-    TexBind__SetFilter(gParticleTexture, 1, 0);
-    TexBind__Bind(gParticleTexture, 0, 0);
+    TexBind__SetWrap(boundTexture, 0, 0, 0);
+    TexBind__SetFilter(boundTexture, 1, 0);
+    TexBind__Bind(boundTexture, 0, 0);
     CGfxContext* gfx = gGfxContext;
     if (gfx->tevLocked) return;
     if (gfx->current == tev) return;

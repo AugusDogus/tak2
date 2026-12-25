@@ -618,7 +618,7 @@ struct RenderSettings {
     S32 fog;                     // 0x08, fog is allowed
     S32 unk_0C;
     S32 alwaysClear;             // 0x10, debug: Gfx__Clear always clears the colour, distortions have a plain colour
-    char unk_14[0x14];
+    S32 unk_14[5];
     S32 lods;                    // 0x28, 0: always the first level of detail
     U8 forcedLod;                // 0x2C, level + 1, 0 for none
     char unk_2D[0x0F];
@@ -633,7 +633,8 @@ struct RenderSettings {
     U8 frameRetraces;            // 0x60, least number of retraces per frame, also the length of a single step
     char unk_61[3];
     S32 clearScreen;             // 0x64, clear the screen once per frame, also without a scene
-    char unk_68[8];
+    void (*loadIdle)();          // 0x68, called again and again while files load
+    S32 unk_6C;
     S32 fadeCount;               // 0x70
     ScreenFade fades[kMaxFades]; // 0x74, the first one covers the whole screen
 };

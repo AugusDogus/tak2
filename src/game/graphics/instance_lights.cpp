@@ -10,14 +10,15 @@ enum { kMaxAmbientLights = 2, kMaxLights = 3 };
 
 
 extern "C" {
-extern Vec3f gLitPosition;          // the place that is lit
-extern U32 gLitMask;            // light mask of the instance
-extern S32 gPointLightsOn;            // point lights are on
-extern Vec3f kNoAmbient;          // ambient colour without ambient lights: black
-extern F32 gMaxLightAttenuation;            // a light that is attenuated more than this is left out
-extern S32 gDrawLightLines;            // draw lines to the lights in use
-
+LightMgr gLightMgr;
+Vec3f gLitPosition;                 // the place that is lit
+U32 gLitMask;                       // light mask of the instance
+S32 gPointLightsOn = 1;             // point lights are on
+F32 gMaxLightAttenuation = 60.0f;   // a light that is attenuated more than this is left out
+S32 gDrawLightLines = 0;            // draw lines to the lights in use
 }
+static F32 noAmbient[3] = { 0.0f, 0.0f, 0.0f };     // ambient colour without ambient lights: black
+static F32 unusedColor[3] = { 0.0f, 0.0f, 0.0f };
 
 // Entry i of a list of a LightSet. Array elements would give other code.
 #define AMBIENT_LIGHT(set, i) OFF(Light*, set, (i) * 8 + 0x08)
@@ -225,7 +226,7 @@ void LightSet__Apply(LightSet* self, int posed, float scale, float viewDistance)
         }
     } else {
         Vec3f ambient;
-        ambient = kNoAmbient;
+        ambient = *(Vec3f*)noAmbient;
         HwLight__SetAmbient(&ambient);
     }
     unsigned i;

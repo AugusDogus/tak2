@@ -9,9 +9,10 @@
 
 extern "C" {
 extern Vec3f gFrustumCorners[8];       // corners of the projected light that is drawn
-extern Color lbl_8040581C;          // blue
-
+SceneLights gSceneLights;
 }
+static Color frustumColor = { 0, 0, 255, 255 };
+static Color unusedColor3 = { 0, 0, 255, 20 };
 
 // Makes a pool for `count` lights.
 extern "C" void SceneLights__Initialize(int count)
@@ -297,20 +298,20 @@ extern "C" void SceneLights__RenderProjectedLight(SceneLight* light, Scene* scen
     MatrixStack__MultMatrix(&light->view->mtx);
     for (int i = 0; i < 8; i++) gFrustumCorners[i] = light->world->mtx.Transform(light->frustum->frustum.corners[i]);
     // near side
-    DebugDraw__QueueLine(&gFrustumCorners[0], &gFrustumCorners[1], &lbl_8040581C);
-    DebugDraw__QueueLine(&gFrustumCorners[1], &gFrustumCorners[2], &lbl_8040581C);
-    DebugDraw__QueueLine(&gFrustumCorners[2], &gFrustumCorners[3], &lbl_8040581C);
-    DebugDraw__QueueLine(&gFrustumCorners[3], &gFrustumCorners[0], &lbl_8040581C);
+    DebugDraw__QueueLine(&gFrustumCorners[0], &gFrustumCorners[1], &frustumColor);
+    DebugDraw__QueueLine(&gFrustumCorners[1], &gFrustumCorners[2], &frustumColor);
+    DebugDraw__QueueLine(&gFrustumCorners[2], &gFrustumCorners[3], &frustumColor);
+    DebugDraw__QueueLine(&gFrustumCorners[3], &gFrustumCorners[0], &frustumColor);
     // far side
-    DebugDraw__QueueLine(&gFrustumCorners[4], &gFrustumCorners[5], &lbl_8040581C);
-    DebugDraw__QueueLine(&gFrustumCorners[5], &gFrustumCorners[6], &lbl_8040581C);
-    DebugDraw__QueueLine(&gFrustumCorners[6], &gFrustumCorners[7], &lbl_8040581C);
-    DebugDraw__QueueLine(&gFrustumCorners[7], &gFrustumCorners[4], &lbl_8040581C);
+    DebugDraw__QueueLine(&gFrustumCorners[4], &gFrustumCorners[5], &frustumColor);
+    DebugDraw__QueueLine(&gFrustumCorners[5], &gFrustumCorners[6], &frustumColor);
+    DebugDraw__QueueLine(&gFrustumCorners[6], &gFrustumCorners[7], &frustumColor);
+    DebugDraw__QueueLine(&gFrustumCorners[7], &gFrustumCorners[4], &frustumColor);
     // from near to far
-    DebugDraw__QueueLine(&gFrustumCorners[0], &gFrustumCorners[4], &lbl_8040581C);
-    DebugDraw__QueueLine(&gFrustumCorners[1], &gFrustumCorners[5], &lbl_8040581C);
-    DebugDraw__QueueLine(&gFrustumCorners[2], &gFrustumCorners[6], &lbl_8040581C);
-    DebugDraw__QueueLine(&gFrustumCorners[3], &gFrustumCorners[7], &lbl_8040581C);
+    DebugDraw__QueueLine(&gFrustumCorners[0], &gFrustumCorners[4], &frustumColor);
+    DebugDraw__QueueLine(&gFrustumCorners[1], &gFrustumCorners[5], &frustumColor);
+    DebugDraw__QueueLine(&gFrustumCorners[2], &gFrustumCorners[6], &frustumColor);
+    DebugDraw__QueueLine(&gFrustumCorners[3], &gFrustumCorners[7], &frustumColor);
     SceneMgr__RenderAllBucketsCulled(scene, 0, 0);
     TextureStageState__SelectStage(0);
     MatrixStack__Select(kMatrixStack_Texture);

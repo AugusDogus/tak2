@@ -24,8 +24,9 @@ struct FrustumPool {
 SIZE_CHECK(FrustumPool, 0x20);
 
 extern "C" {
-extern MatrixPool gMatrixPool;
-extern FrustumPool gFrustumPool;
+MatrixPool gMatrixPool;
+FrustumPool gFrustumPool;
+InstancePool gInstancePool;
 
 // ---- Matrices ----
 

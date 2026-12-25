@@ -11,9 +11,10 @@
 enum { kKeepValue = 0xffff };   // for the group and the priority in EffectHandle__Update
 
 extern "C" {
-extern Vec2f gWholeTextureCoords[4];           // texture coordinates of the whole texture
-extern Color kWhiteQuadColors[4];           // white
+EffectHandleMgr gScreenQuads;
 }
+static Vec2f wholeTexture[4] = { Vec2f(0.0f, 0.0f), Vec2f(1.0f, 0.0f), Vec2f(1.0f, 1.0f), Vec2f(0.0f, 1.0f) };
+static Color whiteColors[4] = { { 255, 255, 255, 255 }, { 255, 255, 255, 255 }, { 255, 255, 255, 255 }, { 255, 255, 255, 255 } };
 
 static inline ImagePart* SpriteTable() { return TextureSet__GetSprites(gScreenQuads.textureSet); }
 
@@ -253,11 +254,11 @@ extern "C" int EffectHandle__Create(int texture, int group, int priority, unsign
     if (texture != kQuadNoTexture) texture &= 0xffffff;
     if ((flags & kQuadWholeTexture) || texture == kQuadNoTexture) {
         flags &= ~kQuadExternalTexCoord;
-        texCoord = gWholeTextureCoords;
+        texCoord = wholeTexture;
     }
     if (flags & kQuadWhite) {
         flags &= ~kQuadExternalColor;
-        colors = kWhiteQuadColors;
+        colors = whiteColors;
         flags |= kQuadOneColor;
     }
     q->sprite = sprite;
@@ -301,11 +302,11 @@ extern "C" int EffectHandle__Update(int id, int group, int priority, int flags, 
     if (q->id != id) return 0;
     if (flags & kQuadWholeTexture) {
         q->flags &= ~kQuadExternalTexCoord;
-        texCoord = gWholeTextureCoords;
+        texCoord = wholeTexture;
     }
     if (flags & kQuadWhite) {
         q->flags &= ~kQuadExternalColor;
-        colors = kWhiteQuadColors;
+        colors = whiteColors;
         flags |= kQuadOneColor;
     }
     if (group != kKeepValue) q->group = group;

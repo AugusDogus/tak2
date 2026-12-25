@@ -37,8 +37,9 @@ SIZE_CHECK(RenderSystemConfig, 0x58);
 OFFSET_CHECK(RenderSystemConfig, matrices, 0x38);
 
 extern "C" {
-extern RenderSystemConfig gRenderSystemConfig;
-extern Vec3f kZeroVector;          // origin
+RenderSystemConfig gRenderSystemConfig = {
+    2, 100, 10, 10, 16, 400, 500, 50, 128, 0, 0, 0, 100, 10, 100, 16, 0, 10, 80, 100, 16, kRenderSystemStopped
+};
 
 // Sets the constant matrices and vectors and starts the subsystems. 0 if the runtime or the graphics fail.
 int RenderSystem__Initialize() {

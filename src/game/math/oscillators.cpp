@@ -42,7 +42,7 @@ struct OscillatorPool {
 SIZE_CHECK(OscillatorPool, 0x24);
 
 extern "C" {
-extern OscillatorPool gOscillatorPool;
+OscillatorPool gOscillatorPool;
 extern F32 gSecPerTick;
 
 int OscillatorPool__Initialize(int count)

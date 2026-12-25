@@ -3,7 +3,8 @@
 #include "game/camera.h"
 
 extern "C" {
-extern Vec3f gFrustumCorners[8];       // the corners that are worked on
+Frustum* gCurrentFrustum;
+static S32 unusedAfterFrustum;
 }
 
 // Called by gfxInitVideo.

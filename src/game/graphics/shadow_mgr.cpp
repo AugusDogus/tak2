@@ -27,14 +27,16 @@ extern "C" {
 extern Mtx44 gInstanceToView;          // model to view, of the instance that is drawn
 extern Vec3f kUpVector;          // up
 extern Vec3f gFrustumCorners[8];       // scratch for the corners of a frustum in the world
-extern Color kShadowClearColor[2];       // white, clears the shadow textures
-extern Color kShadowDebugColor[2];       // blue, for debug lines
-extern Color4 gShadowColor;         // colour of the shadows
 
 // The first has no result and the second no parameter, but the registers need this form.
 int DrawModelBatches(Model* model, Mtx44* mtx, void* colors, Skeleton* skeleton) asm("Model__DrawBatches");
 void CopyFramebuffer(int) asm("TexBind__CopyFramebuffer");
 }
+
+static Color4 shadowColor = { 0.55f, 0.55f, 0.55f, 0.55f };
+static Color clearColor = { 255, 255, 255, 255 };
+static Color debugColor = { 0, 0, 255, 255 };
+static Color unusedDebugColor = { 0, 0, 255, 20 };
 
 // Allocates the manager and `count` shadows.
 extern "C" void ShadowMgr__Initialize(int count)
@@ -74,7 +76,7 @@ extern "C" void ShadowMgr__Enable() { gShadowMgr.enabled = 1; }
 
 extern "C" void ShadowMgr__Disable() { gShadowMgr.enabled = 0; }
 
-extern "C" void ShadowMgr__SetColor(float r, float g, float b, float a) { gShadowColor.Set(r, g, b, a); }
+extern "C" void ShadowMgr__SetColor(float r, float g, float b, float a) { shadowColor.Set(r, g, b, a); }
 
 // Makes a shadow for an instance, with a first light if there is one. size: see ShadowMgr__AddLight. Returns its handle, 0 if
 // there are no more.
@@ -224,10 +226,10 @@ extern "C" void ShadowMgr__RenderTextures()
         TextureStageState__Lock(i, kTextureStage_TevMode);
     }
     F32 color[4];
-    color[0] = gShadowColor.r;
-    color[1] = gShadowColor.g;
-    color[2] = gShadowColor.b;
-    color[3] = gShadowColor.a;
+    color[0] = shadowColor.r;
+    color[1] = shadowColor.g;
+    color[2] = shadowColor.b;
+    color[3] = shadowColor.a;
     RenderState__Change(kRenderState_Color, Gfx__PackColorFromFloats(color));
     RenderState__Lock(kRenderState_Color);
     RenderState__Change(kRenderState_BlendMode, kBlend_Alpha);
@@ -284,7 +286,7 @@ extern "C" void ShadowMgr__RenderShadowTextures(Shadow* s)
         rect[1] = 0.0f;
         rect[2] = (float)width / (float)gDisplay.mode->fbWidth;
         rect[3] = (float)height / (float)gDisplay.mode->efbHeight;
-        Gfx__Clear(kClear_Color, kShadowClearColor, rect);
+        Gfx__Clear(kClear_Color, &clearColor, rect);
         Gfx__SetViewport(1, 1, width - 2, height - 2);   // the border stays white
         RenderState__Change(kRenderState_CullWinding, (gDrawnInstance->flags & 2) == 0);
         CopyFramebuffer(DrawModelBatches(model, &s->instance->mtx, s->instance->colors[lod], s->instance->skeleton));
@@ -305,7 +307,7 @@ static inline void SetFromMtx34(Mtx44& d, const Mtx34& s)
     d.m[0][3] = 0.0f; d.m[1][3] = 0.0f; d.m[2][3] = 0.0f; d.m[3][3] = 1.0f;
 }
 
-#define DRAW_EDGE(a, b) DebugDraw__QueueLine(&gFrustumCorners[a], &gFrustumCorners[b], kShadowDebugColor)
+#define DRAW_EDGE(a, b) DebugDraw__QueueLine(&gFrustumCorners[a], &gFrustumCorners[b], &debugColor)
 
 // Projects the shadows: draws the instances of a scene that are in the frustum of a shadow once more, with its texture.
 extern "C" void ShadowMgr__ProjectShadows(Scene* scene)

@@ -14,6 +14,8 @@ enum { kScriptMagic = 0xFEEDBEEF };
 #define RELOCATE(T, x) (x) = (T*)((char*)script + (U32)(x))
 
 extern "C" {
+Database gDatabase;
+
 // Loads a compiled script (kChunkAiScript, kChunkAnimScript): moves it to virtual memory if there is room, converts the byte
 // order and turns the offsets into pointers. A chunk without the magic number is only converted. Always 1.
 int Database__LoadScript(ts_Script* script, DatabaseChunk* chunk, GP(ts_Script)* out, S32* outSize) {

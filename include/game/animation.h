@@ -56,6 +56,15 @@ struct AnimSample {
     Vec3f pos;
     Vec3f scale;
     F32 rot[4];                     // quaternion
+
+    AnimSample() {}
+    AnimSample(const Vec3f& p, const Vec3f& s, const Vec3f& axis, float w)
+    {
+        pos = p;
+        scale = s;
+        *(Vec3f*)rot = axis;
+        rot[3] = w;
+    }
 };
 SIZE_CHECK(AnimSample, 0x28);
 

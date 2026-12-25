@@ -6,9 +6,10 @@
 #include "game/scene.h"
 
 extern "C" {
-extern GP(Frustum) gTreeFrustum;        // of the scene that is being drawn, never read
-extern GP(char) gSceneTreeBase;           // start of the tree that is being loaded, base of its offsets
-extern GP(DatabaseTable) gSceneTreeInstances;  // instances of the file that is being loaded
+GP(Frustum) gTreeFrustum;        // of the scene that is being drawn, never read
+static S32 unusedAfterTree;
+GP(char) gSceneTreeBase;           // start of the tree that is being loaded, base of its offsets
+GP(DatabaseTable) gSceneTreeInstances;  // instances of the file that is being loaded
 
 void SceneNode__Init(SceneNode* self)
 {

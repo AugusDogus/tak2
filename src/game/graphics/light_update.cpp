@@ -6,9 +6,7 @@
 #include "game/script.h"
 
 extern "C" {
-extern F32 lbl_80405804;                // seconds of real time in which the lights were updated
-extern S32 gRandomSeed;                // random seed
-
+static F32 updateTime = 0.0f;                // seconds of real time in which the lights were updated
 }
 
 #define RANDOM(lo, hi) RandRange(&gRandomSeed, lo, hi)
@@ -32,7 +30,7 @@ void LightMgr__Update(LightMgr* self)
 {
     if (!self->IsActive()) return;
     SceneLights__RemoveAllLights();
-    lbl_80405804 += (float)gTime.delta * 0.001f;
+    updateTime += (float)gTime.delta * 0.001f;
     Light* brightest = 0;
     float most = 0.0f;
     unsigned i;

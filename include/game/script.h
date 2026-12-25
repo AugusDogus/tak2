@@ -253,6 +253,9 @@ struct IdGenerator {
     S32 next;
     S32 enabled;          // 0x08, otherwise every id is 0x7FFFFFFF
     S32 initialised;      // 0x0C
+
+    IdGenerator();
+    ~IdGenerator();
 };
 SIZE_CHECK(IdGenerator, 0x10);
 
@@ -261,7 +264,6 @@ extern ts_NativeTable gNativeTable;
 extern IdGenerator gScriptSystem;
 extern ts_OpcodeFn kOpcodeHandlers[140];     // opcode handlers
 extern ts_MemoryStats gScriptMemory;
-extern F32 gSavedVariables[200];             // copy of the variables while they are written to save data
 extern GFN(int, gSaveExclusionTest, (CActor*)); // true for an actor that must not be saved by reference
 }
 

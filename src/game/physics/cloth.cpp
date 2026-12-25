@@ -13,19 +13,20 @@
 // constants, which the code loads from memory. One of the first three moves the vertices, simulation before rest pose
 // before relaxation (4); the simulation reads the bits of the other two as gravity and wind.
 extern "C" {
-extern const U8 kClothMoveMask, kClothSimulate, kClothRestPose, kClothGravity, kClothWind, kClothCollide;
+extern const U8 kClothNothing, kClothMoveMask, kClothSimulate, kClothRestPose, kClothRelax, kClothGravity, kClothWind, kClothCollide;
 extern const U8 kClothPushAlong, kClothNormals, kClothDuplicates;
-extern char SecondaryModel__vtable[];              // vtable of SecondaryModel
 }
-#define kClothMoveMask kClothMoveMask     // 0x07
-#define kClothSimulate kClothSimulate     // 0x01
-#define kClothRestPose kClothRestPose     // 0x02
-#define kClothGravity kClothGravity      // 0x02
-#define kClothWind kClothWind         // 0x04
-#define kClothCollide kClothCollide      // 0x08
-#define kClothPushAlong kClothPushAlong    // 0x10: out of a box along SoftBodyParams::constraintDir, else the shortest way
-#define kClothNormals kClothNormals      // 0x20: computes the normals
-#define kClothDuplicates kClothDuplicates   // 0x40: copies the vertices to the other render vertices at the same place
+const U8 kClothNothing = 0;
+const U8 kClothMoveMask = 0x07;
+const U8 kClothSimulate = 0x01;
+const U8 kClothRestPose = 0x02;
+const U8 kClothRelax = 0x04;
+const U8 kClothGravity = 0x02;
+const U8 kClothWind = 0x04;
+const U8 kClothCollide = 0x08;
+const U8 kClothPushAlong = 0x10;    // out of a box along SoftBodyParams::constraintDir, else the shortest way
+const U8 kClothNormals = 0x20;      // computes the normals
+const U8 kClothDuplicates = 0x40;   // copies the vertices to the other render vertices at the same place
 
 // Vertex buffer of a mesh with its constructor and destructor.
 struct ClothBuffer : VertexBufferRef {
@@ -50,102 +51,99 @@ static inline const Mtx44& BoneMatrix(Bone* bone) { return *Bone__GetWorldMatrix
 
 // The constructor: makes a vertex buffer and a model of strips for each mesh, then for each vertex of the cloth the list of
 // the render vertices made from it. Without a MeshLOD the common one picks the level of detail.
-extern "C" SecondaryModel* SecondaryModel__Construct(SecondaryModel* self, ClothDef* def, Instance* owner, MeshLOD* lod,
-    const char* section)
+SecondaryModel::SecondaryModel(ClothDef* d, Instance* o, MeshLOD* detail, const char* section)
 {
-    self->owner = owner;
-    OFF(char*, self, 0) = SecondaryModel__vtable;
-    self->def = def;
-    self->buffers = new ClothBuffer[self->def->meshCount];
-    self->strips = new ProcModel[self->def->meshCount];
+    owner = o;
+    def = d;
+    buffers = new ClothBuffer[def->meshCount];
+    strips = new ProcModel[def->meshCount];
     int total = 0;
     unsigned i, j, k;
-    for (i = 0; i < self->def->meshCount; i++) {
-        unsigned count = self->def->meshes[i].vertexCount;
-        unsigned layers = self->def->meshes[i].material->count;
+    for (i = 0; i < def->meshCount; i++) {
+        unsigned count = def->meshes[i].vertexCount;
+        unsigned layers = def->meshes[i].material->count;
         total += count;
         TexCoordSizes sizes;
         for (j = 0; j < 8; j++) {
             sizes.size[j] = j < layers ? 2 : 0;
         }
-        VertexBufferRef__Create(&self->buffers[i], count, 3, (U32*)sizes.size);
-        VertexBufferRef__BeginWrite(&self->buffers[i]);
+        VertexBufferRef__Create(&buffers[i], count, 3, (U32*)sizes.size);
+        VertexBufferRef__BeginWrite(&buffers[i]);
         for (j = 0; j < count; j++) {
-            self->buffers[i].Color(j) = 0xFFFFFFFF;
+            buffers[i].Color(j) = 0xFFFFFFFF;
             for (k = 0; k < layers; k++) {
-                self->buffers[i].TexCoord(j, k) = self->def->meshes[i].texCoords[j * layers + k];
+                buffers[i].TexCoord(j, k) = def->meshes[i].texCoords[j * layers + k];
             }
         }
-        VertexBufferRef__Flush(&self->buffers[i]);
-        ProcModel__AllocateGeometry(&self->strips[i], 0);
-        self->strips[i].SetTextures(self->def->textures, self->def->unk_24);
+        VertexBufferRef__Flush(&buffers[i]);
+        ProcModel__AllocateGeometry(&strips[i], 0);
+        strips[i].SetTextures(def->textures, def->unk_24);
         for (j = 0; j < layers; j++) {
-            Material* material = self->def->meshes[i].material;
+            Material* material = def->meshes[i].material;
             MaterialStage* stage = &material->stages[j];
             short texture = stage->texture;
             if (IsTextureReplaced()) {
                 if ((S16)stage->texture == TextureMgr__GetReplaceFrom()) texture = TextureMgr__GetReplaceTo();
             }
-            ProcModel__SetLayer(&self->strips[i], j, texture, stage->tevMode, stage->wrapS, stage->wrapT, stage->filter,
+            ProcModel__SetLayer(&strips[i], j, texture, stage->tevMode, stage->wrapS, stage->wrapT, stage->filter,
                 stage->blendMode);
         }
-        ProcModel__SetVertices(&self->strips[i], &self->buffers[i]);
+        ProcModel__SetVertices(&strips[i], &buffers[i]);
         int start = 0;
-        for (j = 0; j < self->def->meshes[i].stripCount; j++) {
-            int end = self->def->meshes[i].stripEnds[j];
-            ProcModel__AddStrip(&self->strips[i], &self->def->meshes[i].indices[start], end - start);
+        for (j = 0; j < def->meshes[i].stripCount; j++) {
+            int end = def->meshes[i].stripEnds[j];
+            ProcModel__AddStrip(&strips[i], &def->meshes[i].indices[start], end - start);
             start = end;
         }
     }
 
-    self->refs = (ClothVertexRef*)operator new[](total * sizeof(ClothVertexRef));
-    self->verts = new ClothVertex[self->def->vertCount];
+    refs = (ClothVertexRef*)operator new[](total * sizeof(ClothVertexRef));
+    verts = new ClothVertex[def->vertCount];
     int used = 0;
-    for (i = 0; i < self->def->vertCount; i++) {
-        self->verts[i].refs = &self->refs[used];
-        used += self->def->verts[i].front + self->def->verts[i].back;
-        if ((self->def->verts[i].flags & kClothVertexFixed) && self->def->verts[i].bone != kClothNoBone && self->owner->skeleton)
-            self->verts[i].bone = Skeleton__GetBoneById(self->owner->skeleton, self->def->verts[i].bone);
+    for (i = 0; i < def->vertCount; i++) {
+        verts[i].refs = &refs[used];
+        used += def->verts[i].front + def->verts[i].back;
+        if ((def->verts[i].flags & kClothVertexFixed) && def->verts[i].bone != kClothNoBone && owner->skeleton)
+            verts[i].bone = Skeleton__GetBoneById(owner->skeleton, def->verts[i].bone);
         else
-            self->verts[i].bone = 0;
+            verts[i].bone = 0;
     }
     // Fills the lists, with refs as the write position: first the render vertices of the front, then those of the back.
-    for (i = 0; i < self->def->meshCount; i++) {
-        for (j = 0; j < self->def->meshes[i].vertexCount; j++) {
-            int v = self->def->meshes[i].vertices[j];
+    for (i = 0; i < def->meshCount; i++) {
+        for (j = 0; j < def->meshes[i].vertexCount; j++) {
+            int v = def->meshes[i].vertices[j];
             if (!(v & kClothBackVertex)) {
-                self->verts[v].refs->buffer = &self->buffers[i];
-                self->verts[v].refs->index = j;
-                self->verts[v].refs++;
+                verts[v].refs->buffer = &buffers[i];
+                verts[v].refs->index = j;
+                verts[v].refs++;
             }
         }
     }
-    for (i = 0; i < self->def->meshCount; i++) {
-        for (j = 0; j < self->def->meshes[i].vertexCount; j++) {
-            int v = self->def->meshes[i].vertices[j];
+    for (i = 0; i < def->meshCount; i++) {
+        for (j = 0; j < def->meshes[i].vertexCount; j++) {
+            int v = def->meshes[i].vertices[j];
             if (v & kClothBackVertex) {
                 v &= kClothIndexMask;
-                self->verts[v].refs->buffer = &self->buffers[i];
-                self->verts[v].refs->index = j;
-                self->verts[v].refs++;
+                verts[v].refs->buffer = &buffers[i];
+                verts[v].refs->index = j;
+                verts[v].refs++;
             }
         }
     }
-    for (i = 0; i < self->def->vertCount; i++) self->verts[i].refs -= self->def->verts[i].front + self->def->verts[i].back;
+    for (i = 0; i < def->vertCount; i++) verts[i].refs -= def->verts[i].front + def->verts[i].back;
 
-    if (self->def->edgeCount) self->edgeLengthSq = new F32[self->def->edgeCount];
-    else self->edgeLengthSq = 0;
-    if (self->def->triCount) self->triRadius = new F32[self->def->triCount];
-    else self->triRadius = 0;
-    if (self->def->linkCount) self->linkRadius = new F32[self->def->linkCount];
-    else self->linkRadius = 0;
-    self->flags = kSecondaryModelReset | kSecondaryModelStale;
-    self->params = SoftBodyParams__Acquire(self, self->def->name, section);
-    SecondaryModel__AddToBounds(self, &self->def->verts[0].pos, 0);
-    for (i = 0; i < self->def->vertCount; i++) SecondaryModel__AddToBounds(self, &self->def->verts[i].pos, 1);
-    if (lod) self->lod = lod;
-    else self->lod = &gMeshLod;
-    return self;
+    if (def->edgeCount) edgeLengthSq = new F32[def->edgeCount];
+    else edgeLengthSq = 0;
+    if (def->triCount) triRadius = new F32[def->triCount];
+    else triRadius = 0;
+    if (def->linkCount) linkRadius = new F32[def->linkCount];
+    else linkRadius = 0;
+    flags = kSecondaryModelReset | kSecondaryModelStale;
+    params = SoftBodyParams__Acquire(this, def->name, section);
+    SecondaryModel__AddToBounds(this, &def->verts[0].pos, 0);
+    for (i = 0; i < def->vertCount; i++) SecondaryModel__AddToBounds(this, &def->verts[i].pos, 1);
+    if (detail) lod = detail;
+    else lod = &gMeshLod;
 }
 
 SecondaryModel::~SecondaryModel()

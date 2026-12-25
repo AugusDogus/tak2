@@ -27,7 +27,7 @@ enum { kPartitionLoaded = 4 };          // ScenePartition::flags: the tree is th
 
 static inline ScenePartition* GetPartition(const Scene* scene, int i) { return (ScenePartition*)dblGetItem((DatabaseTable*)scene->partitions, i); }
 
-// Static object of 0x148 bytes (gUnusedStatic) that nothing but its constructor and destructor uses.
+// Static object that nothing but its constructor and destructor uses.
 struct UnusedStatic {
     struct Buffer {
         GP(char) data;
@@ -46,56 +46,65 @@ struct UnusedStatic {
     S32 unk_70[18];
     S32 unk_B8, unk_BC;
     GP(Buffer) buffer;                  // 0xC0
+    char unk_C4[0x84];
+
+    UnusedStatic();
+    ~UnusedStatic();
 };
+SIZE_CHECK(UnusedStatic, 0x148);
 OFFSET_CHECK(UnusedStatic, buffer, 0xC0);
 
+static UnusedStatic unusedStatic;
+SceneMgr gSceneMgr;
+
+UnusedStatic::UnusedStatic()
+{
+    flags = 0x20000;
+    unk_00 = 0;
+    unk_04 = 0;
+    unk_08 = 0;
+    unk_0C = 0;
+    unk_1C = 0;
+    unk_20 = 0;
+    unk_28 = 0;
+    unk_2C = 0;
+    unk_34 = 0;
+    data = 0;
+    unk_3C = 0;
+    unk_40 = 0;
+    unk_44 = 0;
+    unk_48 = 0;
+    unk_4C = 0;
+    unk_50 = 0;
+    unk_54 = 0;
+    unk_58 = 0;
+    unk_B8 = 0;
+    unk_BC = 0;
+    buffer = 0;
+    for (int i = 4; i >= 0; i--) unk_5C[i] = 0;
+}
+
+UnusedStatic::~UnusedStatic()
+{
+    if (data) delete[] data;
+    delete buffer;
+    data = 0;
+    buffer = 0;
+    unk_3C = 0;
+    unk_44 = 0;
+    unk_40 = 0;
+    unk_4C = 0;
+    unk_48 = 0;
+    unk_00 = 0;
+    unk_04 = 0;
+    unk_1C = 0;
+    unk_28 = 0;
+    unk_54 = 0;
+    unk_BC = 0;
+    for (int i = 4; i >= 0; i--) unk_5C[i] = 0;
+}
+
 extern "C" {
-void UnusedStatic__ctor(UnusedStatic* self) {
-    self->flags = 0x20000;
-    self->unk_00 = 0;
-    self->unk_04 = 0;
-    self->unk_08 = 0;
-    self->unk_0C = 0;
-    self->unk_1C = 0;
-    self->unk_20 = 0;
-    self->unk_28 = 0;
-    self->unk_2C = 0;
-    self->unk_34 = 0;
-    self->data = 0;
-    self->unk_3C = 0;
-    self->unk_40 = 0;
-    self->unk_44 = 0;
-    self->unk_48 = 0;
-    self->unk_4C = 0;
-    self->unk_50 = 0;
-    self->unk_54 = 0;
-    self->unk_58 = 0;
-    self->unk_B8 = 0;
-    self->unk_BC = 0;
-    self->buffer = 0;
-    for (int i = 4; i >= 0; i--) self->unk_5C[i] = 0;
-}
-
-void UnusedStatic__dtor(UnusedStatic* self, int flags) {
-    if (self->data) delete[] self->data;
-    delete self->buffer;
-    self->data = 0;
-    self->buffer = 0;
-    self->unk_3C = 0;
-    self->unk_44 = 0;
-    self->unk_40 = 0;
-    self->unk_4C = 0;
-    self->unk_48 = 0;
-    self->unk_00 = 0;
-    self->unk_04 = 0;
-    self->unk_1C = 0;
-    self->unk_28 = 0;
-    self->unk_54 = 0;
-    self->unk_BC = 0;
-    for (int i = 4; i >= 0; i--) self->unk_5C[i] = 0;
-    if (flags & 1) delete self;
-}
-
 // Sets up the manager with room for a number of scenes and of instances in them.
 void SceneMgr__Initialize(int sceneCount, int nodeCount) {
     memset(&gSceneMgr, 0, sizeof(SceneMgr));

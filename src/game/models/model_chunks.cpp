@@ -13,8 +13,8 @@
 enum { kFromLevel = 0xff000000 };
 
 extern "C" {
-extern S32 gMirrorTableLoaded;            // a mirror table is loaded
-extern S32 gMirrorGroupsLoaded;            // the mirror groups are loaded
+S32 gMirrorTableLoaded = 0;            // a mirror table is loaded
+S32 gMirrorGroupsLoaded = 0;            // the mirror groups are loaded
 
 TextureSet* CurrentTextureSet() asm("TextureMgr__GetCurrentSet");
 }

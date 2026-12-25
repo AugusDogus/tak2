@@ -30,10 +30,11 @@ struct InstanceKeywordDef {
 };
 
 extern "C" {
-extern S32 gDrawnLevel;            // level of detail that is being drawn
-extern Skeleton* gNextSkeleton;      // skeleton for the next RenderInstance__AllocInstanceData, instead of a new one
-extern S32 gInstanceLightsOff;            // the hardware lights are off
-extern InstanceKeywordDef kInstanceKeywords[];
+GP(Instance) gDrawnInstance = 0;
+S32 gDrawnLevel = 0;            // level of detail that is being drawn
+Skeleton* gNextSkeleton = 0;      // skeleton for the next RenderInstance__AllocInstanceData, instead of a new one
+static S32 unusedSwitch = 1;
+S32 gInstanceLightsOff = 0;            // the hardware lights are off
 
 int FirstTextureSet() asm("TextureMgr__GetCurrentSet");
 void SetAmbientColor(Vec3f color) asm("HwLight__SetAmbient");
@@ -519,6 +520,18 @@ static inline void SetUSpeed(TextureAnim* anim, float v) { anim->uSpeed = v; Tex
 static inline void SetVSpeed(TextureAnim* anim, float v) { anim->vSpeed = v; TextureAnim__RefreshUvFlag(anim); }
 static inline void SetSpin(TextureAnim* anim, float v) { anim->spin = v; TextureAnim__RefreshUvFlag(anim); }
 
+static InstanceKeywordDef instanceKeywords[] = {
+    { "instance_index", kKeywordInstance },
+    { "texture_transform_enable", kKeywordEnable },
+    { "texture_transform_u", kKeywordU },
+    { "texture_transform_uvel", kKeywordUSpeed },
+    { "texture_transform_v", kKeywordV },
+    { "texture_transform_vvel", kKeywordVSpeed },
+    { "texture_transform_rot", kKeywordAngle },
+    { "texture_transform_rotvel", kKeywordSpin },
+    { "", kKeywordEnd }
+};
+
 extern "C" {
 // Loader of chunk 0x209, settings for the instances of the same name: pairs of a keyword and a value, both strings that
 // end in 0, then an empty string. Returns 0 at the first error.
@@ -531,12 +544,12 @@ int Database__LoadInstanceSettings(const char* text, DatabaseChunk* chunk, GP(ch
     while (*p) {
         int i;
         for (i = 0;; i++) {
-            if (kInstanceKeywords[i].keyword == kKeywordEnd) break;
-            if (!strcmp(kInstanceKeywords[i].name, p)) break;
+            if (instanceKeywords[i].keyword == kKeywordEnd) break;
+            if (!strcmp(instanceKeywords[i].name, p)) break;
         }
         p += strlen(p) + 1;
-        if (!instance && kInstanceKeywords[i].keyword != kKeywordInstance) return 0;
-        switch (kInstanceKeywords[i].keyword) {
+        if (!instance && instanceKeywords[i].keyword != kKeywordInstance) return 0;
+        switch (instanceKeywords[i].keyword) {
         case kKeywordInstance:
             i = atoi(p);
             if (i < 0 || i >= table->count) return 0;

@@ -32,7 +32,7 @@ extern "C" unsigned Emitter__Create(int library, unsigned type, int effect, cons
     e->effect = effect;
     e->anchor = anchor;
     e->interval = interval;
-    e->timer = Rand__FloatMax(&gParticleRandomSeed, interval);
+    e->timer = Rand__FloatMax(&gParticleRandom.seed, interval);
     e->distInterval = distInterval;
     e->radius = radius;
     e->baseInterval = interval;
@@ -172,7 +172,7 @@ extern "C" int Emitter__SetSpinParams(unsigned id, float radius, float speed, co
     ParticleMgr* mgr = &gParticleSystem;
     Emitter* e = mgr->GetEmitter(id);
     if (e->id != id) return 0;
-    e->orbitAngle = Rand__FloatMax(&gParticleRandomSeed, kTwoPi);
+    e->orbitAngle = Rand__FloatMax(&gParticleRandom.seed, kTwoPi);
     e->orbitRadius = radius;
     e->orbitSpeed = speed;
     e->axis = axis;

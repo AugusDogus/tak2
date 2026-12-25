@@ -6,20 +6,55 @@
 #include "game/simple.h"
 #include "game/variables.h"
 
+extern "C" {
+ts_NativeTable gNativeTable;
+ts_OpcodeFn kOpcodeHandlers[140] = {
+    AnimScript__OpStartAnimation, AnimScript__OpStopAnimation, AnimScript__OpPop, AnimScript__OpStartAnimationBlended, AnimScript__OpWaitFrames,
+    AnimScript__OpEnd, AnimScript__OpDrop3, AnimScript__OpDropVector, AnimScript__OpJump, AnimScript__OpGotoEntry, AnimScript__OpNop,
+    AnimScript__OpJumpIfTrue, AnimScript__OpJumpIfFalse, AnimScript__OpJumpIfFalse2, AnimScript__OpSetLabel, AnimScript__OpWaitOnGround,
+    AnimScript__OpNop2, AnimScript__OpTestAnimFinished, AnimScript__OpWaitAnimFrame, AnimScript__OpWaitAnimFinished, AnimScript__OpSetActorFlags,
+    AnimScript__OpClearActorFlags, AnimScript__Op22Unused, AnimScript__Op23Unused, AnimScript__Op24Unused, AnimScript__Op25Unused,
+    AnimScript__Op26Unused, AnimScript__Op27Unused, AnimScript__Op28Unused, AnimScript__Op29Unused, AnimScript__Op30Unused, AnimScript__Op31Unused,
+    AnimScript__Op32Unused, AnimScript__Op33Unused, AnimScript__Op34Unused, AnimScript__Op35Unused, (ts_OpcodeFn)AnimScript__OpNop36,
+    (ts_OpcodeFn)AnimScript__Op37Unused, (ts_OpcodeFn)AnimScript__Op38Unused, (ts_OpcodeFn)AnimScript__Op39Unused, AnimScript__OpWaitBlendFinished,
+    AnimScript__Op41Unused, AnimScript__Op42Unused, AnimScript__Op43Unused, AnimScript__Op44Unused, AnimScript__OpPauseAnimation,
+    AnimScript__OpResumeAnimation, (ts_OpcodeFn)AnimScript__Op47Unused, AnimScript__OpJumpIfLessEqual, AnimScript__OpJumpIfLess,
+    AnimScript__OpJumpIfNotEqual, AnimScript__OpJumpIfGreaterEqual, AnimScript__OpJumpIfGreater, AnimScript__OpRandomInt, AnimScript__OpGetAnimFrame,
+    AnimScript__OpLoadLabel, AnimScript__OpCompare, AnimScript__OpTestActorFlags, AnimScript__OpTestLabelGroup, AnimScript__OpTestAnimFinished2,
+    AnimScript__OpRandomChance, AnimScript__OpTestAnimFrameReached, AnimScript__OpTestBlendFinished, AnimScript__OpSwitch, AnimScript__Op64Unused,
+    AnimScript__OpResumeSecondaryAnimation, AnimScript__Op66Unused, AnimScript__Op67Unused, AnimScript__OpTestOnGround, AnimScript__OpPushInt,
+    AnimScript__OpPushFloat, AnimScript__OpDrop, AnimScript__OpSwap, AnimScript__OpPick, AnimScript__OpPushVariable, AnimScript__OpPopVariable,
+    AnimScript__OpAdd, AnimScript__OpSubtract, AnimScript__OpMultiply, AnimScript__OpDivide, AnimScript__OpModulo, AnimScript__OpBitAnd,
+    AnimScript__OpBitOr, AnimScript__OpBitXor, AnimScript__OpBitNot, AnimScript__OpLogicalAnd, AnimScript__OpLogicalOr, AnimScript__OpLogicalNot,
+    AnimScript__OpToInt, AnimScript__OpToFloat, AnimScript__OpCompareStack, AnimScript__OpJumpIfStackNotEqual, AnimScript__OpJumpIfStackEqual,
+    AnimScript__OpJumpIfStackLess, AnimScript__OpJumpIfStackGreater, AnimScript__OpJumpIfStackLessEqual, AnimScript__OpJumpIfStackGreaterEqual,
+    AnimScript__OpCallNative, AnimScript__OpCall, AnimScript__OpReturn, AnimScript__OpPushString, AnimScript__OpWaitSeconds,
+    AnimScript__OpStartAnimationMasked, AnimScript__OpStopAnimationOnChannel, AnimScript__OpTestAnimFinishedOnChannel,
+    AnimScript__OpTestAnimFrameOnChannel, AnimScript__OpWaitAnimFinishedOnChannel, AnimScript__OpWaitAnimFrameOnChannel,
+    AnimScript__OpBlendAnimationMasked, AnimScript__OpWaitBlendOnChannel, AnimScript__OpPauseAnimationOnChannel,
+    AnimScript__OpResumeAnimationOnChannel, AnimScript__OpGetAnimFrameOnChannel, AnimScript__OpMin, AnimScript__OpMax, AnimScript__OpAbs,
+    AnimScript__OpCallIfNotEqual, AnimScript__OpCallIfEqual, AnimScript__OpCallIfLess, AnimScript__OpCallIfGreater, AnimScript__OpCallIfLessEqual,
+    AnimScript__OpCallIfGreaterEqual, AnimScript__OpPushCondition, AnimScript__OpPopCondition, AnimScript__OpLoadIndirectInt,
+    AnimScript__OpLoadIndirectInt2, AnimScript__OpLoadIndirectFloat, AnimScript__OpDropReturn, AnimScript__OpPushReturn, Script__SaveVariableToStack,
+    Script__RestoreVariableFromStack, AnimScript__OpSetAnimRate, AnimScript__OpSetSecondaryAnimRate, AnimScript__OpSetLabelLow,
+    AnimScript__OpPushLabelLow, AnimScript__OpSetLabelHigh, AnimScript__OpPushLabelHigh, (ts_OpcodeFn)AnimScript__OpNop137,
+    (ts_OpcodeFn)AnimScript__OpNop138, (ts_OpcodeFn)AnimScript__OpNop139
+};
+ts_MemoryStats gScriptMemory = { 0, 0, 0, 0, 0, 0, 0 };
+}
+IdGenerator gScriptSystem;
+
 static inline int Align4(int n) { return (n + 3) & ~3; }
 
-// Constructor
-extern "C" IdGenerator* IdGenerator__Construct(IdGenerator* self)
+IdGenerator::IdGenerator()
 {
-    self->first = 0x100;
-    self->next = 0x100;
-    self->enabled = 1;
-    self->initialised = 0;
-    return self;
+    first = 0x100;
+    next = 0x100;
+    enabled = 1;
+    initialised = 0;
 }
 
-// Destructor
-extern "C" void IdGenerator__Destroy(IdGenerator* self, int flags) { if (flags & 1) operator delete(self); }
+IdGenerator::~IdGenerator() {}
 
 extern "C" void IdGenerator__SetNext(IdGenerator* self, int next) { self->next = next; }
 

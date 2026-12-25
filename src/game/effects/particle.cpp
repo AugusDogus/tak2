@@ -2,6 +2,7 @@
 #include "game/functions.h"
 #include "game/particle.h"
 #include "game/path.h"
+#include "game/random.h"
 #include "game/water.h"
 #include "math/color.h"
 
@@ -9,11 +10,6 @@ extern "C" {
 extern Mtx44 gCameraToWorld;              // camera to world
 extern Vec3f kZeroVector;              // zero
 extern Vec3f kUpVector;              // up
-// Static locals of Particle__Spawn and Particle__GetOrbitPosition with their guards
-extern Vec3f kParticleForward;              // x axis
-extern S32 gParticleForwardReady;
-extern Vec3f gParticleOrbitPos;              // place on an orbit
-extern S32 gParticleOrbitPosReady;
 }
 
 static inline U8 ColorByte(float v, float scale) { float c = v * 255.0f; return (U8)(int)(scale * c); }
@@ -24,6 +20,8 @@ static inline U8 ColorByte(float v, float scale) { float c = v * 255.0f; return 
     } else { \
         while (Get(rot) > kTwoPi * 0.25f) Set(rot, Get(rot) - kTwoPi); \
     }
+
+RandomSource gParticleRandom(0);
 
 // Next free group id.
 extern "C" unsigned short ParticleMgr__AllocateGroupId()
@@ -116,7 +114,7 @@ extern "C" unsigned Particle__Spawn(int library, const Vec3f* offset, const Vec3
     if (def->firstTexture == def->lastTexture) {
         p->flags &= ~kParticleAnimateTexture;
     } else if (def->flags & kParticleDefRandomTexture) {
-        p->texture = Rand__RangeInt(&gParticleRandomSeed, def->firstTexture, def->lastTexture);
+        p->texture = Rand__RangeInt(&gParticleRandom.seed, def->firstTexture, def->lastTexture);
     }
     if (def->fps == 0) {
         p->flags &= ~kParticleAnimateTexture;
@@ -216,20 +214,15 @@ extern "C" unsigned Particle__Spawn(int library, const Vec3f* offset, const Vec3
     startSpeed = Particle__RandomizeFloat(startSpeed, def->speedVar);
     // Turn the direction away from the middle of a cone; 255 is 90 degrees.
     if (def->cone || def->coneVar) {
-        if (!gParticleForwardReady) {
-            kParticleForward.x = 1.0f;
-            kParticleForward.y = 0.0f;
-            kParticleForward.z = 0.0f;
-            gParticleForwardReady = 1;
-        }
+        static Vec3f forward(1.0f, 0.0f, 0.0f);
         Mtx44 turn;
         Mtx44 basis;
         Vec3f y, z;
-        float angle = Rand__FloatMax(&gParticleRandomSeed, kTwoPi);
+        float angle = Rand__FloatMax(&gParticleRandom.seed, kTwoPi);
         turn.SetRotX(angle);
         float unit = kHalfPi * (1.0f / 255.0f);
         angle = (float)def->cone * unit;
-        if (def->coneVar) angle += Rand__FloatMax(&gParticleRandomSeed, (float)def->coneVar * unit);
+        if (def->coneVar) angle += Rand__FloatMax(&gParticleRandom.seed, (float)def->coneVar * unit);
         {
             Mtx44 rot;
             Mtx44& r = rot;
@@ -243,7 +236,7 @@ extern "C" unsigned Particle__Spawn(int library, const Vec3f* offset, const Vec3
             z = Cross(v, y);
             basis.SetRows(v, y, z);
         }
-        v = turn.Transform(kParticleForward);
+        v = turn.Transform(forward);
         v = basis.Transform(v);
     }
     if (mtx) RotateTo(v, v, *mtx);
@@ -772,7 +765,7 @@ extern "C" float Particle__EvaluateCurve(Particle* p, int curve)
 extern "C" float Particle__RandomizeFloat(float base, int var)
 {
     if (var) {
-        float r = RandRange(&gParticleRandomSeed, -1.0f, 1.0f);
+        float r = RandRange(&gParticleRandom.seed, -1.0f, 1.0f);
         if (var == 255) {
             base *= r;
         } else if (base >= 0.0f) {
@@ -792,7 +785,7 @@ extern "C" float Particle__RandomizeFloat(float base, int var)
 extern "C" int Particle__RandomizeInt(int base, int var)
 {
     if (var) {
-        float r = RandRange(&gParticleRandomSeed, -1.0f, 1.0f);
+        float r = RandRange(&gParticleRandom.seed, -1.0f, 1.0f);
         if (var == 255) {
             base = (int)((float)base * r);
         } else {
@@ -819,18 +812,18 @@ extern "C" void Particle__UpdateColor(Particle* p, float blend)
 // Place on the orbit around the position of the particle. The result is overwritten by the next call.
 extern "C" Vec3f* Particle__GetOrbitPosition(Particle* p)
 {
-    if (gParticleOrbitPosReady == 0) gParticleOrbitPosReady = 1;
+    static Vec3f place;
     float angle = p->orbitAngle;
     float s = sinf(angle);
     float c = cosf(angle);
     switch (p->def->flags & kParticleDefOrbitMask) {
     case kParticleDefOrbitVelocity:
         if (X(p->vel) != 0.0f || Y(p->vel) != 0.0f || Z(p->vel) != 0.0f) {
-            gParticleOrbitPos.Set(p->orbitRadius * s, 0.0f, p->orbitRadius * -c);
+            place.Set(p->orbitRadius * s, 0.0f, p->orbitRadius * -c);
             Vec3f n = p->vel;
             NormFast(n);
             if (!(Y(n) >= -0.99f)) {
-                gParticleOrbitPos.Set(p->orbitRadius * -s, 0.0f, p->orbitRadius * c);
+                place.Set(p->orbitRadius * -s, 0.0f, p->orbitRadius * c);
             } else if (!(Y(n) >= 0.99f)) {
                 Vec3f right, fwd;
                 right = Vec3f(0.0f, 1.0f, 0.0f) - n * Y(n);
@@ -838,20 +831,20 @@ extern "C" Vec3f* Particle__GetOrbitPosition(Particle* p)
                 fwd = Cross(right, n);
                 Mtx33 r;
                 r.SetRows(right, n, fwd);
-                gParticleOrbitPos = (gParticleOrbitPos * r).Ref();
+                place = (place * r).Ref();
             }
-            gParticleOrbitPos += p->pos;
+            place += p->pos;
             break;
         }
         // Without velocity as kParticleDefOrbitCamera
     case kParticleDefOrbitCamera:
-        gParticleOrbitPos.Set(p->orbitRadius * c, p->orbitRadius * s, 0.0f);
-        RotateTo(gParticleOrbitPos, gParticleOrbitPos, gCameraToWorld);
-        gParticleOrbitPos += p->pos;
+        place.Set(p->orbitRadius * c, p->orbitRadius * s, 0.0f);
+        RotateTo(place, place, gCameraToWorld);
+        place += p->pos;
         break;
     case kParticleDefOrbitGround:
-        gParticleOrbitPos.Set(p->orbitRadius * s + X(p->pos), Y(p->pos), p->orbitRadius * c + Z(p->pos));
+        place.Set(p->orbitRadius * s + X(p->pos), Y(p->pos), p->orbitRadius * c + Z(p->pos));
         break;
     }
-    return &gParticleOrbitPos;
+    return &place;
 }

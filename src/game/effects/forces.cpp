@@ -18,9 +18,15 @@ enum MovingForceEffect { kForce_Moves = 1, kForce_Accelerates = 2, kGust_PerFram
 
 extern "C" {
 extern Vec3f kUpVector;          // up
-extern S32 gDrawForces;            // draws the spheres of the forces
+S32 gDrawForces = 0;            // draws the spheres of the forces
 extern S32 gRandomSeed;            // random seed
+WindMgr gWindMgr;
 }
+
+// Names of the ForceType values. Nothing uses them.
+static const char* forceTypeNames[] = {
+    "POINT_FORCE", "GLOBAL_WIND", "VORTEX_WIND", "WIND_GUST", "FORCEFIELD", "RIPPLE", "POINT_MULTIPLIER", "POINT_ROTATE", 0
+};
 
 #define RANDOM(lo, hi) RandRange(&gRandomSeed, lo, hi)
 

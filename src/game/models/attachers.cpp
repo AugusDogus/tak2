@@ -105,7 +105,10 @@ struct LocalRayObbPair {
     }
 };
 
+static Color unusedRed = { 255, 0, 0, 255 };
+
 extern "C" {
+AttacherMgr gAttacherMgr;
 
 // Sets up the manager with room for count attachers.
 int AttacherMgr__Initialize(int count)

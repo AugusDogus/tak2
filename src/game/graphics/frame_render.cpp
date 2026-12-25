@@ -5,8 +5,6 @@
 #include "game/gfx.h"
 
 extern "C" {
-extern void (*gLoadIdleCallback[])();
-
 // Draws a frame: shadows, scenes, screen blur, screen distortion and sprites, with the hooks between them.
 void Render__DrawFrame() {
     if (!Gfx__BeginFrame()) return;
@@ -117,7 +115,7 @@ void ProjectedTexture__EndPass() {
 
 // Called again and again while files load.
 void LoadIdleCallback() {
-    if (gLoadIdleCallback[0]) gLoadIdleCallback[0]();
+    if (gRenderSettings.loadIdle) gRenderSettings.loadIdle();
 }
 
 }

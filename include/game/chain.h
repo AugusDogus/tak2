@@ -430,16 +430,19 @@ struct SecondaryModel : public RenderEffect {
     GP(MeshLOD) lod;                // 0x48 picks the control flag
     U8 flags;                       // 0x4C kSecondaryModel bits
 
+    // Without `detail` the common one picks the level of detail.
+    SecondaryModel(ClothDef* d, Instance* o, MeshLOD* detail, const char* section);
     virtual ~SecondaryModel();                                          // slot 0, 0x80279AE8
     virtual void Draw(Instance* inst, Mtx44* mtx, float distance);      // slot 1, 0x80279EF0
     virtual void GetName(Instance* inst);                               // slot 2, 0x8027B8A4
     virtual void UpdateBounds(Instance* inst);                          // slot 3, 0x8027B8D8
     virtual void UpdateBoundsScaled(Instance* inst, float scale);       // slot 4, 0x8027BA1C
     virtual void InitBounds(Instance* inst);                            // slot 5, 0x8027BA50
-    virtual Aabb* GetBox();                                             // slot 6, 0x802B1654
+    virtual Aabb* GetBox() { return &box; }                             // slot 6, 0x802B1654
 
-    Vec3f* RestPos(int i) asm("SecondaryModel__GetRestPosition");                           // callbacks for the normal of a vertex
-    Vec3f* CurPos(int i) asm("SecondaryModel__GetVertexPosition");
+    // Callbacks for the normal of a vertex: its place in the rest pose, and the present one in the render mesh
+    Vec3f* RestPos(int i) { return &def->verts[i].pos; }
+    Vec3f* CurPos(int i) { return &verts[i].refs->Pos(); }
     Vec3f& Next(int i) { return verts[i].next; }
     Vec3f& Vel(int i) { return verts[i].vel; }
 };

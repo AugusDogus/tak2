@@ -5,6 +5,8 @@
 
 enum { kSwooshNext = 0x4 };         // offset of SwooshStreak::next
 
+SwooshMgr gSwooshMgr;
+
 // Makes room for `streakCount` swooshes and `generatorCount` generators.
 extern "C" int SwooshStreak__InitializeSystem(int streakCount, int generatorCount)
 {

@@ -2,6 +2,27 @@
 #include "game/functions.h"
 #include "game/gfx.h"
 
+RenderDefaults gRenderDefaults = {
+    {
+        0, 1, 1, 1, 0,
+        { 0 },
+        1, 0,                       // lods, forcedLod
+        { 0 },
+        0, 0,
+        { 0 },
+        0,
+        { 0 },
+        0,
+        { 0 },
+        0, 2                        // projectingTexture, frameRetraces
+    },
+    {
+        { 0, 0.5f, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, 0, 0.0f, 0.0f },
+        { kFadeFromTop, 2.0f, { 0, 255, 0, 0 }, { 255, 255, 255, 0 }, 1, 0.0f, 0.0f },
+        { kScreenFade_Opaque, 0.1f, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, 0, 0.0f, 0.0f }
+    }
+};
+
 // Sets the defaults and removes all fades and hooks.
 extern "C" void RenderSettings__SetDefaults()
 {
