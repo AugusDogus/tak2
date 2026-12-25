@@ -21,11 +21,6 @@ void WaterPoolSurface__Dropped2(WaterPoolSurface* self)
 {
     self->time = 0.0f;
     self->gridDamping = 1.0f;
-    self->nodes = 0;
-    self->patches = 0;
-    self->layers = 0;
-    self->lightTexture = 0;
-    self->swells.items = 0;
 }
 
 WaterPoolSurface::~WaterPoolSurface()
@@ -47,18 +42,15 @@ void WaterPoolSurface__FreeInstance(WaterPoolSurface* self)
     MemFree(self->instanceInfo);
 }
 
-// Creates the instance that draws the surface.
+// Not in the game, see above: the name and the box, perhaps from what creates the instance.
 void WaterPoolSurface__Dropped3(WaterPoolSurface* self)
 {
-    self->instance = (Instance*)MemAlloc(sizeof(Instance), 8);
-    self->instanceInfo = (InstanceInfo*)MemAlloc(sizeof(InstanceInfo), 8);
     strncpy(self->name, "Water", sizeof(self->name) - 1);
     self->box.lo.Set(0.0f, -1.0f, 0.0f);
     self->box.hi.Set(1.0f, 1.0f, 1.0f);
-    Instance__InitFromEffect(self, self->instance, self->instanceInfo, 1);
 }
 
-// Sets up a layer from the settings.
+// Not in the game, see above: perhaps what sets up a layer from the settings.
 void WaterPoolSurface__Dropped4(WaterPoolSurface* self, int index, const WaterPoolLayerDef* def, int texture)
 {
     WaterPoolLayer* layer = &self->layers[index];
@@ -71,35 +63,27 @@ void WaterPoolSurface__Dropped4(WaterPoolSurface* self, int index, const WaterPo
     layer->opacity = 1.0f;
 }
 
-// Corners of the unit square, at rest
+// Not in the game, see above, like the next two.
 void WaterPoolSurface__Dropped5(WaterPoolSurface* self)
 {
     self->corners[0].Set(0.0f, 0.0f, 0.0f);
-    self->corners[1].Set(1.0f, 0.0f, 0.0f);
-    self->corners[2].Set(0.0f, 0.0f, 1.0f);
     self->corners[3].Set(1.0f, 0.0f, 1.0f);
     self->corners[4].Set(0.5f, 0.0f, 0.5f);
 }
 
-// Scales of the physics grid: the points on the edge do not move.
 void WaterPoolSurface__Dropped6(WaterPoolSurface* self)
 {
     float step = 1.0f;
     step /= (float)self->grid.cells;
-    for (int z = 0; z < self->grid.width; z++) {
-        for (int x = 0; x < self->grid.width; x++)
-            self->gridScales[x + z * self->grid.width] = x == 0 || z == 0 || x == self->grid.cells || z == self->grid.cells ? 0.0f : step;
-    }
+    self->gridScales[0] = step;
+    self->gridScales[1] = 0.0f;
 }
 
-// Puts a slope into the physics grid, from 1 at x = 0 to -1.
-void WaterPoolSurface__Dropped7(WaterPoolSurface* self)
+void WaterPoolSurface__Dropped7(WaterPoolSurface* self, int x)
 {
-    for (int x = 0; x < self->grid.width; x++) {
-        float height = (float)x / (float)self->grid.cells;
-        self->gridVels[x] = 0.0f;
-        self->gridHeights[x] = height > 1.0f ? -1.0f : height;
-    }
+    float height = (float)x / (float)self->grid.cells;
+    self->gridVels[x] = 0.0f;
+    self->gridHeights[x] = height > 1.0f ? -1.0f : height;
 }
 
 // Height of the water at a point of the unit square. The waves, the noise, the wake, the rings and the physics grid fade out with
@@ -120,22 +104,18 @@ float WaterPoolSurface__GetHeight(WaterPoolSurface* self, float x, float z)
     return height;
 }
 
-// Fills a texture of size x size pixels for the light layer: bright in the middle.
-void WaterPoolSurface__Dropped8(WaterPoolSurface* self, U8* pixels, int size)
+// Not in the game, see above: perhaps a pixel of the texture for the light layer, which is brightest in the middle.
+int WaterPoolSurface__Dropped8(int x, int y, int size)
 {
     DebugPrintf("Generated Water Shadow");
-    for (int y = 0; y < size; y++) {
-        for (int x = 0; x < size; x++) {
-            float u = (float)x / (float)size, v = (float)y / (float)size;
-            float edge = 1.0f;
-            edge -= (u * u + v * v) * 0.707f;
-            if (edge < 0.0f) edge = 0.0f;
-            pixels[x + y * size] = (int)(edge * 64.0f + 0.5f);
-        }
-    }
+    float u = (float)x / (float)size, v = (float)y / (float)size;
+    float edge = 1.0f;
+    edge -= (u * u + v * v) * 0.707f;
+    if (edge < 0.0f) edge = 0.0f;
+    return (int)(edge * 64.0f + 0.5f);
 }
 
-// Where a segment crosses the height of the water at rest; 0 if it does not.
+// Not in the game, see above, like the next two: perhaps where a segment crosses the height of the water at rest.
 int WaterPoolSurface__Dropped9(const Segment* seg, Vec3f* hit)
 {
     float t = seg->a.y - 0.0f;
@@ -246,7 +226,7 @@ int WaterPoolSurface__CastLocalSegment(WaterPoolSurface* self, const Segment* se
 }
 }
 
-// Part of the way at which something that moves by d reaches the end, 0 to 1.
+// Not in the game, see WaterPoolSurface__Dropped2.
 extern "C" float WaterPoolSurface__Dropped12(float d, float end)
 {
     if (__builtin_fabsf(d) < 1e-7f) return 0.0f;
@@ -266,7 +246,7 @@ int WaterWaveGenerator::Step(float dt, float dx, float dz)
 
 WaterRingWave::~WaterRingWave() {}
 
-// Shape of a ring with some waves in it.
+// Not in the game, see WaterPoolSurface__Dropped2: perhaps the length of a ring with some waves in it.
 extern "C" void WaterRingWave__Dropped1(WaterRingWave* self, int waves, float waveLength)
 {
     self->length = (float)waves * waveLength;

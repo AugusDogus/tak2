@@ -75,7 +75,7 @@ inline void WaterMesh::GetTurbulenceCoord(WaterCell* cell, WaterMeshLayer* layer
     out->y = 2 * (v * 0.5f * vWrap) - vWrap;
 }
 
-// Pushes the cell that a point of the mesh is in.
+// Not in the game, see WaterMesh::Dropped1: perhaps the simple form of AddImpulseBilinear.
 inline void WaterMesh::Dropped4(const Vec3f* pos, float power)
 {
     SetCellImpulse((int)(pos->x * invDx), (int)(pos->y * invDy), Clamp(power, 0.0f, 1.0f));

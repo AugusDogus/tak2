@@ -52,13 +52,10 @@ void SceneTree__DebugDrawBounds(SceneNode* node)
 }
 
 // Dropped by the linker of the original, which kept its static variable. The code is a guess.
-int SceneTree__Dropped1(SceneNode* node)
+int SceneTree__Dropped1()
 {
-    static S32 count;               // of the instances below the node
-    if (!node->parent) count = 0;
-    if (node->Kind() == kSceneNode_Instance) count++;
-    for (SceneNode* child = node->child; child != 0; child = child->next) SceneTree__Dropped1(child);
-    return count;
+    static S32 count;
+    return ++count;
 }
 
 // A link of a node as it is in the file, turned into a pointer.

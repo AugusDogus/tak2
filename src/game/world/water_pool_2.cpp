@@ -109,7 +109,7 @@ void WaterPoolSurface__StepPhysics(WaterPoolSurface* self, float dt)
 
 }
 
-// Not in the game either: adds to the four values around a point of the unit square.
+// Not in the game either: perhaps adds to the four values around a point of the unit square.
 template <class T> void WaterPoolMap__Dropped(WaterPoolMap<T>* map, float u, float v, T value)
 {
     float x = u * (float)map->cells;
@@ -172,7 +172,7 @@ void WaterPool__Update(WaterPool* self, float dt, CCameraMgr* camera)
     for (unsigned i = 0; i < count; i++) WaterPoolSurface__Update(self->surfaces.At(i), dt, &camera->view);
 }
 
-// Changes the level of the pool within some time, at once if seconds is 0.
+// Not in the game, see WaterPoolSurface__Dropped13: perhaps what changes the level within some time. Otherwise only the constructor sets targetLevel.
 void WaterPool__Dropped1(WaterPool* self, float level, float seconds)
 {
     self->targetLevel = level;

@@ -159,14 +159,7 @@ int Water__CastSegmentPools(CSplashMgr* self, const Segment* seg, Vec3f* hit, Ve
 
 // The functions named Dropped stand for functions that retail does not have: its linker dropped what nothing calls, but kept their
 // constants. The constants are retail's, the code is a guess.
-// Level of a pool, -1 if there is none.
-float Water__Dropped2(CSplashMgr* self, int pool)
-{
-    if (pool < 0 || pool >= self->pools.Count()) return -1.0f;
-    float level = self->pools.At(pool)->level;
-    if (level < 0.0f) level = -level;
-    return level;
-}
+float Water__Dropped2(CSplashMgr* self, int pool) { return pool < 0 ? -1.0f : 0.0f; }
 
 // Something that floats and makes wakes in every pool.
 void Water__AddWakeActor(CSplashMgr* self, WaterPoolFloater* floater)

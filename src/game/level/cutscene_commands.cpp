@@ -343,7 +343,7 @@ struct CurvePoint {
 
 // A KeyCurve as a row of points.
 struct CurvePoints {
-    char unk_00[0x1C];
+    char head[0x1C];                // KeyCurve up to its keys
     CurvePoint points[1];
 
     CurvePoint* Get(int i) { return &points[i]; }

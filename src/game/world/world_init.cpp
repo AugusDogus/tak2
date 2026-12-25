@@ -19,7 +19,7 @@
 #include "game/water.h"
 #include "game/world.h"
 
-// Row of chunk 0x90 of the level database: a particle emitter that belongs to the level.
+// Row of kChunkLevelEmitters: a particle emitter that belongs to the level.
 struct LevelEmitter {
     Vec3f pos;
     char unk_0C[0xC];
@@ -31,7 +31,7 @@ struct LevelEmitter {
 };
 OFFSET_CHECK(LevelEmitter, effect, 0x24);
 
-enum { kChunkEmitters = 0x90, kChunk91 = 0x91 };
+enum { kChunk91 = 0x91 };               // its loader only keeps the data, no code reads them
 
 extern "C" {
 AvatarInventory gAvatarInventories[2];        // per player
@@ -324,7 +324,7 @@ int CWorld__LoadEffects(CWorld* self) {
 // Creates the particle emitters of the level database.
 void CWorld__CreateEmitters(CWorld*) {
     int group = Database__GetParticleGroup(gDataPath.database);
-    DatabaseTable* table = (DatabaseTable*)dblFindSection(kChunkEmitters, "1000", gDataPath.database, 0);
+    DatabaseTable* table = (DatabaseTable*)dblFindSection(kChunkLevelEmitters, "1000", gDataPath.database, 0);
     if (table) {
         for (int i = 0; i < table->count; i++) {
             LevelEmitter* def = (LevelEmitter*)dblGetItem(table, i);

@@ -211,7 +211,7 @@ struct KeyCurveKey {
     F32 time2, value2;              // 0x10
 };
 struct KeyCurve {
-    char unk_000[0x10];
+    char name[0x10];                // compared by CutsceneCommand__ReadCurve
     S32 lastKey;                    // 0x10, number of keys - 1
     F32 startTime;                  // 0x14
     F32 endTime;                    // 0x18

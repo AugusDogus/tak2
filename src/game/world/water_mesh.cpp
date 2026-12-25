@@ -167,6 +167,7 @@ WaterMesh::~WaterMesh()
 }
 
 extern "C" {
+// Not in the game, see Water__Dropped1.
 void WaterMesh__Dropped1(WaterMesh* self) { self->inverse.SetIdentity(); }
 
 // Sets the base colour and the texture layers; 0 if the texture file is missing.
@@ -443,7 +444,7 @@ void WaterMesh__SetLayerFlow(WaterMesh* self, int layer, float uFlow, float vFlo
     self->layers[layer].vFlow = vFlow;
 }
 
-// Position of a cell in the flat grid.
+// Not in the game, see Water__Dropped1: perhaps the position of a cell in the flat grid.
 Vec3f WaterMesh__Dropped2(WaterMesh* self, int x, int y) { return Vec3f((float)x * self->dx, (float)y * self->dy, 0.0f); }
 
 // Pushes the surface at a point of the world, if the physics is on and the point is in the box of the surface.

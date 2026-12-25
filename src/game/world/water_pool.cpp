@@ -80,14 +80,7 @@ void WaterPool__AddWakePoint(WaterPool* self, Vec3f pos, Vec3f vel, float amp)
 
 // The functions named Dropped stand for functions that retail does not have: its linker dropped what nothing calls, but kept their
 // constants. The constants are retail's, the code is a guess.
-// Makes the points of the wakes, all unused, and sets their life for each second.
-void WaterPool__Dropped2(WaterPool* self, int count, float seconds)
-{
-    self->wakePoints = new WaterWakePoint[count];
-    self->wakePointCount = count;
-    self->wakeNext = 0;
-    self->wakeFade = 1.0f / seconds;
-}
+void WaterPool__Dropped2(WaterPool* self, float seconds) { self->wakeFade = 1.0f / seconds; }
 
 // Height that the wakes add at (x, z): the highest one counts. Notes whether any wake point is left.
 float WaterPool__GetWakeHeight(WaterPool* self, float time, float x, float z)

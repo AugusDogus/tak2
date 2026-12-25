@@ -33,7 +33,7 @@ extern "C" int CutsceneCommand__ReadCurve(CutsceneCommand* self)
         int i;
         for (i = 0; i < table->count; i++) {
             curve = (const char*)dblGetItem(table, i);
-            if (!strcasecmp(self->stringValue, curve)) break;      // a KeyCurve starts with its name
+            if (!strcasecmp(self->stringValue, curve)) break;      // KeyCurve::name
             curve = 0;
         }
         if (i < table->count) break;

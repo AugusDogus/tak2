@@ -21,12 +21,11 @@ enum { kSwell_Segment = 0, kSwell_Arc = 1 };
 extern "C" {
 // The functions named Dropped stand for functions that retail does not have: its linker dropped what nothing calls, but kept their
 // constants. The constants are retail's, the code is a guess.
-// Prints a node and its children.
+// Its strings name a node and the four quarters below it.
 void WaterPoolSurface__Dropped1(WaterPoolSurface* self, int node, char* indent, const char* name)
 {
     DebugPrintf("%s%s\n", indent, name);
     WaterPoolNode* n = &self->nodes[node];
-    *--indent = ' ';
     if (n->kids[kQuad_NorthWest] != kNode_None) WaterPoolSurface__Dropped1(self, n->kids[kQuad_NorthWest], indent, "CellUL");
     if (n->kids[kQuad_NorthEast] != kNode_None) WaterPoolSurface__Dropped1(self, n->kids[kQuad_NorthEast], indent, "CellUR");
     if (n->kids[kQuad_SouthWest] != kNode_None) WaterPoolSurface__Dropped1(self, n->kids[kQuad_SouthWest], indent, "CellLL");
