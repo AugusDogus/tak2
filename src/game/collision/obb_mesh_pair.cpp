@@ -244,24 +244,10 @@ void ObbMeshPair__ComputeNormalSum(ObbMeshPair* self)
     for (int i = 0; i < n; i++) self->normalSum += Face(self->touching, i).triangle->Normal();
 }
 
-// Not in retail, see collision_mgr.cpp: the lowest place of the box above the planes of the triangles, 0 or less.
-float ObbMeshPair__Dropped1(ObbMeshPair* self)
-{
-    float lowest = 0.0f;
-    for (int i = 0; i < self->touching.Count(); i++) {
-        const MeshFace& face = Face(self->touching, i);
-        float d = -Dot(face.normal, face.points[0]) - Dot(Abs(face.normal).Ref(), self->box->Half());
-        if (d < lowest) lowest = d;
-    }
-    return lowest;
-}
-// Not in retail, see collision_mgr.cpp: the sum of the normals with length 1, up if they cancel out.
-void ObbMeshPair__Dropped2(ObbMeshPair* self, Vec3f* normal)
-{
-    ZeroVec(*normal);
-    for (int i = 0; i < self->touching.Count(); i++) *normal += Face(self->touching, i).triangle->Normal();
-    if (!Normalize(*normal)) SetY(*normal, 1.0f);
-}
+// Not in retail, see collision_mgr.cpp: only a 0 is left.
+int ObbMeshPair__Dropped1(float distance) { return distance < 0.0f; }
+// Not in retail, see collision_mgr.cpp: a 0 and a 1 are left.
+void ObbMeshPair__Dropped2(Vec3f* normal) { normal->Set(0.0f, 1.0f, 0.0f); }
 
 // Sets the cursor before the first contact point; 0 if no triangle touches the box.
 int ObbMeshPair__FirstContactPoint(ObbMeshPair* self, ContactCursor* cursor)
@@ -330,24 +316,13 @@ void ObbMeshPair__CollectCrossings(ObbMeshPair* self)
     }
 }
 
-// Not in retail, see collision_mgr.cpp: draws the points at which the edge from a to b crosses the surface of the box.
-void ObbMeshPair__Dropped3(ObbMeshPair* self, const Vec3f* a, const Vec3f* b, int color)
+// Not in retail, see collision_mgr.cpp: the limits are those of ClipLine and of an edge, the size is that of a point of the debug drawing.
+void ObbMeshPair__Dropped3(const Vec3f* p, float t, int color)
 {
-    Vec3f dir = *b - *a;
-    S32 face0, face1;
-    F32 t0, t1;
-    if (ClipLine(self->box, *a, dir, face0, t0, face1, t1) && t0 <= 1.0f && t1 >= 0.0f) {
-        DebugDraw__Point_801BDB48((*a + dir * t0).Ref(), color, 0.02f);
-        DebugDraw__Point_801BDB48((*a + dir * t1).Ref(), color, 0.02f);
-    }
+    if (t > -kFarT && t < kFarT && t <= 1.0f && t >= 0.0f) DebugDraw__Point_801BDB48(*p, color, 0.02f);
 }
-// Not in retail, see collision_mgr.cpp: whether a part of the edge from a to b is in the box.
-int ObbMeshPair__Dropped4(ObbMeshPair* self, const Vec3f* a, const Vec3f* b)
-{
-    S32 face0, face1;
-    F32 t0, t1;
-    return ClipLine(self->box, *a, (*b - *a).Ref(), face0, t0, face1, t1) && t0 <= 1.0f && t1 >= 0.0f;
-}
+// Not in retail, see collision_mgr.cpp: the same limits.
+int ObbMeshPair__Dropped4(float t) { return t > -kFarT && t < kFarT && t <= 1.0f && t >= 0.0f; }
 
 // Collects the corners of the touching triangles that are inside the box.
 void ObbMeshPair__CollectInnerVertices(ObbMeshPair* self)

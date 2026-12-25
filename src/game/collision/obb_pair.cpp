@@ -123,42 +123,24 @@ void OrientedBox__DebugDraw(ObbShape* self, int color)
     for (unsigned i = 0; i < 12; i++) DebugDraw__Line_801BDA74(corners[kBoxEdges[i].a], corners[kBoxEdges[i].b], color);
 }
 
-// Not in retail, see collision_mgr.cpp: a box around eight corners, with the middle of the corners as its centre.
-void OrientedBox__Dropped1(ObbShape* self, const Vec3f* corners, Vec3f* axis)
+// Not in retail, see collision_mgr.cpp: by the 1/8 the middle of the eight corners.
+float OrientedBox__Dropped1(const F32* corners)
 {
-    Vec3f sum(0.0f, 0.0f, 0.0f);
+    float sum = 0.0f;
     for (int i = 0; i < 8; i++) sum += corners[i];
-    *self->pos = sum * 0.125f;
-    *axis = corners[1] - corners[0];
-    *axis *= 1.0f / axis->Length();
+    sum *= 0.125f;
+    return 1.0f / sum;
 }
-// Not in retail, see collision_mgr.cpp: gives the box the axes of the world, or turns its first axis to the given direction.
-int OrientedBox__Dropped2(ObbShape* self, const Vec3f* direction)
+// Not in retail, see collision_mgr.cpp: an axis along a direction, or the x axis.
+void OrientedBox__Dropped2(const Vec3f* direction, Vec3f* axis)
 {
-    Vec3f x(1.0f, 0.0f, 0.0f);
-    Vec3f y(0.0f, 1.0f, 0.0f);
-    int turned = 0;
-    if (!(LenSq(*direction) < 1e-7f)) {
-        x = Unit(*direction);
-        y = Unit(Cross(Vec3f(x.y, x.z, x.x), x));
-        turned = 1;
-    }
-    Vec3f z = Cross(x, y);
-    F32* m = self->rot->m;
-    m[0] = x.x; m[1] = x.y; m[2] = x.z;
-    m[3] = y.x; m[4] = y.y; m[5] = y.z;
-    m[6] = z.x; m[7] = z.y; m[8] = z.z;
-    return turned;
+    axis->Set(1.0f, 0.0f, 0.0f);
+    if (!(LenSq(*direction) < 1e-7f)) *axis = *direction;
 }
-// Not in retail, see collision_mgr.cpp: whether two boxes are about the same.
-int OrientedBox__Dropped3(const ObbShape* a, const ObbShape* b)
+// Not in retail, see collision_mgr.cpp: by the tolerances whether two boxes are about the same.
+int OrientedBox__Dropped3(float distance, float cosine, float difference, float sum)
 {
-    if (DistSq(*a->pos, *b->pos) > 0.0001f) return 0;
-    float x = Dot(a->rot->Right(), b->rot->Right());
-    float y = Dot(a->rot->Up(), b->rot->Up());
-    float z = Dot(a->rot->Fwd(), b->rot->Fwd());
-    if (x < 0.999f || y < 0.999f || z < 0.999f) return 0;
-    return Abs(a->radius - b->radius) < 0.01f && x + y + z <= 3.0f;
+    return distance <= 0.0001f && cosine >= 0.999f && Abs(difference) < 0.01f && sum <= 3.0f;
 }
 
 // Tests the boxes once on their 15 separating axes: the axes of a, the axes of b and the cross products of both. Keeps the overlap on each
@@ -280,10 +262,9 @@ int ObbObbPair::Test()
     return 1;
 }
 
-// Not in retail, see collision_mgr.cpp: the distance of the centres as a direction, up if they are at one place.
-void ObbObbPair__Dropped1(const ObbObbPair* self, Vec3f* direction)
+// Not in retail, see collision_mgr.cpp: a direction, up if it has no length.
+void ObbObbPair__Dropped1(Vec3f* direction)
 {
-    *direction = *self->a->pos - *self->b->pos;
     if (!Normalize(*direction)) direction->Set(0.0f, 1.0f, 0.0f);
 }
 
@@ -408,13 +389,10 @@ void ObbObbPair__GetContact(ObbObbPair* self, Vec3f* pos, Vec3f* normal)
     *normal = self->normal;
 }
 
-// Not in retail, see collision_mgr.cpp: draws the contact points with the normal, up if it is not known yet.
+// Not in retail, see collision_mgr.cpp: by the size of the point debug drawing.
 void ObbObbPair__Dropped2(const ObbObbPair* self, int color)
 {
     Vec3f normal(0.0f, 1.0f, 0.0f);
-    if (self->done & ObbObbPair::kDoneNormal) normal = self->normal;
-    for (int i = 0; i < self->count; i++) {
-        DebugDraw__Point_801BDB48(self->points[i], color, 0.02f);
-        DebugDraw__Vector(self->points[i], normal, color, 1.0f);
-    }
+    DebugDraw__Point_801BDB48(self->pos, color, 0.02f);
+    DebugDraw__Vector(self->pos, normal, color, 1.0f);
 }

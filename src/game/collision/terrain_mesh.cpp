@@ -219,30 +219,16 @@ void MeshShape__DebugDrawTriangles(MeshShape* mesh)
     }
 }
 
-// Not in retail, see collision_mgr.cpp: a random triangle of a mesh part, by area.
-TerrainTriangle* TerrainMeshPart__Dropped1(TerrainMeshPart* self, float area)
+// Not in retail, see collision_mgr.cpp: a random number from 0 to 1, perhaps to choose a triangle.
+int TerrainMeshPart__Dropped1(float area)
 {
     float sum = 0.0f;
     float limit = (float)rand();
     limit *= 1.0f / 32767.0f;
-    limit *= area;
-    TerrainTriangle* t = self->triangles;
-    for (int i = 0; i < self->header->triangleCount - 1; i++, t++) {
-        sum += Cross((t->P1() - t->P0()).Ref(), (t->P2() - t->P0()).Ref()).Ref().Length();
-        if (sum > limit) break;
-    }
-    return t;
+    return area * limit > sum;
 }
-// Not in retail, see collision_mgr.cpp: the area for it, twice that of the triangles.
-float TerrainMeshPart__Dropped2(const TerrainMeshPart* self)
-{
-    float sum = 0.0f;
-    for (int i = 0; i < self->header->triangleCount; i++) {
-        const TerrainTriangle* t = &self->triangles[i];
-        sum += Cross((t->P1() - t->P0()).Ref(), (t->P2() - t->P0()).Ref()).Ref().Length();
-    }
-    return sum;
-}
+// Not in retail, see collision_mgr.cpp: only a 0 is left.
+int TerrainMeshPart__Dropped2(float area) { return area > 0.0f; }
 
 // Whether p, a point in the plane of the triangle, is inside it: compares the signed areas of the parts.
 int TerrainTriangle__ContainsPoint(TerrainTriangle* self, const Vec3f* p)

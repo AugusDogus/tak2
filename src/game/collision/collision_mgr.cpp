@@ -84,8 +84,8 @@ inline SpatialTree::SpatialTree(const RectXZ& area, float minSize) : nodePool(32
 }
 inline void SpatialTreeRef::Create(const RectXZ& area) { if (!tree) tree = new SpatialTree(area, 1.0f); }
 
-// The functions named Dropped are not in retail: its linker dropped what nothing calls, but kept the constants and strings. What the code
-// did is a guess, here and in the other files of this unit.
+// The functions named Dropped are not in retail: its linker dropped what nothing calls, but kept the constants and strings. Their code
+// is a guess, here and in the other files of this unit, and no larger than the constants need.
 void CCollisionMgr__Dropped1(char* path, const char* directory, const char* name)
 {
     strcpy(path, directory);
