@@ -428,6 +428,7 @@ ClearText__8TextItem	CTextItem__ClearText
 ClearTexture__8MenuItem	CMenuItem__ClearTexture
 ClearTree__8MenuItem	CMenuItem__ClearTree
 Clear__11DebugWindowcSc	DebugWindow__Clear
+Clear__11TitleScreen	TitleScreen__Clear
 Clear__14SurfacePairMap	SurfacePairMap__Clear
 Clear__14VertexDescList	VertexDescList__Clear
 Clear__16SurfacePairTable	TableSet__Clear
@@ -2727,6 +2728,7 @@ _._11StreamQueue	StreamQueue__Destroy
 _._11TableReader	TableReader__Destroy
 _._11TerrainMesh	TerrainMesh__Destroy
 _._11TextRowTree	TextRowTree__dtor
+_._11TitleScreen	TitleScreen__dtor
 _._11TuningTable	TuningTable__Destroy
 _._11VarRealUnit	VarRealUnit__Destroy
 _._11VoiceHandle	VoiceHandle__Destroy

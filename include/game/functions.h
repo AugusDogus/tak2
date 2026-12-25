@@ -1964,7 +1964,6 @@ void TitleScreen__FadeOut(TitleScreen* self);
 void TitleScreen__OnStateChanged(TitleScreen* self);
 void TitleScreen__EnableClearColor(TitleScreen* self);
 void TitleScreen__Update(TitleScreen* self);
-void TitleScreen__Clear(TitleScreen* self);
 void TitleScreen__OnUp(TitleScreen* self);
 void TitleScreen__OnDown(TitleScreen* self);
 void TitleScreen__OnSelect(TitleScreen* self);

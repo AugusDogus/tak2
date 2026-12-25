@@ -88,8 +88,7 @@ void TitleScreen::Update() {
     }
 }
 
-// TitleScreen::Clear
-extern "C" void TitleScreen__Clear(TitleScreen* self) { self->logo.Clear(); }
+void TitleScreen::Clear() { logo.Clear(); }
 
 void TitleScreen::OnUp() {}
 void TitleScreen::OnDown() {}

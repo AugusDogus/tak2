@@ -81,8 +81,6 @@ extern "C" UNIT_INLINE void MemoryCardBootCheck__dtor(MemoryCardBootCheck* self,
     MemoryCardMenu__Destroy(self, flags);
 }
 
-#endif
-
 // ---- Screens of a level ----
 
 // Destructor of PauseMenuList.
@@ -103,3 +101,4 @@ extern "C" UNIT_INLINE void TitleScreen__dtor(TitleScreen* self, int flags)
     Destroy(self->logo);
     MenuPage__dtor(self, flags);
 }
+#endif

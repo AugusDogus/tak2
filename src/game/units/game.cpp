@@ -5,6 +5,7 @@
 #include "game/query.h"
 #include "game/game_mgr.h"
 #include "game/menu.h"
+#include "game/world.h"
 #include "game/inline/game.h"
 #include "game/avatar.h"
 #include "game/missile.h"
