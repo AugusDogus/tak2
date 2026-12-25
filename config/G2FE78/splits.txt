@@ -2151,95 +2151,13 @@ game/units/debug_windows.cpp:
 	.bss        start:0x803DAFC0 end:0x803DAFE8
 	.sdata      start:0x80405910 end:0x80405920
 
-game/menus/ui_animator.cpp:
-	.text       start:0x802C6838 end:0x802C76AC
-
-game/menus/ui_animator_targets.cpp:
-	.text       start:0x802C76AC end:0x802C7870
-
-game/menus/font.cpp:
-	.text       start:0x802C7870 end:0x802C8158
-
-game/menus/button_hints.cpp:
-	.text       start:0x802C8158 end:0x802C9328
-
-game/menus/menu_screen.cpp:
-	.text       start:0x802C9328 end:0x802C9408
-
-game/menus/text_menu.cpp:
-	.text       start:0x802C9408 end:0x802CB840
-
-game/menus/debug_menu.cpp:
-	.text       start:0x802CB840 end:0x802CBAA0
-
-game/menus/debug_menu_items.cpp:
-	.text       start:0x802CBAA0 end:0x802CC34C
-
-game/menus/ez_node.cpp:
-	.text       start:0x802CC34C end:0x802CC79C
-
-game/menus/item_selector.cpp:
-	.text       start:0x802CC79C end:0x802CCE28
-
-game/menus/item_selector_animation.cpp:
-	.text       start:0x802CCE28 end:0x802CD674
-
-game/menus/menu_panel.cpp:
-	.text       start:0x802CD674 end:0x802CE21C
-
-game/menus/menu_list_setup.cpp:
-	.text       start:0x802CE21C end:0x802CED68
-
-game/menus/menu_list_selection.cpp:
-	.text       start:0x802CED68 end:0x802D04E0
-
-game/menus/message_panel.cpp:
-	.text       start:0x802D04E0 end:0x802D11D8
-
-game/menus/menu_item_anims.cpp:
-	.text       start:0x802D11D8 end:0x802D208C
-
-game/menus/menu_item.cpp:
-	.text       start:0x802D208C end:0x802D309C
-
-game/menus/menu_item_properties.cpp:
-	.text       start:0x802D309C end:0x802D4B74
-
-game/menus/menu_item_sprites.cpp:
-	.text       start:0x802D4B74 end:0x802D5EF0
-
-game/menus/text_row_tree.cpp:
-	.text       start:0x802D5EF0 end:0x802D6284
-
-game/engine/printf_buffer.cpp:
-	.text       start:0x802D6284 end:0x802D6350
-
-game/engine/ez_string.cpp:
-	.text       start:0x802D6350 end:0x802D6D08
-
-game/menus/text_item.cpp:
-	.text       start:0x802D6D08 end:0x802D8A88
-
-game/menus/text_item_style.cpp:
-	.text       start:0x802D8A88 end:0x802D8B5C
-
-game/menus/text_effects.cpp:
-	.text       start:0x802D8B5C end:0x802D91A4
-
-game/menus/scrolling_text.cpp:
-	.text       start:0x802D91A4 end:0x802D96B4
-
-game/menus/debug_text_pager.cpp:
-	.text       start:0x802D96B4 end:0x802D9814
-
-game/menus/debug_text_pager_input.cpp:
-	.text       start:0x802D9814 end:0x802D9A8C
-
-game/menus/window_frame.cpp:
-	.text       start:0x802D9A8C end:0x802DBFA4
-
-game/menus/menu_inline_members.cpp:
-	.text       start:0x802DBFA4 end:0x802DC628
+game/units/menus.cpp:
+	.text       start:0x802C6838 end:0x802DC628
+	.rodata     start:0x80384F70 end:0x80389A58
+	.data       start:0x803A96D8 end:0x803A9718
+	.bss        start:0x803DAFE8 end:0x803E0284
+	.sdata      start:0x80405920 end:0x80405940
+	.sbss       start:0x804060C8 end:0x804060D0
 
 game/world/water_mgr.cpp:
 	.text       start:0x802DC628 end:0x802DD8BC
