@@ -13,9 +13,6 @@
 #include "game/world.h"
 
 extern "C" {
-// The matrix with z along dir and y as near to up as possible (for 2, 1, 1).
-Mtx33 FacingMatrix(const Vec3f* dir, int row, int secondRow, int upAxis) asm("Matrix3__FromDirection");
-
 void Nightmare__IsActorSrLac(ts_Actor* ts, int thread) {
     CSimple* actor = (CSimple*)ts_PopActor(ts, thread, 0);
     if (IsType(actor, kClass_Floater) && actor->actorType == ACTOR_SR_LAC) ts_PushInt(ts, thread, 1);
@@ -222,7 +219,8 @@ void Nightmare__SpawnMiniPickups(ts_Actor* ts, int thread) {
     pos.x = ts_PopFloat(ts, thread);
     pos.y = ts_PopFloat(ts, thread);
     pos.z = ts_PopFloat(ts, thread);
-    Mtx33 facing = FacingMatrix(&(d = actor->CActor::pos - avatar->pos), 2, 1, 1);     // z away from the avatar
+    Mtx33 facing;
+    Matrix3__FromDirection(&facing, &(d = actor->CActor::pos - avatar->pos), 2, 1, 1);     // z away from the avatar
     for (int i = 0; i < 3; i++) {
         Vec3f vel;
         vel.x = 0.0f; vel.y = 0.0f; vel.z = 0.0f;

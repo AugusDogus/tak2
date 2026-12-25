@@ -26,7 +26,7 @@ void CEnemy__UpdateState(CEnemy* self)
     if (self->prevState == ENEMY_STATE_ON_FIRE) {
         if (self->state != ENEMY_STATE_DEAD && self->onGround != 0) self->envActiveLocked = 0;
         if (self->effects[0] != 0 && !(self->kind == ENEMY_HAPPY && self->state == ENEMY_STATE_DEAD)) {
-            KillEmitter(self->effects[0]);
+            ParticleEmitter__Kill(self->effects[0]);
             self->effects[0] = 0;
         }
         if (self->loopSounds[0] != 0) SfxLoop__Stop(&self->loopSounds[0]);
@@ -355,7 +355,7 @@ void CEnemy__StateStart(CEnemy* self)
             SetAlertDist(self, 15.0f);
             SetAttackRange(self, 7.0f);
             if (self->spawned != 0) {
-                Path* path = FindPath(GetPathManager(), "GM_WarriorSpawnPath", PathManager::kAllGroups);
+                Path* path = PathManager__FindPath(GetPathMgr(), "GM_WarriorSpawnPath", PathManager::kAllGroups);
                 if (path != 0) {
                     self->SetPath(path);
                     CEnemy__SetState(self, ENEMY_STATE_FOLLOW_PATH);
@@ -668,7 +668,7 @@ void CEnemy__IdleAngler(CEnemy* self)
         case kPhaseStart:
             if (self->phasingState == ENEMY_INVISIBLE) {
                 SfxLoop__Stop(&self->loopSounds[0]);
-                PlaySoundOn("angler_glow_loop", self, &self->loopSounds[0]);
+                Sfx__Play3DDefault("angler_glow_loop", self, &self->loopSounds[0]);
                 if (self->teleportPoints != 0) {
                     CEnemy__TurnToward(self, *self->namedPoints[self->namedPoint]);
                     self->CActor::pos = self->aim;

@@ -195,7 +195,7 @@ void CEnemy__AttackPuffer(CEnemy* self)
     case kPhaseStop:
         break;
     case kPhaseStart:
-        self->effects[0] = CreateEmitter("PufferTrail", &self->CActor::pos, 0, 0, 0, 0, 0, 0, -1);
+        self->effects[0] = ParticleEmitter__Create("PufferTrail", &self->CActor::pos, 0, 0, 0, 0, 0, 0, -1);
         CEnemy__SetBox(self, 1.0f, 0.25f, 1.0f, -100.0f);
         CSimple__SetRotVelY(self, 0.0f);
         CEnemy__SetPhase(self, kPhaseRun);
@@ -214,7 +214,7 @@ void CEnemy__AttackPuffer(CEnemy* self)
                 }
                 ZeroVec(v);
                 SetVel(self, v);
-                if (self->effects[0]) KillEmitter(self->effects[0]);
+                if (self->effects[0]) ParticleEmitter__Kill(self->effects[0]);
                 self->weaponPart = kPartJaw;
                 CFighter__EnableWeapon(self, 1);
                 CActor__StartAnimation(self, 0x500, 0, 0, 0);
@@ -237,7 +237,7 @@ void CEnemy__AttackPuffer(CEnemy* self)
         if (CActor__GetHeightAboveGround(self) > 0.1f) break;
         ZeroVec(v);
         SetVel(self, v);
-        if (self->effects[0]) KillEmitter(self->effects[0]);
+        if (self->effects[0]) ParticleEmitter__Kill(self->effects[0]);
         CEnemy__SetState(self, ENEMY_STATE_AFTER_ATTACK);
         if (self->envActiveLocked) self->envActiveLocked = 0;
         break;
@@ -304,8 +304,8 @@ void CEnemy__AttackSpider(CEnemy* self)
         CEnemy__SetPhase(self, kPhaseRun);
         break;
     case kPhaseRun:
-        if (AnimationFrame(&self->ts->players[0]) > 14) {
-            if (AnimationFrame(&self->ts->players[0]) > 33) {
+        if (AnimPlayer__GetFrame(&self->ts->players[0]) > 14) {
+            if (AnimPlayer__GetFrame(&self->ts->players[0]) > 33) {
                 CEnemy__SetPhase(self, kPhaseEnd);
                 WaitForAnimation(self);
             }

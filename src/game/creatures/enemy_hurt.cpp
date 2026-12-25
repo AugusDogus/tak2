@@ -27,7 +27,7 @@ enum {
     kPufferKnockedDown = 1
 };
 
-extern "C" void TurnTowardRef(CEnemy* self, const Vec3f& point) asm("CEnemy__TurnToward");    // CEnemy__HurtWarrior needs it without a copy
+extern "C" void TurnTowardRef(CEnemy* self, const Vec3f& point) asm("CEnemy__TurnToward");    // the code of CEnemy__HurtWarrior changes with a copy of the point
 
 static inline void ThrowPieces(CEnemy* self, int count) { CEnemy__ThrowMiniPickups(self, count, &self->hit.point, &self->hit.normal); }
 
@@ -260,7 +260,7 @@ void CEnemy__HurtPuffer(CEnemy* self) {
     switch (self->statePhase) {
     case kStepHit:
         CEnemy__TurnToward(self, self->hit.from);
-        if (self->effects[0]) KillEmitter(self->effects[0]);
+        if (self->effects[0]) ParticleEmitter__Kill(self->effects[0]);
         if (self->trails[0]) Attacher__FreeById((U32)self->trails[0]);
         self->wantedYaw = self->aimYaw;
         self->turnTime = 0.25f;

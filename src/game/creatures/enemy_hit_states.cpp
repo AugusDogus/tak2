@@ -16,10 +16,10 @@ enum { kPhaseRise = 3 };                    // CEnemy::statePhase of a MERV bola
         Vec3f up;                                                                      \
         ZeroVec(up);                                                                   \
         SetY(up, 1.0f);                                                                \
-        if (self->effects[1] != 0) KillEmitter(self->effects[1]);                      \
+        if (self->effects[1] != 0) ParticleEmitter__Kill(self->effects[1]);                      \
         Vec3f head;                                                                    \
         head = CActor__GetBonePos(self, CActor__GetBoneIdByName(self, "head"));         \
-        self->effects[1] = CreateEmitter("WoodyStunned", &head, 0, 0, 0, 0, 1, 0, -1); \
+        self->effects[1] = ParticleEmitter__Create("WoodyStunned", &head, 0, 0, 0, 0, 1, 0, -1); \
     }
 
 // ENEMY_STATE_RESPAWN, an enemy rises from its pieces: for two seconds they are pulled to it, then it is whole again.
@@ -186,7 +186,7 @@ extern "C" void CEnemy__ShamanStunned(CEnemy* self)
         break;
     case kPhaseRun:
         if (gTime.prevTime > self->busyUntil) {
-            if (self->event != kWeaponBola && self->effects[1] != 0) KillEmitter(self->effects[1]);
+            if (self->event != kWeaponBola && self->effects[1] != 0) ParticleEmitter__Kill(self->effects[1]);
             CEnemy__SetPhase(self, kPhaseEnd);
         }
         break;
@@ -221,7 +221,7 @@ extern "C" void CEnemy__GruntStunned(CEnemy* self)
             if (self->event == kWeaponBola) {
                 CEnemy__SetPhase(self, kPhaseEnd);
             } else {
-                if (self->effects[1] != 0) KillEmitter(self->effects[1]);
+                if (self->effects[1] != 0) ParticleEmitter__Kill(self->effects[1]);
                 CActor__StartAnimation(self, 0x1F00, 0, 0, 0);
                 CEnemy__SetPhase(self, kPhaseEnd);
                 self->busy = 1;
@@ -257,7 +257,7 @@ extern "C" void CEnemy__ImpStunned(CEnemy* self)
         break;
     case kPhaseRun:
         if (gTime.prevTime > self->busyUntil) {
-            if (self->event != kWeaponBola && self->effects[1] != 0) KillEmitter(self->effects[1]);
+            if (self->event != kWeaponBola && self->effects[1] != 0) ParticleEmitter__Kill(self->effects[1]);
             CEnemy__SetPhase(self, kPhaseEnd);
         }
         break;
@@ -292,7 +292,7 @@ extern "C" void CEnemy__StalkerStunned(CEnemy* self)
             if (self->event == kWeaponBola) {
                 CEnemy__SetPhase(self, kPhaseEnd);
             } else {
-                if (self->effects[1] != 0) KillEmitter(self->effects[1]);
+                if (self->effects[1] != 0) ParticleEmitter__Kill(self->effects[1]);
                 CActor__StartAnimation(self, 0x1000, 0, 0, 0);
                 CEnemy__SetPhase(self, kPhaseEnd);
                 self->busy = 1;
@@ -334,7 +334,7 @@ extern "C" void CEnemy__SpiderStunned(CEnemy* self)
             if (self->event == kWeaponBola) {
                 CEnemy__SetPhase(self, kPhaseEnd);
             } else {
-                if (self->effects[1] != 0) KillEmitter(self->effects[1]);
+                if (self->effects[1] != 0) ParticleEmitter__Kill(self->effects[1]);
                 CActor__StartAnimation(self, 0x1100, 0, 0, 0);
                 CEnemy__SetPhase(self, kPhaseEnd);
                 self->busy = 1;
@@ -365,7 +365,7 @@ extern "C" void CEnemy__AnglerStunned(CEnemy* self)
     case kPhaseRun: {
         Clock* clock = &gTime;
         if (clock->prevTime > self->busyUntil) {
-            if (self->effects[1] != 0) KillEmitter(self->effects[1]);
+            if (self->effects[1] != 0) ParticleEmitter__Kill(self->effects[1]);
             CActor__StartAnimation(self, 0x1200, 0, 0, 0);
             CEnemy__SetPhase(self, kPhaseEnd);
             self->busy = 1;
@@ -395,7 +395,7 @@ extern "C" void CEnemy__SpiderAnglerStunned(CEnemy* self)
     case kPhaseRun: {
         Clock* clock = &gTime;
         if (clock->prevTime > self->busyUntil) {
-            if (self->effects[1] != 0) KillEmitter(self->effects[1]);
+            if (self->effects[1] != 0) ParticleEmitter__Kill(self->effects[1]);
             CActor__StartAnimation(self, 0x1000, 0, 0, 0);
             CEnemy__SetPhase(self, kPhaseEnd);
             self->busy = 1;
@@ -515,7 +515,7 @@ extern "C" void CEnemy__StateMerv(CEnemy* self)
         self->gravity = 0.0f;
         self->vel = v;
         CEnemy__StartSwing(self, 0.05f, 0.15f, 0.4f, -0.4f);
-        self->event = CreateEmitter("MERVTimer", &self->CActor::pos, 0, 0, 0, 0, 0, 0, -1);
+        self->event = ParticleEmitter__Create("MERVTimer", &self->CActor::pos, 0, 0, 0, 0, 0, 0, -1);
         self->busyUntil = gTime.prevTime + 2.0f;
         CEnemy__SetPhase(self, kPhaseRise);
         break;
@@ -532,7 +532,7 @@ extern "C" void CEnemy__StateMerv(CEnemy* self)
     case kPhaseRun:
         CEnemy__UpdateSwing(self, 0.2f, 0.2f);
         if (gTime.prevTime > self->busyUntil) {
-            if (self->event) KillEmitter(self->event);
+            if (self->event) ParticleEmitter__Kill(self->event);
             SpawnEnemyEffect("MERVExp", &self->CActor::pos);
             if (IsType(self->partner, kClass_Avatar)) Merv__FireTripleShot((CAvatar*)self->partner, &self->CActor::pos, self);
             CEnemy__SetPhase(self, kPhaseEnd);

@@ -152,19 +152,6 @@ extern S32 gRandomSeed;                // random seed
 extern U8 gGruntBrowBone;                 // bone "brow" of the grunts, between the glowing eyes
 extern Color gEyeGlowOff;              // colour of an eye glow that is off
 extern Color gEyeGlowOn;              // and of one that is on
-
-// An emitter is held as an id. The third argument is a velocity, the fourth an acceleration.
-U32 CreateEmitter(const char* name, const Vec3f* pos, const Vec3f* vel, const Vec3f* accel, int, int, int, int, int)
-    asm("ParticleEmitter__Create");
-int KillEmitter(U32 emitter) asm("ParticleEmitter__Kill");
-int PlaySoundOn(const char* name, CActor* actor, S32* handle) asm("Sfx__Play3DDefault");    // with the default volume and pitch
-int SetParticleColor(U32 particle, Color color) asm("Particle__SetOwnedColor");
-void ShakeCamera(float amplitude, float speed, float time, float near, float far, CCameraMgr* camera, Vec3f pos)
-    asm("CCameraMgr__ShakeFrom");
-unsigned AnimationFrame(const AnimPlayer* player) asm("AnimPlayer__GetFrame");
-CAvatar* NearestAvatar(Vec3f pos) asm("FindNearestAvatar");
-PathManager* GetPathManager() asm("GetPathMgr");
-Path* FindPath(PathManager* paths, const char* name, int groups) asm("PathManager__FindPath");
 }
 
 // Spawns the particles of an effect. A macro, since a function would load the constants in another order.
@@ -202,7 +189,7 @@ static inline int AsBool(int value) { int r = 0; if (value) r = 1; return r; }
 static inline void RemoveEffect(U32& emitter)
 {
     if (emitter) {
-        KillEmitter(emitter);
+        ParticleEmitter__Kill(emitter);
         emitter = 0;
     }
 }

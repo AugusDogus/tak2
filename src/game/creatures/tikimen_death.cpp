@@ -111,7 +111,7 @@ extern "C" void CEnemy__ShamanDeath(CEnemy* self)
     case kPhaseRun:
         self->Hide(1);
         CEnemy__DropPickup(self);
-        PlaySoundOn("shaman_explode", self, 0);
+        Sfx__Play3DDefault("shaman_explode", self, 0);
         CEnemy__BreakApart(self, 1.0f);
         CProtagonist__DisableCollision(self);
         ZeroVec(v);

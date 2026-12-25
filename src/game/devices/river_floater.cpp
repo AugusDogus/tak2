@@ -27,8 +27,7 @@ CRiverFloater::~CRiverFloater() {}
 int CRiverFloater::Setup()
 {
     if (!CSimple::Setup()) return 0;
-    Vec3f from = pos;
-    CSimple* avatar = (CSimple*)FindNearestAvatar(&from);
+    CSimple* avatar = (CSimple*)FindNearestAvatar(pos);
     ActorInterface* target = avatar;
     ignoreInterface = target;
     if (target) {

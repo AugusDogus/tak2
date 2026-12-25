@@ -16,7 +16,7 @@ extern "C" void CEnemy__IdleHappy(CEnemy* self)
         if (self->patrol && self->prevState != ENEMY_STATE_FOLLOW_PATH) {
             self->moveOn = 0;
             self->turnOn = 0;
-            Path* path = FindPath(GetPathManager(), self->patrolPath, PathManager::kAllGroups);
+            Path* path = PathManager__FindPath(GetPathMgr(), self->patrolPath, PathManager::kAllGroups);
             if (path) {
                 self->SetPath(path);
                 self->SetDistance(0.0f);

@@ -98,8 +98,8 @@ CEnemy::~CEnemy()
     if (spawner != 0) spawner = 0;
     SfxLoop__Stop(&loopSounds[0]);
     SfxLoop__Stop(&loopSounds[1]);
-    if (effects[0] != 0) KillEmitter(effects[0]);
-    if (effects[1] != 0) KillEmitter(effects[1]);
+    if (effects[0] != 0) ParticleEmitter__Kill(effects[0]);
+    if (effects[1] != 0) ParticleEmitter__Kill(effects[1]);
 }
 
 static inline void SetScale(CEnemy* self, Vec3f& v, float scale)
@@ -201,8 +201,8 @@ int CEnemy::Setup()
                     if (eyeGlow[i] != 0) Particle__KillOwned((U32)eyeGlow[i], 0);
             }
             if (hasEyeGlow != 0) {
-                SetParticleColor((U32)eyeGlow[0], gEyeGlowOff);
-                SetParticleColor((U32)eyeGlow[1], gEyeGlowOff);
+                Particle__SetOwnedColor((U32)eyeGlow[0], gEyeGlowOff);
+                Particle__SetOwnedColor((U32)eyeGlow[1], gEyeGlowOff);
                 eyeGlowShown = 0;
             }
         }

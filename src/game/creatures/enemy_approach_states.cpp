@@ -210,7 +210,7 @@ void CEnemy__ApproachSpawner(CEnemy* self)
         self->wantedSpeed = 0.0f;
         self->turnTime = 0.0f;
         if (!self->effects[0]) {
-            self->effects[0] = CreateEmitter("OctoHover", &self->CActor::pos, 0, 0, 0, 0, 0, 0, -1);
+            self->effects[0] = ParticleEmitter__Create("OctoHover", &self->CActor::pos, 0, 0, 0, 0, 0, 0, -1);
             SfxLoop__Stop(&self->loopSounds[0]);
             Sfx__Play3D("spawner_rumble_loop", self, 0.0f, 0.0f, &self->loopSounds[0]);
             SfxLoop__Stop(&self->loopSounds[1]);
@@ -370,8 +370,8 @@ void CEnemy__ApproachPuffer(CEnemy* self)
             CEnemy__SetPhase(self, kPhaseRun);
             CActor__StartAnimation(self, 0x700, 0, 0, 0);
             self->busyUntil = gTime.prevTime + 1.0f;
-            if (self->effects[0]) KillEmitter(self->effects[0]);
-            self->effects[0] = CreateEmitter("PufferTrail", &self->CActor::pos, 0, &trailAccel, 0, 0, 0, 0, -1);
+            if (self->effects[0]) ParticleEmitter__Kill(self->effects[0]);
+            self->effects[0] = ParticleEmitter__Create("PufferTrail", &self->CActor::pos, 0, &trailAccel, 0, 0, 0, 0, -1);
         }
         break;
     case kPhaseRun:
@@ -394,7 +394,7 @@ void CEnemy__ApproachPuffer(CEnemy* self)
                 SetVel(self, v);
             }
         } else {
-            if (self->effects[0]) KillEmitter(self->effects[0]);
+            if (self->effects[0]) ParticleEmitter__Kill(self->effects[0]);
             self->moveOn = 0;
             CMover__MoveForward(self, 0.0f);
             ZeroVec(v);
@@ -538,7 +538,7 @@ void CEnemy__ApproachStalker(CEnemy* self)
         self->turnOn = 1;
         if (!CActor__IsWayAheadBlocked(self, 1.0f)) {
             if (!self->effects[0])
-                self->effects[0] = CreateEmitter("NMStalkerMove", &self->CActor::pos, 0, 0, 0, 0, 0, 0, -1);
+                self->effects[0] = ParticleEmitter__Create("NMStalkerMove", &self->CActor::pos, 0, 0, 0, 0, 0, 0, -1);
             CActor__StartAnimation(self, 0x900, 0, 0, 0);
         } else {
             RemoveEffect(self->effects[0]);
@@ -778,7 +778,7 @@ void CEnemy__BackAwaySpawner(CEnemy* self)
         } else {
             self->frictionEnabled = 1;
             Stop(self);
-            if (AnimationFrame(&self->ts->players[0]) > 25) CEnemy__SetPhase(self, kPhaseEnd);
+            if (AnimPlayer__GetFrame(&self->ts->players[0]) > 25) CEnemy__SetPhase(self, kPhaseEnd);
         }
         break;
     case kPhaseEnd:

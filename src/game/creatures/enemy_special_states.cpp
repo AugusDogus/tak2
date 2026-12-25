@@ -84,7 +84,7 @@ void SpiderAngler__UpdateSpecial(CEnemy* self)
         WaitForAnimation(self);
         break;
     case kPhaseRun:
-        if (AnimationFrame(&self->ts->players[0]) < 60) {
+        if (AnimPlayer__GetFrame(&self->ts->players[0]) < 60) {
             Clock* clock = &gTime;
             if (clock->prevTime > self->busyUntil) {
                 self->turnAbsolute = 1;
@@ -145,7 +145,7 @@ void Spider__UpdateSpecial(CEnemy* self)
         WaitForAnimation(self);
         break;
     case kPhaseRun:
-        if (AnimationFrame(&self->ts->players[0]) < 50) {
+        if (AnimPlayer__GetFrame(&self->ts->players[0]) < 50) {
             if (gTime.prevTime > self->busyUntil) {
                 self->turnAbsolute = 1;
                 self->turnTime = 0.0f;
@@ -733,7 +733,7 @@ void CEnemy__UpdateJumpToPoint(CEnemy* self)
     case 1: {
         if (!self->onGround) return;
         self->vel = kZeroVector;
-        CActor* avatar = NearestAvatar(self->CActor::pos);
+        CActor* avatar = FindNearestAvatar(self->CActor::pos);
         CEnemy__TurnToward(self, avatar->pos);
         self->wantedYaw = self->aimYaw;
         self->turnAbsolute = 1;
@@ -797,7 +797,7 @@ void Spider__UpdateAttackActor(CEnemy* self)
 {
     ts_Actor* ts = self->ts;
     if (ts->threads[TS_THREAD_ANIM]->label == 0x300) {
-        if (AnimationFrame(&ts->players[0]) >= 15) self->weaponPart = kPartHandLeft;
+        if (AnimPlayer__GetFrame(&ts->players[0]) >= 15) self->weaponPart = kPartHandLeft;
         else self->weaponPart = kPartHandRight;
     }
     if (self->busy) return;

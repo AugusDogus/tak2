@@ -31,7 +31,6 @@ extern "C" {
 extern Vec3f kUpVector;              // up
 extern Vec3f kZeroVector;              // zero
 
-Vec3f* FindNamedPoint(LoadContext* data, const char* name, int) asm("NamedPoint__FindByName");
 }
 
 static inline int PhasingState(const CEnemy* enemy) { return enemy->phasingState; }
@@ -143,16 +142,16 @@ void CEnemy::HandleEvent(int id, void* data, CActor* from)
             if (sender && IsType(sender, kClass_Avatar)) event = 1;
             break;
         case ENEMY_ANGLER:
-            PlaySoundOn("angler_hit_tak", this, 0);
+            Sfx__Play3DDefault("angler_hit_tak", this, 0);
             break;
         case ENEMY_SPIDER:
-            if (state == ENEMY_STATE_ATTACK) PlaySoundOn("spider_hit_tak", this, 0);
+            if (state == ENEMY_STATE_ATTACK) Sfx__Play3DDefault("spider_hit_tak", this, 0);
             break;
         case ENEMY_SPIDER_ANG:
-            if (state == ENEMY_STATE_ATTACK) PlaySoundOn("spiderAngler_hit_tak", this, 0);
+            if (state == ENEMY_STATE_ATTACK) Sfx__Play3DDefault("spiderAngler_hit_tak", this, 0);
             break;
         case ENEMY_STALKER:
-            PlaySoundOn("stalker_hit_tak", this, 0);
+            Sfx__Play3DDefault("stalker_hit_tak", this, 0);
             break;
         }
         break;
@@ -333,13 +332,13 @@ void CEnemy::HandleEvent(int id, void* data, CActor* from)
             Vec3f up;
             ZeroVec(up);
             SetY(up, 3.0f);
-            effects[0] = CreateEmitter("SpiderShot", &mouth, 0, &up, 0, 0, 1, 0, -1);
+            effects[0] = ParticleEmitter__Create("SpiderShot", &mouth, 0, &up, 0, 0, 1, 0, -1);
             SpawnEnemyEffect("BarrelExp", &mouth);
             break;
         }
         case kAnimSpiderReloadEnd:
             if (effects[0]) {
-                KillEmitter(effects[0]);
+                ParticleEmitter__Kill(effects[0]);
                 effects[0] = 0;
             }
             break;
@@ -385,8 +384,8 @@ void CEnemy::HandleEvent(int id, void* data, CActor* from)
         turnOn = 0;
         turnAbsolute = 0;
         if (phasing) CEnemy__StartPhasing(this, ENEMY_OPAQUE);
-        if (effects[0]) KillEmitter(effects[0]);
-        if (effects[1]) KillEmitter(effects[1]);
+        if (effects[0]) ParticleEmitter__Kill(effects[0]);
+        if (effects[1]) ParticleEmitter__Kill(effects[1]);
         effects[0] = 0;
         effects[1] = 0;
         CEnemy__StopClubTrail(this);
@@ -450,7 +449,7 @@ void CEnemy::HandleEvent(int id, void* data, CActor* from)
         f = 7.0f;
         ParticleEffect__Spawn("saEagleGrab", &away, &v, &f, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
         // The script of the eagle owns the emitter.
-        effects[0] = CreateEmitter("saEagleGrabTrail", &this->CActor::pos, 0, 0, 0, 0, 0, 0, -1);
+        effects[0] = ParticleEmitter__Create("saEagleGrabTrail", &this->CActor::pos, 0, 0, 0, 0, 0, 0, -1);
         ts_SetVarInt(eagle->ts, TS_THREAD_AI, "hEmitterTarget", effects[0]);
         effects[0] = 0;
         break;
@@ -524,7 +523,7 @@ int CEnemy::HitByWeapon(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal,
 #define READ_FLOAT(name, member) { float v = Attr__ReadFloat(&gAttrReader, name, name); if (v != 3.39e38f) member = v; }
 #define READ_STRING(name, member) { char* v = Attr__ReadString(&gAttrReader, name, name); if (v) strcpy(member, v); }
 #define READ_POINT(name, member) \
-    { char* v = Attr__ReadString(&gAttrReader, name, "named_point_1"); if (strcmp(v, "")) member = FindNamedPoint(&gDataPath, v, 0); }
+    { char* v = Attr__ReadString(&gAttrReader, name, "named_point_1"); if (strcmp(v, "")) member = &NamedPoint__FindByName(&gDataPath, v, 0)->pos; }
 
 extern "C" {
 // Sets the enemy up: the values of its kind, then the level settings. One that was not placed in a level has no settings.
@@ -585,7 +584,7 @@ void CEnemy__ReadSettings(CEnemy* self)
         }
         if (self->patrol) {
             READ_STRING("sPatrolPath", self->patrolPath)
-            Path* path = FindPath(GetPathManager(), self->patrolPath, PathManager::kAllGroups);
+            Path* path = PathManager__FindPath(GetPathMgr(), self->patrolPath, PathManager::kAllGroups);
             self->SetPath(path);
         }
         for (int i = 0; i < 5; i++) self->trails[i] = 0;
@@ -613,7 +612,7 @@ void CEnemy__UpdateTarget(CEnemy* self)
 {
     Vec3f from = self->CActor::pos;
     Vec3f d;
-    self->target = NearestAvatar(from);
+    self->target = FindNearestAvatar(from);
     self->goal = self->target->pos;
     if ((gGame->cutscenePlayer->flags & 0x800) || HasBlackBars(gGame->cutscenePlayer)) self->goal.Set(5000.0f, 0.0f, 0.0f);
     d = self->goal - from;

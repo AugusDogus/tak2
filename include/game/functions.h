@@ -3555,7 +3555,7 @@ int CAvatar__GetSaveSize(CAvatar* self);
 int CAvatar__Save(CAvatar* self, void* data, int save);
 void CAvatar__SetStart(CAvatar* self, Vec3f pos, float yaw);
 void CAvatar__GetStart(CAvatar* self, Vec3f* pos, F32* yaw);
-CActor* FindNearestAvatar(Vec3f* pos);
+CActor* FindNearestAvatar(Vec3f pos);
 int CAvatar__StartAnimation(CAvatar* self, int animation, int restart, int advance, int thread, int remap);
 void CAvatar__AttractPickups(CAvatar* self, float range);
 void PlayRespawnVoiceOver(CAvatar* self);

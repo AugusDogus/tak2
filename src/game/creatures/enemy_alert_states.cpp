@@ -159,7 +159,7 @@ extern "C" void CEnemy__AlertOctopus(CEnemy* self)
         self->wantedSpeed = 0.0f;
         self->turnTime = 0.0f;
         if (self->effects[0] == 0) {
-            self->effects[0] = CreateEmitter("OctoHover", &self->CActor::pos, 0, 0, 0, 0, 0, 0, -1);
+            self->effects[0] = ParticleEmitter__Create("OctoHover", &self->CActor::pos, 0, 0, 0, 0, 0, 0, -1);
             SfxLoop__Stop(&self->loopSounds[0]);
             Sfx__Play3D("octopus_rumble_loop", self, 0.0f, 0.0f, &self->loopSounds[0]);
             SfxLoop__Stop(&self->loopSounds[1]);
@@ -397,7 +397,7 @@ extern "C" void CEnemy__AlertSpawner(CEnemy* self)
     switch (self->statePhase) {
     case kPhaseStart:
         if (self->gunkHits <= 2) {
-            PlaySoundOn("spawner_spawn", self, 0);
+            Sfx__Play3DDefault("spawner_spawn", self, 0);
             CEnemy__SpawnHelper(self);
         } else {
             CEnemy__ForgetDeadHelpers(self);

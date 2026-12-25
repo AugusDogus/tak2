@@ -108,7 +108,7 @@ void CEnemy__DyingHappy(CEnemy* self)
             ZeroVec(w);
             SetY(w, 2.0f);
             SetZ(w, 1.0f);
-            self->effects[0] = CreateEmitter("BurningHappy", &self->effectPos, 0, &w, 0, 0, 0, 0, -1);
+            self->effects[0] = ParticleEmitter__Create("BurningHappy", &self->effectPos, 0, &w, 0, 0, 0, 0, -1);
             v = self->Pos() - self->goal;
             AddY(v, 1.0f);
             v.Normalize();
@@ -214,7 +214,7 @@ void CEnemy__DyingPuffer(CEnemy* self)
     Vec3f v;
     switch (self->statePhase) {
     case kPhaseStart:
-        if (self->effects[0]) KillEmitter(self->effects[0]);
+        if (self->effects[0]) ParticleEmitter__Kill(self->effects[0]);
         TargetAvatar(self)->headScale = 1.0f;
         TargetAvatar(self)->headScaleRest = 1.0f;
         if (self->holding) {
@@ -244,7 +244,7 @@ void CEnemy__DyingPuffer(CEnemy* self)
             self->turnTime = 0.0f;
             CActor__StartAnimation(self, 0x600, 1, 0, 0);
             SfxLoop__Stop(&self->loopSounds[0]);
-            PlaySoundOn("puffer_dead_spin_loop", self, &self->loopSounds[0]);
+            Sfx__Play3DDefault("puffer_dead_spin_loop", self, &self->loopSounds[0]);
             CEnemy__SetPhase(self, kPhaseRun);
             self->vel = v;
             WaitForAnimation(self);

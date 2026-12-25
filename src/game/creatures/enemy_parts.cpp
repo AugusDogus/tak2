@@ -13,11 +13,6 @@
 #include "math/geom.h"
 #include "math/mtx.h"
 
-extern "C" {
-int SetParticlePos(U32 id, const Vec3f& pos) asm("Particle__SetOwnedWorldPosition");
-int SetParticleDir(U32 id, const Vec3f& dir) asm("Particle__SetOwnedDirection");
-}
-
 Color gEyeGlowOff = { 0, 0, 0, 0 };
 Color gEyeGlowOn = { 255, 63, 63, 255 };
 S32 lbl_804050D4 = 0;                   // no code uses it; it may belong to one of the next files
@@ -164,8 +159,8 @@ void CEnemy__UpdateEyeGlow(CEnemy* self)
     float distSq = LenSq(((Scene*)SceneMgr__FindSceneByType(kSceneScreen))->pos - self->Pos());
     if ((self->ts->flags & kInstanceHidden) || self->ts->info->drawnFrame != gSceneMgr.frame || distSq > 100.0f) {
         if (self->eyeGlowShown) {
-            SetParticleColor((U32)self->eyeGlow[0], gEyeGlowOff);
-            SetParticleColor((U32)self->eyeGlow[1], gEyeGlowOff);
+            Particle__SetOwnedColor((U32)self->eyeGlow[0], gEyeGlowOff);
+            Particle__SetOwnedColor((U32)self->eyeGlow[1], gEyeGlowOff);
             self->eyeGlowShown = 0;
         }
         return;
@@ -177,8 +172,8 @@ void CEnemy__UpdateEyeGlow(CEnemy* self)
     head.Mul(*(const Mtx44*)CActor__GetBoneById(self, gGruntBrowBone), self->ts->mtx);
     Vec3f dir(head.Fwd());
     if (Dot(dir, ((Scene*)SceneMgr__FindSceneByType(kSceneScreen))->cameraToWorld.Fwd()) <= 0.0f) {
-        SetParticleColor((U32)self->eyeGlow[0], gEyeGlowOff);
-        SetParticleColor((U32)self->eyeGlow[1], gEyeGlowOff);
+        Particle__SetOwnedColor((U32)self->eyeGlow[0], gEyeGlowOff);
+        Particle__SetOwnedColor((U32)self->eyeGlow[1], gEyeGlowOff);
         return;
     }
     dir.Normalize();
@@ -187,10 +182,10 @@ void CEnemy__UpdateEyeGlow(CEnemy* self)
     if (dist > 5.0f) alpha *= (dist - 5.0f) * 0.2f * -0.8f + 1.0f;
     for (int i = 0; i < 2; i++) {
         static Vec3f eyes[2] = { Vec3f(0.06f, 0.89f, 0.18f), Vec3f(-0.06f, 0.89f, 0.18f) };
-        SetParticlePos((U32)self->eyeGlow[i], head.TransformOnce(eyes[i]));
-        SetParticleDir((U32)self->eyeGlow[i], dir);
+        Particle__SetOwnedWorldPosition((U32)self->eyeGlow[i], &(const Vec3f&)head.TransformOnce(eyes[i]));
+        Particle__SetOwnedDirection((U32)self->eyeGlow[i], &dir);
         gEyeGlowOn.a = (U8)(int)(alpha * __builtin_fabsf(sinf(self->eyeGlowPhase)));
-        SetParticleColor((U32)self->eyeGlow[i], gEyeGlowOn);
+        Particle__SetOwnedColor((U32)self->eyeGlow[i], gEyeGlowOn);
     }
     self->eyeGlowShown = 1;
 }
@@ -357,7 +352,7 @@ void CEnemy__GroundBlow(CEnemy* self, Vec3f* at, float radius, float innerRadius
 {
     Vec3f d;
     d = self->goal - *at;
-    ShakeCamera(0.75f, 0.2f, 20.0f, 3.0f, 15.0f, gCameraMgr, *at);
+    CCameraMgr__ShakeFrom(0.75f, 0.2f, 20.0f, 3.0f, 15.0f, gCameraMgr, *at);
     SpawnEnemyEffect("AxeSwing", at);
     Sfx__Play3DAtPos("g_egg_xpld", &self->CActor::pos, 0);
     if (LenXZ(d) < radius && Y(self->goal) - at->y < 0.5f) {

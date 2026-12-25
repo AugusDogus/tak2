@@ -279,7 +279,7 @@ void EnemyGroup__Update(EnemyGroup* self)
     self->updateTime = gTime.prevTime;
     Vec3f origin;
     ZeroVec(origin);
-    CAvatar* avatar = NearestAvatar(origin);
+    CActor* avatar = FindNearestAvatar(origin);
     self->attackPoints[0] = avatar->pos;
     self->attackPoints[1] = avatar->pos;
     self->attackPoints[2] = avatar->pos;

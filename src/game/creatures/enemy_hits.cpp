@@ -184,7 +184,7 @@ void CEnemy__RecordHit(CEnemy* self, CActor* by, Vec3f* normal, Vec3f* point, We
         } else if (flags & 1) {
             self->hit.strength = 1;
         } else if (flags & 2) {
-            ShakeCamera(0.5f, 0.25f, 20.0f, 2.0f, 10.0f, gCameraMgr, self->CActor::pos);
+            CCameraMgr__ShakeFrom(0.5f, 0.25f, 20.0f, 2.0f, 10.0f, gCameraMgr, self->CActor::pos);
             self->hit.strength = 2;
         }
         if (avatar->hitFlags & 8) self->hit.breaksShield = 1; else self->hit.breaksShield = 0;
@@ -219,7 +219,7 @@ int CEnemy__ReactByState(CEnemy* self)
         return 1;
     case ENEMY_STATE_STUNNED:
     case ENEMY_STATE_BOLA_STUNNED:
-        if (self->effects[1] != 0) KillEmitter(self->effects[1]);
+        if (self->effects[1] != 0) ParticleEmitter__Kill(self->effects[1]);
         return 0;
     case ENEMY_STATE_SPECIAL:
     case ENEMY_STATE_SPECIAL_END:

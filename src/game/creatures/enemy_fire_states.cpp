@@ -48,12 +48,12 @@ void CEnemy__OnFireGrunt(CEnemy* self)
         self->busyUntil = gTime.prevTime + 5.0f;
         self->stateValue = gTime.prevTime + 0.25f;
         CActor__StartAnimation(self, 0x300, 0, 0, 0);
-        if (self->effects[0]) KillEmitter(self->effects[0]);
+        if (self->effects[0]) ParticleEmitter__Kill(self->effects[0]);
         self->effectPos = CActor__GetBonePos(self, CActor__GetBoneIdByName(self, "head"));
         ZeroVec(d);
         SetY(d, 2.0f);
         SetZ(d, 1.0f);
-        self->effects[0] = CreateEmitter("NMEonFire", &self->effectPos, 0, &d, 0, 0, 0, 0, -1);
+        self->effects[0] = ParticleEmitter__Create("NMEonFire", &self->effectPos, 0, &d, 0, 0, 0, 0, -1);
         CEnemy__SetPhase(self, kPhaseRun);
         break;
     case kPhaseRun:
@@ -106,12 +106,12 @@ void CEnemy__OnFireWarrior(CEnemy* self)
         self->busyUntil = gTime.prevTime + 5.0f;
         self->stateValue = gTime.prevTime + 0.25f;
         CActor__StartAnimation(self, 0x1300, 0, 0, 0);
-        if (self->effects[0]) KillEmitter(self->effects[0]);
+        if (self->effects[0]) ParticleEmitter__Kill(self->effects[0]);
         self->effectPos = CActor__GetBonePos(self, CActor__GetBoneIdByName(self, "head"));
         AddY(self->effectPos, 1.0f);
         ZeroVec(d);
         SetY(d, 2.0f);
-        self->effects[0] = CreateEmitter("NMEonFire", &self->effectPos, 0, &d, 0, 0, 0, 0, -1);
+        self->effects[0] = ParticleEmitter__Create("NMEonFire", &self->effectPos, 0, &d, 0, 0, 0, 0, -1);
         CEnemy__SetPhase(self, kPhaseRun);
         break;
     case kPhaseRun:
@@ -166,13 +166,13 @@ void CEnemy__OnFireShaman(CEnemy* self)
         self->busyUntil = gTime.prevTime + 5.0f;
         self->stateValue = gTime.prevTime + 0.5f;
         CActor__StartAnimation(self, 0x300, 0, 0, 0);
-        if (self->effects[0]) KillEmitter(self->effects[0]);
+        if (self->effects[0]) ParticleEmitter__Kill(self->effects[0]);
         self->effectPos = CActor__GetBonePos(self, CActor__GetBoneIdByName(self, "head"));
         ZeroVec(d);
         SetY(d, 2.0f);
         SetZ(d, 1.0f);
         d = d * self->Rot();
-        self->effects[0] = CreateEmitter("NMEonFire", &self->effectPos, 0, &d, 0, 0, 0, 0, -1);
+        self->effects[0] = ParticleEmitter__Create("NMEonFire", &self->effectPos, 0, &d, 0, 0, 0, 0, -1);
         CEnemy__SetPhase(self, kPhaseRun);
         break;
     case kPhaseRun:
@@ -219,13 +219,13 @@ void CEnemy__OnFireStalker(CEnemy* self)
         self->busyUntil = gTime.prevTime + 3.0f;
         self->stateValue = gTime.prevTime + 0.25f;
         CActor__StartAnimation(self, 0x1200, 0, 0, 0);
-        if (self->effects[0]) KillEmitter(self->effects[0]);
+        if (self->effects[0]) ParticleEmitter__Kill(self->effects[0]);
         self->effectPos = CActor__GetBonePos(self, CActor__GetBoneIdByName(self, "pelvis"));
         ZeroVec(d);
         SetY(d, 2.0f);
         SetZ(d, 1.0f);
         d = d * self->Rot();
-        self->effects[0] = CreateEmitter("NMEonFire", &self->effectPos, 0, &d, 0, 0, 0, 0, -1);
+        self->effects[0] = ParticleEmitter__Create("NMEonFire", &self->effectPos, 0, &d, 0, 0, 0, 0, -1);
         CEnemy__SetPhase(self, kPhaseRun);
         break;
     case kPhaseRun:
@@ -278,13 +278,13 @@ void CEnemy__OnFireAngler(CEnemy* self)
         self->busyUntil = gTime.prevTime + 5.0f;
         self->stateValue = gTime.prevTime + 0.25f;
         CActor__StartAnimation(self, 0x500, 0, 0, 0);
-        if (self->effects[0]) KillEmitter(self->effects[0]);
+        if (self->effects[0]) ParticleEmitter__Kill(self->effects[0]);
         self->effectPos = CActor__GetBonePos(self, CActor__GetBoneIdByName(self, "pelvis"));
         ZeroVec(d);
         SetY(d, 2.0f);
         SetZ(d, 1.0f);
         d = d * self->Rot();
-        self->effects[0] = CreateEmitter("NMEonFire", &self->effectPos, 0, &d, 0, 0, 0, 0, -1);
+        self->effects[0] = ParticleEmitter__Create("NMEonFire", &self->effectPos, 0, &d, 0, 0, 0, 0, -1);
         CEnemy__SetPhase(self, kPhaseRun);
         break;
     case kPhaseRun:
@@ -337,13 +337,13 @@ void CEnemy__OnFireImp(CEnemy* self)
         self->busyUntil = gTime.prevTime + 5.0f;
         self->stateValue = gTime.prevTime + 0.25f;
         CActor__StartAnimation(self, 0x200, 0, 0, 0);
-        if (self->effects[0]) KillEmitter(self->effects[0]);
+        if (self->effects[0]) ParticleEmitter__Kill(self->effects[0]);
         self->effectPos = CActor__GetBonePos(self, CActor__GetBoneIdByName(self, "pelvis"));
         ZeroVec(d);
         SetY(d, 2.0f);
         SetZ(d, 1.0f);
         d = d * self->Rot();
-        self->effects[0] = CreateEmitter("NMEonFire", &self->effectPos, 0, &d, 0, 0, 0, 0, -1);
+        self->effects[0] = ParticleEmitter__Create("NMEonFire", &self->effectPos, 0, &d, 0, 0, 0, 0, -1);
         CEnemy__SetPhase(self, kPhaseRun);
         break;
     case kPhaseRun:
@@ -399,13 +399,13 @@ void CEnemy__OnFirePuffer(CEnemy* self)
     case kPhaseStart:
         self->stateValue = gTime.prevTime + 0.25f;
         CActor__StartAnimation(self, 0x300, 1, 0, 0);
-        if (self->effects[0]) KillEmitter(self->effects[0]);
+        if (self->effects[0]) ParticleEmitter__Kill(self->effects[0]);
         self->effectPos = CActor__GetBonePos(self, CActor__GetBoneIdByName(self, "pelvis"));
         ZeroVec(d);
         SetY(d, 2.0f);
         SetZ(d, 1.0f);
         d = d * self->Rot();
-        self->effects[0] = CreateEmitter("BurningHappy", &self->effectPos, 0, &d, 0, 0, 0, 0, -1);
+        self->effects[0] = ParticleEmitter__Create("BurningHappy", &self->effectPos, 0, &d, 0, 0, 0, 0, -1);
         d = self->Pos() - self->goal;
         AddY(d, 1.0f);
         d.Normalize();
@@ -451,13 +451,13 @@ void CEnemy__OnFireSpider(CEnemy* self)
         self->busyUntil = gTime.prevTime + 3.5f;
         self->stateValue = gTime.prevTime + 0.25f;
         CActor__StartAnimation(self, 0xB00, 0, 0, 0);
-        if (self->effects[0]) KillEmitter(self->effects[0]);
+        if (self->effects[0]) ParticleEmitter__Kill(self->effects[0]);
         self->effectPos = CActor__GetBonePos(self, CActor__GetBoneIdByName(self, "pelvis"));
         ZeroVec(d);
         SetY(d, 2.0f);
         SetZ(d, 1.0f);
         d = d * self->Rot();
-        self->effects[0] = CreateEmitter("NMEonFire", &self->effectPos, 0, &d, 0, 0, 0, 0, -1);
+        self->effects[0] = ParticleEmitter__Create("NMEonFire", &self->effectPos, 0, &d, 0, 0, 0, 0, -1);
         CEnemy__SetPhase(self, kPhaseRun);
         break;
     case kPhaseRun:
@@ -511,13 +511,13 @@ void CEnemy__OnFireSpiderAngler(CEnemy* self)
         self->busyUntil = gTime.prevTime + 2.5f;
         self->stateValue = gTime.prevTime + 0.25f;
         CActor__StartAnimation(self, 0xA00, 0, 0, 0);
-        if (self->effects[0]) KillEmitter(self->effects[0]);
+        if (self->effects[0]) ParticleEmitter__Kill(self->effects[0]);
         self->effectPos = CActor__GetBonePos(self, CActor__GetBoneIdByName(self, "pelvis"));
         ZeroVec(d);
         SetY(d, 2.0f);
         SetZ(d, 1.0f);
         d = d * self->Rot();
-        self->effects[0] = CreateEmitter("NMEonFire", &self->effectPos, 0, &d, 0, 0, 0, 0, -1);
+        self->effects[0] = ParticleEmitter__Create("NMEonFire", &self->effectPos, 0, &d, 0, 0, 0, 0, -1);
         CEnemy__SetPhase(self, kPhaseRun);
         break;
     case kPhaseRun:

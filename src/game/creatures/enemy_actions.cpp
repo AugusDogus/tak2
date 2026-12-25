@@ -9,11 +9,6 @@
 #include "game/pickups.h"
 #include "game/query.h"
 
-extern "C" {
-CEnemy* CreateActor_EnemyActions(const char* type, const char* model, const char*, const char*, const Vec3f* pos, int visibilitySet, float yaw)
-    asm("Simple__CreateFromType");
-}
-
 // Height above the ground, and the ground height, of an actor without ground below it.
 #define NO_GROUND 10000000.0f
 
@@ -301,7 +296,7 @@ void CEnemy__SpawnHelper(CEnemy* self)
 {
     CActor__StartAnimation(self, 0x700, 1, 0, 0);
     self->respawnTime = gTime.prevTime + 4.0f;
-    CEnemy* helper = CreateActor_EnemyActions("nightmarepuffer", "nightmarepuffer", "", "", &self->CActor::pos, -1, self->angles.y);
+    CEnemy* helper = (CEnemy*)Simple__CreateFromType("nightmarepuffer", "nightmarepuffer", "", "", self->CActor::pos, self->angles.y, -1);
     if (helper) {
         IgnoreActor(self, helper);
         ActorInterface& interface = *self;
