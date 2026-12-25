@@ -49,10 +49,6 @@ void GetStick(AvatarInput* input, F32* x, F32* y) asm("AvatarInput__GetStick");
 void* ClearMemory(void* p, int value, U32 size) asm("memset");
 }
 
-// The typed parts of the tracker.
-static inline BoardTrick* Current(AvatarTrickTracker* self) { return (BoardTrick*)self->current; }
-static inline BoardTrick* Tricks(AvatarTrickTracker* self) { return (BoardTrick*)self->tricks; }
-static inline TrickHold* Holds(AvatarTrickTracker* self) { return (TrickHold*)self->holds; }
 static inline TrickChannels* Channels(AvatarTrickTracker* self) { return (TrickChannels*)self; }
 
 static inline void SetFrom(TrickHold* hold, AvatarTrickTracker* self)
@@ -147,8 +143,8 @@ void AvatarTrickTracker__Clear(AvatarTrickTracker* self)
 // Starts over: no rotation, no running trick, and a history with only the buttons that are held now.
 void AvatarTrickTracker__Reset(AvatarTrickTracker* self, AvatarInput* input)
 {
-    if (Holds(self)) {
-        TrickHold* hold = Holds(self);
+    if (self->holds) {
+        TrickHold* hold = self->holds;
         while (hold) {
             TrickHold* next = hold->next;
             delete hold;
@@ -267,7 +263,7 @@ void AvatarTrickTracker__AddTrick(AvatarTrickTracker* self, BoardTrick* trick)
             for (i = first; i <= 7; i++) {
             }
     }
-    trick->next = Tricks(self);
+    trick->next = self->tricks;
     self->tricks = trick;
 }
 
@@ -306,14 +302,14 @@ void AvatarTrickTracker__EndTrick(AvatarTrickTracker* self, float dt, AvatarInpu
 {
     if (finish) {
         AvatarTrickTracker__AddHoldTime(self, dt);
-    } else if (Holds(self)) {
-        TrickHold* last = Holds(self);
+    } else if (self->holds) {
+        TrickHold* last = self->holds;
         while (last->next) last = last->next;
-        TrickHold* before = Holds(self);
+        TrickHold* before = self->holds;
         if (before)
             while (before->next && before->next != last) before = before->next;
         if (before == last) before = 0;
-        if (Holds(self) == last) self->holds = 0;
+        if (self->holds == last) self->holds = 0;
         else before->next = 0;
         delete last;
     }
@@ -351,7 +347,7 @@ void AvatarTrickTracker__AddHoldTime(AvatarTrickTracker* self, float dt)
 // The last hold, null if there is none.
 TrickHold* AvatarTrickTracker__LastHold(AvatarTrickTracker* self)
 {
-    TrickHold* hold = Holds(self);
+    TrickHold* hold = self->holds;
     if (hold)
         while (hold->next) hold = hold->next;
     return hold;
@@ -450,9 +446,9 @@ int AvatarTrickTracker__IsTrickHeld(AvatarTrickTracker* self, AvatarInput* input
 {
     int held = 1;
     for (int i = 0; i <= 7; i++) {
-        int state = Current(self)->keys[i].state;
+        int state = self->current->keys[i].state;
         if (state == KEY_NONE) break;
-        if (state == KEY_HOLD && !IsHeld(input, Current(self)->keys[i].button)) {
+        if (state == KEY_HOLD && !IsHeld(input, self->current->keys[i].button)) {
             held = 0;
             break;
         }
@@ -482,21 +478,21 @@ void AvatarTrickTracker__UpdateTricks(AvatarTrickTracker* self, TrickResult* out
     out->flags = 0;
     int canStart = 1;
     int canTurn = 1;
-    if (Current(self) && Current(self)->kind == TRICK_GRAB) {
-        if (AvatarTrickTracker__IsTrickHeld(self, input, Current(self))) {
+    if (self->current && self->current->kind == TRICK_GRAB) {
+        if (AvatarTrickTracker__IsTrickHeld(self, input, self->current)) {
             AvatarTrickTracker__AddHoldTime(self, dt);
         } else {
-            if (Current(self)->endAnimation != -1) {
+            if (self->current->endAnimation != -1) {
                 canStart = 0;
                 out->flags |= kTrickAnimation;
-                out->animation = Current(self)->endAnimation;
+                out->animation = self->current->endAnimation;
             }
             AvatarTrickTracker__EndTrick(self, dt, input, 1);
         }
     } else {
         AvatarTrickTracker__UpdateHistory(self, input);
     }
-    if (Current(self) && Current(self)->kind == TRICK_RAIL) {
+    if (self->current && self->current->kind == TRICK_RAIL) {
         if (self->state == RAIL_NONE) {
             AvatarTrickTracker__DropTrick(self, dt, input);
         } else {
@@ -505,14 +501,14 @@ void AvatarTrickTracker__UpdateTricks(AvatarTrickTracker* self, TrickResult* out
                 AvatarTrickTracker__AddHoldTime(self, dt);
             }
             if (self->state == RAIL_WANTED) {
-                if (!AvatarTrickTracker__IsTrickHeld(self, input, Current(self)) && !self->rail) AvatarTrickTracker__DropTrick(self, dt, input);
+                if (!AvatarTrickTracker__IsTrickHeld(self, input, self->current) && !self->rail) AvatarTrickTracker__DropTrick(self, dt, input);
             }
         }
     }
     if (self->state == RAIL_LEAVING) AvatarTrickTracker__EndTrick(self, dt, input, 1);
     for (; trick; trick = trick->next) {
         if (which == TRICKS_IN_AIR) {
-            if ((trick->kind == TRICK_GRAB || trick->kind == TRICK_4) && !Current(self) && canStart) {
+            if ((trick->kind == TRICK_GRAB || trick->kind == TRICK_4) && !self->current && canStart) {
                 if (AvatarTrickTracker__MatchesHistory(self, trick, input)) {
                     AvatarTrickTracker__StartTrick(self, trick);
                     out->flags |= kTrickAnimation;
@@ -532,7 +528,7 @@ void AvatarTrickTracker__UpdateTricks(AvatarTrickTracker* self, TrickResult* out
                 else if (stick > 0.3f) out->flags |= kTrickFlipRight;
             }
         }
-        if (trick->kind == TRICK_RAIL && !Current(self)) {
+        if (trick->kind == TRICK_RAIL && !self->current) {
             if (AvatarTrickTracker__MatchesHistory(self, trick, input)) {
                 AvatarTrickTracker__StartTrick(self, trick);
                 SetRailState(self, RAIL_WANTED);
@@ -546,9 +542,9 @@ void AvatarTrickTracker__UpdateInAir(AvatarTrickTracker* self, float dt, TrickRe
 {
     memset(out, 0, sizeof(TrickResult));
     if (self->enabled) {
-        if (self->state == RAIL_RIDING || (Current(self) && Current(self)->kind != TRICK_RAIL) || self->holds)
+        if (self->state == RAIL_RIDING || (self->current && self->current->kind != TRICK_RAIL) || self->holds)
             AvatarTrickTracker__ScoreCombo(self, 1, 0, out);
-        AvatarTrickTracker__UpdateTricks(self, out, dt, input, Tricks(self), TRICKS_IN_AIR);
+        AvatarTrickTracker__UpdateTricks(self, out, dt, input, self->tricks, TRICKS_IN_AIR);
     }
     for (int i = 0; i < 3; i++) {
         if (!(Abs(Channels(self)->angle[i] - Channels(self)->lastTurn[i]) < 170.0f)) {
@@ -566,12 +562,12 @@ void AvatarTrickTracker__UpdateOnGround(AvatarTrickTracker* self, float dt, Tric
     int onRail = 0;
     memset(out, 0, sizeof(TrickResult));
     if (self->enabled) {
-        if (Current(self)) {
-            if (self->state == RAIL_RIDING || Current(self)->kind != TRICK_RAIL) AvatarTrickTracker__ScoreCombo(self, 1, 0, out);
-            if (Current(self) && Current(self)->kind == TRICK_RAIL) onRail = 1;
+        if (self->current) {
+            if (self->state == RAIL_RIDING || self->current->kind != TRICK_RAIL) AvatarTrickTracker__ScoreCombo(self, 1, 0, out);
+            if (self->current && self->current->kind == TRICK_RAIL) onRail = 1;
         }
         if ((!self->holds && Abs(self->goalAngles.x) <= 90.0f && Abs(self->goalAngles.y) <= 90.0f && Abs(self->goalAngles.z) <= 90.0f) || onRail)
-            AvatarTrickTracker__UpdateTricks(self, out, dt, input, Tricks(self), TRICKS_ON_GROUND);
+            AvatarTrickTracker__UpdateTricks(self, out, dt, input, self->tricks, TRICKS_ON_GROUND);
     }
     self->labelTime += dt;
     if (self->labelTime > 5.0f) {
@@ -589,10 +585,10 @@ void AvatarTrickTracker__Land(AvatarTrickTracker* self, float dt, TrickResult* o
     Vec3f* boardRight, Vec3f* normal, int crash)
 {
     memset(out, 0, sizeof(TrickResult));
-    if (Current(self)) {
-        if (Current(self)->kind == TRICK_RAIL && self->rail) return;
+    if (self->current) {
+        if (self->current->kind == TRICK_RAIL && self->rail) return;
         int dropped = 0;
-        if (Current(self)->kind == TRICK_RAIL) {
+        if (self->current->kind == TRICK_RAIL) {
             TrickHold* hold = AvatarTrickTracker__LastHold(self);
             if (!hold || hold->time == 0.0f) {
                 AvatarTrickTracker__DropTrick(self, dt, input);
