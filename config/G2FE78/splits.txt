@@ -1887,9 +1887,9 @@ game/units/paths.cpp:
 	.text       start:0x8026BA3C end:0x8026F3D0
 	.rodata     start:0x80382B08 end:0x80382F90
 	.data       start:0x803A8BF8 end:0x803A8C78
+	.bss        start:0x803D5768 end:0x803D5774
 	.sdata      start:0x804057B0 end:0x804057E0
 	.sbss       start:0x80406000 end:0x80406004
-	.bss        start:0x803D5768 end:0x803D5774
 
 game/units/copied_bezier_path.cpp:
 	.text       start:0x8026F3D0 end:0x8026F704
