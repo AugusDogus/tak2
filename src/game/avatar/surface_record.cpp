@@ -8,7 +8,6 @@ extern char lbl_8037B8C0[];     // vtable of SurfaceRecord
 extern char lbl_8036ADD0[];     // vtables of AvatarSurfaceRecord
 extern char lbl_8036AD50[];
 
-// Reads the rest of the line of the table file.
 const char* GetColumnName(SurfacePairTable* table, int column) asm("AvatarSurfaceTable__GetColumnName");
 
 // Constructor.

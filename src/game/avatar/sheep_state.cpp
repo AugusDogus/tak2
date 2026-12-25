@@ -13,7 +13,7 @@
 
 extern "C" {
 extern F32 lbl_80406F8C;                                // 180 / pi
-extern const S32 lbl_8040706C;                          // 1: CProtagonist::pushHint while the sheep is carried
+extern const S32 lbl_8040706C;                          // CProtagonist::pushHint: 1, does not push others
 extern GP(Task) lbl_80405F20;                           // the task that runs
 
 Vec3f BoneWorldPosition(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
@@ -73,8 +73,8 @@ enum {
 
 static inline CMover* Sheep(CAvatar* avatar) { return (CMover*)(CActor*)avatar->held; }
 
-// AvatarRoamSheep::Init: one button puts the sheep down, four others make it bleat. Not written as a member, that would
-// put the vtable into this file.
+// AvatarRoamSheep::Init: X puts the sheep down, B, Y, A and input 11 make it bleat. Not a member, because that would put the
+// vtable into this file.
 extern "C" void AvatarRoamSheep__Init(AvatarRoamSheep* self)
 {
     AvatarInputMap& map = self->inputs;
@@ -360,7 +360,7 @@ void SheepWearShrinkDave(AvatarRoamSheep* self)
     }
 }
 
-// Button: puts the sheep down.
+// The X button: puts the sheep down.
 void AvatarRoamSheep__OnPutDown(AvatarRoamSheep* self)
 {
     U32 flags = self->flags;
@@ -373,7 +373,7 @@ void AvatarRoamSheep__OnPutDown(AvatarRoamSheep* self)
     SendEvent(&gEvents, EVENT_TO_ACTORS | EVENT_SHEEP_PUT_DOWN, 0, self->avatar, Sheep(self->avatar));
 }
 
-// Button: the sheep bleats, unless it still does.
+// The other buttons: the sheep bleats, unless it still does.
 void AvatarRoamSheep__OnBleat(AvatarRoamSheep* self)
 {
     U32 flags = self->flags;

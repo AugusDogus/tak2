@@ -48,8 +48,8 @@ AvatarUpdraftSquirrel::AvatarUpdraftSquirrel(CAvatar* avatar, AvatarModeUpdraft*
 }
 
 // Registers a setting of the avatar with its default and its range.
-#define SETTING(name, value, lo, hi, flag) \
-    AvatarConfig__RegisterFloatSetting((char*)&avatar->tuning, (char*)&name, #name, value, lo, hi, flag)
+#define SETTING(name, def, min, max, notify) \
+    AvatarConfig__RegisterFloatSetting((char*)&avatar->tuning, (char*)&name, #name, def, min, max, notify)
 
 void AvatarUpdraftSquirrel::Init()
 {

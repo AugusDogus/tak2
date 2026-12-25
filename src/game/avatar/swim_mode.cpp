@@ -80,7 +80,7 @@ extern F32 lbl_80406F70;        // pi / 2
 int WaterMgr_CastSegment(CWaterMgr* water, const Segment* segment, WaterHit* hit, Vec3f* flow) asm("Water__CastSegment");
 // Returns the number of the pool, or WATER_NONE.
 int SplashMgr_CastSegment(CSplashMgr* pools, const Segment* segment, WaterHit* hit, Vec3f* flow) asm("Water__CastSegmentPools");
-void RegisterFloat(AvatarTuning* file, F32* value, const char* name, float start, float min, float max, int flag)
+void RegisterFloat(AvatarTuning* tuning, F32* value, const char* name, float def, float min, float max, int notify)
     asm("AvatarConfig__RegisterFloatSetting");
 }
 
@@ -272,7 +272,7 @@ void AvatarModeSwim::End()
     unk_560 = SWIM_FREE;
 }
 
-// The surface state while the avatar is there (underWater, the name is wrong) and no dive has begun (unk_5BC).
+// The surface state while the avatar is at the surface (that is what underWater says) and no dive has begun (unk_5BC).
 AvatarState* AvatarModeSwim::Continue()
 {
     if (!underWater || unk_5BC) next = &submerged;
@@ -631,48 +631,48 @@ void AvatarSwimState::EndStep(F32 dt) { AvatarModeSwim__EndStep(mode, dt); }
 void AvatarSwimState::AfterSteps() {}
 
 extern "C" {
-// Registers the settings with their start values and ranges, and selects the sets of the avatar without a power.
-void AvatarSwimTuning__Register(AvatarSwimTuning* self, AvatarTuning* file)
+// Registers the settings with their defaults and ranges, and selects the sets of the avatar without a power.
+void AvatarSwimTuning__Register(AvatarSwimTuning* self, AvatarTuning* tuning)
 {
-    RegisterFloat(file, &self->swim.WadeEnterDepth, "WadeEnterDepth", 0.7f, -2.0f, 2.0f, 0);
-    RegisterFloat(file, &self->swim.WadeExitDepth, "WadeExitDepth", 0.6f, -2.0f, 2.0f, 0);
-    RegisterFloat(file, &self->swim.NeutralSurfaceDepth, "NeutralSurfaceDepth", 0.5f, -2.0f, 2.0f, 1);
-    RegisterFloat(file, &self->swim.BobThreshold, "BobThreshold", 0.7f, 0.0f, 2.0f, 1);
-    RegisterFloat(file, &self->swim.SurfaceThreshold, "SurfaceThreshold", 1.0f, 0.0f, 5.0f, 1);
-    RegisterFloat(file, &self->swim.NaturalFrequency, "SwimNaturalFrequency", 3.0f, 0.0f, 20.0f, 1);
-    RegisterFloat(file, &self->swim.DampingFactor, "SwimDampingFactor", 0.7f, 0.0f, 3.0f, 1);
-    RegisterFloat(file, &self->swim.TimeConstant, "SwimTimeConstant", 0.5f, 0.0f, 3.0f, 1);
-    RegisterFloat(file, &self->swim.SubmergedLateralDrag, "SwimSubmergedLateralDrag", 4.0f, 0.0f, 10.0f, 1);
-    RegisterFloat(file, &self->swim.CurrentViscosity, "SwimCurrentViscosity", 0.2f, 0.0f, 1.0f, 0);
-    RegisterFloat(file, &self->juju.WadeEnterDepth, "JujuWadeEnterDepth", 0.7f, 0.0f, 2.0f, 0);
-    RegisterFloat(file, &self->juju.WadeExitDepth, "JujuWadeExitDepth", 0.6f, 0.0f, 2.0f, 0);
-    RegisterFloat(file, &self->juju.NeutralSurfaceDepth, "JujuNeutralSurfaceDepth", 0.5f, 0.0f, 2.0f, 1);
-    RegisterFloat(file, &self->juju.BobThreshold, "JujuBobThreshold", 0.7f, 0.0f, 2.0f, 1);
-    RegisterFloat(file, &self->juju.SurfaceThreshold, "JujuSurfaceThreshold", 1.0f, 0.0f, 5.0f, 1);
-    RegisterFloat(file, &self->juju.NaturalFrequency, "JujuSwimNaturalFrequency", 3.0f, 0.0f, 20.0f, 1);
-    RegisterFloat(file, &self->juju.DampingFactor, "JujuSwimDampingFactor", 0.7f, 0.0f, 3.0f, 1);
-    RegisterFloat(file, &self->juju.TimeConstant, "JujuSwimTimeConstant", 0.5f, 0.0f, 3.0f, 1);
-    RegisterFloat(file, &self->juju.SubmergedLateralDrag, "JujuSwimSubmergedLateralDrag", 4.0f, 0.0f, 10.0f, 1);
-    RegisterFloat(file, &self->juju.CurrentViscosity, "JujuSwimCurrentViscosity", 0.2f, 0.0f, 1.0f, 0);
-    RegisterFloat(file, &self->swimLimits.MaxTurnRate, "SwimMaxTurnRate", 3.5f, 0.0f, 10.0f, 0);
-    RegisterFloat(file, &self->swimLimits.MaxPitchRate, "SwimMaxPitchRate", 1.0f, 0.0f, 10.0f, 0);
-    RegisterFloat(file, &self->swimLimits.MaxPitch, "SwimMaxPitch", 0.7f, 0.0f, 1.57f, 0);
-    RegisterFloat(file, &self->swimLimits.MinDragVelocity, "SwimMinDragVelocity", 10.0f, 0.0f, 30.0f, 1);
-    RegisterFloat(file, &self->fishLimits.MaxTurnRate, "SwimFishMaxTurnRate", 2.5f, 0.0f, 10.0f, 0);
-    RegisterFloat(file, &self->fishLimits.MaxPitchRate, "SwimFishMaxPitchRate", 1.9f, 0.0f, 10.0f, 0);
-    RegisterFloat(file, &self->fishLimits.MaxPitch, "SwimFishMaxPitch", 1.57f, 0.0f, 1.57f, 0);
-    RegisterFloat(file, &self->fishLimits.MinDragVelocity, "SwimFishMinDragVelocity", 1000.0f, 0.0f, 3000.0f, 1);
-    RegisterFloat(file, &self->frog.WadeEnterDepth, "FrogWadeEnterDepth", 0.7f, -2.0f, 2.0f, 0);
-    RegisterFloat(file, &self->frog.WadeExitDepth, "FrogWadeExitDepth", 0.6f, -2.0f, 2.0f, 0);
-    RegisterFloat(file, &self->frog.NeutralSurfaceDepth, "FrogNeutralSurfaceDepth", 0.5f, -2.0f, 2.0f, 1);
-    RegisterFloat(file, &self->frog.BobThreshold, "FrogBobThreshold", 0.7f, -2.0f, 2.0f, 1);
-    RegisterFloat(file, &self->frog.SurfaceThreshold, "FrogSurfaceThreshold", 1.0f, -5.0f, 5.0f, 1);
-    RegisterFloat(file, &self->frog.NaturalFrequency, "FrogSwimNaturalFrequency", 3.0f, 0.0f, 20.0f, 1);
-    RegisterFloat(file, &self->frog.DampingFactor, "FrogSwimDampingFactor", 0.7f, 0.0f, 3.0f, 1);
-    RegisterFloat(file, &self->frog.TimeConstant, "FrogSwimTimeConstant", 0.5f, 0.0f, 3.0f, 1);
-    RegisterFloat(file, &self->frog.SubmergedLateralDrag, "FrogSwimSubmergedLateralDrag", 4.0f, 0.0f, 10.0f, 1);
-    RegisterFloat(file, &self->frog.CurrentViscosity, "FrogSwimCurrentViscosity", 0.2f, 0.0f, 1.0f, 0);
-    RegisterFloat(file, &self->SwimSubmergeThresholdVelociy, "SwimSubmergeThresholdVelociy", 6.0f, 0.0f, 20.0f, 0);
+    RegisterFloat(tuning, &self->swim.WadeEnterDepth, "WadeEnterDepth", 0.7f, -2.0f, 2.0f, 0);
+    RegisterFloat(tuning, &self->swim.WadeExitDepth, "WadeExitDepth", 0.6f, -2.0f, 2.0f, 0);
+    RegisterFloat(tuning, &self->swim.NeutralSurfaceDepth, "NeutralSurfaceDepth", 0.5f, -2.0f, 2.0f, 1);
+    RegisterFloat(tuning, &self->swim.BobThreshold, "BobThreshold", 0.7f, 0.0f, 2.0f, 1);
+    RegisterFloat(tuning, &self->swim.SurfaceThreshold, "SurfaceThreshold", 1.0f, 0.0f, 5.0f, 1);
+    RegisterFloat(tuning, &self->swim.NaturalFrequency, "SwimNaturalFrequency", 3.0f, 0.0f, 20.0f, 1);
+    RegisterFloat(tuning, &self->swim.DampingFactor, "SwimDampingFactor", 0.7f, 0.0f, 3.0f, 1);
+    RegisterFloat(tuning, &self->swim.TimeConstant, "SwimTimeConstant", 0.5f, 0.0f, 3.0f, 1);
+    RegisterFloat(tuning, &self->swim.SubmergedLateralDrag, "SwimSubmergedLateralDrag", 4.0f, 0.0f, 10.0f, 1);
+    RegisterFloat(tuning, &self->swim.CurrentViscosity, "SwimCurrentViscosity", 0.2f, 0.0f, 1.0f, 0);
+    RegisterFloat(tuning, &self->juju.WadeEnterDepth, "JujuWadeEnterDepth", 0.7f, 0.0f, 2.0f, 0);
+    RegisterFloat(tuning, &self->juju.WadeExitDepth, "JujuWadeExitDepth", 0.6f, 0.0f, 2.0f, 0);
+    RegisterFloat(tuning, &self->juju.NeutralSurfaceDepth, "JujuNeutralSurfaceDepth", 0.5f, 0.0f, 2.0f, 1);
+    RegisterFloat(tuning, &self->juju.BobThreshold, "JujuBobThreshold", 0.7f, 0.0f, 2.0f, 1);
+    RegisterFloat(tuning, &self->juju.SurfaceThreshold, "JujuSurfaceThreshold", 1.0f, 0.0f, 5.0f, 1);
+    RegisterFloat(tuning, &self->juju.NaturalFrequency, "JujuSwimNaturalFrequency", 3.0f, 0.0f, 20.0f, 1);
+    RegisterFloat(tuning, &self->juju.DampingFactor, "JujuSwimDampingFactor", 0.7f, 0.0f, 3.0f, 1);
+    RegisterFloat(tuning, &self->juju.TimeConstant, "JujuSwimTimeConstant", 0.5f, 0.0f, 3.0f, 1);
+    RegisterFloat(tuning, &self->juju.SubmergedLateralDrag, "JujuSwimSubmergedLateralDrag", 4.0f, 0.0f, 10.0f, 1);
+    RegisterFloat(tuning, &self->juju.CurrentViscosity, "JujuSwimCurrentViscosity", 0.2f, 0.0f, 1.0f, 0);
+    RegisterFloat(tuning, &self->swimLimits.MaxTurnRate, "SwimMaxTurnRate", 3.5f, 0.0f, 10.0f, 0);
+    RegisterFloat(tuning, &self->swimLimits.MaxPitchRate, "SwimMaxPitchRate", 1.0f, 0.0f, 10.0f, 0);
+    RegisterFloat(tuning, &self->swimLimits.MaxPitch, "SwimMaxPitch", 0.7f, 0.0f, 1.57f, 0);
+    RegisterFloat(tuning, &self->swimLimits.MinDragVelocity, "SwimMinDragVelocity", 10.0f, 0.0f, 30.0f, 1);
+    RegisterFloat(tuning, &self->fishLimits.MaxTurnRate, "SwimFishMaxTurnRate", 2.5f, 0.0f, 10.0f, 0);
+    RegisterFloat(tuning, &self->fishLimits.MaxPitchRate, "SwimFishMaxPitchRate", 1.9f, 0.0f, 10.0f, 0);
+    RegisterFloat(tuning, &self->fishLimits.MaxPitch, "SwimFishMaxPitch", 1.57f, 0.0f, 1.57f, 0);
+    RegisterFloat(tuning, &self->fishLimits.MinDragVelocity, "SwimFishMinDragVelocity", 1000.0f, 0.0f, 3000.0f, 1);
+    RegisterFloat(tuning, &self->frog.WadeEnterDepth, "FrogWadeEnterDepth", 0.7f, -2.0f, 2.0f, 0);
+    RegisterFloat(tuning, &self->frog.WadeExitDepth, "FrogWadeExitDepth", 0.6f, -2.0f, 2.0f, 0);
+    RegisterFloat(tuning, &self->frog.NeutralSurfaceDepth, "FrogNeutralSurfaceDepth", 0.5f, -2.0f, 2.0f, 1);
+    RegisterFloat(tuning, &self->frog.BobThreshold, "FrogBobThreshold", 0.7f, -2.0f, 2.0f, 1);
+    RegisterFloat(tuning, &self->frog.SurfaceThreshold, "FrogSurfaceThreshold", 1.0f, -5.0f, 5.0f, 1);
+    RegisterFloat(tuning, &self->frog.NaturalFrequency, "FrogSwimNaturalFrequency", 3.0f, 0.0f, 20.0f, 1);
+    RegisterFloat(tuning, &self->frog.DampingFactor, "FrogSwimDampingFactor", 0.7f, 0.0f, 3.0f, 1);
+    RegisterFloat(tuning, &self->frog.TimeConstant, "FrogSwimTimeConstant", 0.5f, 0.0f, 3.0f, 1);
+    RegisterFloat(tuning, &self->frog.SubmergedLateralDrag, "FrogSwimSubmergedLateralDrag", 4.0f, 0.0f, 10.0f, 1);
+    RegisterFloat(tuning, &self->frog.CurrentViscosity, "FrogSwimCurrentViscosity", 0.2f, 0.0f, 1.0f, 0);
+    RegisterFloat(tuning, &self->SwimSubmergeThresholdVelociy, "SwimSubmergeThresholdVelociy", 6.0f, 0.0f, 20.0f, 0);
     self->depths = &self->swim;
     self->limits = &self->swimLimits;
 }

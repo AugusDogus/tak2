@@ -43,7 +43,7 @@ extern "C" {
 extern S32 lbl_80405F88;                // random seed
 extern F32 lbl_80406F70;                // pi / 2
 
-void RegisterFloat(AvatarTuning* tuning, F32* value, const char* name, float initial, float min, float max, int flag)
+void RegisterFloat(AvatarTuning* tuning, F32* value, const char* name, float def, float min, float max, int notify)
     asm("AvatarConfig__RegisterFloatSetting");
 }
 
@@ -70,7 +70,7 @@ void AvatarSwimSurface::Init()
     map->stick = &on_10C;
     map->handlers[INPUT_A][INPUT_PRESSED] = &on_11C;
     map->handlers[INPUT_B][INPUT_PRESSED] = &on_13C;
-#define SETTING(member, name, flag, initial, min, max) RegisterFloat(&avatar->tuning, &member, name, initial, min, max, flag)
+#define SETTING(member, name, notify, def, min, max) RegisterFloat(&avatar->tuning, &member, name, def, min, max, notify)
     SETTING(swim.NoThrustThreshold, "SwimSurfaceNoThrustThreshold", 0, 0.1f, 0.0f, 1.0f);
     SETTING(swim.StrokeSpeed, "SwimSurfaceStrokeSpeed", 1, 3.0f, 0.0f, 10.0f);
     SETTING(swim.KickSpeed, "SwimSurfaceKickSpeed", 1, 2.0f, 0.0f, 10.0f);

@@ -56,8 +56,6 @@ extern "C" {
 PathManager* GetPathManager() asm("GetPathMgr");
 int FindTarget(CAvatar* avatar, const TypeId* type, int kind, GP(char)* out, float range, float angle, int attach, float height)
     asm("CAvatar__FindTarget");
-
-int AvatarRoamSquirrel__FindClimbPath(AvatarRoamSquirrel* self, GP(Path)* out, F32* time);
 }
 
 extern template struct FunctorA<AvatarRoamSquirrel>;
@@ -129,7 +127,7 @@ void AvatarRoamSquirrel__StartAttack(AvatarRoamSquirrel* self)
     AvatarWeapons__SetCollisionEnabled((char*)&self->avatar->weapons, 1);
 }
 
-// Ends it.
+// Ends the attack.
 void AvatarRoamSquirrel__EndAttack(AvatarRoamSquirrel* self)
 {
     AvatarWeapons__SetCollisionEnabled((char*)&self->avatar->weapons, 0);
@@ -291,7 +289,7 @@ void AvatarRoamSquirrel::BeginStep(F32 dt)
 }
 
 static inline Vec3f EndOf(Path* path) { return path->EvaluateAtDistance(CPath__GetLength(path)); }
-// Slot 9 only exists in this class.
+// DebugDrawCurve is a method of BezierPath.
 static inline void DrawCurve(Path* path) { ((BezierPath*)path)->DebugDrawCurve(0.25f); }
 
 // Moves the avatar along the path, 3 units per second, or follows the lift in the air: meter falls to
@@ -409,7 +407,7 @@ void AvatarRoamSquirrel::End()
 }
 
 extern "C" {
-// The stick.
+// The stick: at most SquirrelMaxFlapSpeed in the air while unk_1F8 is set, else SquirrelMaxGlideSpeed. Ignored during a throw.
 void AvatarRoamSquirrel__OnStick(AvatarRoamSquirrel* self, float x, float y)
 {
     if (self->unk_21C) return;

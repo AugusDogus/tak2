@@ -81,7 +81,8 @@ void AvatarRoamState__OnStick(AvatarRoamState* self, float x, float y)
 
 // Sets the goal of the mode from the stick. With most cameras the avatar turns to the direction of the stick as seen on the
 // screen; with the others x turns it and y moves it forward. Up to NoSpeedThreshold the stick only turns the avatar.
-// While moving is set, the avatar turns no more and keeps stickSpeed.
+// While moving is set, the avatar turns no more and keeps stickSpeed. Script flag 0x8000 lets the stick only turn the avatar,
+// with 0x1000 it does nothing.
 void AvatarRoamState__SteerFromStick(AvatarRoamState* self, float x, float y, float maxSpeed)
 {
     CCameraMgr* camera = self->avatar->camera;

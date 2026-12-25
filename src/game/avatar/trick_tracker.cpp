@@ -550,7 +550,7 @@ float AvatarInput__GetStickAxis(AvatarInput* input, int axis)
 }
 
 // Goes on with the running trick or ends it, then searches the list for tricks that start. In the air grabs are started and the
-// stick turns the rider, beyond a dead zone of 0.3. A rail trick starts whenever no trick runs. Declared int, but returns nothing.
+// stick turns the rider, beyond a dead zone of 0.3. A rail trick starts whenever no trick runs.
 void AvatarTrickTracker__UpdateTricks(AvatarTrickTracker* self, TrickResult* out, float dt, AvatarInput* input, BoardTrick* trick, int which)
 {
     out->flags = 0;

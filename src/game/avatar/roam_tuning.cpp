@@ -11,23 +11,23 @@ enum { kEventSettingsChanged = EVENT_TO_AVATARS | 0x10 };
 extern "C" {
 // These bind a member to a name in the variable file of the avatar and set the default. If notify is set, a change of the
 // value sends kEventSettingsChanged. If the avatar has no such file, only the default is set.
-void RegisterFloat(AvatarTuning* file, F32* value, const char* name, float def, float min, float max, int notify)
+void RegisterFloat(AvatarTuning* tuning, F32* value, const char* name, float def, float min, float max, int notify)
     asm("AvatarConfig__RegisterFloatSetting");
-void RegisterInt(AvatarTuning* file, S32* value, const char* name, int def, int min, int max, int notify)
+void RegisterInt(AvatarTuning* tuning, S32* value, const char* name, int def, int min, int max, int notify)
     asm("AvatarConfig__RegisterIntSetting");
-void RegisterString(AvatarTuning* file, char* value, const char* name, const char* def, int size, int notify)
+void RegisterString(AvatarTuning* tuning, char* value, const char* name, const char* def, int size, int notify)
     asm("AvatarConfig__RegisterStringSetting");
 
 // The names of the settings are those of the members, with the name of the set in front.
-#define REGISTER_FLOAT(member, def, min, max, notify) RegisterFloat(file, &self->member, #member, def, min, max, notify)
+#define REGISTER_FLOAT(member, def, min, max, notify) RegisterFloat(tuning, &self->member, #member, def, min, max, notify)
 #define REGISTER_FLOAT_OF(set, member, def, min, max, notify) \
-    RegisterFloat(file, &self->set.member, #set #member, def, min, max, notify)
+    RegisterFloat(tuning, &self->set.member, #set #member, def, min, max, notify)
 #define REGISTER_SURFACE(form) \
-    RegisterString(file, self->form.Surface, #form "Surface", "", 20, 1); \
+    RegisterString(tuning, self->form.Surface, #form "Surface", "", 20, 1); \
     self->form.surfaceId = -1
 
 // Binds all settings.
-void AvatarRoamTuning__Register(AvatarRoamTuning* self, AvatarTuning* file)
+void AvatarRoamTuning__Register(AvatarRoamTuning* self, AvatarTuning* tuning)
 {
     REGISTER_SURFACE(Upright);
     REGISTER_FLOAT_OF(Upright, StepHeight, 0.1f, 0.0f, 1.0f, 0);
@@ -50,7 +50,7 @@ void AvatarRoamTuning__Register(AvatarRoamTuning* self, AvatarTuning* file)
     REGISTER_FLOAT_OF(Upright, SurfaceSampleRadius, 0.25f, 0.0f, 2.0f, 0);
     REGISTER_FLOAT_OF(Upright, HardFallSpeed, -7.0f, -20.0f, 0.0f, 1);
     REGISTER_FLOAT_OF(Upright, NoSpeedThreshold, 0.2f, 0.0f, 1.0f, 0);
-    RegisterInt(file, &self->Upright.OnOffSwitch, "OnOffSwitch", 0, 0, 1, 0);
+    RegisterInt(tuning, &self->Upright.OnOffSwitch, "OnOffSwitch", 0, 0, 1, 0);
 
     REGISTER_SURFACE(Sheep);
     REGISTER_FLOAT_OF(Sheep, StepHeight, 0.1f, 0.0f, 1.0f, 0);
@@ -239,9 +239,9 @@ void AvatarRoamTuning__Register(AvatarRoamTuning* self, AvatarTuning* file)
     REGISTER_FLOAT(JumpLaunchWindow, 0.5f, 0.0f, 2.0f, 0);
     REGISTER_FLOAT(JumpHopWindow, 0.5f, 0.0f, 2.0f, 0);
     REGISTER_FLOAT(JumpVelocityTimeConstant, 0.1f, 0.0f, 5.0f, 0);
-    RegisterString(file, self->SlickSurface, "SlickSurface", "", 20, 1);
+    RegisterString(tuning, self->SlickSurface, "SlickSurface", "", 20, 1);
     self->slickSurfaceId = -1;
-    RegisterInt(file, &self->NumSurfaceSamples, "NumSurfaceSamples", 6, 0, 20, 1);
+    RegisterInt(tuning, &self->NumSurfaceSamples, "NumSurfaceSamples", 6, 0, 20, 1);
     REGISTER_FLOAT(WallRepelDeltaSpeed, 0.5f, 0.0f, 10.0f, 0);
     REGISTER_FLOAT(MinMidAirDashDescentSpeed, 0.5f, 0.01f, 20.0f, 1);
     REGISTER_FLOAT(LiftTargetStep, 0.16f, 0.0f, 1.0f, 0);

@@ -6,12 +6,12 @@ extern template struct FunctorA<AvatarSwimSubmerged>;
 extern template struct FunctorB<AvatarSwimSubmerged>;
 extern template struct EventFunctor<AvatarSwimSubmerged>;
 
-// AvatarSwimSubmerged::unk_1A4 and the value of the animation variable "swimCommand".
-enum {
-    SWIM_GLIDE = 0,
-    SWIM_KICK = 1,
+// What the swimmer does, AvatarSwimSubmerged::unk_1A4. The animation script gets it as "swimCommand", with SWIM_STROKE for a dive.
+enum SwimCommand {
+    SWIM_GLIDE = 0,         // the A button is up
+    SWIM_KICK = 1,          // the A button is held
     SWIM_STROKE = 2,
-    SWIM_DIVE = 3                           // from the surface, the variable is SWIM_STROKE
+    SWIM_DIVE = 3           // from the surface
 };
 
 enum {
@@ -24,7 +24,7 @@ enum { INPUT_B = 0, INPUT_A = 4 };
 enum { INPUT_PRESSED = 0, INPUT_RELEASED = 1 };
 
 extern "C" {
-void RegisterFloat(AvatarTuning* tuning, F32* value, const char* name, float initial, float min, float max, int flag)
+void RegisterFloat(AvatarTuning* tuning, F32* value, const char* name, float def, float min, float max, int notify)
     asm("AvatarConfig__RegisterFloatSetting");
 }
 

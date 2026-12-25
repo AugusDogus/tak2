@@ -38,7 +38,7 @@ void CompleteStroke(AvatarSwimSubmerged* self, int thread)
 void MidDive(AvatarSwimSubmerged* self)
 {
     self->unk_1E0 = 1.0f;
-    self->mode->unk_560 = 1;
+    self->mode->unk_560 = 1;    // SWIM_DIVING, see swim_mode.cpp
 }
 
 // Event at the end of the dive: the body is left with the pitch of the dive, then the same as after a stroke.

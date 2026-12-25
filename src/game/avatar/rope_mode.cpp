@@ -22,13 +22,14 @@ extern const S32 lbl_80407084;                          // 0: the contact is not
 extern const S32 lbl_80407094;                          // 3: the avatar was moved out of the contact
 extern char lbl_8036E1F8[], lbl_8036E278[];             // vtables of AvatarModeRope and AvatarRopeState
 
-void RegisterFloat(AvatarTuning* tuning, F32* value, const char* name, float initial, float min, float max, int)
+void RegisterFloat(AvatarTuning* tuning, F32* value, const char* name, float def, float min, float max, int notify)
     asm("AvatarConfig__RegisterFloatSetting");
 void RegisterVector(AvatarTuning* tuning, Vec3f* value, const char* name, int, float x, float y, float z, float minX, float minY,
     float minZ, float maxX, float maxY, float maxZ) asm("TunableVec3");
 Vec3f HandWeaponPosition(AvatarWeapons* weapons) asm("AvatarWeapons__GetWeaponPos");
 int PlaySound(const char* name, Vec3f* pos, Vec3f* vel, S32* handle) asm("Sound__Play3D");
 int PlaySoundAt(const char* name, CActor* actor, S32* handle) asm("Sfx__Play3DDefault");
+// As built-in functions they give other code in RopeLaunch.
 float call_sinf(float) asm("sinf");
 float call_cosf(float) asm("cosf");
 }
@@ -125,7 +126,7 @@ AvatarModeRope::AvatarModeRope(CAvatar* avatar) : AvatarMode(avatar), state(avat
     AvatarRegisterScriptFunction(this->avatar, (void*)ScriptThunk_RopeSwingState, "RopeSwingState", this, 0);
 }
 
-// Destructor of AvatarModeRope; that of the state is not declared.
+// Destructor of AvatarModeRope.
 extern "C" void AvatarModeRope__dtor(AvatarModeRope* self, int flags)
 {
     OFF(char*, self, 4) = lbl_8036E1F8;
@@ -437,17 +438,17 @@ int AvatarModeRope__ResolveContact(AvatarModeRope* self, CActor* other, Contact*
     return lbl_80407094;
 }
 
-static inline bool HasGuise(AvatarInventory* inventory)
+static inline bool WearsGuise(AvatarInventory* inventory)
 {
-    bool has = true;
-    if (!inventory->guise) has = false;
-    return has;
+    bool wears = true;
+    if (!inventory->guise) wears = false;
+    return wears;
 }
 
 // Pulls in a rope, unless the avatar wears a guise or has just let go of this rope.
 int AvatarModeRope__TryRetrieve(AvatarModeRope* self, CRope* rope)
 {
-    if (HasGuise(self->avatar->inventory)) return 0;
+    if (WearsGuise(self->avatar->inventory)) return 0;
     if ((int)rope == self->unk_80 && self->unk_74 != 0.0f) return 0;
     return AvatarModeRope__Retrieve(self, rope);
 }
@@ -796,7 +797,7 @@ AvatarRopeState::AvatarRopeState(CAvatar* avatar, AvatarModeRope* mode)
     sound = 0;
 }
 
-// Destructor of AvatarRopeState, which the class does not declare.
+// Destructor of AvatarRopeState.
 extern "C" void AvatarRopeState__dtor(AvatarRopeState* self, int flags)
 {
     OFF(char*, self, 4) = lbl_8036E278;

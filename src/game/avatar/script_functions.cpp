@@ -7,17 +7,17 @@
 #include "game/script.h"
 #include "game/world.h"
 
-// Things that a script shows and hides with ShowBoneWeapon, weapon types.
+// Weapon types of the things that a script shows and hides with ShowBoneWeapon.
 enum {
     kShowThwark = 3,
     kShowBolas = 0x24,
     kShowClaws = 0x54
 };
 enum { kNoBone = 0xFF };
-enum { kSpiritCat = 1 };             // CGameMgr::guise
+enum { kSpiritCat = 1 };                // CGameMgr::guise
 
 extern "C" {
-extern S32 lbl_80404E08;                // set by a script: no Dreamshaker in the last level
+extern S32 lbl_80404E08;                // the final fight runs, set by Tlaloc__FinalFightParams
 
 // Makes a function callable from the scripts; it gets the owner as its last argument. `unused` is always 0. Like the
 // next one it is declared int and returns nothing.
@@ -58,11 +58,11 @@ void ShowBoneWeapon(CAvatar* self, int thread)
 }
 }
 
-static inline bool IsGuised(U32 guise)
+static inline bool WearsGuise(U32 guise)
 {
-    bool guised = true;
-    if (!guise) guised = false;
-    return guised;
+    bool wears = true;
+    if (!guise) wears = false;
+    return wears;
 }
 // The thread with the variables of the weapons.
 static inline bool HasWeaponThread(ts_Actor* ts)
@@ -78,7 +78,7 @@ int Avatar__CanUseThwark(CAvatar* self)
 {
     U32 guise = self->inventory->guise;
     int can = 0;
-    if (IsGuised(guise)) {
+    if (WearsGuise(guise)) {
         switch (guise) {
         case AVATAR_ITEM_LOK:
         case AVATAR_ITEM_JIBOLBA:

@@ -27,7 +27,7 @@ extern "C" AvatarModeSwim* AvatarModeSwim__Construct(AvatarModeSwim* self, CAvat
     new (&self->waterHeight) LazyValue<AvatarModeSwim, F32>;
     new (&self->waterMaterial) LazyValue<AvatarModeSwim, U32>;
     new (&self->waterFlow) LazyValue<AvatarModeSwim, Vec3f>;
-    self->unk_560 = 3;
+    self->unk_560 = 3;     // SWIM_FREE, see swim_mode.cpp
     self->unk_5E0 = 0;
     self->unk_5F4 = 0;
     return self;
@@ -90,7 +90,8 @@ void AvatarModeSwim::TuningChanged()
     submerged.AvatarSwimSubmerged::TuningChanged();
 }
 
-static inline void PlaceOnFeet(CAvatar* avatar) { avatar->pos = avatar->feet - avatar->feetOffset * avatar->rot; }
+// Puts the avatar where its feet are.
+static inline void PlaceAtFeet(CAvatar* avatar) { avatar->pos = avatar->feet - avatar->feetOffset * avatar->rot; }
 
 // Turns the body to the pitch and the yaw of the avatar. The feet stay where they are.
 extern "C" void AvatarModeSwim__SetPitch(AvatarModeSwim* self, float pitch)
@@ -98,6 +99,6 @@ extern "C" void AvatarModeSwim__SetPitch(AvatarModeSwim* self, float pitch)
     self->pitch = pitch;
     self->avatar->rot.SetRotX(pitch);
     self->avatar->rot.RotateY(self->avatar->yaw);
-    PlaceOnFeet(self->avatar);
+    PlaceAtFeet(self->avatar);
     self->avatar->Actor_v20();
 }
