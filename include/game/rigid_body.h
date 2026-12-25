@@ -23,6 +23,7 @@ public:
         volumes = 0;
     }
     virtual ~RigidBodyInterface();                                          // slot 4, 0x801B2934
+    virtual int ActorInterface_v15();                                       // slot 15, 0x801B47B4
     virtual CollisionVolumeSet* ActorInterface_v16();                       // slot 16, 0x801B5C70: the volumes when used
     virtual void ActorInterface_v17(int use);                               // slot 17, 0x801B5C8C
     // The point p touches something with normal n that moves with velocity vel and has the surface type surface.
