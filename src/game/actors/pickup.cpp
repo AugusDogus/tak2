@@ -47,7 +47,7 @@ struct PickupRecord {
     F32 bobTime;                        // 0x0C
     F32 lastSubmersion;                 // 0x10
     S32 id;                             // 0x14
-    U8 unk_18;
+    U8 unk_18;                          // CPickup::unk_5E8
     char unk_19[7];
     U32 holder;                         // 0x20, its saveKey, 0 for none
     unsigned taken : 1;                 // 0x24
@@ -931,7 +931,7 @@ void Pickup__SpawnFeather(const Vec3f& pos, const Vec3f& vel, int visibilitySet,
     }
 }
 
-// Called at the end of the life when exclusive is set, does nothing.
+// Called at the end of the life of an exclusive pickup, does nothing.
 void CPickup__OnLifeEnd(CPickup* self) {}
 
 // Limits the life to so many seconds; a shorter limit stays. It blinks in the last fifth or so.

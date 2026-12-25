@@ -74,7 +74,7 @@ typedef void (*ts_NativeFn)(ts_Actor* ts, int thread, int arg);
 // Reference from a script to a native function, resolved by name hash when a thread is created.
 struct ts_Import {
     S32 nameHash;
-    S32 unk_4;
+    S32 unk_4;            // only byte-swapped by the loader, as the unk_ members of ts_VarDef
 };
 
 // Declaration of a script variable.

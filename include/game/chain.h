@@ -325,7 +325,7 @@ struct ClothDef {
     GP(ClothMesh) meshes;           // 0x18
     GP(U16) corners;                // 0x1C the vertices around each vertex, in runs of triangles
     GP(TextureSet) textures;        // 0x20 set when the file is loaded
-    S32 unk_24;
+    S32 unk_24;                     // goes with textures to ProcModel::SetTextures, which only stores it
     U16 vertCount;                  // 0x28
     U16 edgeCount;                  // 0x2A
     U16 triCount;                   // 0x2C

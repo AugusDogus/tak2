@@ -718,7 +718,7 @@ int CAvatar__ResetDoorTimer(CAvatar* self)
 const char* CAvatar::GetTypeName() { return "Avatar"; }
 
 extern "C" {
-// The avatar took `taken` into its hand: the other pickups whose exclusive is set have at most 5 seconds left.
+// The avatar took `taken` into its hand: the other exclusive pickups have at most 5 seconds left.
 void CAvatar__ExpireOtherPickups(CAvatar* self, CActor* taken)
 {
     for (ActorListNode* node = gActorMgr->all.head; node; node = gActorMgr->all.Next(node)) {

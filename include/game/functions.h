@@ -2472,7 +2472,7 @@ void LevelScript__HandleEvent(LevelScript* self, int id, void* data, CActor* sen
 int LevelScript__GetSaveHeaderSize(LevelScript* self);
 int LevelScript__GetSaveSize(LevelScript* self);
 void ShatterPieces__SerializeState(char*, char*, int);
-CSimple* Simple__CreateFromType(const char* type, const char* model, const char* modelPath, const char* script, const Vec3f& pos, float yaw, int visibilitySet);  // declared differently in Simple__CreateFromType
+CSimple* Simple__CreateFromType(const char* type, const char* model, const char* modelPath, const char* script, const Vec3f& pos, float yaw, int visibilitySet);
 int Game__GetNewRandomIntImpl(S32* last, int lo, int hi);
 int Game__GetNewRandomIntListImpl(S32* list, int count, int lo, int hi);
 char* CPickup__ctor(void*);
@@ -8191,7 +8191,7 @@ void AnimScript__CreateThread(ts_Actor* ts, int thread, ts_Script* script);
 void AnimScript__DestroyThread(ts_Actor* ts, int thread);
 void ts_StartScript(ts_Actor* ts, int thread, unsigned label, int restart);
 void AnimScript__SetLabelAddress(ts_Actor* ts, int thread, int entry);
-void ts_Advance(ts_Actor* ts, int thread, int ticks);  // declared differently in CZipline__PreUpdate CRope__PreUpdate CinematicCamera__ComputeMatrix CActor__Animate
+void ts_Advance(ts_Actor* ts, int thread, int ticks);
 int AnimScript__CopyVariablesByName(ts_Actor* to, int toThread, ts_Actor* from, int fromThread);
 int AnimScript__GetThreadSaveSize(ts_Actor* ts, int thread);
 #endif

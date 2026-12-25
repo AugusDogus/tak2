@@ -24,7 +24,7 @@ struct MoverRecord {
     S32 unk_1C;
     F32 density;                    // 0x20
     BallisticPath ballistic;        // 0x24
-    S32 unk_60;
+    S32 unk_60;                     // written as 0, never read
     U32 mount;                      // 0x64, CActor::saveKey, 0 for none
     U32 ignoreSupport;              // 0x68, the same
     U32 frictionEnabled : 1;        // 0x6C

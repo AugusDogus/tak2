@@ -247,7 +247,7 @@ SIZE_CHECK(RenderEffect, 0x4);
 
 // The part of an instance that is not needed for drawing.
 struct InstanceInfo {
-    S32 unk_00;
+    S32 unk_00;                     // set to 0, never read, as unk_04 and unk_10
     S32 unk_04[2];
     S32 drawnFrame;                 // 0x0C: number of the frame in which it was drawn last
     S32 unk_10;
@@ -320,7 +320,7 @@ struct Instance {
         } fileAnim;                 // the same in the file
     };
     GP(InstanceInfo) info;          // 0x94
-    U16 unk_98;
+    U16 unk_98;                     // only copied from another instance
     U16 lightMask;                  // 0x9A: kLightMask bits
     S32 id;                         // 0x9C
     GP(LightSet) lights;            // 0xA0
@@ -444,7 +444,7 @@ OFFSET_CHECK(ProcGeometry, materials, 0x30);
 struct ProcModel {
     GP(VertexBufferRef) vertices;
     GP(void) textures;              // 0x04: a TextureSet or TextureSetFile, never read
-    S32 unk_08;                     // 0x08
+    S32 unk_08;                     // 0x08: set with textures, never read
     S32 mode;                       // 0x0C
     S32 layerCount;                 // 0x10: -1 for the number in the vertex buffer
     GP(ProcGeometry) geometry;      // 0x14

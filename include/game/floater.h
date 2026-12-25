@@ -208,7 +208,7 @@ struct MoverNavigator {
     S32 moveWhileTurning;           // 0x7C, walks at once instead of turning on the spot
     S32 stopAtRadius;               // 0x80
     S32 snapToRadius;               // 0x84, put back onto the circle when it is nearer
-    S32 unk_88;
+    S32 unk_88;                     // no code uses it
     S32 avoidObstacles;             // 0x8C
     S32 detour;                     // 0x90, waypoint is beside an obstacle
     S32 detourPositive;             // 0x94, the last detour was at a positive angle
