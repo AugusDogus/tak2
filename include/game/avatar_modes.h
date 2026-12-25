@@ -726,7 +726,7 @@ public:
     S32 longBox;                        // 0x130, the collision box is longer in front
     Vec3f fuseSoundPos;                 // 0x134, where the last puff went off
     S32 fuseSound;                      // 0x140, loop
-    F32 fuseSoundTime;                  // 0x144
+    F32 fuseSoundTime;                  // 0x144, seconds until it stops
     AvatarDustPuff puffs[32];         // 0x148
     S32 puffsActive;                    // 0x4C8
     F32 nextPuffTime;                   // 0x4CC
@@ -750,14 +750,14 @@ OFFSET_CHECK(AvatarRoamBoomDust, longBox, 0x130);
 enum AvatarInteractStep {
     AVATAR_INTERACT_NONE = 0,
     AVATAR_INTERACT_TAKE_TOUCHED = 1,       // a pickup that was touched
-    AVATAR_INTERACT_TAKE_TOUCHED_2 = 2,
+    AVATAR_INTERACT_TAKE_TOUCHED_2 = 2,     // the same with another animation, nothing starts it
     AVATAR_INTERACT_UNUSED_3 = 3,
     AVATAR_INTERACT_USE_SHRINE = 4,
     AVATAR_INTERACT_UNUSED_5 = 5,
     AVATAR_INTERACT_UNUSED_6 = 6,
     AVATAR_INTERACT_TURN_DEVICE = 7,        // the device follows the animation; only the unbound handler onTurnDevice starts it
     AVATAR_INTERACT_UNUSED_8 = 8,           // empties the hand
-    AVATAR_INTERACT_PICK_UP = 9,            // a pickup in reach, with the action button
+    AVATAR_INTERACT_PICK_UP = 9,            // a pickup in reach, with the B button while swimming
     AVATAR_INTERACT_STICK_FORWARD = 10,     // event 0x57: another animation while the stick is pushed forward, A ends it
     AVATAR_INTERACT_UNUSED_11 = 11,
     AVATAR_INTERACT_STUMBLE = 12,           // to AvatarModeInteract::goal, with the script function StumbleToTarget
@@ -2713,8 +2713,8 @@ inline void AvatarModeFloat::AfterSteps() {}
 // Hanging on a ledge.
 class AvatarLedgeState : public AvatarState {
 public:
-    S32 justGrabbed;                    // 0x8
-    S32 hanging;                        // 0xC
+    S32 justGrabbed;                    // 0x8, until the next Think, never read
+    S32 hanging;                        // 0xC, never read
     U32 flags;                          // 0x10
     S32 noLedgeHangSurface;             // 0x14, number of the surface type NoLedgeHang
     S32 ledgeHangSurface;               // 0x18, number of the surface type LedgeHang; never read
