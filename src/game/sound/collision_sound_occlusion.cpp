@@ -34,34 +34,6 @@ CollisionSoundOcclusion* CollisionSoundOcclusion__ctor(CollisionSoundOcclusion* 
 
 CollisionSoundOcclusion::~CollisionSoundOcclusion() {}
 
-// RayShape, whose constructor sets the members in another order.
-struct OcclusionRay : CollisionShape {
-    Vec3f start, dir;
-    U32 flags;
-    F32 t0, t1, t;
-    GP(CollisionPair) hit;
-    S32 active;
-
-    OcclusionRay()
-    {
-        type = kShapeRay;
-        ZeroVec(start);
-        dir.Set(1.0f, 0.0f, 0.0f);
-        t0 = 0.0f;
-        active = 0;
-        t1 = 1.0f;
-        U32 f = 0;
-        f = RayShape::Mix(f, kRayHitBoth, kRaySideMask);
-        f = RayShape::Mix(f, kRaySegment, kRayRangeMask);
-        f = RayShape::Mix(f, kRayAll, kRayModeMask);
-        flags = f;
-    }
-    void SetSegment(const Vec3f& a, const Vec3f& b) { start = a; dir = b - a; }
-    void SetSides(U32 k) { flags = (flags & ~kRaySideMask) | (k & kRaySideMask); }
-    void SetMode(U32 k) { flags = (flags & ~kRayModeMask) | (k & kRayModeMask); }
-};
-SIZE_CHECK(OcclusionRay, sizeof(RayShape));
-
 static inline RayMeshPair* NewPair(MarkPool* pool, RayShape* ray, MeshShape* mesh)
 {
     if (pool) return new (pool) RayMeshPair(pool, ray, mesh);
@@ -71,13 +43,13 @@ static inline RayMeshPair* NewPair(MarkPool* pool, RayShape* ray, MeshShape* mes
 // Finds the faces between the two points that are turned to `from`. Next returns them one by one. 0 if there are none.
 int CollisionSoundOcclusion::Begin(const Vec3f* from, const Vec3f* to)
 {
-    OcclusionRay ray;
+    RayShape ray;
     ray.SetSegment(*from, *to);
     ray.SetSides(kRayHitFront);
     ray.SetMode(kRayAll);
     CCollisionMgr* world = gCollision;
     world->pool.Rewind();
-    pair = NewPair(&world->pool, (RayShape*)&ray, (MeshShape*)(CollisionShape*)world->terrain.shape);
+    pair = NewPair(&world->pool, &ray, (MeshShape*)world->terrain.shape);
     if (!pair) return 0;
     cursor = 0;
     return pair->Test();
@@ -202,7 +174,7 @@ void RayMeshPair__dtor(RayMeshPair* self, int flags)
         }
     }
     if (self->hits) PoolDelete(self->hits);
-    TriangleCells& found = self->walk.walk.found;
+    TriangleCells& found = self->walk.parts.walk.found;
     if (found.pool && found.lock) found.pool->Unlock(found.lock);
     found.lock = 0;
     OFF(const char*, self, 0x10) = pooledObjectVtable;

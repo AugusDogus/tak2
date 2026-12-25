@@ -10,7 +10,6 @@
 #include "game/texture.h"
 
 extern "C" {
-extern const F32 lbl_80406F70;              // pi / 2
 extern Mtx44 lbl_803DA5E4;                  // model to view, of the model that is drawn
 extern Color lbl_804058B8;                  // material colour of the models
 extern TevMaterial* lbl_804058C0;           // setup of the debug lines, made when they are drawn first

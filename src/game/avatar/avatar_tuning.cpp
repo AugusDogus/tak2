@@ -28,12 +28,12 @@ AvatarTuning::AvatarTuning()
     fileName = 0;
     avatar = 0;
     if (!lbl_8040511C) {
-        gAvatarSurfaceTypes = (SurfaceTypeTable*)NameList__Construct(operator new(sizeof(SurfaceTypeTable)));
-        NameList__Load((char*)gAvatarSurfaceTypes, "tables\\AvaType.tbl");
+        gAvatarSurfaceTypes = new SurfaceTypeTable;
+        NameList__Load(gAvatarSurfaceTypes, "tables\\AvaType.tbl");
         lbl_80406414 = new AvatarSurfaceTable;
         AvatarSurfaceTable__SetTypes(lbl_80406414, gAvatarSurfaceTypes, gSurfaces);
         lbl_8040513C = lbl_80406418 = AvatarSurfaceRecord__ctor((AvatarSurfaceRecord*)operator new(sizeof(AvatarSurfaceRecord)));
-        TableSet__AddRecord((char*)lbl_80406414, (char*)lbl_80406418);
+        TableSet__AddRecord((SurfacePairTable*)lbl_80406414, (SurfaceRecord*)lbl_80406418);
         TableSet__Load(lbl_80406414, "tables\\AvaSurf.tbd");
         fn_8014A70C(lbl_80406418);
     }
@@ -47,7 +47,7 @@ AvatarTuning::~AvatarTuning()
         fileName = 0;
     }
     if (lbl_8040511C == 1) {
-        if (gAvatarSurfaceTypes) NameList__Destroy((char*)gAvatarSurfaceTypes, 3);
+        if (gAvatarSurfaceTypes) NameList__Destroy(gAvatarSurfaceTypes, 3);
         delete lbl_80406414;
         delete lbl_80406418;
     }
@@ -173,6 +173,6 @@ void AvatarTuning__Changed(AvatarTuning* self)
 {
     if (self->UseCollision) self->extents = &self->collision;
     else self->extents = &self->collisionNow;
-    self->collisionSurfaceId = SurfaceType__ResolveKineticName((char*)gSurfaces, self->CollisionSurface, self->collisionSurfaceId, sizeof(self->CollisionSurface));
+    self->collisionSurfaceId = SurfaceType__ResolveKineticName(gSurfaces, self->CollisionSurface, self->collisionSurfaceId, sizeof(self->CollisionSurface));
 }
 }

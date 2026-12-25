@@ -1,18 +1,11 @@
 // The static scenery as an entity (CStageStatic): its shapes are the static boxes near the entity that asks.
-// The functions are virtuals of the class, see game/entity.h.
-#define OWNS_802304E4
+// The functions are virtuals of the class, see game/collision.h.
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/entity.h"
 #include "game/pool.h"
 
 typedef PooledArray<GP(StaticBox)> StaticBoxArray;
-
-extern "C" {
-void TerrainQuadtree__QueryLine(TerrainQuadtree* self, StaticBoxArray* out, const Vec3f* start, const Vec3f* dir);
-void TerrainQuadtree__QueryRect(TerrainQuadtree* self, StaticBoxArray* out, const RectXZ* rect);
-void CollisionShape__DebugDraw(CollisionShape* shape, int color);
-}
 
 static inline StaticBoxArray* NewArray(MarkPool* pool)
 {
@@ -41,11 +34,11 @@ static inline void Flatten(StageVolume* volume)
 {
     if (!volume->kind) return;
     switch (volume->kind) {
-    case 1:
+    case StageVolume::kSegment:
         SetSegment(volume->rect, volume->start, volume->delta);
         break;
-    case 2:
-        Rect__SetFromAabbXZ(&volume->rect.minX, &volume->lo.x);
+    case StageVolume::kBox:
+        Rect__SetFromAabbXZ(&volume->rect, &volume->box);
         break;
     }
 }
@@ -54,7 +47,7 @@ static inline bool Collect(FoundBoxes* found, TerrainQuadtree* tree, StageVolume
     found->boxes = NewArray(found->pool);
     if (!found->boxes) return false;
     found->boxes->count = 0;
-    if (volume->kind == 1) {
+    if (volume->kind == StageVolume::kSegment) {
         for (; tree; tree = tree->next) TerrainQuadtree__QueryLine(tree, found->boxes, &volume->start, &volume->delta);
     } else {
         Flatten(volume);

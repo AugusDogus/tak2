@@ -16,7 +16,7 @@ AvatarSurfaceRecord* AvatarSurfaceRecord__ctor(AvatarSurfaceRecord* self)
     self->table = 0;
     self->next = 0;
     OFF(void*, self, 0x8) = lbl_8037B8C0;
-    AvatarSurfaceGrid__ctor((char*)self + 0xC);
+    AvatarSurfaceGrid__ctor((RecordTable<AvatarSurface>*)((char*)self + 0xC));
     OFF(void*, self, 0xC) = lbl_8036AD50;
     OFF(void*, self, 0x8) = lbl_8036ADD0;
     self->properties = 0;
@@ -29,7 +29,7 @@ void AvatarSurfaceRecord__dtor(AvatarSurfaceRecord* self, int flags)
     OFF(void*, self, 0xC) = lbl_8036AD50;
     OFF(void*, self, 0x8) = lbl_8036ADD0;
     self->AvatarSurfaceRecord::FreeCells();
-    AvatarSurfaceGrid__dtor((char*)self + 0xC, 0);
+    AvatarSurfaceGrid__dtor((RecordTable<AvatarSurface>*)((char*)self + 0xC), 0);
     SurfaceRecord__Destroy(self, flags);
 }
 

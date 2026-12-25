@@ -2,6 +2,7 @@
 #define GAME_BYTE_ORDER_H
 // Reversal of the bytes of numbers that a file holds in the other byte order.
 #include "port/types.h"
+#include "math/vec.h"
 
 static inline U32 Swapped(U32 v)
 {
@@ -36,6 +37,15 @@ static inline F32 Swapped(F32 v)
     to[3] = from[0];
     return r;
 }
+static inline U16 Swapped(U16 v)
+{
+    U16 r;
+    char* from = (char*)&v;
+    char* to = (char*)&r;
+    to[0] = from[1];
+    to[1] = from[0];
+    return r;
+}
 // In place
 static inline void Swap(U32& x) { x = Swapped(x); }
 static inline void Swap(S32& x) { x = Swapped(x); }
@@ -50,6 +60,12 @@ static inline void Swap(U16& x)
     to[0] = from[1];
     to[1] = from[0];
     x = r;
+}
+static inline void Swap(Vec3f& v)
+{
+    v.x = Swapped(v.x);
+    v.y = Swapped(v.y);
+    v.z = Swapped(v.z);
 }
 
 #endif

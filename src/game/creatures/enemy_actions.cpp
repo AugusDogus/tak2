@@ -150,91 +150,6 @@ float CActor__GetGroundHeight(CActor* self)
 }
 }
 
-// CQueryLine of game/query.h, written out: CActor__IsWayBlocked copies the class id member by member, which orders its loads differently.
-extern "C" {
-extern char CStageEntity__vtable[], CQuery__vtable[], lbl_80384B70[];
-}
-struct LineQueryEntity {
-    TypeId type;
-    Flags category, includeMask, includeLacking, excludeMask, excludeLacking;
-    S32 selectShape;
-    CActor* ignoreActor;
-    void* shape;
-    char* vtable;
-
-    LineQueryEntity(const TypeId& id)
-    {
-        vtable = CStageEntity__vtable;
-        type.value = id.value;
-        type.mask = id.mask;
-        type.childMask = id.childMask;
-        type.childShift = id.childShift;
-        category = kLayerNone;
-        includeMask = kLayerAll;
-        includeLacking = kLayerNone;
-        excludeMask = kLayerNone;
-        excludeLacking = kLayerNone;
-        selectShape = 1;
-        ignoreActor = 0;
-        shape = 0;
-    }
-};
-struct LineQueryHead : LineQueryEntity {
-    LineQueryHead(const TypeId& id) : LineQueryEntity(id) { vtable = CQuery__vtable; }
-};
-struct LineQueryBase : LineQueryHead {
-    S32 ownShape;
-    SingleShapeInterface single;
-    IgnoreList* ignored;
-    S32 ownsIgnored;
-    PoolMark mark;
-
-    LineQueryBase(const TypeId& id) : LineQueryHead(id)
-    {
-        category |= kLayer20000000;
-        ignored = 0;
-        ownsIgnored = 0;
-        selectShape = 1;
-        ignoreActor = 0;
-        ownShape = 0;
-    }
-    void ApplyIgnored()
-    {
-        if (ignored == 0) {
-            selectShape = 0;
-            ignoreActor = 0;
-            return;
-        }
-        int n = ignored->count;
-        if (n > 1) {
-            selectShape = 1;
-        } else {
-            selectShape = 0;
-            if (n == 1) ignoreActor = ignored->data[0];
-            else ignoreActor = 0;
-        }
-    }
-};
-struct LineQueryTyped : LineQueryBase {
-    LineQueryTyped(const TypeId& id) : LineQueryBase(id) { vtable = lbl_80384B70; }
-};
-struct LineQuery : LineQueryTyped {
-    RayShape ray;
-
-    LineQuery(const TypeId& id = kClass_64000000[0]) : LineQueryTyped(id)
-    {
-        selectShape = 0;
-        ownShape = 1;
-        shape = &ray;
-        single.SetShape(&ray);
-        ApplyIgnored();
-    }
-    void Destroy(int flags) asm("CastQuery__dtor_a");    // the destructor of CQueryLine
-    RayShape& GetRay() { return ray; }
-};
-SIZE_CHECK(LineQuery, 0x90);
-
-static inline int Cast(LineQuery& query, RayHit& hit) { return hit.Fill(query.GetRay(), gCollision->Find((CStageEntity*)&query)); }
 // The detour through Same only adds an inline level, which CActor__IsWayAheadBlocked needs.
 static inline RayShape& Same(RayShape& ray) { return ray; }
 static inline int Cast(CQueryLine& query, RayHit& hit) { return hit.Fill(Same(query.GetRay()), gCollision->Find(&query)); }
@@ -251,22 +166,19 @@ int CActor__IsWayBlocked(CActor* self, const Vec3f to)
     Segment line;
     line.a = start;
     line.b = end;
-    LineQuery query;
+    CQueryLine query;
     query.GetRay().SetSegment(line.a, line.b);
     query.excludeMask = kLayer02000000.Plus(kLayer00000800);
     RayHit hit;
     if (Cast(query, hit)) {
-        query.Destroy(2);
         return 1;
     }
     line.a = end;
     line.b.y -= 1.5f;
     query.GetRay().SetSegment(line.a, line.b);
     if (Cast(query, hit)) {
-        query.Destroy(2);
         return 0;
     }
-    query.Destroy(2);
     return 1;
 }
 

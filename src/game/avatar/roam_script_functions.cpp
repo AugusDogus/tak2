@@ -21,7 +21,6 @@ extern GP(const char) lbl_803A2EE0[21];     // the other foot
 extern GP(const char) lbl_803A3030[21];     // roll effects
 extern GP(const char) lbl_803A3084[21];     // landing effects
 extern GP(const char) lbl_803A30D8[21];     // slide effects
-extern F32 lbl_80406F8C;                    // 180 / pi
 
 }
 

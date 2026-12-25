@@ -47,8 +47,6 @@ SIZE_CHECK(TriggerBoxRecord, 0x1C);
 extern "C" {
 extern Vec3f lbl_803D613C;              // zero
 extern const char* lbl_8040509C[1];     // surface names for TriggerType::surface
-extern char lbl_80344EA0[];             // vtable of PooledObject
-extern char lbl_803736A8[];             // vtable of ObbObbPair
 
 extern Vec3f lbl_803BF74C;              // normal of a contact from above, down; set on first use
 extern S32 lbl_80405B94;                // 1 once it is set
@@ -64,30 +62,6 @@ void SendToHandler(CEventDispatcher* events, int id, const void* data, CActor* s
 void SendToActor(CEventDispatcher* events, int id, const void* data, CActor* sender, CActor* to) asm("CEventDispatcher__SendTo");
 void SendToEveryone(CEventDispatcher* events, int id, const void* data, CActor* sender) asm("CEventDispatcher__SendToAll");
 }
-
-// ObbObbPair with an inline destructor, for a test on the stack.
-struct LocalPooled {
-    GP(MarkPool) pool;
-    S32 links[3];
-    GP(char) vtable;                    // 0x10
-    LocalPooled(MarkPool* p) : pool(p) {}
-    ~LocalPooled() { vtable = lbl_80344EA0; }
-};
-struct LocalPair : LocalPooled {
-    S32 kind;                           // 0x14, CollisionPairKind
-    GP(ObbShape) a;
-    GP(ObbShape) b;
-    LocalPair(MarkPool* p, int k, ObbShape* x, ObbShape* y) : LocalPooled(p) { kind = k; vtable = lbl_803736A8; a = x; b = y; }
-};
-struct LocalObbPair : LocalPair {
-    U32 done;                           // 0x20
-    char results[0x154];
-    Vec3f points[48];                   // 0x178
-    char result[0x28];
-    LocalObbPair(ObbShape* x, ObbShape* y) : LocalPair(0, kPairObbObb, x, y) { done = 0; }
-    int Test() { return ObbObbPair__Test(this); }
-};
-SIZE_CHECK(LocalObbPair, sizeof(ObbObbPair));
 
 template <class T> static inline ObbShape* BoxOf(T* actor) { return (ObbShape*)actor->ActorInterface_v14(); }
 static inline bool IsInBox(const ObbShape* box, const Vec3f& point)
@@ -365,8 +339,8 @@ void CTriggerBox__CheckAvatars(CTriggerBox* self, int fire, int stopAtFirst)
             inside = IsInBox(BoxOf(self), avatar->Pos());
         } else {
             ObbShape* box = BoxOf(self);
-            LocalObbPair pair(box, BoxOf(avatar));
-            LocalObbPair* p = &pair;     // a direct call gives other code
+            StackObbObbPair pair(box, BoxOf(avatar));
+            StackObbObbPair* p = &pair;     // a direct call gives other code
             inside = p->Test();
         }
         if (!IsNull(self->actorsInside)) {
@@ -439,8 +413,8 @@ void CTriggerBox__CheckActor(CTriggerBox* self, CSimple* other)
         inside = IsInBox(BoxOf(self), other->Pos());
     } else {
         ObbShape* box = BoxOf(self);
-        LocalObbPair pair(box, BoxOf(other));
-        LocalObbPair* p = &pair;     // a direct call gives other code
+        StackObbObbPair pair(box, BoxOf(other));
+        StackObbObbPair* p = &pair;     // a direct call gives other code
         inside = p->Test();
     }
     if (self->actorsInside) {

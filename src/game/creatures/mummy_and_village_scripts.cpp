@@ -10,7 +10,6 @@
 
 extern "C" {
 extern S32 lbl_80405F88;                    // state of the random numbers
-extern const F32 lbl_80406F74;              // pi / 4
 extern const char* lbl_80390D14[15];        // bones of the mummy that a weapon can stick in
 
 // Both attach something to the bone box that the ray from start along dir hits; life is in seconds, 0 for ever.

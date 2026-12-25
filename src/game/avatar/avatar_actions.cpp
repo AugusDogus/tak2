@@ -112,7 +112,7 @@ struct SearchArea {
             break;
         }
         case 2:
-            Rect__SetFromAabbXZ(&r.minX, &from->lo.x);
+            Rect__SetFromAabbXZ(&r, from);
             break;
         }
     }

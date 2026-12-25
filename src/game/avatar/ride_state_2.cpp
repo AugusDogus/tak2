@@ -51,7 +51,6 @@ enum {
 };
 
 extern "C" {
-extern F32 lbl_80406F8C;                // 180 / pi
 extern Vec3f lbl_803D613C;              // zero
 void SetNoCollide(CAvatar* avatar, CActor* other) asm("CAvatar__SetNoCollideActor");
 FollowCamera* FindCamera(CameraStack* stack, int type) asm("CameraList__Find");

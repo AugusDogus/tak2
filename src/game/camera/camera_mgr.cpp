@@ -4,7 +4,6 @@
 #include "game/engine.h"
 
 extern "C" {
-extern F32 lbl_80406F70;                // pi / 2
 }
 
 // ---- View matrices ----

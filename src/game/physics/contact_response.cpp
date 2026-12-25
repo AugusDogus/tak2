@@ -1,26 +1,20 @@
 // RigidBodyInterface: how contacts change the velocities of rigid bodies, and the volumes of a body.
 #include "game/functions.h"
+#include "game/impact.h"
 #include "game/offset.h"
 #include "game/rigid_body.h"
 
 extern "C" {
 extern char lbl_803798E0[];         // vtable of RigidBodyInterface
 extern char lbl_80373600[];         // vtable of ActorInterface
-extern char lbl_803E02F4[];         // listeners for impacts
-
-// Tells the listeners: speed along the normal and across it, the two actors (0 for none) and their surface types.
-void ReportImpact(void* listeners, float speed, float slide, const Vec3f* p, const Vec3f* n, CActor* a, CActor* b, U8 surfaceA,
-    U8 surfaceB) asm("ImpactListeners__OnImpact");
 }
 
-static inline Vec3f operator*(float s, const Vec3f& v) { return Vec3f(v.x * s, v.y * s, v.z * s); }
-static inline Vec3f operator/(const Vec3f& v, float s) { return v * (1.0f / s); }
 static inline Vec3f DivideBy(Vec3f& v, float s) { v = v / s; return v; }
 static inline bool Separating(float speed) { return speed >= 0.0f; }
 static inline void Impact(float speed, const Vec3f& slide, const Vec3f* p, const Vec3f* n, CActor* a, CActor* b,
     U8 surfaceA, U8 surfaceB)
 {
-    ReportImpact(lbl_803E02F4, speed, slide.Length(), p, n, a, b, surfaceA, surfaceB);
+    lbl_803E02F4.OnImpact(p, n, a, b, surfaceA, surfaceB, speed, slide.Length());
 }
 
 // Destructor of RigidBodyInterface.
@@ -186,7 +180,7 @@ extern "C" int RigidBodyInterface__SetVolumes(RigidBodyInterface* self, const Ow
         return 1;
     }
     void* bounds = self->ActorInterface_v14();
-    self->volumes = (CollisionVolumeSet*)CollisionVolumeSet__ctor(operator new(sizeof(CollisionVolumeSet)), (int)bounds, count);
+    self->volumes = new CollisionVolumeSet((ObbShape*)bounds, count);
     CollisionVolumeSet* set = self->volumes;
     if (!set) return 0;
     set->count = count;

@@ -20,5 +20,7 @@ extern "C" {
 extern BoxCorner lbl_803A80A4[8];
 extern BoxEdge lbl_803A8104[12];
 }
+#define kBoxCorners lbl_803A80A4
+#define kBoxEdges lbl_803A8104
 
 #endif

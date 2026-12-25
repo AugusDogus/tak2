@@ -1,6 +1,5 @@
 // The surface types of a level: the list of their names (CSurfaceTable), the numbers of their pairs (SurfacePairMap), and
 // the surface of each part of the level geometry (SurfaceMap).
-#define OWNS_80253DD4
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/files.h"
@@ -18,11 +17,6 @@ extern "C" {
 extern char nameTableVtable[] asm("_vt.9NameTable");
 extern char surfaceTableVtable[] asm("_vt.13CSurfaceTable");
 extern char surfacePairMapVtable[] asm("_vt.14SurfacePairMap");
-
-void SurfaceType__Clear(CSurfaceTable* self);
-char* SurfaceType__SplitKeyValue(CSurfaceTable* self, char* text);
-int SurfaceType__ParseKinetic(CSurfaceTable* self, const char* value);
-int SurfaceType__AddEntry(CSurfaceTable* self, const char* name, int length, int fromLevel, int state);
 
 // ---- Pairs of surface types ----
 
@@ -236,9 +230,9 @@ void SurfaceType__Load(CSurfaceTable* self, void* database, const char* path)
     int total = levelTypes;
     char token[0x100];
     TableReader reader;
-    TableReader__ConstructAndOpen((char*)&reader, (int)path);
+    TableReader__ConstructAndOpen(&reader, path);
     if (reader.IsOpen()) {
-        while (TableReader__ReadToken((char*)&reader, token, sizeof(token)) > 0) {
+        while (TableReader__ReadToken(&reader, token, sizeof(token)) > 0) {
             SurfaceType__SplitKeyValue(self, token);
             int i;
             for (i = 0; i < levelTypes; i++) {
@@ -269,7 +263,7 @@ void SurfaceType__Load(CSurfaceTable* self, void* database, const char* path)
     if (reader.IsOpen()) {
         TableReader__Rewind(&reader);
         int length;
-        while ((length = TableReader__ReadToken((char*)&reader, token, sizeof(token))) > 0) {
+        while ((length = TableReader__ReadToken(&reader, token, sizeof(token))) > 0) {
             int state = SurfaceType__ParseKinetic(self, SurfaceType__SplitKeyValue(self, token));
             int i = CSurfaceTable__FindType(self, token, -1);
             if (i < 0) {

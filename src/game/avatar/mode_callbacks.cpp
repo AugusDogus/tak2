@@ -14,33 +14,16 @@ template <class T> void EventFunctor<T>::Call()
     if (owner && fn) (owner->*fn)();
 }
 
-// Copy of a value. That of a RayHit leaves out the entity and the contact: the receiver keeps its own.
-template <class V> static inline void CopyValue(V& to, const V& from) { to = from; }
-
-static inline void CopyValue(RayHit& to, const RayHit& from)
-{
-    to.actor = from.actor;
-    to.pos = from.pos;
-    to.normal = from.normal;
-    to.material = from.material;
-    to.surface = from.surface;
-    to.t = from.t;
-    to.pair = from.pair;
-    to.hasColor = from.hasColor;
-    to.shade = from.shade;
-    to.color = from.color;
-}
-
 template <class T, class V> void LazyValue<T, V>::Set(const void* v)
 {
     valid = 1;
-    CopyValue(value, *(const V*)v);
+    value = *(const V*)v;
 }
 
 template <class T, class V> void LazyValue<T, V>::Get(void* out)
 {
     if (!valid) (owner->*fn)();
-    CopyValue(*(V*)out, value);
+    *(V*)out = value;
 }
 
 // Riding on a creature or in a vehicle.

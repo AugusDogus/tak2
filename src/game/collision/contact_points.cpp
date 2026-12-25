@@ -1,5 +1,4 @@
 // What a contact of two entities looks like: its points, the plane through them, how deep the shapes overlap, the surface types.
-#define OWNS_802C1648
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/collision.h"
@@ -7,49 +6,27 @@
 enum { kMaxContactPoints = 20 };
 
 extern "C" {
-// Bits of ObbObbPair::done
-extern S32 lbl_80407024, lbl_80407028, lbl_8040702C;
-// Bits of ObbMeshPair::done
-extern S32 lbl_80407040, lbl_80407044;
-
-Vec3f Contact__CollectPoints(Contact* contact, int max, Vec3f* points, S32* count);
-// The centre of touching triangle i; the first form returns 0 if there is no such triangle.
-void GetTriangleCenter(Vec3f* out, MeshFaces* faces, int i) asm("MeshFaces__FaceCenter");      // returns *out by value
+// The result as a parameter: a returned value is copied once more in Contact__GetSurfaces.
+void GetFaceCenter(Vec3f* out, MeshFaces* faces, int i) asm("MeshFaces__FaceCenter");
 }
-#define kObbRelative lbl_80407024       // 8
-#define kObbPoints lbl_80407028         // 0x10
-#define kObbAxis lbl_8040702C           // 0x20
-#define kMeshCrossings lbl_80407040     // 8
-#define kMeshInner lbl_80407044         // 0x10
-
-// Room for the cursor of ObbMeshPair__FirstContactPoint and ObbMeshPair__NextContactPoint over the contact points of an ObbMeshPair.
-struct ContactCursor {
-    S32 face;
-    Vec3f corners[6];
-    U8 valid, fresh;
-    S32 axis;
-    S32 corner;
-};
-SIZE_CHECK(ContactCursor, 0x58);
 
 // ---- Two oriented boxes ----
 
-static inline Mtx44& Relative(ObbObbPair* pair) { return *(Mtx44*)pair->relative; }
-static inline void SetRelative(ObbObbPair* pair, Mat33 rows) { Relative(pair).Set(rows); }
+static inline void SetRelative(ObbObbPair* pair, Mat33 rows) { pair->relative.Set(rows); }
 // Finds the contact points if that has not been done.
 static inline void FindPoints(ObbObbPair* pair)
 {
-    if (!(pair->done & kObbPoints)) {
+    if (!(pair->done & kObbObbPoints)) {
         pair->count = 0;
-        if (!(pair->done & kObbRelative)) {
+        if (!(pair->done & kObbObbRelative)) {
             SetRelative(pair, pair->a->rot->MulT(*pair->b->rot));
-            pair->done |= kObbRelative;
+            pair->done |= kObbObbRelative;
         }
         Mtx44 inverse;
-        ObbObbPair__ClipBoxEdges(pair, &Relative(pair), &pair->a->box.hi, pair->b, 8);
-        Matrix__InvertOrthonormal(&Relative(pair), &inverse);
+        ObbObbPair__ClipBoxEdges(pair, &pair->relative, &pair->a->box.hi, pair->b, ObbObbPair::kFaceOfB);
+        Matrix__InvertOrthonormal(&pair->relative, &inverse);
         ObbObbPair__ClipBoxEdges(pair, &inverse, &pair->b->box.hi, pair->a, 0);
-        pair->done |= kObbPoints;
+        pair->done |= kObbObbPoints;
     }
 }
 static inline int CountPoints(ObbObbPair* pair)
@@ -59,12 +36,12 @@ static inline int CountPoints(ObbObbPair* pair)
 }
 static inline Vec3f* GetPoint(ObbObbPair* pair, int i)
 {
-    if (!(pair->done & kObbPoints) || i < 0 || i >= pair->count) return 0;
+    if (!(pair->done & kObbObbPoints) || i < 0 || i >= pair->count) return 0;
     return &pair->points[i];
 }
 static inline const Vec3f& PushAxis(ObbObbPair* pair)
 {
-    if (!(pair->done & kObbAxis)) {
+    if (!(pair->done & kObbObbAxis)) {
         FindPoints(pair);
         ObbObbPair__ComputePushAxis(pair);
     }
@@ -75,12 +52,12 @@ static inline const Vec3f& PushAxis(ObbObbPair* pair)
 
 static inline PooledArray<Vec3f>* Crossings(ObbMeshPair* pair)
 {
-    if (!(pair->done & kMeshCrossings)) ObbMeshPair__CollectCrossings(pair);
+    if (!(pair->done & kObbMeshCrossings)) ObbMeshPair__CollectCrossings(pair);
     return pair->crossings;
 }
 static inline PooledArray<Vec3f>* Inner(ObbMeshPair* pair)
 {
-    if (!(pair->done & kMeshInner)) ObbMeshPair__CollectInnerVertices(pair);
+    if (!(pair->done & kObbMeshInner)) ObbMeshPair__CollectInnerVertices(pair);
     return pair->inner;
 }
 static inline const Vec3f& At(PooledArray<Vec3f>* points, int i) { return points->data[i]; }
@@ -194,7 +171,7 @@ Vec3f Contact__CollectPoints(Contact* contact, int max, Vec3f* points, S32* coun
             sum += *ObbMeshPair__GetNormalSum(pair);
             ContactCursor cursor;
             if (ObbMeshPair__FirstContactPoint(pair, &cursor)) {
-                S32 triangle;
+                TerrainTriangle* triangle;
                 while (ObbMeshPair__NextContactPoint(pair, &cursor, &triangle, &points[*count])) {
                     (*count)++;
                     if (*count >= max) return sum;
@@ -296,7 +273,7 @@ void Contact__GetSurfaces(Contact* contact, const Vec3f* point, const Vec3f* nor
         int nearest = 0;
         int count = faces->Count();
         for (int i = 1; i < count; i++) {
-            GetTriangleCenter(&center, faces, i);
+            GetFaceCenter(&center, faces, i);
             SetDifference(d, *point, center);
             Vec3f sq = d * d;
             float dist = sq.Ref().Sum();

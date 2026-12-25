@@ -175,20 +175,6 @@ template <class Test> static inline int Fill(RayHit& hit, RayShape& ray, PooledL
 }
 static inline int Cast(CQueryLine& query, RayHit& hit) { return Fill(hit, query.GetRay(), Find(gCollision, &query), TestById()); }
 static inline int Cast(CQueryXZ& query, RayHit& hit) { return Fill(hit, query.GetRay(), Find(gCollision, &query), TestByMask()); }
-// All but the entity and the contact.
-static inline void CopyHit(RayHit& to, const RayHit& from)
-{
-    to.actor = from.actor;
-    to.pos = from.pos;
-    to.normal = from.normal;
-    to.material = from.material;
-    to.surface = from.surface;
-    to.t = from.t;
-    to.pair = from.pair;
-    to.hasColor = from.hasColor;
-    to.shade = from.shade;
-    to.color = from.color;
-}
 
 extern "C" {
 // Searches the ground around a point with one downward segment for each sample direction, from `above` over the point to `below`
@@ -211,7 +197,7 @@ int AvatarModeRoam__FindGround(AvatarModeRoam* self, Vec3f* pos, float above, fl
     for (int i = 0; i < NumSamples(self->tuning); i++) {
         query.GetRay().Start().x = self->tuning.form->SurfaceSampleRadius * self->sampleDirections[i].y + pos->x;
         query.GetRay().Start().z = self->tuning.form->SurfaceSampleRadius * self->sampleDirections[i].x + pos->z;
-        if (Cast(query, hit) && !(hit.t >= out->t)) CopyHit(*out, hit);
+        if (Cast(query, hit) && !(hit.t >= out->t)) *out = hit;
     }
     int found = out->t <= 1.0f;
     return found;
@@ -236,7 +222,7 @@ void AvatarModeRoam__ComputeGroundHit(AvatarModeRoam* self)
         query.SetXZ(self->tuning.form->SurfaceSampleRadius * self->sampleDirections[i].y + self->avatar->CActor::pos.x,
             self->tuning.form->SurfaceSampleRadius * self->sampleDirections[i].x + self->avatar->CActor::pos.z);
         gCollision->pool.Rewind();
-        if (Cast(query, hit) && !(hit.pos.y <= best.pos.y)) CopyHit(best, hit);
+        if (Cast(query, hit) && !(hit.pos.y <= best.pos.y)) best = hit;
     }
     SetGroundHit(self->avatar, &best);
 }

@@ -1,5 +1,4 @@
 // Casts of a query into the collision world, the segment tests of the terrain octree, and the lists of ignored actors.
-#define OWNS_8021D378
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/collision.h"
@@ -32,18 +31,14 @@ typedef struct __va_list_tag {
     } \
     p; }))
 
-extern "C" {
-int OctreeCube__FindSegmentEntry(float margin, const OctreeCube* cube, const Vec3f* from, const Vec3f* to, Vec3f* out);
-int OctreeCube__FindSegmentExit(float margin, const OctreeCube* cube, const Vec3f* from, const Vec3f* to, Vec3f* out);
-}
-
 static inline bool IsQuery(const CStageEntity* entity) { return ((entity->type.value & kClass_Query->mask) ^ kClass_Query->value) == 0; }
 
-// The layout of StageVolume in types without constructors: the constructors of Vec3f change the code of CCollisionMgr__Cast.
+// The layout of StageVolume in types without constructors, which CCollisionMgr__Cast needs.
 struct QueryVolume {
+    struct Rect { F32 minX, minZ, maxX, maxZ; };
     struct Point { F32 x, y, z; };
     S32 kind;
-    RectXZ rect;                // 0x04
+    Rect rect;                  // 0x04
     Point start, delta;         // 0x14, segment
     Point lo, hi;               // 0x2C, box
 
@@ -51,8 +46,8 @@ struct QueryVolume {
     void SetRect()
     {
         switch (kind) {
-        case 1: {
-            RectXZ& r = rect;
+        case StageVolume::kSegment: {
+            Rect& r = rect;
             const Point& p = start;
             const Point& d = delta;
             if (d.x >= 0.0f) { r.minX = p.x; r.maxX = p.x + d.x; }
@@ -61,8 +56,8 @@ struct QueryVolume {
             else { r.minZ = p.z + d.z; r.maxZ = p.z; }
             break;
         }
-        case 2:
-            Rect__SetFromAabbXZ(&rect.minX, &lo.x);
+        case StageVolume::kBox:
+            Rect__SetFromAabbXZ((RectXZ*)(void*)&rect, (const Aabb*)(void*)&lo);
             break;
         }
     }
@@ -85,7 +80,7 @@ static inline void FindInRect(GP(SpatialTree)& root, GP(GP(CStageEntity))& found
 static inline int FindEntities(GP(SpatialTree)& root, GP(GP(CStageEntity))& found, QueryVolume& volume)
 {
     S32 count;
-    FindInRect(root, found, &volume.Flat()->rect, count);
+    FindInRect(root, found, (RectXZ*)(void*)&volume.Flat()->rect, count);
     return count;
 }
 
@@ -107,17 +102,6 @@ static inline int Contains(const OctreeCube* cube, const Vec3f* p)
     return in;
 }
 
-// PooledListChunk::Add with the stores in another order, which these casts need.
-static inline void AddContact(PooledListChunk* list, Contact* contact, int own)
-{
-    Contact* head = list->items;
-    contact->list = list;
-    contact->prev = 0;
-    contact->next = head;
-    contact->owned = own;
-    list->items = contact;
-}
-
 static inline IgnoreList* NewIgnoreList(MarkPool* pool)
 {
     if (pool) return new (pool) IgnoreList(pool);
@@ -126,46 +110,46 @@ static inline IgnoreList* NewIgnoreList(MarkPool* pool)
 
 extern "C" {
 // Tests the query against the actors near it, then against the static boxes and the terrain. Adds the contacts to the list.
-void CCollisionMgr__Cast(CCollisionMgr* self, PooledListChunk* out, MarkPool* pool, CQuery* query)
+void CCollisionMgr__Cast(CCollisionMgr* self, PooledListChunk* out, MarkPool* pool, CStageEntity* query)
 {
     Profiler__Start(kProfileCollision);
     bool isQuery = false;
     if (IsQuery(query)) isQuery = true;
-    if (isQuery) query->Begin();
+    if (isQuery) ((CQuery*)query)->Begin();
     int hitsActors = 0;
     if (HitsAnyLayer(query->includeMask) || HitsAnyLayer(query->includeLacking)) hitsActors = 1;
     QueryVolume volume;
     if (hitsActors && query->StageEntity_v00((StageVolume*)&volume)) {
         GP(GP(CStageEntity)) found;
-        int count = FindEntities(self->entities, found, volume);
+        int count = FindEntities(self->entities.tree, found, volume);
         for (int i = 0; i < count; i++) {
-            Contact* contact = (Contact*)CStageEntity__TestContact(query, found[i], pool);
-            if (contact) AddContact(out, contact, 1);
+            Contact* contact = CStageEntity__TestContact(query, found[i], pool);
+            if (contact) out->Add(contact, 1);
         }
     }
-    Contact* contact = (Contact*)CStageEntity__TestContact(query, &self->statics, pool);
-    if (contact) AddContact(out, contact, 1);
-    contact = (Contact*)CStageEntity__TestContact(query, &self->terrain, pool);
-    if (contact) AddContact(out, contact, 1);
-    if (isQuery) query->End();
+    Contact* contact = CStageEntity__TestContact(query, &self->statics, pool);
+    if (contact) out->Add(contact, 1);
+    contact = CStageEntity__TestContact(query, &self->terrain, pool);
+    if (contact) out->Add(contact, 1);
+    if (isQuery) ((CQuery*)query)->End();
     Profiler__Stop(kProfileCollision);
 }
 
 // The same with the actors of a list, from the node `first` on, in place of the actors near the query.
-void CCollisionMgr__CastList(CCollisionMgr* self, PooledListChunk* out, MarkPool* pool, CQuery* query, ActorList* list, ActorListNode* first)
+void CCollisionMgr__CastList(CCollisionMgr* self, PooledListChunk* out, MarkPool* pool, CStageEntity* query, ActorList* list, ActorListNode* first)
 {
     Profiler__Start(kProfileCollision);
     bool isQuery = IsQuery(query);
-    if (isQuery) query->Begin();
+    if (isQuery) ((CQuery*)query)->Begin();
     for (ActorListNode* node = first; node; node = list->Next(node)) {
-        Contact* contact = (Contact*)CStageEntity__TestContact(query, node->actor, pool);
-        if (contact) AddContact(out, contact, 1);
+        Contact* contact = CStageEntity__TestContact(query, node->actor, pool);
+        if (contact) out->Add(contact, 1);
     }
-    Contact* contact = (Contact*)CStageEntity__TestContact(query, &self->statics, pool);
-    if (contact) AddContact(out, contact, 1);
-    contact = (Contact*)CStageEntity__TestContact(query, &self->terrain, pool);
-    if (contact) AddContact(out, contact, 1);
-    if (isQuery) query->End();
+    Contact* contact = CStageEntity__TestContact(query, &self->statics, pool);
+    if (contact) out->Add(contact, 1);
+    contact = CStageEntity__TestContact(query, &self->terrain, pool);
+    if (contact) out->Add(contact, 1);
+    if (isQuery) ((CQuery*)query)->End();
     Profiler__Stop(kProfileCollision);
 }
 

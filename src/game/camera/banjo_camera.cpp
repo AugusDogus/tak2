@@ -58,127 +58,6 @@ extern "C" void BanjoCamera__InitFeelers(Vec3f* feelers)
     }
 }
 
-// CQueryLine with the vtable pointers as plain members, and with a class id that is copied member by member. The two functions
-// that move the eye need it: the classes of game/query.h copy the id as a whole.
-extern "C" {
-extern char CStageEntity__vtable[], CQuery__vtable[], lbl_80384B70[], lbl_80344E68[], lbl_80344E50[];
-}
-struct LineQueryEntity {
-    Id16 type;
-    Flags category, includeMask, includeLacking, excludeMask, excludeLacking;
-    S32 selectShape;
-    GP(CActor) ignoreActor;
-    GP(void) shape;
-    GP(char) vtable;
-
-    LineQueryEntity(const Id16& id)
-    {
-        vtable = CStageEntity__vtable;
-        type = id;
-        category = kLayerNone;
-        includeMask = kLayerAll;
-        includeLacking = kLayerNone;
-        excludeMask = kLayerNone;
-        excludeLacking = kLayerNone;
-        selectShape = 1;
-        ignoreActor = 0;
-        shape = 0;
-    }
-};
-struct LineQueryShape {
-    GP(char) vtable;
-    GP(RayShape) shape;
-
-    LineQueryShape() { vtable = lbl_80344E68; shape = 0; }
-    void SetShape(RayShape* s) { shape = s; }
-};
-struct LineQueryHead : LineQueryEntity {
-    LineQueryHead(const Id16& id) : LineQueryEntity(id) { vtable = CQuery__vtable; }
-};
-struct LineQueryBase : LineQueryHead {
-    S32 ownShape;
-    LineQueryShape single;
-    GP(IgnoreList) ignored;
-    S32 ownsIgnored;
-    PoolMark mark;
-
-    LineQueryBase(const Id16& id) : LineQueryHead(id)
-    {
-        category |= kLayer20000000;
-        ignored = 0;
-        ownsIgnored = 0;
-        selectShape = 1;
-        ignoreActor = 0;
-        ownShape = 0;
-    }
-    void ApplyIgnored()
-    {
-        if (ignored == 0) {
-            selectShape = 0;
-            ignoreActor = 0;
-            return;
-        }
-        int n = ignored->count;
-        if (n > 1) {
-            selectShape = 1;
-        } else {
-            selectShape = 0;
-            if (n == 1) ignoreActor = ignored->data[0];
-            else ignoreActor = 0;
-        }
-    }
-};
-struct LineQueryTable : LineQueryBase {
-    LineQueryTable(const Id16& id) : LineQueryBase(id) { vtable = lbl_80384B70; }
-};
-struct LineQuery : LineQueryTable {
-    RayShape ray;
-
-    LineQuery(const Id16& id = *(const Id16*)kClass_64000000) : LineQueryTable(id)
-    {
-        selectShape = 0;
-        ownShape = 1;
-        shape = &ray;
-        single.SetShape(&ray);
-        ApplyIgnored();
-    }
-    LineQuery* Self() { return this; }      // for the destructor
-    ~LineQuery() { CastQuery__dtor_a(Self(), 2); }
-};
-SIZE_CHECK(LineQuery, 0x90);
-
-// PooledListChunk whose constructor sets the pool before the vtable, for BanjoCamera__ComputeWallPush.
-struct LineQueryResult {
-    GP(MarkPool) pool;
-    S32 prev, self, end;
-    GP(char) vtable;
-    GP(Contact) items;
-
-    void* operator new(unsigned n) { return ::operator new(n); }
-    void* operator new(unsigned n, MarkPool* p) throw() { return p->Alloc(n); }
-    LineQueryResult(MarkPool* p) { pool = p; vtable = lbl_80344E50; items = 0; }
-    static PooledListChunk* NewResult(MarkPool* p)
-    {
-        if (p) return (PooledListChunk*)new (p) LineQueryResult(p);
-        return (PooledListChunk*)new LineQueryResult(p);
-    }
-};
-SIZE_CHECK(LineQueryResult, 0x18);
-
-// CCollisionMgr::Find for a LineQuery. Maker is the class whose NewResult makes the result: CCollisionMgr or LineQueryResult.
-template <class Maker> inline PooledListChunk* FindLine(CCollisionMgr* collision, LineQuery* query, Maker*)
-{
-    MarkPool* p = &collision->pool;
-    PooledListChunk* n = Maker::NewResult(p);
-    if (!n) return 0;
-    CCollisionMgr__Cast(collision, n, p, query);
-    if (!n->items) {
-        PoolDelete(n);
-        n = 0;
-    }
-    return n;
-}
-
 // Push away from the walls around the eye. Casts the first eight feelers, turned into the frame of the view, from a point in
 // front of the eye and returns half the sum of the hit points (in world space, not relative to the eye).
 extern "C" Vec3f BanjoCamera__ComputeWallPush(const Vec3f* feelers, const Vec3f* eye, const Vec3f* at)
@@ -191,14 +70,14 @@ extern "C" Vec3f BanjoCamera__ComputeWallPush(const Vec3f* feelers, const Vec3f*
     Vec3f sum(0.0f, 0.0f, 0.0f);
     Vec3f p;                            // keeps its value when the hit is of another kind
     gCollision->pool.Rewind();
-    LineQuery q;
+    CQueryLine q;
     RayShape& ray = q.ray;
     ray.SetMode(kRayNearest);
     q.includeMask = kLayerC0000000;
     q.ray.Start() = from;
     for (int i = 0; i < 8; i++) {
         q.ray.Dir() = feelers[i] * rot;
-        if (FindLine(gCollision, &q, (LineQueryResult*)0)) {
+        if (gCollision->Find(&q)) {
             GetHitPos(ray, p);
             sum += p;
         }
@@ -463,17 +342,17 @@ extern "C" Vec3f BanjoCamera__ComputeEye(BanjoCamera* self, const Vec3f* eye, co
         NormFast(right);
         Vec3f left(-right.x, -right.y, -right.z);
         gCollision->pool.Rewind();
-        LineQuery q;
+        CQueryLine q;
         RayShape& ray = q.ray;
         ray.SetMode(kRayAny);
         q.includeMask = kLayerC0000000;
         if (self->spin < 0.0f) {
             q.ray.Set(pos, right);
-            if (FindLine(gCollision, &q, (CCollisionMgr*)0)) self->spin = 0.0f;
+            if (gCollision->Find(&q)) self->spin = 0.0f;
         }
         if (self->spin > 0.0f) {
             q.ray.Set(pos, left);
-            if (FindLine(gCollision, &q, (CCollisionMgr*)0)) self->spin = 0.0f;
+            if (gCollision->Find(&q)) self->spin = 0.0f;
         }
     }
     float turn = self->decay * self->spin * gTime.dt;
@@ -514,13 +393,13 @@ extern "C" Vec3f BanjoCamera__ComputeEye(BanjoCamera* self, const Vec3f* eye, co
             AddY(pos, (want - now) * k);
             Vec3f low = pos;
             low.y -= 1.0f;
-            LineQuery q;
+            CQueryLine q;
             q.includeMask = kLayerC0000000;
             RayShape& ray = q.ray;
             q.ray.Set(pos, low - pos);
             ray.SetMode(kRayNearest);
             gCollision->pool.Rewind();
-            if (FindLine(gCollision, &q, (CCollisionMgr*)0)) {
+            if (gCollision->Find(&q)) {
                 Vec3f p;
                 if (GetHitPos(ray, p)) SetY(pos, p.y + 1.0f);
             }
@@ -530,7 +409,7 @@ extern "C" Vec3f BanjoCamera__ComputeEye(BanjoCamera* self, const Vec3f* eye, co
     int blocked = 0;
     pos += push;
     gCollision->pool.Rewind();
-    LineQuery q;
+    CQueryLine q;
     RayShape& ray = q.ray;
     q.includeMask = kLayerC0000000;
     ray.SetMode(kRayNearest);
@@ -538,13 +417,13 @@ extern "C" Vec3f BanjoCamera__ComputeEye(BanjoCamera* self, const Vec3f* eye, co
     q.ray.Dir() = pos - *at;
     SetY(q.ray.Dir(), 0.0f);
     NormFast(q.ray.Dir());
-    if (FindLine(gCollision, &q, (CCollisionMgr*)0)) {
+    if (gCollision->Find(&q)) {
         blocked = 1;
         pos -= q.ray.Dir() * (1.0f - ray.t);
         self->radius -= 1.0f - ray.t;
     } else {
         Negate(q.ray.Dir());
-        if (FindLine(gCollision, &q, (CCollisionMgr*)0)) {
+        if (gCollision->Find(&q)) {
             float k = 1.0f - ray.t;
             Vec3f d = q.ray.Dir() * -k;
             Vec3f n;

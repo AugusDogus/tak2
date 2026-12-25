@@ -15,7 +15,6 @@
 __asm__(".set __20AvatarRoamTrampolineRC20AvatarRoamTrampoline,AvatarRoamTrampoline__CopyConstruct");
 
 extern "C" {
-extern F32 lbl_80406F70;                    // pi / 2
 
 void SetScriptVar(CAvatar* avatar, const char* name, int value, int thread) asm("CActor__SetAnimScriptVarInt");
 int GetScriptVar(CAvatar* avatar, const char* name, int thread) asm("AvatarGetScriptVarInt");

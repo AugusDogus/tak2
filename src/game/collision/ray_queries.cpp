@@ -1,5 +1,4 @@
 // The ray queries CQueryLine and CQueryXZ, and the collision volumes of a body with a ray cast against them.
-#define OWNS_802C1648
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/offset.h"
@@ -7,27 +6,11 @@
 
 extern "C" {
 extern char lbl_80384BC0[];             // vtable of CollisionVolumeSet
-extern char lbl_80344EA0[];             // vtable of PooledObject
 extern char lbl_8037FE18[];             // vtable of RayObbPair
-// Bits of RayObbPair::done
-extern const U32 lbl_80406FE8, lbl_80406FEC, lbl_80406FF0, lbl_80406FF4, lbl_80406FF8;
 }
-#define kDoneTest lbl_80406FE8          // 0x01
-#define kDoneEntryPos lbl_80406FEC      // 0x02
-#define kDoneEntryNormal lbl_80406FF0   // 0x04
-#define kDoneExitPos lbl_80406FF4       // 0x08
-#define kDoneExitNormal lbl_80406FF8    // 0x10
 
 // RayObbPair on the stack, with an inline destructor. The virtual destructor of the header would be a call.
-struct LocalPooledObject {
-    GP(MarkPool) pool;
-    S32 prev, self, end;
-    GP(char) vtable;
-
-    LocalPooledObject() { vtable = lbl_80344EA0; pool = 0; }
-    ~LocalPooledObject() { vtable = lbl_80344EA0; }
-};
-struct LocalRayObbPair : LocalPooledObject {
+struct LocalRayObbPair : StackPooledObject {
     S32 kind;
     GP(RayShape) ray;
     GP(ObbShape) box;
@@ -51,10 +34,10 @@ struct LocalRayObbPair : LocalPooledObject {
         }
     }
     void Unlink() { if (linked) Unlink(ray, this, prevHit, prevLimit); }
-    LocalRayObbPair() { vtable = lbl_8037FE18; kind = kPairRayObb; ray = 0; box = 0; linked = 0; done = 0; }
+    LocalRayObbPair() : StackPooledObject(0) { vtable = lbl_8037FE18; kind = kPairRayObb; ray = 0; box = 0; linked = 0; done = 0; }
     ~LocalRayObbPair() { vtable = lbl_8037FE18; Unlink(); }
     void Set(RayShape* r, ObbShape* b) { Unlink(); box = b; linked = 0; done = 0; ray = r; }
-    int Test() { RayObbPair__Test(this); return hit; }
+    int Test() { RayObbPair__Test((RayObbPair*)(void*)this); return hit; }
     int Test(RayShape* r, ObbShape* b) { Set(r, b); return Test(); }
 };
 SIZE_CHECK(LocalRayObbPair, sizeof(RayObbPair));
@@ -65,7 +48,7 @@ static inline void Copy(RayObbPair& to, const LocalRayObbPair& from)
     to.ray = from.ray;
     to.box = from.box;
     to.done = from.done;
-    if (to.done & kDoneTest) {
+    if (to.done & kRayObbTested) {
         to.hit = from.hit;
         to.entered = from.entered;
         to.left = from.left;
@@ -74,19 +57,19 @@ static inline void Copy(RayObbPair& to, const LocalRayObbPair& from)
         to.exit.face = from.exit.face;
         to.exit.t = from.exit.t;
     }
-    if (to.done & kDoneEntryPos) to.entryPos = from.entryPos;
-    if (to.done & kDoneEntryNormal) to.entryNormal = from.entryNormal;
-    if (to.done & kDoneExitPos) to.exitPos = from.exitPos;
-    if (to.done & kDoneExitNormal) to.exitNormal = from.exitNormal;
+    if (to.done & kRayObbEntryPos) to.entryPos = from.entryPos;
+    if (to.done & kRayObbEntryNormal) to.entryNormal = from.entryNormal;
+    if (to.done & kRayObbExitPos) to.exitPos = from.exitPos;
+    if (to.done & kRayObbExitNormal) to.exitNormal = from.exitNormal;
     to.linked = 0;
 }
 
 // The segment from t0 to t1 as the bounds of a query.
 static inline int GetSegment(const RayShape& ray, StageVolume* out)
 {
-    out->kind = 1;
+    out->kind = StageVolume::kSegment;
     out->start = ray.At(ray.t0).Ref();
-    out->kind = 1;
+    out->kind = StageVolume::kSegment;
     out->delta = (ray.dir * (ray.t1 - ray.t0)).Ref();
     return 1;
 }
@@ -197,7 +180,7 @@ void CQueryXZ::End()
 // The bounds: a rectangle without extent. (CQueryXZ::StageEntity_v00, see CQueryLine__GetBounds)
 extern "C" int CQueryXZ__GetBounds(CQueryXZ* self, StageVolume* out)
 {
-    out->kind = 0;
+    out->kind = StageVolume::kRect;
     RectXZ& r = out->rect;
     float x = self->ray.start.x;
     float z = self->ray.start.z;

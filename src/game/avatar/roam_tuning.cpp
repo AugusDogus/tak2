@@ -283,7 +283,7 @@ void AvatarRoamTuning__SetAir(AvatarRoamTuning* self, AvatarAirTuning* air)
     }
 }
 
-#define RESOLVE_SURFACE(types, name, id) self->id = EnumTable__ResolveName((char*)types, self->name, self->id, 20)
+#define RESOLVE_SURFACE(types, name, id) self->id = EnumTable__ResolveName(types, self->name, self->id, 20)
 
 // Looks up the numbers of the surface types by their names.
 void AvatarRoamTuning__ResolveSurfaces(AvatarRoamTuning* self)

@@ -26,7 +26,6 @@ enum {
 };
 
 extern "C" {
-extern F32 lbl_80406F8C;                // 180 / pi
 
 void SetScriptVar(CAvatar* avatar, const char* name, int value, int thread) asm("CActor__SetAnimScriptVarInt");
 int FindNearby(CAvatar* avatar, const TypeId* type, int kind, GP(CActor)* found, float range, float angle, int attach, float height)

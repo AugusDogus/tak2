@@ -47,10 +47,6 @@ struct TonguePoint {
 SIZE_CHECK(TonguePoint, sizeof(AvatarTonguePoint));
 
 extern "C" {
-extern const F32 kPi asm("lbl_80406F68");     // const, the compiler loads it once
-extern const F32 kHalfPi asm("lbl_80406F70");
-extern const F32 kQuarterPi asm("lbl_80406F74");
-
 }
 
 extern template struct FunctorA<AvatarRoamFrog>;
@@ -145,7 +141,7 @@ void AvatarRoamFrog__OnTonguePressed(AvatarRoamFrog* self)
         gCollision->pool.Rewind();
         CQueryLine query;
         query.GetRay().SetSegment(self->tip, self->target);
-        query.GetRay().SetMode(0x10);                // kRayNearest, which would be loaded here
+        query.GetRay().SetMode(RayShape::kNearest);
         query.Ignore(self->avatar);
         self->locked = 0;
         RayHit hit;

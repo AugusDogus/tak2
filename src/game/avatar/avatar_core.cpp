@@ -29,7 +29,6 @@ extern GP(Skeleton) lbl_803C5550[];
 extern AlchemyIngredient lbl_803A2A38[30];              // 10 animals, 10 minerals, 10 vegetables
 extern GP(const char) lbl_803A2BA0[8];                  // voice-over for each new power level
 extern Vec3f lbl_803D6148;                              // up, the direction to an actor at the same place
-extern F32 lbl_80406F8C;                                // 180 / pi
 
 int CreateEmitter(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
 int ScaleVolume(CAvatar* self, const char* bone, const Vec3f& scale) asm("CProtagonist__ScaleBoneVolume");

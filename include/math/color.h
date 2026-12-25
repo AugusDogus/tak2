@@ -46,14 +46,17 @@ struct ColorF : Color4 {
     float R() const { return r; }
     float G() const { return g; }
     float B() const { return b; }
+    float A() const { return a; }
     const ColorF& Ref() const { return *this; }
     float Sum() const { return r + g + b; }
     ColorF& SetScale(const ColorF& p, float s) { Set(p.R() * s, p.G() * s, p.B() * s, 1.0f); return *this; }
+    ColorF& SetProduct(const ColorF& p, const ColorF& o) { Set(p.R() * o.R(), p.G() * o.G(), p.B() * o.B(), p.A() * o.A()); return *this; }
 };
 SIZE_CHECK(ColorF, 0x10);
 
-// The colour arithmetic gives alpha 1.
+// Except for the product of two colours, the arithmetic gives alpha 1.
 inline ColorF operator*(const ColorF& p, float s) { ColorF c; return c.SetScale(p, s); }
+inline ColorF operator*(const ColorF& p, const ColorF& o) { ColorF c; return c.SetProduct(p, o); }
 inline ColorF operator+(const ColorF& p, const ColorF& o) { return ColorF(p.R() + o.R(), p.G() + o.G(), p.B() + o.B(), 1.0f); }
 
 // Float colour with alpha first, the order of the menu items (descriptive name).

@@ -19,8 +19,6 @@ enum { kSwell_Segment = 0, kSwell_Arc = 1 };
 
 extern "C" {
 // Constant here, a variable in math/geom.h: the code of this file needs it so.
-extern const F32 kTwoPi asm("lbl_80406F6C");
-extern const F32 kHalfPi asm("lbl_80406F70");
 }
 
 extern "C" {

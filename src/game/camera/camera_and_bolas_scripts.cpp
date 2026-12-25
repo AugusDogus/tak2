@@ -10,8 +10,6 @@
 static inline int NumPlayers(CWorld* world) { return world->setup->numPlayers; }
 
 extern "C" {
-extern F32 lbl_80406F8C;            // 180 / pi
-
 // Arguments: on, position of the camera, name of the actor it looks at. Without such an actor each camera looks at its
 // player. Off returns to the follow camera.
 void Camera__SetSpectatorMode(ts_Actor* ts, int thread) {

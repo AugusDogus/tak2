@@ -274,8 +274,8 @@ extern "C" CActor* ts_GetActor(ts_Actor* ts) { return ts->actorInfo.actor; }
 
 static inline void SetBoxAround(StageVolume* out, const Vec3f& center, const Vec3f& half)
 {
-    out->lo = center - half;
-    out->hi = center + half;
+    out->box.lo = center - half;
+    out->box.hi = center + half;
 }
 
 // The volumes of the query, a member behind CQuery that the class does not declare.
@@ -284,7 +284,7 @@ static inline void SetBoxAround(StageVolume* out, const Vec3f& center, const Vec
 // CQueryObbChildList::StageEntity_v00: the bounding box of the volumes, along the axes of the world.
 extern "C" int CQueryObbChildList__GetBounds(CQueryObbChildList* self, StageVolume* out)
 {
-    CollisionVolumeSet* volumes = VOLUMES(self);
+    CollisionVolumeSet* volumes = self->volumes;
     out->kind = 2;
     ObbShape* b = volumes->bounds;
     Vec3f e;

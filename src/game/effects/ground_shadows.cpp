@@ -9,8 +9,6 @@ extern "C" {
 extern const F32 kLowest asm("kFloatMin");      // the code needs it const, math/geom.h has it as a variable
 }
 
-static inline float Max3(float a, float b, float c) { return Max(a, Max(b, c)); }
-
 GroundShadowMgr::GroundShadowMgr() : models(0), shadows(0) {}
 
 GroundShadowMgr::~GroundShadowMgr() { Render__DestroyAllObjects(this); }
@@ -259,7 +257,7 @@ void GroundShadow__UpdateFixed(GroundShadow* self, float distSq)
     side *= self->scale.x;
     m.SetRows(-side, up, fwd);
     Render__UpdateProjectedObjectAlpha(self, m.m[3][1], distSq);
-    self->UpdateBounds(Max3(self->scale.x, 1.0f, Z(self->scale)));
+    self->UpdateBounds(Max(self->scale.x, 1.0f, Z(self->scale)));
     if (self->mode == kShadowPlaceOnce) self->mode = kShadowPlaced;
 }
 
@@ -300,7 +298,7 @@ void GroundShadow__UpdateTurning(GroundShadow* self, float distSq)
     m.SetUp(up);
     m.SetFwd(fwd);
     Render__UpdateProjectedObjectAlpha(self, m.m[3][1], distSq);
-    self->UpdateBounds(Max3(X(self->scale), 1.0f, Z(self->scale)));
+    self->UpdateBounds(Max(X(self->scale), 1.0f, Z(self->scale)));
     if (self->mode == kShadowPlaceOnce) self->mode = kShadowPlaced;
 }
 }

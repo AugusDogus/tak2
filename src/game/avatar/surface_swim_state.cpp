@@ -41,7 +41,6 @@ enum { MAX_RIPPLES = 10 };                                  // no splash in a po
 
 extern "C" {
 extern S32 lbl_80405F88;                // random seed
-extern F32 lbl_80406F70;                // pi / 2
 
 void RegisterFloat(AvatarTuning* tuning, F32* value, const char* name, float def, float min, float max, int notify)
     asm("AvatarConfig__RegisterFloatSetting");

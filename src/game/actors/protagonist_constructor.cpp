@@ -6,7 +6,7 @@ CProtagonist::CProtagonist(const TypeId& id) : CActor(id)
 {
     ObbShape* obb = &box;
     chainLayers.Clear();
-    OrientedBox__Construct(obb, &rot, (int)&pos, 0);
+    OrientedBox__Construct(obb, &rot, &pos, 0);
     nonProtagonist = 0;
     groupNode = 0;
     RectXZ* r = &reach;

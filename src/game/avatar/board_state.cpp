@@ -14,7 +14,6 @@
 
 extern "C" {
 extern U32 lbl_803A150C[3];             // colours of the two players and of a tie, RGBA
-extern F32 lbl_80406F8C;                // 180 / pi
 
 int PlaySound(const char* name, float volume, void** sound, float pitch) asm("Sfx__Play2D");
 }

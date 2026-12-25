@@ -39,7 +39,6 @@ static inline int IsNonZero(const Vec3f& v)
     if (v.x != 0.0f || v.y != 0.0f || v.z != 0.0f) r = 1;
     return r;
 }
-static inline float Max(float a, float b, float c) { return Max(a, Max(b, c)); }
 static inline float LargestSide(const Vec3f& v) { return Max(v.x, v.y, v.z); }
 static inline void Copy(Vec3f& d, const Vec3f& s) { d = s; }
 static inline void SetBox(ObbShape& shape, const Aabb& box)
@@ -606,7 +605,6 @@ static inline Mtx44 operator*(const Mtx44& a, const Mtx33& b)
     r.m[3][3] = 1.0f;
     return r;
 }
-static inline Vec3f operator*(float s, const Vec3f& v) { return Vec3f(v.x * s, v.y * s, v.z * s); }
 // Rotations that are applied before the matrix.
 static inline void PreRotateX(Mtx44& m, float a) { PORT_TEMP0(Mtx44, r); r.Ref().SetRotX(a); m.Mul(r, m); }
 static inline void PreRotateY(Mtx44& m, float a) { PORT_TEMP0(Mtx44, r); r.Ref().SetRotY(a); m.Mul(r, m); }
@@ -659,7 +657,7 @@ void CSimple::Protagonist_v33(CActor* other, Contact* contact)
     Vec3f at = pos;
     Vec3f normal(0.0f, 1.0f, 0.0f);
     if (contact->touches && contact->touches->pair->kind == kPairObbMesh) {
-        normal = *ObbMeshPair__GetNormalSum(contact->touches->pair);
+        normal = *ObbMeshPair__GetNormalSum((ObbMeshPair*)(CollisionPair*)contact->touches->pair);
         if (!Normalize(normal)) normal.Set(0.0f, 1.0f, 0.0f);
     }
     CSimple__SendTouchEvents(this, &at, &normal, 0, protagonist);

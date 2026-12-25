@@ -6,7 +6,6 @@
 
 extern "C" {
 extern char lbl_803686E0[];             // vtable of ZiplineChain
-extern F32 lbl_80406F8C;                // 180 / pi
 extern F32 lbl_804050A8;                // 90, a push works up to this angle on the opposite side, degrees
 extern F32 lbl_804050AC;                // 60, and on the side that it pushes to
 extern F32 lbl_804050B0;                // 100, acceleration of a push

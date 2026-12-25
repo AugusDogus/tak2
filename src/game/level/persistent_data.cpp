@@ -20,7 +20,6 @@ struct PersistentGoal {
 };
 
 extern "C" {
-extern const F32 kPi asm("lbl_80406F68");     // const, or PersistentData__GetWarpPosition loads it too early
 extern PersistentGoal lbl_8039AAD0[];   // ends with the name "-1", which is the only row in the game
 extern S32 lbl_80404EFC;                // text buffer used last
 extern char lbl_803BF1A4[2][0x32];

@@ -12,7 +12,6 @@
 #include "game/world.h"
 
 extern "C" {
-extern char lbl_803736A8[], lbl_80344EA0[];     // vtables of ObbObbPair and PooledObject
 extern const U32 lbl_80407018;                  // ObbObbPair::done: the spheres were compared
 
 void SendEvent(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
@@ -582,40 +581,17 @@ void CAvatar::Protagonist_v27(F32 dt)
     if (inWorld) state->EndStep(dt);
 }
 
-// ObbObbPair with an inline destructor, for a test on the stack.
-struct LocalPooled {
-    GP(MarkPool) pool;
-    S32 links[3];
-    GP(char) vtable;
-    LocalPooled(MarkPool* p) { vtable = lbl_80344EA0; pool = p; }
-    ~LocalPooled() { vtable = lbl_80344EA0; }
-};
-struct LocalPair : LocalPooled {
-    S32 kind;                           // CollisionPairKind
-    GP(ObbShape) a;
-    GP(ObbShape) b;
-    LocalPair(MarkPool* p, char* v, const int& k, ObbShape* x, ObbShape* y) : LocalPooled(p) { kind = k; vtable = v; a = x; b = y; }
-};
-struct LocalObbPair : LocalPair {
-    U32 done;                           // 0x20
-    S32 spheresHit;
-    char unk_28[0x150];
-    Vec3f points[48];                   // 0x178
-    char unk_3B8[0x28];
-    LocalObbPair(ObbShape* x, ObbShape* y) : LocalPair(0, lbl_803736A8, kPairObbObb, x, y) { done = 0; }
-    // Whether the bounding spheres touch.
-    int SpheresTouch()
-    {
-        if (!(done & lbl_80407018)) {
-            Vec3f d = a->Pos() - b->Pos();
-            float r = a->radius + b->radius;
-            spheresHit = LenSq(d.Ref()) < r * r;
-            done |= lbl_80407018;
-        }
-        return spheresHit;
+// Whether the bounding spheres of the two boxes touch.
+static inline int SpheresTouch(StackObbObbPair& pair)
+{
+    if (!(pair.done & lbl_80407018)) {
+        Vec3f d = pair.a->Pos() - pair.b->Pos();
+        float r = pair.a->radius + pair.b->radius;
+        pair.spheresHit = LenSq(d.Ref()) < r * r;
+        pair.done |= lbl_80407018;
     }
-};
-SIZE_CHECK(LocalObbPair, 0x3E0);
+    return pair.spheresHit;
+}
 
 // Moves the size of the head toward its rest size, like on a spring. From 8 times the normal size on it drops to a tenth.
 static inline void UpdateHeadScale(CAvatar* self)
@@ -656,8 +632,8 @@ void CAvatar::Actor_v16()
         } else {
             ObbShape* shape = (ObbShape*)other->collision->ActorInterface_v14();
             if (shape) {
-                LocalObbPair pair(shape, &box);
-                if (!pair.SpheresTouch()) CAvatar__SetNoCollideActor(this, 0);
+                StackObbObbPair pair(shape, &box);
+                if (!SpheresTouch(pair)) CAvatar__SetNoCollideActor(this, 0);
             }
         }
     }

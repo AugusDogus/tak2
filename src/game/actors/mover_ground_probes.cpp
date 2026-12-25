@@ -8,7 +8,7 @@
 #include "game/water.h"
 #include "math/geom.h"
 
-// The edge of lbl_803A8104 at the bottom of the front side, from +x to -x.
+// The edge of kBoxEdges at the bottom of the front side, from +x to -x.
 enum { kLowerFrontEdge = 2 };
 
 static inline F32* Floats(Vec3f& v) { return (F32*)&v; }
@@ -22,7 +22,7 @@ static inline Vec3f Corner(const Aabb& box, int i)
 {
     const F32* f = (const F32*)&box;
     Vec3f r;
-    SetFloats(r, f[lbl_803A80A4[i].x], f[lbl_803A80A4[i].y], f[lbl_803A80A4[i].z]);
+    SetFloats(r, f[kBoxCorners[i].x], f[kBoxCorners[i].y], f[kBoxCorners[i].z]);
     return r;
 }
 static inline void SetXZ(Vec3f& v, float x, float z) { v.x = x; v.z = z; }
@@ -31,20 +31,6 @@ static inline ObbShape* BodyBox(CMover* self)
 {
     ActorInterface& body = *self;
     return (ObbShape*)body.ActorInterface_v14();
-}
-
-// CCollisionMgr::Find for the actors of a list instead of all.
-static inline PooledListChunk* FindInList(CCollisionMgr* mgr, CStageEntity* query, ActorList* list)
-{
-    MarkPool* p = &mgr->pool;
-    PooledListChunk* n = CCollisionMgr::NewResult(p);
-    if (!n) return 0;
-    CCollisionMgr__CastList(mgr, n, p, query, list, list->head);
-    if (!n->items) {
-        PoolDelete(n);
-        n = 0;
-    }
-    return n;
 }
 
 extern "C" {
@@ -126,14 +112,14 @@ void CSimple__AlignWithGround(CSimple* self, float front, float back)
     seg.b = end; \
     SetSegment(query.GetRay(), seg); \
     query.excludeMask = ignoredLayers;  \
-    found = hit.Fill(query.GetRay(), FindInList(gCollision, &query, &nearActors)); \
+    found = hit.Fill(query.GetRay(), gCollision->Find(&query, &nearActors)); \
     if (!found) { \
         seg.a = end; \
         end.y -= drop; \
         seg.b = end; \
         SetSegment(query.GetRay(), seg); \
         query.excludeMask = kLayerNone; \
-        found = hit.Fill(query.GetRay(), FindInList(gCollision, &query, &nearActors)); \
+        found = hit.Fill(query.GetRay(), gCollision->Find(&query, &nearActors)); \
         if (!found) { \
             blocked SET bit; \
         } else { \
@@ -197,7 +183,7 @@ int CMover__AvoidPit(CMover* self, const Flags& ignoredLayers, float radius, flo
     dir = dir * turn;
     PROBE_DIRECTION(0x10, |=)
 
-    int a = lbl_803A8104[kLowerFrontEdge].a, b = lbl_803A8104[kLowerFrontEdge].b;
+    int a = kBoxEdges[kLowerFrontEdge].a, b = kBoxEdges[kLowerFrontEdge].b;
     right = Corner(box->box, a);
     left = Corner(box->box, b);
     right = right * self->rot + self->CActor::pos;
@@ -208,13 +194,13 @@ int CMover__AvoidPit(CMover* self, const Flags& ignoredLayers, float radius, flo
     seg.b = right;
     SetSegment(query.GetRay(), seg);
     query.excludeMask = kLayerNone;
-    found = hit.Fill(query.GetRay(), FindInList(gCollision, &query, &nearActors));
+    found = hit.Fill(query.GetRay(), gCollision->Find(&query, &nearActors));
     if (!found) blocked |= 0x20;
     seg.a = left;
     left.y -= drop;
     seg.b = left;
     SetSegment(query.GetRay(), seg);
-    found = hit.Fill(query.GetRay(), FindInList(gCollision, &query, &nearActors));
+    found = hit.Fill(query.GetRay(), gCollision->Find(&query, &nearActors));
     if (!found) blocked |= 0x40;
     return blocked;
 }

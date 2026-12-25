@@ -39,7 +39,6 @@ SIZE_CHECK(GatherTargets, 0x28);
 
 extern "C" {
 extern S32 lbl_80405F88;                // random seed
-extern F32 lbl_80406F8C;                // 180 / pi
 
 void SendEvent(CEventDispatcher* events, int id, void* data, CActor* sender, EventHandler* to) asm("CEventDispatcher__Send");
 void SendEventTo(CEventDispatcher* events, int id, void* data, CActor* sender, CActor* to) asm("CEventDispatcher__SendTo");

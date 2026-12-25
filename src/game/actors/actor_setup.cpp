@@ -15,7 +15,7 @@ void* memset(void*, int, unsigned);
 
 }
 
-CActor::CActor(const TypeId& id) : CStageEntity(id, 0) { CActor__ctor_8023A9C0(this); }
+CActor::CActor(const TypeId& id) : CStageEntity(id) { CActor__ctor_8023A9C0(this); }
 
 CActor::~CActor()
 {

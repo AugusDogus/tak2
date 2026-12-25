@@ -423,8 +423,9 @@ static inline PooledTireTrack* ConstructPiece(PooledTireTrack* piece)
     OFF(char*, piece, 0) = lbl_8038B150;
     return piece;
 }
-static inline PooledTireTrack* MakePiece(PooledTireTrack* piece)
+static inline PooledTireTrack* NewPiece(NodePool<PooledTireTrack>& pool)
 {
+    PooledTireTrack* piece = pool.Alloc();
     if (!piece) return 0;
     return ConstructPiece(piece);
 }
@@ -434,8 +435,7 @@ extern "C" {
 PooledTireTrack* TireTrackMgr__AllocPiece(TireTrackMgr* self, TireTrackSet* set)
 {
     if (self->piecesLeft <= 0) TireTrackMgr__FreeOldestPieces(self);
-    PooledTireTrack* node = self->pool.Alloc();
-    PooledTireTrack* piece = MakePiece(node);
+    PooledTireTrack* piece = NewPiece(self->pool);
     if (piece) {
         piece->serial = ++self->serial;
         self->piecesLeft--;

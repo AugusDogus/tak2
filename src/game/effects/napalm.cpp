@@ -52,44 +52,7 @@ extern "C" void NapalmBlob__dtor(NapalmBlob* self, int flags)
     if (flags & 1) delete (char*)self;
 }
 
-// CQueryLine, but the ray sets its limits between the flags. The code of NapalmBlob__Update needs that order.
-struct BlobRay : CollisionShape {
-    Vec3f start, dir;
-    U32 flags;
-    F32 t0, t1, t;
-    GP(CollisionPair) hit;
-    S32 active;
-
-    BlobRay()
-    {
-        type = kShapeRay;
-        ZeroVec(start);
-        dir.Set(1.0f, 0.0f, 0.0f);
-        active = 0;
-        U32 f = RayShape::Mix(0, kRayHitBoth, kRaySideMask);
-        f = RayShape::Mix(f, kRaySegment, kRayRangeMask);
-        t0 = 0.0f;
-        t1 = 1.0f;
-        f = RayShape::Mix(f, kRayAll, kRayModeMask);
-        flags = f;
-    }
-};
-SIZE_CHECK(BlobRay, sizeof(RayShape));
-struct BlobLineQuery : CQuery {
-    BlobRay ray;
-
-    BlobLineQuery(const TypeId& id = kClass_64000000[0]) : CQuery(id)
-    {
-        selectShape = 0;
-        SetShape(&ray);
-    }
-    ~BlobLineQuery();
-    virtual int StageEntity_v00(StageVolume* out);
-    RayShape& GetRay() { return *(RayShape*)(CollisionShape*)&ray; }
-};
-SIZE_CHECK(BlobLineQuery, sizeof(CQueryLine));
-
-static inline int Cast(BlobLineQuery& query, RayHit& hit) { return hit.Fill(query.GetRay(), gCollision->Find(&query)); }
+static inline int Cast(CQueryLine& query, RayHit& hit) { return hit.Fill(query.GetRay(), gCollision->Find(&query)); }
 
 // One frame of a blob, 0 when it is used up. A flying blob falls and sticks to the first surface on its way.
 extern "C" int NapalmBlob__Update(NapalmBlob* self, float dt)
@@ -108,7 +71,7 @@ extern "C" int NapalmBlob__Update(NapalmBlob* self, float dt)
         self->vel += gravity * dt;
         self->pos += self->vel * dt;
         way.b = self->pos;
-        BlobLineQuery query;
+        CQueryLine query;
         query.GetRay().SetSegment(way.a, way.b);
         query.GetRay().SetMode(kRayNearest);
         RayHit hit;

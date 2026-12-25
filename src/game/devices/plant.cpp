@@ -12,6 +12,7 @@
 #include "game/sound.h"
 #include "game/variables.h"
 #include "game/world.h"
+#include "math/mtx_times.h"
 
 extern "C" {
 extern S32 lbl_80404F74;                // 0 hides all plants
@@ -33,42 +34,6 @@ static inline ModelBoneChain* NextChain(ModelBoneChain* c)
 {
     if (c->child) return (ModelBoneChain*)(BoneChain*)c->child;
     return c->next;
-}
-
-// a * b for affine matrices, without the copy of Mtx44::Mul.
-static inline Mtx44 MulAffine(const Mtx44& a, const Mtx44& b)
-{
-    Mtx44 r;
-    r.m[0][0] = a.m[0][0] * b.m[0][0] + a.m[0][1] * b.m[1][0] + a.m[0][2] * b.m[2][0];
-    r.m[0][1] = a.m[0][0] * b.m[0][1] + a.m[0][1] * b.m[1][1] + a.m[0][2] * b.m[2][1];
-    r.m[0][2] = a.m[0][0] * b.m[0][2] + a.m[0][1] * b.m[1][2] + a.m[0][2] * b.m[2][2];
-    r.m[0][3] = 0.0f;
-    r.m[1][0] = a.m[1][0] * b.m[0][0] + a.m[1][1] * b.m[1][0] + a.m[1][2] * b.m[2][0];
-    r.m[1][1] = a.m[1][0] * b.m[0][1] + a.m[1][1] * b.m[1][1] + a.m[1][2] * b.m[2][1];
-    r.m[1][2] = a.m[1][0] * b.m[0][2] + a.m[1][1] * b.m[1][2] + a.m[1][2] * b.m[2][2];
-    r.m[1][3] = 0.0f;
-    r.m[2][0] = a.m[2][0] * b.m[0][0] + a.m[2][1] * b.m[1][0] + a.m[2][2] * b.m[2][0];
-    r.m[2][1] = a.m[2][0] * b.m[0][1] + a.m[2][1] * b.m[1][1] + a.m[2][2] * b.m[2][1];
-    r.m[2][2] = a.m[2][0] * b.m[0][2] + a.m[2][1] * b.m[1][2] + a.m[2][2] * b.m[2][2];
-    r.m[2][3] = 0.0f;
-    r.m[3][0] = a.m[3][0] * b.m[0][0] + a.m[3][1] * b.m[1][0] + a.m[3][2] * b.m[2][0] + b.m[3][0];
-    r.m[3][1] = a.m[3][0] * b.m[0][1] + a.m[3][1] * b.m[1][1] + a.m[3][2] * b.m[2][1] + b.m[3][1];
-    r.m[3][2] = a.m[3][0] * b.m[0][2] + a.m[3][1] * b.m[1][2] + a.m[3][2] * b.m[2][2] + b.m[3][2];
-    r.m[3][3] = 1.0f;
-    return r;
-}
-
-// Rotation about z, then x, then y. Mtx44::SetEulerZXY calls Mul where the game has it inline.
-static inline void SetEuler(Mtx44& m, const Vec3f& angles)
-{
-    Mtx44 rotX;
-    Mtx44& x = rotX;
-    Mtx44 y, z, xy;
-    x.SetRotX(angles.x);
-    y.SetRotY(angles.y);
-    z.SetRotZ(angles.z);
-    xy.Mul(x, y);
-    m.Mul(z, xy);
 }
 
 static inline void SetCollisionLayers(CPlant* plant, Flags layers)
@@ -107,7 +72,7 @@ int CPlant::Simple_v45()
     if (Skeleton__FindBoneByName(ts->skeleton, &bone, "Trunk")) {
         F32 scaleX, scaleY, scaleZ;
         F32 shearXY, shearXZ, shearYZ;
-        Mtx44 world(MulAffine(bone->def->bind, ts->mtx));
+        Mtx44 world(bone->def->bind.Times(ts->mtx));
         Matrix__Decompose(&world, &trunkRotation, &obbCenter, &scaleX, &scaleY, &scaleZ, &shearXY, &shearXZ, &shearYZ);
         Mtx33 stretch;
         stretch.Set(scaleX, 0.0f, 0.0f, scaleY * shearXY, scaleY, 0.0f, scaleZ * shearXZ, scaleZ * shearYZ, scaleZ);
@@ -150,7 +115,7 @@ int CPlant::Simple_v45()
         if (!trunk) trunk = chain->links[0].bone;
         for (; chain; chain = NextChain(chain)) {
             Mtx44 frame;
-            SetEuler(frame, params->boxRotation.last);
+            frame.SetEulerZXY(params->boxRotation.last);
             frame.SetPos(params->boxLocation.last);
             DynamicBoneChain__SetRootTransform(chain, PORT_ADDR(trunk), &frame);
             chain->gravity.Set(0.0f, -9.81f, 0.0f);
@@ -177,7 +142,7 @@ void CPlant__ApplyParams(CPlant* self)
         chain->globalDamping = self->params->globalDamping.last;
         chain->unk_74 = self->params->boxDisplay.last;
         Mtx44 frame;
-        SetEuler(frame, self->params->boxRotation.last);
+        frame.SetEulerZXY(self->params->boxRotation.last);
         frame.SetPos(self->params->boxLocation.last);
         DynamicBoneChain__SetRootTransform(chain, PORT_ADDR(self->trunk), &frame);
         chain->boxSize = self->params->boxExtent.last;
@@ -436,17 +401,8 @@ void CPlant__DropFeathers(CPlant* self, int count)
             at = chain->Pos(chain->count - 1);
             vel = at - self->pos;
             ScaleToUnit(vel);
-            // Yaw(vel), written out: the inline function gives other code here.
             const Vec3f& dir = vel;
-            float x = dir.x, z = dir.z;
-            float yaw;
-            if (z == 0.0f) {
-                if (x == 0.0f) yaw = 0.0f;
-                else if (x > 0.0f) yaw = lbl_80406F68 * 0.5f;
-                else yaw = -lbl_80406F68 * 0.5f;
-            } else {
-                yaw = atan2f(x, z);
-            }
+            float yaw = Atan2(dir.x, dir.z);
             yaw += RANDOM(2.0f, 4.0f);
             turn.SetRotY(yaw);
             vel = vel * turn;

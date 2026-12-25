@@ -8,90 +8,15 @@
 #include "game/query.h"
 #include "game/rigid_body.h"
 #include "game/script.h"
+#include "game/spatial_tree.h"
 
 extern "C" {
 float fabsf(float);
 }
 
-inline void* operator new(unsigned, void* at) { return at; }
-
-// ---- Entries of the actors in the quadtree of the collision world ----
-
-// Entry of an entity that is in no node yet.
-struct NewSpatialEntry : SpatialEntry {
-    NewSpatialEntry(CStageEntity* e)
-    {
-        rect.minX = 0.0f;
-        rect.minZ = 0.0f;
-        rect.maxX = 0.0f;
-        rect.maxZ = 0.0f;
-        node = 0;
-        entity = e;
-    }
-};
-static inline void RemoveAt(Array<GP(SpatialEntry)>& entries, int i)
-{
-    // Array::RemoveAt, but its first test gives other code here.
-    if (i >= 0) {
-        if (i < entries.count) goto found;
-        return;
-    }
-    i = entries.count - 1;
-found:
-    GP(SpatialEntry)* e = entries.data + i;
-    int next = i + 1;
-    int tail = entries.count - next;
-    if (tail > 0) memmove(e, e + 1, tail * sizeof(*e));
-    entries.count--;
-    if (entries.clearOnFree) memset(entries.data + entries.count, 0, sizeof(*e));
-}
-// SpatialTree::all and ownsAll: the code only comes out right when they are one object.
-struct SpatialEntryArray {
-    GP(Array<GP(SpatialEntry)>) entries;
-    S32 owns;
-
-    int Count() const { return entries->count; }
-    int Add(SpatialEntry* e) { return entries->Add(e); }
-    void RemoveAt(int i)
-    {
-        if (owns) {
-            GP(SpatialEntry)* e = entries->Slot(i);
-            if (e) delete *e;
-        }
-        ::RemoveAt(*entries, i);
-    }
-};
-static inline SpatialEntryArray& Entries(SpatialTree* tree) { return *(SpatialEntryArray*)&tree->all; }
-static inline int IsNull(const void* p) { return p == 0; }
-static inline void AddEntity(SpatialTree* tree, CStageEntity* entity)
-{
-    void* memory = tree->entryPool.Alloc();
-    SpatialEntry* entry = (SpatialEntry*)memory;
-    if (IsNull(entry)) return;
-    new (entry) NewSpatialEntry(entity);
-    Entries(tree).Add(entry);
-    entry = 0;  // no code of its own; without it and the void pointer the code above comes out differently
-}
-static inline void RemoveEntity(SpatialTree* tree, CStageEntity* entity)
-{
-    int n = Entries(tree).Count();
-    for (int i = 0; i < n; i++) {
-        SpatialEntry* entry = Entries(tree).entries->Get(i);
-        if (entry->entity == entity) {
-            if (entry->node) {
-                entry->node->entries.Remove(entry);
-                entry->node = 0;
-            }
-            tree->entryPool.Free(entry);
-            Entries(tree).RemoveAt(i);
-            return;
-        }
-    }
-}
-
 CProtagonist::~CProtagonist()
 {
-    if (gCollision) RemoveEntity(gCollision->entities, this);
+    if (gCollision) RemoveEntry(gCollision->entities, this);
     Attacher__FreeAllForOwner(this);
     if (volumes) CollisionVolumeSet__Destroy(volumes, 3);
     if (volumeBones) MemFree(volumeBones);
@@ -119,7 +44,7 @@ int CProtagonist::Actor_v07(ModelRef* model)
 {
     if (!CActor::Actor_v07(model)) return 0;
     if (ts->GetModel(0.0f)) Fit(box, &ts->GetModel(0.0f)->box);
-    AddEntity(gCollision->entities, this);
+    AddEntry(gCollision->entities, this);
     chainLayers = kLayerNone;
     return 1;
 }
@@ -238,7 +163,7 @@ extern "C" void CProtagonist__CreateVolumes(CProtagonist* self, int capacity)
     if (self->volumes) CollisionVolumeSet__Destroy(self->volumes, 3);
     if (self->volumeBones) MemFree(self->volumeBones);
     if (self->volumeCenters) MemFree(self->volumeCenters);
-    self->volumes = (CollisionVolumeSet*)CollisionVolumeSet__ctor(operator new(sizeof(CollisionVolumeSet)), (int)&self->box, capacity);
+    self->volumes = new CollisionVolumeSet(&self->box, capacity);
     self->volumeBones = (GP(void)*)MemAlloc(capacity * sizeof(GP(void)), 8);
     self->volumeCenters = (Vec3f*)MemAlloc(capacity * sizeof(Vec3f), 8);
     self->numVolumes = 0;
@@ -404,8 +329,8 @@ static inline int GetBounds(const ObbShape& box, StageVolume* out)
     e.y = X(box.box.hi) * fabsf(box.rot->m[1]) + Y(box.box.hi) * fabsf(box.rot->m[4]) + Z(box.box.hi) * fabsf(box.rot->m[7]);
     e.z = X(box.box.hi) * fabsf(box.rot->m[2]) + Y(box.box.hi) * fabsf(box.rot->m[5]) + Z(box.box.hi) * fabsf(box.rot->m[8]);
     const Vec3f& center = *box.pos;
-    out->lo = center - e.Ref();
-    out->hi = center + e.Ref();
+    out->box.lo = center - e.Ref();
+    out->box.hi = center + e.Ref();
     return 1;
 }
 int CProtagonist::StageEntity_v00(StageVolume* out) { return GetBounds(box, out); }

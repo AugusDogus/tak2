@@ -15,7 +15,6 @@ enum { kMaterialSize = 6 + 6 * sizeof(MaterialStage) };
 extern "C" {
 extern S32 lbl_803D6A94[];          // number of the current frame
 extern char lbl_803E3BFC[];         // state of the noise generator
-extern const F32 kTwoPi asm("lbl_80406F6C");    // the code needs it const, math/geom.h has it as a variable
 }
 
 static inline WaterCell* GetCell(WaterMesh* self, int x, int y) { return WaterMesh__GetCell(self, x, y); }

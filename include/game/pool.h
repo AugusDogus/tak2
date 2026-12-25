@@ -49,8 +49,7 @@ template <class T> struct NodePool {
     int Grow(int c)
     {
         GP(T) blk = PORT_NEW_ARR(T, c);
-        if (!blk) return 0;
-        if (!blocks->Add(blk)) return 0;
+        if (!blk || !blocks->Add(blk)) return 0;
         T* first;
         T* last;
         T* p = blk;
@@ -69,11 +68,7 @@ template <class T> struct NodePool {
     {
         if (!blocks) Init(perBlock);
         if (!head) {
-            if (perBlock) {
-                if (!Grow(perBlock)) return 0;
-            } else {
-                return 0;
-            }
+            if (!perBlock || !Grow(perBlock)) return 0;
         }
         T* p = head;
         head = (T*)(void*)Link(p)->next;
@@ -128,7 +123,14 @@ struct PoolMark {
         top = 0;
         last = -1;
     }
-    PoolMark() { Clear(); }
+    PoolMark()
+    {
+        node = 0;
+        prev = 0;
+        next = 0;
+        top = 0;
+        last = -1;
+    }
     PooledObject* Get() const { return node; }
     void Release();
     void Take(MarkPool* p);
@@ -279,6 +281,7 @@ inline void PoolMark::Take(MarkPool* p)
         p->marks = this;
     }
 }
+inline PooledObject::PooledObject(MarkPool* p) { pool = p; }
 inline void PoolMark::Set(MarkPool* p)
 {
     Release();
@@ -303,16 +306,14 @@ template <class E> struct PooledArray : PooledObject {
     S32 cap;              // 0x1C
     E* data;              // 0x20
 
-    PooledArray(MarkPool* p)
+    PooledArray(MarkPool* p) : PooledObject(p)
     {
-        pool = p;
         cap = 0;
         count = 0;
         data = (E*)p->Top();
     }
-    PooledArray(int g)
+    PooledArray(int g) : PooledObject(0)
     {
-        pool = 0;
         cap = 0;
         count = 0;
         grow = g;

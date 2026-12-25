@@ -185,7 +185,7 @@ static inline FeelerResult* Find(CCollisionMgr* world, Feeler* query)
     MarkPool* p = &world->pool;
     FeelerResult* n = NewFeelerResult(p);
     if (!n) return 0;
-    CCollisionMgr__Cast(world, n, p, query);
+    world->Cast((PooledListChunk*)n, p, (CStageEntity*)query);
     if (!n->items) {
         PoolDelete((PooledListChunk*)n);
         n = 0;
@@ -472,7 +472,7 @@ void CMover::Actor_v16()
                 float centerY = Y(obbCenter);
                 SetY(obbCenter, Y(CActor::pos));
                 LocalObbPair pair(&box, under->Shape());
-                int touching = ObbObbPair__Test(&pair);
+                int touching = ObbObbPair__Test((ObbObbPair*)&pair);
                 SetY(obbCenter, centerY);
                 if (touching != 1) {
                     if (IsType(under, kClass_Simple)) ((CSimple*)under)->ProtagonistOff(this);

@@ -43,7 +43,6 @@ SIZE_CHECK(TrampolineCopy, sizeof(AvatarRoamTrampoline));
 extern "C" {
 extern S32 lbl_80404E08;                // the final fight runs, set by Tlaloc__FinalFightParams
 extern S32 lbl_80405F88;                // seed of the random numbers
-extern const F32 kTwoPi asm("lbl_80406F6C");    // must be const, unlike in math/geom.h
 
 CMissile* FireMissile(WeaponDef* def, const Mtx33* rot, const Vec3f* pos, const Vec3f* velocity, const Vec3f* spin, CActor* owner,
                       Weapon* weapon, int, CActor* target) asm("ProjectileWeaponDef__FireMissile");
@@ -57,10 +56,6 @@ static inline void SetMass(CRigidBody* body, float mass) {
 static inline float Sq(float r) { return r * r; }
 static inline float Half(float a) { return a * 0.5f; }
 static inline float Radians(float deg) { return lbl_80406F88 * deg; }
-static inline Vec3f operator/(const Vec3f& v, float s) {
-    float inv = 1.0f / s;
-    return Vec3f(v.x * inv, v.y * inv, v.z * inv);
-}
 // PathFollower::HasPath with the test the other way round.
 static inline int HasPath(const PathFollower& follower) {
     int has = 0;

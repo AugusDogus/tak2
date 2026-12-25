@@ -8,8 +8,6 @@
 #include "game/simple.h"
 
 extern "C" {
-extern F32 lbl_80406F8C;    // 180 / pi
-
 }
 
 static inline U32 ScriptFlag(CSimple* actor, U32 flag) { return actor->ts->scriptFlags & flag; }

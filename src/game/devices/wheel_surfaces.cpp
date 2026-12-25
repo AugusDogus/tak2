@@ -70,7 +70,7 @@ WheelSurfaceRecord* WheelSurfaceRecord__ctor(WheelSurfaceRecord* self)
     self->table = 0;
     self->next = 0;
     OFF(void*, self, 0x8) = lbl_8037B8C0;
-    WheelSurfaceGrid__ctor((char*)self + 0xC);
+    WheelSurfaceGrid__ctor((RecordTable<WheelSurface>*)((char*)self + 0xC));
     OFF(void*, self, 0xC) = lbl_803664B8;
     OFF(void*, self, 0x8) = lbl_80366538;
     self->properties = 0;
@@ -83,7 +83,7 @@ void WheelSurfaceRecord__dtor(WheelSurfaceRecord* self, int flags)
     OFF(void*, self, 0xC) = lbl_803664B8;
     OFF(void*, self, 0x8) = lbl_80366538;
     WheelSurfaceRecord__FreeCells(self);
-    WheelSurfaceGrid__dtor((char*)self + 0xC, 0);
+    WheelSurfaceGrid__dtor((RecordTable<WheelSurface>*)((char*)self + 0xC), 0);
     SurfaceRecord__Destroy(self, flags);
 }
 
@@ -216,7 +216,7 @@ WheelParticleRecord* WheelParticleRecord__ctor(WheelParticleRecord* self)
     self->table = 0;
     self->next = 0;
     OFF(void*, self, 0x8) = lbl_8037B8C0;
-    WheelParticleGrid__ctor((char*)self + 0xC);
+    WheelParticleGrid__ctor((RecordTable<U16>*)((char*)self + 0xC));
     OFF(void*, self, 0xC) = lbl_80366348;
     OFF(void*, self, 0x8) = lbl_803663C8;
     self->sideSprayIDs = 0;
@@ -229,7 +229,7 @@ void WheelParticleRecord__dtor(WheelParticleRecord* self, int flags)
     OFF(void*, self, 0xC) = lbl_80366348;
     OFF(void*, self, 0x8) = lbl_803663C8;
     WheelParticleRecord__FreeCells(self);
-    WheelParticleGrid__dtor((char*)self + 0xC, 0);
+    WheelParticleGrid__dtor((RecordTable<U16>*)((char*)self + 0xC), 0);
     SurfaceRecord__Destroy(self, flags);
 }
 }

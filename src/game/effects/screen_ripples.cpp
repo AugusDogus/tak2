@@ -20,7 +20,6 @@ extern S32 lbl_80406104;                        // format of the captured screen
 extern S32 lbl_80406108;                        // the ripples follow the real time; nothing turns it on
 extern Mtx44 lbl_803E74AC;                      // identity
 extern char lbl_803E3BFC[];                     // state of the noise generator
-extern const F32 kTwoPi asm("lbl_80406F6C");    // the code needs it const, math/geom.h has it as a variable
 
 // Starts the effect with a grid of columns x rows cells; opacity is that of the second layer.
 void ScreenRipples__Start(int columns, int rows, int mode, float opacity)

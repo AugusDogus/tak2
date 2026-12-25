@@ -13,8 +13,6 @@
 #include "math/geom.h"
 
 extern "C" {
-extern const F32 kTwoPi asm("lbl_80406F6C");    // const, the compiler loads it once before the loop
-
 int StartInteraction(AvatarInteractState* state, int step) asm("AvatarInteractState__Start");
 int PutAwayHandItem(AvatarInventory* inventory, int) asm("AvatarInventory__EmptyHand");
 void SendEventToAll(CEventDispatcher* events, int id, int data, void* sender) asm("CEventDispatcher__SendToAll");

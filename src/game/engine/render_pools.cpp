@@ -26,7 +26,6 @@ SIZE_CHECK(FrustumPool, 0x20);
 extern "C" {
 extern MatrixPool lbl_803D6EE4;
 extern FrustumPool lbl_803D6F04;
-extern const F32 kPi asm("lbl_80406F68");   // const, unlike in math/geom.h: the compiler loads it once
 
 // ---- Matrices ----
 

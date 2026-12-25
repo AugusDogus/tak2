@@ -9,7 +9,6 @@ inline void* operator new(unsigned, void* p) { return p; }
 
 extern "C" {
 extern const S32 lbl_80407108;      // 0
-extern const F32 kDegreesPerRadian asm("lbl_80406F8C");
 }
 
 static inline bool IsNegligible(float f) { return __builtin_fabsf(f) < 1e-7f; }
@@ -119,7 +118,7 @@ int Water__AddPoolSurface(CWaterMgr* self, const WaterPoolDef* pool, const char*
     offset = rot.Rotate(offset);
     pos = pool->position + offset;
     def.position.Set(pos.x, pos.y, pos.z);
-    def.euler.Set(90.0f, pool->angle * kDegreesPerRadian, 0.0f);
+    def.euler.Set(90.0f, pool->angle * kDegPerRad, 0.0f);
     def.xGridSize = pool->cellSizeX;
     def.yGridSize = pool->cellSizeZ;
     if (def.xGridSize < 10.0f && def.yGridSize < 10.0f) def.yPoints = def.xPoints = 2;

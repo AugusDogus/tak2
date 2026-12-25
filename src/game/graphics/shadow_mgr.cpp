@@ -24,7 +24,6 @@ struct MtxWords {
 #define kMinShadowAngle 60.0f       // degrees, light that comes in flatter is turned up to it
 
 extern "C" {
-extern F32 lbl_80406F8C;            // 180 / pi
 extern Mtx44 lbl_803D6038;          // model to view, of the instance that is drawn
 extern Vec3f lbl_803D6148;          // up
 extern Vec3f lbl_803D60DC[8];       // scratch for the corners of a frustum in the world

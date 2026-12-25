@@ -4,7 +4,6 @@
 
 extern "C" {
 extern S32 lbl_80405F88;                // random seed
-extern const F32 lbl_80406F70;          // pi / 2
 }
 
 // Clears what the constructor sets again afterwards, but also some members that it has set before.

@@ -6,7 +6,6 @@
 extern "C" {
 extern Vec3f lbl_803D5604;              // where the navigator that runs now wants to go
 extern Vec3f lbl_803D613C;              // zero
-extern F32 lbl_80406F70;                // pi / 2
 
 extern char CStageEntity__vtable[], CQuery__vtable[], lbl_80384B70[], lbl_80384B20[];   // the last two: CQueryLine, CQueryXZ
 extern char lbl_80344E68[], lbl_80344E50[];     // vtables of SingleShapeInterface and PooledListChunk
@@ -33,238 +32,6 @@ enum ProbeBit {
     PROBE_MINUS_45 = 0x200,
     PROBE_MINUS_90 = 0x1000
 };
-
-// CQueryLine and CQueryXZ with the vtable pointers as members: the constructors of the shared classes store in another order.
-struct LocalEntity {
-    TypeId type;
-    Flags category, includeMask, includeLacking, excludeMask, excludeLacking;
-    S32 selectShape;
-    GP(CActor) ignoreActor;
-    GP(void) shape;
-    GP(char) vtable;
-    LocalEntity(const TypeId& id)
-    {
-        vtable = CStageEntity__vtable;
-        type = id;
-        category = kLayerNone;
-        includeMask = kLayerAll;
-        includeLacking = kLayerNone;
-        excludeMask = kLayerNone;
-        excludeLacking = kLayerNone;
-        selectShape = 1;
-        ignoreActor = 0;
-        shape = 0;
-    }
-};
-struct LocalRay {
-    S32 type;
-    Vec3f start, dir;
-    U32 flags;
-    F32 t0, t1, t;
-    GP(CollisionPair) hit;
-    S32 active;
-
-    static U32 Mix(U32 f, U32 bits, U32 mask) { return (f & ~mask) | (bits & mask); }
-    Vec3f& Start() { return start; }
-    Vec3f& Dir() { return dir; }
-    void Set(const Vec3f& s, const Vec3f& d) { start = s; dir = d; }
-    void SetMode(U32 k) { flags = (flags & ~kRayModeMask) | (k & kRayModeMask); }
-    void Init(U32 mode, float a, float b)
-    {
-        t0 = a;
-        t1 = b;
-        flags = (flags & ~kRaySideMask) | (kRayHitBoth & kRaySideMask);
-        flags = (flags & ~kRayRangeMask) | (kRaySegment & kRayRangeMask);
-        flags = (flags & ~kRayModeMask) | (mode & kRayModeMask);
-    }
-};
-struct SegmentRay : LocalRay {
-    SegmentRay()
-    {
-        type = kShapeRay;
-        ZeroVec(start);
-        dir.Set(1.0f, 0.0f, 0.0f);
-        t0 = 0.0f;
-        t1 = 1.0f;
-        flags = 0;
-        flags = (flags & ~kRaySideMask) | (kRayHitBoth & kRaySideMask);
-        flags = (flags & ~kRayRangeMask) | (kRaySegment & kRayRangeMask);
-        flags = (flags & ~kRayModeMask) | (kRayAll & kRayModeMask);
-        active = 0;
-    }
-};
-struct DownRay : LocalRay {
-    Vec3f end;                      // CQueryXZ::end
-    DownRay()
-    {
-        type = kShapeRay;
-        ZeroVec(start);
-        dir.Set(1.0f, 0.0f, 0.0f);
-        active = 0;
-        U32 f = 0;
-        f = Mix(f, kRayHitBoth, kRaySideMask);
-        f = Mix(f, kRaySegment, kRayRangeMask);
-        t0 = 0.0f;
-        t1 = 1.0f;
-        flags = Mix(f, kRayAll, kRayModeMask);
-    }
-};
-struct LocalShape {
-    GP(char) vtable;
-    GP(LocalRay) shape;
-    LocalShape() { vtable = lbl_80344E68; shape = 0; }
-    void SetShape(LocalRay* s) { shape = s; }
-};
-struct LocalQueryBase : LocalEntity {
-    LocalQueryBase(const TypeId& id) : LocalEntity(id) { vtable = CQuery__vtable; }
-};
-struct LocalQuery : LocalQueryBase {
-    S32 ownShape;
-    LocalShape single;
-    GP(IgnoreList) ignored;
-    S32 ownsIgnored;
-    PoolMark mark;
-
-    LocalQuery(const TypeId& id) : LocalQueryBase(id)
-    {
-        category |= kLayer20000000;
-        ignored = 0;
-        ownsIgnored = 0;
-        selectShape = 1;
-        ignoreActor = 0;
-        ownShape = 0;
-    }
-    void ApplyList()
-    {
-        int n = ignored->count;
-        if (n > 1) {
-            selectShape = 1;
-        } else {
-            selectShape = 0;
-            if (n == 1) ignoreActor = ignored->data[0];
-            else ignoreActor = 0;
-        }
-    }
-    void ApplyIgnored()
-    {
-        if (ignored == 0) {
-            selectShape = 0;
-            ignoreActor = 0;
-            return;
-        }
-        ApplyList();
-    }
-    void SetShape(LocalRay* s)
-    {
-        selectShape = 0;
-        ownShape = 1;
-        shape = s;
-        single.SetShape(s);
-        ApplyIgnored();
-    }
-    void FreeIgnored()
-    {
-        if (ownsIgnored) {
-            mark.Release();
-            if (ignored) {
-                IgnoreList* l = ignored;
-                PoolDelete(l);
-            }
-        }
-    }
-    void Ignore(CActor* actor)
-    {
-        FreeIgnored();
-        if (ownShape) {
-            ignoreActor = actor;
-            selectShape = 0;
-        }
-        if (!actor) {
-            ignored = 0;
-            ownsIgnored = 0;
-        } else {
-            ignored = CQuery::MakeIgnoreList(gCollisionInner, actor, 0);
-            MarkPool* p = gCollisionInner;
-            ownsIgnored = 1;
-            mark.Set(p);
-        }
-    }
-    void SetIgnored(IgnoreList* list, int own)
-    {
-        FreeIgnored();
-        ignored = list;
-        if (!list) {
-            ownsIgnored = 0;
-            if (ownShape) {
-                selectShape = 0;
-                ignoreActor = 0;
-            }
-        } else {
-            ownsIgnored = own;
-            if (ownsIgnored && ignored->pool) mark.Set(ignored->pool);
-            if (ownShape) ApplyList();
-        }
-    }
-};
-struct LineQueryBase : LocalQuery {
-    LineQueryBase(const TypeId& id) : LocalQuery(id) { vtable = lbl_80384B70; }
-};
-struct LineQuery : LineQueryBase {
-    SegmentRay ray;
-    SegmentRay& GetRay() { return ray; }
-    LineQuery* Self() { return this; }
-    LineQuery(const TypeId& id = kClass_64000000[0]) : LineQueryBase(id) { SetShape(&ray); }
-    void Destroy(int flags) asm("CastQuery__dtor_a");
-};
-SIZE_CHECK(LineQuery, sizeof(CQueryLine));
-struct GroundQueryBase : LocalQuery {
-    GroundQueryBase(const TypeId& id) : LocalQuery(id) { vtable = lbl_80384B20; }
-};
-struct GroundQuery : GroundQueryBase {
-    DownRay ray;
-
-    void SetTop(float y) { ray.Start().y = y; ray.Dir().Set(0.0f, -1.0f, 0.0f); }
-    void SetXZ(float x, float z) { ray.Start().x = x; ray.Start().z = z; }
-    void Set(float x, float y, float z) { SetTop(y); SetXZ(x, z); }
-    void Above(const Vec3f& p, float h) { Set(p.x, p.y + h, p.z); }
-    GroundQuery(const TypeId& id = kClass_68000000[0]) : GroundQueryBase(id)
-    {
-        SetShape(&ray);
-        ray.Init(kRayNearest, 0.0f, lbl_80405908);
-        SetTop(lbl_80405900);
-        SetXZ(0.0f, 0.0f);
-    }
-    void Destroy(int flags) asm("CQuery__dtor");
-};
-SIZE_CHECK(GroundQuery, sizeof(CQueryXZ));
-
-// PooledListChunk whose constructor stores the pool first, and CCollisionMgr::Find with it.
-struct LocalResult {
-    GP(MarkPool) pool;
-    S32 links[3];
-    GP(char) vtable;
-    GP(void) items;
-    void* operator new(unsigned n) { return ::operator new(n); }
-    void* operator new(unsigned n, MarkPool* p) throw() { return p->Alloc(n); }
-    LocalResult(MarkPool* p) { pool = p; vtable = lbl_80344E50; items = 0; }
-};
-static inline LocalResult* NewResult(MarkPool* p)
-{
-    if (p) return new (p) LocalResult(p);
-    return new LocalResult(p);
-}
-static inline LocalResult* Find(CCollisionMgr* world, LineQuery* query)
-{
-    MarkPool* p = &world->pool;
-    LocalResult* n = NewResult(p);
-    if (!n) return 0;
-    CCollisionMgr__Cast(world, n, p, query);
-    if (!n->items) {
-        PoolDelete((PooledObject*)(void*)n);
-        n = 0;
-    }
-    return n;
-}
 
 static inline Vec3f BoxCenter(CMover* mover) { return mover->obbCenterLocal; }
 
@@ -563,11 +330,11 @@ extern "C" int MoverNavigator__ProbeDirection(MoverNavigator* nav, float yaw, fl
         if (Abs(WrapPi(nav->owner->angles.y - yaw)) < lbl_80406F88 * 10.0f) facing = 1;
     }
     gCollision->pool.Rewind();
-    LineQuery query;
+    CQueryLine query;
     query.GetRay().Set(from, dir);
     query.GetRay().SetMode(kRayAny);
     query.SetIgnored(MakeIgnoreList(nav->owner, (CActor*)nav->ignore[0], (CActor*)nav->ignore[1], (CActor*)nav->ignore[2], 0), 0);
-    bool hit = Find(gCollision, &query) != 0;
+    bool hit = gCollision->Find(&query) != 0;
     nav->probed |= bit;
     if (hit) nav->blocked |= bit;
     if (!hit || facing) {
@@ -588,7 +355,7 @@ extern "C" int MoverNavigator__ProbeDirection(MoverNavigator* nav, float yaw, fl
         }
         for (int i = 0; i < 2; i++) {
             query.ray.start = from + side * signs[i];
-            hit = Find(gCollision, &query) != 0;
+            hit = gCollision->Find(&query) != 0;
             nav->probed |= bits[i];
             if (hit) {
                 nav->blocked |= bits[i];
@@ -597,10 +364,8 @@ extern "C" int MoverNavigator__ProbeDirection(MoverNavigator* nav, float yaw, fl
         }
     }
     if (hit) {
-        query.Self()->Destroy(2);
         return 0;
     }
-    query.Self()->Destroy(2);
     return 1;
 }
 
@@ -625,7 +390,7 @@ extern "C" int MoverNavigator__IsCliffAhead(MoverNavigator* nav)
     return MoverNavigator__IsCliffInDirection(nav, &ahead);
 }
 
-static inline bool Hits(GroundQuery& query) { return gCollision->Find((CStageEntity*)(void*)&query) != 0; }
+static inline bool Hits(CQueryXZ& query) { return gCollision->Find(&query) != 0; }
 
 // Whether the ground in the direction dir, as far away as probe is long, is missing or lower than the owner can step.
 extern "C" int MoverNavigator__IsCliffInDirection(MoverNavigator* nav, const Vec3f* dir)
@@ -638,14 +403,13 @@ extern "C" int MoverNavigator__IsCliffInDirection(MoverNavigator* nav, const Vec
     const Vec3f& from = owner->CActor::pos;
     Vec3f ahead = from + d * nav->probe.Length();
     gCollision->pool.Rewind();
-    GroundQuery ground;
+    CQueryXZ ground;
     ground.Ignore(nav->owner);
     ground.excludeMask = kLayer02000000;
     ground.Above(ahead, 1.0f);
     bool hit = Hits(ground);
     int cliff = 0;
-    if (!hit || ahead.y - ground.ray.end.y > OWNER(nav)->stepUpHeight) cliff = 1;
-    ground.Destroy(2);
+    if (!hit || ahead.y - ground.end.y > OWNER(nav)->stepUpHeight) cliff = 1;
     return cliff;
 }
 

@@ -27,7 +27,6 @@ static const int kScriptPlaying = 1;    // ts_Actor::scriptFlags, an animation r
 extern "C" {
 extern GP(GroundShadowMgr) gShadows;
 extern Vec3f lbl_803BF794;              // place of the rider's origin in the catapult's frame, set on first use
-extern const F32 kPi asm("lbl_80406F68");    // the code needs it const, math/geom.h has it as a variable
 extern S32 lbl_80405BA8;                // 1 once lbl_803BF794 is set
 }
 

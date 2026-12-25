@@ -26,7 +26,6 @@ extern char lbl_80373600[];                 // vtable of ActorInterface
 extern char lbl_80381108[];                 // vtable of SurfaceMap
 extern char lbl_80345390[];                 // vtable of Camera
 extern char lbl_8037F5E8[];                 // vtable of CameraStack
-extern char lbl_803E0300[];                 // a record of gSurfaceMaterials
 extern EventNameEntry lbl_8039AA98[];       // SpawnGremlin, Go, Stop, NewState, Activate, Deactivate; ends with a null name
 extern S32 lbl_80405684;                    // 1 while a level is loaded or removed, never read
 extern S32 lbl_804058C8;                    // 0 while a level loads: new texture animations are off
@@ -78,8 +77,8 @@ CWorld* CWorld__ctor(CWorld* self, CGameMgr* game, GameSetup* setup) {
     self->setup = setup;
     SurfaceMap__Construct(&self->surfaceMap);
     new (&self->collision) CCollisionMgr;
-    SurfaceType__Construct((char*)&self->surfaces);
-    SurfacePairMap__Construct((char*)&self->surfaceMaterials);
+    SurfaceType__Construct(&self->surfaces);
+    SurfacePairMap__Construct(&self->surfaceMaterials);
     new (&self->unk_1674) List<LevelObject>;
     CONSTRUCT(WorldLighting, lighting);
     LensFlare__Construct(&self->lensFlare);
@@ -206,7 +205,7 @@ void CWorld__dtor(CWorld* self, const int flags) {
     LevelObjectList__Remove(&self->levelObjects, &self->lensFlare);
     PathManager__DestroyInstance();
     SurfSurf__FreeNames(&lbl_803D3C58);
-    CollPartRecord__FreeNames(lbl_803E0300);
+    CollPartRecord__FreeNames(&lbl_803E0300);
     CutscenePlayer__Unload(gGame->cutscenePlayer, 0);
     if (gWater) Water__dtor(gWater, 3);
     gWater = 0;
@@ -300,8 +299,8 @@ void CWorld__dtor(CWorld* self, const int flags) {
     LensFlare__Destroy(&self->lensFlare, 2);
     DESTROY(WorldLighting, lighting);
     self->unk_1674.~List();
-    SurfacePairMap__Destroy((char*)&self->surfaceMaterials, 2);
-    SurfaceType__Destroy((char*)&self->surfaces, 2);
+    SurfacePairMap__Destroy(&self->surfaceMaterials, 2);
+    SurfaceType__Destroy(&self->surfaces, 2);
     CCollisionMgr__dtor(&self->collision, 2);
     OFF(void*, &self->surfaceMap, 0) = lbl_80381108;
     OFF(void*, &self->surfaceMap, 0) = lbl_80373600;
@@ -434,7 +433,7 @@ int CWorld__Load(CWorld* self) {
     self->surfaceMud = CSurfaceTable__FindType(gSurfaces, "Mud", -1);
     LoadIdleCallback();
     SurfSurf__CopyNames(&lbl_803D3C58);
-    CollPartRecord__CopyNames(lbl_803E0300);
+    CollPartRecord__CopyNames(&lbl_803E0300);
     Profiler__Start(PROFILE_WATER_INIT);
     char levelPath[0x100];
     CWorld__GetLevelPath2(self, levelPath);

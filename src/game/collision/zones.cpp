@@ -1,5 +1,4 @@
 // Zones on the stage: spheres and oriented boxes, and the grid over the ground plane that finds the zones around a point.
-#define OWNS_802C1648
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/offset.h"
@@ -8,40 +7,17 @@ extern "C" {
 extern char lbl_80384C60[];             // vtable of ZoneSphere
 extern char lbl_80384C20[];             // vtable of ZoneBox
 extern char lbl_80382AC8[];             // vtable of Zone
-extern char lbl_80344EA0[];             // vtable of PooledObject
 extern char lbl_8037FEF0[];             // vtable of AabbObbPair
 void SortZones(GP(Zone)* zones, int count, int size, int (*compare)(GP(Zone)*, GP(Zone)*)) asm("qsort");
-
-int ZoneSphere__IntersectsSegmentXZ(const ZoneSphere* self, float x0, float z0, float x1, float z1);
-int SpatialGrid__Build(ZoneGrid* self);
-int Zone__CompareIds(GP(Zone)* a, GP(Zone)* b);
-int SpatialGrid__GetCell(ZoneGrid* self, const Vec3f* p, S32* x, S32* z);
-void SpatialGrid__GetClampedCell(ZoneGrid* self, float px, float pz, S32* x, S32* z);
-RectXZ SpatialGrid__GetCellBounds(ZoneGrid* self, int x, int z);
-void SpatialGrid__GetCellRange(ZoneGrid* self, const RectXZ* rect, S32* x0, S32* z0, S32* x1, S32* z1);
-int SpatialGrid__IsBoundsInCell(ZoneGrid* self, const RectXZ* rect);
-void SpatialGrid__InitCellList(ZoneGrid::Cell* cell, GP(Zone)* zones, int count);
-int SpatialGrid__GetCellIndex(ZoneGrid* self, int x, int z);
-void SpatialGrid__AddToCellList(ZoneGrid::Cell* cell, Zone* zone);
 }
 
-// Matrix with the scale factors on its diagonal.
-struct ScaleMatrix : Mtx33 {
-    ScaleMatrix(const Vec3f& s)
-    {
-        m[0] = s.x; m[1] = 0.0f; m[2] = 0.0f;
-        m[3] = 0.0f; m[4] = s.y; m[5] = 0.0f;
-        m[6] = 0.0f; m[7] = 0.0f; m[8] = s.z;
-    }
-};
-static inline Vec3f Column(const Mtx33& rot, int i) { return Vec3f(rot.m[i], rot.m[i + 3], rot.m[i + 6]); }
 static inline Vec3f Half(const ObbShape& box) { return box.box.hi; }
 static inline void GetBoundsXZ(const ObbShape& box, RectXZ& r)
 {
-    float d = (Abs(Column(*box.rot, 0)) * ScaleMatrix(Half(box))).Ref().Sum();
+    float d = (Abs(box.rot->Col(0)) * Mat33(Half(box))).Ref().Sum();
     r.minX = box.pos->x - d;
     r.maxX = box.pos->x + d;
-    d = (Abs(Column(*box.rot, 2)) * ScaleMatrix(Half(box))).Ref().Sum();
+    d = (Abs(box.rot->Col(2)) * Mat33(Half(box))).Ref().Sum();
     r.minZ = box.pos->z - d;
     r.maxZ = box.pos->z + d;
 }
@@ -58,18 +34,10 @@ static inline void SetBox(ObbShape& box, const ObbShape* from, Mtx33* rot, Vec3f
 }
 
 // AabbObbPair on the stack, with an inline destructor. The virtual destructor of the header would be a call.
-struct LocalPooledObject {
-    GP(MarkPool) pool;
-    S32 prev, self, end;
-    GP(char) vtable;
-
-    LocalPooledObject() { pool = 0; vtable = lbl_80344EA0; }
-    ~LocalPooledObject() { vtable = lbl_80344EA0; }
-};
-struct LocalCollisionPair : LocalPooledObject {
+struct LocalCollisionPair : StackPooledObject {
     S32 kind;
 
-    LocalCollisionPair(int k) { kind = k; }
+    LocalCollisionPair(int k) : StackPooledObject(0) { kind = k; }
 };
 struct LocalAabbObbPair : LocalCollisionPair {
     GP(AabbShape) aabb;
@@ -89,10 +57,7 @@ SIZE_CHECK(LocalAabbObbPair, sizeof(AabbObbPair));
 
 static inline void SetOrdered(RectXZ& r, float x0, float z0, float x1, float z1)
 {
-    r.minX = x0;
-    r.minZ = z0;
-    r.maxX = x1;
-    r.maxZ = z1;
+    r.Set(x0, z0, x1, z1);
     if (r.minX > r.maxX) {
         float t = r.maxX;
         r.maxX = r.minX;
@@ -104,21 +69,12 @@ static inline void SetOrdered(RectXZ& r, float x0, float z0, float x1, float z1)
         r.minZ = t;
     }
 }
-// ZoneGrid::Cell with the empty constructor and destructor that it has in the original.
-struct GridCell : ZoneGrid::Cell {
-    GridCell() {}
-    ~GridCell() {}
-};
-SIZE_CHECK(GridCell, sizeof(ZoneGrid::Cell));
-
-static inline int Count(const ZoneGrid::Cell* cell) { return cell->count; }
+static inline int Count(const ZoneCell* cell) { return cell->count; }
 static inline void Create(RingRef<Zone>& ring, int capacity, int grow, int own)
 {
     ring.r = new Array<GP(Zone)>(capacity, grow);
     ring.owns = own;
 }
-static inline float Width(const RectXZ& r) { return r.maxX - r.minX; }
-static inline float Depth(const RectXZ& r) { return r.maxZ - r.minZ; }
 
 // ---- ZoneSphere ----
 
@@ -143,10 +99,7 @@ RectXZ ZoneSphere::GetBoundsXZ() return r;
     float minZ = center.z - d;
     float maxX = center.x + d;
     float maxZ = center.z + d;
-    r.minX = minX;
-    r.minZ = minZ;
-    r.maxX = maxX;
-    r.maxZ = maxZ;
+    r.Set(minX, minZ, maxX, maxZ);
 }
 
 // Whether the centre is in the rectangle or a side of it touches the circle.
@@ -207,7 +160,7 @@ int ZoneBox::IntersectsRect(const RectXZ& r)
     hi.y = 10000.0f;
     hi.z = z;
     LocalAabbObbPair pair(&column, &box);
-    return AabbObbPair__Test(&pair);
+    return AabbObbPair__Test((AabbObbPair*)(void*)&pair);
 }
 
 int ZoneBox::Contains(const Vec3f& p) { return box.Contains(p); }
@@ -226,8 +179,8 @@ ZoneGrid* SpatialGrid__ctor(ZoneGrid* self, const RectXZ* rect, float cellSize, 
 {
     Create(self->zones, 8, 8, 1);
     SetOrdered(self->rect, rect->minX, rect->minZ, rect->maxX, rect->maxZ);
-    float width = Width(self->rect);
-    float depth = Depth(self->rect);
+    float width = self->rect.Width();
+    float depth = self->rect.Depth();
     self->invCellSize = 1.0f / cellSize;
     self->cellSize = cellSize;
     self->countX = (int)(width * self->invCellSize) + 1;
@@ -253,7 +206,7 @@ void SpatialGrid__dtor(ZoneGrid* self, int flags)
 {
     if (self->table) delete[] self->table;
     if (self->lists) delete[] self->lists;
-    delete[] (GridCell*)(ZoneGrid::Cell*)self->cells;
+    delete[] self->cells;
     self->zones.~RingRef<Zone>();
     if (flags & 1) delete (char*)self;
 }
@@ -304,15 +257,15 @@ int SpatialGrid__Build(ZoneGrid* self)
         return 0;
     }
     int pos = 0;
-    self->cells = new GridCell[used + 1];
-    int bytes = listBytes + (used + 1) * sizeof(ZoneGrid::Cell);
+    self->cells = new ZoneCell[used + 1];
+    int bytes = listBytes + (used + 1) * sizeof(ZoneCell);
     if (!self->cells) {
         if (counts) delete[] counts;
         return 0;
     }
     int next = 0;
-    self->table = new GP(ZoneGrid::Cell)[self->countZ * self->countX];
-    bytes += self->countZ * self->countX * sizeof(GP(ZoneGrid::Cell));
+    self->table = new GP(ZoneCell)[self->countZ * self->countX];
+    bytes += self->countZ * self->countX * sizeof(GP(ZoneCell));
     if (!self->table) {
         if (counts) delete[] counts;
         return 0;
@@ -383,7 +336,7 @@ int SpatialGrid__FindZones(ZoneGrid* self, const Vec3f* p, GP(Zone)* out, int ma
         Zone* zone = self->everywhere->zones[i];
         if (zone->Contains(*p)) out[n++] = zone;
     }
-    ZoneGrid::Cell* cell = self->table[SpatialGrid__GetCellIndex(self, x, z)];
+    ZoneCell* cell = self->table[SpatialGrid__GetCellIndex(self, x, z)];
     if (cell) {
         for (i = 0; i < cell->count && n != max; i++) {
             Zone* zone = cell->zones[i];
@@ -452,8 +405,8 @@ int SpatialGrid__IsBoundsInCell(ZoneGrid* self, const RectXZ* rect)
 {
     int result = 0;
     const RectXZ& grid = self->rect;
-    float area = Width(*rect) * Depth(*rect);
-    if (area >= Width(grid) * Depth(grid) * 0.5f) {
+    float area = rect->Width() * rect->Depth();
+    if (area >= grid.Width() * grid.Depth() * 0.5f) {
         result = 1;
     } else {
         int touches = 0;
@@ -464,7 +417,7 @@ int SpatialGrid__IsBoundsInCell(ZoneGrid* self, const RectXZ* rect)
 }
 
 // Gives the cell an empty list with room for count zones.
-void SpatialGrid__InitCellList(ZoneGrid::Cell* cell, GP(Zone)* zones, int count)
+void SpatialGrid__InitCellList(ZoneCell* cell, GP(Zone)* zones, int count)
 {
     cell->zones = zones;
     cell->count = count;
@@ -512,7 +465,7 @@ int ZoneSphere__IntersectsSegmentXZ(const ZoneSphere* self, float x0, float z0, 
 int SpatialGrid__GetCellIndex(ZoneGrid* self, int x, int z) { return z * self->countX + x; }
 
 // Puts the zone into the first free place of the list.
-void SpatialGrid__AddToCellList(ZoneGrid::Cell* cell, Zone* zone)
+void SpatialGrid__AddToCellList(ZoneCell* cell, Zone* zone)
 {
     for (int i = 0; i < cell->count; i++) {
         if (cell->zones[i] == 0) {

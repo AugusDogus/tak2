@@ -38,7 +38,6 @@ enum {
 };
 
 extern "C" {
-extern F32 lbl_80406F8C;                // 180 / pi
 extern S32 lbl_803A36BC[];              // buttons of the tricks, ends with NO_BUTTON
 // Written at each landing and not read.
 extern S32 lbl_80405194;                // the board was upright

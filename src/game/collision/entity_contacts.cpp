@@ -1,34 +1,8 @@
 // The narrow test of two entities: walks their shape trees, makes a pair for every two shapes that touch and collects the pairs in a contact.
-#define OWNS_8021EC98
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/entity.h"
 #include "game/pool.h"
-
-// Bits of CollisionPair::done for the first test of each pair class. All are 1, the original keeps them in constants.
-#define kAabbAabbTested lbl_80406F94
-#define kAabbMeshTested lbl_80406F9C
-#define kRayAabbTested lbl_80406FDC
-#define kRayObbTested lbl_80406FE8
-#define kRaySphereTested lbl_80406FFC
-#define kObbObbSpheresTested lbl_80407018
-#define kObbMeshTested lbl_80407034
-#define kSphereObbSpheresTested lbl_80407048
-#define kSphereMeshTested lbl_80407050
-
-extern "C" {
-extern const U32 lbl_80406F94, lbl_80406F9C, lbl_80406FDC, lbl_80406FE8, lbl_80406FFC, lbl_80407018, lbl_80407034, lbl_80407048,
-    lbl_80407050;
-
-int CStageEntity__TestShapes(CStageEntity* a, CStageEntity* b, GP(Contact)* out, MarkPool* pool);
-int CStageEntity__TestTreeWithShape(CStageEntity* tree, CStageEntity* single, int treeFirst, GP(Contact)* out, MarkPool* pool);
-void Contact__AddTreeWithShape(Contact* contact, CollisionInterface* node, CollisionShape* shape, int nodeFirst, MarkPool* pool);
-int CStageEntity__TestTrees(CStageEntity* a, CStageEntity* b, GP(Contact)* out, MarkPool* pool);
-void Contact__AddTrees(Contact* contact, CollisionInterface* a, CollisionInterface* b, MarkPool* pool);
-void RayAabbPair__Test(RayAabbPair* pair);
-void RayObbPair__Test(RayObbPair* pair);
-void RaySpherePair__Test(RaySpherePair* pair);
-}
 
 // ---- Layers ----
 
@@ -95,21 +69,21 @@ static inline int Test(SphereObbPair* pair) { return pair->Test(); }
 // The cheap test of the bounding spheres that comes before Test.
 static inline int TestSpheres(ObbObbPair* pair)
 {
-    if (!(pair->done & kObbObbSpheresTested)) {
+    if (!(pair->done & kObbObbSpheres)) {
         Vec3f d = pair->a->Pos() - pair->b->Pos();
         float r = pair->a->radius + pair->b->radius;
         pair->spheresHit = LenSq(d.Ref()) < r * r;
-        pair->done |= kObbObbSpheresTested;
+        pair->done |= kObbObbSpheres;
     }
     return pair->spheresHit;
 }
 static inline int TestSpheres(SphereObbPair* pair)
 {
-    if (!(pair->done & kSphereObbSpheresTested)) {
+    if (!(pair->done & kSphereObbSpheres)) {
         Vec3f d = pair->sphere->Center() - pair->box->Pos();
         float r = pair->sphere->radius + pair->box->radius;
         pair->spheresHit = LenSq(d.Ref()) < r * r;
-        pair->done |= kSphereObbSpheresTested;
+        pair->done |= kSphereObbSpheres;
     }
     return pair->spheresHit;
 }

@@ -6,8 +6,6 @@
 #include "game/enemy.h"
 
 extern "C" {
-extern const F32 kPi asm("lbl_80406F68");
-extern const F32 kHalfPi asm("lbl_80406F70");
 }
 
 static inline void SetUp(Vec3f& v, float y) { v.x = 0.0f; v.z = 0.0f; v.y = y; }

@@ -20,7 +20,7 @@ static inline float SmallestOf(float a, float b, float c) { return MinN(MinN(a, 
 extern "C" EnvZone* EnvZone__Construct(EnvZone* self, int id, const ObbShape* box, int environment, float reverbGain,
                                        const AmbientTrack* ambient, float falloff)
 {
-    ZoneBox__ctor(self, id, (void*)box);
+    ZoneBox__ctor(self, id, (const ObbShape*)box);
     OFF(const char*, self, 4) = lbl_80382418;
     self->environment = environment;
     self->reverbGain = reverbGain;
@@ -95,7 +95,7 @@ extern "C" EnvSoundEmitter* EnvSoundEmitter__Construct(EnvSoundEmitter* self, in
                                                        int minDelay, int maxDelay)
 {
     EnvSoundSource__Construct(self, name);
-    ZoneSphere__ctor((char*)self + 0x2C, id, (void*)pos, range);
+    ZoneSphere__ctor((ZoneSphere*)((char*)self + 0x2C), id, (const Vec3f*)pos, range);
     OFF(const char*, self, 0x30) = lbl_80382368;
     OFF(const char*, self, 0x28) = envSoundEmitterVtable;
     self->volume = volume;

@@ -158,14 +158,12 @@ extern "C" void LightGlowSet__DeleteMovingGlows(LightGlowSet* self)
     while ((glow = self->moving.head) != 0) LightGlowSet__DeleteMovingGlow(self, glow);
 }
 
-static inline Mtx44 Product(const Mtx44& a, const Mtx44& b) { Mtx44 r; r.MulFull(a, b); return r; }
-
 // Updates the sprites of all glows for this view.
 void LightGlowSet::Draw(const Mtx44& view)
 {
     if (!textureSet) return;
     if (!count && !moving.head) return;
-    Mtx44 viewProjection(Product(view, lbl_803E744C));
+    Mtx44 viewProjection(view.TimesFull(lbl_803E744C));
     Vec3f offset;
     offset = view.Pos();
     Vec3f camera(view.Unrotate(offset));

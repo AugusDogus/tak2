@@ -102,7 +102,7 @@ void CRiverRunWoody::Protagonist_v27(F32)
     Vec3f to = CActor::pos;
     SetSegment(query.ray, from, to);
     query.includeMask = kLayer80000000;
-    query.GetRay().SetMode(0x10);    // the value of kRayNearest, not loaded from the constant here
+    query.GetRay().SetMode(RayShape::kNearest);
     SetY(hit.pos, -10000.0f);
     hit.surface = 0xff;
     // The line sees collision layer 2 instead of layer 0.

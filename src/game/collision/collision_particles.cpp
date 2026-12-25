@@ -1,66 +1,15 @@
 // The listeners that are told about impacts, and CollPartRecord, the particle effect for every pair of surface types
 // (tables\SurfSurf.tbd, record type "CollPart").
-#define OWNS_802E4EA4
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/impact.h"
 #include "game/offset.h"
-#include "game/ring.h"
-
-// Particles of an impact, as the editor side of the table holds them (field name original).
-struct CollPart {
-    S32 effectID;
-};
-
-// Vtables 0x8038B2D8 and, for the table side, 0x8038B258. The game has one, lbl_803E0300.
-class CollPartRecord : public SurfaceRecord, public RecordTable<CollPart> {
-public:
-    GP(U16) effectIDs;                      // 0x2C, one for every pair, 0xFFFF for none
-
-    virtual ~CollPartRecord();
-    virtual void AllocateCells(int count);
-    virtual int ReadProperty(const char* name, int pair);
-    virtual void WriteProperties(int pair);
-    virtual void FreeCells();
-    virtual void GetCellOf(int row, int column, CollPart* out);
-    virtual void SetCellOf(int row, int column, const CollPart* v);
-    virtual int Save(const char* name);
-    virtual int AddName(const char* name, int isRow);
-    virtual const char* GetTypeName();                          // 0x80307DEC, "CollPart"
-    virtual int GetVersion();                                   // 0x80307DF8
-    virtual void RecordTable_v12();
-};
-SIZE_CHECK(CollPartRecord, 0x30);
+#include "game/record_table.h"
 
 extern "C" {
 extern char lbl_8037B8C0[];     // vtable of SurfaceRecord
 extern char lbl_8038B258[];     // vtables of CollPartRecord
 extern char lbl_8038B2D8[];
-
-// Reads the rest of the line of the table file.
-char* GetRowName(SurfacePairTable* table, int row) asm("SurfacePairMap__GetRowName");
-char* GetColumnName(SurfacePairTable* table, int column) asm("SurfacePairMap__GetColumnName");
-}
-
-// Frees the names and the cells.
-static inline void FreeNames(RecordTable<CollPart>& grid)
-{
-    int i;
-    for (i = 0; i < grid.rowCount; i++) delete grid.rowNames[i];
-    delete[] grid.rowNames;
-    grid.rowNames = 0;
-    grid.rowCount = 0;
-    for (i = 0; i < grid.columnCount; i++) delete grid.columnNames[i];
-    delete[] grid.columnNames;
-    grid.columnNames = 0;
-    grid.columnCount = 0;
-}
-static inline void FreeGridCells(RecordTable<CollPart>& grid)
-{
-    if (grid.cells) {
-        delete[] grid.cells;
-        grid.cells = 0;
-    }
 }
 
 ImpactListeners::ImpactListeners() : listeners(8, 8, 1) { listeners.r->f14 = 1; }
@@ -91,7 +40,7 @@ CollPartRecord* CollPartRecord__Construct(CollPartRecord* self)
     self->table = 0;
     self->next = 0;
     OFF(void*, self, 0x8) = lbl_8037B8C0;
-    CollPartTable__ctor((char*)self + 0xC);
+    CollPartTable__ctor((RecordTable<U16>*)((char*)self + 0xC));
     OFF(void*, self, 0xC) = lbl_8038B258;
     OFF(void*, self, 0x8) = lbl_8038B2D8;
     self->effectIDs = 0;
@@ -104,7 +53,7 @@ void CollPartRecord__Destroy(CollPartRecord* self, int flags)
     OFF(void*, self, 0xC) = lbl_8038B258;
     OFF(void*, self, 0x8) = lbl_8038B2D8;
     self->CollPartRecord::FreeCells();
-    CollPartTable__dtor((char*)self + 0xC, 0);
+    CollPartTable__dtor((RecordTable<U16>*)((char*)self + 0xC), 0);
     SurfaceRecord__Destroy(self, flags);
 }
 }
@@ -141,37 +90,12 @@ void CollPartRecord::FreeCells()
 }
 
 // Gives the editor side the size and copies of the names of the pair table. CollPartRecord__FreeNames frees them.
-extern "C" void CollPartRecord__CopyNames(CollPartRecord* self)
-{
-    self->rowCount = ((SurfacePairMap*)(SurfacePairTable*)self->table)->rowCount;
-    self->columnCount = ((SurfacePairMap*)(SurfacePairTable*)self->table)->columnCount;
-    self->rowNames = new char*[self->rowCount];
-    self->columnNames = new char*[self->columnCount];
-    int i;
-    for (i = 0; i < self->rowCount; i++) {
-        char* name = GetRowName(self->table, i);
-        if (name) {
-            char** names = self->rowNames;
-            names[i] = new char[strlen(name) + 1];
-            strcpy(self->rowNames[i], name);
-        }
-    }
-    for (i = 0; i < self->columnCount; i++) {
-        char* name = GetColumnName(self->table, i);
-        if (name) {
-            char** names = self->columnNames;
-            names[i] = new char[strlen(name) + 1];
-            strcpy(self->columnNames[i], name);
-        }
-    }
-    self->cells = 0;
-    self->Refresh();
-}
+extern "C" void CollPartRecord__CopyNames(CollPartRecord* self) { CopyNames(self); }
 
 extern "C" void CollPartRecord__FreeNames(CollPartRecord* self)
 {
-    FreeNames(*self);
-    FreeGridCells(*self);
+    FreeNames<CollPart>(*self);
+    FreeCells<CollPart>(*self);
 }
 
 void CollPartRecord::RecordTable_v12() {}
@@ -181,7 +105,7 @@ void CollPartRecord::GetCellOf(int row, int column, CollPart* out) {}
 
 void CollPartRecord::SetCellOf(int row, int column, const CollPart* v)
 {
-    int pair = SurfacePairMap__GetCompactPairIndex(table, row, column);
+    int pair = PairMap(this)->GetCompactPairIndex(row, column);
     if (pair >= 0) effectIDs[pair] = v->effectID;
 }
 

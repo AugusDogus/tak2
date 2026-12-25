@@ -25,7 +25,7 @@ int SurfSurfRecord::GetVersion() { return 1; }
 
 extern "C" {
 // RecordTable<SurfacePair>::Load
-int SurfSurf__Load(RecordTable<SurfacePair>* self, const char* name) { return SurfSurfGrid__LoadFile((int)self, (char*)name); }
+int SurfSurf__Load(RecordTable<SurfacePair>* self, const char* name) { return SurfSurfGrid__LoadFile(self, (char*)name); }
 
 // RecordTable<SurfacePair>::GetCell
 SurfacePair* SurfSurf__GetCell(RecordTable<SurfacePair>* self, int row, int column)

@@ -1,5 +1,4 @@
 // Base class of the collision queries.
-#define OWNS_802304E4
 #include "game/functions.h"
 #include "game/query.h"
 

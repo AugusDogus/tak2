@@ -4,6 +4,7 @@
 #include "math/geom.h"
 #include "math/vec.h"
 #include "game/array.h"
+#include "game/box.h"
 #include "game/check.h"
 #include "game/entity.h"
 #include "game/files.h"
@@ -46,6 +47,9 @@ enum CollisionShapeType {
 // Common head of the collision shapes (descriptive name).
 struct CollisionShape {
     S32 type;   // CollisionShapeType
+
+    CollisionShape() {}
+    CollisionShape(int t) { type = t; }
 };
 
 // Bits of RayShape::flags. The original keeps them in constants, which the code loads from memory.
@@ -69,6 +73,31 @@ extern const U32 lbl_80406FD0, lbl_80406FD4, lbl_80406FD8;
 #define kRaySideMask lbl_80406FD4    // 0x0C
 #define kRayModeMask lbl_80406FD8    // 0x30
 
+// Bits of `done` of the pair classes, in the same way: what is known about the pair. The enums in the classes have the values.
+extern "C" {
+extern const U32 lbl_80406F94, lbl_80406F9C, lbl_80406FDC, lbl_80406FE8, lbl_80406FEC, lbl_80406FF0, lbl_80406FF4, lbl_80406FF8;
+extern const U32 lbl_80406FFC, lbl_80407018, lbl_80407024, lbl_80407028, lbl_8040702C, lbl_80407034, lbl_80407040, lbl_80407044;
+extern const U32 lbl_80407048, lbl_80407050;
+}
+#define kAabbAabbTested lbl_80406F94
+#define kAabbMeshTested lbl_80406F9C
+#define kRayAabbTested lbl_80406FDC
+#define kRayObbTested lbl_80406FE8
+#define kRayObbEntryPos lbl_80406FEC
+#define kRayObbEntryNormal lbl_80406FF0
+#define kRayObbExitPos lbl_80406FF4
+#define kRayObbExitNormal lbl_80406FF8
+#define kRaySphereTested lbl_80406FFC
+#define kObbObbSpheres lbl_80407018
+#define kObbObbRelative lbl_80407024
+#define kObbObbPoints lbl_80407028
+#define kObbObbAxis lbl_8040702C
+#define kObbMeshTested lbl_80407034
+#define kObbMeshCrossings lbl_80407040
+#define kObbMeshInner lbl_80407044
+#define kSphereObbSpheres lbl_80407048
+#define kSphereMeshTested lbl_80407050
+
 // The points start + dir * t of a ray or a segment (descriptive name).
 struct RayShape : CollisionShape {
     Vec3f start;            // 0x04
@@ -79,6 +108,10 @@ struct RayShape : CollisionShape {
     GP(CollisionPair) hit;  // 0x2C: pair of the kept hit
     S32 active;             // 0x30: 1 during the cast
 
+    // The values of kRayAll to kRayAny and of the limits in kRayRangeMask, for switches.
+    enum Mode { kAll = 0, kNearest = 0x10, kFarthest = 0x20, kAny = 0x30 };
+    enum Range { kNoLimit = 0, kFromT0 = 1, kToT1 = 2, kBothLimits = 3 };
+
     static U32 Mix(U32 f, U32 bits, U32 mask) { return (f & ~mask) | (bits & mask); }
     static bool Has(U32 v, U32 f) { return (v & f) != 0; }
     RayShape()
@@ -86,14 +119,13 @@ struct RayShape : CollisionShape {
         type = kShapeRay;
         ZeroVec(start);
         dir.Set(1.0f, 0.0f, 0.0f);
+        active = 0;
+        flags = 0;
+        flags = Mix(flags, kRayHitBoth, kRaySideMask);
+        flags = Mix(flags, kRaySegment, kRayRangeMask);
         t0 = 0.0f;
         t1 = 1.0f;
-        U32 f = 0;
-        f = Mix(f, kRayHitBoth, kRaySideMask);
-        f = Mix(f, kRaySegment, kRayRangeMask);
-        f = Mix(f, kRayAll, kRayModeMask);
-        flags = f;
-        active = 0;
+        flags = Mix(flags, kRayAll, kRayModeMask);
     }
     // Inline functions stand before their callers in the class: g++ 2.95 does not inline them otherwise.
     void SetRange(U32 k) { flags = (flags & ~kRayRangeMask) | (k & kRayRangeMask); }
@@ -124,10 +156,25 @@ struct RayShape : CollisionShape {
     bool InRange(float s) const
     {
         switch (flags & kRayRangeMask) {
-        case 0: return false;
-        case 1: return s >= t0;
-        case 2: return s <= t1;
+        case kNoLimit: return false;    // does not happen in a cast: CQueryLine::Begin sets limits
+        case kFromT0: return s >= t0;
+        case kToT1: return s <= t1;
         default: return s >= t0 && s <= t1;
+        }
+    }
+    // Whether the ray has points between the parameters a and b, which may come in any order.
+    bool Overlaps(float a, float b) const
+    {
+        if (a > b) {
+            float s = a;
+            a = b;
+            b = s;
+        }
+        switch (flags & kRayRangeMask) {
+        case kNoLimit: return false;
+        case kFromT0: return b >= t0;
+        case kToT1: return a <= t1;
+        default: return b >= t0 && a <= t1 && t0 <= t1;
         }
     }
     // The ray parameter of the plane through p with the normal n; false if it does not count as a hit.
@@ -150,24 +197,24 @@ struct RayShape : CollisionShape {
         active = 1;
         hit = 0;
         switch (flags & kRayModeMask) {
-        case 0x10: t = t1; break;
-        case 0x20: t = t0; break;
+        case kNearest: t = t1; break;
+        case kFarthest: t = t0; break;
         }
     }
     void End()
     {
         active = 0;
         switch (flags & kRayModeMask) {
-        case 0x10: { float a = t1; float b = t; t = a; t1 = b; break; }
-        case 0x20: { float a = t0; float b = t; t = a; t0 = b; break; }
+        case kNearest: { float a = t1; float b = t; t = a; t1 = b; break; }
+        case kFarthest: { float a = t0; float b = t; t = a; t0 = b; break; }
         }
     }
     void SetLimit(float s)
     {
         switch (flags & kRayModeMask) {
-        case 0x10: t1 = s; break;
-        case 0x20: t0 = s; break;
-        case 0x30: t = s; break;
+        case kNearest: t1 = s; break;
+        case kFarthest: t0 = s; break;
+        case kAny: t = s; break;
         }
     }
 };
@@ -196,6 +243,37 @@ SIZE_CHECK(ObbShape, 0x28);
 OFFSET_CHECK(ObbShape, radius, 0x1C);
 OFFSET_CHECK(ObbShape, rot, 0x20);
 
+// Clips the range t0 to t1 of a line with the two faces of one axis of a box around the origin. d: direction of the line, s: its start,
+// negated, h: half size of the box. face0 and face1 get the faces that cut the range, axis * 2 + side. False if nothing is left.
+inline bool ClipAxis(float d, float s, float h, int axis, S32& face0, F32& t0, S32& face1, F32& t1)
+{
+    if (!IsZero(d, Abs(s) + h)) {
+        float lo = (s - h) / d;
+        float hi = (s + h) / d;
+        if (lo <= hi) {
+            if (lo > t1 || hi < t0) return false;
+            if (lo > t0) { face0 = axis * 2; t0 = lo; }
+            if (hi < t1) { face1 = axis * 2 + 1; t1 = hi; }
+        } else {
+            if (hi > t1 || lo < t0) return false;
+            if (hi > t0) { face0 = axis * 2 + 1; t0 = hi; }
+            if (lo < t1) { face1 = axis * 2; t1 = lo; }
+        }
+    } else {
+        if (Abs(s) > h) return false;
+    }
+    return true;
+}
+// The same for all three axes: the points where the line enters and leaves the box from -box.hi to box.hi.
+inline int ClipLine(const Aabb& box, const Vec3f& start, const Vec3f& dir, S32& face0, F32& t0, S32& face1, F32& t1)
+{
+    if (ClipAxis(dir.x, -start.x, box.Hi().x, 0, face0, t0, face1, t1) &&
+        ClipAxis(dir.y, -start.y, box.Hi().y, 1, face0, t0, face1, t1) &&
+        ClipAxis(dir.z, -start.z, box.Hi().z, 2, face0, t0, face1, t1)) return 1;
+    return 0;
+}
+#define kFarT 3.39e38f      // t0 and t1 before the clipping: -kFarT and kFarT
+
 // Oriented box that holds its own frame.
 struct OwnedObbShape : ObbShape {
     Mtx33 ownRot;       // 0x28
@@ -203,9 +281,9 @@ struct OwnedObbShape : ObbShape {
 
     OwnedObbShape()
     {
+        type = kShapeObb;
         rot = &ownRot;
         pos = &ownPos;
-        type = kShapeObb;
     }
 };
 SIZE_CHECK(OwnedObbShape, 0x58);
@@ -272,6 +350,7 @@ public:
     S32 capacity;               // 0x10
     S32 current;                // 0x14: -1 before the first volume, count when the bounds were not touched
 
+    CollisionVolumeSet(ObbShape* bounds, int count) asm("CollisionVolumeSet__ctor");
     virtual void* CollisionInterface_v00();                             // slot 0, 0x802C37C0, the bounds
     virtual int CollisionInterface_v01(CollisionPair* pair);            // slot 1, 0x802C37C8, rejects: only the volumes count
     virtual void CollisionInterface_v02(int report, Touch* touch);      // slot 2, 0x802C37D0
@@ -300,7 +379,9 @@ enum CollisionPairKind {
 struct CollisionPair : PooledObject {
     S32 kind;                   // 0x14: CollisionPairKind
 
-    CollisionPair(MarkPool* p, int k) { pool = p; kind = k; }
+    enum { kDoneTest = 1 };     // bit of `done` in the classes with one test
+
+    CollisionPair(MarkPool* p, int k) : PooledObject(p) { kind = k; }
     virtual ~CollisionPair();
 };
 SIZE_CHECK(CollisionPair, 0x18);
@@ -378,14 +459,55 @@ struct OctreeNode {
     S32 data[1];
 };
 
-// Octree cell with a slot for each child, 0 where there is none.
-struct OctreeCell {
+// Octree cell with a slot for each child, 0 where there is none. The methods are inline in collision/terrain_octree.cpp.
+struct OctreeBranch {
     S32 count;
     GP(GP(TerrainTriangle)) triangles;
-    GP(OctreeNode) children[8];
-    OctreeCube cube;            // 0x28
+    GP(OctreeNode) children[8];     // 0x08
+
+    OctreeBranch() {}
+    OctreeBranch(const OctreeNode* node);
+    OctreeBranch& operator=(const OctreeBranch& o);
+    void SetCount(int n) { count = n; }
+    void SetTriangles(void* t) { triangles = (GP(TerrainTriangle)*)t; }
+    void Load(const OctreeNode* node);
+    void Unpack(const OctreeNode* node);    // the same, also for no node
+};
+
+// The same with its cube.
+struct OctreeCell : OctreeBranch {
+    OctreeCube cube;                // 0x28
+
+    OctreeCell() {}
+    OctreeCell(const OctreeCube& c, const OctreeNode* node);
+    bool Contains(const Vec3f& p) const;
+    int ChildAt(const Vec3f& p) const;      // number of the child that p is in
+    OctreeCell Child(int i) const;
 };
 SIZE_CHECK(OctreeCell, 0x38);
+OFFSET_CHECK(OctreeCell, cube, 0x28);
+
+// The path from the root of an octree to a cell.
+struct OctreePath {
+    OctreeCell cells[32];
+    S32 top;                        // 0x700
+
+    OctreeCell& Top() { return cells[top]; }
+    bool Contains(const Vec3f& p);
+    int ChildAt(const Vec3f& p);
+    int Depth() const { return top; }
+    void Start(const OctreeCube& c, const OctreeNode* node);
+    void Pop() { top--; }
+    void Push(int i);
+};
+SIZE_CHECK(OctreePath, 0x704);
+
+// Types of the collision data in a level file, for dblFindSection.
+enum CollisionDataType {
+    kDataTerrainMesh = 640,
+    kDataStaticBoxes = 641,
+    kDataCollisionBounds = 643
+};
 
 // Head of a mesh part in the file. The corners, the colours, the triangles and the octree follow it.
 struct TerrainPartHeader {
@@ -419,6 +541,12 @@ struct TriangleStamp {
     }
 };
 
+// All triangles of a mesh part. The constructor and the setter are fn_802378C0 and fn_802378D4.
+struct TriangleRange {
+    GP(TerrainTriangle) triangles;
+    S32 count;
+};
+
 // Triangles of one collision layer.
 struct TerrainMeshPart {
     U32 layer;                  // 0x00: bit of the layer
@@ -429,8 +557,7 @@ struct TerrainMeshPart {
     GP(TerrainTriangle) triangles;      // 0x14
     GP(OctreeNode) root;        // 0x18
     TriangleStamp stamp;        // 0x1C
-    GP(TerrainTriangle) allTriangles;   // 0x28
-    S32 allCount;               // 0x2C
+    TriangleRange all;          // 0x28: not read
 };
 SIZE_CHECK(TerrainMeshPart, 0x30);
 OFFSET_CHECK(TerrainMeshPart, stamp, 0x1C);
@@ -455,6 +582,12 @@ struct DrawnTriangle {
     U32 colors;
 };
 
+// The edges of the triangles that a ray hit, each edge once, for debug drawing (descriptive name).
+struct HitEdges {
+    GP(MarkPool) pool;
+    GP(PooledArray<Segment>) edges;
+};
+
 // All loaded terrain meshes as one shape.
 struct MeshShape : CollisionShape {
     GP(U32) layers;             // 0x04: CCollisionMgr::layers
@@ -462,7 +595,7 @@ struct MeshShape : CollisionShape {
     DrawnTriangle drawn[0x200]; // 0x18
     U32 drawnCount;             // 0x1018
 
-    MeshShape(U32* l) : layers(l) { type = kShapeMesh; drawnCount = 0; }
+    MeshShape(U32* l) : CollisionShape(kShapeMesh), layers(l) { drawnCount = 0; }
 };
 SIZE_CHECK(MeshShape, 0x101C);
 OFFSET_CHECK(MeshShape, drawnCount, 0x1018);
@@ -517,12 +650,16 @@ struct TriangleCells {
 
     TriangleCells() { pool = 0; lock = 0; cell = 0; triangle = 0; }
     Cell& At(int i) { return last[count - i - 1]; }
+    int Count() const { return count; }
+    // Inline in game/terrain_walk.h
+    void Release();                 // gives the memory back
+    TerrainTriangle* Next(int stamp);   // the next triangle without this stamp, 0 at the end
 };
 SIZE_CHECK(TriangleCells, 0x18);
 
 // Walk over the triangles near a box (descriptive name).
 struct BoxToTerrain {
-    Vec3f min, max;
+    Aabb box;
     TriangleCells found;            // 0x18
 };
 SIZE_CHECK(BoxToTerrain, 0x30);
@@ -540,31 +677,58 @@ struct LineToTerrain {
     S32 stop;                       // 0x5C: a hit was found, stop behind it
     Vec3f stopPos;                  // 0x60
     S32 done;                       // 0x6C
-    OctreeCell cells[32];           // 0x70: path from the root to the current cell
-    S32 top;                        // 0x770
+    OctreePath path;                // 0x70: to the current cell
     TriangleCells found;            // 0x774
 
     LineToTerrain() asm("LineToTerrain__ctor");
+    void SetSegment(const Vec3f& a, const Vec3f& b)
+    {
+        from = a;
+        to = b;
+    }
 };
 SIZE_CHECK(LineToTerrain, 0x78C);
 OFFSET_CHECK(LineToTerrain, done, 0x6C);
 OFFSET_CHECK(LineToTerrain, found, 0x774);
 
-// Walks over the triangles of all meshes, one mesh part after the other.
+// Walk over the triangles of one mesh, part after part, and over those of all meshes. First gives 0 if there are none, Next at the end.
+// The methods are inline in game/terrain_walk.h.
+struct BoxPartWalk {
+    GP(TerrainMesh) mesh;
+    GP(MarkPool) pool;              // 0x04
+    S32 part;                       // 0x08
+    BoxToTerrain walk;              // 0x0C
+
+    int First(TerrainMesh* m);
+    TerrainTriangle* Get(int stamp);
+    TerrainTriangle* Next();
+};
 struct BoxTerrainWalk {
     GP(TerrainMesh) mesh;
-    GP(TerrainMesh) partMesh;       // 0x04
-    GP(MarkPool) pool;                  // 0x08
-    S32 part;                       // 0x0C
-    BoxToTerrain walk;              // 0x10
+    BoxPartWalk parts;              // 0x04
+
+    int First(MeshShape* shape);
+    TerrainTriangle* Next();
 };
 SIZE_CHECK(BoxTerrainWalk, 0x40);
+
+// The same along a segment.
+struct LinePartWalk {
+    GP(MarkPool) pool;
+    GP(TerrainMesh) mesh;           // 0x04
+    S32 part;                       // 0x08
+    LineToTerrain walk;             // 0x0C
+
+    int First(TerrainMesh* m);
+    TerrainTriangle* Next();
+};
 struct LineTerrainWalk {
     GP(TerrainMesh) mesh;
-    GP(MarkPool) pool;                  // 0x04
-    GP(TerrainMesh) partMesh;       // 0x08
-    S32 part;                       // 0x0C
-    LineToTerrain walk;             // 0x10
+    LinePartWalk parts;             // 0x04
+
+    void SetSegment(const Vec3f& from, const Vec3f& to);
+    bool First(MeshShape* shape);
+    TerrainTriangle* Next();
 };
 SIZE_CHECK(LineTerrainWalk, 0x79C);
 
@@ -589,13 +753,13 @@ struct RayMeshPair : CollisionPair {
 
     RayMeshPair(MarkPool* p, RayShape* r, MeshShape* m) : CollisionPair(p, kPairRayMesh), ray(r), mesh(m)
     {
-        walk.pool = p;
+        walk.parts.pool = p;
         best.triangle = 0;
         hits = 0;
     }
     int Test() asm("RayMeshPair__Test");
-    TriangleHit* Best() { TriangleHit* h = &best; if (!best.triangle) h = 0; return h; }
-    const TriangleHit* Best() const { const TriangleHit* h = &best; if (!best.triangle) h = 0; return h; }
+    TriangleHit* Best() { if (!best.triangle) return 0; return &best; }
+    const TriangleHit* Best() const { if (!best.triangle) return 0; return &best; }
     virtual ~RayMeshPair();     // 0x801C1554
 };
 SIZE_CHECK(RayMeshPair, 0x7F0);
@@ -607,7 +771,7 @@ OFFSET_CHECK(RayMeshPair, prevHit, 0x7E8);
 struct RayObbPair : CollisionPair {
     GP(RayShape) ray;           // 0x18
     GP(ObbShape) box;           // 0x1C
-    U32 done;                   // 0x20: 1 tested, 2 entry point, 4 entry normal, 8 exit point, 0x10 exit normal
+    U32 done;                   // 0x20: kDone
     S32 hit;                    // 0x24
     S32 entered, left;          // 0x28: the entry and the exit count for this ray
     RayCrossing entry, exit;    // 0x30
@@ -617,6 +781,8 @@ struct RayObbPair : CollisionPair {
     GP(CollisionPair) prevHit;  // 0x74
     F32 prevLimit;              // 0x78
     Vec3f pos, normal;          // 0x7C
+
+    enum { kDoneEntryPos = 2, kDoneEntryNormal = 4, kDoneExitPos = 8, kDoneExitNormal = 0x10 };
 
     RayObbPair(MarkPool* p, RayShape* r, ObbShape* b) : CollisionPair(p, kPairRayObb), ray(r), box(b) { linked = 0; done = 0; }
     virtual ~RayObbPair();      // 0x80237B44
@@ -629,7 +795,7 @@ OFFSET_CHECK(RayObbPair, pos, 0x7C);
 struct RayAabbPair : CollisionPair {
     GP(RayShape) ray;           // 0x18
     GP(AabbShape) box;          // 0x1C
-    U32 done;                   // 0x20: 1 tested, 2 entry point, 4 exit point
+    U32 done;                   // 0x20: kDoneTest
     S32 hit;                    // 0x24
     S32 entered, left;          // 0x28
     RayCrossing entry, exit;    // 0x30
@@ -650,7 +816,7 @@ OFFSET_CHECK(RayAabbPair, pos, 0x64);
 struct RaySpherePair : CollisionPair {
     GP(RayShape) ray;           // 0x18
     GP(SphereShape) sphere;     // 0x1C
-    U32 done;                   // 0x20: 1 tested
+    U32 done;                   // 0x20: kDoneTest
     S32 hit;                    // 0x24
     S32 farCounts, nearCounts;  // 0x28
     F32 farT, nearT;            // 0x30
@@ -671,7 +837,7 @@ OFFSET_CHECK(RaySpherePair, pos, 0x74);
 struct AabbObbPair : CollisionPair {
     GP(AabbShape) aabb;         // 0x18
     GP(ObbShape) obb;           // 0x1C
-    U32 done;                   // 0x20: 1 tested
+    U32 done;                   // 0x20: kDoneTest
     S32 hit;                    // 0x24
 
     AabbObbPair(MarkPool* p, AabbShape* a, ObbShape* b) : CollisionPair(p, kPairAabbObb), aabb(a), obb(b) { done = 0; }
@@ -684,7 +850,7 @@ SIZE_CHECK(AabbObbPair, 0x28);
 struct AabbAabbPair : CollisionPair {
     GP(AabbShape) a;            // 0x18
     GP(AabbShape) b;            // 0x1C
-    U32 done;                   // 0x20: 1 tested
+    U32 done;                   // 0x20: kDoneTest
     S32 hit;                    // 0x24
 
     AabbAabbPair(MarkPool* p, AabbShape* x, AabbShape* y) : CollisionPair(p, kPairAabbAabb), a(x), b(y) { done = 0; }
@@ -696,19 +862,22 @@ SIZE_CHECK(AabbAabbPair, 0x28);
 struct ObbObbPair : CollisionPair {
     GP(ObbShape) a;             // 0x18
     GP(ObbShape) b;             // 0x1C
-    U32 done;                   // 0x20: 1 spheres, 2 boxes, 8 relative, 0x10 points, 0x20 axis, 0x40 pos and normal
+    U32 done;                   // 0x20: kDone
     S32 spheresHit;             // 0x24: the bounding spheres touch
     S32 hit;                    // 0x28
     F32 depth[15];              // 0x2C: overlap on the axes of a, of b and on their cross products
     Vec3f axis;                 // 0x68
-    F32 relative[4][4];         // 0x74: frame of b in the frame of a
+    Mtx44 relative;             // 0x74: frame of a in the frame of b
     S32 count;                  // 0xB4
-    S32 keys[48];               // 0xB8: axis * 2 + side of the face, | 8 for the box b
+    S32 keys[48];               // 0xB8: axis * 2 + side of the face that cut the edge, | kFaceOfB
     Vec3f points[48];           // 0x178
     Vec3f pushAxis;             // 0x3B8: from the faces that were cut
     S32 fit;                    // 0x3C4
     Vec3f pos;                  // 0x3C8
     Vec3f normal;               // 0x3D4
+
+    enum { kFaceOfB = 8 };      // bit of a key
+    enum { kDoneSpheres = 1, kDoneBoxes = 2, kDoneRelative = 8, kDonePoints = 0x10, kDoneAxis = 0x20, kDoneNormal = 0x40 };
 
     ObbObbPair(MarkPool* p, ObbShape* x, ObbShape* y) : CollisionPair(p, kPairObbObb), a(x), b(y) { done = 0; }
     int Test() asm("ObbObbPair__Test");
@@ -723,11 +892,13 @@ OFFSET_CHECK(ObbObbPair, fit, 0x3C4);
 struct SphereObbPair : CollisionPair {
     GP(SphereShape) sphere;     // 0x18
     GP(ObbShape) box;           // 0x1C
-    U32 done;                   // 0x20: 1 bounding sphere, 2 box
+    U32 done;                   // 0x20: kDone
     S32 spheresHit;             // 0x24
     S32 hit;                    // 0x28
     S32 inside;                 // 0x2C: the centre is in the box
     Vec3f point;                // 0x30: point of the box nearest to the centre
+
+    enum { kDoneSpheres = 1, kDoneBox = 2 };
 
     SphereObbPair(MarkPool* p, SphereShape* s, ObbShape* b) : CollisionPair(p, kPairSphereObb), sphere(s), box(b) { done = 0; }
     int Test() asm("SphereObbPair__Test");
@@ -772,11 +943,41 @@ struct MeshFaces {
 };
 SIZE_CHECK(MeshFaces, 0x18);
 
+// Polygon in which a plane cuts a box. It always has six corners; where the cut has fewer, two of them are at the same place.
+struct PlaneCut {
+    Vec3f v[6];
+    U8 valid;                   // 0x48: one bit for each corner that is set
+    U8 fresh;                   // 0x49: the same without the copies of a neighbour
+
+    // Inline in collision/obb_mesh_pair.cpp
+    void Mark(U8 b);
+    void SolveX(int i, U8 b, float x, float y, float z, const Vec3f& n);
+    void SolveY(int i, U8 b, float y, float x, float z, const Vec3f& n);
+    void SolveZ(int i, U8 b, float z, float x, float y, const Vec3f& n);
+    int Cut(const ObbShape* box, const Vec3f& n, const Vec3f& p);
+};
+SIZE_CHECK(PlaneCut, 0x4C);
+
+// Cursor over the contact points of an ObbMeshPair: triangle by triangle, corner by corner of the cut (for ObbMeshPair__FirstContactPoint
+// and ObbMeshPair__NextContactPoint).
+struct ContactCursor {
+    S32 face;
+    PlaneCut cut;               // 0x04
+    S32 axis;                   // 0x50: largest component of the normal; the test in the triangle leaves it out
+    S32 corner;                 // 0x54: 0: the cut of this face is not made yet
+
+    // Inline in collision/obb_mesh_pair.cpp
+    void SetAxis(const Vec3f& normal);
+    int InTriangle(const MeshFace* f);
+};
+SIZE_CHECK(ContactCursor, 0x58);
+OFFSET_CHECK(ContactCursor, corner, 0x54);
+
 // Oriented box with the terrain meshes, vtable 0x8037FDD0.
 struct ObbMeshPair : CollisionPair {
     GP(ObbShape) box;           // 0x18
     GP(MeshShape) mesh;         // 0x1C
-    U32 done;                   // 0x20: 1 tested, 2 normalSum, 8 crossings, 0x10 inner
+    U32 done;                   // 0x20: kDone
     S32 hit;                    // 0x24
     MeshFaces touching;         // 0x28
     BoxTerrainWalk walk;        // 0x40
@@ -785,9 +986,11 @@ struct ObbMeshPair : CollisionPair {
     GP(PooledArray<Vec3f>) crossings;   // 0xA8: edges of the mesh with faces of the box
     GP(PooledArray<Vec3f>) inner;       // 0xAC: vertices of the mesh in the box
 
+    enum { kDoneNormalSum = 2, kDoneCrossings = 8, kDoneInner = 0x10 };
+
     ObbMeshPair(MarkPool* p, ObbShape* b, MeshShape* m) : CollisionPair(p, kPairObbMesh), box(b), mesh(m)
     {
-        walk.pool = p;
+        walk.parts.pool = p;
         crossings = 0;
         inner = 0;
         done = 0;
@@ -803,12 +1006,12 @@ OFFSET_CHECK(ObbMeshPair, crossings, 0xA8);
 struct AabbMeshPair : CollisionPair {
     GP(AabbShape) box;          // 0x18
     GP(MeshShape) mesh;         // 0x1C
-    U32 done;                   // 0x20: 1 tested
+    U32 done;                   // 0x20: kDoneTest
     S32 hit;                    // 0x24
     MeshFaces touching;         // 0x28
     BoxTerrainWalk walk;        // 0x40
 
-    AabbMeshPair(MarkPool* p, AabbShape* b, MeshShape* m) : CollisionPair(p, kPairAabbMesh), box(b), mesh(m) { walk.pool = p; done = 0; }
+    AabbMeshPair(MarkPool* p, AabbShape* b, MeshShape* m) : CollisionPair(p, kPairAabbMesh), box(b), mesh(m) { walk.parts.pool = p; done = 0; }
     virtual ~AabbMeshPair();    // 0x802195CC
 };
 SIZE_CHECK(AabbMeshPair, 0x80);
@@ -817,12 +1020,12 @@ SIZE_CHECK(AabbMeshPair, 0x80);
 struct SphereMeshPair : CollisionPair {
     GP(SphereShape) sphere;     // 0x18
     GP(MeshShape) mesh;         // 0x1C
-    U32 done;                   // 0x20: 1 tested
+    U32 done;                   // 0x20: kDoneTest
     S32 hit;                    // 0x24
     MeshFaces touching;         // 0x28
     BoxTerrainWalk walk;        // 0x40
 
-    SphereMeshPair(MarkPool* p, SphereShape* b, MeshShape* m) : CollisionPair(p, kPairSphereMesh), sphere(b), mesh(m) { walk.pool = p; done = 0; }
+    SphereMeshPair(MarkPool* p, SphereShape* b, MeshShape* m) : CollisionPair(p, kPairSphereMesh), sphere(b), mesh(m) { walk.parts.pool = p; done = 0; }
     virtual ~SphereMeshPair();  // 0x802331F0
 };
 SIZE_CHECK(SphereMeshPair, 0x80);
@@ -853,6 +1056,46 @@ inline int GetHitNormal(const RayShape& ray, Vec3f& out)
     return 1;
 }
 
+// ---- Pairs on the stack ----
+
+extern "C" {
+extern char lbl_80344EA0[];             // vtable of PooledObject
+extern char lbl_803736A8[];             // vtable of ObbObbPair
+}
+
+// Base of the pairs that a test makes on the stack. Their destructor is inline; the virtual one of the classes above would be a call.
+struct StackPooledObject {
+    GP(MarkPool) pool;
+    S32 prev, self, end;
+    GP(char) vtable;            // 0x10
+
+    StackPooledObject(MarkPool* p) { vtable = lbl_80344EA0; pool = p; }
+    ~StackPooledObject() { vtable = lbl_80344EA0; }
+};
+
+// ObbObbPair on the stack.
+struct StackObbObbPairBase : StackPooledObject {
+    S32 kind;                   // 0x14
+    GP(ObbShape) a;             // 0x18
+    GP(ObbShape) b;             // 0x1C
+
+    StackObbObbPairBase(MarkPool* p, int k, ObbShape* x, ObbShape* y) : StackPooledObject(p) { kind = k; vtable = lbl_803736A8; a = x; b = y; }
+};
+struct StackObbObbPair : StackObbObbPairBase {
+    U32 done;                   // 0x20
+    S32 spheresHit;             // 0x24
+    S32 hit;                    // 0x28
+    char unk_2C[0x14C];
+    Vec3f points[48];           // 0x178: as an array, because its construction leaves a loop
+    char unk_3B8[0x28];
+
+    StackObbObbPair(ObbShape* x, ObbShape* y) : StackObbObbPairBase(0, kPairObbObb, x, y) { done = 0; }
+    ObbObbPair* Pair() { return (ObbObbPair*)(void*)this; }
+    int Test() { return Pair()->Test(); }
+};
+SIZE_CHECK(StackObbObbPair, sizeof(ObbObbPair));
+OFFSET_CHECK(StackObbObbPair, points, 0x178);
+
 // ---- Contacts ----
 
 // Two shapes that touch, vtable 0x8037FE60. Holds the pair.
@@ -866,9 +1109,8 @@ struct Touch : PooledObject {
     S32 ownsPair;               // 0x2C
     S32 owned;                  // 0x30: deleted with the contact
 
-    Touch(MarkPool* p, CollisionShape* x, CollisionShape* y, CollisionPair* q, int own)
+    Touch(MarkPool* p, CollisionShape* x, CollisionShape* y, CollisionPair* q, int own) : PooledObject(p)
     {
-        pool = p;
         a = x;
         b = y;
         pair = q;
@@ -890,9 +1132,8 @@ struct Contact;
 // Result of a query: the contacts found (name from the class evidence, descriptive). Its destructor deletes the owned ones.
 struct PooledListChunk : PooledObject {
     GP(Contact) items;          // 0x14
-    PooledListChunk(MarkPool* p)
+    PooledListChunk(MarkPool* p) : PooledObject(p)
     {
-        pool = p;
         items = 0;
     }
     void Add(Contact* n, int own);
@@ -911,9 +1152,8 @@ struct Contact : PooledObject {
     GP(Contact) chain;          // 0x2C: next contact of the same two entities (ProtagonistSubgroup__ChainPairContacts)
     S32 owned;                  // 0x30: deleted with the list
 
-    Contact(MarkPool* p)
+    Contact(MarkPool* p) : PooledObject(p)
     {
-        pool = p;
         a = 0;
         b = 0;
         touches = 0;
@@ -943,9 +1183,10 @@ OFFSET_CHECK(Contact, owned, 0x30);
 
 inline void PooledListChunk::Add(Contact* n, int own)
 {
-    n->next = items;
-    n->prev = 0;
+    Contact* head = items;
     n->list = this;
+    n->prev = 0;
+    n->next = head;
     n->owned = own;
     items = n;
 }
@@ -961,6 +1202,8 @@ struct SpatialEntry {
     GP(CStageEntity) entity;    // 0x14
     GP(SpatialEntry) prev;      // 0x18
     GP(SpatialEntry) next;      // 0x1C
+
+    SpatialEntry(CStageEntity* e);  // inline in game/spatial_tree.h
 };
 SIZE_CHECK(SpatialEntry, 0x20);
 
@@ -970,6 +1213,7 @@ struct SpatialNode {
     List<SpatialEntry> entries;     // 0x10
     GP(SpatialNode) children[4];    // 0x20
 
+    SpatialNode() : entries(0) {}   // the list does not own the entries
     void Collect(Array<GP(CStageEntity)>* out, RectXZ* r) asm("SpatialTree__CollectEntriesOverlappingBounds");
     // The same for the root: the game has this step inlined.
     void Query(Array<GP(CStageEntity)>* out, RectXZ* r)
@@ -989,13 +1233,76 @@ SIZE_CHECK(SpatialNode, 0x30);
 struct SpatialTree : SpatialNode {
     NodePool<SpatialNode> nodePool;     // 0x30
     NodePool<SpatialEntry> entryPool;   // 0x40
-    GP(Array<GP(SpatialEntry)>) all;    // 0x50
-    S32 ownsAll;                        // 0x54
+    RingRef<SpatialEntry> all;          // 0x50
     F32 minArea;                        // 0x58: smaller nodes are not divided
     Array<GP(CStageEntity)> results;    // 0x5C: of the last search
+
+    // The tree covers a square with twice the side of the area. minSize: side of the smallest node that is divided.
+    SpatialTree(const RectXZ& area, float minSize);     // inline in collision/collision_mgr.cpp
+    ~SpatialTree() {}
 };
 SIZE_CHECK(SpatialTree, 0x74);
+OFFSET_CHECK(SpatialTree, all, 0x50);
 OFFSET_CHECK(SpatialTree, results, 0x5C);
+
+// ---- The static world ----
+
+// The terrain meshes as an entity (type string "Terrain", the class name is descriptive), vtable 0x8037FD48. Its one shape is the mesh.
+class CStageTerrain : public CStageEntity {
+public:
+    MeshShape mesh;                 // 0x34
+
+    CStageTerrain(U32* layers) : CStageEntity(kClass_Terrain[0]), mesh(layers)
+    {
+        category |= kLayer80000000;
+        shape = &mesh;
+        ignoreActor = 0;
+        selectShape = 0;
+    }
+    virtual void StageEntity_v03(Contact* contact);                     // slot 3, CStageTerrain__DebugDrawContact
+    virtual const char* GetTypeName();                                  // slot 4, CStageTerrain__GetTypeName
+};
+SIZE_CHECK(CStageTerrain, 0x1050);
+OFFSET_CHECK(CStageTerrain, mesh, 0x34);
+
+// The static boxes near the entity that asks, one shape after the other, vtable 0x8037FCE8 (descriptive name).
+class FoundBoxes : public CollisionInterface {
+public:
+    GP(MarkPool) pool;                          // 0x04
+    GP(PooledArray<GP(StaticBox)>) boxes;       // 0x08, in the pool
+    S32 current;                                // 0x0C: -1 before the first box
+
+    FoundBoxes() { boxes = 0; }
+    void SetPool(MarkPool* p) { pool = p; }
+    virtual void* CollisionInterface_v00();                             // slot 0, StaticBoxIterator__GetShape
+    virtual CollisionInterface* CollisionInterface_v03();
+};
+SIZE_CHECK(FoundBoxes, 0x10);
+
+// The static boxes as an entity (type string "Static", the class name is descriptive), vtable 0x8037FCA8, as the root of its shape tree
+// 0x8037FC78.
+class CStageStatic : public CStageEntity, public CollisionInterface {
+public:
+    GP(U32) layers;                 // 0x38: CCollisionMgr::layers
+    List<TerrainQuadtree> parts;    // 0x3C
+    FoundBoxes found;               // 0x4C
+
+    CStageStatic(U32* l) : CStageEntity(kClass_40000000[0]), layers(l)
+    {
+        category |= kLayer40000000;
+        found.SetPool(0);
+    }
+    ~CStageStatic() {}
+    virtual CollisionInterface* StageEntity_v01(CStageEntity* other);   // slot 1, CStageStatic__GetCollisionInterface
+    virtual int StageEntity_v02(Contact* contact);                      // slot 2, CStageStatic__EndCollision
+    virtual void StageEntity_v03(Contact* contact);                     // slot 3, CStageStatic__DebugDraw
+    virtual const char* GetTypeName();                                  // slot 4, CStageStatic__GetTypeName
+    virtual void* CollisionInterface_v00();
+    virtual CollisionInterface* CollisionInterface_v03();               // slot 3, CStageStatic__NextBox
+};
+SIZE_CHECK(CStageStatic, 0x5C);
+OFFSET_CHECK(CStageStatic, layers, 0x38);
+OFFSET_CHECK(CStageStatic, found, 0x4C);
 
 // ---- Zones ----
 
@@ -1021,6 +1328,8 @@ public:
     Vec3f center;               // 0x08
     F32 radius;                 // 0x14
 
+    ZoneSphere() {}
+    ZoneSphere(int id, const Vec3f& center, float radius) asm("ZoneSphere__ctor");
     virtual ~ZoneSphere();                          // 0x802C54CC
     virtual RectXZ GetBoundsXZ();                   // 0x802C3DE0
     virtual int IntersectsRect(const RectXZ& r);    // 0x802C3E20
@@ -1034,6 +1343,8 @@ class ZoneBox : public Zone {
 public:
     OwnedObbShape box;          // 0x08
 
+    ZoneBox() {}
+    ZoneBox(int id, const ObbShape& box) asm("ZoneBox__ctor");      // copies the frame of the box
     virtual ~ZoneBox();                             // 0x802C5500
     virtual RectXZ GetBoundsXZ();                   // 0x802C4110
     virtual int IntersectsRect(const RectXZ& r);    // 0x802C42DC
@@ -1042,12 +1353,18 @@ public:
 };
 SIZE_CHECK(ZoneBox, 0x60);
 
-// Grid over the ground plane; a cell lists the zones that touch it (name from the same message).
+// Cell of a ZoneGrid: the zones that touch it. The game destroys the array of them in a loop, so the empty destructor is written.
+struct ZoneCell {
+    GP(GP(Zone)) zones;
+    S32 count;
+
+    ZoneCell() {}
+    ~ZoneCell() {}
+};
+SIZE_CHECK(ZoneCell, 8);
+
+// Grid over the ground plane (name from the same message).
 struct ZoneGrid {
-    struct Cell {
-        GP(GP(Zone)) zones;
-        S32 count;
-    };
     RectXZ rect;
     F32 cellSize, invCellSize;  // 0x10
     S32 countX, countZ;         // 0x18
@@ -1055,9 +1372,9 @@ struct ZoneGrid {
     S32 maxZones;               // 0x28: largest number of zones that a search visits
     S32 built;                  // 0x2C
     GP(GP(Zone)) lists;         // 0x30: memory of all cells
-    GP(Cell) cells;             // 0x34: the used cells, the first is everywhere
-    GP(GP(Cell)) table;         // 0x38
-    GP(Cell) everywhere;        // 0x3C: zones that cover the whole grid
+    GP(ZoneCell) cells;         // 0x34: the used cells, the first is everywhere
+    GP(GP(ZoneCell)) table;     // 0x38: the cell of each place, 0 if no zone touches it
+    GP(ZoneCell) everywhere;    // 0x3C: zones that every search visits: they cover at least half of the grid or lie outside of it
 };
 SIZE_CHECK(ZoneGrid, 0x40);
 OFFSET_CHECK(ZoneGrid, zones, 0x20);
@@ -1084,6 +1401,7 @@ public:
     };
     GP(Entry) entries;          // 0x08
 
+    SurfaceTypeTable() asm("NameList__Construct");
     virtual const char* GetEntryName(int i);            // NameList__GetEntryName
 };
 SIZE_CHECK(SurfaceTypeTable, 0xC);
@@ -1102,6 +1420,7 @@ public:
     GP(Entry) entries;          // 0x0C
     S32 maxLength;              // 0x10: longest name
 
+    CSurfaceTable() asm("SurfaceType__Construct");
     virtual const char* GetEntryName(int i);            // SurfaceType__GetEntryName
     virtual int FormatHeader(char* buf, int size);      // SurfaceType__FormatHeader
     virtual const char* FormatRow(int i, char* buf, int size);  // SurfaceType__FormatRow
@@ -1156,13 +1475,15 @@ public:
     GP(S32) toIndex;            // 0x20: type to row or column
     GP(S32) toType;             // 0x24
 
+    SurfacePairMap() asm("SurfacePairMap__Construct");
     virtual ~SurfacePairMap();
     virtual void Clear();                                       // SurfacePairMap__Clear
     virtual int FindRow(const char* name);
     virtual int FindColumn(const char* name);
     virtual int GetPair(int row, int column);
     virtual int GetPairNames(int pair, const char** row, const char** column);
-    // The number of the pair of two indices.
+    int GetCompactPairIndex(int a, int b) asm("SurfacePairMap__GetCompactPairIndex");
+    // The same inline: the number of the pair of two indices, -1 if neither is a row.
     int GetCompactPair(int a, int b) const
     {
         if (a > b) {
@@ -1205,7 +1526,7 @@ public:
     virtual void Refresh();                                         // slot 10
     virtual void RecordTable_v11();                                 // slot 11
     virtual void RecordTable_v12() = 0;                             // slot 12
-    virtual int Read(void* file, void* buf, int size);              // slot 13
+    virtual int Read(void* file, void* cell, int size, int version);    // slot 13, one cell of a file with this version
 };
 template <class T> class RecordTable : public RecordTableBase<T> {
 public:
@@ -1250,6 +1571,31 @@ public:
 };
 SIZE_CHECK(SurfSurfRecord, 0x30);
 
+// Particles of an impact, as the editor side of the table holds them (field name original).
+struct CollPart {
+    S32 effectID;
+};
+
+// Vtables 0x8038B2D8 and, for the table side, 0x8038B258. tables\SurfSurf.tbd, record type "CollPart".
+class CollPartRecord : public SurfaceRecord, public RecordTable<CollPart> {
+public:
+    GP(U16) effectIDs;                      // 0x2C, one for every pair, 0xFFFF for none
+
+    virtual ~CollPartRecord();
+    virtual void AllocateCells(int count);
+    virtual int ReadProperty(const char* name, int pair);
+    virtual void WriteProperties(int pair);
+    virtual void FreeCells();
+    virtual void GetCellOf(int row, int column, CollPart* out);
+    virtual void SetCellOf(int row, int column, const CollPart* v);
+    virtual int Save(const char* name);
+    virtual int AddName(const char* name, int isRow);
+    virtual const char* GetTypeName();                          // 0x80307DEC, "CollPart"
+    virtual int GetVersion();                                   // 0x80307DF8
+    virtual void RecordTable_v12();
+};
+SIZE_CHECK(CollPartRecord, 0x30);
+
 // How an avatar moves on a surface, tables\AvaSurf.tbd (field names original, record type "AvaSurf").
 struct AvatarSurface {
     F32 staticCOF;
@@ -1289,5 +1635,7 @@ extern GP(CSurfaceTable) gSurfaces;             // the types of the level
 extern GP(SurfacePairMap) gSurfaceMaterials;    // the pairs of these types
 extern SurfSurfRecord lbl_803D3C58;             // its SurfSurf record
 extern GP(AvatarSurfaceRecord) lbl_8040513C;    // how the avatar moves on each pair of avatar and level surface
+extern CollPartRecord lbl_803E0300;             // its CollPart record
 }
+
 #endif

@@ -13,35 +13,10 @@
 enum { kEventTouched = 0x027 };
 
 extern "C" {
-extern char lbl_80344EA0[];             // vtable of PooledObject
-extern char lbl_803736A8[];             // vtable of ObbObbPair
 extern S8 lbl_803A1360[4][6];           // guitar chords: pitch of each string
 extern GP(char) lbl_803A1378[6];        // sounds of the strings, "guitar_6thE" to "guitar_1stE"
 extern GP(char) lbl_803A1390[];         // values of the setting zipline_pitch: "Random", then the strings; ends with ""
 }
-
-// ObbObbPair with an inline destructor, for a test on the stack.
-struct LocalPooled {
-    GP(void) pool;
-    S32 links[3];
-    GP(char) vtable;
-    LocalPooled(void* p) { vtable = lbl_80344EA0; pool = p; }
-    ~LocalPooled() { vtable = lbl_80344EA0; }
-};
-struct LocalPair : LocalPooled {
-    S32 kind;
-    GP(ObbShape) a;
-    GP(ObbShape) b;
-    LocalPair(void* p, int k, ObbShape* x, ObbShape* y) : LocalPooled(p) { kind = k; vtable = lbl_803736A8; a = x; b = y; }
-};
-struct LocalObbPair : LocalPair {
-    U32 done;
-    char results[0x154];
-    Vec3f points[48];
-    char result[0x28];
-    LocalObbPair(ObbShape* x, ObbShape* y) : LocalPair(0, kPairObbObb, x, y) { done = 0; }
-};
-SIZE_CHECK(LocalObbPair, sizeof(ObbObbPair));
 
 static inline int NumPlayers(const CWorld* world) { return world->setup->numPlayers; }
 
@@ -211,8 +186,8 @@ void CZipline::Actor_v14()
             if (this == mode->lastZipline && mode->regrabDelay != 0.0f) return;
             int hit = 0;
             ObbShape* obb = (ObbShape*)ActorInterface_v14();
-            LocalObbPair pair(obb, (ObbShape*)avatar->ActorInterface_v14());
-            hit = ObbObbPair__Test(&pair);
+            StackObbObbPair pair(obb, (ObbShape*)avatar->ActorInterface_v14());
+            hit = ObbObbPair__Test((ObbObbPair*)(void*)&pair);
             if (hit) AvatarModeZipline__Grab(mode, this);
         }
     }

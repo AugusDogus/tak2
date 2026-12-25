@@ -1,42 +1,21 @@
 // Oriented boxes: setting one up, drawing it, and the test of two of them with its contact point and normal.
-#define OWNS_80228C34
 #include "game/functions.h"
 #include "game/box.h"
 #include "game/collision.h"
 
-// Bits of ObbObbPair::done
-enum {
-    kDoneBoxes = 2,
-    kDoneRelative = 8,
-    kDonePoints = 0x10,
-    kDoneAxis = 0x20,
-    kDoneNormal = 0x40
-};
-// A contact key is axis * 2 + side of the face that cut the edge, with this bit when the face belongs to the box b.
-enum { kFaceOfB = 8 };
-
 extern "C" {
-extern S32 lbl_80407024;                // kDoneRelative
-extern S32 lbl_80407028;                // kDonePoints
-void ObbObbPair__ClipEdge(ObbObbPair* self, const Vec3f& center, const Vec3f& half, ObbShape* box, int tag);
+// kObbObbRelative as a variable: with the constant ObbObbPair__GetContact does not come out right
+extern U32 relativeBit asm("lbl_80407024");
 }
 
-static inline Mtx44& Relative(ObbObbPair* pair) { return *(Mtx44*)pair->relative; }
-static inline void SetRot(F32* to, const F32* r)
-{
-    to[0] = r[0]; to[1] = r[1]; to[2] = r[2]; to[3] = 0.0f;
-    to[4] = r[3]; to[5] = r[4]; to[6] = r[5]; to[7] = 0.0f;
-    to[8] = r[6]; to[9] = r[7]; to[10] = r[8]; to[11] = 0.0f;
-    to[12] = 0.0f; to[13] = 0.0f; to[14] = 0.0f; to[15] = 1.0f;
-}
-static inline void SetRelative(ObbObbPair* pair, Mat33 rows) { Relative(pair).Set(rows); }
+static inline void SetRelative(ObbObbPair* pair, Mat33 rows) { pair->relative.Set(rows); }
 static inline F32* Floats(Vec3f& v) { return (F32*)&v; }
 static inline Vec3f Corner(const F32* bounds, int i)
 {
     Vec3f r;
-    Floats(r)[0] = bounds[lbl_803A80A4[i].x];
-    Floats(r)[1] = bounds[lbl_803A80A4[i].y];
-    Floats(r)[2] = bounds[lbl_803A80A4[i].z];
+    Floats(r)[0] = bounds[kBoxCorners[i].x];
+    Floats(r)[1] = bounds[kBoxCorners[i].y];
+    Floats(r)[2] = bounds[kBoxCorners[i].z];
     return r;
 }
 static inline void GetCorners(const ObbShape* box, Vec3f* out)
@@ -47,28 +26,7 @@ static inline void GetCorners(const ObbShape* box, Vec3f* out)
     for (unsigned i = 0; i < 8; i++) out[i] = Corner(bounds, i) * rot + pos;
 }
 
-// Clips the range t0 to t1 of a line against the two faces of one axis: d is the direction, s the negated start, h the half length.
-// face0 and face1 get the faces that cut the range.
-static inline bool ClipAxis(float d, float s, float h, int axis, S32& face0, F32& t0, S32& face1, F32& t1)
-{
-    if (!IsZero(d, Abs(s) + h)) {
-        float lo = (s - h) / d;
-        float hi = (s + h) / d;
-        if (lo <= hi) {
-            if (lo > t1 || hi < t0) return false;
-            if (lo > t0) { face0 = axis * 2; t0 = lo; }
-            if (hi < t1) { face1 = axis * 2 + 1; t1 = hi; }
-        } else {
-            if (hi > t1 || lo < t0) return false;
-            if (hi > t0) { face0 = axis * 2 + 1; t0 = hi; }
-            if (lo < t1) { face1 = axis * 2; t1 = lo; }
-        }
-    } else {
-        if (Abs(s) > h) return false;
-    }
-    return true;
-}
-// The same for the z axis, where the half length has to be read inside the test.
+// ClipAxis for the z axis, where the half length has to be read inside the test.
 static inline bool ClipAxisZ(float d, float s, const Vec3f& half, S32& face0, F32& t0, S32& face1, F32& t1)
 {
     float h;
@@ -89,10 +47,11 @@ static inline bool ClipAxisZ(float d, float s, const Vec3f& half, S32& face0, F3
     }
     return true;
 }
-static inline bool ClipLine(const Aabb& box, const Vec3f& start, const Vec3f& dir, S32& face0, F32& t0, S32& face1, F32& t1)
+// ClipLine with it, on the whole line.
+static inline bool ClipToBox(const Aabb& box, const Vec3f& start, const Vec3f& dir, S32& face0, F32& t0, S32& face1, F32& t1)
 {
-    t0 = -3.39e38f;
-    t1 = 3.39e38f;
+    t0 = -kFarT;
+    t1 = kFarT;
     if (ClipAxis(dir.x, -start.x, box.Hi().x, 0, face0, t0, face1, t1) &&
         ClipAxis(dir.y, -start.y, box.Hi().y, 1, face0, t0, face1, t1) &&
         ClipAxisZ(dir.z, -start.z, box.Hi(), face0, t0, face1, t1)) return true;
@@ -138,16 +97,16 @@ void OrientedBox__DebugDraw(ObbShape* self, int color)
 {
     Vec3f corners[8];
     GetCorners(self, corners);
-    for (unsigned i = 0; i < 12; i++) DebugDraw__Line_801BDA74(corners[lbl_803A8104[i].a], corners[lbl_803A8104[i].b], color);
+    for (unsigned i = 0; i < 12; i++) DebugDraw__Line_801BDA74(corners[kBoxEdges[i].a], corners[kBoxEdges[i].b], color);
 }
 
 // Tests the boxes once on their 15 separating axes: the axes of a, the axes of b and the cross products of both. Keeps the overlap on each
 // axis and, if the boxes touch, the frame of a relative to b.
 int ObbObbPair__Test(ObbObbPair* self)
 {
-    if (self->done & kDoneBoxes) return self->hit;
+    if (self->done & ObbObbPair::kDoneBoxes) return self->hit;
     self->hit = 0;
-    self->done |= kDoneBoxes;
+    self->done |= ObbObbPair::kDoneBoxes;
     const ObbShape* a = self->a;
     const ObbShape* b = self->b;
     Vec3f a0, a1, a2;
@@ -254,9 +213,9 @@ int ObbObbPair__Test(ObbObbPair* self)
     self->depth[14] = ra + rb - t;
     if (self->depth[14] < 0.0f) return 0;
     self->hit = 1;
-    SetRot(self->relative[0], R[0]);
-    Relative(self).SetPos(Dot(b0, d), Dot(b1, d), Dot(b2, d));
-    self->done |= kDoneRelative;
+    self->relative.Set(*(const Mtx33*)(const void*)R);
+    self->relative.SetPos(Dot(b0, d), Dot(b1, d), Dot(b2, d));
+    self->done |= ObbObbPair::kDoneRelative;
     return 1;
 }
 
@@ -300,7 +259,7 @@ void ObbObbPair__ClipEdge(ObbObbPair* self, const Vec3f& center, const Vec3f& ha
     F32 t0;
     S32 face1;
     F32 t1;
-    if (ClipLine(box->box, start, dir, face0, t0, face1, t1) && t0 <= 1.0f && t1 > 0.0f) {
+    if (ClipToBox(box->box, start, dir, face0, t0, face1, t1) && t0 <= 1.0f && t1 > 0.0f) {
         if (t0 >= 0.0f) {
             self->keys[self->count] = face0 | tag;
             self->points[self->count] = (start + dir * t0) * *box->rot + *box->pos;
@@ -326,7 +285,7 @@ void ObbObbPair__ComputePushAxis(ObbObbPair* self)
         ZeroVec(unused);
         for (int i = 0; i < self->count; i++) {
             unsigned key = self->keys[i];
-            int side = Has(key, kFaceOfB);
+            int side = Has(key, ObbObbPair::kFaceOfB);
             if ((key & 1) == 0) {
                 switch ((key >> 1) & 3) {
                 case 0: SetX(n[side], X(n[side]) - 1.0f); break;
@@ -345,27 +304,27 @@ void ObbObbPair__ComputePushAxis(ObbObbPair* self)
     } else {
         self->pushAxis = *self->a->pos - *self->b->pos;
     }
-    self->done |= kDoneAxis;
+    self->done |= ObbObbPair::kDoneAxis;
 }
 
 // Contact point and unit normal of the two boxes: centre and normal of a plane through the contact points. Computed once. Without an
 // earlier test (ObbObbPair__Test) the relative frame gets only the rotation, as if both centres were at one place.
 void ObbObbPair__GetContact(ObbObbPair* self, Vec3f* pos, Vec3f* normal)
 {
-    if (!(self->done & kDoneNormal)) {
-        if (!(self->done & kDonePoints)) {
+    if (!(self->done & ObbObbPair::kDoneNormal)) {
+        if (!(self->done & ObbObbPair::kDonePoints)) {
             self->count = 0;
-            if (!(self->done & lbl_80407024)) {
+            if (!(self->done & relativeBit)) {
                 SetRelative(self, self->a->rot->MulT(*self->b->rot));
-                self->done |= lbl_80407024;
+                self->done |= relativeBit;
             }
             Mtx44 inverse;
-            ObbObbPair__ClipBoxEdges(self, &Relative(self), &self->a->box.hi, self->b, kFaceOfB);
-            Matrix__InvertOrthonormal(&Relative(self), &inverse);
+            ObbObbPair__ClipBoxEdges(self, &self->relative, &self->a->box.hi, self->b, ObbObbPair::kFaceOfB);
+            Matrix__InvertOrthonormal(&self->relative, &inverse);
             ObbObbPair__ClipBoxEdges(self, &inverse, &self->b->box.hi, self->a, 0);
-            self->done |= lbl_80407028;
+            self->done |= kObbObbPoints;
         }
-        if (!(self->done & kDoneAxis)) ObbObbPair__ComputePushAxis(self);
+        if (!(self->done & ObbObbPair::kDoneAxis)) ObbObbPair__ComputePushAxis(self);
         if (self->count > 0) {
             self->fit = Points__FitPlane(self->count, self->points, &self->pushAxis, &self->pos, &self->normal);
         } else {
@@ -375,7 +334,7 @@ void ObbObbPair__GetContact(ObbObbPair* self, Vec3f* pos, Vec3f* normal)
             self->pos = *self->a->pos + self->pushAxis * t;
             self->fit = 0;
         }
-        self->done |= kDoneNormal;
+        self->done |= ObbObbPair::kDoneNormal;
     }
     *pos = self->pos;
     *normal = self->normal;

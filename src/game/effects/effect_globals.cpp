@@ -14,7 +14,6 @@ typedef RingRef<ScreenRipple> ScreenRipples;
 extern "C" {
 extern char lbl_8038B748[];             // vtable of ImpactListener
 
-extern char lbl_803E0300[];             // the particles for collisions, a record of gSurfaceMaterials
 extern Vec2f lbl_803E0330[4];           // texture coordinates of the corners, for the light glows
 extern Vec2f lbl_803E0350[4];           // the same for the lens flares
 extern char lbl_803E03C4[];             // noise generator of the lens flares
@@ -27,7 +26,7 @@ extern void* lbl_804060D8;              // never read
 void ImpactListenerList__dtor(ImpactListeners* self, int flags)
 {
     self->listeners.~RingRef<ImpactListener>();
-    OFF(char*, self, 0) = lbl_8038B748;
+    OFF(void*, self, 0) = lbl_8038B748;
     if (flags & 1) delete (void*)self;
 }
 
@@ -37,7 +36,7 @@ void fn_80307698(int construct, int priority)
     if (priority != 0xFFFF) return;
     if (construct) {
         new (&lbl_803E02F4) ImpactListeners;
-        CollPartRecord__Construct(lbl_803E0300);
+        CollPartRecord__Construct(&lbl_803E0300);
         Vec2f* uv = lbl_803E0330;
         uv->Set(0.0f, 0.0f);
         uv++;
@@ -81,7 +80,7 @@ void fn_80307698(int construct, int priority)
             while (ripples != &lbl_803E748C[0][0]) (--ripples)->~ScreenRipples();
         }
         DisplayShake__Destroy(&lbl_803E0370, 2);
-        CollPartRecord__Destroy(lbl_803E0300, 2);
+        CollPartRecord__Destroy(&lbl_803E0300, 2);
         ImpactListenerList__dtor(&lbl_803E02F4, 2);
     }
 }

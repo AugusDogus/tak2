@@ -9,11 +9,6 @@
 #include "game/world.h"
 #include "math/geom.h"
 
-extern "C" {
-extern const F32 lbl_80406F70;              // pi / 2
-extern const F32 lbl_80406F74;              // pi / 4
-}
-
 extern template struct FunctorA<AvatarUpdraftFan_36C370>;
 extern template struct FunctorB<AvatarUpdraftFan_36C370>;
 

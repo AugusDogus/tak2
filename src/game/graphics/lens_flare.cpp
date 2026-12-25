@@ -199,7 +199,6 @@ static inline bool Project(const Vec3f& p, const Mtx44& m, const Vec2f& margin, 
     out.y = clip.y * inv * -0.5f + 0.5f;
     return true;
 }
-static inline Mtx44 FullProduct(const Mtx44& a, const Mtx44& b) { Mtx44 r; r.MulFull(a, b); return r; }
 static inline void Aim(RayShape& ray, const Vec3f& from, const Vec3f& to) { ray.Start() = from; ray.Dir() = to - from; }
 static inline int Cast(CQueryLine& query, RayHit& hit) { return hit.Fill(query.GetRay(), gCollision->Find(&query)); }
 
@@ -214,7 +213,7 @@ void LensFlare::Draw(const Mtx44& view)
         return;
     }
     Vec2f screen;
-    Mtx44 viewProjection = FullProduct(view, lbl_803E744C);
+    Mtx44 viewProjection = view.TimesFull(lbl_803E744C);
     if (!Project(Source, viewProjection, margin, screen)) {
         LensFlare__SetEnabled(this, 0);
         return;
@@ -228,7 +227,7 @@ void LensFlare::Draw(const Mtx44& view)
     Negate(forward);
     LensFlare__SetEnabled(this, 1);
     gCollision->pool.Rewind();
-    CQueryLine query;
+    CQueryLine query(kClass_64000000[0], 0);        // the constructor that this code needs, see CStageEntity
     query.includeMask = kLayerC0000000.Plus(kLayer10000000);
     Aim(query.GetRay(), camera, Source);
     query.GetRay().SetMode(kRayNearest);

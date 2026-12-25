@@ -16,7 +16,6 @@ enum { kCutsceneRunning = 0x800 };  // CutscenePlayer::flags
 
 extern "C" {
 extern Vec3f lbl_803D613C;              // zero
-extern const F32 kTwoPi asm("lbl_80406F6C");    // const, unlike in math/geom.h, for the order of the loads
 
 int IsActionDown(ControllerMap* map, int action, int raw) asm("ControllerMap__IsHeld");
 }

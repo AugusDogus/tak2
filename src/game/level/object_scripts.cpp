@@ -43,7 +43,7 @@ struct SearchArea {
             break;
         }
         case 2:
-            Rect__SetFromAabbXZ(&r.minX, &from->lo.x);
+            Rect__SetFromAabbXZ(&r, from);
             break;
         }
     }
@@ -70,9 +70,6 @@ struct EntityTree {
     }
     S32 Get(GP(EntityRef)& list, SearchArea& area, Aabb* box) { S32 count; Find(list, &area.Updated(box)->rect, count); return count; }
 };
-
-static inline Vec3f operator-=(Vec3f& v, float s) { v = v - s; return v; }
-static inline Vec3f operator+=(Vec3f& v, float s) { v = v + s; return v; }
 
 extern "C" {
 // Sends event 0x7F to every sheep within half a metre that is less than 30 degrees off the heading of the actor.

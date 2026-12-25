@@ -16,7 +16,6 @@
 #include "game/water.h"
 
 extern "C" {
-extern F32 lbl_80406F8C;                    // 180 / pi
 
 int KillEmitter(int id) asm("ParticleEmitter__Kill");
 int DeactivateEmitter(int id) asm("Emitter__Deactivate");

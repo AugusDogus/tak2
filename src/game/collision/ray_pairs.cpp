@@ -1,30 +1,12 @@
 // Rays against an axis-aligned box, an oriented box, a sphere and the terrain meshes: the tests of the four ray pairs.
-#define OWNS_8021EC98
 #include "math/plain_calls.h"
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/pool.h"
-
-// The largest range of t that a box is clipped with.
-#define kFarT 3.39e38f
+#include "game/terrain_walk.h"
 
 // ---- Rays ----
 
-// Whether the ray has points between the parameters a and b, which may come in any order.
-static inline bool Overlaps(const RayShape* ray, float a, float b)
-{
-    if (a > b) {
-        float t = a;
-        a = b;
-        b = t;
-    }
-    switch (ray->flags & kRayRangeMask) {
-    case 0: return false;
-    case 1: return b >= ray->t0;
-    case 2: return a <= ray->t1;
-    default: return b >= ray->t0 && a <= ray->t1 && ray->t0 <= ray->t1;
-    }
-}
 static inline bool Counts(const RayShape* ray, U32 side, const F32& t) { return RayShape::Has(ray->flags, side) && ray->InRange(t); }
 // Rays that hit both sides also hit a shape in which they start or end.
 static inline bool HitsBothSides(const RayShape* ray) { return (ray->flags & kRaySideMask) == kRayHitBoth; }
@@ -40,44 +22,11 @@ template <class Pair> static inline void Keep(Pair* pair)
 
 // ---- Boxes ----
 
-static inline void SetCrossing(S32& face, F32& t, int f, float v)
-{
-    face = f;
-    t = v;
-}
-// Clips the range t0 to t1 with the two faces of one axis. s: start of the ray, negated; d: its direction; h: half size of the box.
-static inline int ClipAxis(float d, float s, float h, int axis, S32& face0, F32& t0, S32& face1, F32& t1)
-{
-    if (!IsZero(d, Abs(s) + h)) {
-        float lo = (s - h) / d;
-        float hi = (s + h) / d;
-        if (!(lo > hi)) {
-            if (lo > t1 || hi < t0) return 0;
-            if (lo > t0) SetCrossing(face0, t0, axis * 2, lo);
-            if (hi < t1) SetCrossing(face1, t1, axis * 2 + 1, hi);
-        } else {
-            if (hi > t1 || lo < t0) return 0;
-            if (hi > t0) SetCrossing(face0, t0, axis * 2 + 1, hi);
-            if (lo < t1) SetCrossing(face1, t1, axis * 2, lo);
-        }
-    } else {
-        if (Abs(s) > h) return 0;
-    }
-    return 1;
-}
-// The points where the line enters and leaves the box from -half to half; 0 if it misses.
-static inline int ClipBox(const Vec3f& start, const Vec3f& dir, const Aabb& box, S32& face0, F32& t0, S32& face1, F32& t1)
-{
-    if (ClipAxis(dir.x, -start.x, box.Hi().x, 0, face0, t0, face1, t1) &&
-        ClipAxis(dir.y, -start.y, box.Hi().y, 1, face0, t0, face1, t1) &&
-        ClipAxis(dir.z, -start.z, box.Hi().z, 2, face0, t0, face1, t1)) return 1;
-    return 0;
-}
 static inline int Clip(RayAabbPair* pair)
 {
     pair->entry.t = -kFarT;
     pair->exit.t = kFarT;
-    return ClipBox(pair->ray->start, pair->ray->dir, pair->box->box, pair->entry.face, pair->entry.t, pair->exit.face, pair->exit.t);
+    return ClipLine(pair->box->box, pair->ray->start, pair->ray->dir, pair->entry.face, pair->entry.t, pair->exit.face, pair->exit.t);
 }
 static inline int Clip(RayObbPair* pair)
 {
@@ -85,7 +34,7 @@ static inline int Clip(RayObbPair* pair)
     Vec3f dir = ObbShape::Rows(pair->ray->dir, *pair->box->rot);
     pair->entry.t = -kFarT;
     pair->exit.t = kFarT;
-    return ClipBox(start, dir, pair->box->box, pair->entry.face, pair->entry.t, pair->exit.face, pair->exit.t);
+    return ClipLine(pair->box->box, start, dir, pair->entry.face, pair->entry.t, pair->exit.face, pair->exit.t);
 }
 
 static inline void GetFaceNormal(const AabbShape*, U32 face, Vec3f& out)
@@ -139,78 +88,6 @@ static inline void SetNormal(RaySpherePair* pair)
 }
 
 // ---- Terrain ----
-
-static inline void SetSegment(LineToTerrain& walk, const Vec3f& from, const Vec3f& to)
-{
-    walk.from = from;
-    walk.to = to;
-}
-static inline int Stamp(const TerrainMeshPart& part) { return part.stamp.current; }
-
-// The triangles near a segment, one mesh part after the other. LineTerrainWalk seen from its pool.
-struct LinePartWalk {
-    GP(MarkPool) pool;
-    GP(TerrainMesh) mesh;
-    S32 part;
-    LineToTerrain walk;
-
-    int First(TerrainMesh* m)
-    {
-        mesh = m;
-        for (part = 0; part < mesh->count; part++) {
-            TerrainMeshPart* p = &mesh->parts[part];
-            if (mesh->Active(*p) && LineToTerrain__Begin(&walk, p, (int)pool)) return 1;
-        }
-        return 0;
-    }
-    TerrainTriangle* Next()
-    {
-        TerrainTriangle* t = (TerrainTriangle*)LineToTerrain__Next(&walk, Stamp(mesh->parts[part]));
-        if (t) return t;
-        while (++part < mesh->count) {
-            TerrainMeshPart* p = &mesh->parts[part];
-            if (mesh->Active(*p) && LineToTerrain__Begin(&walk, p, (int)pool)) {
-                t = (TerrainTriangle*)LineToTerrain__Next(&walk, p->stamp.current);
-                if (t) return t;
-            }
-        }
-        return 0;
-    }
-};
-// The same for all meshes.
-struct LineMeshWalk {
-    GP(TerrainMesh) mesh;
-    LinePartWalk parts;
-
-    bool Valid() const { return mesh != 0; }
-    bool First(MeshShape* shape)
-    {
-        mesh = shape->meshes.head;
-        while (mesh) {
-            if (parts.First(mesh)) break;
-            mesh = mesh->next;
-        }
-        return Valid();
-    }
-    TerrainTriangle* Next()
-    {
-        TerrainTriangle* t = parts.Next();
-        while (!t) {
-            mesh = mesh->next;
-            if (!mesh) break;
-            if (parts.First(mesh)) t = parts.Next();
-        }
-        return t;
-    }
-    void SetSegment(const Vec3f& from, const Vec3f& to) { ::SetSegment(parts.walk, from, to); }
-    // Ends the walk before its last triangle.
-    void Stop() { CollideStack__ReleaseMarker(&parts.walk.found); }
-    // Triangles behind this point need not be visited.
-    void SetHitPoint(Vec3f* p) { LineToTerrain__SetHitPoint(&parts.walk, p); }
-};
-SIZE_CHECK(LineMeshWalk, sizeof(LineTerrainWalk));
-// A macro, because an inline function gives other code in RayMeshPair__Test.
-#define WALK(pair) ((LineMeshWalk*)&(pair)->walk)
 
 static inline PooledArray<TriangleHit>* NewHits(MarkPool* pool)
 {
@@ -278,9 +155,9 @@ static inline bool HitCurrent(RayMeshPair* pair)
 // Finds the next triangle that the ray hits and puts it into current.
 static inline bool FindHit(RayMeshPair* pair)
 {
-    while ((pair->current.triangle = WALK(pair)->Next()) != 0) {
+    while ((pair->current.triangle = pair->walk.Next()) != 0) {
         if (HitCurrent(pair)) {
-            WALK(pair)->SetHitPoint(&pair->current.pos);
+            LineToTerrain__SetHitPoint(&pair->walk.parts.walk, &pair->current.pos);
             return true;
         }
     }
@@ -288,8 +165,8 @@ static inline bool FindHit(RayMeshPair* pair)
 }
 static inline bool Start(RayMeshPair* pair, const Vec3f& from, const Vec3f& to)
 {
-    WALK(pair)->SetSegment(from, to);
-    return WALK(pair)->First(pair->mesh);
+    pair->walk.SetSegment(from, to);
+    return pair->walk.First(pair->mesh);
 }
 static inline bool StartNearest(RayMeshPair* pair)
 {
@@ -317,15 +194,15 @@ extern "C" {
 // Ray against an axis-aligned box. The original takes the box as centred on the world origin: it reads box.hi as half size and never box.lo.
 void RayAabbPair__Test(RayAabbPair* pair)
 {
-    pair->done |= 1;
-    if (Clip(pair) && Overlaps(pair->ray, pair->entry.t, pair->exit.t)) {
+    pair->done |= CollisionPair::kDoneTest;
+    if (Clip(pair) && pair->ray->Overlaps(pair->entry.t, pair->exit.t)) {
         pair->hit = 1;
         pair->entered = Counts(pair->ray, kRayHitFront, pair->entry.t);
         pair->left = Counts(pair->ray, kRayHitBack, pair->exit.t);
         switch (pair->ray->flags & kRayModeMask) {
-        case 0:
+        case RayShape::kAll:
             return;
-        case 0x10:      // kRayNearest
+        case RayShape::kNearest:
             pair->prevLimit = pair->ray->t1;
             if (pair->entered) {
                 if (!pair->ray->Nearer(pair->entry.t)) return;
@@ -341,7 +218,7 @@ void RayAabbPair__Test(RayAabbPair* pair)
             }
             Keep(pair);
             return;
-        case 0x20:      // kRayFarthest
+        case RayShape::kFarthest:
             pair->prevLimit = pair->ray->t0;
             if (pair->left) {
                 if (!pair->ray->Farther(pair->exit.t)) return;
@@ -357,7 +234,7 @@ void RayAabbPair__Test(RayAabbPair* pair)
             }
             Keep(pair);
             return;
-        case 0x30:      // kRayAny
+        case RayShape::kAny:
             if (!pair->ray->hit) Keep(pair);
             return;
         default:
@@ -371,8 +248,8 @@ void RayAabbPair__Test(RayAabbPair* pair)
 // Ray against an oriented box.
 void RayObbPair__Test(RayObbPair* pair)
 {
-    pair->done |= 1;
-    if (!Clip(pair) || !Overlaps(pair->ray, pair->entry.t, pair->exit.t)) {
+    pair->done |= CollisionPair::kDoneTest;
+    if (!Clip(pair) || !pair->ray->Overlaps(pair->entry.t, pair->exit.t)) {
         Clear(pair);
         return;
     }
@@ -380,7 +257,7 @@ void RayObbPair__Test(RayObbPair* pair)
     pair->entered = Counts(pair->ray, kRayHitFront, pair->entry.t);
     pair->left = Counts(pair->ray, kRayHitBack, pair->exit.t);
     switch (pair->ray->flags & kRayModeMask) {
-    case 0x10:      // kRayNearest
+    case RayShape::kNearest:
         pair->prevLimit = pair->ray->t1;
         if (pair->entered) {
             if (!pair->ray->Nearer(pair->entry.t)) return;
@@ -396,7 +273,7 @@ void RayObbPair__Test(RayObbPair* pair)
             return;
         Keep(pair);
         break;
-    case 0x20:      // kRayFarthest
+    case RayShape::kFarthest:
         pair->prevLimit = pair->ray->t0;
         if (pair->left) {
             if (!pair->ray->Farther(pair->exit.t)) return;
@@ -412,10 +289,10 @@ void RayObbPair__Test(RayObbPair* pair)
             return;
         Keep(pair);
         break;
-    case 0x30:      // kRayAny
+    case RayShape::kAny:
         if (!pair->ray->hit) Keep(pair);
         return;
-    case 0:
+    case RayShape::kAll:
         return;
     default:
         Clear(pair);
@@ -427,7 +304,7 @@ void RayObbPair__Test(RayObbPair* pair)
 // farT is the larger root, where the ray leaves, but it is the one that kRayHitFront and the nearest mode look at first.
 void RaySpherePair__Test(RaySpherePair* pair)
 {
-    pair->done |= 1;
+    pair->done |= CollisionPair::kDoneTest;
     Vec3f d = pair->ray->start - pair->sphere->center;
     float a = Dot(pair->ray->dir, pair->ray->dir);
     float b = Dot(d.Ref(), pair->ray->dir);
@@ -442,14 +319,14 @@ void RaySpherePair__Test(RaySpherePair* pair)
     pair->farT = pair->farT / a;
     if (IsZero(a, pair->nearT)) goto miss;
     pair->nearT = pair->nearT / a;
-    if (!Overlaps(pair->ray, pair->farT, pair->nearT)) goto miss;
+    if (!pair->ray->Overlaps(pair->farT, pair->nearT)) goto miss;
     pair->hit = 1;
     pair->farCounts = Counts(pair->ray, kRayHitFront, pair->farT);
     pair->nearCounts = Counts(pair->ray, kRayHitBack, pair->nearT);
     switch (pair->ray->flags & kRayModeMask) {
-    case 0:
+    case RayShape::kAll:
         return;
-    case 0x10:      // kRayNearest
+    case RayShape::kNearest:
         pair->prevLimit = pair->ray->t1;
         if (pair->farCounts) {
             if (!pair->ray->Nearer(pair->farT)) return;
@@ -462,7 +339,7 @@ void RaySpherePair__Test(RaySpherePair* pair)
         SetNormal(pair);
         Keep(pair);
         break;
-    case 0x20:      // kRayFarthest
+    case RayShape::kFarthest:
         pair->prevLimit = pair->ray->t0;
         if (pair->nearCounts) {
             if (!pair->ray->Farther(pair->nearT)) return;
@@ -475,7 +352,7 @@ void RaySpherePair__Test(RaySpherePair* pair)
         SetNormal(pair);
         Keep(pair);
         break;
-    case 0x30:      // kRayAny
+    case RayShape::kAny:
         if (!pair->ray->hit) Keep(pair);
         break;
     default:
@@ -490,23 +367,23 @@ miss:
 int RayMeshPair__Test(RayMeshPair* pair)
 {
     switch (pair->ray->flags & kRayModeMask) {
-    case 0: {       // kRayAll
+    case RayShape::kAll: {
         bool started = Start(pair, pair->ray->At(pair->ray->t0), pair->ray->At(pair->ray->t1));
         if (!started || !(pair->hits = NewHits(pair->pool))) {
-            WALK(pair)->Stop();
+            CollideStack__ReleaseMarker(&pair->walk.parts.walk.found);
             return 0;
         }
         pair->hits->count = 0;
         TriangleHit* hit = pair->hits->Alloc(1);
         if (!hit) {
-            WALK(pair)->Stop();
+            CollideStack__ReleaseMarker(&pair->walk.parts.walk.found);
             return 0;
         }
-        while ((hit->triangle = WALK(pair)->Next()) != 0) {
+        while ((hit->triangle = pair->walk.Next()) != 0) {
             if (HitTriangle(pair, hit)) {
                 hit = pair->hits->Alloc(1);
                 if (!hit) {
-                    WALK(pair)->Stop();
+                    CollideStack__ReleaseMarker(&pair->walk.parts.walk.found);
                     return pair->hits->Count() > 0;
                 }
             }
@@ -514,24 +391,24 @@ int RayMeshPair__Test(RayMeshPair* pair)
         RemoveLast(pair->hits, 1);
         return pair->hits->Count() > 0;
     }
-    case 0x10:      // kRayNearest
+    case RayShape::kNearest:
         if (!StartNearest(pair)) return 0;
         while (FindHit(pair)) {
             if (pair->ray->Nearer(pair->current.t)) pair->best = pair->current;
         }
         break;
-    case 0x20:      // kRayFarthest
+    case RayShape::kFarthest:
         if (!StartFarthest(pair)) return 0;
         while (FindHit(pair)) {
             if (pair->ray->Farther(pair->current.t)) pair->best = pair->current;
         }
         break;
-    case 0x30:      // kRayAny
+    case RayShape::kAny:
         if (!StartAny(pair)) return 0;
         while (FindHit(pair)) {
             pair->ray->t = pair->current.t;
             pair->best = pair->current;
-            WALK(pair)->Stop();
+            CollideStack__ReleaseMarker(&pair->walk.parts.walk.found);
             break;
         }
         break;

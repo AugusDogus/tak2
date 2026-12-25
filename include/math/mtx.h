@@ -165,35 +165,6 @@ struct Mtx44 {
         m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
         m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
     }
-    // Rotation about z, then x, then y.
-    void SetEulerZXY(const Vec3f& a)
-    {
-        PORT_TEMP0(Mtx44, tx);
-        Mtx44& x = tx;
-        PORT_TEMP0(Mtx44, y);
-        PORT_TEMP0(Mtx44, z);
-        PORT_TEMP0(Mtx44, t);
-        x.SetRotX(a.x);
-        y.SetRotY(a.y);
-        z.SetRotZ(a.z);
-        t.Mul(x, y);
-        Mul(z, t);
-    }
-    // Rotation about y, then x, then z.
-    void SetEulerYXZ(const Vec3f& a)
-    {
-        PORT_TEMP0(Mtx44, tx);
-        Mtx44& x = tx;
-        PORT_TEMP0(Mtx44, y);
-        PORT_TEMP0(Mtx44, z);
-        PORT_TEMP0(Mtx44, t);
-        x.SetRotX(a.x);
-        y.SetRotY(a.y);
-        z.SetRotZ(a.z);
-        t.Mul(x, z);
-        Mul(y, t);
-    }
-
     // *this = a * b for affine matrices (column 3 is not read).
     void Mul(const Mtx44& a, const Mtx44& b)
     {
@@ -273,6 +244,37 @@ struct Mtx44 {
         Mtx44__Copy2(this, &r);
     }
     Mtx44 operator*(const Mtx44& b) const { PORT_TEMP0(Mtx44, r); r.Mul(*this, b); return r; }
+    Mtx44 TimesFull(const Mtx44& b) const { PORT_TEMP0(Mtx44, r); r.MulFull(*this, b); return r; }
+    Mtx44 Times(const Mtx44& b) const;      // the product of operator*, inline in math/mtx_times.h
+
+    // Rotation about z, then x, then y.
+    void SetEulerZXY(const Vec3f& a)
+    {
+        PORT_TEMP0(Mtx44, tx);
+        Mtx44& x = tx;
+        PORT_TEMP0(Mtx44, y);
+        PORT_TEMP0(Mtx44, z);
+        PORT_TEMP0(Mtx44, t);
+        x.SetRotX(a.x);
+        y.SetRotY(a.y);
+        z.SetRotZ(a.z);
+        t.Mul(x, y);
+        Mul(z, t);
+    }
+    // Rotation about y, then x, then z.
+    void SetEulerYXZ(const Vec3f& a)
+    {
+        PORT_TEMP0(Mtx44, tx);
+        Mtx44& x = tx;
+        PORT_TEMP0(Mtx44, y);
+        PORT_TEMP0(Mtx44, z);
+        PORT_TEMP0(Mtx44, t);
+        x.SetRotX(a.x);
+        y.SetRotY(a.y);
+        z.SetRotZ(a.z);
+        t.Mul(x, z);
+        Mul(y, t);
+    }
 
     // *this = a * inverse(p) for a rotation and translation p.
     void MulInverse(const Mtx44& a, const Mtx44& p)

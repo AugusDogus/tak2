@@ -26,7 +26,6 @@ void BindVector(TuningTable* table, Vec3f* value, const char* name, float x, flo
                 float maxX, float maxY, float maxZ, int event) asm("TuningTable__AddVector");
 void TuningTable_dtor(TuningTable* self, int flags) asm("TuningTable__Destroy");
 
-extern const F32 kTwoPi asm("lbl_80406F6C");
 }
 
 static inline Vec3f& At(Vec3f* v, int i) { return v[i]; }
@@ -173,7 +172,7 @@ extern "C" void Wheel__UpdateMaterial(Wheel* wheel) {
 }
 
 // Slots 3 (Load) and 7 (GetCell) of the editor side of the tyre tables.
-extern "C" int WheelParticleTable__Load(RecordTable<WheelParticle>* self, char* name) { return WheelParticleGrid__Load(self, name); }
+extern "C" int WheelParticleTable__Load(RecordTable<U16>* self, char* name) { return WheelParticleGrid__Load(self, name); }
 
 // The cells of this table have two bytes each.
 extern "C" S16* WheelParticleTable__GetCell(RecordTable<WheelParticle>* self, int row, int column) {

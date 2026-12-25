@@ -15,8 +15,6 @@
 #include "math/geom.h"
 
 extern "C" {
-extern const F32 lbl_80406F70;                          // pi / 2
-extern F32 lbl_80406F8C;                                // 180 / pi
 extern const S32 lbl_80407060;                          // kChainWind
 extern char lbl_8036E1F8[], lbl_8036E278[];             // vtables of AvatarModeRope and AvatarRopeState
 

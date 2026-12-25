@@ -32,7 +32,6 @@ enum { kEventTouchedInFlight = 0x014 };
 extern template struct LazyValue<AvatarModeUpdraft, AvatarUpdraft>;
 
 extern "C" {
-extern F32 lbl_80406F70;                // pi / 2
 
 void SendEvent(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
 }

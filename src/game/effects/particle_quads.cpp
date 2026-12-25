@@ -81,18 +81,6 @@ extern "C" int Particle__AddQuad(Particle* p, int options, S32* next, int hidden
     return 1;
 }
 
-// Mtx44::SetEulerZXY with the products inline, as this function has them.
-static inline void SetEuler(Mtx44& m, const Vec3f& angles)
-{
-    Mtx44 tx;
-    Mtx44& x = tx;
-    Mtx44 y, z, t;
-    x.SetRotX(angles.x);
-    y.SetRotY(angles.y);
-    z.SetRotZ(angles.z);
-    t.Mul(x, y);
-    m.Mul(z, t);
-}
 static inline void AddTo(Vec3f& a, const Vec3f& b) { a.x += b.x; a.y += b.y; a.z += b.z; }
 static inline void SubFrom(Vec3f& a, const Vec3f& b) { a.x -= b.x; a.y -= b.y; a.z -= b.z; }
 static inline float X(const Vec2f& v) { return v.x; }
@@ -168,11 +156,11 @@ extern "C" void Particle__ComputeQuad(Particle* p, Vec3f* center, Vec3f* quad, V
             Matrix__FromUnitDirection(&m, &p->dir, 1, 2, -1);
             if (p->flags & kParticleSpins) {
                 Mtx44 turn;
-                SetEuler(turn, p->rot);
+                turn.SetEulerZXY(p->rot);
                 m = turn * m;
             }
         } else if (p->flags & kParticleSpins) {
-            SetEuler(m, p->rot);
+            m.SetEulerZXY(p->rot);
         } else {
             m.SetIdentity();
         }

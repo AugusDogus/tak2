@@ -10,8 +10,6 @@
 #include "game/world.h"
 
 extern "C" {
-extern Id16 kProbeLineId asm("kClass_64000000");
-extern Id16 kProbeBoxId asm("lbl_803C5CBC");
 extern F32 lbl_803A9394[];              // far clip distance
 
 
@@ -49,128 +47,9 @@ void CWorld__UpdateMenus(CWorld* self) {
 int fn_8006B484(CWorld* self) { return 0; }
 }
 
-// The queries of the debug probes: CQueryLine and CQueryAabb, but the class id is copied word by word and the ray clears
-// active before it sets the flags. The code needs both.
-struct ProbeEntity {
-    Id16 type;
-    Flags category, includeMask, includeLacking, excludeMask, excludeLacking;
-    S32 selectShape;
-    GP(CActor) ignoreActor;
-    GP(void) shape;
-
-    ProbeEntity(const Id16& id) {
-        type = id;
-        category = kLayerNone;
-        includeMask = kLayerAll;
-        includeLacking = kLayerNone;
-        excludeMask = kLayerNone;
-        excludeLacking = kLayerNone;
-        selectShape = 1;
-        ignoreActor = 0;
-        shape = 0;
-    }
-    virtual int StageEntity_v00(StageVolume* out);
-};
-
-struct ProbeQuery : ProbeEntity {
-    S32 ownShape;
-    SingleShapeInterface single;
-    GP(IgnoreList) ignored;
-    S32 ownsIgnored;
-    PoolMark mark;
-
-    ProbeQuery(const Id16& id) : ProbeEntity(id) {
-        category |= kLayer20000000;
-        ignored = 0;
-        ownsIgnored = 0;
-        selectShape = 1;
-        ignoreActor = 0;
-        ownShape = 0;
-    }
-    virtual int StageEntity_v00(StageVolume* out);
-    void ApplyIgnored() {
-        if (ignored == 0) {
-            selectShape = 0;
-            ignoreActor = 0;
-            return;
-        }
-        int n = ignored->count;
-        if (n > 1) {
-            selectShape = 1;
-        } else {
-            selectShape = 0;
-            if (n == 1) ignoreActor = ignored->data[0];
-            else ignoreActor = 0;
-        }
-    }
-    void SetShape(void* s) {
-        ownShape = 1;
-        shape = s;
-        single.SetShape(s);
-        ApplyIgnored();
-    }
-};
-
-struct ProbeRay : CollisionShape {
-    Vec3f start, dir;
-    U32 flags;
-    F32 t0, t1, t;
-    GP(CollisionPair) hit;
-    S32 active;
-
-    ProbeRay() {
-        type = kShapeRay;
-        ZeroVec(start);
-        dir.Set(1.0f, 0.0f, 0.0f);
-        t0 = 0.0f;
-        t1 = 1.0f;
-        active = 0;
-        flags = RayShape::Mix(RayShape::Mix(RayShape::Mix(0, kRayHitBoth, kRaySideMask), kRaySegment, kRayRangeMask),
-                              kRayAll, kRayModeMask);
-    }
-    Vec3f& Start() { return start; }
-    Vec3f& Dir() { return dir; }
-    void Set(const Vec3f& s, const Vec3f& d) { Start() = s; Dir() = d; }
-};
-SIZE_CHECK(ProbeRay, sizeof(RayShape));
-
-struct ProbeLineQuery : ProbeQuery {
-    ProbeRay ray;
-
-    ProbeLineQuery(const Id16& id = kProbeLineId) : ProbeQuery(id) {
-        selectShape = 0;
-        SetShape(&ray);
-    }
-    ~ProbeLineQuery();
-    virtual int StageEntity_v00(StageVolume* out);
-    RayShape& GetRay() { return *(RayShape*)(CollisionShape*)&ray; }
-};
-SIZE_CHECK(ProbeLineQuery, sizeof(CQueryLine));
-
-struct ProbeBoxQuery : ProbeQuery {
-    AabbShape box;
-
-    ProbeBoxQuery(const Id16& id = kProbeBoxId) : ProbeQuery(id) { SetShape(&box); }
-    ~ProbeBoxQuery();
-    virtual int StageEntity_v00(StageVolume* out);
-};
-SIZE_CHECK(ProbeBoxQuery, sizeof(CQueryAabb));
-
-static inline PooledListChunk* FindActors(CCollisionMgr* collision, CStageEntity* query, ActorList* actors) {
-    MarkPool* pool = &collision->pool;
-    PooledListChunk* result = CCollisionMgr::NewResult(pool);
-    if (!result) return 0;
-    CCollisionMgr__CastList(collision, result, pool, query, actors, actors->head);
-    if (!result->items) {
-        PoolDelete(result);
-        result = 0;
-    }
-    return result;
-}
-
-static inline int CastRay(ProbeLineQuery& query, RayHit& hit) {
+static inline int CastRay(CQueryLine& query, RayHit& hit) {
     gCollision->pool.Rewind();
-    return hit.Fill(query.GetRay(), gCollision->Find((CStageEntity*)&query));
+    return hit.Fill(query.GetRay(), gCollision->Find(&query));
 }
 
 // The debug probes. debugRayTest: what the camera looks at, as text in the debug overlay and as a cross at the point.
@@ -182,7 +61,7 @@ extern "C" void CWorld__DebugProbes(CWorld* self) {
         Vec3f back;
         back = gCameraMgr->rot.Fwd();
         RayHit h;
-        ProbeLineQuery q;
+        CQueryLine q;
         q.ray.Set(gCameraMgr->pos, back * -lbl_803A9394[0]);
         q.GetRay().SetMode(kRayNearest);
         hit = CastRay(q, h);
@@ -212,14 +91,14 @@ extern "C" void CWorld__DebugProbes(CWorld* self) {
         Vec3f center(0.0f, 0.0f, -5.0f);
         center = gCameraMgr->view.ToLocal(center);
         Vec3f half(5.0f, 5.0f, 5.0f);
-        ProbeBoxQuery q;
+        CQueryAabb q;
         q.category |= kLayer00400000;
         q.box.Set(center - half, center + half);
         gCollision->pool.Rewind();
         switch (self->debugBoxTest) {
         case 1: {
             q.excludeMask = kLayer80000000;
-            PooledListChunk* result = FindActors(gCollision, (CStageEntity*)&q, &gActorMgr->all);
+            PooledListChunk* result = gCollision->Find(&q, &gActorMgr->all);
             if (result) {
                 for (Contact* c = Contact::First(result); c; c = c->next) c->b->StageEntity_v03(c);
                 if (result) PoolDelete(result);
@@ -227,7 +106,7 @@ extern "C" void CWorld__DebugProbes(CWorld* self) {
             break;
         }
         case 2: {
-            PooledListChunk* result = FindActors(gCollision, (CStageEntity*)&q, &gActorMgr->all);
+            PooledListChunk* result = gCollision->Find(&q, &gActorMgr->all);
             if (result) {
                 for (Contact* c = Contact::First(result); c; c = c->next) c->b->StageEntity_v03(c);
                 if (result) PoolDelete(result);
@@ -236,7 +115,7 @@ extern "C" void CWorld__DebugProbes(CWorld* self) {
         }
         case 3: {
             q.includeMask = kLayer80000000;
-            PooledListChunk* result = gCollision->Find((CStageEntity*)&q);
+            PooledListChunk* result = gCollision->Find(&q);
             if (result) {
                 for (Contact* c = Contact::First(result); c; c = c->next) c->b->StageEntity_v03(c);
                 if (result) PoolDelete(result);
@@ -245,7 +124,7 @@ extern "C" void CWorld__DebugProbes(CWorld* self) {
         }
         case 4: {
             q.includeMask = kLayer80000000;
-            PooledListChunk* result = gCollision->Find((CStageEntity*)&q);
+            PooledListChunk* result = gCollision->Find(&q);
             if (result) {
                 MeshFaces* faces = &((AabbMeshPair*)(CollisionPair*)Contact::First(result)->touches->pair)->touching;
                 MeshFaces__DebugDrawEdges(faces, 1);
@@ -254,7 +133,7 @@ extern "C" void CWorld__DebugProbes(CWorld* self) {
             break;
         }
         }
-        MeshShape__DebugDrawTriangles(&gCollision->terrainShape);
+        MeshShape__DebugDrawTriangles(&gCollision->terrain.mesh);
     }
 }
 

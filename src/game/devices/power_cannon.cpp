@@ -62,7 +62,7 @@ int CPowerCannon::Simple_v45()
 {
     if (!CFighter::Simple_v45()) return 0;
     char surface[] = "throne";
-    surfaceType = SurfaceType__ResolveKineticName((char*)(void*)gSurfaces, surface, -1, sizeof(surface));
+    surfaceType = SurfaceType__ResolveKineticName(gSurfaces, surface, -1, sizeof(surface));
     SetZ(aimAngles, 0.0f);
     SetY(aimAngles, Atan2(rot.m[6], rot.m[8]));
     aimAngles.x = 0.0f;

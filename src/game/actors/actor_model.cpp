@@ -630,7 +630,7 @@ void CActor::StageEntity_v03(Contact* contact)
     ActorInterface* shapes = collision;
     if (shapes) {
         if (shapes->ActorInterface_v16()) CollisionVolumeSet__DebugDraw(shapes->ActorInterface_v16(), 1);
-        else if (shapes->ActorInterface_v14()) OrientedBox__DebugDraw(shapes->ActorInterface_v14(), 0);
+        else if (shapes->ActorInterface_v14()) OrientedBox__DebugDraw((ObbShape*)shapes->ActorInterface_v14(), 0);
     }
 }
 

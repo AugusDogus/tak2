@@ -77,7 +77,7 @@ int AvatarModeFloat__TouchSurface(AvatarModeFloat* mode, int surface, const Vec3
         CQueryLine query;
         SetSegment(query.ray, *point - *normal, *point + *normal);
         query.includeMask = kLayer80000000;
-        query.GetRay().SetMode(0x10);       // kRayNearest, which would be loaded here
+        query.GetRay().SetMode(RayShape::kNearest);
         RayHit hit;
         gCollision->pool.Rewind();
         Cast(query, hit);

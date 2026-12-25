@@ -47,7 +47,6 @@ struct HitMode {
 };
 
 extern "C" {
-extern F32 lbl_80406F8C;                // 180 / pi
 // Bits of the result of CProtagonist::Protagonist_v29.
 // Results of CProtagonist::Protagonist_v31.
 }

@@ -11,10 +11,7 @@
 #include "math/geom.h"
 #include "math/quat.h"
 
-enum {
-    kNoSurface = 0xFF,          // RayHit::surface: nothing was hit
-    kRayModeNearest = 0x10      // the value of kRayNearest
-};
+enum { kNoSurface = 0xFF };     // RayHit::surface: nothing was hit
 
 // Results of FloatingBody::Touch, the flags of CProtagonist::Protagonist_v31.
 extern "C" {
@@ -198,20 +195,6 @@ extern "C" void FloatingBody__SetSurfaceFrame(FloatingBody* self, Vec3f* up, Vec
 
 static inline void SetLine(RayShape& ray, const Vec3f& from, const Vec3f& to) { ray.Start() = from; ray.Dir() = to - from; }
 static inline Vec3f& Pos(RayHit& hit) { return hit.pos; }
-// Does not copy the entity and the contact.
-static inline void CopyHit(RayHit& to, const RayHit& from)
-{
-    to.actor = from.actor;
-    to.pos = from.pos;
-    to.normal = from.normal;
-    to.material = from.material;
-    to.surface = from.surface;
-    to.t = from.t;
-    to.pair = from.pair;
-    to.hasColor = from.hasColor;
-    to.shade = from.shade;
-    to.color = from.color;
-}
 static inline const RayHit& Nearer(const RayHit& a, const RayHit& b)
 {
     if (a.surface == kNoSurface) return b;
@@ -235,8 +218,8 @@ extern "C" RayHit* FloatingBody__FindSurface(FloatingBody* self)
     SetLine(down.ray, pos, pos - offset);
     up.includeMask = kLayer80000000;
     down.includeMask = kLayer80000000;
-    up.GetRay().SetMode(kRayModeNearest);
-    down.GetRay().SetMode(kRayModeNearest);
+    up.GetRay().SetMode(RayShape::kNearest);
+    down.GetRay().SetMode(RayShape::kNearest);
     RayHit above;
     RayHit below;
     Pos(above).y = -10000.0f;
@@ -253,7 +236,7 @@ extern "C" RayHit* FloatingBody__FindSurface(FloatingBody* self)
     }
     if (above.actor) above.surface = kNoSurface;
     if (below.actor) below.surface = kNoSurface;
-    CopyHit(self->surfaceHit, Nearer(above, below));
+    self->surfaceHit = Nearer(above, below);
     return &self->surfaceHit;
 }
 

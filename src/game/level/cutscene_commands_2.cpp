@@ -21,7 +21,6 @@
 #include "math/quat.h"
 
 extern "C" {
-extern F32 lbl_80406F8C;                // 180 / pi
 extern Vec3f lbl_803D613C;              // zero
 extern S32 lbl_803D6A94[];              // number of the frame that is drawn
 extern Mtx44 lbl_803BF0F8;              // result of CutsceneCommand__GetRotationMatrix

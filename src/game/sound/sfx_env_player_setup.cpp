@@ -68,9 +68,8 @@ EnvSoundEmitter* SfxEnvPlayer__AddEmitter(SfxEnvPlayer* self, EnvSoundDef* def)
 {
     if (!self->emitters) {
         void* grid = operator new(sizeof(ZoneGrid));
-        RectXZ bounds;
-        CCollisionMgr__GetArea(&bounds, gCollision);
-        self->emitters = (ZoneGrid*)SpatialGrid__ctor(grid, &bounds, 5.0f, 0x30);
+        RectXZ bounds = CCollisionMgr__GetArea(gCollision);
+        self->emitters = SpatialGrid__ctor((ZoneGrid*)grid, &bounds, 5.0f, 0x30);
         if (!self->emitters) return 0;
     }
     float range;

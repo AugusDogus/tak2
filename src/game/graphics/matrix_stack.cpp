@@ -22,13 +22,6 @@ static inline void CopyWords(Mtx44* to, const Mtx44* from)
     *(Words*)to = *(const Words*)from;
 }
 
-static inline Mtx44 Product(const Mtx44& a, const Mtx44& b)
-{
-    Mtx44 r;
-    r.MulFull(a, b);
-    return r;
-}
-
 // The graphics library has column vectors, the game has row vectors.
 static inline void Transpose(Mtx44& a)
 {
@@ -69,7 +62,7 @@ extern "C" void MatrixStack__Load(const Mtx44* m)
 extern "C" void MatrixStack__MultMatrix(const Mtx44* m)
 {
     int stack = lbl_804058D8;
-    *lbl_803DAF58[stack].top = Product(*m, *lbl_803DAF58[stack].top);
+    *lbl_803DAF58[stack].top = m->TimesFull(*lbl_803DAF58[stack].top);
     MatrixStack__Upload();
 }
 

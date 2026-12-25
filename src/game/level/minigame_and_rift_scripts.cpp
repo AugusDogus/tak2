@@ -80,11 +80,6 @@ void DinkyBoardingGames__ResetBoard(ts_Actor* ts, int thread) {
 }
 }
 
-static inline Vec3f operator/(const Vec3f& v, float s) {
-    float inv = 1.0f / s;
-    return Vec3f(v.x * inv, v.y * inv, v.z * inv);
-}
-
 extern "C" {
 // Pushes the middle of the last link of the first bone chain.
 void Beehive__GetBonePos(ts_Actor* ts, int thread) {

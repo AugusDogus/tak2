@@ -12,7 +12,6 @@ extern template struct FunctorA<AvatarUpdraftChicken>;
 extern template struct FunctorB<AvatarUpdraftChicken>;
 
 extern "C" {
-extern const F32 lbl_80406F70;          // pi / 2
 char* CreateEmitter(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
 void SetScriptVarInt(CActor* actor, const char* name, int value, int thread) asm("CActor__SetAnimScriptVarInt");
 }

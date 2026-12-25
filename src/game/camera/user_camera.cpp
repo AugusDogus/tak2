@@ -14,7 +14,6 @@ enum {
 };
 
 extern "C" {
-extern const F32 kPi asm("lbl_80406F68");   // const, unlike the declaration in math/geom.h: the order of the code depends on it
 }
 
 // Smoothstep (3t^2 - 2t^3) from a to b.

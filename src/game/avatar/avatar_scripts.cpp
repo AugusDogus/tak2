@@ -513,106 +513,10 @@ void Avatar__SetAnimScriptVarInt(ts_Actor* ts, int thread) {
 }
 }
 
-extern "C" {
-extern char CStageEntity__vtable[];
-extern char CQuery__vtable[];
-extern char lbl_80384B20[];                         // vtable of CQueryXZ
-}
-
-// CStageEntity, CQuery and CQueryXZ with one difference: the layers are cleared before they are set. The code of
-// Avatar__BodyFall needs that.
-struct ClearedEntity {
-    TypeId type;
-    Flags category, includeMask, includeLacking, excludeMask, excludeLacking;
-    S32 selectShape;
-    GP(CActor) ignoreActor;
-    GP(void) shape;
-    GP(char) vtable;
-
-    ClearedEntity(const TypeId& id) {
-        vtable = CStageEntity__vtable;
-        type = id;
-        category.Clear(); includeMask.Clear(); includeLacking.Clear(); excludeMask.Clear(); excludeLacking.Clear();
-        category = kLayerNone;
-        includeMask = kLayerAll;
-        includeLacking = kLayerNone;
-        excludeMask = kLayerNone;
-        excludeLacking = kLayerNone;
-        selectShape = 1;
-        ignoreActor = 0;
-        shape = 0;
-    }
-};
-SIZE_CHECK(ClearedEntity, sizeof(CStageEntity));
-
-struct ClearedQueryBase : ClearedEntity {
-    ClearedQueryBase(const TypeId& id) : ClearedEntity(id) { vtable = CQuery__vtable; }
-};
-
-struct ClearedQuery : ClearedQueryBase {
-    S32 ownShape;
-    SingleShapeInterface single;
-    GP(IgnoreList) ignored;
-    S32 ownsIgnored;
-    PoolMark mark;
-
-    ClearedQuery(const TypeId& id) : ClearedQueryBase(id) {
-        category |= kLayer20000000;
-        ignored = 0;
-        ownsIgnored = 0;
-        selectShape = 1;
-        ignoreActor = 0;
-        ownShape = 0;
-    }
-    void ApplyIgnored() {
-        if (ignored == 0) {
-            selectShape = 0;
-            ignoreActor = 0;
-            return;
-        }
-        int n = ignored->count;
-        if (n > 1) {
-            selectShape = 1;
-        } else {
-            selectShape = 0;
-            if (n == 1) ignoreActor = ignored->data[0];
-            else ignoreActor = 0;
-        }
-    }
-};
-SIZE_CHECK(ClearedQuery, sizeof(CQuery));
-
-struct ClearedQueryXZBase : ClearedQuery {
-    ClearedQueryXZBase(const TypeId& id) : ClearedQuery(id) { vtable = lbl_80384B20; }
-};
-
-struct ClearedQueryXZ : ClearedQueryXZBase {
-    RayShape ray;
-    Vec3f end;
-
-    void SetTop(float y) { ray.Start().y = y; ray.Dir().Set(0.0f, -1.0f, 0.0f); }
-    void SetXZ(float x, float z) { ray.Start().x = x; ray.Start().z = z; }
-    void Set(float x, float y, float z) { SetTop(y); SetXZ(x, z); }
-    void Above(const Vec3f& p, float h) { Set(p.x, p.y + h, p.z); }
-    RayShape& GetRay() { return ray; }
-
-    ClearedQueryXZ(const TypeId& id = kClass_68000000[0]) : ClearedQueryXZBase(id) {
-        selectShape = 0;
-        ownShape = 1;
-        shape = &ray;
-        single.SetShape(&ray);
-        ApplyIgnored();
-        ray.Init(kRayNearest, 0.0f, lbl_80405908);
-        SetTop(lbl_80405900);
-        SetXZ(0.0f, 0.0f);
-    }
-};
-SIZE_CHECK(ClearedQueryXZ, sizeof(CQueryXZ));
-
 // Casts the query and reads its nearest hit, 0 if there is none.
-static inline int Cast(ClearedQueryXZ& query, RayHit& hit) {
+static inline int Cast(CQueryXZ& query, RayHit& hit) {
     gCollision->pool.Rewind();
-    return hit.Fill(query.GetRay(), gCollision->Find((CStageEntity*)&query));
+    return hit.Fill(query.GetRay(), gCollision->Find(&query));
 }
 
 extern "C" {
@@ -629,7 +533,7 @@ void Avatar__AnimateWeapon(ts_Actor* ts, int thread) {
 // Plays the effect of a falling body on grass, sand or any other ground below the avatar.
 void Avatar__BodyFall(ts_Actor* ts, int thread) {
     CAvatar* avatar = PopAvatar(ts, thread);
-    ClearedQueryXZ query;
+    CQueryXZ query;
     query.includeMask = kLayerC0000000;
     RayHit hit;
     query.Above(avatar->pos, 0.2f);
@@ -641,7 +545,6 @@ void Avatar__BodyFall(ts_Actor* ts, int thread) {
         else
             ParticleEffect__Spawn("Body_Fall", &hit.pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
     }
-    CQuery__dtor(&query, 2);
 }
 
 // Pushes 1 if the second actor is within 14 degrees (cosine 0.97) of the first one's facing. Nothing in between is tested.

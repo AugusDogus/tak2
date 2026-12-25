@@ -8,7 +8,6 @@ const float kNoInterval = 100.0f;       // Emitter::interval of an emitter that 
 const float kNoNearDist = 1000.0f;      // Emitter::nearDist when the distance to the camera does not count
 
 extern "C" {
-extern const F32 kTwoPi asm("lbl_80406F6C");
 extern Mtx33 lbl_803D60B8;              // rotation by 90 degrees about y
 }
 

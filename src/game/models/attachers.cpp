@@ -19,21 +19,6 @@ U32 CreateEmitter(const char* effect, const Vec3f* pos, const Vec3f* vel, int, i
     asm("ParticleEmitter__Create");
 }
 
-// Mtx44::SetEulerZXY; that one stands before Mul in its class, so its products would not be inlined.
-static inline void SetEulerZXY(Mtx44& m, const Vec3f& a)
-{
-    Mtx44 rotX;
-    Mtx44& x = rotX;
-    Mtx44 y;
-    Mtx44 z;
-    Mtx44 xy;
-    x.SetRotX(a.x);
-    y.SetRotY(a.y);
-    z.SetRotZ(a.z);
-    xy.Mul(x, y);
-    m.Mul(z, xy);
-}
-
 static inline void SetRecords(AttacherMgr& mgr, Attacher* records) { mgr.records = records; }
 
 // Instance::UpdateBounds with the distance passed on as a double, which Attacher__AttachActorToBone needs.
@@ -224,7 +209,7 @@ void Attacher__UpdateAll()
         Vec3f angles;
         switch (a->flags & kAttacherKindMask) {
         case kAttacherInstance:
-            SetEulerZXY(local, a->angles);
+            local.SetEulerZXY(a->angles);
             local.PostTranslate(a->local);
             a->instance->inst.mtx = local * world;
             a->instance->inst.UpdateBounds();
@@ -382,7 +367,7 @@ int Attacher__PlaceAtHit(CProtagonist* actor, const Vec3f* start, const Vec3f* d
     ray.SetFlags(kRayFromT0, kRayRangeMask);
     ray.SetFlags(kRayNearest, rayModeMask);
     ray.t1 = 1.0f;
-    int i = CollisionVolumeSet__CastRay(volumes, &ray, &hit);
+    int i = CollisionVolumeSet__CastRay(volumes, (RayShape*)&ray, hit.Get());
     if (i < 0) return 0;
     self->pos = hit.Get()->pos;
     self->bone = (Bone*)CProtagonist__GetVolumeBone(actor, i);

@@ -22,8 +22,6 @@ extern template struct FunctorA<AvatarUpdraftSquirrel>;
 extern template struct FunctorB<AvatarUpdraftSquirrel>;
 
 extern "C" {
-extern F32 lbl_80406F70;          // pi / 2
-extern F32 lbl_80406F8C;                // 180 / pi
 extern F32 lbl_80405C54;                // forward acceleration of the last step
 
 }

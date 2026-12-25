@@ -17,11 +17,11 @@ int BindVector(CConsole* console, const char* section, const char* name, Vec3f* 
 CatapultTuning* CatapultTuning__ctor(CatapultTuning* self)
 {
     if (!lbl_804050D8) {
-        lbl_80406430 = (NameTable*)NameList__Construct(operator new(sizeof(SurfaceTypeTable)));
+        lbl_80406430 = new SurfaceTypeTable;
         lbl_80406434 = new WheelSurfaceTable;
         lbl_804050DC = lbl_80406438 = new WheelSurfaceRecord;
         lbl_804050E0 = lbl_8040643C = new WheelParticleRecord;
-        NameList__Load((char*)lbl_80406430, "tables\\WhlType.tbl");
+        NameList__Load((SurfaceTypeTable*)lbl_80406430, "tables\\WhlType.tbl");
         AddRecord(lbl_80406434, lbl_80406438);
         AddRecord(lbl_80406434, lbl_8040643C);
         WheelSurfaceTable__SetTypes(lbl_80406434, lbl_80406430, gSurfaces);
@@ -38,7 +38,7 @@ CatapultTuning* CatapultTuning__ctor(CatapultTuning* self)
 void CatapultTuning__dtor(CatapultTuning* self, int flags)
 {
     if (lbl_804050D8 == 1) {
-        if (lbl_80406430) NameList__Destroy((char*)lbl_80406430, 3);
+        if (lbl_80406430) NameList__Destroy((SurfaceTypeTable*)lbl_80406430, 3);
         delete lbl_80406434;
         delete lbl_80406438;
         delete lbl_8040643C;

@@ -76,9 +76,8 @@ extern "C" EnvZone* SfxEnvPlayer__CreateZone(SfxEnvPlayer* self, EnvZoneDef* def
 {
     if (self->zones == 0) {
         void* mem = operator new(sizeof(ZoneGrid));
-        RectXZ rect;
-        CCollisionMgr__GetArea(&rect, gCollision);
-        self->zones = (ZoneGrid*)SpatialGrid__ctor(mem, &rect, 8.0f, 32);
+        RectXZ rect = CCollisionMgr__GetArea(gCollision);
+        self->zones = SpatialGrid__ctor((ZoneGrid*)mem, &rect, 8.0f, 32);
         if (self->zones == 0) return 0;
     }
     int environment = EaxEnvironment__FromName(def->environment);
@@ -110,7 +109,7 @@ extern "C" void SfxEnvPlayer__UpdateEnvironmentZones(SfxEnvPlayer* self, const V
         return;
     }
     EnvZone* best = 0;
-    int count = SpatialGrid__FindZones(self->zones, (int)pos, self->foundZones, self->foundCapacity, 0);
+    int count = SpatialGrid__FindZones(self->zones, pos, (Zone**)(EnvZone**)self->foundZones, self->foundCapacity, 0);
     for (int i = 0; i < count; i++) {
         EnvZone* zone = self->foundZones[i];
         if (zone->IsActive() && (best == 0 || zone->volume < best->volume)) best = zone;
@@ -151,7 +150,7 @@ extern "C" void SfxEnvPlayer__UpdateEmitters(SfxEnvPlayer* self, const Vec3f* po
     if (!self->emitters || !SpatialGrid__GetZoneCount(self->emitters)) return;
     int next = 1;
     SfxEnvPlayer__AllocSourceLists(self, lists, SpatialGrid__GetMaxZones(self->emitters));
-    lists->now->count = SpatialGrid__FindZones(self->emitters, (int)pos, lists->now->data, lists->capacity, 1);
+    lists->now->count = SpatialGrid__FindZones(self->emitters, pos, lists->now->data, lists->capacity, 1);
     EnvSoundEmitter* old = lists->old->Get(0);
     for (int i = 0; i < lists->now->count; i++) {
         EnvSoundEmitter* emitter = lists->now->At(i);

@@ -3,7 +3,6 @@
 #include "game/camera.h"
 
 extern "C" {
-extern const F32 lbl_80406F70;      // pi / 2
 extern Vec3f lbl_803D60DC[8];       // the corners that are worked on
 }
 

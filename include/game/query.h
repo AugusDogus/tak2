@@ -22,7 +22,7 @@ public:
     S32 ownsIgnored;            // 0x44: ignored is deleted with the query
     PoolMark mark;              // 0x48: keeps ignored in the pool
 
-    CQuery(const TypeId& id) : CStageEntity(id)
+    void Init()
     {
         category |= kLayer20000000;
         ignored = 0;
@@ -31,6 +31,8 @@ public:
         ignoreActor = 0;
         ownShape = 0;
     }
+    CQuery(const TypeId& id) : CStageEntity(id) { Init(); }
+    CQuery(const TypeId& id, int) : CStageEntity(id, 0) { Init(); }     // see CStageEntity
     ~CQuery()
     {
         if (ownsIgnored) {
@@ -154,6 +156,8 @@ SIZE_CHECK(CQueryObb, 0xB4);
 // Oriented box with a list of shapes, not used by the game. Type string "ObbChildList", vtable 0x8037DD18.
 class CQueryObbChildList : public CQuery {
 public:
+    GP(CollisionVolumeSet) volumes;     // 0x5C
+
     CQueryObbChildList(const TypeId& id) : CQuery(id) {}
     virtual int StageEntity_v00(StageVolume* out);                      // 0x8020C478
     virtual CollisionInterface* StageEntity_v01(CStageEntity* other);   // 0x8020C5DC
@@ -166,6 +170,11 @@ public:
     RayShape ray;                    // 0x5C
 
     CQueryLine(const TypeId& id = kClass_64000000[0]) : CQuery(id)
+    {
+        selectShape = 0;
+        SetShape(&ray);
+    }
+    CQueryLine(const TypeId& id, int) : CQuery(id, 0)                   // see CStageEntity
     {
         selectShape = 0;
         SetShape(&ray);
@@ -219,7 +228,7 @@ OFFSET_CHECK(CQueryXZ, end, 0x90);
 // Collision data of the level or of a level section.
 struct CollisionSection {
     S32 id;
-    S32 file;                       // 0x04: data name for the two loaders
+    GP(DatabaseFile) file;          // 0x04: the file with its mesh and its boxes
     GP(TerrainMesh) mesh;           // 0x08
     GP(TerrainQuadtree) boxes;      // 0x0C
     GP(CollisionSection) prev;      // 0x10
@@ -239,6 +248,21 @@ struct CollisionBounds {
     Section sections[1];            // 0x20
 };
 
+// Holder of the quadtree of the moving entities.
+struct SpatialTreeRef {
+    GP(SpatialTree) tree;
+
+    SpatialTreeRef() { tree = 0; }
+    operator SpatialTree*() const { return tree; }
+    void Create(const RectXZ& area);                    // inline in collision/collision_mgr.cpp
+    void Clear()
+    {
+        delete tree;
+        tree = 0;
+    }
+    ~SpatialTreeRef() { Clear(); }
+};
+
 // The collision world, gCollision (0x534 in CWorld, constructor CCollisionMgr__ctor; the class name is descriptive).
 class CCollisionMgr {
 public:
@@ -247,17 +271,20 @@ public:
     GP(CollisionBounds) bounds;     // 0x00
     MarkPool pool;                  // 0x04: results of the casts, gCollisionInner
     CStageTerrain terrain;          // 0x38
-    MeshShape terrainShape;         // 0x6C
     CStageStatic statics;           // 0x1088
-    GP(SpatialTree) entities;       // 0x10E4: actors that can be hit
+    SpatialTreeRef entities;        // 0x10E4: actors that can be hit
     List<CollisionSection> sections;    // 0x10E8
     U32 layers;                     // 0x10F8: mesh parts and static boxes that are switched on
     LayerFunc onLayerChange;        // 0x10FC
     GP(void) onLayerChangeArg;      // 0x1100
 
     CCollisionMgr() asm("CCollisionMgr__ctor");
+    CCollisionMgr(U32 layersOn);    // the same, inline in collision/collision_mgr.cpp
+    ~CCollisionMgr();               // likewise
     // Puts the contacts of the query into the list. A line keeps only its nearest or farthest hit.
     void Cast(PooledListChunk* out, MarkPool* p, CStageEntity* query) asm("CCollisionMgr__Cast");
+    void CastList(PooledListChunk* out, MarkPool* p, CStageEntity* query, ActorList* actors, ActorListNode* first)
+        asm("CCollisionMgr__CastList");
 
     static PooledListChunk* NewResult(MarkPool* p)
     {
@@ -277,9 +304,22 @@ public:
         }
         return n;
     }
+    // The same with the actors of a list in place of all actors.
+    PooledListChunk* Find(CStageEntity* query, ActorList* actors)
+    {
+        MarkPool* p = &pool;
+        PooledListChunk* n = NewResult(p);
+        if (!n) return 0;
+        CastList(n, p, query, actors, actors->head);
+        if (!n->items) {
+            PoolDelete(n);
+            n = 0;
+        }
+        return n;
+    }
 };
 SIZE_CHECK(CCollisionMgr, 0x1104);
-OFFSET_CHECK(CCollisionMgr, terrainShape, 0x6C);
+OFFSET_CHECK(CCollisionMgr, terrain, 0x38);
 OFFSET_CHECK(CCollisionMgr, statics, 0x1088);
 OFFSET_CHECK(CCollisionMgr, entities, 0x10E4);
 OFFSET_CHECK(CCollisionMgr, layers, 0x10F8);
@@ -300,8 +340,8 @@ inline void CQuery::Ignore(CActor* actor)
 {
     FreeIgnored();
     if (ownShape) {
-        ignoreActor = actor;
         selectShape = 0;
+        ignoreActor = actor;
     }
     if (!actor) {
         ignored = 0;
@@ -320,7 +360,7 @@ struct RayHit {
     GP(CActor) actor;           // 0x04: the entity if it is an actor with a surface, else 0
     Vec3f pos;                  // 0x08
     Vec3f normal;               // 0x14
-    S16 material;               // 0x20: -1: none
+    U16 material;               // 0x20: 0xFFFF: none
     U8 surface;                 // 0x22: surface type, 0xFF: none
     F32 t;                      // 0x24
     GP(CollisionPair) pair;     // 0x28
@@ -330,6 +370,21 @@ struct RayHit {
     Vec3f color;                // 0x38
 
     RayHit() { actor = 0; }
+    // All but the entity and the contact.
+    RayHit& operator=(const RayHit& o)
+    {
+        actor = o.actor;
+        pos = o.pos;
+        normal = o.normal;
+        material = o.material;
+        surface = o.surface;
+        t = o.t;
+        pair = o.pair;
+        hasColor = o.hasColor;
+        shade = o.shade;
+        color = o.color;
+        return *this;
+    }
     Vec3f& Color() { return color; }
     Vec3f& Normal() { return normal; }
     static Contact* FindContact(const PooledListChunk* list, const RayShape& ray)
@@ -373,7 +428,7 @@ struct RayHit {
                 color = h->triangle->Color();
                 shade = h->triangle->Shade();
             } else {
-                Color().Zero();
+                Color().Set(0.0f, 0.0f, 0.0f);
                 shade = 0.0f;
                 hasColor = 0;
             }
@@ -382,20 +437,20 @@ struct RayHit {
         case kPairRayObb:
             pos = ((RayObbPair*)p)->pos;
             normal = ((RayObbPair*)p)->normal;
-            if (IsType(entity, kClass_40000000)) {
+            if (kClass_40000000->Is(entity->type.value)) {
                 StaticBox* s = (StaticBox*)(ObbShape*)((RayObbPair*)p)->box;
                 actor = 0;
                 material = s->material;
                 surface = s->surface;
-            } else if (IsType(entity, kClass_Protagonist)) {
+            } else if (kClass_Protagonist->Is(entity->type.value)) {
                 actor = (CActor*)(CStageEntity*)entity;
-                material = -1;
+                material = 0xffff;
                 ActorInterface* a = (ActorInterface*)(CollisionInterface*)actor->collision;
                 if (!a) surface = 0xff;
                 else surface = a->ActorInterface_v11(pos, -Normal(), -1);
             } else {
                 actor = 0;
-                material = -1;
+                material = 0xffff;
                 surface = 0xff;
             }
             break;
@@ -403,7 +458,7 @@ struct RayHit {
             pos = ((RayAabbPair*)p)->pos;
             normal = ((RayAabbPair*)p)->normal;
             actor = 0;
-            material = -1;
+            material = 0xffff;
             surface = 0xff;
             break;
         }

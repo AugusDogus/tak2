@@ -6,8 +6,6 @@
 #include "math/color.h"
 
 extern "C" {
-extern const F32 kTwoPi asm("lbl_80406F6C");
-extern F32 kHalfPi asm("lbl_80406F70");
 extern Mtx44 lbl_803D5FF8;              // camera to world
 extern Vec3f lbl_803D613C;              // zero
 extern Vec3f lbl_803D6148;              // up
@@ -19,7 +17,6 @@ extern S32 lbl_80406020;
 }
 
 static inline U8 ColorByte(float v, float scale) { float c = v * 255.0f; return (U8)(int)(scale * c); }
-static inline Vec3f operator+=(Vec3f& v, float d) { v = v + d; return v; }
 static inline bool operator==(const Vec3f& a, const Vec3f& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
 // Brings one angle of a rotation between -270 and 90 degrees. The code of Particle__Spawn needs a macro here.
 #define WRAP_ANGLE(Get, Set, rot) \

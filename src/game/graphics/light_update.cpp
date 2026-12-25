@@ -13,18 +13,6 @@ extern S32 lbl_80405F88;                // random seed
 
 #define RANDOM(lo, hi) RandRange(&lbl_80405F88, lo, hi)
 
-static inline float A(const ColorF& c) { return c.a; }
-static inline ColorF& SetProduct(ColorF& c, const ColorF& p, const ColorF& o)
-{
-    c.Set(p.R() * o.R(), p.G() * o.G(), p.B() * o.B(), A(p) * A(o));
-    return c;
-}
-static inline ColorF operator*(const ColorF& p, const ColorF& o)
-{
-    ColorF c;
-    return SetProduct(c, p, o);
-}
-
 extern "C" {
 // The light of the level with this name, 0 if there is none.
 Light* LightMgr__FindByName(LightMgr* self, const char* name)

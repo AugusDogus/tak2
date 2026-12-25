@@ -1,7 +1,7 @@
 // Quadtrees of the static scenery boxes: loading them from the level file and collecting the boxes near a segment or in a rectangle.
-#define OWNS_802304E4
 #include "game/functions.h"
 #include "game/collision.h"
+#include "game/byte_order.h"
 #include "game/pool.h"
 
 typedef PooledArray<GP(StaticBox)> StaticBoxArray;
@@ -14,64 +14,6 @@ struct QuadtreeFile {
 };
 SIZE_CHECK(QuadtreeFile, 0xA0);
 
-extern "C" {
-TerrainQuadtree* TerrainQuadtree__Construct(TerrainQuadtree* self, U32* layers, QuadtreeFile* file, char* trees);
-void StaticBoxNode__CollectLine(StaticBoxNode* node, StaticBoxArray* out, const Vec3f* start, const Vec3f* dir);
-void StaticBoxNode__CollectRect(StaticBoxNode* node, StaticBoxArray* out, const RectXZ* rect);
-void StaticBoxNode__Load(StaticBoxNode* node);
-void StaticBox__Load(StaticBox* box);
-}
-
-// The files are little-endian.
-static inline F32 Swap(F32 in)
-{
-    F32 out;
-    char* i = (char*)&in;
-    char* o = (char*)&out;
-    o[0] = i[3];
-    o[1] = i[2];
-    o[2] = i[1];
-    o[3] = i[0];
-    return out;
-}
-static inline U32 Swap(U32 in)
-{
-    U32 out;
-    char* i = (char*)&in;
-    char* o = (char*)&out;
-    o[0] = i[3];
-    o[1] = i[2];
-    o[2] = i[1];
-    o[3] = i[0];
-    return out;
-}
-static inline S32 Swap(S32 in)
-{
-    S32 out;
-    char* i = (char*)&in;
-    char* o = (char*)&out;
-    o[0] = i[3];
-    o[1] = i[2];
-    o[2] = i[1];
-    o[3] = i[0];
-    return out;
-}
-static inline U16 Swap(U16 in)
-{
-    U16 out;
-    char* i = (char*)&in;
-    char* o = (char*)&out;
-    o[0] = i[1];
-    o[1] = i[0];
-    return out;
-}
-static inline void SwapAt(U32* p) { *p = Swap(*p); }
-static inline void SwapAt(Vec3f* v)
-{
-    v->x = Swap(v->x);
-    v->y = Swap(v->y);
-    v->z = Swap(v->z);
-}
 // Turns an offset from base into a pointer.
 template <class T> static inline void Relocate(T** p, void* base) { *p = (T*)((int)base + (int)*p); }
 
@@ -80,7 +22,7 @@ static inline bool ClipRay(const RectXZ& r, const Vec3f& start, const Vec3f& dir
 {
     if (IsZero(dir.x, 1.0f)) {
         if (start.x < r.minX || start.x > r.maxX) return false;
-        t0 = -3.39e38f;
+        t0 = -kFarT;
         t1 = 3.39e-38f;     // sic, the minus sign is wrong: a ray without x movement only hits at its start
     } else {
         float inv = 1.0f / dir.x;
@@ -113,16 +55,16 @@ static inline bool ClipRay(const RectXZ& r, const Vec3f& start, const Vec3f& dir
 
 extern "C" {
 // Loads the quadtrees of a level file; 0 if it has none.
-TerrainQuadtree* TerrainQuadtree__Load(void* level, U32* layers)
+TerrainQuadtree* TerrainQuadtree__Load(DatabaseFile* file, U32* layers)
 {
     int size;
-    QuadtreeFile* file = (QuadtreeFile*)dblFindSection(641, "1000", (DatabaseFile*)level, &size);
-    if (file == 0) return 0;
+    QuadtreeFile* data = (QuadtreeFile*)dblFindSection(kDataStaticBoxes, "1000", (DatabaseFile*)file, &size);
+    if (data == 0) return 0;
     if (size == 0) return 0;
-    char* trees = (char*)(file + 1);
-    file->version = Swap(file->version);
-    for (int i = 0; i < 32; i++) SwapAt(&file->sizes[i]);
-    return TerrainQuadtree__Construct((TerrainQuadtree*)operator new(sizeof(TerrainQuadtree)), layers, file, trees);
+    char* trees = (char*)(data + 1);
+    data->version = Swapped(data->version);
+    for (int i = 0; i < 32; i++) Swap(data->sizes[i]);
+    return TerrainQuadtree__Construct((TerrainQuadtree*)operator new(sizeof(TerrainQuadtree)), layers, data, trees);
 }
 
 // Collects the boxes near the segment from start to start + dir, in the layers that are switched on.
@@ -199,13 +141,13 @@ void StaticBoxNode__CollectRect(StaticBoxNode* node, StaticBoxArray* out, const 
 // Byte-swaps a node with its boxes and children, and turns its offsets into pointers.
 void StaticBoxNode__Load(StaticBoxNode* node)
 {
-    node->rect.minX = Swap(node->rect.minX);
-    node->rect.minZ = Swap(node->rect.minZ);
-    node->rect.maxX = Swap(node->rect.maxX);
-    node->rect.maxZ = Swap(node->rect.maxZ);
-    for (int i = 0; i < 4; i++) SwapAt((U32*)&node->children[i]);
-    node->boxes = (StaticBox*)Swap((S32)node->boxes);
-    node->count = Swap(node->count);
+    node->rect.minX = Swapped(node->rect.minX);
+    node->rect.minZ = Swapped(node->rect.minZ);
+    node->rect.maxX = Swapped(node->rect.maxX);
+    node->rect.maxZ = Swapped(node->rect.maxZ);
+    for (int i = 0; i < 4; i++) Swap((U32&)node->children[i]);
+    node->boxes = (StaticBox*)Swapped((S32)node->boxes);
+    node->count = Swapped(node->count);
     if (node->boxes) {
         Relocate(&node->boxes, node);
         for (unsigned i = 0; i < node->count; i++) StaticBox__Load(&node->boxes[i]);
@@ -231,23 +173,23 @@ void StaticBoxNode__Load(StaticBoxNode* node)
 // Byte-swaps a box and points it to its own frame.
 void StaticBox__Load(StaticBox* box)
 {
-    if (Swap(box->type) != kShapeObb) return;
-    box->material = Swap(box->material);
-    SwapAt(&box->ownPos);
+    if (Swapped(box->type) != kShapeObb) return;
+    box->material = Swapped(box->material);
+    Swap(box->ownPos);
     Mtx33* rot = &box->ownRot;
-    box->ownRot.m[0] = Swap(box->ownRot.m[0]);
-    box->ownRot.m[1] = Swap(box->ownRot.m[1]);
-    box->ownRot.m[2] = Swap(box->ownRot.m[2]);
-    box->ownRot.m[3] = Swap(box->ownRot.m[3]);
-    box->ownRot.m[4] = Swap(box->ownRot.m[4]);
-    box->ownRot.m[5] = Swap(box->ownRot.m[5]);
-    box->ownRot.m[6] = Swap(box->ownRot.m[6]);
-    box->ownRot.m[7] = Swap(box->ownRot.m[7]);
-    box->ownRot.m[8] = Swap(box->ownRot.m[8]);
-    box->type = Swap(box->type);
-    SwapAt(&box->box.lo);
-    SwapAt(&box->box.hi);
-    box->radius = Swap(box->radius);
+    box->ownRot.m[0] = Swapped(box->ownRot.m[0]);
+    box->ownRot.m[1] = Swapped(box->ownRot.m[1]);
+    box->ownRot.m[2] = Swapped(box->ownRot.m[2]);
+    box->ownRot.m[3] = Swapped(box->ownRot.m[3]);
+    box->ownRot.m[4] = Swapped(box->ownRot.m[4]);
+    box->ownRot.m[5] = Swapped(box->ownRot.m[5]);
+    box->ownRot.m[6] = Swapped(box->ownRot.m[6]);
+    box->ownRot.m[7] = Swapped(box->ownRot.m[7]);
+    box->ownRot.m[8] = Swapped(box->ownRot.m[8]);
+    box->type = Swapped(box->type);
+    Swap(box->box.lo);
+    Swap(box->box.hi);
+    box->radius = Swapped(box->radius);
     box->rot = rot;
     box->pos = &box->ownPos;
 }
@@ -255,6 +197,6 @@ void StaticBox__Load(StaticBox* box)
 // Draws the edges of a shape if it is an oriented box.
 void CollisionShape__DebugDraw(CollisionShape* shape, int color)
 {
-    if (shape->type == kShapeObb) OrientedBox__DebugDraw(shape, color);
+    if (shape->type == kShapeObb) OrientedBox__DebugDraw((ObbShape*)shape, color);
 }
 }

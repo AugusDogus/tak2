@@ -12,7 +12,6 @@
 extern "C" {
 extern F32 gSecPerTick;             // average length of a frame in seconds, at most 0.1
 extern F32 lbl_803A9398[];           // field of view, set by Gfx__SetFov
-extern F32 lbl_80406F8C;            // 180 / pi
 extern S32 lbl_803D6C30[];           // debug display of the shadows
 extern U32 lbl_80404F54;            // polygons since the last full second
 extern U32 lbl_80404F58;            // polygons of the second before

@@ -12,7 +12,6 @@
 
 extern "C" {
 extern char lbl_80344E50[];             // vtable of PooledListChunk
-extern F32 lbl_80406F8C;                // 180 / pi
 extern char FollowCamera__vtable[];
 ObbShape* ObbShape_Construct(ObbShape* self, Mtx33* rotation, Vec3f* position, const Vec3f* half) asm("OrientedBox__Construct");
 }
@@ -138,21 +137,6 @@ static inline int Cast(CQueryLine& line, SightHit& hit)
 {
     gCollision->pool.Rewind();
     return hit.Fill(line.GetRay(), Find(gCollision, &line));
-}
-
-// Rotation about y, then x, then z. Mtx44::SetEulerYXZ does the same but does not inline the products.
-static inline void SetEuler(Mtx44& m, const Vec3f& angles)
-{
-    Mtx44 tx;
-    Mtx44& x = tx;
-    Mtx44 y;
-    Mtx44 z;
-    Mtx44 t;
-    x.SetRotX(angles.x);
-    y.SetRotY(angles.y);
-    z.SetRotZ(angles.z);
-    t.Mul(x, z);
-    m.Mul(y, t);
 }
 
 // Heading of the view from eye to focus in degrees.
@@ -464,7 +448,7 @@ void FollowCamera::ComputeMatrix(Mtx44* out)
             arm.y = 0.0f;
             arm.z = -freeDistance;
             freeAngles += stick;
-            SetEuler(rot, freeAngles);
+            rot.SetEulerYXZ(freeAngles);
             arm = rot.Transform(arm);
             newEye = newFocus + arm;
             freeEye = newEye;
@@ -670,7 +654,7 @@ extern "C" void FollowCamera__ComputeGoal(FollowCamera* self, float distance, fl
     Vec3f& offset = self->offset;
     arm.Set(0.0f, h, distance);
     turn.Set(0.0f, Rad(heading + self->turn), 0.0f);
-    SetEuler(rot, turn);
+    rot.SetEulerYXZ(turn);
     *goal = rot.Transform(arm);
     *goal += *focus;
     float y = focus->y;

@@ -17,8 +17,6 @@ extern Vec4f lbl_803E7590;                              // highest colour, 255
 extern Vec4f lbl_803E75A0;                              // lowest colour, 0
 extern char lbl_80384500[], lbl_8038B4E0[], WorldSpaceDistortion__vtable[];    // vtables of RenderEffect, RenderNode and this
 
-extern const F32 kTwoPi asm("lbl_80406F6C");
-
 short CaptureScreenTexture(int, int, float) asm("TextureMgr__CaptureScreenTexture");
 
 void Distort__InitializeSystem()
@@ -232,14 +230,6 @@ static inline MeshVec operator*(const MeshVec& v, const Mtx44& mtx)
                    v.x * mtx.m[0][2] + v.y * mtx.m[1][2] + v.z * mtx.m[2][2] + mtx.m[3][2]);
 }
 
-static inline Mtx44 Product(const Mtx44& a, const Mtx44& b)
-{
-    Mtx44 product;
-    Mtx44& r = product;
-    r.MulFull(a, b);
-    return r;
-}
-
 // v in homogeneous clip coordinates.
 static inline Vec4f Project(const Vec3f& v, const Mtx44& mtx)
 {
@@ -320,7 +310,7 @@ void WorldSpaceDistortion__BuildVertices(WorldSpaceDistortion* self, Mtx44* view
     VertexBufferRef__BeginWrite(self->vertices);
     float step = self->outerRadius / (float)self->rings;
     float radius = 0.0f;
-    Mtx44 toClip = Product(*view, *MatrixStack__GetTop(kMatrixStack_Projection));
+    Mtx44 toClip = view->TimesFull(*MatrixStack__GetTop(kMatrixStack_Projection));
     for (int i = 0; i < self->rings + 1; i++) {
         Vec4f color;
         float alpha, fade;

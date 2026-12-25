@@ -103,20 +103,6 @@ int DynamicBoneChain::Attach(Instance* inst, const Mtx44* mtx)
     return 1;
 }
 
-// Mtx44::SetEulerZXY, which the header defines too early for Mul to be inlined into it.
-static inline void SetEulerZXY(Mtx44& m, const Vec3f& angles)
-{
-    Mtx44 tx;
-    Mtx44& x = tx;
-    Mtx44 y;
-    Mtx44 z;
-    Mtx44 xy;
-    x.SetRotX(angles.x);
-    y.SetRotY(angles.y);
-    z.SetRotZ(angles.z);
-    xy.Mul(x, y);
-    m.Mul(z, xy);
-}
 
 // Takes the tunables from the table with the name of the chain. The first chain of a name creates that table: the file is
 // read straight into the chain and the table gets a copy. Then sets up the box, on its bone or in the instance.
@@ -169,11 +155,11 @@ extern "C" void DynamicBoneChain__LoadParams(DynamicBoneChain* self)
     U8 id;
     if (Skeleton__FindBoneIdByName(self->links[0].bone->skeleton, &id, self->boxParent)) {
         self->boxBone = Skeleton__GetBoneById(self->links[0].bone->skeleton, id);
-        SetEulerZXY(self->boxLocal, self->boxOrientation);
+        self->boxLocal.SetEulerZXY(self->boxOrientation);
         self->boxLocal.SetPos(self->boxLocation);
     } else {
         self->boxBone = 0;
-        SetEulerZXY(self->box, self->boxOrientation);
+        self->box.SetEulerZXY(self->boxOrientation);
         self->box.SetPos(self->boxLocation);
         Matrix__InvertAffine(&self->box, &self->boxInverse);
     }

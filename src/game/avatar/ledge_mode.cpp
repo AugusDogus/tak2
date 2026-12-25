@@ -20,7 +20,6 @@ enum LedgeAnimation {
 };
 
 extern "C" {
-extern F32 lbl_80406F8C;                                // 180 / pi
 void GetStick(AvatarInput* input, F32* x, F32* y) asm("AvatarInput__GetStick");
 CActor* NoCollideActor(CAvatar* avatar) asm("CAvatar__GetNoCollideActor");
 }
@@ -142,64 +141,7 @@ int AvatarModeLedge::AcceptsStart(Vec3f* pos, float heading) { return 0; }
 // AvatarModeLedge::Init
 extern "C" void AvatarModeLedge__Init(AvatarModeLedge* self) { self->hang.Init(); }
 
-// Takes over what was hit, but not the entity and the contact.
-static inline void CopyHit(RayHit& to, const RayHit& from)
-{
-    to.actor = from.actor;
-    to.pos = from.pos;
-    to.normal = from.normal;
-    to.material = from.material;
-    to.surface = from.surface;
-    to.t = from.t;
-    to.pair = from.pair;
-    to.hasColor = from.hasColor;
-    to.shade = from.shade;
-    to.color = from.color;
-}
-
-// RayShape and CQueryLine again, with a constructor that sets the flags of the ray before its limits. Ledge__FindInFront
-// comes out right only with this order. Both functions below use it, a CQueryLine would give its vtable a second name.
-struct FlagsFirstRay : CollisionShape {
-    Vec3f start;
-    Vec3f dir;
-    U32 flags;
-    F32 t0, t1;
-    F32 t;
-    GP(CollisionPair) hit;
-    S32 active;
-
-    FlagsFirstRay()
-    {
-        type = kShapeRay;
-        ZeroVec(start);
-        dir.Set(1.0f, 0.0f, 0.0f);
-        active = 0;
-        U32 f = 0;
-        f = RayShape::Mix(f, kRayHitBoth, kRaySideMask);
-        f = RayShape::Mix(f, kRaySegment, kRayRangeMask);
-        t0 = 0.0f;
-        t1 = 1.0f;
-        f = RayShape::Mix(f, kRayAll, kRayModeMask);
-        flags = f;
-    }
-};
-SIZE_CHECK(FlagsFirstRay, 0x34);
-
-class LedgeQuery : public CQuery {
-public:
-    FlagsFirstRay ray;
-
-    LedgeQuery() : CQuery(kClass_64000000[0])
-    {
-        selectShape = 0;
-        SetShape(&ray);
-    }
-    ~LedgeQuery();
-    RayShape& GetRay() { return *(RayShape*)&ray; }
-    virtual int StageEntity_v00(StageVolume* out);
-};
-
-static inline int Cast(LedgeQuery& query, RayHit& hit) { return hit.Fill(query.GetRay(), gCollision->Find(&query)); }
+static inline int Cast(CQueryLine& query, RayHit& hit) { return hit.Fill(query.GetRay(), gCollision->Find(&query)); }
 
 extern "C" {
 // Finds the top of a ledge in front of pos. The first ray falls from the height lift + height at the full distance to the
@@ -218,7 +160,7 @@ int Ledge__FindInFront(RayHit* out, Vec3f* pos, float yaw, float height, float l
     nearHigh.y += height;
     gCollision->pool.Rewind();
     RayHit hit;
-    LedgeQuery query;
+    CQueryLine query;
     query.Ignore(ignore);
     query.excludeMask = kLayer02000000.Plus(kLayer01000000);
     query.GetRay().SetSegment(farHigh, nearLow);
@@ -229,7 +171,7 @@ int Ledge__FindInFront(RayHit* out, Vec3f* pos, float yaw, float height, float l
         query.GetRay().SetSegment(nearHigh, farLow);
         found = Cast(query, hit);
     }
-    if (found) CopyHit(*out, hit);
+    if (found) *out = hit;
     return found;
 }
 
@@ -247,7 +189,7 @@ int AvatarLedgeState__TryGrab(AvatarLedgeState* self)
     if (found && !(ledge.normal.y <= 0.8f)) {
         gCollision->pool.Rewind();
         RayHit ground;
-        LedgeQuery query;
+        CQueryLine query;
         query.Ignore(ignore);
         query.excludeMask = kLayer02000000.Plus(kLayer01000000);
         query.GetRay().Start() = self->avatar->CActor::pos;

@@ -493,7 +493,7 @@ void CTrampoline::StageEntity_v03(Contact* contact)
     ActorInterface* shape = (ActorInterface*)(CollisionInterface*)collision;
     if (shape) {
         if (shape->ActorInterface_v16()) CollisionVolumeSet__DebugDraw(shape->ActorInterface_v16(), 1);
-        else if (shape->ActorInterface_v14()) OrientedBox__DebugDraw(shape->ActorInterface_v14(), 0);
+        else if (shape->ActorInterface_v14()) OrientedBox__DebugDraw((ObbShape*)shape->ActorInterface_v14(), 0);
     }
     if (secondaryModels) SecondaryModelSet__DebugDraw((SecondaryModelSet*)secondaryModels);
 }

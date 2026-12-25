@@ -39,7 +39,7 @@ CNutcracker::CNutcracker() : CMover(kClass_Nutcracker[0]) {}
 int CNutcracker::Simple_v45() {
     if (!CMover::Simple_v45()) return 0;
     char surface[] = "throne";
-    surfaceType = SurfaceType__ResolveKineticName((char*)gSurfaces, surface, -1, sizeof(surface));
+    surfaceType = SurfaceType__ResolveKineticName(gSurfaces, surface, -1, sizeof(surface));
     startHeading = Atan2(rot.m[6], rot.m[8]);
     {
         float scaleX, scaleY, scaleZ, shearX, shearY, shearZ;

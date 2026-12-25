@@ -1,67 +1,18 @@
 // Terrain meshes: loading, the table of the registered corner arrays, a point in a triangle, and the debug drawing of hit triangles.
-#define OWNS_802355B8
 #include "game/functions.h"
 #include "game/collision.h"
+#include "game/byte_order.h"
 #include "game/pool.h"
-
-// The edges of the triangles that a ray hit, each edge once (descriptive name).
-struct HitEdges {
-    GP(MarkPool) pool;
-    GP(PooledArray<Segment>) edges;
-};
 
 extern "C" {
 extern const S32 lbl_803A81D4[];        // debug colours of the normals
 extern const S32 lbl_803A81E4[];        // debug colours of the edges
 
 void DebugDraw__Line(const Vec3f* a, const Vec3f* b, int color) asm("DebugDraw__Line_801BDA74");
-
-void TerrainMeshPart__Init(TerrainMeshPart* self, int layer, TerrainPartHeader* header);
-TerrainMesh* TerrainMesh__Construct(TerrainMesh* self, U32* layers, U32* sizes, char* data, void* level);
-int MeshShape__AddHitEdge(MeshShape* mesh, const Vec3f* a, const Vec3f* b, HitEdges* out);
-unsigned char TerrainMesh__RegisterPart(Vec3f* corners, Vec3f* colors);
-int TerrainMesh__UnregisterPart(unsigned char slot);
-void* fn_802378C0(void* list);
-void fn_802378D4(void* list, TerrainTriangle* triangles, int count);
-void TerrainTriangle__SetPart(TerrainTriangle* self, unsigned char part);
 }
 
-// The files are little-endian.
-static inline F32 Swap(F32 in)
-{
-    F32 out;
-    char* i = (char*)&in;
-    char* o = (char*)&out;
-    o[0] = i[3];
-    o[1] = i[2];
-    o[2] = i[1];
-    o[3] = i[0];
-    return out;
-}
-static inline S32 Swap(S32 in)
-{
-    S32 out;
-    char* i = (char*)&in;
-    char* o = (char*)&out;
-    o[0] = i[3];
-    o[1] = i[2];
-    o[2] = i[1];
-    o[3] = i[0];
-    return out;
-}
-static inline U32 Swap(U32 in)
-{
-    U32 out;
-    char* i = (char*)&in;
-    char* o = (char*)&out;
-    o[0] = i[3];
-    o[1] = i[2];
-    o[2] = i[1];
-    o[3] = i[0];
-    return out;
-}
-static inline char* Bytes(U16& v) { return (char*)&v; }
-static inline U16 Swap(U16 in)
+// Swapped of game/byte_order.h for a material, in the form that TerrainMeshPart__Init needs.
+static inline U16 SwapMaterial(U16 in)
 {
     U16 out;
     char* i = (char*)&in + 1;
@@ -70,18 +21,12 @@ static inline U16 Swap(U16 in)
     o[1] = *(char*)&in;
     return out;
 }
-static inline void Swap(Vec3f& v)
-{
-    v.x = Swap(v.x);
-    v.y = Swap(v.y);
-    v.z = Swap(v.z);
-}
 static inline void Load(TerrainTriangle& t, unsigned char part)
 {
-    t.corner0 = Swap(t.corner0);
-    t.corner1 = Swap(t.corner1);
+    t.corner0 = Swapped(t.corner0);
+    t.corner1 = Swapped(t.corner1);
     Swap(t.normal);
-    t.material = Swap(t.material);
+    t.material = SwapMaterial(t.material);
     TerrainTriangle__SetPart(&t, part);
 }
 static inline void SetTriangles(TriangleStamp& stamp, TerrainTriangle* triangles, int count)
@@ -103,10 +48,11 @@ static inline void Delete(PooledArray<Segment>* array)
 static inline int Same(const Vec3f& a, const Vec3f& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
 
 extern "C" {
+// An empty part.
 TerrainMeshPart* TerrainMeshPart__Construct(TerrainMeshPart* self)
 {
     SetTriangles(self->stamp, 0, 0);
-    fn_802378C0(&self->allTriangles);
+    fn_802378C0(&self->all);
     self->layer = 0;
     self->header = 0;
     self->corners = 0;
@@ -121,15 +67,15 @@ void TerrainMeshPart__Init(TerrainMeshPart* self, int layer, TerrainPartHeader* 
 {
     self->layer = layer;
     self->header = header;
-    header->version = Swap(header->version);
+    header->version = Swapped(header->version);
     Swap(header->min);
     Swap(header->max);
     Swap(header->cube.center);
-    header->cube.half = Swap(header->cube.half);
-    header->triangleCount = Swap(header->triangleCount);
-    header->depth = Swap(header->depth);
-    header->cornerCount = Swap(header->cornerCount);
-    header->colorCount = Swap(header->colorCount);
+    header->cube.half = Swapped(header->cube.half);
+    header->triangleCount = Swapped(header->triangleCount);
+    header->depth = Swapped(header->depth);
+    header->cornerCount = Swapped(header->cornerCount);
+    header->colorCount = Swapped(header->colorCount);
     self->corners = self->header->Corners();
     self->colors = self->corners + self->header->cornerCount;
     self->triangles = (TerrainTriangle*)(self->colors + self->header->colorCount);
@@ -140,24 +86,24 @@ void TerrainMeshPart__Init(TerrainMeshPart* self, int layer, TerrainPartHeader* 
     self->root = (OctreeNode*)(self->triangles + self->header->triangleCount);
     OctreeNode__Load(self->root, (unsigned)header);
     SetTriangles(self->stamp, self->triangles, self->header->triangleCount);
-    fn_802378D4(&self->allTriangles, self->triangles, self->header->triangleCount);
+    fn_802378D4(&self->all, self->triangles, self->header->triangleCount);
 }
 
 // Destructor of a part.
 int TerrainMeshPart__Destroy(TerrainMeshPart* self) { return TerrainMesh__UnregisterPart(self->slot); }
 
 // Loads the collision mesh of a level file; 0 if it has none. The data starts with the sizes of the 32 layers.
-TerrainMesh* TerrainMesh__Load(void* level, U32* layers)
+TerrainMesh* TerrainMesh__Load(DatabaseFile* file, U32* layers)
 {
     int size;
-    U32* sizes = (U32*)dblFindSection(640, "1000", (DatabaseFile*)level, &size);
+    U32* sizes = (U32*)dblFindSection(kDataTerrainMesh, "1000", (DatabaseFile*)file, &size);
     if (!sizes || !size) return 0;
-    for (int i = 0; i < 32; i++) sizes[i] = Swap(sizes[i]);
-    return TerrainMesh__Construct((TerrainMesh*)operator new(sizeof(TerrainMesh)), layers, sizes, (char*)(sizes + 32), level);
+    for (int i = 0; i < 32; i++) sizes[i] = Swapped(sizes[i]);
+    return TerrainMesh__Construct((TerrainMesh*)operator new(sizeof(TerrainMesh)), layers, sizes, (char*)(sizes + 32), file);
 }
 
 // Makes a part for every layer that has data.
-TerrainMesh* TerrainMesh__Construct(TerrainMesh* self, U32* layers, U32* sizes, char* data, void* level)
+TerrainMesh* TerrainMesh__Construct(TerrainMesh* self, U32* layers, U32* sizes, char* data, DatabaseFile* file)
 {
     self->layers = layers;
     TerrainMeshPart* part = self->parts;

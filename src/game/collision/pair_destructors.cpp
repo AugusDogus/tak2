@@ -1,15 +1,8 @@
 // Small parts of the collision code: ground rectangles, tables, the scratch memory lock, and the destructors of the pairs, contacts and arrays.
-#define OWNS_802355B8
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/offset.h"
 #include "game/pool.h"
-
-// TerrainMeshPart::allTriangles and allCount.
-struct TriangleRange {
-    GP(TerrainTriangle) triangles;
-    S32 count;
-};
 
 extern "C" {
 extern S8 lbl_80405FB4, lbl_80405FB5, lbl_80405FB6;
@@ -18,7 +11,6 @@ extern const F32 lbl_8037FF44[];        // 0.001
 extern S32 lbl_80405758;                // 0x06C3761B: the combinations of three signs that mean inside
 
 // Vtables of the classes that are destroyed here.
-extern char lbl_80344EA0[];             // PooledObject
 extern char lbl_8037FE18[];             // RayObbPair
 extern char lbl_8037FE00[];             // RayAabbPair
 extern char lbl_8037FDE8[];             // RaySpherePair
@@ -31,14 +23,6 @@ extern char lbl_8037FE30[];             // PooledArray<TriangleHit>
 extern char lbl_8037FEA8[];             // PooledArray<MeshFace>
 extern char lbl_8037FEC0[];             // PooledArray<MeshVertex>
 extern char lbl_8037FED8[];             // PooledArray<MeshEdge>
-}
-
-static inline void Set(RectXZ* r, float minX, float minZ, float maxX, float maxZ)
-{
-    r->minX = minX;
-    r->minZ = minZ;
-    r->maxX = maxX;
-    r->maxZ = maxZ;
 }
 
 // The destructors are not written as members: an inline ~PooledObject, which they need, would leave a second copy of it in this file.
@@ -91,7 +75,7 @@ void fn_802378D4(TriangleRange* self, TerrainTriangle* triangles, int count)
     self->count = count;
 }
 
-void Rect__SetFromAabbXZ(RectXZ* self, const Aabb* box) { Set(self, box->lo.x, box->lo.z, box->hi.x, box->hi.z); }
+void Rect__SetFromAabbXZ(RectXZ* self, const Aabb* box) { self->Set(box->lo.x, box->lo.z, box->hi.x, box->hi.z); }
 
 // Makes the short side as long as the other one, around the same centre.
 void Rect__ExpandToSquare(RectXZ* self)
@@ -219,14 +203,14 @@ void CStageTerrain__DebugDrawContact(CStageTerrain* self, Contact* contact)
     for (Touch* touch = contact->touches; touch; touch = touch->next) {
         CollisionPair* pair = touch->pair;
         switch (pair->kind) {
-        case kPairRayMesh: RayMeshPair__DebugDraw(pair); break;
-        case kPairObbMesh: ObbMeshPair__DebugDraw(pair); break;
-        case kPairAabbMesh: AabbMeshPair__DebugDraw((char*)pair); break;
+        case kPairRayMesh: RayMeshPair__DebugDraw((RayMeshPair*)pair); break;
+        case kPairObbMesh: ObbMeshPair__DebugDraw((ObbMeshPair*)pair); break;
+        case kPairAabbMesh: AabbMeshPair__DebugDraw((AabbMeshPair*)pair); break;
         }
     }
 }
 
-// CollisionInterface_v00: an interface without a shape.
+// CollisionInterface_v00 of CStageStatic: only its children, the boxes, have a shape.
 void* fn_802380B8() { return 0; }
 
 void PooledArray_Segment__dtor(PooledArray<Segment>* self, int flags) { DestroyArray(self, flags, lbl_8037FBC8); }

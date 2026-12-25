@@ -2,7 +2,6 @@
 // reader that splits both into tokens.
 //
 // A *.tbd file has a line ~row:column for each pair, followed by the name and the value of its properties.
-#define OWNS_801CDDE0
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/files.h"
@@ -12,19 +11,6 @@ extern "C" {
 extern char nameTableVtable[] asm("_vt.9NameTable");
 extern char surfaceTypeTableVtable[] asm("_vt.16SurfaceTypeTable");
 extern char surfacePairTableVtable[] asm("_vt.16SurfacePairTable");
-
-void NameList__Clear(SurfaceTypeTable* table);
-int NameList__AddName(SurfaceTypeTable* table, const char* name, int length);
-int CSurfaceTable__FindType(NameTable* table, const char* name, int length);
-void TableSet__ClearAll(SurfacePairTable* table);
-int TableSet__ParsePairToken(SurfacePairTable* table, char* token, char** row, char** column);
-void TableReader__Construct(TableReader* reader);
-TableReader* TableReader__ConstructAndOpen(TableReader* reader, const char* name);
-void TableReader__Destroy(TableReader* reader, int flags);
-int TableReader__Open(TableReader* reader, const char* name);
-void TableReader__Close(TableReader* reader);
-void TableReader__Rewind(TableReader* reader);
-int TableReader__ReadToken(TableReader* reader, char* out, int size);
 
 // ---- List of names ----
 

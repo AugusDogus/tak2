@@ -53,7 +53,6 @@ extern "C" {
 extern S32 lbl_80404E08;                // the thwark is used in the last level, instead of the dreamshaker
 extern GP(Task) lbl_80405F20;           // the running task
 extern Vec3f lbl_803D613C;              // zero
-extern F32 lbl_80406F8C;                // 180 / pi
 
 void SetScriptVar(CAvatar* avatar, const char* name, int value, int thread) asm("CActor__SetAnimScriptVarInt");
 int GetScriptVar(CAvatar* avatar, const char* name, int thread) asm("AvatarGetScriptVarInt");

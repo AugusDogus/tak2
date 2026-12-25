@@ -2,243 +2,17 @@
 #include "game/functions.h"
 #include "game/actor_mgr.h"
 #include "game/collision.h"
+#include "game/spatial_tree.h"
 #include "game/engine.h"
 #include "game/entity.h"
 #include "game/pool.h"
 #include "game/query.h"
 #include "game/ring.h"
 
-inline void* operator new(unsigned, void* p) { return p; }
-
-// ---- Entries of the actors in the quadtree ----
-
-static inline void SetRect(RectXZ& r, float minX, float minZ, float maxX, float maxZ)
-{
-    r.minX = minX;
-    r.minZ = minZ;
-    r.maxX = maxX;
-    r.maxZ = maxZ;
-}
-// The array of all entries and its flag.
-static inline RingRef<SpatialEntry>* Entries(SpatialTree* tree) { return (RingRef<SpatialEntry>*)&tree->all; }
-static inline void InitEntry(SpatialEntry* entry, CActor* actor)
-{
-    SetRect(entry->rect, 0.0f, 0.0f, 0.0f, 0.0f);
-    entry->node = 0;
-    entry->entity = actor;
-}
-static inline int IsNull(void* p) { return p == 0; }
-// Gives an actor its entry. CActorMgr__Advance puts it into the tree. Without IsNull and the last line the
-// code comes out different.
-static inline void AddEntry(SpatialTree* tree, CActor* actor)
-{
-    void* node = tree->entryPool.Alloc();
-    SpatialEntry* entry = (SpatialEntry*)node;
-    if (IsNull(entry)) return;
-    InitEntry(entry, actor);
-    Entries(tree)->Add(entry);
-    entry = 0;
-}
-// Takes the entry of an actor out of the tree and frees it.
-static inline void RemoveEntry(SpatialTree* tree, CActor* actor)
-{
-    int count = Entries(tree)->Count();
-    for (int i = 0; i < count; i++) {
-        SpatialEntry* entry = tree->all->Get(i);
-        if (entry->entity == actor) {
-            if (entry->node) {
-                entry->node->entries.Remove(entry);
-                entry->node = 0;
-            }
-            tree->entryPool.Free(entry);
-            Entries(tree)->Delete(i);
-            return;
-        }
-    }
-}
-
-// ---- Steps of the quadtree for its root, as in collision/spatial_tree.cpp ----
-
-static inline float MidX(const RectXZ& r) { return (r.minX + r.maxX) * 0.5f; }
-static inline float MidZ(const RectXZ& r) { return (r.minZ + r.maxZ) * 0.5f; }
-static inline float Width(const RectXZ& r) { return r.maxX - r.minX; }
-static inline float Depth(const RectXZ& r) { return r.maxZ - r.minZ; }
-static inline float Area(const RectXZ& r) { return Width(r) * Depth(r); }
-static inline bool Contains(const RectXZ& r, const RectXZ& part)
-{
-    return part.minX >= r.minX && part.maxX <= r.maxX && part.minZ >= r.minZ && part.maxZ <= r.maxZ;
-}
-
-// Quadrant of the node with the middle of a rectangle: 0 has high x and high z, then counterclockwise.
-static inline int Quadrant(const SpatialNode* node, const RectXZ& r)
-{
-    float midX = MidX(node->rect);
-    float x = MidX(r);
-    float midZ = MidZ(node->rect);
-    float z = MidZ(r);
-    if (x > midX) {
-        if (z > midZ) return 0;
-        return 3;
-    }
-    if (z > midZ) return 1;
-    return 2;
-}
-// Rectangle of a child, half as wide as the node. Its middle is only an eighth of the width away from the middle of the
-// node, so the four children overlap and do not reach the border.
-static inline RectXZ ChildRect(const SpatialNode* node, int quadrant)
-{
-    float half = (node->rect.maxX - node->rect.minX) * 0.5f;
-    float x, z;
-    switch (quadrant) {
-    case 0:
-        x = MidX(node->rect) + half * 0.25f;
-        z = MidZ(node->rect) + half * 0.25f;
-        break;
-    case 1:
-        x = MidX(node->rect) - half * 0.25f;
-        z = MidZ(node->rect) + half * 0.25f;
-        break;
-    case 2:
-        x = MidX(node->rect) - half * 0.25f;
-        z = MidZ(node->rect) - half * 0.25f;
-        break;
-    case 3:
-        x = MidX(node->rect) + half * 0.25f;
-        z = MidZ(node->rect) - half * 0.25f;
-        break;
-    }
-    float reach = half * 0.5f;
-    RectXZ r;
-    SetRect(r, x - reach, z - reach, x + reach, z + reach);
-    return r;
-}
-// The list of a node does not own its entries, unlike a List made by its default constructor.
-struct EmptyNode {
-    RectXZ rect;
-    struct EntryList {
-        GP(SpatialEntry) head;
-        GP(SpatialEntry) tail;
-        S32 owns;
-        S32 count;
-
-        EntryList() { tail = 0; head = 0; owns = 0; count = 0; }
-    } entries;
-    GP(SpatialNode) children[4];
-};
-static inline SpatialNode* NewNode(NodePool<SpatialNode>* pool)
-{
-    void* node = pool->Alloc();
-    if (!node) return 0;
-    return (SpatialNode*)new (node) EmptyNode;
-}
-// A new node without children; 0 if it would be smaller than minArea.
-static inline SpatialNode* CreateNode(NodePool<SpatialNode>* pool, const RectXZ& r, float minArea)
-{
-    if (Area(r) < minArea) return 0;
-    SpatialNode* node = NewNode(pool);
-    if (!node) return 0;
-    SetRect(node->rect, r.minX, r.minZ, r.maxX, r.maxZ);
-    node->children[3] = 0;
-    node->children[2] = 0;
-    node->children[1] = 0;
-    node->children[0] = 0;
-    return node;
-}
-// One level of SpatialTree__InsertEntry.
-static inline int Insert(SpatialNode* node, NodePool<SpatialNode>* pool, float minArea, SpatialEntry* entry)
-{
-    int quadrant = Quadrant(node, entry->rect);
-    RectXZ r = ChildRect(node, quadrant);
-    if (Contains(r, entry->rect)) {
-        if (!node->children[quadrant]) node->children[quadrant] = CreateNode(pool, r, minArea);
-        if (node->children[quadrant]) return SpatialTree__InsertEntry(node->children[quadrant], pool, minArea, entry);
-    }
-    entry->node = node;
-    node->entries.AddTail(entry);
-    return 1;
-}
-// One level of SpatialTree__SinkEntry.
-static inline void Sink(SpatialNode* node, NodePool<SpatialNode>* pool, float minArea, SpatialEntry* entry)
-{
-    int quadrant = Quadrant(node, entry->rect);
-    RectXZ r = ChildRect(node, quadrant);
-    if (Contains(r, entry->rect)) {
-        if (!node->children[quadrant]) node->children[quadrant] = CreateNode(pool, r, minArea);
-        if (node->children[quadrant]) {
-            SpatialTree__SinkEntry(node->children[quadrant], pool, minArea, entry);
-            return;
-        }
-    }
-    entry->node = node;
-    node->entries.AddTail(entry);
-}
-// Hands an entry that has left the rectangle of its node to the parent.
-static inline int Leave(SpatialNode* node, SpatialNode* parent, SpatialEntry* entry)
-{
-    if (!Contains(node->rect, entry->rect) && parent) {
-        node->entries.Remove(entry);
-        entry->node = parent;
-        parent->entries.AddTail(entry);
-        return 1;
-    }
-    return 0;
-}
-// A macro because an inline function computes the result first and tests it after that.
-#define IS_UNUSED(node) \
-    (!node->children[0] && !node->children[1] && !node->children[2] && !node->children[3] && !node->entries.head)
-// NodePool::Free would run the destructor of the node.
-static inline void FreeNode(NodePool<SpatialNode>* pool, SpatialNode* node)
-{
-    pool->Link(node)->next = pool->Link(pool->head);
-    pool->head = node;
-}
-// One level of SpatialTree__Rebalance.
-static inline void Rebalance(SpatialNode* node, NodePool<SpatialNode>* pool, float minArea, SpatialNode* parent)
-{
-    if (node->children[0]) SpatialTree__Rebalance(node->children[0], pool, minArea, node);
-    if (node->children[1]) SpatialTree__Rebalance(node->children[1], pool, minArea, node);
-    if (node->children[2]) SpatialTree__Rebalance(node->children[2], pool, minArea, node);
-    if (node->children[3]) SpatialTree__Rebalance(node->children[3], pool, minArea, node);
-    SpatialEntry* next;
-    for (SpatialEntry* entry = node->entries.head; entry; entry = next) {
-        next = entry->next;
-        if (Leave(node, parent, entry)) continue;
-        int quadrant = Quadrant(node, entry->rect);
-        RectXZ r = ChildRect(node, quadrant);
-        if (Contains(r, entry->rect)) {
-            if (!node->children[quadrant]) node->children[quadrant] = CreateNode(pool, r, minArea);
-            if (node->children[quadrant]) {
-                node->entries.Remove(entry);
-                Sink(node->children[quadrant], pool, minArea, entry);
-            }
-        }
-    }
-    SpatialNode* child = node->children[0];
-    if (child && IS_UNUSED(child)) {
-        FreeNode(pool, child);
-        node->children[0] = 0;
-    }
-    child = node->children[1];
-    if (child && IS_UNUSED(child)) {
-        FreeNode(pool, child);
-        node->children[1] = 0;
-    }
-    child = node->children[2];
-    if (child && IS_UNUSED(child)) {
-        FreeNode(pool, child);
-        node->children[2] = 0;
-    }
-    child = node->children[3];
-    if (child && IS_UNUSED(child)) {
-        FreeNode(pool, child);
-        node->children[3] = 0;
-    }
-}
-
 // The rectangle of the bounds, computed from the segment or the box.
 static inline const RectXZ& Flatten(StageVolume* bounds)
 {
-    float* box = &bounds->lo.x;
+    const Aabb* box = &bounds->box;
     switch (bounds->kind) {
     case 1: {
         RectXZ& r = bounds->rect;
@@ -261,12 +35,12 @@ static inline const RectXZ& Flatten(StageVolume* bounds)
         break;
     }
     case 2:
-        Rect__SetFromAabbXZ(&bounds->rect.minX, box);
+        Rect__SetFromAabbXZ(&bounds->rect, box);
         break;
     }
     return bounds->rect;
 }
-static inline void SetRect(SpatialEntry* entry, const RectXZ& r) { SetRect(entry->rect, r.minX, r.minZ, r.maxX, r.maxZ); }
+static inline void SetRect(SpatialEntry* entry, const RectXZ& r) { entry->rect.Set(r.minX, r.minZ, r.maxX, r.maxZ); }
 static inline int HasLayer(U32 layers, U32 layer)
 {
     int has = 1;
@@ -292,7 +66,7 @@ static inline void SetInTree(SpatialTree* tree, SpatialEntry* entry, int inTree)
 // Reads the bounds of all entities and brings the tree up to date.
 static inline void UpdateTree(GP(SpatialTree)* tree)
 {
-    const RingRef<SpatialEntry>& entries = *Entries(*tree);
+    const RingRef<SpatialEntry>& entries = (*tree)->all;
     int count = entries.Count();
     for (int i = 0; i < count; i++) {
         SpatialEntry* entry = entries.Get(i);
@@ -442,7 +216,7 @@ void CActorMgr__Advance(CActorMgr* self)
     Cast__ProcessSleepQueues(self);
     ActorList__DeleteDying(&self->all);
     Profiler__Stop(PROFILE_STAGE_GARBAGE);
-    UpdateTree(&gCollision->entities);
+    UpdateTree(&gCollision->entities.tree);
     Profiler__Stop(PROFILE_STAGE_ADVANCE);
 }
 }

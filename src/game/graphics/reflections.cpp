@@ -5,7 +5,6 @@
 #include "game/gfx.h"
 
 extern "C" {
-extern F32 lbl_80406F8C;                    // 180 / pi
 extern S32 lbl_80406028, lbl_8040602C;      // guards of the next two
 extern Scene lbl_803D57AC;                  // copy of the scene that is drawn
 extern Mtx44 lbl_803D5B54;                  // the mirrored camera

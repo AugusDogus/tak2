@@ -250,7 +250,7 @@ extern "C" void CMover__PushOutOfOthers(CMover* self)
         Vec3f away = self->Pos() - other->Pos();
         if (SquaredLength(away) >= size + otherSize) continue;
         LocalObbPair pair(self->Shape(), other->Shape());
-        if (ObbObbPair__Test(&pair)) {
+        if (ObbObbPair__Test((ObbObbPair*)&pair)) {
             SetY(away, 0.0f);
             if (!NormalizeXYZ(away)) SetUnitX(away);
             away *= sqrtf(size + otherSize);

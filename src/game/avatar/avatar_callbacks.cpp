@@ -18,20 +18,6 @@ template <class T, class V> static inline void GetValue(LazyValue<T, V>* self, v
     *(V*)out = self->value;
 }
 
-// Copies a hit without its entity and contact.
-static inline void CopyHit(RayHit& to, const RayHit& from) {
-    to.actor = from.actor;
-    to.pos = from.pos;
-    to.normal = from.normal;
-    to.material = from.material;
-    to.surface = from.surface;
-    to.t = from.t;
-    to.pair = from.pair;
-    to.hasColor = from.hasColor;
-    to.shade = from.shade;
-    to.color = from.color;
-}
-
 template <> void LazyValue<CAvatar, CActor*>::Set(const void* v) { SetValue(this, v); }
 template <> void LazyValue<CAvatar, CActor*>::Get(void* out) { GetValue(this, out); }
 
@@ -60,11 +46,11 @@ template <> void LazyValue<AvatarModeFloat, F32>::Get(void* out) { GetValue(this
 
 template <> void LazyValue<AvatarModeFloat, RayHit>::Set(const void* v) {
     valid = 1;
-    CopyHit(value, *(const RayHit*)v);
+    value = *(const RayHit*)v;
 }
 template <> void LazyValue<AvatarModeFloat, RayHit>::Get(void* out) {
     if (!valid) (owner->*fn)();
-    CopyHit(*(RayHit*)out, value);
+    *(RayHit*)out = value;
 }
 
 template <> void FunctorA<AvatarFloatKayakState>::Call() { (owner->*fn)(); }

@@ -10,13 +10,16 @@ emits code or data. The layout of a class is checked where it is defined with `S
 | --- | --- |
 | `math/vec.h` | `Vec2f`, `Vec3f`, `Vec4f`, `Mtx33` (declarations of its members) |
 | `math/mtx.h`, `math/quat.h`, `math/color.h` | `Mat33`, `Mtx44`, the members of `Mtx33`; `Quat`; `Color`, `ColorArgb`, `ColorF` |
-| `math/geom.h` | scalar and vector helpers, `Aabb`, `Sphere`, `Plane`, `Segment` |
+| `math/geom.h` | the angle constants; scalar and vector helpers, `Aabb`, `RectXZ`, `Sphere`, `Plane`, `Segment` |
+| `math/mtx_times.h` | `Mtx44::Times`, for the files that need it |
 | `math/clip_rect.h` | `ClipRect`, which cuts segments |
 | `math/plain_calls.h` | makes `sinf`, `cosf`, `sqrtf`, `strcpy` ordinary calls; include it first |
 | `game/heap.h`, `array.h`, `ring.h`, `list.h`, `pool.h` | heap blocks, `RuntimeInfo`; `Array`, `RingRef`, `List`, `IntrusiveList`, `SList`, `Task`; `NodePool`, `MarkPool`, `PoolMark`, `PooledObject` |
 | `game/string.h`, `flags.h`, `functor.h` | `EzString`, `ToLower`; `Flags`, `Bits`, `Id16`; callbacks and `LazyValue` |
 | `game/script.h`, `events.h`, `variables.h` | script threads and `ts_Actor`; class ids, `EventHandler`; console and tuning variables |
-| `game/entity.h`, `collision.h`, `query.h` | `CStageEntity`; shapes, pairs, contacts, zones, surfaces; the `CQuery` classes, `CCollisionMgr`, `RayHit` |
+| `game/entity.h`, `collision.h`, `query.h` | `CStageEntity`; shapes, pairs, contacts, zones, surfaces, `CStageStatic`, `CStageTerrain`; the `CQuery` classes, `CCollisionMgr`, `RayHit` |
+| `game/spatial_tree.h`, `terrain_walk.h` | inline steps of the quadtree of the entities; walks over the triangles of the terrain |
+| `game/record_table.h` | templates of the surface record tables |
 | `game/actor.h`, `actor_mgr.h`, `actor_types.h` | `CActor`, `CProtagonist`, `ActorList`; `CActorMgr`; the table of actor types |
 | `game/simple.h`, `floater.h` | `CSimple`; `PathFollower`, `CFloater`, `CMover`, `CFighter`, `CEnemy` |
 | `game/enemy.h` | states, weapons and pieces of `CEnemy`, `EnemyGroup`, helpers of the files about enemies |

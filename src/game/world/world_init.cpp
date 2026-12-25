@@ -31,7 +31,6 @@ enum { kChunkEmitters = 0x90, kChunk91 = 0x91 };
 
 extern "C" {
 extern AvatarInventory lbl_803C57EC[2]; // per player
-extern char lbl_803E0300[];             // second record of the surface pairs
 
 int CreateScene(CCameraMgr* camera, int type, int texture) asm("SceneMgr__CreateScene");
 void SetupBanjoCamera(TakBanjoCamera* camera, CActor* target, float height, float radius, float leadDistance) asm("TakBanjoCamera__SetTarget");
@@ -232,8 +231,8 @@ int CWorld__InitCameras(CWorld* self) {
 int CWorld__InitPhysics(CWorld*) {
     Vec3f gravity(0.0f, -9.81f, 0.0f);
     Physics__SetGravity(gravity);
-    TableSet__AddRecord((char*)gSurfaceMaterials, (char*)&lbl_803D3C58);
-    TableSet__AddRecord((char*)gSurfaceMaterials, lbl_803E0300);
+    TableSet__AddRecord(gSurfaceMaterials, &lbl_803D3C58);
+    TableSet__AddRecord(gSurfaceMaterials, &lbl_803E0300);
     return 1;
 }
 

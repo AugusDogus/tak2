@@ -5,6 +5,7 @@
 #include "game/collision.h"
 #include "game/engine.h"
 #include "game/model.h"
+#include "math/mtx_times.h"
 
 // Result of DynamicBoneChain__TestSegmentBox.
 enum BoxContact {
@@ -43,9 +44,6 @@ static inline int FollowsSkeleton(const DynamicBoneChain* chain, int i)
     return follows;
 }
 
-static inline Vec3f operator+=(Vec3f& v, float s) { v = v + s; return v; }
-static inline Vec3f operator-=(Vec3f& v, float s) { v = v - s; return v; }
-
 // Sums that read the components through getters: the operators of Vec3f would make DynamicBoneChain__Integrate form the
 // addresses of the wind and the gravity again for every node.
 static inline Vec3f Plus(const Vec3f& a, const Vec3f& b) { return Vec3f(a.X() + b.X(), a.Y() + b.Y(), a.Z() + b.Z()); }
@@ -61,44 +59,6 @@ static inline Vec3f CrossByLocals(const Vec3f& a, const Vec3f& b)
     float z = a.X() * b.Y() - b.X() * a.Y();
     Self(r).Set(x, y, z);
     return r;
-}
-
-// a * b for affine matrices, written out element by element.
-static inline Mtx44 MulElements(const Mtx44& a, const Mtx44& b)
-{
-    Mtx44 t;
-    t.m[0][0] = a.m[0][0] * b.m[0][0] + a.m[0][1] * b.m[1][0] + a.m[0][2] * b.m[2][0];
-    t.m[0][1] = a.m[0][0] * b.m[0][1] + a.m[0][1] * b.m[1][1] + a.m[0][2] * b.m[2][1];
-    t.m[0][2] = a.m[0][0] * b.m[0][2] + a.m[0][1] * b.m[1][2] + a.m[0][2] * b.m[2][2];
-    t.m[0][3] = 0.0f;
-    t.m[1][0] = a.m[1][0] * b.m[0][0] + a.m[1][1] * b.m[1][0] + a.m[1][2] * b.m[2][0];
-    t.m[1][1] = a.m[1][0] * b.m[0][1] + a.m[1][1] * b.m[1][1] + a.m[1][2] * b.m[2][1];
-    t.m[1][2] = a.m[1][0] * b.m[0][2] + a.m[1][1] * b.m[1][2] + a.m[1][2] * b.m[2][2];
-    t.m[1][3] = 0.0f;
-    t.m[2][0] = a.m[2][0] * b.m[0][0] + a.m[2][1] * b.m[1][0] + a.m[2][2] * b.m[2][0];
-    t.m[2][1] = a.m[2][0] * b.m[0][1] + a.m[2][1] * b.m[1][1] + a.m[2][2] * b.m[2][1];
-    t.m[2][2] = a.m[2][0] * b.m[0][2] + a.m[2][1] * b.m[1][2] + a.m[2][2] * b.m[2][2];
-    t.m[2][3] = 0.0f;
-    t.m[3][0] = a.m[3][0] * b.m[0][0] + a.m[3][1] * b.m[1][0] + a.m[3][2] * b.m[2][0] + b.m[3][0];
-    t.m[3][1] = a.m[3][0] * b.m[0][1] + a.m[3][1] * b.m[1][1] + a.m[3][2] * b.m[2][1] + b.m[3][1];
-    t.m[3][2] = a.m[3][0] * b.m[0][2] + a.m[3][1] * b.m[1][2] + a.m[3][2] * b.m[2][2] + b.m[3][2];
-    t.m[3][3] = 1.0f;
-    return t;
-}
-
-// Mtx44::SetEulerZXY, which the header defines too early for Mul to be inlined into it.
-static inline void SetEulerZXY(Mtx44& m, const Vec3f& angles)
-{
-    Mtx44 tx;
-    Mtx44& x = tx;
-    Mtx44 y;
-    Mtx44 z;
-    Mtx44 xy;
-    x.SetRotX(angles.x);
-    y.SetRotY(angles.y);
-    z.SetRotZ(angles.z);
-    xy.Mul(x, y);
-    m.Mul(z, xy);
 }
 
 static inline const Mtx44& BoneMatrix(Bone* bone) { return *Bone__GetWorldMatrix(bone); }
@@ -153,11 +113,11 @@ extern "C" void DynamicBoneChain__BeginStep(DynamicBoneChain* chain)
         U8 id;
         if (Skeleton__FindBoneIdByName(chain->links[0].bone->skeleton, &id, chain->boxParent)) {
             chain->boxBone = Skeleton__GetBoneById(chain->links[0].bone->skeleton, id);
-            SetEulerZXY(chain->boxLocal, chain->boxOrientation);
+            chain->boxLocal.SetEulerZXY(chain->boxOrientation);
             chain->boxLocal.SetPos(chain->boxLocation);
         } else {
             chain->boxBone = 0;
-            SetEulerZXY(chain->box, chain->boxOrientation);
+            chain->box.SetEulerZXY(chain->boxOrientation);
             chain->box.SetPos(chain->boxLocation);
             Matrix__InvertAffine(&chain->box, &chain->boxInverse);
         }
@@ -181,7 +141,7 @@ extern "C" void DynamicBoneChain__Integrate(DynamicBoneChain* chain, float dt, C
             Vec3f pos;
             F32 scaleX, scaleY, scaleZ, shearX, shearY, shearZ;
             Bone* root = chain->links[0].bone;
-            m = MulElements(root->def->bind, BoneMatrix(root)) * *chain->world;
+            m = root->def->bind.Times(BoneMatrix(root)) * *chain->world;
             Matrix__Decompose(&m, &frame, &pos, &scaleX, &scaleY, &scaleZ, &shearX, &shearY, &shearZ);
         }
         Mtx44 boneMtx;
@@ -324,7 +284,7 @@ extern "C" void DynamicBoneChain__SatisfyConstraints(DynamicBoneChain* chain, Co
     }
     if (chain->boxUsed) {
         if (chain->boxBone) {
-            chain->box = MulElements(chain->boxLocal * chain->boxBone->def->bind, BoneMatrix(chain->boxBone)) * *chain->world;
+            chain->box = (chain->boxLocal * chain->boxBone->def->bind).Times(BoneMatrix(chain->boxBone)) * *chain->world;
             Matrix__InvertAffine(&chain->box, &chain->boxInverse);
         }
         for (i = 0; i < chain->count; i++) {

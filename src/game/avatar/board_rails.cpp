@@ -9,7 +9,6 @@ Path* FindPath(PathManager* paths, const char* name, int groups) asm("PathManage
 int GetGroupMask(PathManager* paths, const char* group) asm("PathManager__GetGroupMask");
 }
 
-static inline Vec3f operator/(const Vec3f& v, float s) { return v * (1.0f / s); }
 static inline bool SameSign(float a, float b)
 {
     if (a == 0.0f || b == 0.0f) return true;

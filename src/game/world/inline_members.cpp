@@ -15,7 +15,6 @@
 extern "C" {
 extern char lbl_80344EA0[];         // vtable of PooledObject
 extern S32 lbl_80404EE0;            // value of CGameMgr::GameApp_v03, 1 at the start
-extern const F32 lbl_80406F90;      // square root of 2
 }
 
 // Destroys a member without a virtual call.
@@ -88,7 +87,13 @@ TextItem& TextItem::operator=(const TextItem& o)
 
 // ---- Pooled objects and collision interfaces ----
 
-PooledObject::PooledObject(MarkPool* p) { pool = p; }
+// Constructor of PooledObject. Not a member, because game/pool.h has it inline.
+extern "C" PooledObject* PooledObject__ctor(PooledObject* self, MarkPool* pool)
+{
+    OFF(void*, self, 0x10) = lbl_80344EA0;
+    self->pool = pool;
+    return self;
+}
 
 // Destructor of ObbObbPair.
 extern "C" void ObbObbPair__dtor(ObbObbPair* self, int flags)
@@ -178,15 +183,15 @@ CQuerySphere::~CQuerySphere() {}
 
 static inline void SetCube(StageVolume* out, const Vec3f& center, float half)
 {
-    out->lo = center - half;
-    out->hi = center + half;
+    out->box.lo = center - half;
+    out->box.hi = center + half;
 }
 
 // CQuerySphere::StageEntity_v00: a box around the sphere, larger than needed by the square root of 2.
 extern "C" int CQuerySphere__GetBounds(CQuerySphere* self, StageVolume* out)
 {
     out->kind = 2;
-    SetCube(out, self->sphere.center, self->sphere.radius * lbl_80406F90);
+    SetCube(out, self->sphere.center, self->sphere.radius * kSqrt2);
     return 1;
 }
 

@@ -10,26 +10,34 @@
 // differ only for a NaN in a build without that option. Helpers that return b first are the same functions with swapped arguments.
 
 extern "C" {
-extern F32 lbl_80406F68;       // pi
-extern F32 lbl_80406F6C;       // 2 pi
-extern F32 lbl_80406F88;       // pi / 180
+extern const F32 lbl_80406F68, lbl_80406F6C, lbl_80406F70, lbl_80406F74, lbl_80406F84, lbl_80406F90;
+extern F32 lbl_80406F88, lbl_80406F8C;
 extern float kFloatMax;        // +infinity
 extern float kFloatMin;        // -infinity
 float atan2f(float, float);
 float acosf(float);
 }
+#define kPi lbl_80406F68
+#define kTwoPi lbl_80406F6C
+#define kHalfPi lbl_80406F70
+#define kQuarterPi lbl_80406F74
+#define kTinyLengthSq lbl_80406F84          // 1e-7: a segment is a point if the square of its length is below this
+#define kRadPerDeg lbl_80406F88      // pi / 180
+#define kDegPerRad lbl_80406F8C      // 180 / pi
+#define kSqrt2 lbl_80406F90
 
 // Scalars
 inline float Abs(float f) { return __builtin_fabsf(f); }
 inline float Min(float a, float b) { if (a < b) return a; return b; }
 inline float Max(float a, float b) { if (a > b) return a; return b; }
+inline float Max(float a, float b, float c) { return Max(a, Max(b, c)); }
 inline float MinN(float a, float b) { if (!(a >= b)) return a; return b; }
 inline float MaxN(float a, float b) { if (!(a <= b)) return a; return b; }
 inline int Min(int a, int b) { if (a < b) return a; return b; }
 inline int Max(int a, int b) { if (a > b) return a; return b; }
 inline float Clamp(float v, float lo, float hi) { if (v < lo) return lo; if (v > hi) return hi; return v; }
 inline float ClampN(float v, float lo, float hi) { if (!(v >= lo)) return lo; if (!(v <= hi)) return hi; return v; }
-inline float Rad(float deg) { return deg * lbl_80406F88; }
+inline float Rad(float deg) { return deg * kRadPerDeg; }
 // Moves v towards the goal by at most d.
 inline void Approach(F32& v, float goal, float d)
 {
@@ -46,30 +54,30 @@ inline void Approach(F32& v, float goal, float d)
 inline float WrapPi(float a)
 {
     if (a > 1000.0f || a < -1000.0f) a = 0.0f;
-    while (a < -lbl_80406F68) a += lbl_80406F6C;
-    while (a > lbl_80406F68) a -= lbl_80406F6C;
+    while (a < -kPi) a += kTwoPi;
+    while (a > kPi) a -= kTwoPi;
     return a;
 }
 inline float WrapPiN(float a)
 {
     if (a > 1000.0f || !(a >= -1000.0f)) a = 0.0f;
-    while (a < -lbl_80406F68) a += lbl_80406F6C;
-    while (a > lbl_80406F68) a -= lbl_80406F6C;
+    while (a < -kPi) a += kTwoPi;
+    while (a > kPi) a -= kTwoPi;
     return a;
 }
 // Without the range test.
 inline float WrapPiLoop(float a)
 {
-    while (a < -lbl_80406F68) a += lbl_80406F6C;
-    while (a > lbl_80406F68) a -= lbl_80406F6C;
+    while (a < -kPi) a += kTwoPi;
+    while (a > kPi) a -= kTwoPi;
     return a;
 }
 inline float Atan2(float y, float x)
 {
     if (x == 0.0f) {
         if (y == 0.0f) return 0.0f;
-        if (y > 0.0f) return lbl_80406F68 * 0.5f;
-        return -lbl_80406F68 * 0.5f;
+        if (y > 0.0f) return kPi * 0.5f;
+        return -kPi * 0.5f;
     }
     return atan2f(y, x);
 }
@@ -77,8 +85,8 @@ inline float Atan2N(float y, float x)
 {
     if (x == 0.0f) {
         if (y == 0.0f) return 0.0f;
-        if (!(y <= 0.0f)) return lbl_80406F68 * 0.5f;
-        return -lbl_80406F68 * 0.5f;
+        if (!(y <= 0.0f)) return kPi * 0.5f;
+        return -kPi * 0.5f;
     }
     return atan2f(y, x);
 }
@@ -107,6 +115,10 @@ inline void ZeroVec(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
 inline Vec3f operator-(const Vec3f& v) { return Vec3f(-v.x, -v.y, -v.z); }
 inline Vec3f operator+(const Vec3f& v, float s) { return Vec3f(v.x + s, v.y + s, v.z + s); }
 inline Vec3f operator-(const Vec3f& v, float s) { return Vec3f(v.x - s, v.y - s, v.z - s); }
+inline Vec3f operator*(float s, const Vec3f& v) { return Vec3f(v.x * s, v.y * s, v.z * s); }
+inline Vec3f operator/(const Vec3f& v, float s) { return v * (1.0f / s); }
+inline Vec3f operator+=(Vec3f& v, float s) { v = v + s; return v; }
+inline Vec3f operator-=(Vec3f& v, float s) { v = v - s; return v; }
 inline Vec3f operator-=(Vec3f& a, const Vec3f& b) { Vec3f t = a - b; a = t; return t; }
 inline Vec3f operator/=(Vec3f& v, float s) { return v *= 1.0f / s; }
 inline Vec2f operator*(const Vec2f& v, float s) { Vec2f r; r.x = v.x * s; r.y = v.y * s; return r; }
@@ -173,6 +185,32 @@ struct Aabb {
 };
 SIZE_CHECK(Aabb, 0x18);
 OFFSET_CHECK(Aabb, hi, 0xC);
+
+// Rectangle on the ground plane (descriptive name).
+struct RectXZ {
+    F32 minX, minZ, maxX, maxZ;
+
+    RectXZ() {}
+    RectXZ(float x0, float z0, float x1, float z1)
+    {
+        minX = x0;
+        minZ = z0;
+        maxX = x1;
+        maxZ = z1;
+    }
+    void Set(float x0, float z0, float x1, float z1)
+    {
+        minX = x0;
+        minZ = z0;
+        maxX = x1;
+        maxZ = z1;
+    }
+    float Width() const { return maxX - minX; }
+    float Depth() const { return maxZ - minZ; }
+    bool Overlaps(const RectXZ* r) const { return maxX >= r->minX && minX <= r->maxX && minZ <= r->maxZ && maxZ >= r->minZ; }
+    bool Contains(const RectXZ& r) const { return r.minX >= minX && r.maxX <= maxX && r.minZ >= minZ && r.maxZ <= maxZ; }
+};
+SIZE_CHECK(RectXZ, 0x10);
 
 // Sphere (descriptive name).
 struct Sphere {

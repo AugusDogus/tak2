@@ -6,7 +6,6 @@
 #include "game/query.h"
 
 extern "C" {
-extern F32 lbl_80406F8C;                    // 180 / pi
 extern S32 lbl_8040514C;                    // debug switch of the board ride: the camera stands still
 extern F32 lbl_804050FC;                    // 360: change of the turn speed in degrees per second squared
 extern F32 lbl_80405100;                    // 2: highest lift
@@ -35,47 +34,24 @@ static inline float ClampUnit(float v)
 static inline int Not(int v) { return v == 0; }
 static inline int IsSet(int v) { return Not(Not(Not(Not(v)))); }
 
-// OwnedObbShape whose constructor sets the type first, which ComputeMatrix needs.
-struct CubeShape : ObbShape {
-    Mtx33 ownRot;
-    Vec3f ownPos;
-
-    CubeShape()
-    {
-        type = kShapeObb;
-        rot = &ownRot;
-        pos = &ownPos;
-    }
-    void SetSize(const Vec3f& centre, float size)
-    {
-        float half = size * 0.5f;
-        box.lo = centre - half;
-        box.hi = centre + half;
-    }
-};
-
-// CQueryObb with that shape; the destructor and the vtable are those of CQueryObb.
-class CubeQuery : public CQuery {
-public:
-    CubeShape box;
-
-    CubeQuery(const TypeId& id = kClass_QueryObb[0]) : CQuery(id) { SetShape(&box); }
-    ~CubeQuery();
-    virtual int StageEntity_v00(StageVolume* out);
-    virtual const char* GetTypeName();
-
-    CubeShape& Box() { return box; }
-    Mtx33& Rot() { return box.ownRot; }
-    Vec3f& Pos() { return box.ownPos; }
-    // A cube around a point of the frame with the axes rot and the origin pos. Does not set the radius.
-    void Set(const Mtx33& rot, const Vec3f& pos, const Vec3f& centre, float size)
-    {
-        Rot().Assign(rot);
-        Pos() = pos;
-        box.SetSize(centre, size);
-    }
-};
-SIZE_CHECK(CubeQuery, 0xB4);
+// Makes the box a cube around a point. Does not set the radius.
+static inline void SetCube(ObbShape& box, const Vec3f& centre, float size)
+{
+    float half = size * 0.5f;
+    box.box.lo = centre - half;
+    box.box.hi = centre + half;
+}
+static inline OwnedObbShape& Box(CQueryObb& query) { return query.box; }
+static inline Mtx33& Rot(CQueryObb& query) { return query.box.ownRot; }
+static inline Vec3f& Pos(CQueryObb& query) { return query.box.ownPos; }
+// The same for a query, in the frame with the axes rot and the origin pos.
+static inline void SetCube(CQueryObb& query, const Mtx33& rot, const Vec3f& pos, const Vec3f& centre, float size)
+{
+    Rot(query).Assign(rot);
+    Pos(query) = pos;
+    SetCube(Box(query), centre, size);
+}
+__asm__(".set _vt.9CQueryObb,lbl_80373580");
 
 static inline int CastRay(CQueryLine& query, RayHit& hit) { return hit.Fill(query.GetRay(), CastQuery(&query)); }
 
@@ -181,11 +157,11 @@ void BoardCamera::ComputeMatrix(Mtx44* out)
     Mat33 identity;
     identity.SetIdentity();
     Vec3f unusedVec;                        // the same
-    CubeQuery query;
+    CQueryObb query;
     Vec3f origin;
     ZeroVec(origin);
-    query.Set(identity, eye, origin, lbl_8040510C);
-    query.Box().radius = query.Box().box.hi.Length();
+    SetCube(query, identity, eye, origin, lbl_8040510C);
+    Box(query).radius = Box(query).box.hi.Length();
     query.includeMask = kLayerC0000000;
     PooledListChunk* contacts = CastQuery(&query);
     if (contacts) {

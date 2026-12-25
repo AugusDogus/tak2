@@ -1,14 +1,7 @@
 // MeshFaces, the triangles of the terrain that touch a shape: their shared corners and edges, debug drawing, centres.
-#define OWNS_802355B8
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/pool.h"
-
-extern "C" {
-
-int MeshFaces__FindOrAddVertex(MeshFaces* self, const Vec3f* pos, const Vec3f* local);
-int MeshFaces__FindOrAddEdge(MeshFaces* self, int a, int b);
-}
 
 static inline Vec3f Center(const TerrainTriangle* t) { return (t->P0() + t->P1() + t->P2()) * (1.0f / 3.0f); }
 

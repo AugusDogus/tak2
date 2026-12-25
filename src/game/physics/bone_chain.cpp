@@ -4,35 +4,11 @@
 #include "game/chain.h"
 #include "game/model.h"
 #include "game/variables.h"
+#include "math/mtx_times.h"
 
 // Bone::b.scale counts in 1/32.
 static const float kBoneScaleUnit = 0.03125f;
 
-static inline Vec3f operator-=(Vec3f& v, float s) { v = v - s; return v; }
-static inline Vec3f operator+=(Vec3f& v, float s) { v = v + s; return v; }
-
-// a * b for affine matrices, written out element by element.
-static inline Mtx44 MulElements(const Mtx44& a, const Mtx44& b)
-{
-    PORT_TEMP0(Mtx44, t);
-    t.m[0][0] = a.m[0][0] * b.m[0][0] + a.m[0][1] * b.m[1][0] + a.m[0][2] * b.m[2][0];
-    t.m[0][1] = a.m[0][0] * b.m[0][1] + a.m[0][1] * b.m[1][1] + a.m[0][2] * b.m[2][1];
-    t.m[0][2] = a.m[0][0] * b.m[0][2] + a.m[0][1] * b.m[1][2] + a.m[0][2] * b.m[2][2];
-    t.m[0][3] = 0.0f;
-    t.m[1][0] = a.m[1][0] * b.m[0][0] + a.m[1][1] * b.m[1][0] + a.m[1][2] * b.m[2][0];
-    t.m[1][1] = a.m[1][0] * b.m[0][1] + a.m[1][1] * b.m[1][1] + a.m[1][2] * b.m[2][1];
-    t.m[1][2] = a.m[1][0] * b.m[0][2] + a.m[1][1] * b.m[1][2] + a.m[1][2] * b.m[2][2];
-    t.m[1][3] = 0.0f;
-    t.m[2][0] = a.m[2][0] * b.m[0][0] + a.m[2][1] * b.m[1][0] + a.m[2][2] * b.m[2][0];
-    t.m[2][1] = a.m[2][0] * b.m[0][1] + a.m[2][1] * b.m[1][1] + a.m[2][2] * b.m[2][1];
-    t.m[2][2] = a.m[2][0] * b.m[0][2] + a.m[2][1] * b.m[1][2] + a.m[2][2] * b.m[2][2];
-    t.m[2][3] = 0.0f;
-    t.m[3][0] = a.m[3][0] * b.m[0][0] + a.m[3][1] * b.m[1][0] + a.m[3][2] * b.m[2][0] + b.m[3][0];
-    t.m[3][1] = a.m[3][0] * b.m[0][1] + a.m[3][1] * b.m[1][1] + a.m[3][2] * b.m[2][1] + b.m[3][1];
-    t.m[3][2] = a.m[3][0] * b.m[0][2] + a.m[3][1] * b.m[1][2] + a.m[3][2] * b.m[2][2] + b.m[3][2];
-    t.m[3][3] = 1.0f;
-    return t;
-}
 // transposed(a) * b
 static inline Mat33 TransposeMul(const Mtx33& a, const Mtx33& b)
 {
@@ -247,7 +223,7 @@ extern "C" int BoneChain__GetRootFrame(BoneChain* self, F32* scale, Mtx44* unsca
     PORT_TEMP0(F32, scaleX); PORT_TEMP0(F32, scaleY); PORT_TEMP0(F32, scaleZ);
     PORT_TEMP0(F32, shearXY); PORT_TEMP0(F32, shearXZ); PORT_TEMP0(F32, shearYZ);
     Bone* bone = self->links[0].bone;
-    place = MulElements(bone->def->bind, *Bone__GetWorldMatrix(bone)) * *self->world;
+    place = bone->def->bind.Times(*Bone__GetWorldMatrix(bone)) * *self->world;
     Matrix__Decompose(&place, rot, &pos, &scaleX, &scaleY, &scaleZ, &shearXY, &shearXZ, &shearYZ);
     if (IsZero(scaleX, 1.0f) || IsZero(scaleY, 1.0f) || IsZero(scaleZ, 1.0f)) return 0;
     Mat33 unscale;
@@ -332,7 +308,7 @@ extern "C" void BoneChain__GetLinkDirection(BoneChain* self, int i, Vec3f* dir)
     if (i >= 0 && i < self->count) {
         PORT_TEMP0(Mtx44, place);
         Bone* bone = self->links[i].bone;
-        place = MulElements(bone->def->bind, *Bone__GetWorldMatrix(bone)) * *self->world;
+        place = bone->def->bind.Times(*Bone__GetWorldMatrix(bone)) * *self->world;
         *dir = place.Fwd();
         if (Normalize(*dir)) return;
     }
@@ -346,7 +322,7 @@ extern "C" void BoneChain__DebugDraw(BoneChain* self, int firstColor, int withLi
         int color = firstColor % 7;
         Bone* bone = self->links[i].bone;
         BoneDef* def = bone->def;
-        PORT_TEMP(Mtx44, place)(MulElements(def->bind, *Bone__GetWorldMatrix(bone)) * *self->world);
+        PORT_TEMP(Mtx44, place)(def->bind.Times(*Bone__GetWorldMatrix(bone)) * *self->world);
         place.SetPos(self->links[i - 1].pos);
         DebugDraw__BoxTransformed(def->box.lo, def->box.hi, place, color);
         if (withLinks) {

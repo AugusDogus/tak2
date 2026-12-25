@@ -8,7 +8,6 @@
 
 extern "C" {
 extern S32 lbl_80405F88;    // seed of the random numbers
-extern F32 lbl_80406F8C;    // 180 / pi
 
 // Heading from the actor of the script to a point. The z of the point is on top of the stack, then x.
 void GetYAngleToTarget(ts_Actor* ts, int thread) {

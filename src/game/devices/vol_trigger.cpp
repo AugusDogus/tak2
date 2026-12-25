@@ -15,8 +15,6 @@ enum {
 };
 
 extern "C" {
-extern char lbl_80344EA0[];             // vtable of PooledObject
-extern char lbl_803736A8[];             // vtable of ObbObbPair
 
 U32 CreateEmitter(const char* name, Vec3f* pos, int, int, int, int, int, int, int) asm("ParticleEmitter__Create");
 int KillEmitter(U32 emitter) asm("ParticleEmitter__Kill");
@@ -31,30 +29,6 @@ static inline float BoxBottom(CVolTrigger* self) { float y = BoxOf(self)->pos->y
 
 static inline void EmitterOn(U32& emitter) { if (emitter && !Emitter__IsActive(emitter)) StartEmitter(emitter); }
 static inline void EmitterOff(U32& emitter) { if (emitter && Emitter__IsActive(emitter)) StopEmitter(emitter); }
-
-// ObbObbPair with an inline destructor, for a test on the stack.
-struct LocalPooled {
-    GP(void) pool;
-    S32 links[3];
-    GP(char) vtable;
-    LocalPooled(void* p) { pool = p; }
-    ~LocalPooled() { vtable = lbl_80344EA0; }
-};
-struct LocalPair : LocalPooled {
-    S32 kind;
-    GP(ObbShape) a;
-    GP(ObbShape) b;
-    LocalPair(void* p, int k, ObbShape* x, ObbShape* y) : LocalPooled(p) { kind = k; vtable = lbl_803736A8; a = x; b = y; }
-};
-struct LocalObbPair : LocalPair {
-    U32 done;
-    char results[0x154];
-    Vec3f points[48];
-    char result[0x28];
-    LocalObbPair(ObbShape* x, ObbShape* y) : LocalPair(0, kPairObbObb, x, y) { done = 0; }
-    int Test() { return ObbObbPair__Test(this); }
-};
-SIZE_CHECK(LocalObbPair, sizeof(ObbObbPair));
 
 // Bounds of an instance on the ground plane.
 struct InstanceRect : RectXZ {
@@ -245,8 +219,8 @@ int CVolTrigger__Contains(CVolTrigger* self, CAvatar* avatar)
         return LenSqXZ(d) <= self->radiusSq;
     }
     ObbShape* box = BoxOf(self);
-    LocalObbPair pair(box, BoxOf(avatar));
-    LocalObbPair* p = &pair;
+    StackObbObbPair pair(box, BoxOf(avatar));
+    StackObbObbPair* p = &pair;
     return p->Test();
 }
 

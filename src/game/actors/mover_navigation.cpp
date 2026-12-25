@@ -11,7 +11,6 @@
 #include "game/water.h"
 
 extern "C" {
-extern F32 lbl_80406F70;            // pi / 2
 // 0, 10, 30, 60, 90, 120, 150, 180: degrees to both sides that CMover__AdjustHeadingToAvoidObstacles tries.
 extern const F32 lbl_8037CCC8[8];
 extern char lbl_80344EA0[];         // vtable of PooledObject
@@ -99,42 +98,8 @@ struct ProbeHit : RayHit {
     }
 };
 
-// PooledListChunk with its vtable pointer as a member: the pool is stored before the last vtable pointer, unlike in that class.
-struct ProbeListBase {
-    MarkPool* pool;
-    S32 prev, self, end;
-    void* vtable;
-    ProbeListBase(MarkPool* p) { vtable = lbl_80344EA0; pool = p; }
-};
-struct ProbeList : ProbeListBase {
-    GP(Contact) items;
-    void* operator new(unsigned n) { return ::operator new(n); }
-    void* operator new(unsigned n, MarkPool* p) throw() { return p->Alloc(n); }
-    ProbeList(MarkPool* p) : ProbeListBase(p) { vtable = lbl_80344E50; items = 0; }
-    static ProbeList* New(MarkPool* p)
-    {
-        if (p) return new (p) ProbeList(p);
-        return new ProbeList(p);
-    }
-};
-SIZE_CHECK(ProbeList, 0x18);
-
-// As CCollisionMgr::Find.
-static inline PooledListChunk* Find(CCollisionMgr* mgr, CStageEntity* query)
-{
-    MarkPool* p = &mgr->pool;
-    PooledListChunk* n = (PooledListChunk*)ProbeList::New(p);
-    if (!n) return 0;
-    mgr->Cast(n, p, query);
-    if (!n->items) {
-        PoolDelete(n);
-        n = 0;
-    }
-    return n;
-}
-
 // Casts the query without releasing earlier results; false if nothing was hit.
-static inline bool Cast(CQueryLine& q, ProbeHit& hit) { return hit.Read(q.GetRay(), Find(gCollision, &q)); }
+static inline bool Cast(CQueryLine& q, ProbeHit& hit) { return hit.Read(q.GetRay(), gCollision->Find(&q)); }
 
 static inline float Zero() { return 0.0f; }
 static inline bool NearZero(float x) { return __builtin_fabsf(x) < 1e-7f; }

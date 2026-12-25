@@ -1,5 +1,4 @@
 // A ray cast with a short parameter list, and the members of CQueryAabb.
-#define OWNS_80182D00
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/query.h"
@@ -41,9 +40,9 @@ CQueryAabb::~CQueryAabb() {}
 // CQueryAabb::StageEntity_v00: the volume in which entities are looked for is the box itself.
 extern "C" int CQueryAabb__GetStageVolume(CQueryAabb* self, StageVolume* out)
 {
-    out->kind = 2;
-    out->lo = self->box.Lo();
-    out->hi = self->box.Hi();
+    out->kind = StageVolume::kBox;
+    out->box.lo = self->box.Lo();
+    out->box.hi = self->box.Hi();
     return 1;
 }
 

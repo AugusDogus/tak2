@@ -383,7 +383,7 @@ int MeleeWeapon::TestHit(CActor* owner, RayHit* hit, RingRef<CActor>* ignore)
             hit->actor = (CActor*)hit->entity;
             CollisionPair* pair = hit->contact->touches->pair;
             if (pair->kind == kPairObbObb) {
-                ObbObbPair__GetContact(pair, &hit->pos, &hit->normal);
+                ObbObbPair__GetContact((ObbObbPair*)pair, &hit->pos, &hit->normal);
             } else {
                 hit->pos = box.Pos();
                 hit->normal.Set(0.0f, 1.0f, 0.0f);

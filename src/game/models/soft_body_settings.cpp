@@ -9,7 +9,6 @@
 static inline float Depth(const Vec3f& local) { return local.z; }
 
 extern "C" {
-extern F32 lbl_80406F8C;            // degrees in a radian
 int BindVector(CConsole* console, const char* context, const char* name, Vec3f* target, int normalize, int flags, int changeEvent,
                EventHandler* listener) asm("VarVector__Create");
 

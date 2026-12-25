@@ -12,7 +12,6 @@
 #include "math/geom.h"
 
 extern "C" {
-extern F32 lbl_80406F8C;                                // 180 / pi
 extern GP(Task) lbl_80405F20;                           // the task that runs
 
 FollowCamera* FindFollowCamera(CameraStack* stack, int type) asm("CameraList__Find");

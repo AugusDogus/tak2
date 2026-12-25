@@ -20,81 +20,7 @@ enum TongueState {
 };
 
 extern "C" {
-extern F32 lbl_80406F70;        // pi / 2
-extern char CStageEntity__vtable[];
-extern char CQuery__vtable[];
-extern char lbl_80384B20[];         // vtable of CQueryXZ
 }
-
-// CQueryXZ written out for Frog__ReactToHit, which only matches when the class id is copied member by member (Id16).
-struct GroundEntity {
-    Id16 type;
-    Flags category, includeMask, includeLacking, excludeMask, excludeLacking;
-    S32 selectShape;
-    GP(CActor) ignoreActor;
-    GP(void) shape;
-    GP(char) vtable;
-
-    GroundEntity()
-    {
-        vtable = CStageEntity__vtable;
-        type = *(const Id16*)kClass_68000000;
-        category = kLayerNone;
-        includeMask = kLayerAll;
-        includeLacking = kLayerNone;
-        excludeMask = kLayerNone;
-        excludeLacking = kLayerNone;
-        selectShape = 1;
-        ignoreActor = 0;
-        shape = 0;
-        vtable = CQuery__vtable;
-    }
-};
-struct GroundQueryBase : GroundEntity {
-    S32 ownShape;
-    SingleShapeInterface single;
-    GP(IgnoreList) ignored;
-    S32 ownsIgnored;
-    PoolMark mark;
-
-    void SetShape(void* s)
-    {
-        ownShape = 1;
-        shape = s;
-        single.SetShape(s);
-        ((CQuery*)(void*)this)->ApplyIgnored();
-    }
-    GroundQueryBase()
-    {
-        category |= kLayer20000000;
-        ignored = 0;
-        ownsIgnored = 0;
-        selectShape = 1;
-        ignoreActor = 0;
-        ownShape = 0;
-        vtable = lbl_80384B20;
-    }
-};
-struct GroundQuery : GroundQueryBase {
-    RayShape ray;
-    Vec3f end;
-
-    void SetTop(float y) { ray.Start().y = y; ray.Dir().Set(0.0f, -1.0f, 0.0f); }
-    void SetXZ(float x, float z) { ray.Start().x = x; ray.Start().z = z; }
-    void Set(float x, float y, float z) { SetTop(y); SetXZ(x, z); }
-    void Above(const Vec3f& p, float h) { Set(p.x, p.y + h, p.z); }
-
-    GroundQuery()
-    {
-        selectShape = 0;
-        SetShape(&ray);
-        ray.Init(kRayNearest, 0.0f, lbl_80405908);
-        SetTop(lbl_80405900);
-        SetXZ(0.0f, 0.0f);
-    }
-    void Destroy(int flags) asm("CQuery__dtor");
-};
-SIZE_CHECK(GroundQuery, 0x9C);
 
 static inline int HasType(const CSimple* actor, int type) { return actor->actorType == type; }
 // Returns the new value like the compound operators; Negate of math/geom.h does not.
@@ -403,12 +329,11 @@ void Frog__ReactToHit(ts_Actor* ts, int thread)
     SetY(vel, 5.0f);
 
     gCollision->pool.Rewind();
-    GroundQuery ground;
+    CQueryXZ ground;
     ground.includeMask = kLayerC0000000.Plus(kLayer10000000);
     ground.Above(self->Pos(), 0.25f);
     float t;
-    if (!gCollision->Find((CStageEntity*)(void*)&ground) || (t = MathUtil__BallisticTimeToHeight(Y(self->Pos()), ground.end.y, vel.y, self->gravity)) == 0.0f) {
-        ground.Destroy(2);
+    if (!gCollision->Find(&ground) || (t = MathUtil__BallisticTimeToHeight(Y(self->Pos()), ground.end.y, vel.y, self->gravity)) == 0.0f) {
         return;
     }
     Vec3f landing = self->Pos() + vel * t;
@@ -427,7 +352,6 @@ void Frog__ReactToHit(ts_Actor* ts, int thread)
     SetVel(self, vel);
     if (self->hasTarget)
         CSimple__RotateToYAngle(self, Atan2(self->targetPos.x - self->Pos().x, self->targetPos.z - self->Pos().z), t, 0.0f);
-    ground.Destroy(2);
 }
 
 // One frame of a run on a circle, 3.2 units per second, away from an actor. Arguments: the actor, x and z of the middle, the

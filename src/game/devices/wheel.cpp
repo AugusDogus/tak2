@@ -15,24 +15,6 @@ int KillEmitter(U32 emitter) asm("ParticleEmitter__Kill");
 }
 
 static inline int Cast(CQueryLine& query, RayHit& hit) { return hit.Fill(query.GetRay(), gCollision->Find(&query)); }
-// CQuery::Ignore with the first two stores in the other order, which this file needs.
-static inline void Ignore(CQuery& query, CActor* actor)
-{
-    query.FreeIgnored();
-    if (query.ownShape) {
-        query.selectShape = 0;
-        query.ignoreActor = actor;
-    }
-    if (!actor) {
-        query.ignored = 0;
-        query.ownsIgnored = 0;
-    } else {
-        query.ignored = CQuery::MakeIgnoreList(gCollisionInner, actor, 0);
-        MarkPool* pool = gCollisionInner;
-        query.ownsIgnored = 1;
-        query.mark.Set(pool);
-    }
-}
 
 extern "C" {
 // Destructor.
@@ -111,7 +93,7 @@ int Wheel__ProbeGround(Wheel* self)
     query.GetRay().t1 = -self->travelBottom;
     query.GetRay().SetMode(kRayNearest);
     query.GetRay().SetSides(kRayHitFront);
-    Ignore(query, self->body);
+    query.Ignore(self->body);
     RayHit hit;
     if (Cast(query, hit)) {
         self->length = Dot(axis, hit.pos - self->worldMount);

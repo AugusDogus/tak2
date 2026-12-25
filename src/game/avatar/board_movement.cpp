@@ -9,7 +9,6 @@
 #include "game/snowboard.h"
 
 extern "C" {
-extern F32 lbl_80406F8C;                    // 180 / pi
 extern Vec3f normalSum asm("lbl_803BF7AC");             // a static local of AvatarBoardState__ProbeGroundPoints, with its flag
 extern S32 normalSumIsSet asm("lbl_80405BB0");
 
@@ -95,20 +94,6 @@ Vec3f AvatarBoardState__GetWorldVelocity(AvatarBoardState* s, int noDrift)
     return v;
 }
 
-// All but the entity and the contact.
-static inline void CopyHit(RayHit& to, const RayHit& from)
-{
-    to.actor = from.actor;
-    to.pos = from.pos;
-    to.normal = from.normal;
-    to.material = from.material;
-    to.surface = from.surface;
-    to.t = from.t;
-    to.pair = from.pair;
-    to.hasColor = from.hasColor;
-    to.shade = from.shade;
-    to.color = from.color;
-}
 static inline void SetLimits(RayShape& ray, float t0, float t1) { ray.t0 = t0; ray.t1 = t1; }
 static inline void SetDir(RayShape& ray, const Vec3f& dir) { ray.dir = dir; }
 static inline int Cast(CQueryLine& query, RayHit& hit) { return hit.Fill(query.GetRay(), gCollision->Find(&query)); }
@@ -155,16 +140,16 @@ int AvatarBoardState__ProbeGround(AvatarBoardState* s, Vec3f* from, Vec3f* dir, 
         }
     }
     if (hitAbove) {
-        CopyHit(*out, above);
+        *out = above;
         *height = heightAbove;
         return 1;
     }
     if (hitBelow) {
-        CopyHit(*out, below);
+        *out = below;
         *height = heightBelow;
         return 1;
     }
-    CopyHit(*out, below);
+    *out = below;
     *height = heightBelow;
     return 0;
 }

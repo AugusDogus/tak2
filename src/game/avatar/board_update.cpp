@@ -27,7 +27,6 @@ int SpawnEffect(const char* name, Vec3f* pos, Vec3f* dir, F32* speed, int, float
     asm("ParticleEffect__Spawn");
 int SayLine(CAvatar*, const char* line, float chance) asm("CAvatar__Say");
 
-extern F32 lbl_80406F8C;                // 180 / pi
 extern S32 lbl_80405F88;                // random seed
 extern GP(BoardTrick) lbl_803A369C[];   // the tricks during a turbo, ends with a null
 extern S32 lbl_8040514C;                // debug switch, 1: the board stands still and the path of the rail is shown

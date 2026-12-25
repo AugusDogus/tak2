@@ -66,7 +66,6 @@ struct SwimRecord {
 SIZE_CHECK(SwimRecord, 0x84);
 
 extern "C" {
-extern F32 lbl_80406F70;        // pi / 2
 
 int WaterMgr_CastSegment(CWaterMgr* water, const Segment* segment, WaterHit* hit, Vec3f* flow) asm("Water__CastSegment");
 // Returns the number of the pool, or WATER_NONE.
@@ -477,7 +476,7 @@ int Water__FindSurfaceNear(Vec3f* pos, F32* height, S32* pool, Vec3f* flow, floa
             CQueryLine query;
             SetSegment(query.GetRay(), *pos, *pos - down);
             query.includeMask = kLayer80000000;
-            query.GetRay().SetMode(0x10);   // kRayNearest, here a literal
+            query.GetRay().SetMode(RayShape::kNearest);
             RayHit ground;
             if (Cast(query, ground) && ground.hasColor) *flow = ground.color * -0.2f;
         }

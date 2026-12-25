@@ -1,166 +1,17 @@
 // Axis-aligned box against an oriented box and against the terrain meshes.
-#define OWNS_8021912C
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/offset.h"
 #include "game/pool.h"
+#include "game/terrain_walk.h"
 
 extern "C" {
 extern char lbl_8037FE90[];             // vtable of AabbMeshPair
-extern char lbl_80344EA0[];             // vtable of PooledObject
-}
-
-// The triangles found by a walk, see game/collision.h.
-static inline int Count(const TriangleCells& found) { return found.count; }
-static inline void Release(TriangleCells& found)
-{
-    if (found.pool && found.lock) found.pool->Unlock(found.lock);
-    found.lock = 0;
-}
-// The next triangle without this stamp, 0 at the end.
-static inline TerrainTriangle* NextTriangle(TriangleCells& found, int stamp)
-{
-    while (found.cell != Count(found)) {
-        if (found.triangle == found.At(found.cell).count) {
-            found.cell++;
-            if (found.cell == found.count) {
-                Release(found);
-                return 0;
-            }
-            found.triangle = 0;
-        }
-        TerrainTriangle* t = found.At(found.cell).triangles[found.triangle++];
-        if (t->stamp != stamp) {
-            t->stamp = stamp;
-            return t;
-        }
-    }
-    Release(found);
-    return 0;
-}
-
-// The parts of one mesh, then the meshes one after the other. BoxTerrainWalk seen from partMesh.
-struct PartWalk {
-    GP(TerrainMesh) mesh;
-    GP(MarkPool) pool;
-    S32 part;
-    BoxToTerrain walk;
-
-    static int Active(TerrainMesh* mesh, TerrainMeshPart* p)
-    {
-        int r = 1;
-        if (!(p->layer & *mesh->layers)) r = 0;
-        return r;
-    }
-    // mesh->parts[i].stamp.current; the code only comes out right with one offset from the mesh.
-    static int Stamp(TerrainMesh* mesh, int i) { return OFF(S32, (TerrainMeshPart*)mesh + i, 0x20); }
-    int First(TerrainMesh* m)
-    {
-        mesh = m;
-        for (part = 0; part < mesh->count; part++) {
-            TerrainMeshPart* p = &mesh->parts[part];
-            if (Active(mesh, p) && BoxToTerrain__Begin(&walk, p, pool)) return 1;
-        }
-        return 0;
-    }
-    TerrainTriangle* Get(int stamp) { return NextTriangle(walk.found, stamp); }
-    TerrainTriangle* Next()
-    {
-        TerrainTriangle* t = Get(Stamp(mesh, part));
-        if (t) return t;
-        for (part++; part < mesh->count; part++) {
-            TerrainMeshPart* p = &mesh->parts[part];
-            if (Active(mesh, p) && BoxToTerrain__Begin(&walk, p, pool) && (t = Get(p->stamp.current))) return t;
-        }
-        return 0;
-    }
-};
-struct MeshWalk {
-    GP(TerrainMesh) mesh;
-    PartWalk parts;
-
-    int First(MeshShape* shape)
-    {
-        for (mesh = shape->meshes.head; mesh; mesh = mesh->next)
-            if (parts.First(mesh)) break;
-        return mesh != 0;
-    }
-    TerrainTriangle* Next()
-    {
-        TerrainTriangle* t = parts.Next();
-        while (!t) {
-            mesh = mesh->next;
-            if (!mesh) break;
-            if (parts.First(mesh)) t = parts.Next();
-        }
-        return t;
-    }
-};
-SIZE_CHECK(MeshWalk, sizeof(BoxTerrainWalk));
-static inline MeshWalk* Walk(AabbMeshPair* pair) { return (MeshWalk*)&pair->walk; }
-
-template <class T> static inline PooledArray<T>* NewArray(PooledArray<T>*, MarkPool* pool)
-{
-    if (pool) return new (pool) PooledArray<T>(pool);
-    return new PooledArray<T>(5);
-}
-template <class T> static inline void Delete(PooledArray<T>* array)
-{
-    if (array) PoolDelete(array);
-}
-// Starts a list of faces; 0 if there is no memory.
-static inline int Begin(MeshFaces& m, MarkPool* pool)
-{
-    Delete(m.edges);
-    Delete(m.vertices);
-    Delete(m.faces);
-    m.pool = pool;
-    m.vertices = 0;
-    m.edges = 0;
-    m.faces = NewArray((PooledArray<MeshFace>*)0, pool);
-    if (!m.faces) return 0;
-    m.open = 1;
-    return 1;
-}
-static inline MeshFace* AddFace(MeshFaces& m) { return m.faces->Alloc(1); }
-// Ends the list and makes room for the vertices and edges, three for each face.
-static inline void End(MeshFaces& m)
-{
-    if (m.open) {
-        int n = m.faces->count;
-        if (n <= 0) {
-            Delete(m.faces);
-            m.faces = 0;
-        } else {
-            n = n * 3;
-            m.vertices = NewArray((PooledArray<MeshVertex>*)0, m.pool);
-            if (m.vertices && !m.vertices->Reserve(n)) {
-                Delete(m.vertices);
-                m.vertices = 0;
-            }
-            m.edges = NewArray((PooledArray<MeshEdge>*)0, m.pool);
-            if (m.edges && !m.edges->Reserve(n)) {
-                Delete(m.edges);
-                m.edges = 0;
-            }
-        }
-        m.open = 0;
-    }
 }
 
 // Half size h of the first box plus the reach of the half sizes e of the second along one axis.
 static inline float Reach(float h, const Vec3f& e, float a, float b, float c) { return h + e.x * a + e.y * b + e.z * c; }
 
-// Cross of math/geom.h with the products in local variables: the shared one gives other code in AabbMeshPair__Test.
-static inline Vec3f EdgeCross(const Vec3f& a, const Vec3f& b)
-{
-    Vec3f r;
-    float x = Y(a) * Z(b) - Y(b) * Z(a);
-    float y = -(X(a) * Z(b) - X(b) * Z(a));
-    float z = X(a) * Y(b) - X(b) * Y(a);
-    Self(r).Set(x, y, z);
-    return r;
-}
 // Whether the projections p and q of a triangle lie on opposite sides of the interval -r..r.
 #define APART(p, q, r) (((p) > (r) && (q) < -(r)) || ((p) < -(r) && (q) > (r)))
 // Separating axis test of the box and the triangle with the normal n: the axes of the box, the normal, then the cross
@@ -213,8 +64,8 @@ extern "C" {
 // Separating axis test of the two boxes, done once: the axes of the first box, of the second, then their cross products.
 int AabbObbPair__Test(AabbObbPair* self)
 {
-    if (self->done & 1) return self->hit;
-    self->done |= 1;
+    if (self->done & CollisionPair::kDoneTest) return self->hit;
+    self->done |= CollisionPair::kDoneTest;
     self->hit = 0;
     const Aabb* box = &self->aabb->box;
     Vec3f half = (box->hi - box->Lo()) * 0.5f;
@@ -257,7 +108,7 @@ int AabbObbPair__Test(AabbObbPair* self)
 void AabbMeshPair__dtor(AabbMeshPair* self, int flags)
 {
     OFF(void*, self, 0x10) = lbl_8037FE90;
-    Release(self->walk.walk.found);
+    self->walk.parts.walk.found.Release();
     MeshFaces& touching = self->touching;
     Delete(touching.edges);
     Delete(touching.vertices);
@@ -269,11 +120,11 @@ void AabbMeshPair__dtor(AabbMeshPair* self, int flags)
 // Collects the triangles of the meshes that touch the box.
 void AabbMeshPair__Test(AabbMeshPair* self)
 {
-    self->done |= 1;
-    ((Aabb*)&self->walk.walk.min)->Set(self->box->box.lo, self->box->box.hi);
-    if (Begin(self->touching, self->pool)) {
-        if (Walk(self)->First(self->mesh)) {
-            while (TerrainTriangle* t = Walk(self)->Next()) {
+    self->done |= CollisionPair::kDoneTest;
+    self->walk.parts.walk.box.Set(self->box->box.lo, self->box->box.hi);
+    if (BeginFaces(self->touching, self->pool)) {
+        if (self->walk.First(self->mesh)) {
+            while (TerrainTriangle* t = self->walk.Next()) {
                 Vec3f n = t->Normal();
                 if (TouchesTriangle(self->box->box, t->P0(), t->P1(), t->P2(), n)) {
                     MeshFace* face = AddFace(self->touching);
@@ -282,14 +133,14 @@ void AabbMeshPair__Test(AabbMeshPair* self)
             }
         }
     }
-    End(self->touching);
+    EndFaces(self->touching);
     self->hit = self->touching.Count() > 0;
 }
 
 // Debug display: tests the box if that has not been done and draws the edges of the triangles it touches.
 void AabbMeshPair__DebugDraw(AabbMeshPair* self)
 {
-    if (self->done & 1) {  // the inverted test gives other code
+    if (self->done & CollisionPair::kDoneTest) {  // the inverted test gives other code
     } else {
         AabbMeshPair__Test(self);
     }

@@ -10,9 +10,6 @@
 
 extern "C" {
 // Constants here: as the variables of math/geom.h they are loaded again after each call.
-extern const F32 kPi asm("lbl_80406F68");
-extern const F32 kTwoPi asm("lbl_80406F6C");
-extern const F32 kHalfPi asm("lbl_80406F70");
 extern Mtx33 kQuarterTurnY asm("lbl_803D60B8");     // rotation by 90 degrees about y
 }
 

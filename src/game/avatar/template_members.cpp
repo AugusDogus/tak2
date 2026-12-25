@@ -8,7 +8,7 @@
 
 extern "C" {
 extern const char lbl_803735D0[];   // vtable of PooledArray<CActor*>
-extern const char lbl_80344EA0[];   // vtable of PooledObject
+extern char lbl_80344EA0[];         // vtable of PooledObject
 }
 
 extern template struct FunctorA<AvatarInteractState>;

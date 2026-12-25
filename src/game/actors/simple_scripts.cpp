@@ -102,8 +102,8 @@ void Actor__QueryFlowVector(ts_Actor* ts, int thread) {
     down.GetRay().SetSegment(actor->pos, actor->pos - height);
     up.includeMask = kLayer80000000;
     down.includeMask = kLayer80000000;
-    up.GetRay().SetMode(0x10);          // kRayNearest
-    down.GetRay().SetMode(0x10);
+    up.GetRay().SetMode(RayShape::kNearest);
+    down.GetRay().SetMode(RayShape::kNearest);
     RayHit above;
     RayHit below;
     SetY(above.pos, -10000.0f);

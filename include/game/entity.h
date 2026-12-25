@@ -2,7 +2,7 @@
 #define GAME_ENTITY_H
 // Things on the stage that take part in collision: the base class, its class ids, the collision layers, the static world.
 #include "port/types.h"
-#include "math/vec.h"
+#include "math/geom.h"
 #include "game/check.h"
 #include "game/events.h"
 #include "game/flags.h"
@@ -13,7 +13,6 @@ struct CollisionPair;
 struct Contact;             // two entities that touch (game/collision.h)
 struct MarkPool;
 struct StaticBox;
-struct TerrainQuadtree;
 struct Touch;
 template <class E> struct PooledArray;
 
@@ -100,24 +99,19 @@ extern Flags kLayer00001000;
 extern Flags kLayer0A000000;
 }
 
-// Rectangle on the ground plane.
-struct RectXZ {
-    F32 minX, minZ, maxX, maxZ;
-
-    bool Overlaps(const RectXZ* r) const { return maxX >= r->minX && minX <= r->maxX && minZ <= r->maxZ && maxZ >= r->minZ; }
-};
-SIZE_CHECK(RectXZ, 0x10);
-
 // Bounds of an entity for the broad phase (descriptive name).
 struct StageVolume {
-    S32 kind;               // 0 rectangle, 1 segment, 2 box
+    enum Kind { kRect = 0, kSegment = 1, kBox = 2 };
+
+    S32 kind;               // which of the members below holds the bounds
     RectXZ rect;            // 0x04
     Vec3f start;            // 0x14, segment
     Vec3f delta;            // 0x20
-    Vec3f lo, hi;           // 0x2C, box
+    Aabb box;               // 0x2C
 };
 SIZE_CHECK(StageVolume, 0x44);
-OFFSET_CHECK(StageVolume, lo, 0x2C);
+OFFSET_CHECK(StageVolume, start, 0x14);
+OFFSET_CHECK(StageVolume, box, 0x2C);
 
 // Base of actors, collision queries and the static world. The type string is "StageEntity", the C is by analogy.
 class CStageEntity {
@@ -137,7 +131,15 @@ public:
 
     CStageEntity(const TypeId& id)
     {
-        type = id;
+        type.value = id.value;
+        type.mask = id.mask;
+        type.childMask = id.childMask;
+        type.childShift = id.childShift;
+        category.Clear();
+        includeMask.Clear();
+        includeLacking.Clear();
+        excludeMask.Clear();
+        excludeLacking.Clear();
         category = kLayerNone;
         includeMask = kLayerAll;
         includeLacking = kLayerNone;
@@ -147,18 +149,13 @@ public:
         ignoreActor = 0;
         shape = 0;
     }
-    // The form of CActor, which copies the id word by word and clears the layers before it sets them.
-    CStageEntity(const TypeId& id, S32 none)
+    // Without clearing the layers first, which LensFlare::Draw needs. The second argument only selects this constructor.
+    CStageEntity(const TypeId& id, int)
     {
         type.value = id.value;
         type.mask = id.mask;
         type.childMask = id.childMask;
         type.childShift = id.childShift;
-        category.v = none;
-        includeMask.v = none;
-        includeLacking.v = none;
-        excludeMask.v = none;
-        excludeLacking.v = none;
         category = kLayerNone;
         includeMask = kLayerAll;
         includeLacking = kLayerNone;
@@ -190,53 +187,5 @@ public:
     virtual CollisionInterface* CollisionInterface_v03();               // slot 3, the next child
 };
 SIZE_CHECK(CollisionInterface, 0x4);
-
-// Shape node that gives out the static boxes found for an entity (descriptive name).
-class FoundBoxes : public CollisionInterface {
-public:
-    GP(MarkPool) pool;          // 0x04, memory for boxes
-    GP(PooledArray<GP(StaticBox)>) boxes; // 0x08
-    S32 current;                // 0x0C, -1 before the first box
-
-    FoundBoxes() { boxes = 0; }
-    void SetPool(MarkPool* p) { pool = p; }
-    virtual void* CollisionInterface_v00();                             // slot 0, 0x8023554C: the current box
-};
-SIZE_CHECK(FoundBoxes, 0x10);
-
-// The static scenery (type string "Static", the class name is descriptive). Its shapes are the static boxes near the entity
-// that asks.
-class CStageStatic : public CStageEntity, public CollisionInterface {
-public:
-    GP(U32) layers;             // 0x38, CCollisionMgr::layers
-    // The words of a List<TerrainQuadtree>, which needs the complete type: one tree for each section of the level.
-    struct PartList {
-        GP(TerrainQuadtree) head;
-        GP(TerrainQuadtree) tail;
-        S32 owns;
-        S32 count;
-    } parts;                    // 0x3C
-    FoundBoxes found;           // 0x4C
-
-    CStageStatic(const TypeId& id) : CStageEntity(id) {}
-    virtual CollisionInterface* StageEntity_v01(CStageEntity* other);
-    virtual int StageEntity_v02(Contact* contact);
-    virtual void StageEntity_v03(Contact* contact);
-    virtual const char* GetTypeName();
-    virtual void* CollisionInterface_v00();
-    virtual CollisionInterface* CollisionInterface_v03();
-};
-SIZE_CHECK(CStageStatic, 0x5C);
-OFFSET_CHECK(CStageStatic, layers, 0x38);
-OFFSET_CHECK(CStageStatic, found, 0x4C);
-
-// The terrain (type string "Terrain", the class name is descriptive). Its shape, a MeshShape, follows at 0x34; it is
-// CCollisionMgr::terrainShape because game/collision.h needs this header.
-class CStageTerrain : public CStageEntity {
-public:
-    CStageTerrain(const TypeId& id) : CStageEntity(id) {}
-    virtual void StageEntity_v03(Contact* contact);
-    virtual const char* GetTypeName();
-};
 
 #endif

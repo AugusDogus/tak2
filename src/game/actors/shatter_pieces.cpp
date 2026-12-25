@@ -88,7 +88,7 @@ void CShatterPieces__InitBody(CShatterPieces* self)
     SetBoxFrame(self, center, identity);
     lbl_804055D0 = 14.0f;
     char surface[0x40] = "throne";
-    self->surfaceType = SurfaceType__ResolveKineticName((char*)(CSurfaceTable*)gSurfaces, surface, -1, sizeof(surface));
+    self->surfaceType = SurfaceType__ResolveKineticName(gSurfaces, surface, -1, sizeof(surface));
     SetMass(self, 10.0f);
     SetInertia(self, 10000.0f);
     self->fading = 0;

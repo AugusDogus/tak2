@@ -185,7 +185,7 @@ void WaterPool__UpdateFloaters(WaterPool* self)
         Vec3f pos = floater->GetPos();
         int inside = ((TestObb*)&self->levelVolume)->Contains(pos);
         LocalObbPair pair(ShapeOf(self->levelVolume), (ObbShape*)floater->GetShape());
-        int touches = ObbObbPair__Test(&pair);
+        int touches = ObbObbPair__Test((ObbObbPair*)&pair);
         if (!inside && !touches) continue;
         {
             Vec3f vel = floater->GetVel();

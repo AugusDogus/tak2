@@ -9,7 +9,6 @@
 #include "game/world.h"
 
 extern "C" {
-extern F32 lbl_80406F70;                // pi / 2
 }
 
 static inline void TakeDamage(CEnemy* enemy, float damage) { enemy->health -= damage; }
