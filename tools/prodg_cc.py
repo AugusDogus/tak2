@@ -44,7 +44,7 @@ def main() -> int:
     output = args.output.resolve()
     output.parent.mkdir(parents=True, exist_ok=True)
     depfile = args.depfile.resolve() if args.depfile else None
-    dep_flags = ["-MMD"] if depfile else []
+    dep_flags = ["-MD"] if depfile else []
 
     for _ in range(ATTEMPTS):
         with tempfile.TemporaryDirectory(prefix="prodg-", dir=output.parent) as tmp:
