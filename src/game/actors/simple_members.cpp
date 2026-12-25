@@ -70,9 +70,6 @@ OFFSET_CHECK(SimpleRecord, targetAlpha, 0xAC);
 OFFSET_CHECK(SimpleRecord, carrierKey, 0xC8);
 OFFSET_CHECK(SimpleRecord, ignoredActorKey, 0xD8);
 
-extern "C" {
-}
-
 // The linker dropped the functions here, only their constants are left. The bodies are guesses.
 extern "C" float CSimple__Dropped12(int frames)
 {

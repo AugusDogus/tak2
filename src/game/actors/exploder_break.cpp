@@ -271,7 +271,7 @@ void CExploder::HandleEvent(int id, void* data, CActor* sender)
             AreaAttackEvent* attack = (AreaAttackEvent*)data;
             Vec3f away;
             away = CActor::pos - attack->pos;
-            if (attack->kind == 0x32) {
+            if (attack->kind == kWeaponGroundBlow) {
                 if (!(LenXZ(away) >= attack->range)) {
                     away.Normalize();
                     away *= 1.5f;

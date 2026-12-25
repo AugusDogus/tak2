@@ -56,22 +56,22 @@ void Actor__WeaponHitType(ts_Actor* ts, int thread) {
         Simple__GetWeaponHitInfo(hit, &weapon, 0, 0, 0, 0, 0, 0);
         switch ((U32)weapon->def->type) {
         // The original lists more types that do the same as the default; some of these are guesses.
-        case 0x1E: case 0x1F:
-        case 0x27:
-        case 0x2D: case 0x2E: case 0x30: case 0x31: case 0x32: case 0x33: case 0x34:
-        case 0x62:
+        case kWeaponHappyShot: case kWeaponFireBall:
+        case kWeaponGrapnelBola:
+        case 0x2D: case 0x2E: case 0x30: case 0x31: case kWeaponGroundBlow: case 0x33: case 0x34:
+        case kWeaponSkull:
         default:
             reaction = 1;
             break;
-        case 0x29:
-        case 0x2C:
+        case kWeaponThwarkThrow:
+        case kWeaponThwarkThrow2:
             reaction = 5;
             break;
-        case 0x2A:
-        case 0x2B:
+        case kWeaponThwarkShot:
+        case kWeaponThwarkCharged:
             reaction = 3;
             break;
-        case 0x3E:      // acorn
+        case kWeaponReturnedAcorn:
             reaction = 4;
             break;
         }

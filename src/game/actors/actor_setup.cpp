@@ -221,7 +221,7 @@ void CActor__Place(CActor* self, const Vec3f* pos, const Mtx33* rot)
     self->UpdateInstanceMatrix();
 }
 
-// Retail has the constants of seven more functions here, which its linker dropped. Their code is a guess.
+// Retail has the constants of seven more functions here, which its linker dropped: CActor__Dropped1 to CActor__Dropped7. Their code is a guess.
 
 // Places it at rest, turned about y only.
 void CActor__Dropped1(CActor* self, const Vec3f* pos, float yaw)

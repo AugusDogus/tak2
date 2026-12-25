@@ -13,10 +13,10 @@
 #include "game/inline/helpers.h"
 #include "game/inline/aligned_new.h"
 
-// Weapon types with a rule of their own.
+// The shots of the Thwark.
 enum {
-    kWeaponFirstThwark = 0x29,      // 0x29 to 0x2C, shots of the Thwark
-    kWeaponLastThwark = 0x2C
+    kWeaponFirstThwark = kWeaponThwarkThrow,
+    kWeaponLastThwark = kWeaponThwarkThrow2
 };
 
 extern "C" {
@@ -274,7 +274,7 @@ void ProjectileWeapon::Update(CActor* owner, int part, int active, Vec3f* dir, s
         v.SetY(0.6f);
     }
     // Bolas start a little higher.
-    if (d->type == 0x27 || d->type == 0x24 || d->type == 0x25 || d->type == 0x26 || d->type == 0x28) {
+    if (d->type == kWeaponGrapnelBola || d->type == kWeaponBola || d->type == kWeaponMervShot || d->type == kWeaponBindBola || d->type == kWeaponMervBola) {
         if (IsType(owner, kClass_Avatar)) {
             int guise = ((CAvatar*)owner)->inventory->guise;
             int disguised = 1;

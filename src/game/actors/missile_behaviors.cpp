@@ -358,7 +358,7 @@ extern "C" void CMissile__ImpactTether(CMissile* self, Vec3f* point, Vec3f* norm
     }
 }
 
-// Particles around the point of the impact.
+// Another function that the linker dropped, its code is a guess: particles around the point of the impact.
 extern "C" void CMissile__Dropped3(CMissile* self, Vec3f* point, Vec3f* normal, CActor*)
 {
     MissileDef* def = self->def;
@@ -616,7 +616,7 @@ extern "C" void CMissile__ThinkPiranha(CMissile* self, F32*)
     self->AddForce(drag, self->state.center);
 }
 
-// The living fighter that is nearest to the missile, 0 if it is closer than 1.
+// Another function that the linker dropped, its code is a guess: the living fighter that is nearest to the missile, 0 if it is closer than 1.
 extern "C" CActor* CMissile__Dropped4(CMissile* self)
 {
     float nearest = 3.39e38f;

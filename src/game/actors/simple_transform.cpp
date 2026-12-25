@@ -306,6 +306,7 @@ void CSimple_YRotateToFaceTargetRotVel(CSimple* self, const Vec3f* target, float
     CSimple__RotateToYAngleRotVel(self, Atan2(dx, dz), speed, delay, 0.0f);
 }
 
+// See CSimple__Dropped4.
 void CSimple__Dropped5(CSimple* self, const Vec3f* target, float seconds, float delay)
 {
     CSimple__RotateToXAngle(self, PitchOf(self->pos - *target), seconds, delay);

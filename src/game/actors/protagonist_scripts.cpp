@@ -73,7 +73,7 @@ void Protagonist__CreateAttacher(ts_Actor* ts, int thread)
     if (boneOwned && boneName) delete[] boneName;
 }
 
-// The linker dropped the function here, only its constants are left. The body is a guess.
+// The linker dropped the function here, only its constants are left. The body is a guess: stops a fall.
 void Protagonist__Dropped1(ts_Actor* ts) { ts->actorInfo.actor->vel.y = 0.0f; }
 
 // The same with a model. Whether both strings are freed depends on the second one alone.
