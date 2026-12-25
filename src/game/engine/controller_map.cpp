@@ -12,6 +12,13 @@ static inline int IsReleased(InputDevice* device, int key)
 }
 
 extern "C" {
+#ifdef WHOLE_UNIT
+ControllerMap gControllerMaps[kNumMaps];
+#else
+extern ControllerMap gControllerMaps[kNumMaps];
+#endif
+ControllerMap* lbl_80404EF0 = gControllerMaps;
+
 ControllerMap* ControllerMap__Get(int player) { return &lbl_80404EF0[player]; }
 
 // Constructor.
@@ -220,3 +227,8 @@ float StickFilter__Step(F32* filter, float v)
     return r;
 }
 }
+
+// Nothing uses these two. They stand between the variables of this file and of persistent_data.cpp; the text is the name that ends
+// kPersistentGoals.
+static const char* sLastGoalName = "-1";
+static S32 sUnusedGoal = 0;

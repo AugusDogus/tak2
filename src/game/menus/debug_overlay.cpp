@@ -13,9 +13,9 @@
 extern "C" {
 extern F32 gSecPerTick;             // average length of a frame in seconds, at most 0.1
 extern S32 lbl_803D6C30[];           // debug display of the shadows
-extern U32 gPolygonCount;            // polygons since the last full second
-extern U32 gPolygonsPerSecond;            // polygons of the second before
-extern U32 gPolygonCountTime;            // time of the last full second, in milliseconds
+U32 gPolygonCount = 0;                // polygons since the last full second
+U32 gPolygonsPerSecond = 0;           // polygons of the second before
+U32 gPolygonCountTime = 0;            // time of the last full second, in milliseconds
 void GetHeapUse(S32* freeBytes, S32* freeHandles, S32* usedBytes, S32* usedHandles) asm("MainHeap__GetStats");
 int GetHeapHighWater(int, S32* bytes) asm("MainHeap__GetLowWaterMark");
 }

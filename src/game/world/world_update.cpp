@@ -32,7 +32,7 @@ enum {
 extern "C" {
 extern const char* gAttractMovies[4];     // movies that run when nobody touches the main menu
 extern F32 gPlantFeatherDelay;                // seconds until a plant may drop feathers again
-extern F32 gUnderWaterFovPhase;                // phase of the field of view under water
+F32 gUnderWaterFovPhase = 0.0f;               // phase of the field of view under water
 
 void UpdateProjectedShadows(void* shadows, CCameraMgr* camera) asm("GroundShadowMgr__Update");
 void UpdateGroundDecals(GroundDecalMgr* decals, CCameraMgr* camera) asm("GroundDecalMgr__Update");

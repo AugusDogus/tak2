@@ -58,7 +58,6 @@ struct Quad {
 extern "C" {
 // Drawing thread
 extern char gLoadingThread[];             // the thread
-extern GP(char) gLoadingThreadStack;           // its stack
 extern char gLoadingStartQueue[];             // queues: start drawing
 extern char gLoadingStopQueue[];             // stop drawing
 extern char gLoadingStoppedQueue[];             // drawing has stopped
@@ -66,11 +65,8 @@ extern S32 gLoadingStartMessages[2];             // buffers of the queues
 extern S32 gLoadingStopMessages[2];
 extern GP(DiscMessage_LoadingScreen) gDiscMessage;
 extern S32 gDiscMessageDelay;                // frames until a disc message may appear
-extern S32 gDiscMessageShown;                // a disc message is shown, the scene stands still
-extern S32 gLoadingSceneReady;                // the scene is complete
 
 // Scene
-extern S32 gLoadingTextures;                // database with the textures
 extern LoadingQuads gLoadingQuads;
 extern Quad gProgressCorners;               // corners of the progress bar
 extern U32 gLoadingScene;                // scene handle
@@ -95,23 +91,8 @@ extern S32 gLoadingSlowMotion;                // A is held: slow motion
 extern S32 gNextStepFrame;                // frame of the next step
 extern S32 gStepsDone;                // both steps are done, the animation has to start again
 extern S32 gLastAnimationFrame;                // frame of the animation in the last frame
-extern GP(Bone) gLoadingNeck;           // neck
-extern GP(Bone) gLoadingFootLeft;           // left foot
-extern GP(Bone) gLoadingFootRight;           // right foot
-extern GP(Bone) gLoadingHandLeft;           // left hand
-extern GP(Bone) gLoadingHandRight;           // right hand
-extern U8 gLoadingFootLeftId;                 // number of the left foot
-extern U8 gLoadingFootRightId;                 // of the right foot
-extern F32 gLoadingHeadScale;                // size of the head
-extern F32 gLoadingFootScale;                // of the feet
-extern F32 gLoadingHandScale;                // of the hands
 
 // Particles
-extern GP(void) gBallEmitter;           // emitter of the ball that flies around him
-extern GP(void) gStarsEmitter;           // of the stars
-extern GP(void) gSparksEmitter1;           // of two trails of sparks
-extern GP(void) gSparksEmitter2;
-extern GP(void) gUnusedLoadingEmitter;           // never created
 extern Vec3f gBallPos;              // place of the ball
 extern Vec3f gSparksPos1;              // of the trails
 extern Vec3f gSparksPos2;
@@ -122,11 +103,45 @@ extern F32 gSparksT;                // place of the trails on the path
 extern S32 gSparksOn;                // the trails are on
 extern S32 lbl_804063E0;                // not used
 
+S32 gLoadingScreenOn = 0;                    // the loading screen is up
+void* gBallEmitter = 0;                      // emitter of the ball that flies around him
+void* gStarsEmitter = 0;                     // of the stars
+void* gSparksEmitter1 = 0;                   // of two trails of sparks
+void* gSparksEmitter2 = 0;
+void* gUnusedLoadingEmitter = 0;             // never created
+S32 gLoadingTextures = 0;                    // database with the textures
+Bone* gLoadingNeck = 0;
+Bone* gLoadingFootLeft = 0;
+Bone* gLoadingFootRight = 0;
+Bone* gLoadingHandLeft = 0;
+Bone* gLoadingHandRight = 0;
+U8 gLoadingFootLeftId = 0xFF;                // number of the bone
+U8 gLoadingFootRightId = 0xFF;
+F32 gLoadingHeadScale = 1.0f;
+F32 gLoadingFootScale = 1.0f;
+F32 gLoadingHandScale = 1.0f;
+S32 gDiscMessageShown = 0;                   // a disc message is shown, the scene stands still
+S32 gLoadingSceneReady = 0;                  // the scene is complete
+char* gLoadingThreadStack = 0;               // stack of the drawing thread
+}
+static S32 sUnusedAlpha = 255;               // no code uses it
+
+extern "C" {
 extern S32 gRandomSeed;                // seed of the random numbers
 extern Vec3f kZeroVector;              // zero
 extern Vec3f kUpVector;              // y axis
-extern const char* gPlayerModelNames[];      // files of the characters
-extern PathRemap kArchivePathRemap[];        // names in an archive: .fnt is .dbf and so on
+
+// Names in an archive: .fnt is .dbf and so on.
+PathRemap kArchivePathRemap[] = {
+    { ".fnt", ".dbf" },
+    { ".tbd", ".dsd" },
+    { ".tbl", ".dst" },
+    { ".ico", ".dbi" },
+    { ".xml", ".dbx" },
+    { ".mih", ".dmh" },
+    { ".var", ".dv" },
+    { 0, 0 }
+};
 
 int DVDGetDriveStatus();
 int OSSuspendThread(void*);

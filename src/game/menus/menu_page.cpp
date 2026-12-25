@@ -2,6 +2,10 @@
 #include "game/functions.h"
 #include "game/menu.h"
 
+extern "C" {
+MenuPage* gMenuPages = 0;
+}
+
 // The first page of the list, null if there is none.
 extern "C" MenuPage* MenuPage__GetFirst() { return gMenuPages; }
 

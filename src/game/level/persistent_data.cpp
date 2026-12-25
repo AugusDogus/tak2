@@ -21,8 +21,6 @@ struct PersistentGoal {
 
 extern "C" {
 extern PersistentGoal kPersistentGoals[];   // ends with the name "-1", which is the only row in the game
-extern S32 gWarpTitleIndex;                // text buffer used last
-extern char gWarpTitleBuffers[2][0x32];
 }
 
 enum { MATCH_ENTRY = MATCH_NAME | MATCH_KEY | MATCH_LEVEL };
@@ -85,10 +83,12 @@ void PersistentData__GetWarpPosition(PersistentData* self, Vec3f* pos, F32* yaw)
 // Text for a warp destination: the title of its level, or what to show if there is none. Two buffers take turns.
 char* PersistentData__GetWarpTitle(PersistentData*, PersistentEntry* warp, int isHere)
 {
-    int i = gWarpTitleIndex ^= 1;
-    if (!warp) strcpy(gWarpTitleBuffers[i], isHere ? "???" : "None available");
-    else sprintf(gWarpTitleBuffers[i], "%s", (const char*)gLevels[warp->level].title);
-    return gWarpTitleBuffers[gWarpTitleIndex];
+    static char buffers[2][0x32];
+    static S32 index = 0;               // buffer used last
+    int i = index ^= 1;
+    if (!warp) strcpy(buffers[i], isHere ? "???" : "None available");
+    else sprintf(buffers[i], "%s", (const char*)gLevels[warp->level].title);
+    return buffers[index];
 }
 
 // Appends an entry, null if the table is full.

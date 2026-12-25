@@ -63,10 +63,30 @@ struct RumbleSwitch {
 extern "C" {
 extern S32 gDiscError;            // error of the disc drive, 0 for none
 extern S32 gTimeModeBeforeDiscError;            // mode of gTime when the device error box was opened
-extern S32 gCheatInput[8];         // the last buttons pressed in the pause menu, a ring
-extern S32 kCheatButtons[8];         // the cheat: B X Y Y B X Y Y
-extern S32 gCheatInputCount;            // number of entries written to gCheatInput
 void GoToWarp(PersistentData* data, int level, const char* key, int value) asm("PersistentData__WarpTo");
+}
+
+// Bits of the buttons in a cheat.
+enum {
+    kPauseCheatUp = 0x1,
+    kPauseCheatDown = 0x2,
+    kPauseCheatLeft = 0x4,
+    kPauseCheatRight = 0x8,
+    kPauseCheatY = 0x10,
+    kPauseCheatA = 0x20,
+    kPauseCheatB = 0x40,
+    kPauseCheatX = 0x80,
+    kPauseCheatKey14 = 0x100,
+    kPauseCheatStart = 0x200
+};
+
+extern "C" {
+S32 kCheatButtons[8] = { kPauseCheatB, kPauseCheatX, kPauseCheatY, kPauseCheatY, kPauseCheatB, kPauseCheatX, kPauseCheatY, kPauseCheatY };
+S32 gCheatInput[8] = { 0 };             // the last buttons pressed in the pause menu, a ring
+}
+static S32 sUnusedCheatButtons[8] = { kPauseCheatB, kPauseCheatX, kPauseCheatB, kPauseCheatX, kPauseCheatB, kPauseCheatX, kPauseCheatB, kPauseCheatX };
+extern "C" {
+S32 gCheatInputCount = 0;               // number of entries written to gCheatInput
 }
 
 // The word behind MenuList::SetUserData tells what the message box is open for; the callback does not get it.
@@ -235,16 +255,16 @@ void PauseMenu::PollInput() {
             if (MenuInput__RightPressed(i)) list->OnRight();
             if (pauseList.IsOpen() && gWorld->setup->state == SETUP_LEVEL && gTime.mode == Clock::kPaused) {
                 int buttons = 0;
-                if (pad->IsPressed(PADKEY_UP)) buttons = 1;
-                if (pad->IsPressed(PADKEY_DOWN)) buttons |= 2;
-                if (pad->IsPressed(PADKEY_LEFT)) buttons |= 4;
-                if (pad->IsPressed(PADKEY_RIGHT)) buttons |= 8;
-                if (pad->IsPressed(PADKEY_Y)) buttons |= 0x10;
-                if (pad->IsPressed(PADKEY_A)) buttons |= 0x20;
-                if (pad->IsPressed(PADKEY_B)) buttons |= 0x40;
-                if (pad->IsPressed(PADKEY_X)) buttons |= 0x80;
-                if (pad->IsPressed(14)) buttons |= 0x100;
-                if (pad->IsPressed(PADKEY_START)) buttons |= 0x200;
+                if (pad->IsPressed(PADKEY_UP)) buttons = kPauseCheatUp;
+                if (pad->IsPressed(PADKEY_DOWN)) buttons |= kPauseCheatDown;
+                if (pad->IsPressed(PADKEY_LEFT)) buttons |= kPauseCheatLeft;
+                if (pad->IsPressed(PADKEY_RIGHT)) buttons |= kPauseCheatRight;
+                if (pad->IsPressed(PADKEY_Y)) buttons |= kPauseCheatY;
+                if (pad->IsPressed(PADKEY_A)) buttons |= kPauseCheatA;
+                if (pad->IsPressed(PADKEY_B)) buttons |= kPauseCheatB;
+                if (pad->IsPressed(PADKEY_X)) buttons |= kPauseCheatX;
+                if (pad->IsPressed(14)) buttons |= kPauseCheatKey14;
+                if (pad->IsPressed(PADKEY_START)) buttons |= kPauseCheatStart;
                 if (buttons) RecordCheat(buttons);
             }
             MenuInput__Key14Pressed(i);

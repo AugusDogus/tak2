@@ -22,15 +22,22 @@ struct DiscMessage {
 };
 
 extern "C" {
-extern S32 gDiscErrorShown;                // the disc error thread has drawn a message
-extern S32 gSkipTitleOnce;                // either of these two skips the title screen
-extern S32 gSkipTitle;
+S32 gDiscErrorThread[0x318 / 4];           // OSThread of the disc error thread
+S32 gDiscErrorShown = 0;                   // the disc error thread has drawn a message
+GameApp* gGameStatic = &gGameMgrStatic;
+CGameMgr* gGame = 0;
+S32 lbl_80404EE0 = 1;                      // value of CGameMgr::GameApp_v03
+S32 gSkipTitleOnce = 0;                    // either of these two skips the title screen
+S32 gSkipTitle = 0;
+}
+static S32 sUnusedLevel = -1;              // no code uses it
+
+extern "C" {
 extern GP(char) gLoadingThreadStack;           // stack of the loading threads, 0x2000 bytes
 extern ModelRef gGuiseModel;           // result of CGameMgr__GetGuiseModel
 extern char kKaravanDatabase[];             // built-in files: fonts\Karavan.dbl,
 extern char kKaravanFont[];             // fonts\Karavan.fnt,
 extern char kSaveIcon[];             // and the banner and icon of the save file
-extern char gDiscErrorThread[];             // OSThread of the disc error thread
 
 int OSResumeThread(void* thread);
 void OSCancelThread(void* thread);

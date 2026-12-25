@@ -41,8 +41,8 @@ struct AlchemyCard {
     S32 found;                      // 0x14
     S32 reward;                     // 0x18, AlchemyReward
     union {
-        S32 rewardId;               // 0x1C, level or character, level -1: none
-        GP(const char) rewardFlag;
+        GP(const char) rewardFlag;  // 0x1C
+        S32 rewardId;               // level or row of gDinkyCharacters, level -1: none
     };
     GP(const char) name;            // 0x20
     GP(const char) description;     // 0x24
@@ -57,8 +57,72 @@ struct StyledText : MenuItem {
     virtual void CTextItem__SetTextStyle(float height, float spacing, float justify, float wrapWidth, float unused);
 };
 
+// The first member of a union is the one that an initialiser sets.
+#define REWARD_ID(id) ((const char*)(id))
+
 extern "C" {
-extern AlchemyCard gAlchemyCards[kAlchemyCards];
+AlchemyCard gAlchemyCards[kAlchemyCards] = {
+    { LEVEL_ST1D1, 0, { 17, 6, 22 }, 0, 0, kRewardOnePlayerGame, REWARD_ID(LEVEL_D_FLEA),
+      "Flea Flyer - One Player", "Unlock 1 player Flea Flyer Dinky Game" },
+    { LEVEL_ST1D1, 0, { 5, 2, 8 }, 0, 0, kRewardFlag, "XMenu_Tak2Opening",
+      "View Tak2 Opening Cinematic", "Unlock Tak2 Opening Cinematic in Extras Menu" },
+    { LEVEL_ST1N2, 0, { 19, 62, 48 }, 0, 0, kRewardBothGames, REWARD_ID(LEVEL_D_HEAD),
+      "Balloon Head Showdown - One and Two Player", "Unlock 1 and 2 player Balloon Head Showdown Dinky Game" },
+    { LEVEL_ST1N2, 0, { 23, 9, 4 }, 0, 0, kRewardFlagWithEvent, "UnlockableFeatherColor",
+      "Tak's Feather Color", "Unlock Change Tak's Feather Color" },
+    { LEVEL_ST1D2, 0, { 37, 1, 8 }, 0, 0, kRewardTwoPlayerGame, REWARD_ID(LEVEL_D_VINE),
+      "Vine Climb - Two Player", "Unlock 2 player Vine Climb Dinky Game" },
+    { LEVEL_ST1D2, 0, { 5, 2, 2 }, 0, 0, kRewardCharacter, REWARD_ID(CHARACTER_JB),
+      "Lok Character for Dinky Games", "Unlock Lok Character for Dinky Games" },
+    { LEVEL_ST1N3, 0, { 31, 27, 3 }, 0, 0, kRewardFlagWithEvent, "UnlockableStrongerMagnet",
+      "Increased mana magnet", "Unlock increased Mana Magnet" },
+    { LEVEL_ARENA, 0, { 8, 13, 68 }, 0, 0, kRewardOnePlayerGame, REWARD_ID(LEVEL_D_ARENA),
+      "Gloomleaf Arena - One Player", "Unlock 1 player Gloomleaf Arena Dinky Game" },
+    { LEVEL_PLNTRM1A, 0, { 41, 41, 5 }, 0, 0, kRewardTwoPlayerGame, REWARD_ID(LEVEL_D_KRASHKOURSE),
+      "Krash Kourse - Two Player", "Unlock 2 player Krash Kourse Dinky Game" },
+    { LEVEL_ST1D3, 0, { 6, 16, 6 }, 0, 0, kRewardFlag, "XMenu_Commercials",
+      "View Commercials", "Unlock Viewing Commercials in Extras Menu" },
+    { LEVEL_ST1N4, 0, { 20, 33, 103 }, 0, 0, kRewardTwoPlayerGame, REWARD_ID(LEVEL_D_PULT),
+      "Catapult Chaos - Two Player", "Unlock 2 player Catapult Chaos Dinky Game" },
+    { LEVEL_ST1N4, 0, { 7, 17, 14 }, 0, 0, kRewardFlag, "XMenu_Music",
+      "Game music", "Unlock game music in Extras Menu" },
+    { LEVEL_PLNTRM1A, 0, { 2, 18, 31 }, 0, 0, kRewardFlagWithEvent, "UnlockableParticle",
+      "New particle effects", "Unlock new particle effects" },
+    { LEVEL_ST1D3, 0, { 81, 105, 1 }, 0, 0, kRewardOnePlayerGame, REWARD_ID(LEVEL_D_KUALIFIER),
+      "Barrel Blitz - One Player", "Unlock 1 player Barrel Blitz Dinky Game" },
+    { LEVEL_PLNTRM1B, 0, { 50, 71, 18 }, 0, 0, kRewardTwoPlayerGame, REWARD_ID(LEVEL_D_SKEE),
+      "Chuckin\x92 Chickens - One and Two Player", "Unlock 1 and 2 player Chuckin\x92 Chickens Dinky Game" },
+    { LEVEL_PLNTRM1B, 0, { 36, 55, 4 }, 0, 0, kRewardFlag, "XMenu_SFX1",
+      "Sound Effects Set 1", "Unlock Sound Effects 1 in Extras Menu" },
+    { LEVEL_ANMLTMPL, 0, { 142, 43, 83 }, 0, 0, kRewardTwoPlayerGame, REWARD_ID(LEVEL_D_DART),
+      "Dart Tomb Dodgem - Two Player", "Unlock 2 player Dart Tomb Dodgem Dinky Game" },
+    { LEVEL_ANMLTMPL, 0, { 38, 19, 16 }, 0, 0, kRewardCharacter, REWARD_ID(CHARACTER_DAVE2),
+      "JB Character for Dinky Games", "Unlock JB Character for Dinky Games" },
+    { LEVEL_ANMLTMPL, 0, { 17, 4, 11 }, 0, 0, kRewardFlag, "XMenu_TakSuitPics",
+      "Pictures of the Tak suit", "Unlock Pictures of the Tak suit in Extras Menu" },
+    { LEVEL_ST2RAA, 0, { 179, 61, 131 }, 0, 0, kRewardOnePlayerGame, REWARD_ID(LEVEL_D_GLIDE),
+      "Glide Ride - One Player", "Unlock 1 player Glide Ride Dinky Game" },
+    { LEVEL_ST2RAA, 0, { 0, 13, 44 }, 0, 0, kRewardCharacter, REWARD_ID(CHARACTER_FLORA),
+      "Fauna Character for Dinky Games", "Unlock Fauna Character for Dinky Games" },
+    { LEVEL_ST2RAB, 0, { 203, 17, 202 }, 0, 0, kRewardTwoPlayerGame, REWARD_ID(LEVEL_D_TENNIS),
+      "Chicken Tennis - Two Player", "Unlock 2 player Chicken Tennis Dinky Game" },
+    { LEVEL_ST2RAB, 0, { 51, 37, 30 }, 0, 0, kRewardFlag, "XMenu_ConceptArt",
+      "View Concept Art", "Unlock Viewing Concept Art in Extras Menu" },
+    { LEVEL_ANMLPZZL, 0, { 149, 62, 281 }, 0, 0, kRewardBothGames, REWARD_ID(LEVEL_D_FROGGER),
+      "Frog Derby - One and Two Player", "Unlock 1 and 2 player Frog Derby Dinky Game" },
+    { LEVEL_ANMLPZZL, 0, { 35, 171, 55 }, 0, 0, kRewardCharacter, REWARD_ID(CHARACTER_FAUNA),
+      "Dead Juju Character for Dinky Games", "Unlock Dead Juju Character for Dinky Games" },
+    { LEVEL_ANMLPZZL, 0, { 88, 21, 30 }, 0, 0, kRewardFlag, "XMenu_Tak1GameCinematic",
+      "View Tak1 Game Cinematic", "Unlock Tak1 Game Cinematic in Extras Menu" },
+    { -1, 0, { 204, 127, 233 }, 0, 0, kRewardBothGames, REWARD_ID(LEVEL_D_SNOWTRICK),
+      "Snowboard Air Time - One and Two Player", "Unlock 1 and 2 player Snowboard Air Time Dinky Game" },
+    { -1, 0, { 30, 47, 7 }, 0, 0, kRewardFlag, "XMenu_SFX2",
+      "Sound Effects Set 2", "Unlock Sound Effects 2 in Extras Menu" },
+    { -1, 0, { 52, 29, 18 }, 0, 0, kRewardFlag, "XMenu_Tak1Intro",
+      "View Tak1 Opening Cinematic", "Unlock Tak1 Opening Cinematic in Extras Menu" },
+    { -1, 0, { 2, 363, 99 }, 0, 0, kRewardCharacter, REWARD_ID(CHARACTER_DEADJUJU),
+      "Tlaloc Character for Dinky Games", "Unlock Tlaloc Character for Dinky Games" },
+};
 }
 
 static inline AvatarInventory* Items(CAvatar* player) { return player->inventory; }
