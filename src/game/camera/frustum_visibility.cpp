@@ -5,7 +5,7 @@
 extern "C" {
 
 // Makes the frustum the current one and tests the sphere and the box against it.
-int Frustum__TestSphereAndAABBIn(Frustum* frustum, const Sphere* sphere, const Aabb* box, U8* crossed, int unused,
+int Frustum__TestSphereAndAABBIn(Frustum* frustum, const Sphere* sphere, const Aabb* box, U8* crossed, S32* unused,
                                  int sky) {
     Frustum__SetCurrent(frustum);
     return Frustum__IsSphereAndAABBVisible(sphere, box, crossed, unused, sky);

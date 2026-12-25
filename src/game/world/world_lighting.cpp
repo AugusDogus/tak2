@@ -3,49 +3,40 @@
 #include "game/light.h"
 #include "game/variables.h"
 #include "math/color.h"
-#include "game/inline/placement_new.h"
 
 enum { kWorldLights = 5 };
 
-// The arrays of WorldLighting whose elements have constructors.
-struct LightArrays {
-    WorldLight lights[kWorldLights];
-    HwLight hwLights[kWorldLights];
-};
-
-extern "C" {
 // Constructor: the default settings, with two directional lights.
-WorldLighting* WorldLighting__Construct(WorldLighting* self)
+WorldLighting::WorldLighting()
 {
-    new (self->lights) LightArrays;     // empty constructors
-    self->skyColor.Set(148.0f, 176.0f, 180.0f);
-    self->clipNear = 0.1f;
-    self->clipFar = 500.0f;
-    self->fogDensity = 0.2f;
-    self->fogStart = 0.4f;
-    self->fogEnd = 1.0f;
-    self->fogColor = self->skyColor;
-    self->shadowColor.Set(208.0f, 208.0f, 208.0f);
-    self->shadowAlpha = 255.0f;
-    self->ambient.Set(0.25f, 0.25f, 0.25f);
-    memset(self->lights, 0, sizeof(self->lights));
+    skyColor.Set(148.0f, 176.0f, 180.0f);
+    clipNear = 0.1f;
+    clipFar = 500.0f;
+    fogDensity = 0.2f;
+    fogStart = 0.4f;
+    fogEnd = 1.0f;
+    fogColor = skyColor;
+    shadowColor.Set(208.0f, 208.0f, 208.0f);
+    shadowAlpha = 255.0f;
+    ambient.Set(0.25f, 0.25f, 0.25f);
+    memset(lights, 0, sizeof(lights));
     Vec3f pos, color;
     pos.Set(783.89795f, 490.066f, 782.696f);
     color.Set(0.48600003f, 0.43200004f, 0.43400002f);
-    WorldLighting__SetLight(self, 0, 1, 1, &pos, &color, 1.0f, 1.0f);
+    WorldLighting__SetLight(this, 0, 1, 1, &pos, &color, 1.0f, 1.0f);
     pos.Set(-103.772f, 128.638f, -59.1549f);
     color.Set(0.28054905f, 0.24211767f, 0.2959216f);
-    WorldLighting__SetLight(self, 1, 1, 1, &pos, &color, 4.0f, 6.0f);
+    WorldLighting__SetLight(this, 1, 1, 1, &pos, &color, 4.0f, 6.0f);
     int used = 0;
     for (int i = 0; i < kWorldLights; i++) {
         if (used <= kWorldLights - 1) {
-            self->handles[used] = 0;
+            handles[used] = 0;
             used++;
         }
     }
-    return self;
 }
 
+extern "C" {
 // Reads the settings from a section of a variable file. They are console variables only while the file is read.
 int WorldLighting__Load(WorldLighting* self, const char* path, const char* section, int)
 {

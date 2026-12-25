@@ -7719,7 +7719,7 @@ void fn_802706B0();
 void Frustum__Setup(Frustum* f, float nearClip, float farClip, int fogOn, float fogStart, float fogEnd, float fov, float aspect);
 void Frustum__SetFog(Frustum* f, int fogOn, float fogStart, float fogEnd);
 void Frustum__TransformToWorld(Frustum* f, const Mtx44* cameraToWorld);
-int Frustum__TestSphere(Frustum* f, const Sphere* s, U8* crossed, int);
+int Frustum__TestSphere(Frustum* f, const Sphere* s, U8* crossed, S32*);
 int Frustum__TestAABB(Frustum* f, const Aabb* box, U8* crossed);
 int Frustum__TestAABBCurrent(const Aabb* box, int sky);
 int Frustum__TestSphereCurrent(const Sphere* s, int sky);
@@ -7727,12 +7727,12 @@ int Frustum__IsSphereVisible(const Sphere* s, int sky);
 int Frustum__IsAABBVisible(const Aabb* box, int sky);
 int Frustum__TestSphereIn(Frustum* f, const Sphere* s, int sky);
 int Frustum__TestAABBIn(Frustum* f, const Aabb* box, int sky);
-int Frustum__TestSphereAndAABBCurrent(const Sphere* s, const Aabb* box, U8* crossed, int unused, int sky);
+int Frustum__TestSphereAndAABBCurrent(const Sphere* s, const Aabb* box, U8* crossed, S32* unused, int sky);
 void Frustum__SetCurrent(Frustum* f);
-int Frustum__IsSphereAndAABBVisible(const Sphere* s, const Aabb* box, U8* crossed, int unused, int sky);
+int Frustum__IsSphereAndAABBVisible(const Sphere* s, const Aabb* box, U8* crossed, S32* unused, int sky);
 #endif
 #ifndef OWNS_802720D4
-int Frustum__TestSphereAndAABBIn(Frustum* frustum, const Sphere* sphere, const Aabb* box, U8* crossed, int unused, int sky);
+int Frustum__TestSphereAndAABBIn(Frustum* frustum, const Sphere* sphere, const Aabb* box, U8* crossed, S32* unused, int sky);
 int RenderSystem__Initialize();
 void RenderSystem__Reset();
 void RenderSystem__Shutdown();
@@ -9892,7 +9892,6 @@ void TireTrackMgr__FreeAllPieces(TireTrackMgr* self);
 PooledTireTrack* TireTrackMgr__AllocPiece(TireTrackMgr* self, TireTrackSet* set);
 void TireTrackMgr__FreePiece(TireTrackMgr* self, PooledTireTrack* piece);
 void TireTrackMgr__FreeOldestPieces(TireTrackMgr* self);
-WorldLighting* WorldLighting__Construct(WorldLighting* self);
 int WorldLighting__Load(WorldLighting* self, const char* path, const char* section, int);
 void WorldLighting__Apply(WorldLighting* self, int withLights);
 void WorldLighting__SetLight(WorldLighting* self, unsigned index, int on, int infinite, Vec3f* pos, Vec3f* color, float falloffStart, float falloff);
@@ -10109,10 +10108,10 @@ void GXSetLineWidth(int, int);
 void GXSetCullMode(int);
 void GXSetDispCopySrc(unsigned short, unsigned short, unsigned short, unsigned short);
 void GXSetTexCopySrc(int, int, int, int);
-int GXSetDispCopyDst(unsigned short, unsigned short);  // declared differently in Gfx__Clear
+void GXSetDispCopyDst(unsigned short, unsigned short);
 void GXSetTexCopyDst(int, int, int, int);
 void GXSetCopyClamp(int);
-void GXSetDispCopyYScale(float);
+unsigned GXSetDispCopyYScale(float);
 void GXSetCopyClear(Color, unsigned);  // declared differently in Gfx__Clear
 void GXSetCopyFilter(unsigned char, unsigned, int, void*);
 void GXCopyDisp(char*, int);

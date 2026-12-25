@@ -30,7 +30,7 @@ static Vec2f kLightGlowTexCoords[4] = { Vec2f(0.0f, 0.0f), Vec2f(1.0f, 0.0f), Ve
 LightGlowSet::LightGlowSet()
 {
     textureSet = 0;
-    unk_10 = 0;
+    memory = 0;
     glows = 0;
     count = 0;
 }
@@ -38,7 +38,7 @@ LightGlowSet::LightGlowSet()
 LightGlowSet::~LightGlowSet()
 {
     if (textureSet) EffectHandle__ReleaseGroup(kGlowGroup);
-    if (unk_10) MemFree(unk_10);
+    if (memory) MemFree(memory);
     if (glows) {
         delete[] glows;
         glows = 0;
@@ -220,19 +220,13 @@ extern "C" int LightGlowSet__DrawMovingGlow(LightGlowSet* self, const Mtx44* vie
     return 1;
 }
 
-// The functions named Dropped stand for functions that retail does not have: its linker dropped what nothing calls, but kept their
-// constants. The constants are retail's, the code is a guess.
-// Whether a point is on the screen with nothing in front of it.
-extern "C" int LightGlowSet__Dropped1(LightGlowSet* self, const Mtx44* viewProjection, const Vec3f* eye, const Vec3f* point)
+// Dropped by the linker of the original, which kept its constants. The code is a guess.
+extern "C" float LightGlowSet__Dropped1(const Mtx44* viewProjection, const Vec3f* point)
 {
     Vec2f screen;
     float distance;
-    if (!Project(*point, *viewProjection, screen, distance)) return 0;
-    CQueryLine query;
-    SetSegment(query.GetRay(), *eye, *point);
-    query.GetRay().t1 = 0.98f;
-    query.GetRay().SetMode(kRayAny);
-    return CastQuery(&query) == 0;
+    if (!Project(*point, *viewProjection, screen, distance)) return distance;
+    return 0.98f;
 }
 
 // The five functions of a glow sprite: constructor, destructor, creation,

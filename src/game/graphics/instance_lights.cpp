@@ -3,7 +3,6 @@
 #include "game/files.h"
 #include "game/light.h"
 #include "game/model.h"
-#include "game/offset.h"
 #include "math/geom.h"
 
 enum { kMaxAmbientLights = 2, kMaxLights = 3 };
@@ -19,22 +18,16 @@ S32 gDrawLightLines = 0;            // draw lines to the lights in use
 static F32 noAmbient[3] = { 0.0f, 0.0f, 0.0f };     // ambient colour without ambient lights: black
 static F32 unusedColor[3] = { 0.0f, 0.0f, 0.0f };
 
-// Entry i of a list of a LightSet. Array elements would give other code.
-#define AMBIENT_LIGHT(set, i) OFF(Light*, set, (i) * 8 + 0x08)
-#define AMBIENT_DIST(set, i) OFF(F32, set, (i) * 8 + 0x0C)
-#define POINT_LIGHT(set, i) OFF(Light*, set, (i) * 8 + 0x1C)
-#define POINT_DIST(set, i) OFF(F32, set, (i) * 8 + 0x20)
-#define DIRECTIONAL_LIGHT(set, i) OFF(Light*, set, (i) * 8 + 0x38)
-#define DIRECTIONAL_DIST(set, i) OFF(F32, set, (i) * 8 + 0x3C)
-// Appends to the list at offset `list` of the set, with distance 0.
-#define APPEND_LIGHT(set, count, list, light) \
+// In this file (self->point + i)->light stands for self->point[i].light, which gives other code.
+// Appends a light to a list of the set, with distance 0. The original adds the place in the list to the set, not to the list.
+#define APPEND_LIGHT(set, list, listCount, added) \
     do { \
-        int entry = set->count * 8; \
-        OFF(Light*, (char*)set + entry, list) = light; \
-        U32 n = set->count; \
-        entry = n * 8; \
-        OFF(F32, (char*)set + entry, list + 4) = 0.0f; \
-        set->count = n + 1; \
+        int entry = set->listCount * sizeof(LightRef); \
+        ((LightSet*)((char*)set + entry))->list[0].light = added; \
+        U32 n = set->listCount; \
+        entry = n * sizeof(LightRef); \
+        ((LightSet*)((char*)set + entry))->list[0].dist = 0.0f; \
+        set->listCount = n + 1; \
     } while (0)
 
 LightSet::LightSet() { memset(this, 0, sizeof(LightSet)); }
@@ -57,7 +50,7 @@ void LightSet__Fill(LightSet* self, U32 mask)
             for (i = 0; i < gLightMgr.count; i++) {
                 Light* light = gLightMgr.lights[i];
                 if (light->type == kLight_Ambient && (light->flags & kLight_On)) {
-                    APPEND_LIGHT(self, ambientCount, 0x08, light);
+                    APPEND_LIGHT(self, ambient, ambientCount, light);
                 }
             }
             self->flags |= kLightSet_Ambient;
@@ -70,7 +63,7 @@ void LightSet__Fill(LightSet* self, U32 mask)
             for (i = 0; i < gLightMgr.count; i++) {
                 Light* light = gLightMgr.lights[i];
                 if (light->type == kLight_Point && (light->flags & kLight_On)) {
-                    APPEND_LIGHT(self, pointCount, 0x1C, light);
+                    APPEND_LIGHT(self, point, pointCount, light);
                 }
             }
             self->flags |= kLightSet_Point;
@@ -83,7 +76,7 @@ void LightSet__Fill(LightSet* self, U32 mask)
             for (i = 0; i < gLightMgr.count; i++) {
                 Light* light = gLightMgr.lights[i];
                 if (light->type == kLight_Directional && (light->flags & kLight_On)) {
-                    APPEND_LIGHT(self, directionalCount, 0x38, light);
+                    APPEND_LIGHT(self, directional, directionalCount, light);
                 }
             }
             self->flags |= kLightSet_Directional;
@@ -102,7 +95,7 @@ void LightSet__Update(LightSet* self, Vec3f* pos, U32 mask, int posed)
     gLitMask = mask;
     if (self->flags & kLightSet_Ambient) {
         for (i = 0; i < self->ambientCount; i++)
-            AMBIENT_DIST(self, i) = DistSq(AMBIENT_LIGHT(self, i)->pos, gLitPosition);
+            (self->ambient + i)->dist = DistSq((self->ambient + i)->light->pos, gLitPosition);
     }
     // Dynamic lights are point lights: while there are any, the choice is made again.
     if (self->flags & kLightSet_Point) {
@@ -112,15 +105,15 @@ void LightSet__Update(LightSet* self, Vec3f* pos, U32 mask, int posed)
     }
     if (self->flags == (kLightSet_Ambient | kLightSet_Point | kLightSet_Directional | kLightSet_Filled)) return;
     if (!(self->flags & kLightSet_Ambient)) {
-        for (i = 0; i < kMaxAmbientLights; i++) AMBIENT_DIST(self, i) = 3.39e38f;
+        for (i = 0; i < kMaxAmbientLights; i++) (self->ambient + i)->dist = 3.39e38f;
         self->ambientCount = 0;
     }
     if (!(self->flags & kLightSet_Point) || gLightMgr.dynamicCount) {
-        for (i = 0; i < kMaxLights; i++) POINT_DIST(self, i) = 3.39e38f;
+        for (i = 0; i < kMaxLights; i++) (self->point + i)->dist = 3.39e38f;
         self->pointCount = 0;
     }
     if (!(self->flags & kLightSet_Directional)) {
-        for (i = 0; i < kMaxLights; i++) DIRECTIONAL_DIST(self, i) = 3.39e38f;
+        for (i = 0; i < kMaxLights; i++) (self->directional + i)->dist = 3.39e38f;
         self->directionalCount = 0;
     }
     int max = 3;
@@ -145,12 +138,12 @@ void LightSet__InsertLight(LightSet* self, int max, Light* light)
         if (gPointLightsOn && (gLitMask & kLightMask_Point) && !(self->flags & kLightSet_Point)) {
             int n = Min(max, self->pointCount + 1);
             for (int i = 0; i < n; i++) {
-                if (!(POINT_DIST(self, i) < dist)) {
+                if (!((self->point + i)->dist < dist)) {
                     if (i < max - 1) {
                         for (int j = max - 1; j > i; j--) self->point[j] = self->point[j - 1];
                     }
-                    POINT_LIGHT(self, i) = light;
-                    POINT_DIST(self, i) = dist;
+                    (self->point + i)->light = light;
+                    (self->point + i)->dist = dist;
                     self->pointCount = Min(self->pointCount + 1, max);
                     break;
                 }
@@ -161,12 +154,12 @@ void LightSet__InsertLight(LightSet* self, int max, Light* light)
         if ((gLitMask & kLightMask_Point) && !(self->flags & kLightSet_Directional)) {
             unsigned n = Min(kMaxLights, self->directionalCount + 1);
             for (unsigned i = 0; i < n; i++) {
-                if (!(DIRECTIONAL_DIST(self, i) < dist)) {
+                if (!((self->directional + i)->dist < dist)) {
                     if (i < kMaxLights - 1) {
                         for (int j = i + 1; j != 0; j--) self->directional[j] = self->directional[j - 1];
                     }
-                    DIRECTIONAL_LIGHT(self, i) = light;
-                    DIRECTIONAL_DIST(self, i) = dist;
+                    (self->directional + i)->light = light;
+                    (self->directional + i)->dist = dist;
                     self->directionalCount = Min(self->directionalCount + 1, kMaxLights);
                     break;
                 }
@@ -178,12 +171,12 @@ void LightSet__InsertLight(LightSet* self, int max, Light* light)
         {
             unsigned n = Min(kMaxAmbientLights, self->ambientCount + 1);
             for (unsigned i = 0; i < n; i++) {
-                if (!(AMBIENT_DIST(self, i) < dist)) {
+                if (!((self->ambient + i)->dist < dist)) {
                     if (i < kMaxAmbientLights - 1) {
                         for (int j = i + 1; j != 0; j--) self->ambient[j] = self->ambient[j - 1];
                     }
-                    AMBIENT_LIGHT(self, i) = light;
-                    AMBIENT_DIST(self, i) = dist;
+                    (self->ambient + i)->light = light;
+                    (self->ambient + i)->dist = dist;
                     self->ambientCount = Min(self->ambientCount + 1, kMaxAmbientLights);
                     break;
                 }
@@ -222,16 +215,16 @@ void LightSet__Apply(LightSet* self, int posed, float scale, float viewDistance)
     for (i = 0; i < self->pointCount; i++) {
         if (posed) {
             if (!(viewDistance >= 25.0f)) {
-                Light* light = POINT_LIGHT(self, i);
-                if (!(light->quadraticAttenuation * light->quadraticAttenuation * POINT_DIST(self, i) >= gMaxLightAttenuation))
+                Light* light = (self->point + i)->light;
+                if (!(light->quadraticAttenuation * light->quadraticAttenuation * (self->point + i)->dist >= gMaxLightAttenuation))
                     HwLight__LoadLevelLight(slot++, light, scale);
             }
         } else {
-            HwLight__LoadLevelLight(slot, POINT_LIGHT(self, i), scale);
+            HwLight__LoadLevelLight(slot, (self->point + i)->light, scale);
             slot++;
         }
     }
-    for (i = 0; i < self->directionalCount; i++, slot++) HwLight__LoadLevelLight(slot, self->directional[i].light, scale);
+    for (i = 0; i < self->directionalCount; i++, slot++) HwLight__LoadLevelLight(slot, (self->directional + i)->light, scale);
     LightMgr__DisableHwLightsFrom(&gLightMgr, slot);
 }
 
@@ -336,8 +329,8 @@ void LightSet__DebugDraw(LightSet* self, int posed, Vec3f* from, U32)
     if (!gDrawLightLines) return;
     unsigned i;
     for (i = 0; i < self->pointCount; i++) {
-        Light* light = POINT_LIGHT(self, i);
-        float dist = POINT_DIST(self, i);
+        Light* light = (self->point + i)->light;
+        float dist = (self->point + i)->dist;
         Vec3f pos;
         pos = light->pos;
         ColorF color = light->color;
@@ -350,7 +343,7 @@ void LightSet__DebugDraw(LightSet* self, int posed, Vec3f* from, U32)
         }
     }
     for (i = 0; i < self->directionalCount; i++) {
-        Light* light = self->directional[i].light;
+        Light* light = (self->directional + i)->light;
         Vec3f pos;
         pos = light->pos;
         ColorF color = light->color;
@@ -404,15 +397,10 @@ void LightMgr__RemoveDynamicLight(LightMgr* self, Light* light)
 }
 
 // Dropped by the linker of the original, which kept its constants. The code is a guess.
-float LightMgr__Dropped2(LightMgr* self, const Vec3f* pos)
+float LightMgr__Dropped2(Light* light)
 {
     float best = 3.39e38f;
-    for (unsigned i = 0; i < self->count; i++) {
-        Light* light = self->lights[i];
-        if (light->intensity <= 0.0f) continue;
-        float distSq = DistSq(light->pos, *pos);
-        if (distSq < best) best = distSq;
-    }
+    if (light->intensity > 0.0f) best = light->intensity;
     return 1.0f / best;
 }
 

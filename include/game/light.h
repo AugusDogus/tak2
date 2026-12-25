@@ -233,7 +233,7 @@ public:
     HwLight hwLights[5];         // 0x110
     S32 handles[5];              // 0x214, of the SceneLights
 
-    WorldLighting() asm("WorldLighting__Construct");
+    WorldLighting();
     ~WorldLighting() {}
 };
 SIZE_CHECK(WorldLighting, 0x228);
@@ -368,7 +368,7 @@ SIZE_CHECK(GlowSprite, 0x04);
 struct GlowDriver {
     char unk_00[0x38];
     // the vtable pointer is here, at 0x38
-    virtual void GlowDriver_v00();                   // slot 0
+    virtual void Unknown();                          // slot 0, never called; the game has no class with this vtable
     virtual void Update();                           // slot 1
 };
 SIZE_CHECK(GlowDriver, 0x3C);
@@ -411,7 +411,7 @@ OFFSET_CHECK(MovingLightGlow, sprite, 0x3C);
 // All glows of a level (name descriptive).
 struct LightGlowSet : LevelObject {
     S32 textureSet;              // 0x0C
-    void* unk_10;
+    void* memory;                // 0x10, freed by the destructor, but never allocated
     LightGlow* glows;            // 0x14
     U32 count;                   // 0x18
     GlowSprite sprites[10];      // 0x1C, for the glows that are in sight

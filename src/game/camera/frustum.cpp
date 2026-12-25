@@ -122,7 +122,7 @@ static inline int RejectSphere()
 
 // Sphere against the volume: 0 outside, 1 its centre is inside, 2 only a part of it is inside. When given, `crossed` receives
 // 1 + the first plane that cuts the sphere, 0 for none. The last parameter is not used.
-extern "C" int Frustum__TestSphere(Frustum* f, const Sphere* s, U8* crossed, int)
+extern "C" int Frustum__TestSphere(Frustum* f, const Sphere* s, U8* crossed, S32*)
 {
     float r = s->radius;
     float minusR = -r;
@@ -301,7 +301,7 @@ extern "C" int Frustum__TestAABBIn(Frustum* f, const Aabb* box, int sky)
 
 // For an object with both: the planes are tested with the box only when the centre of the sphere is outside. `crossed` is just
 // cleared, and `unused` goes to a parameter that is not read.
-extern "C" int Frustum__TestSphereAndAABBCurrent(const Sphere* s, const Aabb* box, U8* crossed, int unused, int sky)
+extern "C" int Frustum__TestSphereAndAABBCurrent(const Sphere* s, const Aabb* box, U8* crossed, S32* unused, int sky)
 {
     SelectBounds(sky);
     if (AABB__Intersect(gCurrentFrustum->testBounds, box, 0) == 0) return 0;
@@ -316,7 +316,7 @@ extern "C" int Frustum__TestSphereAndAABBCurrent(const Sphere* s, const Aabb* bo
 // Sets the current frustum.
 extern "C" void Frustum__SetCurrent(Frustum* f) { gCurrentFrustum = f; }
 
-extern "C" int Frustum__IsSphereAndAABBVisible(const Sphere* s, const Aabb* box, U8* crossed, int unused, int sky)
+extern "C" int Frustum__IsSphereAndAABBVisible(const Sphere* s, const Aabb* box, U8* crossed, S32* unused, int sky)
 {
     return Frustum__TestSphereAndAABBCurrent(s, box, crossed, unused, sky);
 }

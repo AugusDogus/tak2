@@ -7,7 +7,6 @@
 #include "game/gfx.h"
 #include "game/light.h"
 #include "game/model.h"
-#include "game/offset.h"
 #include "game/scene.h"
 
 // Bits of Instance::state
@@ -23,10 +22,6 @@ enum {
     kOverlay_UnderBucket = 0x10,    // kBucket_OverOverlay is drawn after it
     kOverlay_AfterParticles = 0x20
 };
-
-extern "C" {
-int Frustum_TestInstance(const Vec3f* sphere, const Aabb* box, U8* crossed, S32* unused, int sky) asm("Frustum__IsSphereAndAABBVisible");
-}
 
 #define VOLUMES(scene) ((DatabaseTable*)(scene)->partitions)
 static inline PartitionVolume* GetVolume(DatabaseTable* volumes, int i) { return (PartitionVolume*)dblGetItem(volumes, i); }
@@ -58,7 +53,7 @@ extern "C" void SceneMgr__QueueNode(SceneNode* node)
     if (instance->flags & kInstanceHidden) return;
     U8 crossed;      // always 0: the test does not set it to anything else
     S32 unused;
-    if (!Frustum_TestInstance(&instance->center, &instance->box, &crossed, &unused, (instance->flags >> 9) & 1)) {
+    if (!Frustum__IsSphereAndAABBVisible((const Sphere*)&instance->center, &instance->box, &crossed, &unused, (instance->flags >> 9) & 1)) {
         if (gSceneMgr.current) gSceneMgr.current->stats.culled++;
         return;
     }

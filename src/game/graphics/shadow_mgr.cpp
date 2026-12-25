@@ -24,8 +24,7 @@ struct MtxWords {
 #define kMinShadowAngle 60.0f       // degrees, light that comes in flatter is turned up to it
 
 extern "C" {
-
-// The first has no result and the second no parameter, but the registers need this form.
+// Aliases with a result and a parameter that the real functions do not have: without them ShadowMgr__RenderShadowTextures uses other registers.
 int DrawModelBatches(Model* model, Mtx44* mtx, void* colors, Skeleton* skeleton) asm("Model__DrawBatches");
 void CopyFramebuffer(int) asm("TexBind__CopyFramebuffer");
 }
@@ -288,7 +287,7 @@ extern "C" void ShadowMgr__RenderShadowTextures(Shadow* s)
         rect[3] = (float)height / (float)gDisplay.mode->efbHeight;
         Gfx__Clear(kClear_Color, &clearColor, rect);
         Gfx__SetViewport(1, 1, width - 2, height - 2);   // the border stays white
-        RenderState__Change(kRenderState_CullWinding, (gDrawnInstance->flags & 2) == 0);
+        RenderState__Change(kRenderState_CullWinding, !(gDrawnInstance->flags & kInstanceMirrored));
         CopyFramebuffer(DrawModelBatches(model, &s->instance->mtx, s->instance->colors[lod], s->instance->skeleton));
     }
     gShadowMgr.drawn = 1;
@@ -324,7 +323,7 @@ extern "C" void ShadowMgr__ProjectShadows(Scene* scene)
     RenderState__Change(kRenderState_Lighting, 0);
     RenderState__Lock(kRenderState_Lighting);
     ProjectedTexture__Begin(0);
-    ProjectedTexture__BeginPass(2);
+    ProjectedTexture__BeginPass(kBlend_Multiply);
     Shadow* next = gShadowMgr.used.head;
     while (next) {
         Shadow* s = next;

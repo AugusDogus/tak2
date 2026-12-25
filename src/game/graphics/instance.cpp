@@ -5,7 +5,6 @@
 #include "game/gfx.h"
 #include "game/light.h"
 #include "game/model.h"
-#include "game/offset.h"
 #include "game/scene.h"
 #include "game/script.h"
 #include "game/texture.h"
