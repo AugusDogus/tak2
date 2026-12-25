@@ -470,8 +470,8 @@ void AvatarBoardState__UpdateGrounded(AvatarBoardState* s, float dt)
         s->friction = surface->dynamicCOF;
         s->baseSpeed = surface->maxSpeed;
         // From the full speed at a friction of 0.25 down to a twentieth of it at 8.
-        float k = s->baseSpeed * 0.05f - s->baseSpeed;
         float x = s->friction - 0.25f;
+        float k = s->baseSpeed * 0.05f - s->baseSpeed;
         k *= 1.0f / 7.75f;
         s->maxSpeed = x * k + s->baseSpeed;
         if (s->maxSpeed < 1.0f) s->maxSpeed = 1.0f;

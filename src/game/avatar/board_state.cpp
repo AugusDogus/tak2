@@ -124,10 +124,10 @@ void AvatarBoardState::Init()
 // Resets the ride and lays out the texts of the HUD in the half of the screen that belongs to the player, 240 pixels high.
 extern "C" void AvatarBoardState__Reset(AvatarBoardState* self)
 {
-    self->slope = 150.0f;
-    self->slopeFlags = 0;
     self->pitch = 0.0f;
     self->roll = 0.0f;
+    self->slope = 150.0f;
+    self->slopeFlags = 0;
     ZeroVec(self->velocity);
     SetY(self->velocity, -9.8f);
     self->steer = 0.0f;

@@ -248,8 +248,8 @@ void AvatarTrickTracker__HideTexts(AvatarTrickTracker* self, int hide)
 // Moves the angles towards their goals, at most 300 degrees per second. wrap: the short way round.
 void AvatarTrickTracker__UpdateAngles(AvatarTrickTracker* self, int wrap, float dt)
 {
-    float step = dt * 300.0f;
     float d = 0.0f;
+    float step = dt * 300.0f;
     for (int i = 0; i <= 2; i++) {
         if (wrap) {
             float from = WrapDegrees(Channels(self)->angle[i]);
