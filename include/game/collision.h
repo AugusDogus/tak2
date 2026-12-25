@@ -183,7 +183,7 @@ struct RaySpherePair : CollisionPair {
     S32 hit;                    // 0x24
     S32 farCounts, nearCounts;  // 0x28
     F32 farT, nearT;            // 0x30
-    char unk_38[0x30];
+    char unk_38[0x30];          // by the constants kRaySphereFarPos to kRaySphereNearNormal place and normal of both points
     S32 linked;                 // 0x68
     GP(CollisionPair) prevHit;  // 0x6C
     F32 prevLimit;              // 0x70

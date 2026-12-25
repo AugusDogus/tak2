@@ -3365,7 +3365,6 @@ void UserCamera__UpdateChase(UserCamera* self);
 void UserCamera__UpdateBehind(UserCamera* self);
 void UserCamera__Start(UserCamera* self, int mode);
 void UserCamera__End(UserCamera* self);
-void fn_80103440(UserCamera*);
 void UserCamera__MoveEyeTo(UserCamera* self, const Vec3f* eye);
 void UserCamera__MoveLookTo(UserCamera* self, const Vec3f* look);
 void UserCamera__UpdateSmooth(UserCamera* self);
@@ -7709,7 +7708,6 @@ int AABB__Intersect(const Aabb* a, const Aabb* b, Aabb* common);
 int AABB__OverlapsSphereBounds(const Aabb* box, const Sphere* s);
 void AABB__Transform(const Aabb* box, Aabb* out, const Mtx44* mtx);
 void AABB__DebugDraw(const Aabb* box);
-void fn_802706B0();
 void Frustum__Setup(Frustum* f, float nearClip, float farClip, int fogOn, float fogStart, float fogEnd, float fov, float aspect);
 void Frustum__SetFog(Frustum* f, int fogOn, float fogStart, float fogEnd);
 void Frustum__TransformToWorld(Frustum* f, const Mtx44* cameraToWorld);
@@ -10281,5 +10279,7 @@ void Sound__StopHandle(S32* handle);
 void SoundDriver__SetPanScaleForMode(int mode);
 int SampleFormat__HasFlag(SampleFormat* format, int mask);
 void SampleFormat__SetFlag(SampleFormat* format, int mask, int on);
+void UserCamera__OnRideThrone(UserCamera*);
+void Frustum__OnInitVideo();
 }
 #endif

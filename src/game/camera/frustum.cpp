@@ -8,8 +8,8 @@ Frustum* gCurrentFrustum;
 S32 gUnusedAfterFrustum;                  // no code uses it
 }
 
-// Called by gfxInitVideo.
-extern "C" void fn_802706B0() {}
+// Empty, as in retail. Called first by gfxInitVideo.
+extern "C" void Frustum__OnInitVideo() {}
 
 static inline void MirrorX(Vec3f& v, const Vec3f& o) { v.Set(-o.x, 0.0f, o.z); }
 static inline void MirrorY(Vec3f& v, const Vec3f& o) { v.Set(0.0f, -o.y, o.z); }

@@ -961,7 +961,6 @@ struct Frustum {
     S32 fogOn;                            // 0x1C4
     GP(Aabb) testBounds;                  // 0x1C8, bounds or skyBounds
     S8 testSky;                           // 0x1CC, the far plane is not tested
-    char unk_1CD[3];
     S32 testFog;                          // 0x1D0
 };
 SIZE_CHECK(Frustum, 0x1D4);

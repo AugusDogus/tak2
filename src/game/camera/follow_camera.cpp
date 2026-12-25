@@ -158,11 +158,11 @@ static inline void FitBox(ObbShape& box, const Aabb* bounds)
 FollowCrumb gFollowCrumbs[kNumCrumbs];
 // No code uses them; their place is between the menu of the Dinky games and the camera of the snowboard.
 extern "C" {
-extern S32 lbl_804050F0, lbl_804050F4;
-extern F32 lbl_804050F8;
-S32 lbl_804050F0 = 0;
-S32 lbl_804050F4 = 0;
-F32 lbl_804050F8 = 0.75f;
+extern S32 gUnusedFollowCam1, gUnusedFollowCam2;
+extern F32 gUnusedFollowCamFloat;
+S32 gUnusedFollowCam1 = 0;
+S32 gUnusedFollowCam2 = 0;
+F32 gUnusedFollowCamFloat = 0.75f;
 }
 
 FollowCamera::FollowCamera() : box(&boxRot, &boxCentre, 0)

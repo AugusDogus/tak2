@@ -94,7 +94,7 @@ static inline void SetTexCoordFormats(int format)
 // vertex formats, TEV stages, and the memory of the frames.
 extern "C" int gfxInitVideo()
 {
-    fn_802706B0();
+    Frustum__OnInitVideo();
     _GXRenderModeObj* mode;
     switch (VIGetTvFormat()) {
     case VI_NTSC:

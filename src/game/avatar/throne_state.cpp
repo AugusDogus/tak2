@@ -69,7 +69,7 @@ void AvatarThroneState::Begin()
     CameraStack* cameras = &avatar->camera->stack;
     savedCameraDistance = ((FollowCamera*)CameraStack__Find(cameras, kFollowCam))->defaultDistance;
     UserCamera* camera = (UserCamera*)CameraStack__Find(cameras, kUserCam);
-    fn_80103440(camera);
+    UserCamera__OnRideThrone(camera);
     camera->player = avatar;
     UserCamera__Start(camera, kUserCamChaseFar);
 }

@@ -2529,6 +2529,7 @@ address	name	origin	evidence
 80102E90	UserCamera__UpdateBehind	descriptive	mode kUserCamBehind: 3 m behind behindActor
 80103000	UserCamera__Start	descriptive	called by Camera__UserCamStart; stores the mode and the camera to return to, then switches to kUserCam
 8010329C	UserCamera__End	descriptive	called by Camera__UserCamEnd; switches back to savedCamera
+80103440	UserCamera__OnRideThrone	descriptive	empty, called by AvatarThroneState::Begin before it starts the camera; lies among the UserCamera functions
 80103444	UserCamera__MoveEyeTo	descriptive	sets wantEye and the velocity that reaches it in the blend time
 80103520	UserCamera__MoveLookTo	descriptive	sets wantLook and the velocity that reaches it in the blend time
 801035FC	UserCamera__UpdateSmooth	descriptive	mode kUserCamSmooth: smoothstep of eye and look point
@@ -6200,7 +6201,7 @@ address	name	origin	evidence
 80237434	MeshFaces__DebugDrawEdges	descriptive	builds vertices and edges and draws every edge
 802374D4	MeshFaces__DebugDrawNormals	descriptive	draws the normal of every face at its centre
 80237668	MeshFaces__GetFaceCenter	descriptive	writes the centre of face i, 0 if out of range
-802377A8	MeshFaces__FaceCenter	descriptive	returns the centre of face i by value without a range test
+802377A8	MeshFaces__FaceCenter	descriptive	writes the centre of face i to its first argument and returns it, without a range test
 802378C0	TriangleRange__ctor	descriptive	constructor of TriangleRange
 802378D4	TriangleRange__Set	descriptive	sets the pointer and the count of a TriangleRange
 802378E0	Rect__SetFromAabbXZ	descriptive, from dbzsagas-decomp (same engine)	
@@ -7152,6 +7153,7 @@ address	name	origin	evidence
 8026FE94	AABB__OverlapsSphereBounds	descriptive, from dbzsagas-decomp (same engine)	
 8026FF48	AABB__Transform	descriptive	writes the box around the transformed corners
 802704B8	AABB__DebugDraw	descriptive	draws the twelve edges as debug lines, called by SceneTree__DebugDrawBounds
+802706B0	Frustum__OnInitVideo	descriptive	empty, the first call of gfxInitVideo; lies in front of the Frustum functions
 802706B4	Frustum__Setup	descriptive	builds planes and corners in camera space from clip distances, fog, field of view and aspect
 802709EC	Frustum__SetFog	descriptive	sets the two fog planes and fogCulls, fogOn
 80270A7C	Frustum__TransformToWorld	descriptive	moves planes and corners to world space and rebuilds both bounds
@@ -11568,6 +11570,9 @@ address	name	origin	evidence
 804050E4	gDinkyStartUpMenuShown	descriptive	a DinkyStartUpMenu is up
 804050E8	gDinkyModalShown	descriptive	a modal element is up
 804050EC	gDinkyMenu	descriptive	the DinkyMenu on the screen, or 0
+804050F0	gUnusedFollowCam1	descriptive	0, no code uses it; by its place it belongs to the follow camera
+804050F4	gUnusedFollowCam2	descriptive	0, no code uses it; by its place it belongs to the follow camera
+804050F8	gUnusedFollowCamFloat	descriptive	0.75, no code uses it; by its place it belongs to the follow camera
 804050FC	gBoardCamTurnAcceleration	descriptive	360, change of the turn speed in degrees per second squared
 80405100	gBoardCamMaxLift	descriptive	2, highest lift of the eye
 80405104	gBoardCamLiftVelocity	descriptive	15, change of the vertical velocity that gives the highest lift
@@ -12020,6 +12025,9 @@ address	name	origin	evidence
 80405FA8	kFloatMax	descriptive	
 80405FAC	kFloatMin	descriptive	
 80405FB0	gBetweenQueryReady	descriptive	its guard; drop the asm alias sBetweenQueryReady
+80405FB4	gUnusedOctreeIndex1	descriptive	a byte with a constructor that sets -1, no code reads it
+80405FB5	gUnusedOctreeIndex2	descriptive	as gUnusedOctreeIndex1
+80405FB6	gUnusedOctreeIndex3	descriptive	as gUnusedOctreeIndex1
 80405FB8	sUnusedAfterIndices	descriptive	no code uses it; the owner is a guess by link order
 80405FBC	gMoviePath	descriptive	path of the movie being played
 80405FC0	gMovieSkipTest	descriptive	skip test, may be null

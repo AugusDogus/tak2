@@ -206,7 +206,8 @@ void UserCamera__End(UserCamera* self)
     }
 }
 
-void fn_80103440() {}
+// Empty, as in retail. Called when a player gets on the throne.
+void UserCamera__OnRideThrone(UserCamera*) {}
 
 // Goal of the eye for kUserCamMove, reached in the blend time of the player's view.
 void UserCamera__MoveEyeTo(UserCamera* self, const Vec3f* eye)

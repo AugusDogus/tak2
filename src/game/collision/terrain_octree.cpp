@@ -14,9 +14,9 @@ struct UnusedIndex {
 };
 
 extern "C" {
-UnusedIndex lbl_80405FB4;
-UnusedIndex lbl_80405FB5;
-UnusedIndex lbl_80405FB6;
+UnusedIndex gUnusedOctreeIndex1;
+UnusedIndex gUnusedOctreeIndex2;
+UnusedIndex gUnusedOctreeIndex3;
 static S32 sUnusedAfterIndices;         // no code uses it; its owner is a guess, the next units are fmv_queue and movie_player
 
 Vec3f gOctreeChildDirections[8] = {
