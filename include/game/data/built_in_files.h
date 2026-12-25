@@ -1,9 +1,11 @@
 #ifndef GAME_BUILT_IN_FILES_H
 #define GAME_BUILT_IN_FILES_H
-// The files that are part of the program: the font of the first messages, and the pictures of the save file.
+// The files that are part of the program: the font of the first messages, and the pictures of the save file. They are game data, so only
+// their types are here: the contents come from the owner's main.dol at build time ("extract" in config.yml, build/G2FE78/include/game/data).
 #include "game/text.h"
 
-// A CompressedBlock with its data.
+// A CompressedBlock with its data, packed with zlib as Compress__PackBlock does it: the texture of the font Karavan, 256 x 256 with
+// 8 bits per pixel and a palette of 256 colours.
 struct PackedKaravanDatabase {
     char magic[4];
     S32 size;
@@ -13,7 +15,7 @@ struct PackedKaravanDatabase {
     U8 data[0x4C6F];
 };
 
-// Banner and icon of the save file. MemoryCard reads the head as BannerFile and copies the rest into the CardHeader.
+// Banner ("Tak 2") and icon (the head of Tak) of the save file on the memory card. MemoryCard reads the head as BannerFile and copies the rest into the CardHeader.
 struct SaveBannerFile {
     enum { kBannerWidth = 96, kBannerHeight = 32, kIconSize = 32 };
 
@@ -32,9 +34,9 @@ struct SaveBannerFile {
 SIZE_CHECK(SaveBannerFile, 0x1460);
 
 extern "C" {
-extern PackedKaravanDatabase kKaravanDatabase;      // fonts\Karavan.dbl
-extern FontFile kKaravanFont;                       // fonts\Karavan.fnt
-extern SaveBannerFile kSaveIcon;                    // jjgcn.ico
+extern U8 kKaravanDatabase[sizeof(PackedKaravanDatabase)];  // fonts\Karavan.dbl, a PackedKaravanDatabase
+extern U8 kKaravanFont[sizeof(FontFile)];                   // fonts\Karavan.fnt, a FontFile; its numbers are little-endian, the loader swaps them
+extern U8 kSaveIcon[sizeof(SaveBannerFile)];                // jjgcn.ico, a SaveBannerFile
 }
 
 #endif

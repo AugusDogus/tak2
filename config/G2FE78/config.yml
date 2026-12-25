@@ -7,10 +7,21 @@ symbols: config/G2FE78/symbols.txt
 splits: config/G2FE78/splits.txt
 ldscript_template: config/G2FE78/ldscript.lcf
 
-# Bink's logo movie stays out of the repository: its bytes come from the owner's main.dol at build time.
+# Files inside the program stay out of the repository: their bytes come from the owner's main.dol at build time.
 extract:
+# Bink's logo movie
 - symbol: lbl_803B0158
   header: bink/LogoData.inc
+  header_type: raw
+# The built-in files of the game: texture and glyphs of the font Karavan, banner and icon of the save file
+- symbol: kKaravanDatabase
+  header: game/data/karavan_dbl.inc
+  header_type: raw
+- symbol: kKaravanFont
+  header: game/data/karavan_fnt.inc
+  header_type: raw
+- symbol: kSaveIcon
+  header: game/data/jjgcn_ico.inc
   header_type: raw
 
 # SN's linker (ngcld) addressed .sdata2 through r13: it picks the SDA base by address

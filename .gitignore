@@ -16,6 +16,9 @@ orig/*/*
 *.MAP
 *.bin
 *.raw
+# files inside main.dol that the build extracts (config.yml, "extract")
+/include/game/data/*.inc
+LogoData.inc
 *.gci
 *.sav
 
