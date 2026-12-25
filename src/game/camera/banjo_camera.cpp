@@ -118,7 +118,7 @@ BanjoCamera::BanjoCamera()
 }
 
 // Sets the target and starts beside it. Callers also pass a distance and a height, which are not used.
-extern "C" void BanjoCamera__SetTarget(BanjoCamera* self, CActor* target, float, float)
+extern "C" void BanjoCamera__SetTarget(BanjoCamera* self, CActor* target, float, float, float)
 {
     self->target = target;
     self->Start(0);

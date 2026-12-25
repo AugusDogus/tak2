@@ -11,8 +11,6 @@
 #include "game/inline/animals.h"
 
 extern "C" {
-void RespawnWoody(CActor* woody) asm("CRiverRunWoody__Respawn");
-
 // Sends EVENT_GO to every actor called <name><number>.
 void Level__EnvActorGoToSet(ts_Actor* ts, int thread) {
     int owned;
@@ -76,7 +74,7 @@ void RR2_KillAllWoodies() { CRiverRunWoody__KillAll(); }
 
 void RR2_GetWoodyCount(ts_Actor* ts, int thread) { ts_PushInt(ts, thread, CRiverRunWoody__GetCount(ts)); }
 
-void RRWoody__RespawnOnSpline(ts_Actor* ts, int thread) { RespawnWoody(ts_PopActor(ts, thread, 0)); }
+void RRWoody__RespawnOnSpline(ts_Actor* ts, int thread) { CRiverRunWoody__Respawn((CRiverRunWoody*)ts_PopActor(ts, thread, 0)); }
 
 void RR_TakAttak(ts_Actor* ts, int thread) { CRiverRunWoody__AttackAll(ts_PopInt(ts, thread) != 0); }
 

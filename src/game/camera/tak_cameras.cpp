@@ -180,11 +180,11 @@ extern "C" void TakBanjoCamera__SetFarMode(TakBanjoCamera* self, int far)
 
 extern "C" void TakBanjoCamera__ToggleFarMode(TakBanjoCamera* self) { TakBanjoCamera__SetFarMode(self, self->farMode ^ 1); }
 
-// Sets the target and the height at which the camera starts. The distance is not used.
-extern "C" void TakBanjoCamera__SetTarget(TakBanjoCamera* self, CActor* target, float distance, float height)
+// Sets the target and the height at which the camera starts. The distances are not used.
+extern "C" void TakBanjoCamera__SetTarget(TakBanjoCamera* self, CActor* target, float distance, float height, float leadDistance)
 {
     self->startHeight = height;
-    BanjoCamera__SetTarget(self, target, distance, height);
+    BanjoCamera__SetTarget(self, target, distance, height, leadDistance);
 }
 
 void TakBanjoCamera::HandleEvent(int, void*, CActor*) {}

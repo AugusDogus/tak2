@@ -363,7 +363,7 @@ void Catapult__Create(ts_Actor* ts, int thread) {
     p->y = ts_PopFloat(ts, thread);
     p->z = ts_PopFloat(ts, thread);
     float heading = ts_PopFloat(ts, thread);
-    CCatapult* catapult = new CCatapult(0, 0, 0, gShadows, (void*)gWorld->shadowTexture, &gWorld->weapons, p,
+    CCatapult* catapult = new CCatapult(0, 0, 0, gShadows, gWorld->shadowModel, &gWorld->weapons, p,
                                         heading, -1);
     Cast__AddProtagonist(gActorMgr, catapult);
     catapult->deleteWhenUnlisted = 1;

@@ -30,6 +30,7 @@ class LevelScript;
 class CSimple;
 class Sfx3DPlayer;
 struct SplashSpawner;
+struct GroundShadowModel;
 
 // Banner that scrolls in at the bottom of the screen and out again (descriptive name).
 struct ScrollingBanner {
@@ -157,8 +158,8 @@ public:
     U32 effectColor1;                         // 0x1BD4, of the whole screen
     U32 effectColor2;                         // 0x1BD8, of the middle
     char unk_1BDC[0xC];
-    S32 shadowTexture;                        // 0x1BE8
-    S32 squareShadowTexture;                  // 0x1BEC
+    GP(GroundShadowModel) shadowModel;        // 0x1BE8
+    GP(GroundShadowModel) squareShadowModel;  // 0x1BEC, not used
     ScrollingBanner banner;                   // 0x1BF0
     F32 fieldOfView[2];                       // 0x1C08, the current one (tunable FieldOfView of Display) and the one before
     CCameraMgr cameraMgrs[kMaxPlayers];       // 0x1C10, gCameraMgr points to the first

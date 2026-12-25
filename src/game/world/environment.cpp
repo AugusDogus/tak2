@@ -287,10 +287,6 @@ static const ActorTypeInfo gActorTypes[] = {
 enum { kNumActorTypeNames = sizeof(gActorTypes) / sizeof(gActorTypes[0]) };
 
 extern "C" {
-// Without the varargs flag of memcpy in game/array.h.
-void* CopyBytes(void* to, const void* from, unsigned size) asm("memcpy");
-
-
 // Row of the type table, 0 for an unknown name. The first call sorts the table by name.
 const ActorTypeInfo* FindActorTypeInfo(const char* name)
 {

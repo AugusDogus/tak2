@@ -8,7 +8,7 @@
 #include "game/world.h"
 
 static inline void* ShadowMgr() { return (void*)(GroundShadowMgr*)gShadows; }
-static inline void* ShadowTexture(CWorld* world) { return (void*)world->shadowTexture; }
+static inline void* ShadowTexture(CWorld* world) { return world->shadowModel; }
 static inline WeaponRegistry* Weapons(CWorld* world) { return &world->weapons; }
 static inline void SetDeleteWhenUnlisted(CActor* actor, int on) { actor->deleteWhenUnlisted = on; }
 

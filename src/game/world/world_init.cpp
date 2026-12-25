@@ -35,11 +35,6 @@ enum { kChunkEmitters = 0x90, kChunk91 = 0x91 };
 
 extern "C" {
 AvatarInventory gAvatarInventories[2];        // per player
-
-int CreateScene(CCameraMgr* camera, int type, int texture) asm("SceneMgr__CreateScene");
-void SetupBanjoCamera(TakBanjoCamera* camera, CActor* target, float height, float radius, float leadDistance) asm("TakBanjoCamera__SetTarget");
-TitleScreen* CurrentMenuPage() asm("MenuPage__GetFirst");
-S32 LoadProjectedTexture(void* shadows, LoadContext* context, const char* name) asm("GroundShadowMgr__LoadModel");
 }
 
 static inline bool HasSplitScreen(int level) {
@@ -64,8 +59,8 @@ int CWorld__InitViews(CWorld* self) {
     self->currentLighting = 0;
     WorldLighting__Load(&self->lighting[1], CWorld__GetLevelFilePath(self, path, "light2"), "light2", -1);
     if (self->setup->numPlayers == 2 && HasSplitScreen(self->setup->level)) {
-        self->views[0] = CreateScene(&gCameraMgr[0], kSceneScreen, 0);
-        self->views[1] = CreateScene(&gCameraMgr[1], kSceneScreen, 0);
+        self->views[0] = SceneMgr__CreateScene(&gCameraMgr[0].view, kSceneScreen, 0);
+        self->views[1] = SceneMgr__CreateScene(&gCameraMgr[1].view, kSceneScreen, 0);
         if (gLevels[self->setup->level].flags & LEVEL_SPLIT_SIDE_BY_SIDE) {
             // A bug: this sets the first view twice. No level has the flag.
             View__SetViewportRect(SceneView(self->views[0]), 0.0f, 0.0f, 0.5f, 1.0f);
@@ -77,7 +72,7 @@ int CWorld__InitViews(CWorld* self) {
         self->numViews = 2;
         self->setup->numViews = 2;
     } else {
-        self->views[0] = CreateScene(&gCameraMgr[0], kSceneScreen, 0);
+        self->views[0] = SceneMgr__CreateScene(&gCameraMgr[0].view, kSceneScreen, 0);
         self->numViews = 1;
         self->setup->numViews = 1;
     }
@@ -124,7 +119,7 @@ int CWorld__InitCameras(CWorld* self) {
         self->orbitCameras[i].offset.Set(0.0f, 0.5f, 0.0f);
         self->orbitCameras[i].pitch = -0.5f;
         self->banjoCameras[i].SetId(kBanjoCam);
-        SetupBanjoCamera(&self->banjoCameras[i], self->players[i], 3.0f, 1.0f, 0.0f);
+        TakBanjoCamera__SetTarget(&self->banjoCameras[i], self->players[i], 3.0f, 1.0f, 0.0f);
         self->banjoCameras[i].SetStartSide(1);
         self->tetherCameras[i].SetId(kTetherCam);
         self->tetherCameras[i].target = self->players[i];
@@ -188,7 +183,7 @@ int CWorld__InitCameras(CWorld* self) {
             switch (self->setup->state) {
             case SETUP_MAIN_MENU:
                 self->cameraMode = kFollowCam;
-                if (CurrentMenuPage()) CurrentMenuPage()->OnStateChanged();
+                if (MenuPage__GetFirst()) ((TitleScreen*)MenuPage__GetFirst())->OnStateChanged();
                 break;
             case SETUP_TITLE:
                 self->cameraMode = kFollowCam;
@@ -312,8 +307,8 @@ int CWorld__LoadEffects(CWorld* self) {
     GroundShadowMgr* shadows = new GroundShadowMgr;
     gShadows = shadows;
     GroundShadowMgr__Init(shadows);
-    self->squareShadowTexture = LoadProjectedTexture(gShadows, &gDataPath, "miscobj\\sqarshad");
-    self->shadowTexture = LoadProjectedTexture(gShadows, &gDataPath, "miscobj\\shadow");
+    self->squareShadowModel = GroundShadowMgr__LoadModel(gShadows, &gDataPath, "miscobj\\sqarshad");
+    self->shadowModel = GroundShadowMgr__LoadModel(gShadows, &gDataPath, "miscobj\\shadow");
     GroundDecalMgr* decals = GroundDecalMgr__Construct((GroundDecalMgr*)::operator new(sizeof(GroundDecalMgr)));
     gGroundDecals = decals;
     GroundDecalMgr__Init(decals);

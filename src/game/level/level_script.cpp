@@ -8,11 +8,6 @@
 #include "game/script.h"
 #include "game/simple.h"
 
-extern "C" {
-
-Flags GetActorTypeCategory(const char* name) asm("ActorTypeCategoryFromName");
-}
-
 static inline float PopYawAndZY(ts_Actor* ts, int thread, Vec3f& pos)
 {
     float yaw = ts_PopFloat(ts, thread);
@@ -150,7 +145,7 @@ extern "C" CSimple* Simple__CreateFromType(const char* type, const char* model, 
     } else {
         strcpy(actor->name, type);
         actor->actorType = ActorTypeIdFromName(type);
-        actor->category |= GetActorTypeCategory(type);
+        actor->category |= ActorTypeCategoryFromName(type);
         if (script && *script) AnimScript__LoadActorThread(actor->ts, script, 0);
     }
     if (strcasecmp(type, "banana tree") == 0) CSimple__SetName(actor, type);

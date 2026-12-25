@@ -36,10 +36,6 @@ F32 gUnderWaterFovPhase = 0.0f;               // phase of the field of view unde
 }
 static F32 sUnusedPhase = 0.0f;               // no code uses it
 
-extern "C" {
-void UpdateProjectedShadows(void* shadows, CCameraMgr* camera) asm("GroundShadowMgr__Update");
-}
-
 static inline void ApproachZero(F32& v, float d) {
     if (v > 0.0f) {
         v -= d;
@@ -147,7 +143,7 @@ int CWorld::Update() {
         CCameraMgr* camera = gCameraMgr;
         Projection__Set(gDisplay.fov, 1.3333334f, gDisplay.nearZ, gDisplay.farZ);
         LevelObjectList__UpdateAll(&levelObjects, camera->view);
-        UpdateProjectedShadows(gShadows, camera);
+        GroundShadowMgr__Update(gShadows, &camera->view);
         GroundDecalMgr__Update(gGroundDecals, camera);
         MotionBlur__Update(&gMotionBlur);
         if (gWater) Water__Update(gWater, &camera->view);

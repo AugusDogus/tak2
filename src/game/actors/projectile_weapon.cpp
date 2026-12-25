@@ -92,7 +92,7 @@ int CMissile::SaveRestore(void* data, int save)
         if (missileDef->shadowSize.x != 0.0f) {
             Model* model = (Model*)weaponDef->modelId;
             float size = model->radius + model->radius;
-            shadow = GroundShadowMgr__CreateTurningShadow(gShadows, (GroundShadowModel*)gWorld->shadowTexture, &pos, &rot, size, size, 0, 0, 0,
+            shadow = GroundShadowMgr__CreateTurningShadow(gShadows, gWorld->shadowModel, &pos, &rot, size, size, 0, 0, 0,
                                               5.0f, 20.0f, 25.0f, 0.0f, 0.06f);
             GroundShadowMgr__SetShadowFadeStart(gShadows, shadow, 0.8f);
         }
