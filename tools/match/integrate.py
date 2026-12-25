@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""Promote functions to Matching, in one batch, only if the DOL still matches retail.
+
+    integrate.py fn_X[=candidate.cpp] ...      (cwd = repo root)
+
+Each function must pass strict.py. The DOL is then linked once; if its hash is wrong, the
+first difference names the unit to drop, and the rest is linked again. Without a candidate
+path, the source already in src/game is promoted as it is. On failure every file is restored.
+"""
+
+import bisect
+import concurrent.futures
+import re
+import struct
+import subprocess
+import sys
+from pathlib import Path
+from typing import Dict, List, Optional
+
+VERSION = "G2FE78"
+CONFIGURE = Path("configure.py")
+RETAIL = Path("orig") / VERSION / "sys" / "main.dol"
+BUILT = Path("build") / VERSION / "main.dol"
+JOBS = 8
+
+
+class BuildFailed(Exception):
+    pass
+
+
+def unit_path(name: str) -> Path:
+    return Path(f"src/game/{name}.cpp")
+
+
+def strict_error(name: str, path: Path) -> Optional[str]:
+    check = subprocess.run(
+        [sys.executable, "tools/match/strict.py", path, f"{name}=0x{name[3:]}", "--quiet"],
+        capture_output=True, text=True,
+    )
+    return None if check.returncode == 0 else " ".join((check.stdout + check.stderr).split())[-200:]
+
+
+def build() -> Optional[str]:
+    """Link the DOL. Returns the unit named by a unit-level error, or None if it built."""
+    subprocess.run([sys.executable, "configure.py"], check=True, capture_output=True)
+    result = subprocess.run(["ninja", f"-j{JOBS}", str(BUILT)], capture_output=True, text=True)
+    if result.returncode == 0:
+        return None
+    output = result.stdout + result.stderr
+    named = re.search(r"(?:sn_sda: |Referenced from '|FAILED: .*?)\S*?(fn_[0-9A-F]{8})", output)
+    print(" ".join(line for line in output.splitlines() if "sn_sda:" in line or "undefined:" in line)[:300])
+    if named is None:
+        raise BuildFailed(output[-2000:])
+    return named[1]
+
+
+def first_difference(names: List[str]) -> Optional[str]:
+    """Name the promoted unit at, or last before, the first difference in the DOL's text."""
+    built, retail = BUILT.read_bytes(), RETAIL.read_bytes()
+    if built == retail:
+        return None
+    position = next((i for i in range(0x100, min(len(built), len(retail))) if built[i] != retail[i]), 0)
+    header = struct.unpack_from(">54I", retail)
+    address = next((header[18 + i] + position - header[i] for i in range(18)
+                    if header[i] <= position < header[i] + header[36 + i]), 0)
+    starts = sorted(int(name[3:], 16) for name in names)
+    at = bisect.bisect_right(starts, address) - 1
+    if at < 0:
+        raise BuildFailed(f"the DOL differs at {address:#x}, before every promoted unit")
+    return f"fn_{starts[at]:08X}"
+
+
+def promote(candidates: Dict[str, Path], originals: Dict[Path, str]) -> List[str]:
+    with concurrent.futures.ThreadPoolExecutor(JOBS) as pool:
+        errors = dict(zip(candidates, pool.map(lambda name: strict_error(name, candidates[name]), candidates)))
+    accepted = {}
+    for name, path in candidates.items():
+        if f'Object(Equivalent, "game/{name}.cpp")' not in originals[CONFIGURE]:
+            errors[name] = "not an Equivalent unit in configure.py"
+        if errors[name] is None:
+            accepted[name] = path.read_text()
+        else:
+            print(f"REJECTED {name}: {errors[name]}")
+    while accepted:
+        wanted = dict(originals)
+        for name, source in accepted.items():
+            wanted[unit_path(name)] = source
+            wanted[CONFIGURE] = wanted[CONFIGURE].replace(
+                f'Object(Equivalent, "game/{name}.cpp")', f'Object(Matching, "game/{name}.cpp")')
+        for path, text in wanted.items():
+            if path.read_text() != text:
+                path.write_text(text)
+        bad = build() or first_difference(list(accepted))
+        if bad is None:
+            return list(accepted)
+        if bad not in accepted:
+            raise BuildFailed(f"the build fails in {bad}, which is not being promoted")
+        print(f"REJECTED {bad}: does not link to the retail DOL")
+        del accepted[bad]
+    raise BuildFailed("no candidate is left")
+
+
+def main() -> int:
+    candidates = {}
+    for argument in sys.argv[1:]:
+        name, _, path = argument.partition("=")
+        candidates[name] = Path(path) if path else unit_path(name)
+    originals = {path: path.read_text() for path in (CONFIGURE, *map(unit_path, candidates))}
+    try:
+        promoted = promote(candidates, originals)
+    except BaseException as error:
+        for path, text in originals.items():
+            path.write_text(text)
+        if not isinstance(error, BuildFailed):
+            raise
+        print(f"integrate: every file was restored: {error}", file=sys.stderr)
+        return 1
+    print(f"PROMOTED {len(promoted)} of {len(candidates)}; the DOL matches retail")
+    print(" ".join(promoted))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
