@@ -33,6 +33,10 @@ enum {
 extern "C" {
 extern const char* gAttractMovies[4];     // movies that run when nobody touches the main menu
 F32 gUnderWaterFovPhase = 0.0f;               // phase of the field of view under water
+}
+static F32 sUnusedPhase = 0.0f;               // no code uses it
+
+extern "C" {
 
 void UpdateProjectedShadows(void* shadows, CCameraMgr* camera) asm("GroundShadowMgr__Update");
 void UpdateGroundDecals(GroundDecalMgr* decals, CCameraMgr* camera) asm("GroundDecalMgr__Update");
