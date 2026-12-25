@@ -85,25 +85,10 @@ SIZE_CHECK(SceneMgr, 0xAC);
 OFFSET_CHECK(SceneMgr, iterator, 0x38);
 OFFSET_CHECK(SceneMgr, reservedLists, 0x70);
 
-// SceneStats with the members that the header does not name.
-struct SceneCounters {
-    S32 drawn, culled;
-    S32 unk_08, unk_0C;
-    S32 triangles;                      // 0x10
-    S32 clippedTriangles, unclippedTriangles;
-    S32 vertices;                       // 0x1C, the debug overlay calls them strips
-    S32 polygons;                       // 0x20
-    S32 culledSpheres, culledBoxes;     // 0x24
-    S32 unk_2C[7];                      // not added up
-    S32 shadowTriangles, frustumTriangles;      // 0x48
-    S32 bonesComputed, bonesUpdated, bonesRendered;     // 0x50
-};
-SIZE_CHECK(SceneCounters, 0x5C);
-
 struct FrameCounters {
     S32 frame;
     GP(Scene) scenes[10];               // 0x04, drawn in this frame
-    SceneCounters total;                // 0x2C
+    SceneStats total;                   // 0x2C
     S32 sceneCount;                     // 0x88
 };
 OFFSET_CHECK(FrameCounters, sceneCount, 0x88);
@@ -127,7 +112,6 @@ Scene* SceneMgr__AllocScene();
 SceneNode* SceneMgr__AllocSceneNode();
 }
 
-static inline SceneCounters* Counters(Scene* scene) { return (SceneCounters*)&scene->stats; }
 static inline ScenePartition* GetPartition(const Scene* scene, int i) { return (ScenePartition*)dblGetItem(scene->partitions, i); }
 static inline SceneNode* Root(const Scene* scene) { return (SceneNode*)scene->root; }
 
@@ -719,20 +703,20 @@ void RenderStats__EndFrame() {
     FrameCounters* frame = &lbl_803D6B0C;
     lbl_803D6B0C.frame++;
     if (frame->sceneCount == 1) {
-        frame->total = *Counters(frame->scenes[0]);
+        frame->total = frame->scenes[0]->stats;
         return;
     }
-    memset(&frame->total, 0, sizeof(SceneCounters));
+    memset(&frame->total, 0, sizeof(SceneStats));
     if (frame->sceneCount > 1) {
         for (int i = 0; i < frame->sceneCount; i++) {
-            SceneCounters* counters = Counters(lbl_803D6B0C.scenes[i]);
+            SceneStats* counters = &lbl_803D6B0C.scenes[i]->stats;
             lbl_803D6B0C.total.drawn += counters->drawn;
             lbl_803D6B0C.total.culled += counters->culled;
-            lbl_803D6B0C.total.unk_0C += counters->unk_0C;
+            lbl_803D6B0C.total.unk_00C += counters->unk_00C;
             lbl_803D6B0C.total.triangles += counters->triangles;
             lbl_803D6B0C.total.clippedTriangles += counters->clippedTriangles;
             lbl_803D6B0C.total.unclippedTriangles += counters->unclippedTriangles;
-            lbl_803D6B0C.total.unk_08 += counters->unk_08;
+            lbl_803D6B0C.total.unk_008 += counters->unk_008;
             lbl_803D6B0C.total.vertices += counters->vertices;
             lbl_803D6B0C.total.polygons += counters->polygons;
             lbl_803D6B0C.total.culledSpheres += counters->culledSpheres;

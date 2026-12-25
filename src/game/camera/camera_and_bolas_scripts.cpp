@@ -60,6 +60,9 @@ void BolasDeleteSwoosh(ts_Actor* ts, int thread) {
 }
 }
 
+// CEnemy::state of a grunt that works with a warrior
+enum { kEnemyStateSpecialA = 0x10, kEnemyStateSpecialB = 0x11 };
+
 static inline int IsProtagonist(CActor* actor) {
     for (ActorListNode* n = gActorMgr->protagonists.head; n; n = n->next)
         if (actor == n->actor) return 1;
@@ -93,8 +96,8 @@ void BolasGrapnelPull(ts_Actor* ts, int thread) {
         if (target->actorType == ACTOR_TIKIMENGRUNT) {
             CEnemy* enemy = (CEnemy*)target;
             if (enemy->gravity >= 0.0f) return;
-            if (enemy->state == 0x10) return;
-            if (enemy->state == 0x11) return;
+            if (enemy->state == kEnemyStateSpecialA) return;
+            if (enemy->state == kEnemyStateSpecialB) return;
         }
         if (CEnemy__HasShield((char*)target)) {
             CEnemy__DropShield((char*)target);

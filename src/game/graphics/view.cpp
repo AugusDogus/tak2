@@ -147,30 +147,21 @@ static inline int LightingOn()
     return lbl_803D6BE4[0];
 }
 
-// Scene with the drawing counters, which SceneStats does not name.
-struct CountedScene {
-    char unk_000[0x35C];
-    S32 triangles, stripTriangles, listTriangles;
-    S32 vertices;
-    S32 drawnTriangles;
-    char unk_370[0x34];
-    S32 bones;                              // 0x3A4
-};
 // The table of scenes; only the scene that is drawn is used here.
 struct SceneTable {
     char unk_00[0x3C];
-    CountedScene* current;
+    Scene* current;
 };
 extern "C" SceneTable lbl_803D6A08;
 
 static inline void CountTriangles(const ModelBatch* batch)
 {
     if (lbl_803D6A08.current) {
-        lbl_803D6A08.current->triangles += batch->triangleCount;
-        if (lbl_804057E4->state & 4) lbl_803D6A08.current->stripTriangles += batch->triangleCount;
-        else lbl_803D6A08.current->listTriangles += batch->triangleCount;
+        lbl_803D6A08.current->stats.triangles += batch->triangleCount;
+        if (lbl_804057E4->state & 4) lbl_803D6A08.current->stats.clippedTriangles += batch->triangleCount;
+        else lbl_803D6A08.current->stats.unclippedTriangles += batch->triangleCount;
     }
-    if (lbl_803D6A08.current) lbl_803D6A08.current->drawnTriangles += batch->triangleCount;
+    if (lbl_803D6A08.current) lbl_803D6A08.current->stats.polygons += batch->triangleCount;
 }
 
 extern "C" {
@@ -300,8 +291,8 @@ void Model__DrawBatches(Model* model, Mtx44* mtx, void* colors, Skeleton* skelet
         GXCallDisplayList(batch->displayList, batch->size);
         CountTriangles(batch);
     }
-    if (lbl_803D6A08.current) lbl_803D6A08.current->vertices += model->vertexCount;
-    if (skeleton && lbl_803D6A08.current) lbl_803D6A08.current->bones += skeleton->boneCount;
+    if (lbl_803D6A08.current) lbl_803D6A08.current->stats.vertices += model->vertexCount;
+    if (skeleton && lbl_803D6A08.current) lbl_803D6A08.current->stats.bonesRendered += skeleton->boneCount;
     Profiler__Stop(3);
 }
 
@@ -320,7 +311,7 @@ void Model__DrawShadowBatches(Model* model, Mtx44* mtx)
             CountTriangles(batch);
         }
     }
-    if (lbl_803D6A08.current) lbl_803D6A08.current->vertices += model->vertexCount;
+    if (lbl_803D6A08.current) lbl_803D6A08.current->stats.vertices += model->vertexCount;
 }
 
 }

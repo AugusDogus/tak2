@@ -33,7 +33,7 @@ void Camera__StartShake_800170AC(ts_Actor* ts, int thread) {
 
 void Camera__StopShake() { CCameraMgr__StopShake_802154A0(gCameraMgr); }
 
-// Arguments: on (1), actor to look at on the way, actor to look at after the end, time (negative: minus the speed),
+// Arguments: on (1), actor to look at on the way, actor to look at after the end, speed (negative: minus the seconds for the whole path),
 // name of the path, blend time for the way back. Switches to the path camera or back to the one before it.
 void Camera__PathCut(ts_Actor* ts, int thread) {
     ts_Actor* look = 0;
@@ -41,7 +41,7 @@ void Camera__PathCut(ts_Actor* ts, int thread) {
     CActor* lookActor = ts_PopActor(ts, thread, 1);
     ts_Actor* target = 0;
     CActor* targetActor = ts_PopActor(ts, thread, 1);
-    float time = ts_PopFloat(ts, thread);
+    float speed = ts_PopFloat(ts, thread);
     int owned;
     char* pathName = ts_PopString(ts, thread, &owned);
     float blendTime = ts_PopFloat(ts, thread);
@@ -61,8 +61,8 @@ void Camera__PathCut(ts_Actor* ts, int thread) {
             PathCamera__SetPath(camera, pathName);
             camera->look = look;
             camera->target = target;
-            if (!(time >= 0.0f)) time = CPath__GetLength(camera->path) / -time;
-            camera->speed = time;
+            if (!(speed >= 0.0f)) speed = CPath__GetLength(camera->path) / -speed;
+            camera->speed = speed;
             CWorld__SetPlayerControl(gWorld, 0);
             gWorld->inputDisabled = 1;
         }
@@ -224,7 +224,7 @@ void Camera__EnableTransitions(ts_Actor* ts, int thread) {
     gCameraMgr->blending = on;
 }
 
-// Goes to the camera of the second player.
+// Sets a member of the second player's camera that nothing reads.
 void Camera__UserCamSetTargetActor(ts_Actor* ts, int thread) {
     gWorld->userCameras[1].targetActor = ts_PopActor(ts, thread, 0);
 }
