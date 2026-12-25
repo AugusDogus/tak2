@@ -13,18 +13,6 @@ int AABB__OverlapsSphereBounds(const Aabb* box, const Sphere* s);
 void Frustum__SetFog(Frustum* f, int fogOn, float fogStart, float fogEnd);
 }
 
-// Indices of Frustum::local and Frustum::world.
-enum {
-    kPlaneNear,
-    kPlaneFar,
-    kPlaneTop,
-    kPlaneBottom,
-    kPlaneRight,
-    kPlaneLeft,
-    kPlaneFogEnd,
-    kPlaneFogStart
-};
-
 // Called by gfxInitVideo.
 extern "C" void fn_802706B0() {}
 

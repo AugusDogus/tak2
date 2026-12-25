@@ -91,18 +91,18 @@ Scene* Scene__Copy(Scene* to, const Scene* from) {
     to->partitions = from->partitions;
     to->partitionCount = from->partitionCount;
     to->cullPartitions = from->cullPartitions;
-    CopyArray(to->lodCount, from->lodCount, 5);
-    CopyArray(to->lodMode, from->lodMode, 5);
-    CopyArray(to->lodScale, from->lodScale, 5);
+    CopyArray(to->sliceCount, from->sliceCount, 5);
+    CopyArray(to->sliceOrder, from->sliceOrder, 5);
+    CopyArray(to->sliceDepth, from->sliceDepth, 5);
     to->type = from->type;
     to->texture = from->texture;
     to->enabled = from->enabled;
     to->locked = from->locked;
-    to->unk_32C = from->unk_32C;
-    to->unk_33C = from->unk_33C;
-    to->unk_340 = from->unk_340;
-    to->unk_344 = from->unk_344;
-    to->unk_348 = from->unk_348;
+    to->overlayColor = from->overlayColor;
+    to->overlayFlags = from->overlayFlags;
+    to->overlayOn = from->overlayOn;
+    to->overlayVertices = from->overlayVertices;
+    to->overlayModel = from->overlayModel;
     to->stats = from->stats;
     return to;
 }

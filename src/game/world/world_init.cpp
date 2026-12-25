@@ -59,16 +59,6 @@ void CWorld__CreateEmitters(CWorld* self);
 void fn_8006A560(CWorld* self);
 }
 
-inline FCB_CollisionSphere::FCB_CollisionSphere(float r) {
-    radius = r;
-    noCollide = CSurfaceTable__FindType(gSurfaces, "CamNoCollide", -1);
-}
-
-inline FCB_DoubleCollisionSphere::FCB_DoubleCollisionSphere(float r, float outer, float push) : FCB_CollisionSphere(r) {
-    outerRadius = outer;
-    outerPush = push;
-}
-
 static inline bool HasSplitScreen(int level) {
     return (gLevels[level].flags & LEVEL_SPLIT_SCREEN) || (gLevels[level].flags & LEVEL_SPLIT_SIDE_BY_SIDE);
 }

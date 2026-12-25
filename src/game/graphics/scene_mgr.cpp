@@ -307,19 +307,19 @@ void SceneMgr__InitSceneBuckets(U32 handle) {
     Scene* scene = SceneMgr__GetScene(handle);
     if (!scene) return;
     for (int i = 0; i < kBucketCount; i++) {
-        scene->lodMode[i] = 0;
-        scene->lodScale[i] = 1.0f;
+        scene->sliceOrder[i] = 0;
+        scene->sliceDepth[i] = 1.0f;
         switch (i) {
-        case kBucketFirst: scene->lodCount[i] = 7; break;
-        case kBucketLast: scene->lodMode[i] = 1; scene->lodCount[i] = 7; break;
-        case kBucketOpaque: scene->lodCount[i] = 1; break;
-        case kBucketSpecial: scene->lodCount[i] = 1; break;
-        case kBucketTransparent: scene->lodCount[i] = SliceCount(scene->view, 1.1f); break;
-        default: scene->lodCount[i] = 1; break;
+        case kBucketFirst: scene->sliceCount[i] = 7; break;
+        case kBucketLast: scene->sliceOrder[i] = 1; scene->sliceCount[i] = 7; break;
+        case kBucketOpaque: scene->sliceCount[i] = 1; break;
+        case kBucketSpecial: scene->sliceCount[i] = 1; break;
+        case kBucketTransparent: scene->sliceCount[i] = SliceCount(scene->view, 1.1f); break;
+        default: scene->sliceCount[i] = 1; break;
         }
-        if (lbl_803D6A08.useReserved) scene->lodCount[i] = lbl_803D6A08.reservedSizes.n[i];
+        if (lbl_803D6A08.useReserved) scene->sliceCount[i] = lbl_803D6A08.reservedSizes.n[i];
     }
-    SceneMgr__GrowBuckets(scene->lodCount);
+    SceneMgr__GrowBuckets(scene->sliceCount);
 }
 
 // Makes the buckets at least as large as `sizes`.

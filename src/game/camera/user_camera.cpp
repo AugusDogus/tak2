@@ -56,7 +56,7 @@ UserCamera::UserCamera()
     player = 0;
     mode = kUserCamPlayer;
     behindActor = 0;
-    unk_0D8 = 0;
+    targetActor = 0;
     frontActor = 0;
 }
 

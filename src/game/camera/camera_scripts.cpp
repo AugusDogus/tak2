@@ -232,7 +232,7 @@ void Camera__EnableTransitions(ts_Actor* ts, int thread) {
 
 // Goes to the camera of the second player.
 void Camera__UserCamSetTargetActor(ts_Actor* ts, int thread) {
-    gWorld->userCameras[1].unk_0D8 = ts_PopActor(ts, thread, 0);
+    gWorld->userCameras[1].targetActor = ts_PopActor(ts, thread, 0);
 }
 
 void Camera__SmoothBegin() {

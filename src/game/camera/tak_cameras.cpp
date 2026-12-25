@@ -108,7 +108,7 @@ extern "C" void FirstPersonCamera__FlyWithPad(FirstPersonCamera* self, Mtx44* ou
 
 TakBanjoCamera::TakBanjoCamera()
 {
-    unk_148 = 0;
+    fixedDirection = 0;
     unk_14C = 0;
     unk_150 = 0;
     closeMode = 0;
@@ -125,7 +125,7 @@ TakBanjoCamera::TakBanjoCamera()
 // Turns the camera around the target, unless TakBanjoCamera__SetFixedDirection has fixed its direction.
 extern "C" void TakBanjoCamera__Spin(TakBanjoCamera* self, float spin, float decay)
 {
-    if (self->unk_148 == 0) BanjoCamera__SetSpin((char*)self, spin, decay);
+    if (self->fixedDirection == 0) BanjoCamera__SetSpin((char*)self, spin, decay);
 }
 
 // Moves the eye around the target to a heading, in radians.
@@ -143,8 +143,8 @@ extern "C" void TakBanjoCamera__SetHeading(TakBanjoCamera* self, float heading)
 // With 1 the eye takes over all of the target's movement and cannot be turned, with 0 half of it.
 extern "C" void TakBanjoCamera__SetFixedDirection(TakBanjoCamera* self, int fixed)
 {
-    if (fixed == self->unk_148) return;
-    self->unk_148 = fixed;
+    if (fixed == self->fixedDirection) return;
+    self->fixedDirection = fixed;
     if (fixed) BanjoCamera__SetFollow((char*)self, 1.0f);
     else BanjoCamera__SetFollow((char*)self, 0.5f);
 }

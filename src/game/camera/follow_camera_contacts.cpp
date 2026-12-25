@@ -9,9 +9,6 @@
 #include "game/script.h"
 #include "game/water.h"
 
-// Bit of FollowCamera::flags: something is between the camera and the target. Simple actors do not push the camera then.
-enum { kFollowViewBlocked = 0x40000 };
-
 // Argument `pass` of the functions that collect contacts.
 enum ContactPass {
     kPassNearest = 0,   // the contact point nearest to the camera
@@ -87,7 +84,7 @@ extern "C" int FollowCamera__FindPushOut(FollowCamera* self, const Vec3f* p, flo
                 FollowCamera__AddStaticContact(self, c, kPassNearest);
             } else {
                 if (IsHidden(e)) continue;
-                if (IsType(e, kClass_Simple) && (self->flags & kFollowViewBlocked)) continue;
+                if (IsType(e, kClass_Simple) && (self->flags & kFollowEyeHidden)) continue;
                 FollowCamera__AddActorContact(self, c, kPassNearest);
             }
         }
@@ -101,7 +98,7 @@ extern "C" int FollowCamera__FindPushOut(FollowCamera* self, const Vec3f* p, flo
                 FollowCamera__AddStaticContact(self, c, kPassSecond);
             } else {
                 if (IsHidden(e)) continue;
-                if (IsType(e, kClass_Simple) && (self->flags & kFollowViewBlocked)) continue;
+                if (IsType(e, kClass_Simple) && (self->flags & kFollowEyeHidden)) continue;
                 FollowCamera__AddActorContact(self, c, kPassSecond);
             }
         }

@@ -24,20 +24,11 @@ enum {
 };
 
 extern "C" {
-extern char lbl_8036E748[];   // vtable of FCB_Behavior_36E748
 PathManager* GetPathManager() asm("GetPathMgr");
 Path* FindPath(PathManager* paths, const char* name, int groupMask) asm("PathManager__FindPath");
 }
 
-// An FCB_Behavior_36E748, which moves the eye of the camera for a short time. The constructor of the class cannot be used here:
-// its base sets the time to 0 first, and that store stays in the code.
-struct CameraKick {
-    F32 time;
-    void* vtable;
-    Vec3f offset;
-    CameraKick(float t, Vec3f v) : time(t), vtable(lbl_8036E748), offset(v) {}
-};
-SIZE_CHECK(CameraKick, sizeof(FCB_Behavior_36E748));
+__asm__(".set _vt.19FCB_Behavior_36E748,lbl_8036E748");     // the vtable is in another file
 
 // The state that runs, and the state that Begin and Continue switch to. The mode has only one: &state.
 static inline AvatarState*& Current(AvatarModeFloat* mode) { return OFF(AvatarState*, mode, 0x12C); }
@@ -268,7 +259,7 @@ void AvatarModeFloat__Crash(AvatarModeFloat* self, int surface, const Vec3f* pos
     if (kick) {
         FlexibleCamera__RemoveBehaviors(&gWorld->flexibleCameras[self->avatar->playerIndex], kFCBEyeFinal8, 0.0f);
         FlexibleCamera* camera = &gWorld->flexibleCameras[self->avatar->playerIndex];
-        FlexibleCamera__AddBehavior_80106BA0(camera, kFCBEyeFinal8, new CameraKick(0.125f, *normal * Min(strength, 5.0f) * -0.1f), 1.0f, 0.0f);
+        FlexibleCamera__AddBehavior_80106BA0(camera, kFCBEyeFinal8, new FCB_Behavior_36E748(0.125f, *normal * Min(strength, 5.0f) * -0.1f), 1.0f, 0.0f);
     }
 }
 }

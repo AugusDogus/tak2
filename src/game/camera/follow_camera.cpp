@@ -11,31 +11,6 @@
 #include "game/query.h"
 #include "game/simple.h"
 
-// FollowCamera::flags
-enum FollowCameraFlags {
-    kFollowPathHidden = 0x20,           // no free line from the focus to the place at the end of a detour
-    kFollowPushed = 0x40,               // moved out of a wall
-    kFollowTurned = 0x200,              // turned by the stick
-    kFollowHoldHeading = 0x8000,        // do not swing around the target
-    kFollowGoalHidden = 0x20000,        // no free line from the target to the wanted place
-    kFollowEyeHidden = 0x40000,         // nor to the place after the move of this step
-    kFollowDetour = 0x80000,            // goes to a breadcrumb
-    kFollowDetourDone = 0x100000,       // stays there until the target moves on
-    kFollowGrounded = 0x200000,
-    kFollowClose = 0x400000,            // near the target, uses a fixed height
-    kFollowUseTargetHeading = 0x800000,
-    kFollowRecenter = 0x1000000,        // swings behind the target fast
-    kFollowRecenterLatched = 0x4000000  // until it is there
-};
-
-// FollowCamera::mode
-enum { kFollowChase = 1, kFollowFreeLook = 2, kFollowKeepFreeEye = 4 };
-
-// FollowCamera::moveState
-enum { kTargetStands = 4, kTargetMoves = 8 };
-
-enum { kNumCrumbs = 40 };
-
 extern "C" {
 extern char lbl_80344E50[];             // vtable of PooledListChunk
 extern F32 lbl_80406F8C;                // 180 / pi

@@ -5,20 +5,7 @@
 #include "game/camera.h"
 #include "game/engine.h"
 
-// Looks through a camera model: along its bone 1, whose length sets the field of view.
-// Nothing in the game constructs it. Descriptive name.
-struct ModelCamera : Camera {
-    GP(CActor) model;                     // 0x10
-};
-
-// Looks at an actor from a fixed point. Nothing in the game constructs it. Descriptive name.
-struct WatchCamera : Camera {
-    GP(CActor) target;                    // 0x10
-    Vec3f eye;                            // 0x14
-};
-
 extern "C" {
-extern Vec3f lbl_803D6148;                // world up, y axis
 extern Vec3f lbl_803D56A0;                // (0, 1, 0), not used
 
 Vec3f GetBoneStart(CActor* actor, int bone) asm("CActor__GetBoneStartPos");

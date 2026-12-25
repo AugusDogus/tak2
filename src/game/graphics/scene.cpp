@@ -55,10 +55,7 @@ enum {
     kInstanceNoShadow = 0x80        // shadows do not fall on it
 };
 
-// The model of the overlay of a scene (Scene::unk_344, unk_348).
-#define OVERLAY_VERTICES(s) OFF(GP(VertexBufferRef), s, 0x344)
-#define OVERLAY_MODEL(s) OFF(GP(ProcModel), s, 0x348)
-// Scene::unk_33C, flags of the overlay
+// Scene::overlayFlags
 enum {
     kOverlay_BlendMask = 3,         // 1 add, 2 blend mode 9, otherwise normal
     kOverlay_UnderBucket = 0x10,    // kBucket_OverOverlay is drawn after it
@@ -208,10 +205,9 @@ extern "C" void SceneMgr__QueueNode(SceneNode* node)
 }
 
 // Puts a node into the slice of a bucket that belongs to its distance. Billboards count as 1 farther away.
-// Scene::lodCount is the number of slices of a bucket, lodScale the depth of a slice.
 extern "C" void SceneMgr__AddNodeToBucket(SceneNode* node, Instance* instance, int bucket)
 {
-    if (lbl_803D6A08.current->lodCount[bucket] == 1) {
+    if (lbl_803D6A08.current->sliceCount[bucket] == 1) {
         node->nextInBucket = lbl_803D6A08.buckets[bucket][0];
         lbl_803D6A08.buckets[bucket][0] = node;
     } else {
@@ -219,9 +215,9 @@ extern "C" void SceneMgr__AddNodeToBucket(SceneNode* node, Instance* instance, i
         Vec3f d = lbl_803D6A08.current->pos - pos;
         float dist = d.Length();
         if (*(U32*)instance & (kInstanceBillboardY | kInstanceBillboard)) dist += 1.0f;
-        dist /= lbl_803D6A08.current->lodScale[bucket];
+        dist /= lbl_803D6A08.current->sliceDepth[bucket];
         int slice = (int)dist;
-        if (slice >= lbl_803D6A08.current->lodCount[bucket]) slice = lbl_803D6A08.current->lodCount[bucket] - 1;
+        if (slice >= lbl_803D6A08.current->sliceCount[bucket]) slice = lbl_803D6A08.current->sliceCount[bucket] - 1;
         node->nextInBucket = lbl_803D6A08.buckets[bucket][slice];
         lbl_803D6A08.buckets[bucket][slice] = node;
     }
@@ -334,13 +330,13 @@ extern "C" void Scene__Render(Scene* scene, int keepCamera)
 // Frees the overlay.
 extern "C" void Scene__FreeOverlay(Scene* scene)
 {
-    if (OVERLAY_VERTICES(scene)) {
-        SwooshStreak__DestroyResource(OVERLAY_VERTICES(scene), 3);   // the destructor of VertexBufferRef
-        OVERLAY_VERTICES(scene) = 0;
+    if (scene->overlayVertices) {
+        SwooshStreak__DestroyResource(scene->overlayVertices, 3);   // the destructor of VertexBufferRef
+        scene->overlayVertices = 0;
     }
-    if (OVERLAY_MODEL(scene)) {
-        delete OVERLAY_MODEL(scene);
-        OVERLAY_MODEL(scene) = 0;
+    if (scene->overlayModel) {
+        delete scene->overlayModel;
+        scene->overlayModel = 0;
     }
 }
 
@@ -361,27 +357,27 @@ static inline void SetTexCoord(VertexBufferRef* v, int i, float s, float t)
 // Makes the overlay: a rectangle over the whole screen.
 extern "C" void Scene__CreateOverlay(Scene* scene)
 {
-    if (!OVERLAY_VERTICES(scene)) {
-        OVERLAY_VERTICES(scene) = (VertexBufferRef*)VertexBufferRef__ctor(operator new(sizeof(VertexBufferRef)));
-        OVERLAY_MODEL(scene) = (ProcModel*)ProcModel__Construct(operator new(sizeof(ProcModel)));
+    if (!scene->overlayVertices) {
+        scene->overlayVertices = (VertexBufferRef*)VertexBufferRef__ctor(operator new(sizeof(VertexBufferRef)));
+        scene->overlayModel = (ProcModel*)ProcModel__Construct(operator new(sizeof(ProcModel)));
         U32 texCoordType[8];
         memset(texCoordType, 0, sizeof(texCoordType));
         texCoordType[0] = 2;
-        VertexBufferRef__Create(OVERLAY_VERTICES(scene), 4, 1, texCoordType);
-        ProcModel__AllocateGeometry(OVERLAY_MODEL(scene), 0);
-        ProcModel__SetVertices(OVERLAY_MODEL(scene), OVERLAY_VERTICES(scene));
+        VertexBufferRef__Create(scene->overlayVertices, 4, 1, texCoordType);
+        ProcModel__AllocateGeometry(scene->overlayModel, 0);
+        ProcModel__SetVertices(scene->overlayModel, scene->overlayVertices);
         U16 strip[4] = { 0, 1, 2, 3 };
-        ProcModel__AddStrip(OVERLAY_MODEL(scene), strip, 4);
-        VertexBufferRef__BeginWrite(OVERLAY_VERTICES(scene));
-        SetTexCoord(OVERLAY_VERTICES(scene), 0, 0.0f, 0.0f);
-        SetTexCoord(OVERLAY_VERTICES(scene), 1, 1.0f, 0.0f);
-        SetTexCoord(OVERLAY_VERTICES(scene), 2, 0.0f, 1.0f);
-        SetTexCoord(OVERLAY_VERTICES(scene), 3, 1.0f, 1.0f);
-        SetPos(OVERLAY_VERTICES(scene), 0, -1.0f, -1.0f, -1.0f);
-        SetPos(OVERLAY_VERTICES(scene), 1, 1.0f, -1.0f, -1.0f);
-        SetPos(OVERLAY_VERTICES(scene), 2, -1.0f, 1.0f, -1.0f);
-        SetPos(OVERLAY_VERTICES(scene), 3, 1.0f, 1.0f, -1.0f);
-        VertexBufferRef__Flush(OVERLAY_VERTICES(scene));
+        ProcModel__AddStrip(scene->overlayModel, strip, 4);
+        VertexBufferRef__BeginWrite(scene->overlayVertices);
+        SetTexCoord(scene->overlayVertices, 0, 0.0f, 0.0f);
+        SetTexCoord(scene->overlayVertices, 1, 1.0f, 0.0f);
+        SetTexCoord(scene->overlayVertices, 2, 0.0f, 1.0f);
+        SetTexCoord(scene->overlayVertices, 3, 1.0f, 1.0f);
+        SetPos(scene->overlayVertices, 0, -1.0f, -1.0f, -1.0f);
+        SetPos(scene->overlayVertices, 1, 1.0f, -1.0f, -1.0f);
+        SetPos(scene->overlayVertices, 2, -1.0f, 1.0f, -1.0f);
+        SetPos(scene->overlayVertices, 3, 1.0f, 1.0f, -1.0f);
+        VertexBufferRef__Flush(scene->overlayVertices);
     }
 }
 
@@ -400,42 +396,42 @@ extern "C" void Scene__DrawOverlay(Scene* scene)
     case 3: blend = kBlend_Alpha; break;
     default: blend = kBlend_Alpha; break;
     }
-    ProcModel__SetLayer(OVERLAY_MODEL(scene), 0, (S16)TextureMgr__GetDefaultTexture(), 1, 0, 0, 0, blend);
+    ProcModel__SetLayer(scene->overlayModel, 0, (S16)TextureMgr__GetDefaultTexture(), 1, 0, 0, 0, blend);
     Color bytes;
     bytes.Set(color);
     U32 word = bytes.Word();
-    VertexBufferRef__BeginWrite(OVERLAY_VERTICES(scene));
-    OVERLAY_VERTICES(scene)->SetColor(0, word);
-    OVERLAY_VERTICES(scene)->SetColor(1, word);
-    OVERLAY_VERTICES(scene)->SetColor(2, word);
-    OVERLAY_VERTICES(scene)->SetColor(3, word);
-    VertexBufferRef__Flush(OVERLAY_VERTICES(scene));
+    VertexBufferRef__BeginWrite(scene->overlayVertices);
+    scene->overlayVertices->SetColor(0, word);
+    scene->overlayVertices->SetColor(1, word);
+    scene->overlayVertices->SetColor(2, word);
+    scene->overlayVertices->SetColor(3, word);
+    VertexBufferRef__Flush(scene->overlayVertices);
     Mtx44 identity;
     identity.SetIdentity();
     RenderState__Change(kRenderState_Lighting, 0);
     RenderState__Change(kRenderState_DepthWrite, 0);
     RenderState__Change(kRenderState_DepthTest, 0);
-    ProcModel__DrawWithTextureMatrices(OVERLAY_MODEL(scene), &identity, &identity, &identity, 0);
+    ProcModel__DrawWithTextureMatrices(scene->overlayModel, &identity, &identity, &identity, 0);
     RenderState__Change(kRenderState_DepthWrite, 1);
     RenderState__Change(kRenderState_Lighting, 1);
     RenderState__Change(kRenderState_DepthTest, 1);
 }
 
-// Draws the instances of a bucket: slices from far to near, or from near to far if lodMode is 1.
+// Draws the instances of a bucket: slices from far to near, or from near to far if sliceOrder is 1.
 extern "C" void Scene__RenderBucket(Scene* scene, int bucket)
 {
     if (SceneMgr__IsBucketEnabled(bucket)) {
         int start, end, step;
-        switch (scene->lodMode[bucket]) {
+        switch (scene->sliceOrder[bucket]) {
         case 0:
         default:
-            start = scene->lodCount[bucket] - 1;
+            start = scene->sliceCount[bucket] - 1;
             end = -1;
             step = -1;
             break;
         case 1:
             start = 0;
-            end = scene->lodCount[bucket];
+            end = scene->sliceCount[bucket];
             step = 1;
             break;
         }
@@ -453,16 +449,16 @@ extern "C" void Scene__RenderBucketCulled(Scene* scene, int bucket, const Frustu
 {
     if (!SceneMgr__IsBucketEnabled(bucket)) return;
     int i, end, step;
-    switch (scene->lodMode[bucket]) {
+    switch (scene->sliceOrder[bucket]) {
     case 0:
     default:
-        i = scene->lodCount[bucket] - 1;
+        i = scene->sliceCount[bucket] - 1;
         end = -1;
         step = -1;
         break;
     case 1:
         i = 0;
-        end = scene->lodCount[bucket];
+        end = scene->sliceCount[bucket];
         step = 1;
         break;
     }
@@ -557,18 +553,18 @@ extern "C" int Scene__CullsPartitions(Scene* scene) { return scene->cullPartitio
 // Sets the overlay: a colour over the whole picture, nothing if its alpha is 0.
 extern "C" void Scene__SetOverlay(Scene* scene, const Vec4f* color, int flags)
 {
-    scene->unk_32C = *color;
-    scene->unk_33C = flags;
+    scene->overlayColor = *color;
+    scene->overlayFlags = flags;
     float none = 0.0f;
-    scene->unk_340 = color->w != none;
+    scene->overlayOn = color->w != none;
 }
 
-extern "C" int Scene__GetOverlayFlags(Scene* scene) { return scene->unk_33C; }
+extern "C" int Scene__GetOverlayFlags(Scene* scene) { return scene->overlayFlags; }
 
 extern "C" void Scene__GetOverlay(Scene* scene, Vec4f* color, U32* flags)
 {
-    *color = scene->unk_32C;
-    *flags = scene->unk_33C;
+    *color = scene->overlayColor;
+    *flags = scene->overlayFlags;
 }
 
-extern "C" int Scene__HasOverlay(Scene* scene) { return scene->unk_340; }
+extern "C" int Scene__HasOverlay(Scene* scene) { return scene->overlayOn; }

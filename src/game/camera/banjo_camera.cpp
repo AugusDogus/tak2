@@ -8,9 +8,6 @@
 #include "game/variables.h"
 
 extern "C" {
-extern F32 lbl_803A9390[];              // 1: how far in front of the eye the feelers start
-extern Vec3f lbl_803D6148;              // y axis
-
 // The query of BanjoCamera__IsLevelBetween is a static local there.
 extern CQueryLine sBetweenQuery asm("lbl_803D5610");
 extern S32 sBetweenQueryReady asm("lbl_80405FB0");

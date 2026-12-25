@@ -18,6 +18,12 @@ struct Instance;
 class Path;
 class CCameraMgr;
 class FlexibleCamera;
+struct DatabaseTable;
+struct ProcModel;
+struct SceneNode;
+struct VertexBufferRef;
+
+extern "C" int FindCameraSurface(CSurfaceTable* types, const char* name, int none) asm("CSurfaceTable__FindType");
 
 // Type ids of the cameras. The names are the strings of the table at 0x8035F108.
 enum CameraType {
@@ -140,6 +146,8 @@ public:
         fromPos = pos;
         fromRot.Assign(rot);
     }
+    // Switches the camera and starts a blend, whether transitions are enabled or not. SetMode tests it.
+    void CutTo(int type) { if (stack.SetCurrent(type)) BlendFromHere(); }
     // Switches the camera; blends when transitions are enabled.
     void SetMode(int type)
     {
@@ -186,11 +194,47 @@ struct FollowCrumb {
 };
 SIZE_CHECK(FollowCrumb, 0x14);
 
+enum { kNumCrumbs = 40 };
+
+// FollowCamera::flags
+enum FollowCameraFlags {
+    kFollowEasing = 0x1,                  // FollowCamera__EaseDistance changes the distance
+    kFollowPlaceHidden = 0x2,             // no free line to the place that FollowCamera__FindFreeView tries
+    kFollowPathHidden = 0x20,             // no free line from the focus to the place at the end of a detour
+    kFollowPushed = 0x40,                 // moved out of an obstacle
+    kFollowTurned = 0x200,                // turned by the stick
+    kFollowTurnLeft = 0x2000,             // turn without the stick
+    kFollowTurnRight = 0x4000,
+    kFollowHoldHeading = 0x8000,          // do not swing around the target
+    kFollowGoalHidden = 0x20000,          // no free line from the target to the wanted place
+    kFollowEyeHidden = 0x40000,           // nor to the place after the move of this step; simple actors do not push the camera then
+    kFollowDetour = 0x80000,              // goes to a breadcrumb
+    kFollowDetourDone = 0x100000,         // stays there until the target moves on
+    kFollowGrounded = 0x200000,
+    kFollowClose = 0x400000,              // near the target, uses a fixed height
+    kFollowUseTargetHeading = 0x800000,
+    kFollowRecenter = 0x1000000,          // swings behind the target fast; FollowCamera__SlowDown does nothing
+    kFollowRecenterLatched = 0x4000000    // sets kFollowRecenter again until it is there or the target moves
+};
+
+// FollowCamera::moveState
+enum FollowCameraMoveState { kTargetStands = 4, kTargetMoves = 8 };
+
+// FollowCamera::mode
+enum FollowCameraMode { kFollowChase = 1, kFollowFreeLook = 2, kFollowKeepFreeEye = 4 };
+
+// Argument `mode` of FollowCamera__SetDistance, SetHeight and SetFocalHeight.
+enum FollowSetMode {
+    kFollowSet = 0,                       // a locked value stays, the new one is kept for the unlocking
+    kFollowSetAndLock = 1,
+    kFollowUnlock = 2                     // sets the value that was kept, if there is one
+};
+
 // The normal camera behind the player. Name from the type string "FollowCam".
 class FollowCamera : public Camera {
 public:
     GP(CAvatar) target;                   // 0x10
-    U32 flags;                            // 0x14, 0x200: turned by the stick
+    U32 flags;                            // 0x14, FollowCameraFlags
     Vec3f unk_018;
     Vec3f angles;                         // 0x24, degrees; y is the heading
     Vec3f eye;                            // 0x30
@@ -206,7 +250,7 @@ public:
     Vec3f ridePos;                        // 0xA0
     S32 crumb;                            // 0xAC, index of the breadcrumb used
     F32 crumbYaw;                         // 0xB0
-    S32 moveState;                        // 0xB4, 4: the target stands, 8: it moves
+    S32 moveState;                        // 0xB4, FollowCameraMoveState
     S32 noCollide;                        // 0xB8, surface type "CamNoCollide"
     F32 blockedTime;                      // 0xBC
     S32 unk_0C0;
@@ -246,11 +290,13 @@ public:
     F32 FollowHeight;                     // 0x148, setting (original name)
     F32 FocalHeight;                      // 0x14C, setting (original name)
     F32 radius;                           // 0x150, of the collision query
-    char unk_154[0xC];
+    F32 loadedDistance;                   // 0x154, the settings as they were in the file
+    F32 loadedFollowHeight;               // 0x158
+    F32 loadedFocalHeight;                // 0x15C
     F32 defaultDistance;                  // 0x160
     F32 defaultHeight;                    // 0x164
     F32 defaultFocalHeight;               // 0x168
-    S32 mode;                             // 0x16C, 1: follow, 2: free look with the pad, 4: keep freeEye
+    S32 mode;                             // 0x16C, FollowCameraMode; 2: moved with the pad, 4: stays at freeEye
     Vec3f freeAngles;                     // 0x170, radians
     Vec3f freeEye;                        // 0x17C
     F32 freeDistance;                     // 0x188
@@ -283,6 +329,7 @@ SIZE_CHECK(FollowCamera, 0x260);
 OFFSET_CHECK(FollowCamera, crumb, 0xAC);
 OFFSET_CHECK(FollowCamera, speed, 0xF0);
 OFFSET_CHECK(FollowCamera, Distance, 0x144);
+OFFSET_CHECK(FollowCamera, loadedDistance, 0x154);
 OFFSET_CHECK(FollowCamera, freeAngles, 0x170);
 OFFSET_CHECK(FollowCamera, box, 0x1F4);
 OFFSET_CHECK(FollowCamera, reach, 0x25C);
@@ -294,8 +341,8 @@ public:
     F32 speed;                            // 0x14
     F32 distance;                         // 0x18, along the path
     F32 chaseSpeed;                       // 0x1C
-    GP(Instance) look;                       // 0x20, looked at while the camera moves
-    GP(Instance) target;                     // 0x24, looked at after the end of the path
+    GP(Instance) look;                    // 0x20, looked at while the camera moves
+    GP(Instance) target;                  // 0x24, looked at after the end of the path
     S32 unk_028;
     S32 active;                           // 0x2C, Camera__PathActive
     Vec3f focus;                          // 0x30
@@ -313,7 +360,7 @@ class SidePathCamera : public Camera {
 public:
     F32 height;                           // 0x10, above the path
     F32 distance;                         // 0x14, along the path
-    GP(Instance) target;                     // 0x18
+    GP(Instance) target;                  // 0x18
     S32 unk_01C;
     S32 unk_020;
     Vec3f look;                           // 0x24
@@ -392,7 +439,7 @@ public:
     F32 swingStep;                        // 0xC4, per frame
     Vec3f swingStart;                     // 0xC8, eye before the swing
     GP(CActor) behindActor;               // 0xD4
-    GP(CActor) unk_0D8;
+    GP(CActor) targetActor;               // 0xD8, Camera__UserCamSetTargetActor; nothing reads it
     S32 unk_0DC;
     Vec3f up;                             // 0xE0
     Vec3f eyeFrom;                        // 0xEC
@@ -467,6 +514,7 @@ public:
     // vtable pointer at 0x4
 
     FCB_Behavior() { time = 0.0f; }
+    FCB_Behavior(float t) { time = t; }
     virtual Vec3f FCB_Behavior_v00(FlexibleCamera* camera, float dt) = 0;  // slot 0: the value
     virtual void FCB_Behavior_v01();      // slot 1, 0x80182544: called when added and when the camera starts
 };
@@ -487,7 +535,7 @@ class FCB_Behavior_36E748 : public FCB_Behavior {
 public:
     Vec3f offset;                         // 0x8
 
-    FCB_Behavior_36E748(float t, Vec3f v) : offset(v) { time = t; }
+    FCB_Behavior_36E748(float t, Vec3f v) : FCB_Behavior(t), offset(v) {}
     virtual Vec3f FCB_Behavior_v00(FlexibleCamera* camera, float dt);  // 0x801092D4
 };
 SIZE_CHECK(FCB_Behavior_36E748, 0x14);
@@ -529,7 +577,11 @@ public:
     Vec3f pos;                            // 0x3C
     S32 noCollide;                        // 0x48, surface type "CamNoCollide"
 
-    FCB_CollisionSphere(float r);         // always inlined
+    FCB_CollisionSphere(float r)
+    {
+        radius = r;
+        noCollide = FindCameraSurface(gSurfaces, "CamNoCollide", -1);
+    }
     virtual Vec3f FCB_Behavior_v00(FlexibleCamera* camera, float dt);  // 0x80108824
 };
 SIZE_CHECK(FCB_CollisionSphere, 0x4C);
@@ -541,7 +593,11 @@ public:
     F32 outerRadius;                      // 0x4C
     F32 outerPush;                        // 0x50
 
-    FCB_DoubleCollisionSphere(float r, float outer, float push);  // always inlined
+    FCB_DoubleCollisionSphere(float r, float outer, float push) : FCB_CollisionSphere(r)
+    {
+        outerRadius = outer;
+        outerPush = push;
+    }
     virtual Vec3f FCB_Behavior_v00(FlexibleCamera* camera, float dt);  // 0x80109190
 };
 SIZE_CHECK(FCB_DoubleCollisionSphere, 0x54);
@@ -709,8 +765,8 @@ public:
     GP(CActor) target;                    // 0x10
     F32 height;                           // 0x14, above the target
     F32 radius;                           // 0x18
-    F32 spin;                             // 0x1C, angular speed
-    F32 decay;                            // 0x20, of the spin
+    F32 spin;                             // 0x1C, angle still to turn, radians
+    F32 decay;                            // 0x20, share of the spin that is turned per second
     F32 unk_024;
     F32 follow;                           // 0x28, share of the target's movement
     Vec3f eye;                            // 0x2C
@@ -740,7 +796,7 @@ OFFSET_CHECK(BanjoCamera, fixed, 0x78);
 // The game's BanjoCamera. The Tak prefix is ours.
 class TakBanjoCamera : public BanjoCamera, public EventHandler {
 public:
-    S32 unk_148;
+    S32 fixedDirection;                   // 0x148, cannot be turned, takes over all of the target's movement
     S32 unk_14C;
     S32 unk_150;
     S32 unk_154;
@@ -836,6 +892,27 @@ public:
 };
 SIZE_CHECK(FixedCamera, 0x24);
 
+// Looks along bone 1 of a camera model, whose length sets the field of view. Nothing constructs it. Descriptive name.
+class ModelCamera : public Camera {
+public:
+    GP(CActor) model;                     // 0x10
+
+    virtual ~ModelCamera();               // ModelCamera__dtor
+    virtual void ComputeMatrix(Mtx44* out);  // ModelCamera__ComputeMatrix
+};
+SIZE_CHECK(ModelCamera, 0x14);
+
+// Looks at an actor from a fixed point. Nothing constructs it. Descriptive name.
+class WatchCamera : public Camera {
+public:
+    GP(CActor) target;                    // 0x10
+    Vec3f eye;                            // 0x14
+
+    virtual ~WatchCamera();               // WatchCamera__dtor
+    virtual void ComputeMatrix(Mtx44* out);  // WatchCamera__ComputeMatrix
+};
+SIZE_CHECK(WatchCamera, 0x20);
+
 // Key curve holder of a TrackCamera. Descriptive name.
 struct CameraTrackArray {
     GP(char) keys;                        // 0x24 bytes per segment
@@ -887,9 +964,21 @@ public:
 };
 SIZE_CHECK(TrackCamera, 0xA4);
 
+// Indices of Frustum::local and Frustum::world.
+enum FrustumPlane {
+    kPlaneNear,
+    kPlaneFar,
+    kPlaneTop,
+    kPlaneBottom,
+    kPlaneRight,
+    kPlaneLeft,
+    kPlaneFogEnd,
+    kPlaneFogStart
+};
+
 // View volume: planes, corners and bounds in camera and in world space. Descriptive name.
 struct Frustum {
-    Plane local[8];                       // near, far, top, bottom, right, left, fog end, fog start
+    Plane local[8];                       // FrustumPlane
     Plane world[8];                       // 0x80
     Vec3f corners[8];                     // 0x100, four near and four far ones
     Vec3f skyCorners[4];                  // 0x160, at a depth of 10000
@@ -897,7 +986,7 @@ struct Frustum {
     Aabb skyBounds;                       // 0x1A8
     S32 fogCulls;                         // 0x1C0, the fog ends before the far plane
     S32 fogOn;                            // 0x1C4
-    GP(Aabb) testBounds;                   // 0x1C8, bounds or skyBounds
+    GP(Aabb) testBounds;                  // 0x1C8, bounds or skyBounds
     S8 testSky;                           // 0x1CC, the far plane is not tested
     char unk_1CD[3];
     S32 testFog;                          // 0x1D0
@@ -951,10 +1040,21 @@ OFFSET_CHECK(View, clearColor, 0x260);
 struct SceneStats {
     S32 drawn;
     S32 culled;
-    char unk_008[0x1C];
+    S32 unk_008;
+    S32 unk_00C;
+    S32 triangles;                        // 0x10
+    S32 clippedTriangles;                 // 0x14, of instances that cross the frustum
+    S32 unclippedTriangles;               // 0x18
+    S32 vertices;                         // 0x1C, the debug overlay calls them strips
+    S32 polygons;                         // 0x20
     S32 culledSpheres;                    // 0x24
     S32 culledBoxes;                      // 0x28
-    char unk_02C[0x30];
+    S32 unk_02C[7];
+    S32 shadowTriangles;                  // 0x48
+    S32 frustumTriangles;                 // 0x4C
+    S32 bonesComputed;                    // 0x50
+    S32 bonesUpdated;                     // 0x54
+    S32 bonesRendered;                    // 0x58
 };
 SIZE_CHECK(SceneStats, 0x5C);
 
@@ -973,22 +1073,23 @@ struct Scene {
     View view;                            // 0xC
     Mtx44 cameraToWorld;                  // 0x284
     Vec3f pos;                            // 0x2C4, of the camera
-    GP(void) root;                        // 0x2D0
-    GP(void) partitions;                  // 0x2D4
+    GP(SceneNode) root;                   // 0x2D0
+    GP(DatabaseTable) partitions;         // 0x2D4
     S32 partitionCount;                   // 0x2D8
     S32 cullPartitions;                   // 0x2DC
-    S32 lodCount[5];                      // 0x2E0
-    S32 lodMode[5];                       // 0x2F4
-    F32 lodScale[5];                      // 0x308
+    // The instances of a render bucket are sorted into slices by their distance.
+    S32 sliceCount[5];                    // 0x2E0
+    S32 sliceOrder[5];                    // 0x2F4, 0: drawn from far to near, 1: from near to far
+    F32 sliceDepth[5];                    // 0x308
     S32 type;                             // 0x31C, SceneType
     U16 texture;                          // 0x320, target of a kSceneTexture
     S32 enabled;                          // 0x324
     S32 locked;                           // 0x328, no instances are added or removed
-    Vec4f unk_32C;
-    S32 unk_33C;
-    S32 unk_340;
-    S32 unk_344;
-    S32 unk_348;
+    Vec4f overlayColor;                   // 0x32C, drawn over the whole picture
+    S32 overlayFlags;                     // 0x33C, bits 0 and 1: blend mode, 0x10: under bucket 2, 0x20: after the particles
+    S32 overlayOn;                        // 0x340, the colour is not transparent
+    GP(VertexBufferRef) overlayVertices;  // 0x344
+    GP(ProcModel) overlayModel;           // 0x348
     SceneStats stats;                     // 0x34C
 };
 SIZE_CHECK(Scene, 0x3A8);
@@ -1028,13 +1129,15 @@ OFFSET_CHECK(CameraLOD, squared, 0x24);
 
 extern "C" {
 extern GP(CCameraMgr) gCameraMgr;         // one per player
-extern FollowCrumb lbl_803C60B0[40];      // breadcrumbs of the follow camera
+extern FollowCrumb lbl_803C60B0[kNumCrumbs];      // breadcrumbs of the follow camera
 extern GP(Frustum) lbl_80406068;          // frustum of the running culling tests
 extern GP(Scene) lbl_803D6A44[];          // scene being drawn
 extern S32 lbl_80404DFC;                  // attribute volumes of the follow camera the player is in
 extern S32 lbl_80405B58;                  // camera to return to after Camera__PathCut
 extern S32 lbl_80405B5C;                  // camera to return to after Camera__Cut
 extern S32 lbl_80405730;                  // pad port of the next FreeCamera
+extern Vec3f lbl_803D6148;                // y axis, the up vector of most cameras
+extern F32 lbl_803A9390[];                // how far in front of the eye the feelers of the banjo camera start
 // Settings "PlatCam" of the banjo camera
 extern F32 lbl_80405710;                  // Distance
 extern F32 lbl_80405714;                  // Height

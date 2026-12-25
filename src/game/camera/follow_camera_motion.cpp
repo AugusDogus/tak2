@@ -13,34 +13,8 @@
 #include "game/variables.h"
 #include "game/world.h"
 
-// Bits of FollowCamera::flags.
-enum FollowCameraFlag {
-    kFollowEasing = 0x1,            // FollowCamera__EaseDistance changes the distance
-    kFollowGoalHidden = 0x2,        // result of the tests in FollowCamera__FindFreeView
-    kFollowPushed = 0x40,           // an obstacle pushed the camera
-    kFollowStick = 0x200,           // turned by the stick
-    kFollowTurnLeft = 0x2000,       // turns without the stick
-    kFollowTurnRight = 0x4000,
-    kFollowGoalBlocked = 0x20000,
-    kFollowViewBlocked = 0x40000,   // something is between the camera and the target
-    kFollowDetour = 0x80000,        // goes to a breadcrumb
-    kFollowDetourEnd = 0x100000,
-    kFollowHurry = 0x1000000,       // at least 20 fast, FollowCamera__SlowDown does not slow it down
-    kFollowHurryHeld = 0x4000000    // sets kFollowHurry until the target moves
-};
-
-// Bits of FollowCamera::moveState.
-enum { kTargetStands = 4, kTargetMoves = 8 };
-
 // Bit of ts_Actor::scriptFlags of an avatar: the camera looks at CAvatar::camTarget.
 enum { kScriptCamTarget = 0x200 };
-
-// Argument `mode` of the setters of distance, height and focal height.
-enum FollowSetMode {
-    kFollowSet = 0,                 // a locked value stays, the new one is kept for the unlocking
-    kFollowSetAndLock = 1,
-    kFollowUnlock = 2               // sets the value that was kept, if there is one
-};
 
 extern "C" {
 extern F32 lbl_80406F8C;            // 180 / pi
@@ -188,7 +162,7 @@ extern "C" void FollowCamera__ApplyStick(FollowCamera* self, Vec3f* focus, float
     Vec3f angles;
     Vec3f arm;
     F32 heading;
-    self->flags &= ~kFollowStick;
+    self->flags &= ~kFollowTurned;
     ZeroVec(self->offset);
     if (self->target->mode == AVATAR_MODE_ROPE) return;
     InputDevice* pad = gInput->GetPlayerDevice(self->target->playerIndex);
@@ -240,7 +214,7 @@ extern "C" void FollowCamera__ApplyStick(FollowCamera* self, Vec3f* focus, float
     int n = IAbs(diff);
     if (n > 1) {
         if (a > 0.2f) {
-            self->flags |= kFollowStick;
+            self->flags |= kFollowTurned;
             float speed = (float)diff * 0.07f;
             self->pitch += dt * speed;
         } else {
@@ -266,19 +240,19 @@ extern "C" void FollowCamera__ApplyStick(FollowCamera* self, Vec3f* focus, float
     arm += *focus;
     self->offset = arm - *goal;
 
-    if (!(self->flags & kFollowHurryHeld)) self->flags &= ~kFollowHurry;
-    if ((self->moveState & kTargetMoves) && self->target->mode != AVATAR_MODE_MOUNT) self->flags &= ~kFollowHurryHeld;
-    if (!(self->flags & kFollowStick)) {
+    if (!(self->flags & kFollowRecenterLatched)) self->flags &= ~kFollowRecenter;
+    if ((self->moveState & kTargetMoves) && self->target->mode != AVATAR_MODE_MOUNT) self->flags &= ~kFollowRecenterLatched;
+    if (!(self->flags & kFollowTurned)) {
         // Key 16 does not exist on a GameCube controller.
-        if (pad->IsDown(16) || (self->flags & kFollowHurryHeld)) {
-            self->flags |= kFollowHurry | kFollowHurryHeld;
+        if (pad->IsDown(16) || (self->flags & kFollowRecenterLatched)) {
+            self->flags |= kFollowRecenter | kFollowRecenterLatched;
             if (!(self->flags & kFollowEasing)) FollowCamera__RaiseSpeed(self, 20.0f);
         }
     } else {
         if (!(self->flags & kFollowEasing)) FollowCamera__RaiseSpeed(self, 20.0f);
     }
     if ((self->flags & kFollowPushed) && IAbs(step) <= 24) {
-        if ((self->flags & (kFollowHurry | kFollowStick)) || self->contactState) FollowCamera__EaseDistance(self, dt, 1, goal, focus);
+        if ((self->flags & (kFollowRecenter | kFollowTurned)) || self->contactState) FollowCamera__EaseDistance(self, dt, 1, goal, focus);
         else if (self->measuredDistance > self->Distance) FollowCamera__EaseDistance(self, dt, 0, goal, focus);
     } else if (self->measuredDistance > self->Distance) {
         FollowCamera__EaseDistance(self, dt, 0, goal, focus);
@@ -306,7 +280,7 @@ extern "C" void FollowCamera__Reset(FollowCamera* self)
     Vec3f* angles = &self->angles;
     FollowCamera__ComputeFocus(self, &p, 0.0333f, 1);
     *focus = p;
-    self->flags &= ~kFollowHurryHeld;
+    self->flags &= ~kFollowRecenterLatched;
     angles->y = Deg(self->target->yaw);
     FollowCamera__ComputeGoal(self, self->distance, angles->y, self->height, &p, &self->eye, 0.033f, 1);
     self->freeAngles.y = Rad(angles->y);
@@ -340,15 +314,6 @@ extern "C" void FollowCamera__FaceTarget(FollowCamera* self)
     self->angles.SetY(Deg(WrapPiN(Rad(heading))));
 }
 
-// The settings in a FollowCamera, with those that were read last.
-struct FollowSettings {
-    char unk_000[0x144];
-    F32 distance, height, focalHeight;
-    F32 radius;
-    F32 loadedDistance, loadedHeight, loadedFocalHeight;    // 0x154
-};
-OFFSET_CHECK(FollowSettings, loadedDistance, 0x154);
-
 // Reads the distance and the two heights from the settings file; returns 0 if there is none.
 extern "C" int FollowCamera__LoadSettings(FollowCamera* self, const char* file)
 {
@@ -360,10 +325,9 @@ extern "C" int FollowCamera__LoadSettings(FollowCamera* self, const char* file)
     CConsole__BindFloat(1.0f, gConsole, section, "FocalHeight", &self->FocalHeight, 0, 0, -1, 0);
     int found;
     if (CConsole__ExecFile(gConsole, (char*)file)) {
-        FollowSettings* settings = (FollowSettings*)self;
-        settings->loadedDistance = settings->distance;
-        settings->loadedHeight = settings->height;
-        settings->loadedFocalHeight = settings->focalHeight;
+        self->loadedDistance = self->Distance;
+        self->loadedFollowHeight = self->FollowHeight;
+        self->loadedFocalHeight = self->FocalHeight;
         CmdCon__RemoveContext(gConsole, section);
         self->distance = self->Distance;
         found = 1;
@@ -416,16 +380,16 @@ extern "C" void FollowCamera__MoveToGoal(FollowCamera* self, Vec3f* goal, Vec3f*
         if (ground && IsType(ground, kClass_Simple)) onTrampoline = ground->actorType == ACTOR_TRAMPOLINE;
     }
     if (dist < Abs(self->farDistance) && speed < 0.5f
-        && !(self->flags & (kFollowStick | kFollowGoalBlocked | kFollowDetour))
+        && !(self->flags & (kFollowTurned | kFollowGoalHidden | kFollowDetour))
         && !(mode == AVATAR_MODE_MOUNT && self->holding == 0)
         && mode != AVATAR_MODE_ROPE && mode != AVATAR_MODE_INTERACT && mode != AVATAR_MODE_ZIPLINE && self->grounded && !onTrampoline) {
         FollowCamera__SlowDown(self, 1);
-    } else if (!(self->moveState & kTargetStands) || (self->flags & kFollowStick)) {
+    } else if (!(self->moveState & kTargetStands) || (self->flags & kFollowTurned)) {
         if (self->speed < self->maxSpeed) self->speed += dt * self->acceleration;
         if (!(mode == AVATAR_MODE_MOUNT && self->holding == 0)) {
             if (speed < 29.0f && self->speed >= 29.0f) self->speed = 29.0f;
             if (self->speed > self->maxSpeed) self->speed = self->maxSpeed;
-        } else if (self->flags & (kFollowPushed | kFollowDetour | kFollowDetourEnd)) {
+        } else if (self->flags & (kFollowPushed | kFollowDetour | kFollowDetourDone)) {
             FollowCamera__SlowDown(self, 1);
             FollowCamera__RaiseSpeed(self, 6.0f);
         } else {
@@ -443,15 +407,15 @@ extern "C" void FollowCamera__MoveToGoal(FollowCamera* self, Vec3f* goal, Vec3f*
 
 static inline int Cast(CQueryLine& q, RayHit& hit) { return hit.Fill(q.GetRay(), gCollision->Find(&q)); }
 
-// The view is free: clears the bits. With kFollowViewBlocked a detour ends as well.
+// The view is free: clears the bits. With kFollowEyeHidden a detour ends as well.
 static inline void ClearBlocked(FollowCamera* self, int bits)
 {
     self->flags &= ~bits;
-    if (bits & kFollowViewBlocked) {
+    if (bits & kFollowEyeHidden) {
         self->blockedTime = 0.0f;
         if (self->flags & kFollowDetour) {
             self->flags &= ~kFollowDetour;
-            self->flags |= kFollowDetourEnd;
+            self->flags |= kFollowDetourDone;
             ZeroVec(self->crumbRaw);
         }
     }
@@ -713,7 +677,7 @@ extern "C" int FollowCamera__IgnoresHit(FollowCamera* self, CActor* actor, RayHi
 extern "C" void FollowCamera__SlowDown(FollowCamera* self, int force)
 {
     if (!(self->measuredDistance > -3.75f) && force != 1) return;
-    if (self->flags & kFollowHurry) return;
+    if (self->flags & kFollowRecenter) return;
     self->speed = 1.5f;
 }
 
@@ -791,8 +755,8 @@ extern "C" void FollowCamera__EaseDistance(FollowCamera* self, float dt, int pul
 // Whether the camera can see the target from the point at this heading (degrees) and distance from the focus.
 #define TRY_PLACE(degrees, dist)                                    \
     MathUtil__OffsetPointXZByAngle(degrees, dist, focus, goal);     \
-    FollowCamera__TestView(self, &pos, goal, 0.0f, kFollowGoalHidden);         \
-    if (!(self->flags & kFollowGoalHidden)) return;
+    FollowCamera__TestView(self, &pos, goal, 0.0f, kFollowPlaceHidden);         \
+    if (!(self->flags & kFollowPlaceHidden)) return;
 
 // Looks for a place for the camera from which the target can be seen: in the present direction, behind the target, then around it.
 extern "C" void FollowCamera__FindFreeView(FollowCamera* self, Vec3f* focus, Vec3f* goal)
@@ -807,7 +771,7 @@ extern "C" void FollowCamera__FindFreeView(FollowCamera* self, Vec3f* focus, Vec
     goal->y = height;
     float dist = Abs(self->Distance * 0.7f);
     F32 heading;
-    self->flags &= ~kFollowHurryHeld;
+    self->flags &= ~kFollowRecenterLatched;
     if (Camera__TryComputeHeadingBetweenXZPoints(&self->eye, pos.x, Z(pos), &heading) == 1) {
         TRY_PLACE(heading, -dist)
         TRY_PLACE(heading, -dist * 0.7f)
@@ -824,5 +788,5 @@ extern "C" void FollowCamera__FindFreeView(FollowCamera* self, Vec3f* focus, Vec
     TRY_PLACE(behind + 45.0f, dist)
     TRY_PLACE(behind - 45.0f, dist)
     MathUtil__OffsetPointXZByAngle(heading, -0.5f, focus, goal);
-    self->flags &= ~kFollowGoalHidden;
+    self->flags &= ~kFollowPlaceHidden;
 }
