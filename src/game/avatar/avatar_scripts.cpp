@@ -43,7 +43,7 @@ extern "C" {
 // Asks for the standard state of the roam mode for the first player.
 void Avatar__RequestStandardRoam() {
     CAvatar* avatar = gWorld->GetPlayer(0);
-    if (avatar->mode == AVATAR_MODE_ROAM) AvatarModeRoam__StartStandard((AvatarModeRoam*)avatar->modes[AVATAR_MODE_ROAM]);
+    if (avatar->mode == AVATAR_MODE_ROAM) ((AvatarModeRoam*)avatar->modes[AVATAR_MODE_ROAM])->StartStandard();
 }
 
 // Pushes the label of the animation thread. The second argument is not used.

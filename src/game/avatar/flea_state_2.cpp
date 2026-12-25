@@ -309,7 +309,7 @@ void AvatarRoamFlea::Think()
                 ThrowOrBite();
             } else if (target->ts->scriptFlags & 0x1000000) {
                 ShowHint(HINT_FLEA_BITE_OR_SLEEP, 0.0f);
-                SetHandler(inputs, AVATAR_INPUT_X, AVATAR_INPUT_PRESSED, &on_130);
+                SetHandler(inputs, AVATAR_INPUT_X, AVATAR_INPUT_PRESSED, &onLetGo);
             } else {
                 ShowHint(HINT_FLEA_BITE, 0.0f);
             }
@@ -331,7 +331,7 @@ void AvatarRoamFlea::Think()
             CSimple__ScaleToTarget((CSimple*)flea, &kFleaScale, 0.25f, 0.0f, 0);
             step = FLEA_DONE;
             SendEvent(FLEA_EVENT_DONE, avatar, flea);
-            AvatarModeRoam__StartStandard(mode);
+            mode->StartStandard();
         }
         break;
     case FLEA_FALL_OFF:
@@ -348,7 +348,7 @@ void AvatarRoamFlea::Think()
         if (gTime.prevTime > timer) {
             step = FLEA_DONE;
             SendEvent(FLEA_EVENT_DONE, avatar, flea);
-            AvatarModeRoam__StartStandard(mode);
+            mode->StartStandard();
         }
         break;
     case FLEA_EXPLODE:
@@ -361,7 +361,7 @@ void AvatarRoamFlea::Think()
     case FLEA_CANCEL:
         if ((S16)ts_GetCurrentScript(avatar->ts, TS_THREAD_ANIM) != ANIM_AVATAR_FLEA_CANCEL) {
             step = FLEA_DONE;
-            AvatarModeRoam__StartStandard(mode);
+            mode->StartStandard();
         }
         break;
     }

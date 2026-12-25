@@ -332,7 +332,7 @@ void SheepIsOn(AvatarRoamSheep* self)
 // Goes back to the standard state.
 void SheepIsOff(AvatarRoamSheep* self)
 {
-    AvatarModeRoam__StartStandard(self->mode);
+    self->mode->StartStandard();
     self->flags &= ~SHEEP_IS_ON;
 }
 

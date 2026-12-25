@@ -51,7 +51,7 @@ void AvatarRoamWeb::End() { Sfx__Play3DDefault("web_jump", avatar, 0); }
 
 void AvatarRoamWeb::Think()
 {
-    mode->OnStartStandard();
+    mode->StartStandard();
     AvatarModeRoam__UpdateScriptLimits(mode);
     AvatarRoamWeb__UpdateJumpScale(this);
 }

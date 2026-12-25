@@ -107,24 +107,24 @@ static inline CDevice* UsedDevice(CAvatar* avatar) { return (CDevice*)(CActor*)a
 
 AvatarModeRoam::AvatarModeRoam(CAvatar* avatar)
     : AvatarMode(avatar),
-      onUseDevice(this, &AvatarModeRoam::OnUseDevice),
-      onStartStandard(this, &AvatarModeRoam::OnStartStandard),
-      onTakeTouched(this, &AvatarModeRoam::OnTakeTouched),
-      onInteraction3(this, &AvatarModeRoam::OnInteraction3),
-      onStartUseShrine(this, &AvatarModeRoam::OnStartUseShrine),
-      onInteraction5(this, &AvatarModeRoam::OnInteraction5),
-      onInteraction11(this, &AvatarModeRoam::OnInteraction11),
-      onInteraction6(this, &AvatarModeRoam::OnInteraction6),
-      onTurnDevice(this, &AvatarModeRoam::OnTurnDevice),
-      onInteraction8(this, &AvatarModeRoam::OnInteraction8),
-      onStartSheep(this, &AvatarModeRoam::OnStartSheep),
-      onStartCarry(this, &AvatarModeRoam::OnStartCarry),
-      onStartFlea(this, &AvatarModeRoam::OnStartFlea),
-      onUseAnimalTotem(this, &AvatarModeRoam::OnUseAnimalTotem),
-      onShowAlchemyCards(this, &AvatarModeRoam::OnShowAlchemyCards),
-      onUseChooseAnimal(this, &AvatarModeRoam::OnUseChooseAnimal),
-      onStartLook(this, &AvatarModeRoam::OnStartLook),
-      onSendUseEvent(this, &AvatarModeRoam::OnSendUseEvent),
+      onUseDevice(this, &AvatarModeRoam::UseDevice),
+      onStartStandard(this, &AvatarModeRoam::StartStandard),
+      onTakeTouched(this, &AvatarModeRoam::TakeTouched),
+      onInteraction3(this, &AvatarModeRoam::StartInteraction3),
+      onStartUseShrine(this, &AvatarModeRoam::StartUseShrine),
+      onInteraction5(this, &AvatarModeRoam::StartInteraction5),
+      onInteraction11(this, &AvatarModeRoam::StartInteraction11),
+      onInteraction6(this, &AvatarModeRoam::StartInteraction6),
+      onTurnDevice(this, &AvatarModeRoam::TurnDevice),
+      onInteraction8(this, &AvatarModeRoam::StartInteraction8),
+      onStartSheep(this, &AvatarModeRoam::StartSheep),
+      onStartCarry(this, &AvatarModeRoam::StartCarry),
+      onStartFlea(this, &AvatarModeRoam::StartFlea),
+      onUseAnimalTotem(this, &AvatarModeRoam::UseAnimalTotem),
+      onShowAlchemyCards(this, &AvatarModeRoam::ShowAlchemyCards),
+      onUseChooseAnimal(this, &AvatarModeRoam::UseChooseAnimal),
+      onStartLook(this, &AvatarModeRoam::StartLook),
+      onSendUseEvent(this, &AvatarModeRoam::SendUseEvent),
       standard(avatar, this),
       sheep(avatar, this),
       carry(avatar, this),
@@ -242,68 +242,67 @@ void AvatarModeRoam::TuningChanged()
     midAirDashDrag = avatar->tuning.Gravity / tuning.MinMidAirDashDescentSpeed;
 }
 
-extern "C" {
-void AvatarModeRoam__UseDevice(AvatarModeRoam* self)
+void AvatarModeRoam::UseDevice()
 {
-    CAvatar* avatar = self->avatar;
+    CAvatar* avatar = this->avatar;
     CDevice__Use(UsedDevice(avatar), avatar);
 }
 
-void AvatarModeRoam__StartStandard(AvatarModeRoam* self) { SetNextState(self, &self->standard); }
+void AvatarModeRoam::StartStandard() { SetNextState(this, &standard); }
 
-void AvatarModeRoam__StartSheep(AvatarModeRoam* self)
+void AvatarModeRoam::StartSheep()
 {
     HintTable__Show(&gGame->hints, 0, 0.0f, 0);
-    AvatarInventory__EmptyHand(self->avatar->inventory, 0);
-    SetNextState(self, &self->sheep);
+    AvatarInventory__EmptyHand(avatar->inventory, 0);
+    SetNextState(this, &sheep);
 }
 
-void AvatarModeRoam__StartCarry(AvatarModeRoam* self)
+void AvatarModeRoam::StartCarry()
 {
     HintTable__Show(&gGame->hints, 0, 0.0f, 0);
-    AvatarInventory__EmptyHand(self->avatar->inventory, 0);
-    SetNextState(self, &self->carry);
+    AvatarInventory__EmptyHand(avatar->inventory, 0);
+    SetNextState(this, &carry);
 }
 
 // A function that retail's linker dropped, only its constant 0 is left. Nothing starts the web state any more, so it can have
 // been the one that did; the code is a guess after its two neighbours.
-void AvatarModeRoam__Dropped(AvatarModeRoam* self)
+extern "C" void AvatarModeRoam__Dropped(AvatarModeRoam* self)
 {
     HintTable__Show(&gGame->hints, 0, 0.0f, 0);
     AvatarInventory__EmptyHand(self->avatar->inventory, 0);
     SetNextState(self, &self->web);
 }
 
-void AvatarModeRoam__StartFlea(AvatarModeRoam* self)
+void AvatarModeRoam::StartFlea()
 {
-    if (!WearsAnyGuise(self->avatar->inventory)) SetNextState(self, &self->flea);
+    if (!WearsAnyGuise(avatar->inventory)) SetNextState(this, &flea);
 }
 
 // The next functions start an interaction, which takes over from the roam mode.
-int AvatarModeRoam__TakeTouched(AvatarModeRoam* self) { return AvatarInteractState__Start(&self->avatar->interactMode.state, AVATAR_INTERACT_TAKE_TOUCHED); }
-int AvatarModeRoam__StartInteraction3(AvatarModeRoam* self) { return AvatarInteractState__Start(&self->avatar->interactMode.state, 3); }
-int AvatarModeRoam__StartUseShrine(AvatarModeRoam* self)
+void AvatarModeRoam::TakeTouched() { AvatarInteractState__Start(&avatar->interactMode.state, AVATAR_INTERACT_TAKE_TOUCHED); }
+void AvatarModeRoam::StartInteraction3() { AvatarInteractState__Start(&avatar->interactMode.state, 3); }
+void AvatarModeRoam::StartUseShrine()
 {
-    return AvatarInteractState__Start(&self->avatar->interactMode.state, AVATAR_INTERACT_USE_SHRINE);
+    AvatarInteractState__Start(&avatar->interactMode.state, AVATAR_INTERACT_USE_SHRINE);
 }
-int AvatarModeRoam__StartInteraction5(AvatarModeRoam* self) { return AvatarInteractState__Start(&self->avatar->interactMode.state, 5); }
-int AvatarModeRoam__StartInteraction11(AvatarModeRoam* self) { return AvatarInteractState__Start(&self->avatar->interactMode.state, 11); }
-int AvatarModeRoam__StartInteraction6(AvatarModeRoam* self) { return AvatarInteractState__Start(&self->avatar->interactMode.state, 6); }
+void AvatarModeRoam::StartInteraction5() { AvatarInteractState__Start(&avatar->interactMode.state, 5); }
+void AvatarModeRoam::StartInteraction11() { AvatarInteractState__Start(&avatar->interactMode.state, 11); }
+void AvatarModeRoam::StartInteraction6() { AvatarInteractState__Start(&avatar->interactMode.state, 6); }
 
-int AvatarModeRoam__TurnDevice(AvatarModeRoam* self)
+void AvatarModeRoam::TurnDevice()
 {
-    AvatarInventory__EmptyHand(self->avatar->inventory, 0);
-    return AvatarInteractState__Start(&self->avatar->interactMode.state, AVATAR_INTERACT_TURN_DEVICE);
+    AvatarInventory__EmptyHand(avatar->inventory, 0);
+    AvatarInteractState__Start(&avatar->interactMode.state, AVATAR_INTERACT_TURN_DEVICE);
 }
 
 // Sends the event that a script has set for the action button, once.
-void AvatarModeRoam__SendUseEvent(AvatarModeRoam* self)
+void AvatarModeRoam::SendUseEvent()
 {
-    CAvatar* avatar = self->avatar;
+    CAvatar* avatar = this->avatar;
     int event = avatar->useEvent;
     if (event) {
         SendEventToAll(&gEvents, event, 0, avatar);
-        self->avatar->useEvent = 0;
+        this->avatar->useEvent = 0;
     }
 }
 
@@ -325,7 +324,7 @@ void AvatarModeRoam__StartCostumeChange(AvatarModeRoam* self)
 {
     AvatarInteractState__Start(&self->avatar->interactMode.state, AVATAR_INTERACT_CHANGE_COSTUME);
 }
-int AvatarModeRoam__StartInteraction8(AvatarModeRoam* self) { return AvatarInteractState__Start(&self->avatar->interactMode.state, 8); }
+void AvatarModeRoam::StartInteraction8() { AvatarInteractState__Start(&avatar->interactMode.state, 8); }
 
 // Steers the falling avatar to a goal if it can still get there.
 void AvatarModeRoam__StartGoTo(AvatarModeRoam* self, Vec3f* goal, float minDrop, float speed, float slack)
@@ -340,32 +339,31 @@ void AvatarModeRoam__StartGoTo(AvatarModeRoam* self, Vec3f* goal, float minDrop,
 void AvatarModeRoam__StartWallSplat(AvatarModeRoam* self) { SetNextState(self, &self->wallSplat); }
 
 // Uses an animal totem: its id is the item that turns the avatar into the animal. The press after that only clears formButtonUsed.
-void AvatarModeRoam__UseAnimalTotem(AvatarModeRoam* self)
+void AvatarModeRoam::UseAnimalTotem()
 {
-    CAvatar* avatar = self->avatar;
+    CAvatar* avatar = this->avatar;
     int wasUsed = avatar->formButtonUsed;
     avatar->formButtonUsed = 0;
     if (wasUsed) return;
-    CAvatar* user = self->avatar;
+    CAvatar* user = this->avatar;
     CDevice__Use(UsedDevice(user), user);
-    CAvatar* owner = self->avatar;
+    CAvatar* owner = this->avatar;
     AvatarInventory__AddItem(owner->inventory, UsedDevice(owner)->id, 0, 1.0f);
-    self->avatar->formButtonUsed = 1;
+    this->avatar->formButtonUsed = 1;
 }
 
-void AvatarModeRoam__ShowAlchemyCards(AvatarModeRoam* self) { CWorld__ShowAlchemyCards(gWorld, 1); }
+void AvatarModeRoam::ShowAlchemyCards() { CWorld__ShowAlchemyCards(gWorld, 1); }
 
 // Chooses an animal: uses the device and changes the costume.
-void AvatarModeRoam__UseChooseAnimal(AvatarModeRoam* self)
+void AvatarModeRoam::UseChooseAnimal()
 {
-    CAvatar* avatar = self->avatar;
+    CAvatar* avatar = this->avatar;
     CDevice__Use(UsedDevice(avatar), avatar);
     HintTable__Show(&gGame->hints, 0, 0.0f, 0);
-    AvatarModeRoam__StartCostumeChange(self);
+    AvatarModeRoam__StartCostumeChange(this);
 }
 
-void AvatarModeRoam__StartLook(AvatarModeRoam* self) { SetNextState(self, &self->look); }
-}
+void AvatarModeRoam::StartLook() { SetNextState(this, &look); }
 
 int AvatarModeRoam::AcceptsStart(Vec3f* pos, float heading) { return 1; }
 

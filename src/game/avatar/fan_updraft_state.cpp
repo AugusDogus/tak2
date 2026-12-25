@@ -19,9 +19,9 @@ AvatarState* AvatarIdleMode::Begin()
 
 AvatarUpdraftFan::AvatarUpdraftFan(CAvatar* avatar, AvatarModeUpdraft* mode)
     : AvatarUpdraftState(avatar, mode),
-      on_F4(this, &AvatarUpdraftFan::OnStick),
-      on_104(this, &AvatarUpdraftFan::OnThrust),
-      on_114(this, &AvatarUpdraftFan::OnThrustEnd)
+      onStick(this, &AvatarUpdraftFan::OnStick),
+      onThrust(this, &AvatarUpdraftFan::OnThrust),
+      onThrustEnd(this, &AvatarUpdraftFan::OnThrustEnd)
 {
     accepted[0] = 5.0f;
     accepted[1] = -6.0f;
@@ -44,9 +44,9 @@ void AvatarUpdraftFan::OnThrustEnd() { thrust = 0.0f; }
 
 void AvatarUpdraftFan::Init()
 {
-    Functor* press = &on_104;
-    Functor* release = &on_114;
-    StickFunctor* stick = &on_F4;
+    Functor* press = &onThrust;
+    Functor* release = &onThrustEnd;
+    StickFunctor* stick = &onStick;
     AvatarInputMap& map = inputs;
     map.handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = press;
     map.handlers[AVATAR_INPUT_A][AVATAR_INPUT_RELEASED] = release;

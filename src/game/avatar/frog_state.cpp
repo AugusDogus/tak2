@@ -63,10 +63,10 @@ extern "C" Vec3f AvatarRoamFrog__GetTongueRoot(AvatarRoamFrog* self) { return CA
 AvatarRoamFrog::AvatarRoamFrog(CAvatar* avatar, AvatarModeRoam* mode)
     : AvatarRoamState(avatar, mode),
       animalForm(avatar, &inputs),
-      on_120(this, &AvatarRoamFrog::OnStick),
-      on_130(this, &AvatarRoamFrog::OnJumpPressed),
-      on_140(this, &AvatarRoamFrog::OnTonguePressed),
-      on_150(this, &AvatarRoamFrog::OnTongueReleased),
+      onStick(this, &AvatarRoamFrog::OnStick),
+      onJumpPressed(this, &AvatarRoamFrog::OnJumpPressed),
+      onTonguePressed(this, &AvatarRoamFrog::OnTonguePressed),
+      onTongueReleased(this, &AvatarRoamFrog::OnTongueReleased),
       marks(8, 8)
 {
 }
@@ -75,12 +75,12 @@ AvatarRoamFrog::AvatarRoamFrog(CAvatar* avatar, AvatarModeRoam* mode)
 void AvatarRoamFrog::Init()
 {
     AvatarInputMap& map = inputs;
-    map.stick = &on_120;
-    map.handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &on_130;
-    map.handlers[AVATAR_INPUT_B][AVATAR_INPUT_PRESSED] = &on_140;
-    map.handlers[AVATAR_INPUT_L_B][AVATAR_INPUT_PRESSED] = &on_140;
-    map.handlers[AVATAR_INPUT_B][AVATAR_INPUT_RELEASED] = &on_150;
-    map.handlers[AVATAR_INPUT_L_B][AVATAR_INPUT_RELEASED] = &on_150;
+    map.stick = &onStick;
+    map.handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &onJumpPressed;
+    map.handlers[AVATAR_INPUT_B][AVATAR_INPUT_PRESSED] = &onTonguePressed;
+    map.handlers[AVATAR_INPUT_L_B][AVATAR_INPUT_PRESSED] = &onTonguePressed;
+    map.handlers[AVATAR_INPUT_B][AVATAR_INPUT_RELEASED] = &onTongueReleased;
+    map.handlers[AVATAR_INPUT_L_B][AVATAR_INPUT_RELEASED] = &onTongueReleased;
     AvatarRoamFrog__CollectTonguePoints(this);
 }
 

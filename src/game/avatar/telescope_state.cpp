@@ -119,7 +119,7 @@ static inline float LimitedAngle(float rest, float offset)
 }
 
 // Button handler: back to the standard state.
-void AvatarRoamTelescope::OnLeave() { AvatarModeRoam__StartStandard(mode); }
+void AvatarRoamTelescope::OnLeave() { mode->StartStandard(); }
 
 // Stick handler: turns the view up to 45 degrees away from the rest direction, 5 to 30 degrees per second depending on
 // the zoom. The other stick changes the zoom, a field of view of 5 to 40 degrees.

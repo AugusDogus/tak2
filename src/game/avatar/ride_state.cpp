@@ -28,30 +28,30 @@ FollowCamera* FindFollowCamera(CameraStack* stack, int type) asm("CameraStack__F
 
 AvatarRideState::AvatarRideState(CAvatar* avatar, AvatarModeMount* mode)
     : AvatarMountState(avatar, mode),
-      on_F4(this, &AvatarRideState::OnJumpPressed),
-      on_104(this, &AvatarRideState::JumpOff),
-      on_114(this, &AvatarRideState::JumpOffCreature),
-      on_124(this, &AvatarRideState::MountAction),
-      on_134(this, &AvatarRideState::LeaveRhinoOrCatapult),
-      on_144(this, &AvatarRideState::UnusedHandlerA),
-      on_154(this, &AvatarRideState::UnusedHandlerB),
-      on_164(this, &AvatarRideState::OnStick)
+      onJumpPressed(this, &AvatarRideState::OnJumpPressed),
+      onJumpOff(this, &AvatarRideState::JumpOff),
+      onJumpOffCreature(this, &AvatarRideState::JumpOffCreature),
+      onMountAction(this, &AvatarRideState::MountAction),
+      onLeaveRhinoOrCatapult(this, &AvatarRideState::LeaveRhinoOrCatapult),
+      onUnusedHandlerA(this, &AvatarRideState::UnusedHandlerA),
+      onUnusedHandlerB(this, &AvatarRideState::UnusedHandlerB),
+      onStick(this, &AvatarRideState::OnStick)
 {
 }
 
 // Is the avatar in a catapult?
 int AvatarRideState::AllowsCameraPitch() { return AvatarModeMount__IsCatapult(mode) != 0; }
 
-// All but the stick are called when the button is pressed. on_144 and on_154 stay unused.
+// All but the stick are called when the button is pressed. onUnusedHandlerA and onUnusedHandlerB stay unused.
 void AvatarRideState::Init()
 {
     AvatarInputMap& map = inputs;
-    map.handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &on_F4;
-    map.handlers[AVATAR_INPUT_X][AVATAR_INPUT_PRESSED] = &on_114;
-    map.handlers[AVATAR_INPUT_L_X][AVATAR_INPUT_PRESSED] = &on_104;
-    map.handlers[AVATAR_INPUT_B][AVATAR_INPUT_PRESSED] = &on_124;
-    map.handlers[AVATAR_INPUT_Y][AVATAR_INPUT_PRESSED] = &on_134;
-    map.stick = &on_164;
+    map.handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &onJumpPressed;
+    map.handlers[AVATAR_INPUT_X][AVATAR_INPUT_PRESSED] = &onJumpOffCreature;
+    map.handlers[AVATAR_INPUT_L_X][AVATAR_INPUT_PRESSED] = &onJumpOff;
+    map.handlers[AVATAR_INPUT_B][AVATAR_INPUT_PRESSED] = &onMountAction;
+    map.handlers[AVATAR_INPUT_Y][AVATAR_INPUT_PRESSED] = &onLeaveRhinoOrCatapult;
+    map.stick = &onStick;
 }
 
 // What the avatar does not collide with: its mount.

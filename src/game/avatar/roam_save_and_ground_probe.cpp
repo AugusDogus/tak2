@@ -227,16 +227,16 @@ void AvatarModeRoam__RestoreState(AvatarModeRoam* self, int id)
 {
     switch (id) {
     case AVATAR_ROAM_STANDARD:
-        AvatarModeRoam__StartStandard(self);
+        self->StartStandard();
         break;
     case AVATAR_ROAM_SHEEP:
         EndState(self);
-        AvatarModeRoam__StartSheep(self);
+        self->StartSheep();
         self->state = self->next;
         break;
     case AVATAR_ROAM_CARRY:
         EndState(self);
-        AvatarModeRoam__StartCarry(self);
+        self->StartCarry();
         self->state = self->next;
         break;
     case AVATAR_ROAM_WEB:

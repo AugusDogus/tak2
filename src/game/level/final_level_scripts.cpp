@@ -374,7 +374,7 @@ void Avatar__ExitProne(ts_Actor* ts, int thread) {
     CAvatar* avatar = (CAvatar*)ts_PopActor(ts, thread, 0);
     if (avatar->mode == AVATAR_MODE_ROAM) {
         AvatarMode** modes = avatar->modes;
-        if (AvatarModeRoam__GetStateId((AvatarModeRoam*)modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_WALL_SPLAT) AvatarModeRoam__StartStandard((AvatarModeRoam*)modes[AVATAR_MODE_ROAM]);
+        if (AvatarModeRoam__GetStateId((AvatarModeRoam*)modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_WALL_SPLAT) ((AvatarModeRoam*)modes[AVATAR_MODE_ROAM])->StartStandard();
     }
 }
 

@@ -95,7 +95,7 @@ void AvatarRoamGoTo::AfterSteps()
         S32 control;
         avatar->control->Get(&control);
         if (control) {
-            AvatarModeRoam__StartStandard(mode);
+            mode->StartStandard();
         } else {
             AvatarRoamGoTo__OnLandWithoutControl(this);
             AvatarModeRoam__StartWallSplat(mode);
@@ -129,7 +129,7 @@ void AvatarRoamGoTo::Touch(CActor* other, Contact* contact)
                 S32 control;
                 avatar->control->Get(&control);
                 if (control) {
-                    AvatarModeRoam__StartStandard(mode);
+                    mode->StartStandard();
                 } else if (target == other) {
                     AvatarInteractState__Start(&avatar->interactMode.state, AVATAR_INTERACT_BOUNCE_OFF);
                     NormFast(avatar->vel);

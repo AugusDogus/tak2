@@ -19,15 +19,15 @@ static inline void GetPath(LoadContext& files, char* path) { strcpy(path, files.
 // Creates the flea in the levels that have one (hasFlea). In Flea Flyer its AI script is told that this is the minigame.
 AvatarRoamFlea::AvatarRoamFlea(CAvatar* avatar, AvatarModeRoam* mode)
     : AvatarRoamState(avatar, mode),
-      on_110(this, &AvatarRoamFlea::Cancel),
-      on_120(this, &AvatarRoamFlea::ThrowOrBite),
-      on_130(this, &AvatarRoamFlea::LetGo),
-      on_140(this, &AvatarRoamFlea::OnStick)
+      onCancel(this, &AvatarRoamFlea::Cancel),
+      onThrowOrBite(this, &AvatarRoamFlea::ThrowOrBite),
+      onLetGo(this, &AvatarRoamFlea::LetGo),
+      onStick(this, &AvatarRoamFlea::OnStick)
 {
     AvatarInputMap* map = &inputs;
-    map->handlers[AVATAR_INPUT_Z][AVATAR_INPUT_PRESSED] = &on_110;
-    map->handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &on_120;
-    map->stick = &on_140;
+    map->handlers[AVATAR_INPUT_Z][AVATAR_INPUT_PRESSED] = &onCancel;
+    map->handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &onThrowOrBite;
+    map->stick = &onStick;
     switch (Level()) {
     case LEVEL_ST1D1:
     case LEVEL_ST1D2:

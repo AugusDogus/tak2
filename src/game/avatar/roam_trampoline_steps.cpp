@@ -92,7 +92,7 @@ void AvatarRoamTrampoline::EndStep(F32 dt)
     case STEP_SLIDE: {
         if (avatar->ts->threads[TS_THREAD_ANIM]->label != ANIM_SLIDE) {
             step = STEP_NONE;
-            AvatarModeRoam__StartStandard(mode);
+            mode->StartStandard();
             break;
         }
         CQueryXZ query;
@@ -153,7 +153,7 @@ void AvatarRoamTrampoline::EndStep(F32 dt)
             float height = JumpHeight(this);
             Vec3f& vel = avatar->vel;
             vel.Set(0.0f, MathUtil__YVelocityToReachHeight(0.0f, height - (avatar->CActor::pos.y - pad->pos.y), -avatar->tuning.Gravity), 0.0f);
-            AvatarModeRoam__StartStandard(mode);
+            mode->StartStandard();
             avatar->tripFlags |= 2;
             step = STEP_NONE;
             break;

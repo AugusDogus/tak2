@@ -176,7 +176,6 @@ AvatarState* AvatarModeMount::Continue()
     return state;
 }
 
-extern "C" {
 // What the mode itself does in the three parts of a step: nothing.
 void AvatarModeMount__BeginStep(AvatarModeMount* self, F32 dt) {}
 void AvatarModeMount__Step(AvatarModeMount* self, F32 dt) {}
@@ -224,7 +223,7 @@ CCatapult* AvatarModeMount__GetCatapult(AvatarModeMount* self)
 }
 
 // AvatarModeMount::ComputeMount: the value of CAvatar::mount is the mount of this mode.
-void AvatarModeMount__ComputeMount(AvatarModeMount* self) { self->avatar->mount->Set(&self->mount); }
+void AvatarModeMount::ComputeMount() { avatar->mount->Set(&mount); }
 
 // The model instance of the mount.
 ts_Actor* AvatarModeMount__GetMountInstance(AvatarModeMount* self)
@@ -249,11 +248,10 @@ EventHandler* AvatarModeMount__GetMountEventHandler(AvatarModeMount* self)
 }
 
 // AvatarModeMount::ComputeMountShape: the value stays as it was set.
-void AvatarModeMount__ComputeMountShape(AvatarModeMount* self) { self->onShape.valid = 1; }
+void AvatarModeMount::ComputeMountShape() { onShape.valid = 1; }
 
 // Size of the save record in bytes.
 int AvatarModeMount__SaveRecordSize() { return sizeof(MountSaveRecord); }
-}
 
 int AvatarModeMount::GetSaveSize() { return AvatarModeMount__SaveRecordSize(); }
 

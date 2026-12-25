@@ -425,7 +425,7 @@ void AvatarModeRoam__Hit(AvatarModeRoam* self, const Vec3f* pos, const Vec3f* di
     if (AvatarModeRoam__GetStateId(self) == AVATAR_ROAM_CARRY) AvatarRoamBoomDust__BreakBarrel(&self->carry);
     if (AvatarModeRoam__GetStateId(self) == AVATAR_ROAM_FLEA) {
         if (self->flea.step > 1) return;
-        AvatarModeRoam__StartStandard(self);
+        self->StartStandard();
     }
     if (Avatar__GetThwarkState(self->avatar) != 0) Avatar__SetThwarkState(self->avatar, 0);
     if (U32 emitter = AvatarGetScriptVarInt(self->avatar, "thwarkChargeEmitterHandle", 0)) {
@@ -471,7 +471,7 @@ void AvatarModeRoam__Hit(AvatarModeRoam* self, const Vec3f* pos, const Vec3f* di
             self->thrownForward = turned ^ 1;
         }
     } else {
-        if (AvatarModeRoam__GetStateId(self) == AVATAR_ROAM_WALL_SPLAT) AvatarModeRoam__StartStandard(self);
+        if (AvatarModeRoam__GetStateId(self) == AVATAR_ROAM_WALL_SPLAT) self->StartStandard();
         if (AvatarModeRoam__IsAttackAnimation(self) == 0) CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_HIT, 0, 0, 0, 1);
     }
 }

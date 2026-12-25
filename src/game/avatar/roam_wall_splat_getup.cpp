@@ -3,7 +3,7 @@
 #include "game/avatar_modes.h"
 
 // Animation event: the avatar stands again, the roam mode goes on with its standard state.
-void AvatarRoamWallSplat::EndProneGetup(int thread) { mode->OnStartStandard(); }
+void AvatarRoamWallSplat::EndProneGetup(int thread) { mode->StartStandard(); }
 
 int AvatarRoamWallSplat::GetSaveSize() { return 0; }
 int AvatarRoamWallSplat::Save(void* data, int save) { return AvatarRoamWallSplat::GetSaveSize(); }

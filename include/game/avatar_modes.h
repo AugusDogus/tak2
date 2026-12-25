@@ -768,10 +768,10 @@ enum AvatarInteractStep {
 // Scripted moves: pick up, place, talk, open doors. The event handlers are registered with the animation scripts.
 class AvatarInteractState : public AvatarState {
 public:
-    FunctorA<AvatarInteractState> on_8; // 0x8
-    FunctorA<AvatarInteractState> on_18; // 0x18
-    FunctorA<AvatarInteractState> on_28; // 0x28
-    FunctorB<AvatarInteractState> on_38; // 0x38
+    FunctorA<AvatarInteractState> onYReleased; // 0x8
+    FunctorA<AvatarInteractState> onYPressed; // 0x18
+    FunctorA<AvatarInteractState> onCancel; // 0x28
+    FunctorB<AvatarInteractState> onStick; // 0x38
     EventFunctor<AvatarInteractState> onComputeSmoothTransition; // 0x48
     EventFunctor<AvatarInteractState> onSmoothTransition; // 0x58
     EventFunctor<AvatarInteractState> onSmoothTransitionFinish; // 0x68
@@ -1327,10 +1327,10 @@ SIZE_CHECK(AvatarTonguePoint, 0x20);
 class AvatarRoamFrog : public AvatarRoamState {
 public:
     AvatarItemUse animalForm;           // 0x110
-    FunctorB<AvatarRoamFrog> on_120;    // 0x120
-    FunctorA<AvatarRoamFrog> on_130;    // 0x130
-    FunctorA<AvatarRoamFrog> on_140;    // 0x140
-    FunctorA<AvatarRoamFrog> on_150;    // 0x150
+    FunctorB<AvatarRoamFrog> onStick;   // 0x120
+    FunctorA<AvatarRoamFrog> onJumpPressed; // 0x130
+    FunctorA<AvatarRoamFrog> onTonguePressed; // 0x140
+    FunctorA<AvatarRoamFrog> onTongueReleased; // 0x150
     F32 unk_160;
     F32 unk_164;
     U8 footBones[4];                    // 0x168, left and right, for the foot effects
@@ -1527,10 +1527,10 @@ SIZE_CHECK(AvatarFlick, 0x8);
 // Carrying the flea: aims, throws it or hands it over.
 class AvatarRoamFlea : public AvatarRoamState {
 public:
-    FunctorA<AvatarRoamFlea> on_110;    // 0x110
-    FunctorA<AvatarRoamFlea> on_120;    // 0x120
-    FunctorA<AvatarRoamFlea> on_130;    // 0x130
-    FunctorB<AvatarRoamFlea> on_140;    // 0x140
+    FunctorA<AvatarRoamFlea> onCancel;  // 0x110
+    FunctorA<AvatarRoamFlea> onThrowOrBite; // 0x120
+    FunctorA<AvatarRoamFlea> onLetGo;   // 0x130
+    FunctorB<AvatarRoamFlea> onStick;   // 0x140
     S32 step;                           // 0x150
     GP(CActor) flea;                    // 0x154, a CMover
     Vec3f direction;                    // 0x158
@@ -1825,33 +1825,33 @@ public:
         moveYaw = yaw;
     }
 
-    void OnUseDevice() asm("AvatarModeRoam__UseDevice");
-    void OnStartStandard() asm("AvatarModeRoam__StartStandard");
-    void OnTakeTouched() asm("AvatarModeRoam__TakeTouched");
-    void OnInteraction3() asm("AvatarModeRoam__StartInteraction3");
-    void OnStartUseShrine() asm("AvatarModeRoam__StartUseShrine");
-    void OnInteraction5() asm("AvatarModeRoam__StartInteraction5");
-    void OnInteraction11() asm("AvatarModeRoam__StartInteraction11");
-    void OnInteraction6() asm("AvatarModeRoam__StartInteraction6");
-    void OnTurnDevice() asm("AvatarModeRoam__TurnDevice");
-    void OnInteraction8() asm("AvatarModeRoam__StartInteraction8");
-    void OnStartSheep() asm("AvatarModeRoam__StartSheep");
-    void OnStartCarry() asm("AvatarModeRoam__StartCarry");
-    void OnStartFlea() asm("AvatarModeRoam__StartFlea");
-    void OnUseAnimalTotem() asm("AvatarModeRoam__UseAnimalTotem");
-    void OnShowAlchemyCards() asm("AvatarModeRoam__ShowAlchemyCards");
-    void OnUseChooseAnimal() asm("AvatarModeRoam__UseChooseAnimal");
-    void OnStartLook() asm("AvatarModeRoam__StartLook");
-    void OnSendUseEvent() asm("AvatarModeRoam__SendUseEvent");
+    void UseDevice();
+    void StartStandard();
+    void TakeTouched();
+    void StartInteraction3();
+    void StartUseShrine();
+    void StartInteraction5();
+    void StartInteraction11();
+    void StartInteraction6();
+    void TurnDevice();
+    void StartInteraction8();
+    void StartSheep();
+    void StartCarry();
+    void StartFlea();
+    void UseAnimalTotem();
+    void ShowAlchemyCards();
+    void UseChooseAnimal();
+    void StartLook();
+    void SendUseEvent();
     void TrackFeet(int thread);
     void GetProneOrientation(int thread);
     void GetWallOrientation(int thread);
     void OverrideZVel(int thread);
-    void ComputeGroundHit() asm("AvatarModeRoam__ComputeGroundHit");
-    void ComputeIsOnGround() asm("AvatarModeRoam__ComputeIsOnGround");
-    void ComputeFloorHeight() asm("AvatarModeRoam__ComputeFloorHeight");
-    void ComputeCeilingHeight() asm("AvatarModeRoam__ComputeCeilingHeight");
-    void ComputeControl() asm("AvatarModeRoam__ComputeControl");
+    void ComputeGroundHit();
+    void ComputeIsOnGround();
+    void ComputeFloorHeight();
+    void ComputeCeilingHeight();
+    void ComputeControl();
 #ifdef UNIT_COPIES       // see game/unit.h
     // Retail has the constants of these members; its linker dropped the code, which is a guess here.
     void Dropped1(Vec3f* out) { out->x = 1.0f; out->y = 0.0f; }
@@ -1880,9 +1880,9 @@ extern "C" inline void ScriptThunk_SetYVel(ts_Actor* ts, int thread, AvatarModeR
 // Flying in the updraft of a fan.
 class AvatarUpdraftFan : public AvatarUpdraftState {
 public:
-    FunctorB<AvatarUpdraftFan> on_F4; // 0xF4
-    FunctorA<AvatarUpdraftFan> on_104; // 0x104
-    FunctorA<AvatarUpdraftFan> on_114; // 0x114
+    FunctorB<AvatarUpdraftFan> onStick; // 0xF4
+    FunctorA<AvatarUpdraftFan> onThrust; // 0x104
+    FunctorA<AvatarUpdraftFan> onThrustEnd; // 0x114
     F32 FanUpdraftMaxPitchRate;         // 0x124
     F32 FanUpdraftPitchTimeConstant;    // 0x128
     F32 FanUpdraftMaxTurnRate;          // 0x12C
@@ -2307,14 +2307,14 @@ SIZE_CHECK(AvatarMountState, 0xF4);
 // Riding on a creature or in a vehicle.
 class AvatarRideState : public AvatarMountState {
 public:
-    FunctorA<AvatarRideState> on_F4; // 0xF4
-    FunctorA<AvatarRideState> on_104; // 0x104
-    FunctorA<AvatarRideState> on_114; // 0x114
-    FunctorA<AvatarRideState> on_124; // 0x124
-    FunctorA<AvatarRideState> on_134; // 0x134
-    FunctorA<AvatarRideState> on_144; // 0x144
-    FunctorA<AvatarRideState> on_154; // 0x154
-    FunctorB<AvatarRideState> on_164; // 0x164
+    FunctorA<AvatarRideState> onJumpPressed; // 0xF4
+    FunctorA<AvatarRideState> onJumpOff; // 0x104
+    FunctorA<AvatarRideState> onJumpOffCreature; // 0x114
+    FunctorA<AvatarRideState> onMountAction; // 0x124
+    FunctorA<AvatarRideState> onLeaveRhinoOrCatapult; // 0x134
+    FunctorA<AvatarRideState> onUnusedHandlerA; // 0x144
+    FunctorA<AvatarRideState> onUnusedHandlerB; // 0x154
+    FunctorB<AvatarRideState> onStick;  // 0x164
     F32 speed;                          // 0x174
     F32 turn;                           // 0x178
     F32 savedCamera[3];                 // 0x17C, camera distances from before the ride
@@ -2438,8 +2438,8 @@ public:
     virtual int GetSaveSize();                                              // slot 12, 0x8012A340
     virtual int Save(void* data, int save);                                 // slot 13, 0x8012A360
 
-    void ComputeMount() asm("AvatarModeMount__ComputeMount");
-    void ComputeMountShape() asm("AvatarModeMount__ComputeMountShape");
+    void ComputeMount();
+    void ComputeMountShape();
 };
 SIZE_CHECK(AvatarModeMount, 0x544);
 #ifdef UNIT_COPIES       // see game/unit.h
@@ -2580,13 +2580,13 @@ SIZE_CHECK(AvatarFloatState, 0xF4);
 class AvatarFloatKayakState : public AvatarFloatState {
 public:
     FloatEmitter emitters[3];           // 0xF4
-    FunctorB<AvatarFloatKayakState> on_10C; // 0x10C
-    FunctorA<AvatarFloatKayakState> on_11C; // 0x11C
-    FunctorA<AvatarFloatKayakState> on_12C; // 0x12C
-    FunctorA<AvatarFloatKayakState> on_13C; // 0x13C
-    FunctorA<AvatarFloatKayakState> on_14C; // 0x14C
-    FunctorA<AvatarFloatKayakState> on_15C; // 0x15C
-    FunctorA<AvatarFloatKayakState> on_16C; // 0x16C
+    FunctorB<AvatarFloatKayakState> onStick; // 0x10C
+    FunctorA<AvatarFloatKayakState> onJumpPressed; // 0x11C
+    FunctorA<AvatarFloatKayakState> onJumpReleased; // 0x12C
+    FunctorA<AvatarFloatKayakState> onDuckPressed; // 0x13C
+    FunctorA<AvatarFloatKayakState> onDuckReleased; // 0x14C
+    FunctorA<AvatarFloatKayakState> onAttackA; // 0x15C
+    FunctorA<AvatarFloatKayakState> onAttackB; // 0x16C
     S32 jumping;                        // 0x17C
     F32 jumpTime;                       // 0x180
     S32 ducking;                        // 0x184
@@ -2709,10 +2709,10 @@ public:
     GP(CActor) base;                    // 0x1C, the ledge belongs to this actor
     char unk_20[0x34];
     AvatarInputMap inputs;              // 0x54
-    FunctorB<AvatarLedgeState> on_13C;  // 0x13C
-    FunctorA<AvatarLedgeState> on_14C;  // 0x14C
-    FunctorA<AvatarLedgeState> on_15C;  // 0x15C
-    FunctorA<AvatarLedgeState> on_16C;  // 0x16C
+    FunctorB<AvatarLedgeState> onStick; // 0x13C
+    FunctorA<AvatarLedgeState> onClimbUp; // 0x14C
+    FunctorA<AvatarLedgeState> onUnusedHandlerA; // 0x15C
+    FunctorA<AvatarLedgeState> onUnusedHandlerB; // 0x16C
     GP(AvatarModeLedge) mode;           // 0x17C
 
     AvatarLedgeState(CAvatar* avatar, AvatarModeLedge* mode); // 0x8012447C

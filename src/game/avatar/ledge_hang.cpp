@@ -22,10 +22,10 @@ AvatarModeLedge::AvatarModeLedge(CAvatar* avatar) : AvatarMode(avatar), hang(ava
 
 AvatarLedgeState::AvatarLedgeState(CAvatar* avatar, AvatarModeLedge* mode)
     : AvatarState(avatar),
-      on_13C(this, &AvatarLedgeState::OnStick),
-      on_14C(this, &AvatarLedgeState::ClimbUp),
-      on_15C(this, &AvatarLedgeState::UnusedHandlerA),
-      on_16C(this, &AvatarLedgeState::UnusedHandlerB)
+      onStick(this, &AvatarLedgeState::OnStick),
+      onClimbUp(this, &AvatarLedgeState::ClimbUp),
+      onUnusedHandlerA(this, &AvatarLedgeState::UnusedHandlerA),
+      onUnusedHandlerB(this, &AvatarLedgeState::UnusedHandlerB)
 {
     this->mode = mode;
     AvatarRegisterScriptFunction(this->avatar, (void*)ScriptThunk_LedgeGravity, "LedgeGravity", this, 0);
@@ -40,8 +40,8 @@ void AvatarLedgeState::Init()
     flags = none;
     AvatarLedgeState_v29();
     AvatarInputMap* map = &inputs;
-    map->stick = &on_13C;
-    map->handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &on_14C;
+    map->stick = &onStick;
+    map->handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &onClimbUp;
     base = (CActor*)none;
     hanging = none;
     noLedgeHangSurface = CSurfaceTable__FindType(gSurfaces, "NoLedgeHang", -1);

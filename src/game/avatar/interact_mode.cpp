@@ -140,10 +140,10 @@ int AvatarModeInteract::Save(void* data, int save) { return AvatarModeInteract::
 
 AvatarInteractState::AvatarInteractState(CAvatar* avatar, AvatarModeInteract* mode)
     : AvatarState(avatar),
-      on_8(this, &AvatarInteractState::OnYReleased),
-      on_18(this, &AvatarInteractState::OnYPressed),
-      on_28(this, &AvatarInteractState::Cancel),
-      on_38(this, &AvatarInteractState::OnStick),
+      onYReleased(this, &AvatarInteractState::OnYReleased),
+      onYPressed(this, &AvatarInteractState::OnYPressed),
+      onCancel(this, &AvatarInteractState::Cancel),
+      onStick(this, &AvatarInteractState::OnStick),
       mode(mode)
 {
     step = 0;
@@ -165,10 +165,10 @@ AvatarInteractState::AvatarInteractState(CAvatar* avatar, AvatarModeInteract* mo
 void AvatarInteractState::Init()
 {
     AvatarInputMap& map = inputs;
-    map.handlers[AVATAR_INPUT_Y][AVATAR_INPUT_RELEASED] = &on_8;
-    map.handlers[AVATAR_INPUT_Y][AVATAR_INPUT_PRESSED] = &on_18;
-    map.handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &on_28;
-    map.stick = &on_38;
+    map.handlers[AVATAR_INPUT_Y][AVATAR_INPUT_RELEASED] = &onYReleased;
+    map.handlers[AVATAR_INPUT_Y][AVATAR_INPUT_PRESSED] = &onYPressed;
+    map.handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &onCancel;
+    map.stick = &onStick;
 }
 
 // Starts a move, or ends the one that runs (INTERACT_STOP). The mode takes control in the next frame.

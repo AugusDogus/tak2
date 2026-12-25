@@ -250,13 +250,13 @@ static inline AvatarFloatKayakState* InitEmitters(AvatarFloatKayakState* s)
 
 AvatarFloatKayakState::AvatarFloatKayakState(CAvatar* a, AvatarModeFloat* m)
     : AvatarFloatState(a, m),
-      on_10C(InitEmitters(this), &AvatarFloatKayakState::Steer),
-      on_11C(this, &AvatarFloatKayakState::JumpPressed),
-      on_12C(this, &AvatarFloatKayakState::JumpReleased),
-      on_13C(this, &AvatarFloatKayakState::DuckPressed),
-      on_14C(this, &AvatarFloatKayakState::DuckReleased),
-      on_15C(this, &AvatarFloatKayakState::AttackA),
-      on_16C(this, &AvatarFloatKayakState::AttackB)
+      onStick(InitEmitters(this), &AvatarFloatKayakState::Steer),
+      onJumpPressed(this, &AvatarFloatKayakState::JumpPressed),
+      onJumpReleased(this, &AvatarFloatKayakState::JumpReleased),
+      onDuckPressed(this, &AvatarFloatKayakState::DuckPressed),
+      onDuckReleased(this, &AvatarFloatKayakState::DuckReleased),
+      onAttackA(this, &AvatarFloatKayakState::AttackA),
+      onAttackB(this, &AvatarFloatKayakState::AttackB)
 {
     jumpTime = 0.0f;
     duckTime = 0.0f;
@@ -269,17 +269,17 @@ AvatarFloatKayakState::AvatarFloatKayakState(CAvatar* a, AvatarModeFloat* m)
 void AvatarFloatKayakState::Init()
 {
     AvatarInputMap* map = &inputs;
-    map->stick = &on_10C;
-    map->handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &on_11C;
-    map->handlers[AVATAR_INPUT_A][AVATAR_INPUT_RELEASED] = &on_12C;
-    map->handlers[AVATAR_INPUT_X][AVATAR_INPUT_PRESSED] = &on_13C;
-    map->handlers[AVATAR_INPUT_X][AVATAR_INPUT_RELEASED] = &on_14C;
-    map->handlers[AVATAR_INPUT_L_X][AVATAR_INPUT_PRESSED] = &on_13C;
-    map->handlers[AVATAR_INPUT_L_X][AVATAR_INPUT_RELEASED] = &on_14C;
-    map->handlers[AVATAR_INPUT_Y][AVATAR_INPUT_PRESSED] = &on_16C;
-    inputs.handlers[AVATAR_INPUT_B][AVATAR_INPUT_PRESSED] = &on_15C;
-    map->handlers[AVATAR_INPUT_R][AVATAR_INPUT_PRESSED] = &on_16C;
-    map->handlers[AVATAR_INPUT_Z][AVATAR_INPUT_PRESSED] = &on_15C;
+    map->stick = &onStick;
+    map->handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &onJumpPressed;
+    map->handlers[AVATAR_INPUT_A][AVATAR_INPUT_RELEASED] = &onJumpReleased;
+    map->handlers[AVATAR_INPUT_X][AVATAR_INPUT_PRESSED] = &onDuckPressed;
+    map->handlers[AVATAR_INPUT_X][AVATAR_INPUT_RELEASED] = &onDuckReleased;
+    map->handlers[AVATAR_INPUT_L_X][AVATAR_INPUT_PRESSED] = &onDuckPressed;
+    map->handlers[AVATAR_INPUT_L_X][AVATAR_INPUT_RELEASED] = &onDuckReleased;
+    map->handlers[AVATAR_INPUT_Y][AVATAR_INPUT_PRESSED] = &onAttackB;
+    inputs.handlers[AVATAR_INPUT_B][AVATAR_INPUT_PRESSED] = &onAttackA;
+    map->handlers[AVATAR_INPUT_R][AVATAR_INPUT_PRESSED] = &onAttackB;
+    map->handlers[AVATAR_INPUT_Z][AVATAR_INPUT_PRESSED] = &onAttackA;
 }
 
 void AvatarFloatKayakState::Begin()

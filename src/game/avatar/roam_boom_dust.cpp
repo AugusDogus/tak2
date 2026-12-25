@@ -60,7 +60,7 @@ void AvatarRoamBoomDust::Begin()
 {
     carried = AvatarRoamBoomDust__FindBarrel(avatar);
     if (!carried) {
-        AvatarModeRoam__StartStandard(mode);
+        mode->StartStandard();
         return;
     }
     CProtagonist__DisableCollision((CProtagonist*)carried);
@@ -189,7 +189,7 @@ void AvatarRoamBoomDust::Think()
         break;
     }
     case ANIM_CARRY_DONE:
-        AvatarModeRoam__StartStandard(mode);
+        mode->StartStandard();
         break;
     }
     AvatarModeRoam__UpdateScriptLimits(mode);
@@ -272,7 +272,7 @@ void AvatarRoamBoomDust::HandleEvent(int id, void* data, CActor* sender)
         if (carried) CActor__MarkForDeath(carried, 0.0f);
     drop:
         carried = 0;
-        AvatarModeRoam__StartStandard(mode);
+        mode->StartStandard();
         break;
     case kEventNormalBox:
         ResetFront(avatar->tuning);
@@ -312,7 +312,7 @@ void AvatarRoamBoomDust__BreakBarrel(AvatarRoamBoomDust* self)
         self->carried = 0;
         CExploder__Break((CExploder*)barrel, kZeroVector);
     }
-    AvatarModeRoam__StartStandard(self->mode);
+    self->mode->StartStandard();
 }
 
 // Adds a puff to the trail, at the bone "main" of the barrel. It moves slowly backwards, or forwards during the throw. If all
@@ -357,7 +357,7 @@ void AvatarRoamBoomDust__Throw(AvatarRoamBoomDust* self)
         CActor__StartAnimation(self->carried, ANIM_BARREL_THROW, 0, 0, 0);
         self->nextPuffTime = 0.0f;
     } else {
-        AvatarModeRoam__StartStandard(self->mode);
+        self->mode->StartStandard();
     }
 }
 }

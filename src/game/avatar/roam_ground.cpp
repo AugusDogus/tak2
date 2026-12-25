@@ -162,7 +162,6 @@ template <class Test> static inline int Fill(RayHit& hit, RayShape& ray, PooledL
 static inline int Cast_RoamGround(CQueryLine& query, RayHit& hit) { return Fill(hit, query.GetRay(), Find_RoamGround(gCollision, &query), TestById()); }
 static inline int Cast_RoamGround(CQueryXZ& query, RayHit& hit) { return Fill(hit, query.GetRay(), Find_RoamGround(gCollision, &query), TestByMask()); }
 
-extern "C" {
 // Searches the ground around a point with one downward segment for each sample direction, from `above` over the point to `below`
 // (negative when it is under the point). The hit nearest to the start is left in *out. Returns 0 if there is none.
 int AvatarModeRoam__FindGround(AvatarModeRoam* self, Vec3f* pos, float above, float below, RayHit* out)
@@ -191,70 +190,70 @@ int AvatarModeRoam__FindGround(AvatarModeRoam* self, Vec3f* pos, float above, fl
 
 // CAvatar::groundHit: the highest hit of rays that start at the top of the avatar. Without a hit the height is -10000 and the
 // surface 0xFF.
-void AvatarModeRoam__ComputeGroundHit(AvatarModeRoam* self)
+void AvatarModeRoam::ComputeGroundHit()
 {
     gCollision->pool.Rewind();
     RayHit best;
     RayHit hit;
     CQueryXZ query;
     query.excludeMask = kLayer0A000000;
-    query.Ignore(self->avatar);
-    float top = self->avatar->CActor::pos.y;
-    top += CAvatar__GetCenterHeight(self->avatar);
+    query.Ignore(avatar);
+    float top = avatar->CActor::pos.y;
+    top += CAvatar__GetCenterHeight(avatar);
     query.SetTop(top);
     best.pos.y = -10000.0f;
     best.surface = 0xff;
-    for (int i = 0; i < NumSamples(self->tuning); i++) {
-        query.SetXZ(self->tuning.form->SurfaceSampleRadius * self->sampleDirections[i].y + self->avatar->CActor::pos.x,
-            self->tuning.form->SurfaceSampleRadius * self->sampleDirections[i].x + self->avatar->CActor::pos.z);
+    for (int i = 0; i < NumSamples(tuning); i++) {
+        query.SetXZ(tuning.form->SurfaceSampleRadius * sampleDirections[i].y + avatar->CActor::pos.x,
+            tuning.form->SurfaceSampleRadius * sampleDirections[i].x + avatar->CActor::pos.z);
         gCollision->pool.Rewind();
         if (Cast_RoamGround(query, hit) && !(hit.pos.y <= best.pos.y)) best = hit;
     }
-    SetGroundHit(self->avatar, &best);
+    SetGroundHit(avatar, &best);
 }
 
 // CAvatar::isOnGround: the avatar is less than StepHeight above and less than CollisionBuffer below the ground.
-void AvatarModeRoam__ComputeIsOnGround(AvatarModeRoam* self)
+void AvatarModeRoam::ComputeIsOnGround()
 {
     RayHit hit;
-    self->avatar->groundHit->Get(&hit);
+    avatar->groundHit->Get(&hit);
     S32 onGround = 0;
     if (hit.surface != 0xff && !(hit.normal.y < 1e-6f)) {
-        float y = self->avatar->CActor::pos.y + self->footLift;
-        AvatarRoamForm* form = self->tuning.form;
+        float y = avatar->CActor::pos.y + footLift;
+        AvatarRoamForm* form = tuning.form;
         if (!(y >= hit.pos.y + form->StepHeight) && !(y <= hit.pos.y - form->CollisionBuffer)) onGround = 1;
     }
-    self->avatar->isOnGround->Set(&onGround);
+    avatar->isOnGround->Set(&onGround);
 }
 
 // CAvatar::floorHeight
-void AvatarModeRoam__ComputeFloorHeight(AvatarModeRoam* self)
+void AvatarModeRoam::ComputeFloorHeight()
 {
     RayHit hit;
-    self->avatar->groundHit->Get(&hit);
+    avatar->groundHit->Get(&hit);
     F32 height = hit.pos.y;
-    self->avatar->floorHeight->Set(&height);
+    avatar->floorHeight->Set(&height);
 }
 
 // CAvatar::ceilingHeight: the first static thing above the center of the avatar, 10000 if there is none.
-void AvatarModeRoam__ComputeCeilingHeight(AvatarModeRoam* self)
+void AvatarModeRoam::ComputeCeilingHeight()
 {
     gCollision->pool.Rewind();
     RayHit hit;
     hit.pos.y = 10000.0f;
     CQueryXZ query;
     query.includeMask = kLayerWorld;
-    query.Ignore(self->avatar);
-    const Vec3f& center = self->avatar->worldCenter;
+    query.Ignore(avatar);
+    const Vec3f& center = avatar->worldCenter;
     query.SetBottom(center.y);
     query.SetXZ(center.x, center.z);
     hit.Fill(query.GetRay(), gCollision->Find(&query));
     F32 height = hit.pos.y;
-    self->avatar->ceilingHeight->Set(&height);
+    avatar->ceilingHeight->Set(&height);
 }
 
 // CAvatar::control: the value stays as it was set.
-void AvatarModeRoam__ComputeControl(AvatarModeRoam* self) { self->control.valid = 1; }
+void AvatarModeRoam::ComputeControl() { control.valid = 1; }
 
 // Changes the actor that the avatar stands on, 0 for none, and tells the old and the new one.
 void AvatarModeRoam__SetGround(AvatarModeRoam* self, CActor* ground)
@@ -373,7 +372,6 @@ void AvatarModeRoam__PlayLandSound(AvatarModeRoam* self, int surface, float volu
 {
     const char* sound = kLandSounds[surface];
     if (sound) Sound__Play3DAtPosWithVolumePitch(sound, &self->avatar->CActor::pos, volume, 0.0f, 0);
-}
 }
 
 #include "math/plain_calls_end.h"

@@ -97,7 +97,7 @@ void AvatarRoamStandard::Think()
         }
     }
     if (gWorld->setup->level == LEVEL_D_FLEA) {
-        if (IsFleaReady(mode->flea) && gDinkyScores[0] != -1.0f) AvatarModeRoam__StartFlea(mode);
+        if (IsFleaReady(mode->flea) && gDinkyScores[0] != -1.0f) mode->StartFlea();
     }
 }
 
