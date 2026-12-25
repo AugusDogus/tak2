@@ -27,7 +27,6 @@ enum {
 
 extern "C" {
 int Frustum_TestInstance(const Vec3f* sphere, const Aabb* box, U8* crossed, S32* unused, int sky) asm("Frustum__IsSphereAndAABBVisible");
-int Frustum_TestBox(PartitionVolume* volume, int sky) asm("Frustum__IsAABBVisible");
 }
 
 #define VOLUMES(scene) ((DatabaseTable*)(scene)->partitions)
@@ -395,7 +394,7 @@ extern "C" void Scene__UpdatePartitionVolumes(Scene* scene, int useFrustum)
             Frustum__SetCurrent(&scene->view.frustum);
             for (i = 0; i < VOLUMES(scene)->count; i++) {
                 PartitionVolume* volume = GetVolume(VOLUMES(scene), i);
-                if (Frustum_TestBox(volume, 0)) PartitionVolume__SetActive(volume, 1);
+                if (Frustum__IsAABBVisible(&volume->bounds, 0)) PartitionVolume__SetActive(volume, 1);
             }
         } else {
             for (i = 0; i < VOLUMES(scene)->count; i++) PartitionVolume__SetActive(GetVolume(VOLUMES(scene), i), 1);
@@ -425,7 +424,7 @@ extern "C" void Scene__UpdatePartitionVolumes(Scene* scene, int useFrustum)
         Frustum__SetCurrent(&scene->view.frustum);
         for (i = 0; i < VOLUMES(scene)->count; i++) {
             PartitionVolume* volume = GetVolume(VOLUMES(scene), i);
-            if (Frustum_TestBox(volume, 0)) PartitionVolume__SetActive(volume, 1);
+            if (Frustum__IsAABBVisible(&volume->bounds, 0)) PartitionVolume__SetActive(volume, 1);
         }
     }
 }

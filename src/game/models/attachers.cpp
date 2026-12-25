@@ -394,7 +394,7 @@ void Attacher__Free(Attacher* self)
     switch (self->flags & kAttacherKindMask) {
     case kAttacherInstance:
         SceneMgr__DetachInstance(&self->instance->inst, 0);
-        if (self->instance->inst.lights) LightSet__Destroy(self->instance->inst.lights, 3);
+        delete self->instance->inst.lights;
         InstancePool__Free(self->instance);
         self->instance = 0;
         break;

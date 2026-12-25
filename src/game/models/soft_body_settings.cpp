@@ -160,38 +160,36 @@ float MeshLOD__CosSquaredToDegrees(float cosSq)
     return acosf(c) * kRadToDeg;
 }
 
-// Constructor.
-SoftBodyUser* SoftBodyUser__Construct(SoftBodyUser* self)
-{
-    self->body = 0;
-    self->prev = 0;
-    self->next = 0;
-    return self;
 }
 
-// Constructor.
-SoftBodyParams* SoftBodyParams__Construct(SoftBodyParams* self)
+SoftBodyUser::SoftBodyUser()
 {
-    self->prev = 0;
-    self->next = 0;
-    self->users = 0;
-    self->name[0] = 0;
-    self->userCount = 0;
-    return self;
+    body = 0;
+    prev = 0;
+    next = 0;
 }
 
-// Destructor. flags: 1 frees the settings too
-void SoftBodyParams__Destroy(SoftBodyParams* self, int flags)
+SoftBodyParams::SoftBodyParams()
 {
-    if (self->prev) self->prev->next = self->next;
-    if (self->next) self->next->prev = self->prev;
-    SoftBodyUser* next;
-    for (SoftBodyUser* user = self->users; user; user = next) {
-        next = user->next;
+    prev = 0;
+    next = 0;
+    users = 0;
+    name[0] = 0;
+    userCount = 0;
+}
+
+SoftBodyParams::~SoftBodyParams()
+{
+    if (prev) prev->next = next;
+    if (next) next->prev = prev;
+    SoftBodyUser* nextUser;
+    for (SoftBodyUser* user = users; user; user = nextUser) {
+        nextUser = user->next;
         delete user;
     }
-    if (flags & 1) delete self;
 }
+
+extern "C" {
 
 // The settings called `name` for a soft body, loaded at the first use. The stored name is cut to 8 characters, so
 // a longer one is never found again and gets new settings each time.
@@ -208,7 +206,7 @@ SoftBodyParams* SoftBodyParams__Acquire(void* body, const char* name, const char
             return params;
         }
     }
-    params = SoftBodyParams__Construct((SoftBodyParams*)operator new(sizeof(SoftBodyParams)));
+    params = new SoftBodyParams;
     params->prev = 0;
     params->next = gSoftBodyParams;
     gSoftBodyParams = params;
@@ -225,7 +223,7 @@ void SoftBodyParams__Release(void* body)
             SoftBodyParams__RemoveUser(params, body);
             if (params->userCount > 0) return;
             if (params == gSoftBodyParams) gSoftBodyParams = params->next;
-            if (params) SoftBodyParams__Destroy(params, 3);
+            delete params;
             return;
         }
     }
@@ -292,7 +290,7 @@ int SoftBodyParams__HasUser(SoftBodyParams* self, void* body)
 // Adds a user at the head of the list. The old head does not get its link back.
 void SoftBodyParams__AddUser(SoftBodyParams* self, void* body)
 {
-    SoftBodyUser* user = SoftBodyUser__Construct((SoftBodyUser*)operator new(sizeof(SoftBodyUser)));
+    SoftBodyUser* user = new SoftBodyUser;
     user->prev = 0;
     user->next = self->users;
     self->users = user;

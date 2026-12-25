@@ -2820,6 +2820,7 @@ _._14ProbeLineQuery	CQueryLine__dtor
 _._14RowTableMiddle	fn_801B76C0
 _._14SecondaryModel	SecondaryModel__Destroy
 _._14SidePathCamera	SidePathCamera__dtor
+_._14SoftBodyParams	SoftBodyParams__Destroy
 _._14SoundDriverGcn	SoundDriverGcn__Destroy
 _._14SoundOcclusion	SoundOcclusion__Destroy
 _._14SphereMeshPair	SphereMeshPair__dtor
@@ -2847,6 +2848,7 @@ _._15ProtagonistList	ProtagonistList__Destroy
 _._15ProtagonistNode	Attachment__Destroy
 _._15SoundSampleData	SoundSampleData__Destroy
 _._15SpectatorCamera	SpectatorCamera__dtor
+_._15SwooshGenerator	SwooshGenerator__Destroy
 _._15TakTetherCamera	TakTetherCamera__dtor
 _._15TerrainQuadtree	TerrainQuadtree__dtor
 _._15TireTrackEffect	TireTrackEffect__Destroy
@@ -2954,6 +2956,7 @@ _._8EzString	EzString__dtor
 _._8GameMenu	GameMenu__dtor
 _._8HudMeter	HudMeter__dtor
 _._8LightMgr	LightMgr__Destroy
+_._8LightSet	LightSet__Destroy
 _._8MainMenu	MainMenu__dtor
 _._8MenuItem	CMenuItem__dtor
 _._8MenuList	MenuList__dtor
@@ -3110,6 +3113,7 @@ __12PickGameMenu	PickGameMenu__Construct
 __12PooledObjectP8MarkPool	PooledObject__ctor
 __12RandomSourcei	Rand__Construct
 __12SfxEnvPlayerPCcP11SoundDriverP10SoundGroup	SfxEnvPlayer__Construct
+__12SoftBodyUser	SoftBodyUser__Construct
 __12SoundBankGcnP14SoundDriverGcn	SoundBankGcn__Construct
 __12SoundChannelP11SoundSampleP11AxVoiceNode	SoundChannel__Construct
 __12SoundGroup2DPCcP11SoundDriveriP12VoiceReclaim	SoundGroup2D__Construct
@@ -3178,6 +3182,7 @@ __14PersistentData	PersistentData__ctor
 __14PropertyStream	PropertyStream__ctor
 __14SecondaryModelP8ClothDefP8InstanceP7MeshLODPCc	SecondaryModel__Construct
 __14SidePathCamera	SidePathCamera__ctor
+__14SoftBodyParams	SoftBodyParams__Construct
 __14SoundDriverGcn	SoundDriverGcn__Construct
 __14SoundOcclusion	SoundOcclusion__Construct
 __14SurfSurfRecord	SurfSurf__Construct
@@ -3206,6 +3211,7 @@ __15ScrollingBanner	ScrollingBanner__ctor
 __15SoundGroupAliasPCcP10SoundGroup	SoundGroupAlias__Construct
 __15SoundSampleDataP14SoundDriverRefPC14DspAdpcmHeaderUiPC12SampleFormat	SoundSampleData__Construct
 __15SpectatorCamera	SpectatorCamera__ctor
+__15SwooshGenerator	SwooshGenerator__Construct
 __15TerrainMeshPart	TerrainMeshPart__Construct
 __15TerrainQuadtreePUiP12QuadtreeFilePc	TerrainQuadtree__Construct
 __15TireTrackEffect	TireTrackEffect__Construct
@@ -3329,6 +3335,7 @@ __8EzString	EzString__ctor
 __8GameMenu	GameMenu__ctor
 __8HudMeter	HudMeter__ctor
 __8LightMgr	LightMgr__Construct
+__8LightSet	LightSet__Construct
 __8MenuItem	CMenuItem__ctor
 __8MenuList	MenuList__ctor
 __8MenuPage	MenuPage__ctor

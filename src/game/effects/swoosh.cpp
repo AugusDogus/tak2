@@ -16,8 +16,6 @@ void* memset_varargs(void*, int, ...) asm("memset");    // this call sets the va
 
 static RandomSource swooshRandom(0);
 
-__asm__(".set _._15SwooshGenerator,SwooshGenerator__Destroy");
-
 // Frees everything. Only the first free swoosh gets an empty box, as in the original.
 extern "C" void SwooshStreak__ResetSystem()
 {
@@ -204,7 +202,7 @@ extern "C" void SwooshStreak__Dropped3(SwooshStreak* s)
 static inline SwooshGenerator* Construct(SwooshGenerator* g)
 {
     if (!g) return 0;
-    return SwooshGenerator__Construct(g);
+    return new (g) SwooshGenerator;
 }
 static inline SwooshGenerator* NewGenerator(PoolList<SwooshGenerator>* list)
 {
@@ -264,40 +262,36 @@ extern "C" void SwooshStreak__RenderAll()
     }
 }
 
-// Constructor
-extern "C" SwooshGenerator* SwooshGenerator__Construct(SwooshGenerator* self)
+SwooshGenerator::SwooshGenerator()
 {
-    self->swooshes = 0;
-    self->from = 0;
-    self->to = 0;
-    self->heights = 0;
-    self->angles = 0;
-    self->radii = 0;
-    self->riseSpeeds = 0;
-    self->halfWidths = 0;
-    self->halfHeights = 0;
-    self->swooshTimes = 0;
-    return self;
+    swooshes = 0;
+    from = 0;
+    to = 0;
+    heights = 0;
+    angles = 0;
+    radii = 0;
+    riseSpeeds = 0;
+    halfWidths = 0;
+    halfHeights = 0;
+    swooshTimes = 0;
 }
 
-// Destructor
-extern "C" void SwooshGenerator__Destroy(SwooshGenerator* self, int flags)
+SwooshGenerator::~SwooshGenerator()
 {
-    if (self->swooshes) {
-        for (int i = 0; i < self->count; i++) SwooshStreak__Free(self->swooshes[i]);
-        MemFree(self->swooshes);
-        self->swooshes = 0;
+    if (swooshes) {
+        for (int i = 0; i < count; i++) SwooshStreak__Free(swooshes[i]);
+        MemFree(swooshes);
+        swooshes = 0;
     }
-    if (self->from) { MemFree(self->from); self->from = 0; }
-    if (self->to) { MemFree(self->to); self->to = 0; }
-    if (self->heights) { MemFree(self->heights); self->heights = 0; }
-    if (self->angles) { MemFree(self->angles); self->angles = 0; }
-    if (self->radii) { MemFree(self->radii); self->radii = 0; }
-    if (self->riseSpeeds) { MemFree(self->riseSpeeds); self->riseSpeeds = 0; }
-    if (self->halfWidths) { MemFree(self->halfWidths); self->halfWidths = 0; }
-    if (self->halfHeights) { MemFree(self->halfHeights); self->halfHeights = 0; }
-    if (self->swooshTimes) { MemFree(self->swooshTimes); self->swooshTimes = 0; }
-    if (flags & 1) operator delete(self);
+    if (from) { MemFree(from); from = 0; }
+    if (to) { MemFree(to); to = 0; }
+    if (heights) { MemFree(heights); heights = 0; }
+    if (angles) { MemFree(angles); angles = 0; }
+    if (radii) { MemFree(radii); radii = 0; }
+    if (riseSpeeds) { MemFree(riseSpeeds); riseSpeeds = 0; }
+    if (halfWidths) { MemFree(halfWidths); halfWidths = 0; }
+    if (halfHeights) { MemFree(halfHeights); halfHeights = 0; }
+    if (swooshTimes) { MemFree(swooshTimes); swooshTimes = 0; }
 }
 
 // Sets a new generator up. It counts as stopped until its first update near a camera.

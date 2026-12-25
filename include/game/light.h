@@ -130,7 +130,8 @@ struct LightSet {
     LightRef directional[3];
     U32 flags;                   // 0x50, LightSetFlag
 
-    LightSet() asm("LightSet__Construct");
+    LightSet();
+    ~LightSet();
 };
 SIZE_CHECK(LightSet, 0x54);
 OFFSET_CHECK(LightSet, pointCount, 0x18);

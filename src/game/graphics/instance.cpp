@@ -96,7 +96,7 @@ void Instance__Hide_80275DE0(Instance* self) { self->flags |= kInstanceHidden; }
 void RenderInstance__ReleaseRuntimeData(Instance* self)
 {
     if (self->lights) {
-        LightSet__Destroy(self->lights, 3);
+        delete self->lights;
         self->lights = 0;
     }
     if (!(self->state & kInstanceEffect)) {

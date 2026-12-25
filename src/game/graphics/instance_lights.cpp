@@ -38,20 +38,10 @@ static F32 unusedColor[3] = { 0.0f, 0.0f, 0.0f };
         set->count = n + 1; \
     } while (0)
 
+LightSet::LightSet() { memset(this, 0, sizeof(LightSet)); }
+LightSet::~LightSet() {}
+
 extern "C" {
-// Constructor of LightSet.
-LightSet* LightSet__Construct(LightSet* self)
-{
-    memset(self, 0, sizeof(LightSet));
-    return self;
-}
-
-// Destructor of LightSet.
-void LightSet__Destroy(LightSet* self, int flags)
-{
-    if (flags & 1) delete self;
-}
-
 // Fills a set. For each type it takes all lights of the level if there are few enough of them; the set then keeps them.
 // A type that the mask leaves out counts as chosen.
 void LightSet__Fill(LightSet* self, U32 mask)

@@ -371,6 +371,8 @@ struct SoftBodyUser {
     GP(void) body;
     GP(SoftBodyUser) prev;
     GP(SoftBodyUser) next;          // 0x08
+
+    SoftBodyUser();
 };
 SIZE_CHECK(SoftBodyUser, 0xC);
 
@@ -399,6 +401,9 @@ struct SoftBodyParams {
     Vec3f gravity;                  // 0x30
     F32 dragCoefficient;            // 0x3C
     Vec3f constraintDir;            // 0x40 way out of a collider
+
+    SoftBodyParams();
+    ~SoftBodyParams();
 };
 SIZE_CHECK(SoftBodyParams, 0x4C);
 OFFSET_CHECK(SoftBodyParams, userCount, 0x18);
