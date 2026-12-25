@@ -1,50 +1,39 @@
 #include "port/types.h"
 // ppcdiff-run: PPC_ARGS=a2=1
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" {
-extern const float lbl_80382B90[], lbl_80382B94[], lbl_80382B98[];
-}
-static inline float Len2(const Vec3f& w)
+struct Metric { U32 pad[4]; S32 is3d; };
+static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+// Squared distance of p from the segment a..b, flat unless is3d; out receives the parameter along the segment.
+extern "C" float fn_8026BBA8(Metric* o, Vec3f* p, Vec3f* a, Vec3f* b, F32* out)
 {
-    Vec3f sq(w.x * w.x, w.y * w.y, w.z * w.z);
-    return sq.x + sq.y + sq.z;
-}
-// out a5=1
-extern "C" float fn_8026BBA8(char* o, Vec3f* p, Vec3f* a, Vec3f* b, F32* out)
-{
-    Vec3f ab(b->x - a->x, b->y - a->y, b->z - a->z);
-    Vec3f ap(p->x - a->x, p->y - a->y, p->z - a->z);
-    if (F(int, o, 0x10) == 0) {
-        ab.y = lbl_80382B90[0];
-        ap.y = lbl_80382B90[0];
+    Vec3f ab = *b - *a;
+    Vec3f& seg = ab;
+    const float zero = 0.0f;
+    Vec3f ap = *p - *a;
+    if (!o->is3d) {
+        seg.y = zero;
+        ap.y = zero;
     }
-    Vec3f prod(ap.x * ab.x, ap.y * ab.y, ap.z * ab.z);
-    float num = prod.x + prod.y + prod.z;
-    float den = Len2(ab);
+    float num = Dot(ap, ab);
+    float den = LenSq(ab);
     float t;
-    if (!(__builtin_fabs(den) >= lbl_80382B94[0]))
-        t = lbl_80382B90[0];
-    else
-        t = num / den;
-    if (!(t >= lbl_80382B90[0])) {
-        if (out)
-            *out = t;
-        return Len2(ap);
+    if (!(__builtin_fabsf(den) >= 0.0000001f)) t = zero;
+    else t = num / den;
+    if (!(t >= 0.0f)) {
+        if (out) *out = t;
+        return LenSq(ap);
     }
-    if (t > lbl_80382B98[0]) {
-        Vec3f v(p->x - b->x, p->y - b->y, p->z - b->z);
-        if (F(int, o, 0x10) == 0)
-            v.y = lbl_80382B90[0];
-        if (out)
-            *out = t;
-        return Len2(v);
+    if (!(t <= 1.0f)) {
+        Vec3f v = *p - *b;
+        if (!o->is3d) SetY(v, 0.0f);
+        if (out) *out = t;
+        return LenSq(v);
     }
-    Vec3f q(ab.x * t + a->x, ab.y * t + a->y, ab.z * t + a->z);
-    Vec3f d(p->x - q.x, p->y - q.y, p->z - q.z);
-    if (F(int, o, 0x10) == 0)
-        d.y = lbl_80382B90[0];
-    if (out)
-        *out = t;
-    return Len2(d);
+    Vec3f q = ab * t + *a;
+    Vec3f d = *p - q;
+    if (!o->is3d) d.y = 0.0f;
+    if (out) *out = t;
+    return LenSq(d);
 }

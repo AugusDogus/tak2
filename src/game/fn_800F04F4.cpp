@@ -1,110 +1,104 @@
 // ppcdiff-run: PPC_CMPVALS=1
 // ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" {
-extern char* lbl_80404F64;       // game globals (+0x3a0 -> level info, +4 level id)
-extern char* lbl_80404EDC;       // options (+0xf0 flag)
-extern char lbl_80399440[];      // level table, 0x34-byte records, flags at +0x20
-extern const float lbl_8035E268[], lbl_8035E26C[], lbl_8035E270[], lbl_8035E274[], lbl_8035E278[], lbl_8035E27C[];
-extern const float lbl_8035E280[], lbl_8035E284[], lbl_8035E288[], lbl_8035E28C[], lbl_8035E290[], lbl_8035E294[];
-extern const float lbl_8035E298[], lbl_8035E29C[];
-void fn_802D6D08(char*);
-void fn_802D6DF4(char*);
-void fn_80181284(char*, char*);
-}
-// Track parameters (0x30 bytes), copied between the template (+4) and the live copies.
-struct TrackParams { float a, b, c, d, e, f; int g; float h, i; int j, k, l; };
-static inline void CopyTP(TrackParams* d, TrackParams* s) {
-    d->a = s->a; d->b = s->b; d->c = s->c; d->d = s->d; d->e = s->e; d->f = s->f;
-    d->g = s->g; d->h = s->h; d->i = s->i; d->j = s->j; d->k = s->k; d->l = s->l;
-}
-#define LEVEL (F(int, F(char*, lbl_80404F64, 0x3a0), 4))
-#define LFLAGS (F(unsigned, lbl_80399440, 0x20 + LEVEL * 0x34))
-
-// Constructor of the track-settings block (returns this).
-extern "C" char* fn_800F04F4(char* p) {
-    {
-        char* e = p + 4;
-        int n = 2;
-        do {
-            fn_802D6D08(e + 0x30);
-            e += 0x21c;
-        } while (n-- != 0);
-    }
-    char* ha = p + 0x678;
-    char* hb = p + 0x864;
-    fn_802D6D08(ha);
-    fn_802D6D08(hb);
-    int kind = 3;
-    {
-        int on = 0;
-        char* opt = lbl_80404EDC;
-        unsigned fl = LFLAGS;
-        if (fl & 0x10) on = 1;
-        else if (F(int, opt, 0xf0) != 0 && (fl & 0x40)) on = 1;
-        if (on) kind = 2;
-    }
-    F(int, p, 0) = 0;
-    float a, b;
-    if (LFLAGS & 0x2000) { a = lbl_8035E268[0]; b = lbl_8035E26C[0]; }
-    else { a = lbl_8035E270[0]; b = lbl_8035E274[0]; }
-    F(float, p, 0x4) = a;
-    F(float, p, 0x8) = b;
-    F(float, p, 0xc) = lbl_8035E278[0];
-    F(float, p, 0x10) = lbl_8035E27C[0];
-    F(float, p, 0x14) = lbl_8035E280[0];
-    F(float, p, 0x18) = lbl_8035E284[0];
-    F(float, p, 0x24) = lbl_8035E288[0];
-    F(int, p, 0x30) = 0;
-    F(int, p, 0x1c) = 0;
-    F(float, p, 0x20) = lbl_8035E288[0];
-    F(int, p, 0x28) = 0;
-    F(int, p, 0x2c) = 0;
-    char* pe = p + 0x34;
-    fn_802D6DF4(pe);
-    if (kind == 2) {
-        if (LFLAGS & 0x2000) {
-            CopyTP(&F(TrackParams, p, 0x220), &F(TrackParams, p, 0x4));
-            fn_80181284(p + 0x250, pe);
-            F(float, p, 0x220) = lbl_8035E28C[0];
-        } else if (LEVEL == 0x1d) {
-            CopyTP(&F(TrackParams, p, 0x220), &F(TrackParams, p, 0x4));
-            fn_80181284(p + 0x250, pe);
-            F(float, p, 0x220) = lbl_8035E290[0];
-        } else {
-            CopyTP(&F(TrackParams, p, 0x220), &F(TrackParams, p, 0x4));
-            fn_80181284(p + 0x250, pe);
-            F(float, p, 0x224) = lbl_8035E294[0];
-        }
-    } else {
-        CopyTP(&F(TrackParams, p, 0x220), &F(TrackParams, p, 0x4));
-        char* q = p + 0x250;
-        fn_80181284(q, pe);
-        float f = lbl_8035E298[0] - F(float, p, 0x220);
-        F(int, p, 0x238) = 1;
-        F(float, p, 0x43c) = f;
-        F(float, p, 0x220) = f;
-        CopyTP(&F(TrackParams, p, 0x43c), &F(TrackParams, p, 0x220));
-        fn_80181284(p + 0x46c, q);
-        F(float, p, 0x440) = F(float, p, 0x440) + (F(float, p, 0x448) + lbl_8035E29C[0]);
-    }
-    if (LEVEL == 0x18) {
-        int (*rows)[4] = (int(*)[4])(p + 0x658);
-        int* c1 = (int*)(p + 0xa50);
-        int* c2 = (int*)(p + 0xa58);
-        for (int i = 0; i < 2; i++) {
-            for (int k = 3; k >= 0; k--) rows[i][k] = 0;
-            c1[i] = 0;
-            c2[i] = 0;
-        }
-    }
-    fn_802D6DF4(ha);
-    fn_802D6DF4(hb);
-    return p;
-}
 // ppcdiff-run: PPC_POKE=0x80404F64=0x92400000,0x924003a0=0x92410000,0x80404EDC=0x92300000,0x92410004=3,0x803994fc=0x2010,0x923000f0=0
 // ppcdiff-run: PPC_POKE=0x80404F64=0x92400000,0x924003a0=0x92410000,0x80404EDC=0x92300000,0x92410004=0x1d,0x80399a44=0x10,0x923000f0=0
 // ppcdiff-run: PPC_POKE=0x80404F64=0x92400000,0x924003a0=0x92410000,0x80404EDC=0x92300000,0x92410004=4,0x80399530=0x10,0x923000f0=0
 // ppcdiff-run: PPC_POKE=0x80404F64=0x92400000,0x924003a0=0x92410000,0x80404EDC=0x92300000,0x92410004=5,0x80399564=0x40,0x923000f0=1
 // ppcdiff-run: PPC_POKE=0x80404F64=0x92400000,0x924003a0=0x92410000,0x80404EDC=0x92300000,0x92410004=0x18,0x80399940=0,0x923000f0=0
 // ppcdiff-run: PPC_POKE=0x80404F64=0x92400000,0x924003a0=0x92410000,0x80404EDC=0x92300000,0x92410004=6,0x80399598=0x40,0x923000f0=0
+#include "port/types.h"
+struct LevelRow { S32 id; GP(char) dir; char pad8[0x20 - 8]; U32 flags; char pad24[0x34 - 0x24]; };
+struct Level { S32 f0; S32 cur; };
+struct World { char pad[0x3a0]; GP(Level) level; };
+struct Options { char pad[0xf0]; S32 split; };
+extern "C" LevelRow lbl_80399440[];
+extern "C" GP(World) lbl_80404F64;
+extern "C" GP(Options) lbl_80404EDC;
+struct Text {
+    char pad[0x1ec];
+    Text() asm("fn_802D6D08");
+    void Destroy(int) asm("fn_802D6D6C");
+    ~Text() { Destroy(2); }
+    int Init() asm("fn_802D6DF4");
+    int Clear() asm("fn_802D7078");
+    int Copy(const Text& o) asm("fn_80181284");
+    Text& operator=(const Text& o) { Copy(o); return *this; }
+};
+struct Marker {
+    F32 x, y, w, h, u, v;
+    S32 flip;
+    F32 f1c, f20;
+    GP(void) q0;
+    GP(void) q1;
+    GP(void) q2;
+    Text label;
+};
+static inline bool TwoMarkers(Options* o) {
+    U32 f = lbl_80399440[lbl_80404F64->level->cur].flags;
+    bool r = false;
+    if ((f & 0x10) || (o->split && (f & 0x40))) r = true;
+    return r;
+}
+struct Hud {
+    S32 count;
+    Marker m[3];
+    GP(void) quads[2][4];
+    Text a, b;
+    S32 fA50[2];
+    S32 fA58[2];
+    Hud() {}
+    ~Hud();
+};
+inline void* operator new(unsigned, void* p) { return p; }
+extern "C" Hud* fn_800F04F4(Hud* h) {
+    new (h) Hud;
+    int n = 3;
+    if (TwoMarkers(lbl_80404EDC)) n = 2;
+    h->count = 0;
+    if (lbl_80399440[lbl_80404F64->level->cur].flags & 0x2000) {
+        h->m[0].x = 30.0f;
+        h->m[0].y = 380.0f;
+    } else {
+        h->m[0].x = 10.0f;
+        h->m[0].y = 20.0f;
+    }
+    h->m[0].w = 128.0f;
+    h->m[0].h = 32.0f;
+    h->m[0].u = 0.0859375f;
+    h->m[0].v = 0.9140625f;
+    h->m[0].flip = 0;
+    h->m[0].f1c = 0.0f;
+    h->m[0].f20 = 0.0f;
+    h->m[0].q0 = 0;
+    h->m[0].q1 = 0;
+    h->m[0].q2 = 0;
+    h->m[0].label.Init();
+    if (n == 2) {
+        if (lbl_80399440[lbl_80404F64->level->cur].flags & 0x2000) {
+            h->m[1] = h->m[0];
+            h->m[1].x = 290.0f;
+        } else if (lbl_80404F64->level->cur == 0x1d) {
+            h->m[1] = h->m[0];
+            h->m[1].x = 320.0f;
+        } else {
+            h->m[1] = h->m[0];
+            h->m[1].y = 260.0f;
+        }
+    } else {
+        h->m[1] = h->m[0];
+        h->m[1].x = 512.0f - h->m[1].x;
+        h->m[1].flip = 1;
+        h->m[2] = h->m[1];
+        h->m[2].y += h->m[2].h + 8.0f;
+    }
+    if (lbl_80404F64->level->cur == 0x18) {
+        for (int i = 0; i < 2; i++) {
+            for (int k = 0; k < 4; k++) h->quads[i][k] = 0;
+            h->fA50[i] = 0;
+            h->fA58[i] = 0;
+        }
+    }
+    h->a.Init();
+    h->b.Init();
+    return h;
+}

@@ -1,13 +1,10 @@
 #include "port/types.h"
 #include "game/vtab.h"
-#define F(T, p, off) PORT_F(T, p, off)
 extern "C" {
 double fn_8018F6F8(const char*);   // atof
 const char* fn_802D6284(const char*, ...);   // format into a static buffer
 int fn_802D6458(const char*, const char*);   // strcmp
 void fn_802D2A60(void*);
-extern char lbl_803850C8[], lbl_80384F90[];
-extern F32 lbl_803850D0[], lbl_803850D4[], lbl_803850D8[], lbl_803850DC[];
 }
 // Menu entry (vptr at +0x10). Slot n sits at vtable offset 8 + 8 * n.
 struct Entry {
@@ -27,7 +24,12 @@ struct Entry {
     virtual Entry* List();               // slot 53
     virtual Entry* Selected();           // slot 54
 };
-// Slot wrapper object (vptr at +0x2c).
+// Entry with a value range, named "DebugMenu" by its Name()
+struct Slider : Entry {
+    char pad14[0x458 - 0x14];
+    F32 min, max;                        // +0x458
+};
+// Animation track (vptr at +0x2c).
 struct Slot {
     char pad[0x2c];
     virtual void v0(); VS8(h) VS8(i) VS7(k)
@@ -55,106 +57,82 @@ struct Wd {
     VS8(cc) VS8(dd) VS8(ee) VS8(ff) VS4(gg)
     virtual void SetText(const char*);   // slot 102
 };
+// Debug menu page
+struct Menu : Entry {
+    char pad14[0xc0 - 0x14];
+    S32 active;                          // +0x0c0
+    char root[0x19c];                    // +0x0c4
+    GP(Wd) back[18];                     // +0x260
+    GP(Wd) bar[18];                      // +0x2a8
+    GP(Wd) fill[18];                     // +0x2f0
+    GP(Wd) text[18];                     // +0x338
+    char cam[0x30];                      // +0x380
+    GP(Slot) in[18];                     // +0x3b0
+    GP(Slot) out[18];                    // +0x3f8
+    char pad440[4];
+    S32 shown;                           // +0x444
+};
 
-// Debug menu page: lays the entries of the list T->List() out over the 18 slot columns (T+0x260 title, +0x2a8 back, +0x2f0 value,
-// +0x338 name widgets, +0x3f8 slot objects); every entry that has all widgets gets its name/value text, a highlight colour when
-// it is the selected entry, and the value bar position parsed from its text. Unused slots are hidden.
-extern "C" void fn_802CAE30(char* T) {
-    if (F(int, T, 0x444) == 0) return;
-    Entry* list = ((Entry*)T)->List();
+// Lays the entries of the list out over the 18 rows (back, bar, fill, text); every entry that has all widgets gets its
+// name/value text, a highlight colour when it is the selected entry, and the bar width parsed from its text. Unused rows
+// are hidden.
+extern "C" void fn_802CAE30(Menu* o) {
+    if (o->shown == 0) return;
+    Entry* list = o->List();
     if (list) {
         Entry* it = list->First();
         int n = list->Count();
-        int off = 0;
-        GP(char)* w0 = (GP(char)*)(T + 0x260);
-        int cnt = n;
-        if (n > 0) {
-            float k1 = lbl_803850D8[0];
-            float k2 = lbl_803850DC[0];
-            do {
-                Wd* W0 = *(GP(Wd)*)w0;
-                if (W0 && F(Wd*, T + 0x2a8, off) && F(Wd*, T + 0x2f0, off) && F(Wd*, T + 0x338, off)) {
-                    Wd* W1 = F(Wd*, T + 0x2a8, off);
-                    Wd* W2 = F(Wd*, T + 0x2f0, off);
-                    Wd* W3 = F(Wd*, T + 0x338, off);
-                    W0->Show();
-                    W1->Show();
-                    W3->Show();
-                    if (it->Text(1)) {
-                        Wd* w = F(Wd*, T + 0x338, off);
-                        const char* a = it->Text(0);
-                        const char* b = it->Text(1);
-                        w->SetText(fn_802D6284(lbl_803850C8, a, b));
-                    } else {
-                        Wd* w = F(Wd*, T + 0x338, off);
-                        w->SetText(it->Text(0));
+        int i;
+        for (i = 0; i < n; i++) {
+            if (o->back[i] && o->bar[i] && o->fill[i] && o->text[i]) {
+                o->back[i]->Show();
+                o->bar[i]->Show();
+                o->text[i]->Show();
+                if (it->Text(1))
+                    o->text[i]->SetText(fn_802D6284("%s (%s)", it->Text(0), it->Text(1)));
+                else
+                    o->text[i]->SetText(it->Text(0));
+                o->fill[i]->SetColor(0, 0, 0, 0x80);
+                if (it == o->Selected()) {
+                    if (it->IsSwitch()) o->out[i]->Select(0);
+                    o->back[i]->SetColor(0x60, 0, 0, 0xc0);
+                    o->bar[i]->SetColor(0x60, 0, 0, 0xc0);
+                    if (o->active) {
+                        o->back[i]->SetColor(0, 0, 0, 0xff);
+                        o->bar[i]->SetColor(0, 0, 0, 0xff);
+                        o->fill[i]->SetColor(0, 0, 0, 0xff);
                     }
-                    F(Wd*, T + 0x2f0, off)->SetColor(0, 0, 0, 0x80);
-                    if (it == ((Entry*)T)->Selected()) {
-                        if (it->IsSwitch()) F(Slot*, T + 0x3f8, off)->Select(0);   // (the original goes through the slot's sub-object)
-                        (*(GP(Wd)*)w0)->SetColor(0x60, 0, 0, 0xc0);
-                        F(Wd*, T + 0x2a8, off)->SetColor(0x60, 0, 0, 0xc0);
-                        if (F(int, T, 0xc0) != 0) {
-                            (*(GP(Wd)*)w0)->SetColor(0, 0, 0, 0xff);
-                            F(Wd*, T + 0x2a8, off)->SetColor(0, 0, 0, 0xff);
-                            F(Wd*, T + 0x2f0, off)->SetColor(0, 0, 0, 0xff);
-                        }
-                    } else {
-                        F(Wd*, T + 0x338, off)->SetColor(0xff, 0xff, 0xff, 0xff);
-                        (*(GP(Wd)*)w0)->SetColor(0, 0, 0xc0, 0);
-                        F(Wd*, T + 0x2a8, off)->SetColor(0, 0, 0xc0, 0x80);
-                    }
-                    Slot* sl = F(Slot*, T + 0x3f8, off);
-                    Wd* v1 = F(Wd*, T + 0x2a8, off);
-                    float wd = sl->Width();
-                    v1->SetRect(lbl_803850D0[0], lbl_803850D0[0], lbl_803850D4[0], lbl_803850D0[0], wd);
-                    if (it->Text(1)) {
-                        if (fn_802D6458(lbl_80384F90, it->Name()) == 0) {
-                            Wd* v2 = F(Wd*, T + 0x2f0, off);
-                            const char* t = it->Text(1);
-                            float lo = F(float, it, 0x458);
-                            float hi = F(float, it, 0x45c) - lo;
-                            float x = (float)fn_8018F6F8(t);
-                            x = (x - lo) * k1;
-                            x = x / hi + k2;
-                            v2->SetPos(x, v2->Height());
-                            F(Wd*, T + 0x2f0, off)->SetFlags(-100);
-                        } else {
-                            Wd* v2 = F(Wd*, T + 0x2f0, off);
-                            float x = (float)fn_8018F6F8(it->Text(1));
-                            x = x * k1 + k2;
-                            v2->SetPos(x, v2->Height());
-                        }
-                        F(Wd*, T + 0x2f0, off)->Show();
-                    } else {
-                        F(Wd*, T + 0x2f0, off)->Hide();
-                    }
+                } else {
+                    o->text[i]->SetColor(0xff, 0xff, 0xff, 0xff);
+                    o->back[i]->SetColor(0, 0, 0xc0, 0);
+                    o->bar[i]->SetColor(0, 0, 0xc0, 0x80);
                 }
-                it = it->Next();
-                off += 4;
-                w0++;
-                cnt--;
-            } while (cnt != 0);
+                o->bar[i]->SetRect(1.0f, 1.0f, 0.0f, 1.0f, o->out[i]->Width());
+                if (it->Text(1)) {
+                    if (fn_802D6458("DebugMenu", it->Name()) == 0) {
+                        float lo = ((Slider*)it)->min;
+                        float range = ((Slider*)it)->max - lo;
+                        o->fill[i]->SetPos(((float)fn_8018F6F8(it->Text(1)) - lo) * 100.0f / range + 8.0f, o->fill[i]->Height());
+                        o->fill[i]->SetFlags(-100);
+                    } else {
+                        o->fill[i]->SetPos((float)fn_8018F6F8(it->Text(1)) * 100.0f + 8.0f, o->fill[i]->Height());
+                    }
+                    o->fill[i]->Show();
+                } else {
+                    o->fill[i]->Hide();
+                }
+            }
+            it = it->Next();
         }
-        if (n <= 0x11) {
-            int k = n * 4;
-            GP(char)* p = (GP(char)*)(T + 0x260 + k);
-            for (int c = 0x12 - n; c != 0; c--) {
-                Wd* W0 = *(GP(Wd)*)p;
-                p++;
-                if (W0 && F(Wd*, T + 0x2a8, k) && F(Wd*, T + 0x2f0, k) && F(Wd*, T + 0x338, k)) {
-                    Wd* W1 = F(Wd*, T + 0x2a8, k);
-                    Wd* W2 = F(Wd*, T + 0x2f0, k);
-                    Wd* W3 = F(Wd*, T + 0x338, k);
-                    W0->Hide();
-                    W1->Show();
-                    W2->Hide();
-                    W3->Hide();
-                    F(Wd*, T + 0x2a8, k)->SetColor(0, 0, 0, 0x40);
-                }
-                k += 4;
+        for (i = n; i < 18; i++) {
+            if (o->back[i] && o->bar[i] && o->fill[i] && o->text[i]) {
+                o->back[i]->Hide();
+                o->bar[i]->Show();
+                o->fill[i]->Hide();
+                o->text[i]->Hide();
+                o->bar[i]->SetColor(0, 0, 0, 0x40);
             }
         }
     }
-    fn_802D2A60(T + 0xc4);
+    fn_802D2A60(o->root);
 }

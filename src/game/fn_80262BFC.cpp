@@ -1,49 +1,70 @@
-struct S32 { int a[8]; };
-struct Inner { char pad[0x6c]; int f6c; };
-struct Outer { Inner* in; };
-struct B {
-    char pad[0xc]; unsigned short s0c; unsigned short pad0e; unsigned s10;
-    unsigned i14; unsigned i18;
-    S32 s1c; unsigned short h3c[7];
+#include "port/types.h"
+struct Format {
+    S32 kind, rate;
+    void Set(S32 k, S32 r) { kind = k; rate = r; }
+    Format& operator=(const Format& o) { kind = o.kind; rate = o.rate; return *this; }
 };
-#define LO(b, off) (*(unsigned short*)((char*)(b) + (off)))
-struct T { int a; int b; };
-struct O {
-    Outer* o; int i4; int i8; int ic; unsigned short h10, h12, h14, h16, h18, h1a, h1c, h1e;
-    S32 s20; unsigned short h40[7]; char pad[0x50 - 0x4e]; char* vt;
+struct Coefs { U16 a[8][2]; };
+struct AdpcmHeader {  // the 0x60 bytes at the start of a .dsp file
+    U32 sampleCount, nibbleCount, sampleRate;
+    U16 loop, format;
+    U32 loopStart, loopEnd, current;
+    Coefs coefs;
+    U16 gain, predScale, yn1, yn2;
+    U16 loopPredScale, loopYn1, loopYn2;
 };
-extern "C" { extern int lbl_804070BC; extern char lbl_80382728[]; }
-extern "C" O* fn_80262BFC(O* o, Outer* a, B* b, int c, T* d)
-{
-    o->i4 = lbl_804070BC;
-    o->vt = lbl_80382728;
-    o->o = a;
-    c = c << 1;
-    o->i8 = 0x5622;
-    o->i4 = d->a;
-    o->i8 = d->b;
-    o->ic = c;
-    o->h12 = 0;
-    o->h10 = b->s0c;
-    if (b->s0c) {
-        o->h14 = (b->s10 + c) >> 16;
-        o->h16 = LO(b, 0x12) + c;
-    } else {
-        Outer* x = o->o;
-        o->h14 = (x->in->f6c * 2 + 2) >> 16;
-        o->h16 = x->in->f6c * 2 + 2;
+struct VoiceAddr { U16 loop, format, loopHi, loopLo, endHi, endLo, curHi, curLo; };
+struct Info { char pad[0x6c]; S32 base; };
+struct Bank {
+    GP(Info) info;
+    U32 FirstNibble() { return (info->base << 1) + 2; }
+};
+extern "C" { extern S32 lbl_804070BC; extern char lbl_80382728[]; }
+struct Sample {
+    GP(Bank) bank;
+    Format format;
+    U32 start;
+    VoiceAddr addr;
+    Coefs coefs;
+    U16 gain, predScale, yn1, yn2;
+    U16 loopPredScale, loopYn1, loopYn2;
+    GP(char) vt;
+    // pos: address of the sample data in ARAM, in bytes; the DSP counts in nibbles.
+    Sample(Bank* b, const AdpcmHeader* h, U32 pos, const Format* f)
+    {
+        vt = lbl_80382728;
+        bank = b;
+        format.Set(lbl_804070BC, 22050);
+        format = *f;
+        pos *= 2;
+        start = pos;
+        addr.loop = h->loop;
+        addr.format = 0;
+        if (h->loop) {
+            addr.loopHi = (h->loopStart + pos) >> 16;
+            addr.loopLo = h->loopStart + pos;
+        } else {
+            addr.loopHi = (bank->FirstNibble()) >> 16;
+            addr.loopLo = bank->FirstNibble();
+        }
+        addr.endHi = (h->loopEnd + pos) >> 16;
+        addr.endLo = h->loopEnd + pos;
+        addr.curHi = (h->current + pos) >> 16;
+        addr.curLo = h->current + pos;
+        coefs = h->coefs;
+        gain = h->gain;
+        predScale = h->predScale;
+        yn1 = h->yn1;
+        yn2 = h->yn2;
+        loopPredScale = h->loopPredScale;
+        loopYn1 = h->loopYn1;
+        loopYn2 = h->loopYn2;
     }
-    o->h18 = (b->i14 + c) >> 16;
-    o->h1a = LO(b, 0x16) + c;
-    o->h1c = (b->i18 + c) >> 16;
-    o->h1e = LO(b, 0x1a) + c;
-    o->s20 = b->s1c;
-    o->h40[0] = b->h3c[0];
-    o->h40[1] = b->h3c[1];
-    o->h40[2] = b->h3c[2];
-    o->h40[3] = b->h3c[3];
-    o->h40[4] = b->h3c[4];
-    o->h40[5] = b->h3c[5];
-    o->h40[6] = b->h3c[6];
+};
+inline void* operator new(unsigned, Sample* p) { return p; }
+// Constructor of a sample: turns the file header into voice addresses and copies the decoder state.
+extern "C" Sample* fn_80262BFC(Sample* o, Bank* b, const AdpcmHeader* h, U32 pos, const Format* f)
+{
+    new (o) Sample(b, h, pos, f);
     return o;
 }

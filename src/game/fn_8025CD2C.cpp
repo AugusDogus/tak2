@@ -2,91 +2,88 @@
 // ppcdiff-run: PPC_CMPVALS=1
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_CMPVALS=1
 #include "game/vtab.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-struct Arr { GP(GP(char)) data; S32 count; S32 cap; S32 grow; S32 clr; };
-struct Obj { char pad[0x64]; VS2(a) VS1(b) virtual void Dtor(int); };
 extern "C" {
-char* fn_80268D30(void*);
-char* fn_80268EC0(void*);
-int fn_80190C20(const char*, const char*);
-void fn_8025DA3C(void*, void*);
 void* memmove(void*, const void*, unsigned);
 void* memset(void*, int, unsigned);
+int fn_80190C20(const char*, const char*);
 }
-static inline char* Get(Arr* a, int i)
-{
-    int n = a->count;
-    int k = i;
-    if (i < 0) {
-        do k += n; while (k < 0);
+template <class T> inline void Destroy(T* x) { if (x) delete x; }
+template <class T> struct Ring {
+    GP(GP(T)) data;
+    S32 count, cap, grow, clearOnFree;
+    GP(T)& operator[](int k) { return data[k]; }
+    int Wrap(int k) const { int c = count; while (k < 0) k += c; while (k >= c) k -= c; return k; }
+    GP(T)& At(int k) { k = Wrap(k); return (*this)[k]; }
+    void RemoveAt(int i)
+    {
+        if (i >= 0) {
+            if (i < count) goto ok;
+            return;
+        }
+        i = count - 1;
+    ok:
+        GP(T)* p = data + i;
+        int next = i + 1;
+        int tail = count - next;
+        if (tail > 0) memmove(p, p + 1, tail * 4);
+        count--;
+        if (clearOnFree)
+            memset(data + count, 0, 4);
     }
-    GP(char)* d = a->data;
-    if (k >= n) {
-        do k -= n; while (k >= n);
+};
+template <class T> struct RingRef {
+    GP(Ring<T>) r;
+    S32 owns;
+    int Count() const { return r->count; }
+    GP(T)& Get(int k) const { return r->At(k); }
+    GP(T)* Slot(int i)
+    {
+        Ring<T>* q = r;
+        int n = q->count;
+        while (i < 0) i += n;
+        while (i >= n) i -= n;
+        return q->data + i;
     }
-    return d[k];
+    void Delete(int i)
+    {
+        if (owns) {
+            GP(T)* p = Slot(i);
+            if (p) Destroy((T*)*p);
+        }
+        r->RemoveAt(i);
+    }
+};
+// A free alias record, and a named entry with virtual destructor.
+struct Alias { GP(Alias) next; };
+struct Entry { GP(Entry) next; char d[0x60]; virtual int s0(); virtual void v1(); virtual void v2(); virtual ~Entry(); };
+struct Bank {
+    char pad[0x188];
+    RingRef<Entry> entries;
+    RingRef<Alias> aliases;
+    char pad198[0x20];
+    GP(Alias) freeAliases;
+};
+extern "C" {
+const char* fn_80268D30(Alias*);
+const char* fn_80268EC0(Entry*);
+void fn_8025DA3C(Bank*, Entry*);
 }
-// &a[i] with the ring wrap (the original tests the slot address, not the data pointer, before reading the element)
-static inline GP(char)* Slot(Arr* a, int i)
-{
-    int n = a->count;
-    int k = i;
-    if (i < 0) {
-        do k += n; while (k < 0);
-    }
-    GP(char)* d = a->data;
-    if (k >= n) {
-        do k -= n; while (k >= n);
-    }
-    return d + k;
-}
-static inline void RemoveAt(Arr* r, int i)
-{
-    int j = i;
-    if (i < 0)
-        j = r->count - 1;
-    else if (!(i < r->count))
-        return;
-    GP(char)* dd = r->data;
-    int rest = r->count - (j + 1);
-    if (rest > 0)
-        memmove(dd + j, dd + j + 1, rest * 4);
-    int c = r->count - 1;
-    r->count = c;
-    if (r->clr)
-        memset(r->data + c, 0, 4);
-}
-extern "C" int fn_8025CD2C(char* o, const char* key)
+static inline void Free(Bank* o, Alias* a) { if (a) { a->next = o->freeAliases; o->freeAliases = a; } }
+// Removes the alias or, failing that, the entry with this name; returns whether one was found.
+extern "C" int fn_8025CD2C(Bank* o, const char* name)
 {
     int i;
-    for (i = 0; i < F(Arr*, o, 0x190)->count; i++) {
-        if (fn_80190C20(fn_80268D30(Get(F(Arr*, o, 0x190), i)), key) == 0) {
-            Arr* a = F(Arr*, o, 0x190);
-            char* e = Get(a, i);
-            if (e) {
-                F(char*, e, 0) = F(char*, o, 0x1b8);
-                F(char*, o, 0x1b8) = e;
-            }
-            if (F(int, o, 0x194) != 0) {         // the owner flag next to the array pointer (lwz 4(o+0x190)), not the count
-                GP(char)* slot = Slot(a, i);
-                char* e2 = slot ? *slot : 0;
-                if (e2)
-                    delete e2;
-            }
-            RemoveAt(a, i);
+    for (i = 0; i < o->aliases.Count(); i++) {
+        if (!fn_80190C20(fn_80268D30(o->aliases.Get(i)), name)) {
+            Free(o, o->aliases.Get(i));
+            o->aliases.Delete(i);
             return 1;
         }
     }
-    for (i = 0; i < F(Arr*, o, 0x188)->count; i++) {
-        if (fn_80190C20(fn_80268EC0(Get(F(Arr*, o, 0x188), i)), key) == 0) {
-            Arr* a = F(Arr*, o, 0x188);
-            fn_8025DA3C(o, Get(a, i));
-            if (F(int, o, 0x18c) != 0) {         // owner flag next to the second array pointer
-                char* e = Get(F(Arr*, o, 0x188), i);
-                if (e)
-                    ((Obj*)e)->Dtor(3);
-            }
-            RemoveAt(a, i);
+    for (i = 0; i < o->entries.Count(); i++) {
+        if (!fn_80190C20(fn_80268EC0(o->entries.Get(i)), name)) {
+            fn_8025DA3C(o, o->entries.Get(i));
+            o->entries.Delete(i);
             return 1;
         }
     }

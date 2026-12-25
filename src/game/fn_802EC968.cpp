@@ -1,58 +1,94 @@
 #include "port/types.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
+struct M4;
+extern "C" M4* fn_802C137C(M4*, const M4*);
+struct M4 {
+    F32 m[16];
+    M4() {}
+    void Mul(const M4& a, const M4& b);
+    Vec3f Pos() const { return Vec3f(m[12], m[13], m[14]); }
+    Vec3f Col2() const { return Vec3f(m[2], m[6], m[10]); }
+};
+inline void M4::Mul(const M4& a, const M4& b)
+{
+    PORT_TEMP0(M4, r);
+    float b0 = b.m[0], b1 = b.m[1], b2 = b.m[2], b3 = b.m[3];
+    float b4 = b.m[4], b5 = b.m[5], b6 = b.m[6], b7 = b.m[7];
+    float b8 = b.m[8], b9 = b.m[9], b10 = b.m[10], b11 = b.m[11];
+    float b12 = b.m[12], b13 = b.m[13], b14 = b.m[14], b15 = b.m[15];
+    float x, y, z, w;
+    x = a.m[0]; y = a.m[1]; z = a.m[2]; w = a.m[3];
+    r.m[0] = x * b0 + y * b4 + z * b8 + w * b12;
+    r.m[1] = x * b1 + y * b5 + z * b9 + w * b13;
+    r.m[2] = x * b2 + y * b6 + z * b10 + w * b14;
+    r.m[3] = x * b3 + y * b7 + z * b11 + w * b15;
+    x = a.m[4]; y = a.m[5]; z = a.m[6]; w = a.m[7];
+    r.m[4] = x * b0 + y * b4 + z * b8 + w * b12;
+    r.m[5] = x * b1 + y * b5 + z * b9 + w * b13;
+    r.m[6] = x * b2 + y * b6 + z * b10 + w * b14;
+    r.m[7] = x * b3 + y * b7 + z * b11 + w * b15;
+    x = a.m[8]; y = a.m[9]; z = a.m[10]; w = a.m[11];
+    r.m[8] = x * b0 + y * b4 + z * b8 + w * b12;
+    r.m[9] = x * b1 + y * b5 + z * b9 + w * b13;
+    r.m[10] = x * b2 + y * b6 + z * b10 + w * b14;
+    r.m[11] = x * b3 + y * b7 + z * b11 + w * b15;
+    x = a.m[12]; y = a.m[13]; z = a.m[14]; w = a.m[15];
+    r.m[12] = x * b0 + y * b4 + z * b8 + w * b12;
+    r.m[13] = x * b1 + y * b5 + z * b9 + w * b13;
+    r.m[14] = x * b2 + y * b6 + z * b10 + w * b14;
+    r.m[15] = x * b3 + y * b7 + z * b11 + w * b15;
+    fn_802C137C(this, &r);
+}
+static inline M4 operator*(const M4& a, const M4& b) { PORT_TEMP0(M4, r); r.Mul(a, b); return r; }
+static inline Vec3f operator-(const Vec3f& v) { return Vec3f(-v.x, -v.y, -v.z); }
+static inline void Negate(Vec3f& v) { v = -v; }
+struct Sprite;
+struct Glow { char p0[0x24]; };
+struct Halo {
+    char p0[0x3c];
+    GP(Sprite) sprite;
+    char p40[4];
+    GP(Halo) next;
+};
+struct GlowSet {
+    char p0[0xc];
+    S32 active;
+    char p10[4];
+    GP(Glow) glows;
+    U32 count;
+    GP(Sprite) sprites[10];
+    GP(Halo) halos;
+};
 extern "C" {
-extern F32 lbl_803E744C[];             // 4x4 basis/flip matrix
-void fn_802C137C(F32* out, const F32* m);                       // 4x4 inverse out a1=16 in a2=16
-void fn_802ECE70(char* o, F32* mv, F32* a, F32* b, S32* k, F32* c, char* elem);  // in a2=16,a3=3,a4=3,a5=1,a6=3
-int fn_802ED5A4(char* o, F32* mv, F32* a, F32* b, F32* c, char* node);  // in a2=16,a3=3,a4=3,a5=3
-void fn_8029F92C(char*);
+extern M4 lbl_803E744C;                 // projection
+void fn_802ECE70(GlowSet*, const M4*, const Vec3f*, const Vec3f*, U32*, const Vec3f*, Glow*);
+int fn_802ED5A4(GlowSet*, const M4*, const Vec3f*, const Vec3f*, const Vec3f*, Halo*);
+void fn_8029F92C(Sprite*);
 }
 
-struct M4 { F32 m[16]; };
-typedef Vec3f V3;
-static inline Vec3f Rot(Vec3f v, const F32* m) {
-    return Vec3f(v.x * m[0] + v.y * m[1] + v.z * m[2], v.x * m[4] + v.y * m[5] + v.z * m[6], v.x * m[8] + v.y * m[9] + v.z * m[10]);
-}
-static inline Vec3f Neg(Vec3f v) { return Vec3f(-v.x, -v.y, -v.z); }
-
-static inline void MulRow(F32* o, const F32* a, const F32* b) {
-    float x0 = a[0] * b[0] + a[1] * b[4] + a[2] * b[8] + a[3] * b[12];
-    float x1 = a[0] * b[1] + a[1] * b[5] + a[2] * b[9] + a[3] * b[13];
-    float x2 = a[0] * b[2] + a[1] * b[6] + a[2] * b[10] + a[3] * b[14];
-    float x3 = a[0] * b[3] + a[1] * b[7] + a[2] * b[11] + a[3] * b[15];
-    o[0] = x0; o[1] = x1; o[2] = x2; o[3] = x3;
-}
-#define MUL4(o, a, b) do { MulRow((o), (a), (b)); MulRow((o) + 4, (a) + 4, (b)); MulRow((o) + 8, (a) + 8, (b)); MulRow((o) + 12, (a) + 12, (b)); } while (0)
-
-// Render-prepare pass for a scene object: view matrix = inverse(M * lbl_803E744C), eye vectors from
-// M, then its (up to 10) element slots and the node list are processed with that view.
-extern "C" void fn_802EC968(char* o, F32* M) {
-    if (F(int, o, 0xc) == 0) return;
-    if (F(int, o, 0x18) == 0 && F(int, o, 0x44) == 0) return;
-    M4 Inv;
-    M4 T;
-    MUL4(T.m, M, lbl_803E744C);
-    fn_802C137C(Inv.m, T.m);
-    M4 Mv = Inv;
-    Vec3f p(M[12], M[13], M[14]);
-    Vec3f d = Rot(p, M);
-    Vec3f A = Neg(d);
-    Vec3f B = Neg(Vec3f(M[2], M[6], M[10]));
-    Vec3f C = A;
-    int k = 0;
-    if (F(unsigned, o, 0x18) != 0) {
-        for (unsigned i = 0; i < F(unsigned, o, 0x18); ) {
-            fn_802ECE70(o, Mv.m, &A.x, &B.x, &k, &C.x, F(char*, o, 0x14) + i * 0x24);
-            i++;
-            if (i >= F(unsigned, o, 0x18)) break;
-            if (k > 9) break;
-        }
-        if (k <= 9) {
-            for (int j = k; j <= 9; j++) fn_8029F92C(F(char*, o, 0x1c + j * 4));
-        }
+// Per-frame pass over the lens glows and halos of a scene: projects them with view * projection and hides the unused sprites.
+extern "C" void fn_802EC968(GlowSet* o, const M4& view)
+{
+    if (!o->active) return;
+    if (!o->count && !o->halos) return;
+    PORT_TEMP(M4, vp)(view * lbl_803E744C);
+    Vec3f t;
+    t = view.Pos();
+    PORT_TEMP(Vec3f, cam)(t.x * view.m[0] + t.y * view.m[1] + t.z * view.m[2],
+              t.x * view.m[4] + t.y * view.m[5] + t.z * view.m[6],
+              t.x * view.m[8] + t.y * view.m[9] + t.z * view.m[10]);
+    Negate(cam);
+    PORT_TEMP0(Vec3f, fwd);
+    fwd = view.Col2();
+    Negate(fwd);
+    PORT_TEMP(Vec3f, eye)(cam);
+    if (o->count) {
+        PORT_TEMP0(U32, used);
+        used = 0;
+        for (U32 i = 0; i < o->count && used < 10; i++) fn_802ECE70(o, &vp, &cam, &fwd, &used, &eye, &o->glows[i]);
+        for (U32 j = used; j < 10; j++) fn_8029F92C(o->sprites[j]);
     }
-    for (char* n = F(char*, o, 0x44); n; n = F(char*, n, 0x44)) {
-        if (fn_802ED5A4(o, Mv.m, &A.x, &B.x, &C.x, n) == 0) fn_8029F92C(F(char*, n, 0x3c));
+    for (Halo* h = o->halos; h; h = h->next) {
+        if (!fn_802ED5A4(o, &vp, &cam, &fwd, &eye, h)) fn_8029F92C(h->sprite);
     }
 }

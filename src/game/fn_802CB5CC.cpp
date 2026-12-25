@@ -14,19 +14,14 @@ struct O {
     S32 i444;
 };
 extern "C" void fn_802CB5CC(O* o) {
-    GP(W)* p = o->w0;
-    int off = 0;
-    for (int n = 0x12; n; n--) {
-        W* x = *p++;
-        if (x && *(GP(W)*)((char*)o + 0x2a8 + off) && *(GP(W)*)((char*)o + 0x2f0 + off) && *(GP(W)*)((char*)o + 0x338 + off)) {
-            x->S51();
-            (*(GP(W)*)((char*)o + 0x2a8 + off))->S51();
-            (*(GP(W)*)((char*)o + 0x2f0 + off))->S51();
-            (*(GP(W)*)((char*)o + 0x338 + off))->S51();
-            Y* y = *(GP(Y)*)((char*)o + 0x3b0 + off);
-            if (y) y->S23(0);
+    for (int i = 0; i < 18; i++) {
+        if (o->w0[i] && o->w1[i] && o->w2[i] && o->w3[i]) {
+            o->w0[i]->S51();
+            o->w1[i]->S51();
+            o->w2[i]->S51();
+            o->w3[i]->S51();
+            if (o->y[i]) o->y[i]->S23(0);
         }
-        off += 4;
     }
     o->i444 = 1;
 }

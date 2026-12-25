@@ -3,141 +3,114 @@
 // ppcdiff-run: PPC_FEWVALS=2
 // ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 // ppcdiff-run: PPC_ARGS=a1=2
-#include "port/types.h"
 #include "game/vtab.h"
-#define F(T, p, off) PORT_F(T, p, off)
+extern "C" void* memset(void*, int, unsigned);
+template <class T> inline void Destroy(T* x) { if (x) delete x; }
+template <class T> struct Ring {
+    GP(GP(T)) data;
+    S32 count, cap, grow, clearOnFree;
+    GP(T)& operator[](int k) { return data[k]; }
+    int Wrap(int k) const { int c = count; while (k < 0) k += c; while (k >= c) k -= c; return k; }
+    GP(T)& At(int k) { k = Wrap(k); return (*this)[k]; }
+    void Clear()
+    {
+        if (clearOnFree && data) memset(data, 0, cap * sizeof(data[0]));
+        count = 0;
+    }
+};
+template <class T> struct RingRef {
+    GP(Ring<T>) r;
+    S32 owns;
+    int Count() const { return r->count; }
+    GP(T)& Get(int k) const { return r->At(k); }
+    void Clear()
+    {
+        if (owns) {
+            unsigned n = r->count;
+            for (unsigned i = 0; i < n; i++) Destroy((T*)r->At(i));
+        }
+        r->Clear();
+    }
+};
+struct Alias { GP(Alias) next; };
+struct Entry { GP(Entry) next; char d[0x60]; virtual int s0(); virtual void v1(); virtual void v2(); virtual ~Entry(); };
+// A playing sound in the bank's list.
+struct Sound {
+    char pad[0x34];
+    GP(Sound) prev;
+    GP(Sound) next;
+    VS4(a) virtual ~Sound();
+};
+struct SoundList {
+    GP(Sound) head;
+    GP(Sound) tail;
+    S32 owns;
+    S32 count;
+    void Remove(Sound* n)
+    {
+        if (head == n) head = n->next;
+        else n->prev->next = n->next;
+        if (tail == n) tail = n->prev;
+        else n->next->prev = n->prev;
+        if (owns) delete n;
+        else { n->prev = 0; n->next = 0; }
+        count--;
+    }
+};
+struct Device {
+    char pad[0x60];
+    VS8(a) VS1(b) virtual void Commit();
+    VS6(c) virtual void Reset();
+    VS8(d) VS5(e) virtual void Step(float t, int now);
+};
+struct Channel { char d[0xcc]; };
+struct Bank {
+    Channel music;
+    char ambience[0x180 - 0xcc];
+    GP(Device) device;
+    S32 paused;
+    RingRef<Entry> entries;
+    RingRef<Alias> aliases;
+    char pad198[0x20];
+    GP(Alias) freeAliases;
+    char pad1bc[0xc];
+    SoundList sounds;
+};
 extern "C" {
-void* memset(void*, int, unsigned);
-extern const F32 lbl_80381870[];
-void fn_802602B8(void*, float);
-void fn_80260484(void*);
-int fn_80264B90(void*);
-int fn_80264BA4(void*);
-void fn_80264B0C(void*);
-void fn_8025DA3C(void*, void*);
-void fn_8026A5A0(void);
+int fn_802602B8(void*, float);
+int fn_80260484(void*);
+int fn_80264B90(Sound*);
+int fn_80264BA4(Sound*);
+int fn_80264B0C(Sound*);
+void fn_8025DA3C(Bank*, Entry*);
+int fn_8026A5A0(void);
 }
-struct PL { GP(GP(char)) data; S32 count, cap, grow, clear, f14; };
-struct V3C { char pad[0x3c]; VS4(a) virtual void D(int); };
-struct V64 { char pad[0x64]; VS3(a) virtual void D(int); };
-struct V60A { char pad[0x60]; VS8(a) VS8(b) virtual void Q(); };
-struct VF8 { char pad[0x60]; VS8(a) VS8(b) VS8(c) VS6(d) virtual void Q(float f, int a); };
-struct V50 { char pad[0x60]; VS8(a) VS1(b) virtual void Q(); };
-static inline char* At(PL* pl, int k)
+static inline void Free(Bank* o, Alias* a) { if (a) { a->next = o->freeAliases; o->freeAliases = a; } }
+// Stops both music channels and the finished sounds; unless keep is set, also drops every sound, alias and entry.
+extern "C" void fn_8025B694(Bank* o, int keep)
 {
-    int n = pl->count;
-    if (k < 0) {
-        do {
-            k += n;
-        } while (k < 0);
+    fn_802602B8(&o->music, 0.0f);
+    fn_80260484(&o->music);
+    fn_802602B8(o->ambience, 0.0f);
+    fn_80260484(o->ambience);
+    Sound* next;
+    for (Sound* s = o->sounds.head; s; s = next) {
+        next = s->next;
+        if (fn_80264B90(s) || fn_80264BA4(s)) o->sounds.Remove(s);
+        else fn_80264B0C(s);
     }
-    if (k >= n) {
-        do {
-            k -= n;
-        } while (k >= n);
-    }
-    return pl->data[k];
-}
-static inline void Unlink(char* o, char* n)
-{
-    if (F(GP(char), o, 0x1c8) == n)
-        F(GP(char), o, 0x1c8) = F(GP(char), n, 0x38);
-    else
-        F(GP(char), F(GP(char), n, 0x34), 0x38) = F(GP(char), n, 0x38);
-    if (F(GP(char), o, 0x1cc) == n)
-        F(GP(char), o, 0x1cc) = F(GP(char), n, 0x34);
-    else
-        F(GP(char), F(GP(char), n, 0x38), 0x34) = F(GP(char), n, 0x34);
-    if (F(S32, o, 0x1d0)) {
-        if (n)
-            ((V3C*)n)->D(3);
-    } else {
-        F(S32, n, 0x38) = 0;
-        F(S32, n, 0x34) = 0;
-    }
-    F(S32, o, 0x1d4) = F(S32, o, 0x1d4) - 1;
-}
-extern "C" void fn_8025B694(char* o, int flag)
-{
-    float f = lbl_80381870[0];
-    fn_802602B8(o, f);
-    fn_80260484(o);
-    char* sub = o + 0xcc;
-    fn_802602B8(sub, f);
-    fn_80260484(sub);
-    char* n = F(GP(char), o, 0x1c8);
-    while (n) {
-        char* nx = F(GP(char), n, 0x38);
-        if (fn_80264B90(n) || fn_80264BA4(n))
-            Unlink(o, n);
-        else
-            fn_80264B0C(n);
-        n = nx;
-    }
-    if (flag == 0) {
-        char* h = F(GP(char), o, 0x1c8);
-        while (h) {
-            Unlink(o, h);
-            h = F(GP(char), o, 0x1c8);
-        }
-        PL* pl = F(GP(PL), o, 0x190);
-        for (int i = 0; i < pl->count;) {
-            char* e = At(pl, i);
-            i++;
-            if (e) {
-                F(GP(char), e, 0) = F(GP(char), o, 0x1b8);
-                F(GP(char), o, 0x1b8) = e;
-            }
-            pl = F(GP(PL), o, 0x190);
-        }
-        if (F(S32, o, 0x194)) {
-            unsigned cnt = pl->count;
-            for (unsigned k = 0; k < cnt;) {
-                unsigned nk = k + 1;
-                char* e = At(F(GP(PL), o, 0x190), k);
-                if (e)
-                    delete e;
-                k = nk;
-            }
-        }
-        PL* p2 = F(GP(PL), o, 0x190);
-        if (p2->clear) {
-            if (p2->data)
-                memset(p2->data, 0, p2->cap * 4);
-        }
-        p2->count = 0;
-        for (int i = 0; i < F(GP(PL), o, 0x188)->count;) {
-            PL* q = F(GP(PL), o, 0x188);
-            char* e = At(q, i);
-            i++;
-            fn_8025DA3C(o, e);
-        }
-        if (F(S32, o, 0x18c)) {
-            unsigned cnt = F(GP(PL), o, 0x188)->count;
-            for (unsigned k = 0; k < cnt;) {
-                unsigned nk = k + 1;
-                char* e = At(F(GP(PL), o, 0x188), k);
-                if (e)
-                    ((V64*)e)->D(3);
-                k = nk;
-            }
-        }
-        PL* p3 = F(GP(PL), o, 0x188);
-        if (p3->clear) {
-            if (p3->data)
-                memset(p3->data, 0, p3->cap * 4);
-        }
-        p3->count = 0;
-        char* q = F(GP(char), o, 0x180);
-        if (q)
-            ((V60A*)q)->Q();
+    if (!keep) {
+        for (Sound* s = o->sounds.head; s; s = o->sounds.head) o->sounds.Remove(s);
+        int i;
+        for (i = 0; i < o->aliases.Count(); i++) Free(o, o->aliases.Get(i));
+        o->aliases.Clear();
+        for (i = 0; i < o->entries.Count(); i++) fn_8025DA3C(o, o->entries.Get(i));
+        o->entries.Clear();
+        if (o->device) o->device->Reset();
         fn_8026A5A0();
     }
-    char* r = F(GP(char), o, 0x180);
-    if (r) {
-        ((VF8*)r)->Q(lbl_80381870[0], 1);
-        char* r2 = F(GP(char), o, 0x180);
-        if (r2)
-            ((V50*)r2)->Q();
+    if (o->device) {
+        o->device->Step(0.0f, 1);
+        if (o->device) o->device->Commit();
     }
 }

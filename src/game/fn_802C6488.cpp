@@ -1,4 +1,3 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0,0x92000074=1,0x92000084=0,0x92000058=2,0x9200005c=2,0x92000060=12,0x92000064=6,0x9200007c=0x92800000,0x92000080=0xa0,0x92000054=3,0x92000004=0x41424344,0x92000008=0x45464748,0x9200000c=0x494a4b4c,0x92000010=0x4d4e4f50,0x92000014=0x51525354,0x80405914=0
 // ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=1,0x92000074=1,0x92000084=0,0x92000058=2,0x9200005c=2,0x92000060=12,0x92000064=6,0x9200007c=0x92800000,0x92000080=0xa0,0x92000054=20,0x92000004=0x41424344,0x92000008=0x45464748,0x9200000c=0x494a4b4c,0x92000010=0x4d4e4f50,0x92000014=0x51525354
 // ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=2,0x92000074=1,0x92000084=0,0x92000058=2,0x9200005c=2,0x92000060=12,0x92000064=6,0x9200007c=0x92800000,0x92000080=0xa0,0x92000054=0,0x92000004=0x41424344,0x92000008=0x45464748,0x9200000c=0x494a4b4c,0x92000010=0x4d4e4f50,0x92000014=0x51525354,0x80405914=0
@@ -12,98 +11,102 @@
 // ppcdiff-run: PPC_FEWVALS=2 PPC_ZEROBSS=1
 // ppcdiff-run: PPC_CMPVALS=1
 // ppcdiff-run: PPC_FEWVALS=2
+#include "port/types.h"
 #include "game/vtab.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
 struct Con { char pad[8]; VS1(a) virtual void Begin(); virtual void Dirty(int, int, int, int); };
+struct Cell {
+    unsigned char ch, attr;
+    void Set(int c, int a) { ch = c; attr = a; }
+};
+struct Rect {
+    S32 left, top, right, bottom;
+    int Width() const { return right - left; }
+    int Height() const { return bottom - top; }
+};
+
+// Text mode window: drawn as a frame of character cells into an 80 column buffer (0xa0 bytes per line)
+struct Win {
+    S32 style;
+    char title[0x50];
+    S32 titleLen;
+    Rect rect;
+    char pad68[0xc];
+    S32 visible;
+    S32 x78;
+    GP(Cell) base;
+    S32 stride;
+    S32 buffered;
+};
 extern "C" {
 extern GP(Con) lbl_80405914;
 extern GP(unsigned char) lbl_803A96CC[];
 }
-extern "C" void fn_802C6488(char* o)
+extern "C" void fn_802C6488(Win* o)
 {
-    if (F(int, o, 0x74) == 0)
+    if (!o->visible)
         return;
-    if (F(int, o, 0x84) != 0)
+    if (o->buffered)
         return;
-    int left = F(int, o, 0x58);
-    int top = F(int, o, 0x5c);
-    int w = F(int, o, 0x60) - left;
-    char* row0 = F(char*, o, 0x7c) + (left - 1) * 2;
-    int rowOff = (top - 1) * 0xa0;
-    int adj = F(int, o, 0x80) - (w + 2) * 2;
+    Rect& r = o->rect;
+    int w = r.Width();
+    char* row = (char*)o->base + ((o->rect.left - 1) << 1);
+    Cell* p = (Cell*)(row + (o->rect.top - 1) * 0xa0);
+    int adj = o->stride - ((w + 2) << 1);
     int inner = w - 4;
-    char* p = row0 + rowOff;
-    if (F(int, o, 0) == -1)
+    if (o->style == -1)
         return;
     if (lbl_80405914)
         lbl_80405914->Begin();
-    unsigned char* cs = lbl_803A96CC[F(int, o, 0)];
-    row0[rowOff] = cs[0];
-    p[1] = 0xf;
-    p += 2;
-    if (F(int, o, 0x54) > 0 && inner > 0) {
-        unsigned char* c8 = lbl_803A96CC[F(int, o, 0)];
-        p[1] = 0xf;
-        p[0] = c8[8];
-        p += 2;
-        p[0] = 0x20;
-        p[1] = 0xf;
-        p += 2;
-        int n = inner;
-        if (F(int, o, 0x54) < inner)
-            n = F(int, o, 0x54);
-        for (int k = 0; k < n; k++) {
-            p[1] = 0xf;
-            p[0] = F(unsigned char, o + 4, k);
-            p += 2;
+    p->Set(lbl_803A96CC[o->style][0], 0xf);
+    p++;
+    if (o->titleLen > 0 && inner > 0) {
+        p->Set(lbl_803A96CC[o->style][8], 0xf);
+        p++;
+        p->Set(' ', 0xf);
+        p++;
+        int i;
+        int n;
+        if (o->titleLen < inner)
+            n = o->titleLen;
+        else
+            n = inner;
+        for (i = 0; i < n; i++) {
+            p->Set(o->title[i], 0xf);
+            p++;
         }
-        p[1] = 0xf;
-        p[0] = 0x20;
-        p += 2;
-        p[0] = lbl_803A96CC[F(int, o, 0)][9];
-        p[1] = 0xf;
-        p += 2;
-        int fill = inner - F(int, o, 0x54);
-        if (fill > 0) {
-            for (int k = fill; k != 0; k--) {
-                p[1] = 0xf;
-                p[0] = lbl_803A96CC[F(int, o, 0)][1];
-                p += 2;
-            }
+        p->Set(' ', 0xf);
+        p++;
+        p->Set(lbl_803A96CC[o->style][9], 0xf);
+        p++;
+        n = inner - o->titleLen;
+        for (i = 0; i < n; i++) {
+            p->Set(lbl_803A96CC[o->style][1], 0xf);
+            p++;
         }
-    } else if (w > 0) {
+    } else {
         for (int k = 0; k < w; k++) {
-            p[0] = lbl_803A96CC[F(int, o, 0)][1];
-            p[1] = 0xf;
-            p += 2;
+            p->Set(lbl_803A96CC[o->style][1], 0xf);
+            p++;
         }
     }
-    p[0] = lbl_803A96CC[F(int, o, 0)][2];
-    p[1] = 0xf;
-    p += 2;
-    p += adj;
-    int h = F(int, o, 0x64) - F(int, o, 0x5c);
-    for (int r = 0; r < h; r++) {
-        p[0] = lbl_803A96CC[F(int, o, 0)][3];
-        p[1] = 0xf;
-        p += (w + 1) * 2;
-        p[0] = lbl_803A96CC[F(int, o, 0)][4];
-        p[1] = 0xf;
-        p += 2;
-        p += adj;
+    p->Set(lbl_803A96CC[o->style][2], 0xf);
+    p++;
+    p = (Cell*)((char*)p + adj);
+    for (int y = 0; y < o->rect.Height(); y++) {
+        p->Set(lbl_803A96CC[o->style][3], 0xf);
+        p = (Cell*)((char*)p + ((w + 1) << 1));
+        p->Set(lbl_803A96CC[o->style][4], 0xf);
+        p++;
+        p = (Cell*)((char*)p + adj);
     }
-    p[0] = lbl_803A96CC[F(int, o, 0)][5];
-    p[1] = 0xf;
-    p += 2;
-    if (w > 0) {
-        for (int k = 0; k < w; k++) {
-            p[0] = lbl_803A96CC[F(int, o, 0)][6];
-            p[1] = 0xf;
-            p += 2;
-        }
+    p->Set(lbl_803A96CC[o->style][5], 0xf);
+    p++;
+    for (int k = 0; k < w; k++) {
+        p->Set(lbl_803A96CC[o->style][6], 0xf);
+        p++;
     }
-    p[0] = lbl_803A96CC[F(int, o, 0)][7];
-    p[1] = 0xf;
+    p->Set(lbl_803A96CC[o->style][7], 0xf);
+    p++;
     if (lbl_80405914)
         lbl_80405914->Dirty(0, 0, 0x4f, 0x2a);
 }
