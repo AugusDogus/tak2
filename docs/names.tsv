@@ -46,6 +46,7 @@ address	name	origin	evidence
 800042B4	AvatarState__GetIgnoredInterface	descriptive	name of the method in the source
 800042BC	AvatarState__ForceOnGround	descriptive	name of the method in the source
 800042C0	AvatarState__HandleEvent	descriptive	slot 21 of AvatarState, empty
+800042C4	AvatarState__IsGoingToGoal	descriptive	slot 22, returns 0; only AvatarRoamGoTo returns 1; no call of the slot is known
 800042CC	AvatarState__AllowsCameraPitch	descriptive	name of the method in the source
 800042D4	AvatarState__OnHit	descriptive	name of the method in the source
 800042DC	AvatarState__GetSaveSize	descriptive	slot 25 of AvatarState, returns 0
@@ -2886,7 +2887,10 @@ address	name	origin	evidence
 801242FC	AvatarSwimSubmerged__DebugDraw	descriptive	override of slot 27: draws a yellow debug cross at the avatar's position
 80124430	AvatarModeLedge__ctor	descriptive	constructor, stores the vtable and builds the state
 8012447C	AvatarLedgeState__ctor	descriptive	constructor, binds four handlers and registers two script functions
+801245A8	AvatarLedgeState__UnusedSlotA	descriptive	slot 28, empty, no call is known
 801245AC	AvatarLedgeState__Init	descriptive	override of slot 0: input map, clears the flags, looks up surfaces NoLedgeHang and LedgeHang
+80124640	AvatarLedgeState__OnInit	descriptive	slot 29, empty, called by Init
+80124644	AvatarLedgeState__UnusedSlotB	descriptive	slot 30, empty, no call is known
 80124648	AvatarLedgeState__TuningChanged	descriptive	empty override of slot 1
 8012464C	AvatarLedgeState__Think	descriptive	override of slot 7: clears the member at 0x8
 80124658	AvatarLedgeState__BeginStep	descriptive	empty override of slot 8
@@ -3674,6 +3678,8 @@ address	name	origin	evidence
 8016B6F4	AvatarBoardState__ResetToOrigin	descriptive	Slot 28: position, rotation, velocities and yaw of the avatar are set to zero
 8016B868	AvatarBoardState__Init	descriptive	Slot 0: reads the "snow" settings and fills the input map
 8016BA98	AvatarBoardState__Reset	descriptive	Resets the ride values and lays out the warning, timer and score texts; called by Init
+8016BF30	AvatarBoardState__OnInit	descriptive	slot 29, empty, called by Init
+8016BF34	AvatarBoardState__UnusedSlot	descriptive	slot 30, empty, no call is known
 8016BF38	AvatarBoardState__TuningChanged	descriptive	Slot 1, empty
 8016BF3C	AvatarBoardState__Place	descriptive	Slot 2: puts the avatar at a position and heading and starts the ride anew
 8016C19C	AvatarBoardState__Appear	descriptive	Slot 3: after the first time hides the avatar for 1 second behind the effect TakAppear with the sound tak_respawn
@@ -3716,6 +3722,7 @@ address	name	origin	evidence
 80176290	AvatarBoardState__UpdateGroundSpeed	descriptive	slope pull, friction, crash and speed limit on the ground
 80176698	AvatarBoardState__Begin	descriptive	slot 5 of the state
 801768AC	AvatarBoardState__End	descriptive	slot 6, stops the tracker and all loops
+8017697C	AvatarBoardState__OnBegin	descriptive	slot 31, empty, called by Begin once the input map is set
 80176980	AvatarBoardState__LeaveGround	descriptive	ends a rail, stops ground sounds, lifts the board camera
 80176A30	AvatarBoardState__Land	descriptive	turns falling speed into slope speed, starts ground sounds, lowers the camera
 80177154	AvatarBoardState__Crash	descriptive	wipeout sounds and particles, ends turbo and tricks
@@ -3934,7 +3941,7 @@ address	name	origin	evidence
 80182758	ScriptThunk_SheepWearShrinkDave	original: registered for scripts	
 8018277C	AvatarRoamWeb__ButtonPressed	descriptive	input handler [4][0] (pressed), sets flag 0x80000000
 8018278C	AvatarRoamWeb__ButtonReleased	descriptive	input handler [4][1] (released), clears flag 0x80000000
-8018279C	AvatarRoamGoTo__AvatarState_v22	descriptive	its class is now AvatarRoamGoTo
+8018279C	AvatarRoamGoTo__IsGoingToGoal	descriptive	slot 22 of the avatar states: 1 only here, in the state that goes to a goal; no call of the slot is known
 801827A4	AvatarUpdraftState__AvatarState_v04	descriptive	slot 4 of the updraft states, empty
 801827A8	AvatarUpdraftSquirrel__AvatarState_v23	descriptive	slot 23 override, returns 1
 801827B0	AvatarUpdraftChicken__AvatarState_v23	descriptive	slot 23 override, returns 1
@@ -11924,6 +11931,7 @@ address	name	origin	evidence
 80405C4C	sUnusedMainMenu5	descriptive	no code uses it
 80405C50	gTimeModeBeforeDiscError	descriptive	gTime.mode when the device error box was opened
 80405C54	gSquirrelGlideAcceleration	descriptive	forward acceleration of the last step of AvatarUpdraftSquirrel
+80405C58	gSquirrelUpdraftUnused	descriptive	4 bytes in front of the statics of the squirrel in the updraft; no code uses them
 80405C5C	gTrickTextTooLong	descriptive	The combo text does not fit on the screen
 80405CA8	Prepared	library source	
 80405CC8	SaveStart	library source	

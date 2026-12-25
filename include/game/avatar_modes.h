@@ -147,7 +147,7 @@ public:
     virtual ActorInterface* GetIgnoredInterface() { return 0; }                 // slot 19, from slot 18 of the ActorInterface
     virtual void ForceOnGround(int arg) {}                                // slot 20, from slot 43 of the avatar
     virtual void HandleEvent(int id, void* data, CActor* sender) {}         // slot 21
-    virtual int AvatarState_v22() { return 0; }                             // slot 22
+    virtual int IsGoingToGoal() { return 0; }                             // slot 22
     virtual int AllowsCameraPitch() { return 0; }                             // slot 23
     // Slot 24, from Hit of the mode: may take a hit itself. pos and dir are Vec3f*.
     virtual int OnHit(int pos, int dir, int kind, int a, float speed, float damage, U32* flags) { return 0; } // slot 24
@@ -1029,7 +1029,7 @@ public:
     virtual void EndStep(F32 dt);                                           // slot 10, 0x80109864
     virtual void AfterSteps();                                              // slot 11, 0x8010988C
     virtual void Touch(CActor* other, Contact* contact);                    // slot 18, 0x80109928
-    virtual int AvatarState_v22();                                          // slot 22, 0x8018279C
+    virtual int IsGoingToGoal();                                          // slot 22, 0x8018279C
     virtual int GetSaveSize();                                              // slot 25, 0x8010AB7C
     virtual int Save(void* data, int save);                                 // slot 26, 0x8010AB84
 
@@ -1039,7 +1039,7 @@ public:
 SIZE_CHECK(AvatarRoamGoTo, 0x178);
 OFFSET_CHECK(AvatarRoamGoTo, goal, 0x15C);
 #ifdef UNIT_COPIES       // see game/unit.h
-inline int AvatarRoamGoTo::AvatarState_v22() { return 1; }
+inline int AvatarRoamGoTo::IsGoingToGoal() { return 1; }
 #endif
 
 // Lying on the ground after hitting a wall.
@@ -2726,9 +2726,9 @@ public:
     virtual void AfterSteps();                                              // slot 11, 0x801257A8
     virtual int ResolveContact(CActor* other, Contact* contact, int arg);  // slot 16, 0x801257AC
     virtual ActorInterface* GetIgnoredInterface();                              // slot 19, 0x801257B4
-    virtual int AvatarLedgeState_v28();                                     // slot 28, 0x801245A8
-    virtual void AvatarLedgeState_v29();                                    // slot 29, 0x80124640
-    virtual void AvatarLedgeState_v30();                                    // slot 30, 0x80124644
+    virtual int UnusedSlotA();                                     // slot 28, 0x801245A8
+    virtual void OnInit();                                    // slot 29, 0x80124640
+    virtual void UnusedSlotB();                                    // slot 30, 0x80124644
     virtual int Attach();                                     // slot 31, 0x80125838
 
     void OnStick(F32 x, F32 y);
@@ -2957,9 +2957,9 @@ public:
     virtual int GetSaveSize();                                              // slot 25, 0x801775F8
     virtual int Save(void* data, int save);                                 // slot 26, 0x80177620
     virtual void ResetToOrigin();                                    // slot 28, 0x8016B6F4
-    virtual void AvatarBoardState_v29();                                    // slot 29, 0x8016BF30
-    virtual void AvatarBoardState_v30();                                    // slot 30, 0x8016BF34
-    virtual void AvatarBoardState_v31();                                    // slot 31, 0x8017697C
+    virtual void OnInit();                                    // slot 29, 0x8016BF30
+    virtual void UnusedSlot();                                    // slot 30, 0x8016BF34
+    virtual void OnBegin();                                    // slot 31, 0x8017697C
 
     void On_801772D8(F32 x, F32 y) asm("AvatarBoardState__OnStick");
     void On_801774A8() asm("AvatarBoardState__OnJumpButton");

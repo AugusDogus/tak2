@@ -170,7 +170,7 @@ void AvatarBoardState::Begin()
     if (!Sound__IsHandlePlaying(sounds[BOARD_LOOP_WIND2])) Sfx__Play2DDefault("icywind2_l", &sounds[BOARD_LOOP_WIND2]);
     CActor__SetAnimScriptVarInt(avatar, "onGround", 0, 0);
     CAvatar__SetInputMap(avatar, &inputs);
-    AvatarBoardState_v31();
+    OnBegin();
     CAvatar__StartAnimation(avatar, BOARD_ANIM_STAND, 1, 1, 0, 1);
     justBegan = 1;
     avatar->forceAnimation = 1;
@@ -194,7 +194,7 @@ void AvatarBoardState::End()
     if (sounds[BOARD_LOOP_TURBO]) Sound__StopHandle(&sounds[BOARD_LOOP_TURBO]);
 }
 
-void AvatarBoardState::AvatarBoardState_v31() {}
+void AvatarBoardState::OnBegin() {}
 
 extern "C" {
 // Not in retail: its linker dropped what nothing calls, but kept the constants. What the code did with them is a guess.

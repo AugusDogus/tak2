@@ -32,13 +32,13 @@ AvatarLedgeState::AvatarLedgeState(CAvatar* avatar, AvatarModeLedge* mode)
     AvatarRegisterScriptFunction(this->avatar, (void*)ScriptThunk_SetLedgeCriteriaGround, "SetLedgeCriteriaGround", this, 0);
 }
 
-int AvatarLedgeState::AvatarLedgeState_v28() {}
+int AvatarLedgeState::UnusedSlotA() {}
 
 void AvatarLedgeState::Init()
 {
     int none = 0;
     flags = none;
-    AvatarLedgeState_v29();
+    OnInit();
     AvatarInputMap* map = &inputs;
     map->stick = &onStick;
     map->handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &onClimbUp;
@@ -48,8 +48,8 @@ void AvatarLedgeState::Init()
     ledgeHangSurface = CSurfaceTable__FindType(gSurfaces, "LedgeHang", -1);
 }
 
-void AvatarLedgeState::AvatarLedgeState_v29() {}
-void AvatarLedgeState::AvatarLedgeState_v30() {}
+void AvatarLedgeState::OnInit() {}
+void AvatarLedgeState::UnusedSlotB() {}
 void AvatarLedgeState::TuningChanged() {}
 void AvatarLedgeState::Think() { justGrabbed = 0; }
 void AvatarLedgeState::BeginStep(F32 dt) {}

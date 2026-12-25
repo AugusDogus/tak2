@@ -17,8 +17,7 @@ enum {
 
 extern "C" {
 F32 gSquirrelGlideAcceleration;                // forward acceleration of the last step
-S32 lbl_80405C58;                              // no code uses it
-
+S32 gSquirrelUpdraftUnused;                    // no code uses it
 }
 
 AvatarUpdraftSquirrel::AvatarUpdraftSquirrel(CAvatar* avatar, AvatarModeUpdraft* mode)

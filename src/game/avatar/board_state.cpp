@@ -103,7 +103,7 @@ void AvatarBoardState::Init()
     VarInt__CreateSigned(gConsole, "snow", "featherMultiplier4", &featherMultiplier4, 0, 0, -1, 0);
     CConsole__ExecVarFile(gConsole, "snow");
     CmdCon__RemoveContext(gConsole, "snow");
-    AvatarBoardState_v29();
+    OnInit();
     AvatarBoardState__Reset(this);
     AvatarInputMap& map = inputs;
     map.stick = &on_F0;
@@ -187,9 +187,9 @@ extern "C" void AvatarBoardState__Reset(AvatarBoardState* self)
     self->hadTrack = 0;
 }
 
-void AvatarBoardState::AvatarBoardState_v29() {}
+void AvatarBoardState::OnInit() {}
 
-void AvatarBoardState::AvatarBoardState_v30() {}
+void AvatarBoardState::UnusedSlot() {}
 
 void AvatarBoardState::TuningChanged() {}
 
