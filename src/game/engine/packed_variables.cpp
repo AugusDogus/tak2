@@ -28,9 +28,7 @@ enum {
     kPackedMatrix3 = 13
 };
 
-extern "C" {
-extern GP(VariableContext) gPackedVarsContext;    // context of the values that are read
-}
+GP(VariableContext) gPackedVarsContext = 0;    // context of the values that are read
 
 // Size of a string in a record, with its terminator and padding.
 #define PACKED_STRING_SIZE(text) ((strlen(text) + 4) & ~3)

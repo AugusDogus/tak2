@@ -80,7 +80,7 @@ section	start	end	unit	confidence
 .data	0x803A3720	0x803A6890	(lib_80188030)	medium
 .data	0x803A6890	0x803A6924	engine	medium
 .data	0x803A6928	0x803A6B4C	runtime	low
-.data	0x803A6B4C	0x803A6C10	console	medium
+.data	0x803A6B4C	0x803A6BEC	console	high
 .data	0x803A6C10	0x803A6E98	geometry	high
 .data	0x803A6E98	0x803A8040	resources	low
 .data	0x803A89F4	0x803A8BF8	sound	low
@@ -106,8 +106,8 @@ section	start	end	unit	confidence
 .sdata	0x80404E68	0x804051A8	game	low
 .sdata	0x804051A8	0x804055B0	(lib_80188030)	medium
 .sdata	0x804055E0	0x80405680	runtime	low
-.sdata	0x80405688	0x804056A0	debug_draw	low
-.sdata	0x804056A4	0x804056B0	console	low
+.sdata	0x80405680	0x804056A0	debug_draw	high
+.sdata	0x804056A0	0x804056B0	console	high
 .sdata	0x804056D8	0x804056E8	resources	low
 .sdata	0x80405714	0x80405750	cameras	low
 .sdata	0x8040578C	0x804057B0	sound	low

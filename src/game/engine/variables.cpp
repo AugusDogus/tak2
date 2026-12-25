@@ -1,7 +1,6 @@
 // The variables of the console: each kind reads its value from text and writes it as text.
 #include "game/functions.h"
 #include "game/events.h"
-#include "game/offset.h"
 #include "game/string.h"
 #include "game/variables.h"
 
@@ -9,22 +8,6 @@
 typedef float (*VarScaledConvertFn)(int scaleBits, float value);
 
 static const float kRadiansPerDegree = 0.017453292f;
-
-extern "C" {
-extern char gRealTypeName[0x40]; // text returned by VarReal::GetTypeName
-extern char VarRealUnit__vtable[];     // vtable of VarRealUnit
-extern char VariableBase__vtable[];     // vtable of VariableBase
-}
-
-// Sets a bool: text that starts with t, y or 1, and "on", mean true, everything else means false.
-static inline void SetBool(VarBool* self, const char* text)
-{
-    char c = ToLower(*text);
-    S32* target = self->target;
-    int value = 0;
-    if (c == 't' || c == 'y' || c == '1' || !strcasecmp(text, "on")) value = 1;
-    *target = value;
-}
 
 Variable::Variable(int flags, const char* name, int changeEvent, EventHandler* listener)
 {
@@ -66,12 +49,9 @@ VarRealUnit::VarRealUnit(int flags, const char* name, F32* target, const char* u
     this->toText = toText;
 }
 
-extern "C" void VarRealUnit__Destroy(VarRealUnit* self, int flags)
+VarRealUnit::~VarRealUnit()
 {
-    OFF(char*, self, 0x04) = VarRealUnit__vtable;
-    if (self->unitName) delete[] self->unitName;
-    OFF(char*, self, 0x04) = VariableBase__vtable;
-    if (flags & 1) operator delete(self);
+    if (unitName) delete[] unitName;
 }
 
 // Keeps a copy of the name of the unit, "real" when none is given.
@@ -327,6 +307,16 @@ VarBool::VarBool(int flags, const char* name, S32* target, int changeEvent, Even
     this->target = target;
 }
 
+// Sets a bool: text that starts with t, y or 1, and "on", mean true, everything else means false.
+static inline void SetBool(VarBool* self, const char* text)
+{
+    char c = ToLower(*text);
+    S32* target = self->target;
+    int value = 0;
+    if (c == 't' || c == 'y' || c == '1' || !strcasecmp(text, "on")) value = 1;
+    *target = value;
+}
+
 int VarBool::SetFromString(const char* text)
 {
     if (flags & VAR_NO_WRITE) return 0;
@@ -355,16 +345,27 @@ int VarToggle::SetFromString(const char* text)
     return 1;
 }
 
+// Only its constant is left in the game.
+VarReal::VarReal(int flags, const char* name, F32* target, F32* reciprocal, float scale, int changeEvent, EventHandler* listener)
+    : Variable(flags, name, changeEvent, listener)
+{
+    this->target = target;
+    this->reciprocal = reciprocal;
+    this->scale = scale;
+    *reciprocal = 1.0f / *target;
+}
+
 // "real", "deg", or "*" and the scale.
 const char* VarReal::GetTypeName()
 {
+    static char typeName[0x40];
     if (scale == 1.0f) return "real";
     if (scale == kRadiansPerDegree) {
-        sprintf(gRealTypeName, "deg");
-        return gRealTypeName;
+        sprintf(typeName, "deg");
+        return typeName;
     }
-    sprintf(gRealTypeName, "*%g", scale);
-    return gRealTypeName;
+    sprintf(typeName, "*%g", scale);
+    return typeName;
 }
 
 int VarReal::SetFromString(const char* text)

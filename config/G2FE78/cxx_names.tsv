@@ -2477,6 +2477,9 @@ _._10SoundGroup	SoundGroup__Destroy
 _._10SplinePath	SplinePath__Destroy
 _._10TextEffect	TextEffect__dtor
 _._10UiAnimator	UiAnimator__dtor
+_._10VarInteger	VarInteger__dtor
+_._10VarMatrix3	VarMatrix3__dtor
+_._10VarMatrix4	VarMatrix4__dtor
 _._10ZoneSphere	ZoneSphere__dtor
 _._11AabbObbPair	AabbObbPair__dtor
 _._11AvatarVoice	AvatarVoice__Destroy
@@ -2505,6 +2508,7 @@ _._11StreamQueue	StreamQueue__Destroy
 _._11TerrainMesh	TerrainMesh__Destroy
 _._11TextRowTree	TextRowTree__dtor
 _._11TuningTable	TuningTable__Destroy
+_._11VarRealUnit	VarRealUnit__Destroy
 _._11VoiceHandle	VoiceHandle__Destroy
 _._11VoiceOverDB	VoiceOverDB__dtor
 _._11WindowFrame	WindowFrame__dtor
@@ -2533,6 +2537,7 @@ _._12SoundChannel	SoundChannel__Destroy
 _._12SoundGroup2D	SoundGroup2D__Destroy
 _._12SoundGroup3D	SoundGroup3D__Destroy
 _._12TetherCamera	TetherCamera__dtor
+_._12VariableBase	VariableBase__dtor
 _._12ZiplineChain	ZiplineChain__dtor
 _._13ActorListNode	ActorNode__dtor
 _._13AvatarWeapons	AvatarWeapons__dtor
@@ -2634,6 +2639,7 @@ _._6CPlant	CPlant__dtor
 _._6Camera	Camera__dtor
 _._6EzNode	EzNode__dtor
 _._6Stream	Stream__Destroy
+_._6VarInt	VarInt__dtor
 _._6Weapon	Weapon__dtor
 _._7CDevice	CDevice__dtor
 _._7CPickup	CPickup__dtor
@@ -2643,6 +2649,9 @@ _._7CWeapon	CWeapon__dtor
 _._7GameApp	GameApp__dtor
 _._7MeshLOD	MeshLOD__Destroy
 _._7TextRow	TextRow__dtor
+_._7VarBool	VarBool__dtor
+_._7VarInt8	VarInt8__dtor
+_._7VarReal	VarReal__dtor
 _._7Voice2D	Voice2D__Destroy
 _._7Voice3D	Voice3D__dtor
 _._7ZoneBox	ZoneBox__dtor
@@ -2665,6 +2674,9 @@ _._8MenuList	MenuList__dtor
 _._8MenuPage	MenuPage__dtor
 _._8RowTable	RowTable__dtor
 _._8TextItem	CTextItem__dtor
+_._8VarInt16	VarInt16__dtor
+_._8VarInt32	VarInt32__dtor
+_._8Variable	Variable__dtor
 _._9ActorList	ActorList__dtor
 _._9BoneChain	BoneChain__dtor
 _._9CBeeSwarm	CBeeSwarm__dtor
@@ -2686,6 +2698,9 @@ _._9RopeChain	DynamicBoneChain__Destroy
 _._9SfxPlayer	SfxPlayer__Destroy
 _._9SoundBank	SoundBank__Destroy
 _._9TrackPath	TrackPath__Destroy
+_._9VarString	VarString__dtor
+_._9VarToggle	VarToggle__dtor
+_._9VarVector	VarVector__dtor
 _._9WaterMesh	WaterMesh__Destroy
 _._9WeaponDef	WeaponDef__dtor
 _._t12WaterPoolMap1ZUc	WaterPoolByteMap__dtor

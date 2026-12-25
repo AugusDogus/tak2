@@ -1,6 +1,7 @@
 // The variable console: contexts of named variables, the .var files that set them, and the commands of its command line.
 #include "game/functions.h"
 #include "game/files.h"
+#include "game/inline/reciprocal.h"
 #include "game/variables.h"
 #include "newlib/stdarg.h"
 
@@ -13,7 +14,6 @@ enum {
 };
 
 enum {
-    kCommandCount = 10,
     kMaxPath = 0x200,
     kMaxToken = 0xFF,               // characters without the terminator
     kMaxValue = 0xFFF
@@ -24,9 +24,26 @@ enum {
 typedef int (*ConsoleHandler)(CConsole* console, const char* command, const char* arguments);
 
 extern "C" {
-extern ConsoleCommand kConsoleCommands[];       // the commands of a new console
-extern char gBindUnitName[];                 // unit name for CConsole__BindFloat
 char* __builtin_saveregs();                 // with this type va_start copies in place, without a call of memcpy
+}
+
+GP(CConsole) gConsole = 0;
+S32 gVariableChanged = 0;
+GP(char) gWorldVarFiles = 0;
+
+// Conversions of the float variables, with VarConvert__Reciprocal: VarConvertFn, and VarScaleFn with VarRealUnit::scale, the bits of a float.
+extern "C" {
+// "real", in both directions
+inline float VarConvert__Identity(float value) { return value; }
+
+// from the text to the value
+inline float VarConvert__Multiply(int scale, float value) { return value * *(float*)&scale; }
+
+// from the value to the text
+inline float VarConvert__Divide(int scale, float value) { return value / *(float*)&scale; }
+
+// for a value that is kept as the reciprocal, in both directions
+inline float VarConvert__ScaledReciprocal(int scale, float value) { return 1.0f / (value * *(float*)&scale); }
 }
 
 // The packed .var files of the world are in use: they set the values directly and no variables are created.
@@ -70,9 +87,21 @@ CConsole::CConsole() : contexts(300, 4, 0, 1) {
     current = GlobalContext(this);
     line = 0;
     lineSize = 0;
-    commandCount = kCommandCount;
-    commands = new ConsoleCommand[kCommandCount];
-    for (int i = 0; i < commandCount; i++) commands[i] = kConsoleCommands[i];
+    static ConsoleCommand consoleCommands[] = {
+        { 0, -1, (void*)Cmd_exec, "exec", "\t\t<scriptfile> Runs script file." },
+        { 0, -1, (void*)Cmd_global, "global", "\t\tRestores global context." },
+        { 0, -1, (void*)Cmd_context, "context", "\t<cnntext> Selects context." },
+        { 0, -1, (void*)Cmd_end, "end", "\t\tRestores global context." },
+        { 0, -1, (void*)CmdCon__Verbosity, "verbosity", "\t<none/error/notify/debug>Verbosity." },
+        { 0, -1, (void*)CmdCon__Help, "help", "\t\tShows help." },
+        { 0, -1, (void*)Cmd_contexts, "contexts", "\tList available contexts." },
+        { 0, -1, (void*)Cmd_list, "list", "\t\tLists variables in context." },
+        { 0, -1, (void*)Cmd_save, "save", "\t\t<outfile> Saves current context to outfile." },
+        { 0, -1, (void*)Cmd_echo, "echo", "\t\t<string> Echo the string." }
+    };
+    commandCount = sizeof(consoleCommands) / sizeof(consoleCommands[0]);
+    commands = new ConsoleCommand[sizeof(consoleCommands) / sizeof(consoleCommands[0])];
+    for (int i = 0; i < commandCount; i++) commands[i] = consoleCommands[i];
     directory = 0;
 }
 
@@ -360,6 +389,7 @@ int VarRealUnit__CreateWithUnit(CConsole* self, const char* context, const char*
 // Float that is `scale` times the number in the text, or the inverse of that product.
 int CConsole__BindFloat(float scale, CConsole* self, const char* context, const char* name, F32* target, int inverse,
                        int flags, int changeEvent, EventHandler* listener) {
+    static char unitName[0x40];
     if (scale == 1.0f) {
         if (inverse)
             return VarRealUnit__Create(self, context, name, target, "1/real", VarConvert__Reciprocal, VarConvert__Reciprocal, flags,
@@ -375,13 +405,30 @@ int CConsole__BindFloat(float scale, CConsole* self, const char* context, const 
                                          *(S32*)&scale, flags, changeEvent, listener);
     }
     if (inverse) {
-        sprintf(gBindUnitName, "*1/%g", scale);
-        return VarRealUnit__CreateScaled(self, context, name, target, gBindUnitName, VarConvert__ScaledReciprocal, VarConvert__ScaledReciprocal,
+        sprintf(unitName, "*1/%g", scale);
+        return VarRealUnit__CreateScaled(self, context, name, target, unitName, VarConvert__ScaledReciprocal, VarConvert__ScaledReciprocal,
                                          *(S32*)&scale, flags, changeEvent, listener);
     }
-    sprintf(gBindUnitName, "*%g", scale);
-    return VarRealUnit__CreateScaled(self, context, name, target, gBindUnitName, VarConvert__Multiply, VarConvert__Divide,
+    sprintf(unitName, "*%g", scale);
+    return VarRealUnit__CreateScaled(self, context, name, target, unitName, VarConvert__Multiply, VarConvert__Divide,
                                      *(S32*)&scale, flags, changeEvent, listener);
+}
+
+// Float that also keeps its reciprocal, in reals or degrees. The game does not use it, only its constants are left: this code
+// is a guess.
+int VarReal__DroppedCreate(CConsole* self, const char* contextName, const char* name, F32* target, F32* reciprocal, int unit,
+                           int flags, int changeEvent, EventHandler* listener) {
+    float scale;
+    switch (unit) {
+    case UNIT_REAL: scale = 1.0f; break;
+    case UNIT_DEGREES: scale = RADIANS_PER_DEGREE; break;
+    default: return 0;
+    }
+    VariableContext* context = CmdCon__GetOrCreateContext(self, contextName);
+    if (!context) return 0;
+    VariableContext__AddTarget(context, target, name);
+    if (UsesPackedFiles()) return 1;
+    return AddVariable(context, new VarReal(flags, name, target, reciprocal, scale, changeEvent, listener));
 }
 
 // Float with conversions of type VarConvertFn.
@@ -584,9 +631,7 @@ int Cmd_list(CConsole* self, const char* command, const char* contextName) {
         return 0;
     }
     CmdCon__Print(self, "Variables in %s:", self->current->name);
-    const char* file = self->current->scriptPath;
-    if (!file) file = "<none>";
-    CmdCon__Print(self, "Bound script: %s", file);
+    CmdCon__Print(self, "Bound script: %s", self->current->scriptPath ? self->current->scriptPath : "<none>");
     char value[kMaxValue + 1];
     int next = 0;
     Variable* variable;
