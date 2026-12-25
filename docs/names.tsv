@@ -10781,6 +10781,7 @@ address	name	origin	evidence
 803A6B1C	kProfilerColors	descriptive	colours of the bars
 803A6B34	kProfilerColorNames	descriptive	names of the colours
 803A6B4C	kConsoleCommands	descriptive	the commands of a new console
+803A6BEC	sUnusedRegionTable	descriptive	no code uses it; nine numbers in front of the 9 x 9 table of ClipRect
 803A6C10	gClipMethods	descriptive	ClipRect method for each pair of regions
 803A8040	gModelPath	descriptive	directory of the next model, set by CSimple__SetModelPath
 803A80A4	kBoxCorners	descriptive	indices of the corners of an Aabb
@@ -11104,6 +11105,7 @@ address	name	origin	evidence
 803DB038	gNewQuadColors	descriptive	colours of a new quad
 803DB048	gPrintfBuffers	descriptive	the eight buffers of CMenuItem__Printf
 803DC248	gDefaultFont	descriptive	returned by DefaultFont__Get
+803E0284	sUnusedMenuWords	descriptive	no code uses it; the owner is a guess by link order
 803E0290	gLayerFieldName	descriptive	text buffer of SpriteEffectVars__LayerFieldName
 803E02F4	gImpactListeners	descriptive	the only ImpactListeners
 803E0300	gCollPartRecord	descriptive	the CollPart record of gSurfaceMaterials
@@ -11330,6 +11332,7 @@ address	name	origin	evidence
 804055C8	gDiscError	descriptive	error of the disc drive, 0 for none
 804055D0	gGravityStrength	descriptive	9.81
 804055D4	gSurfSurfDirectory	descriptive	pointer to "var/" for SurfacePairGrid
+804055D8	sUnusedEpsilon	descriptive	1e-6, no code uses it; the owner is a guess by link order
 804055E0	gArchives	descriptive	the archives
 804055E4	gArchiveCount	descriptive	number of archives
 804055E8	gFileStreams	descriptive	the streams
@@ -11488,6 +11491,7 @@ address	name	origin	evidence
 80405934	gScreenWidthOverride	descriptive	
 80405938	gScreenHeightOverride	descriptive	
 8040593C	gPrintfCount	descriptive	number of texts so far
+80405940	sUnusedAfterPrintfCount	descriptive	no code uses it; the owner is a guess by link order
 80405948	gWater	descriptive	
 8040594C	gShadows	descriptive	
 80405950	gGroundDecals	descriptive	the GroundDecalMgr
@@ -11599,6 +11603,7 @@ address	name	origin	evidence
 80405F64	gProfilerSectionCount	descriptive	sections registered
 80405F68	gProfilerRunning	descriptive	
 80405F6C	gProfilerDepth	descriptive	
+80405F70	sUnusedAfterProfilerDepth	descriptive	no code uses it; the owner is a guess by link order
 80405F74	gFoundModelRef	descriptive	found in Model__FindLoaded, its result
 80405F7C	gLoadedModelRef	descriptive	result of Model__LoadFromDirectory, a static of that function
 80405F84	gUnpackCount	descriptive	counts unpacked blocks, a static of Compress__UnpackBlock
@@ -11611,6 +11616,7 @@ address	name	origin	evidence
 80405FA8	kFloatMax	descriptive	
 80405FAC	kFloatMin	descriptive	
 80405FB0	gBetweenQueryReady	descriptive	its guard; drop the asm alias sBetweenQueryReady
+80405FB8	sUnusedAfterIndices	descriptive	no code uses it; the owner is a guess by link order
 80405FBC	gMoviePath	descriptive	path of the movie being played
 80405FC0	gMovieSkipTest	descriptive	skip test, may be null
 80405FC4	gMovieSkipContext	descriptive	its context
@@ -11627,6 +11633,9 @@ address	name	origin	evidence
 80405FF8	gVoiceReclaimQuietest	descriptive	the VoiceReclaimQuietest object
 80405FFC	gVoiceReclaimFarthest	descriptive	the VoiceReclaimFarthest object
 80406000	gPathMgr	descriptive	
+80406004	sUnusedPath1	descriptive	no code uses it; the owner is a guess by link order
+80406008	sUnusedPath2	descriptive	no code uses it; the owner is a guess by link order
+8040600C	sUnusedPath3	descriptive	no code uses it; the owner is a guess by link order
 80406010	gSceneNodeVisible	descriptive	the node being drawn is in the frustum
 80406014	gSceneNodeDebugVisible	descriptive	the same for the debug view
 8040601C	gParticleForwardReady	descriptive	guard of kParticleForward
@@ -11650,6 +11659,8 @@ address	name	origin	evidence
 8040607C	gUnusedAfterTreeFrustum	descriptive	no code uses it
 80406080	gSceneTreeBase	descriptive	start of the tree that is relocated
 80406084	gSceneTreeInstances	descriptive	instances of its file
+80406088	sUnusedSceneTree1	descriptive	no code uses it; the owner is a guess by link order
+8040608C	sUnusedSceneTree2	descriptive	no code uses it; the owner is a guess by link order
 80406090	gTextureAnimMatrixSet	descriptive	guard of gTextureAnimMatrix
 80406094	gFrameBuffers	descriptive	external frame buffers
 80406098	gScratchFrameBuffer	descriptive	target of the copies that only clear
@@ -11662,6 +11673,7 @@ address	name	origin	evidence
 804060C0	gTexBindLocks	descriptive	what TexBind__Lock has locked
 804060C8	gNewQuadPosIsSet	descriptive	guard of the static array gNewQuadPos
 804060CC	gNewQuadTexCoordIsSet	descriptive	guard of the static array gNewQuadTexCoord
+804060D0	sUnusedMenuWord	descriptive	no code uses it; the owner is a guess by link order
 804060D4	gWaterVertexCount	descriptive	vertices written so far by WaterPoolSurface__BuildNode
 804060D8	gUnusedRecord	descriptive	allocated once and never read
 804060DC	gSplashes	descriptive	

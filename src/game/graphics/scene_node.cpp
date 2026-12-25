@@ -10,6 +10,7 @@ GP(Frustum) gTreeFrustum;        // of the scene that is being drawn, never read
 S32 gUnusedAfterTreeFrustum;            // no code uses it
 GP(char) gSceneTreeBase;           // start of the tree that is being loaded, base of its offsets
 GP(DatabaseTable) gSceneTreeInstances;  // instances of the file that is being loaded
+static S32 sUnusedSceneTree1, sUnusedSceneTree2;    // no code uses them; their owner is a guess, the next unit is renderer
 
 void SceneNode__Init(SceneNode* self)
 {

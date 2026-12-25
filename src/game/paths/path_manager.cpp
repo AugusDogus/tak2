@@ -30,6 +30,8 @@ static S32 gDrawPathGroups[PathManager::kMaxGroups] = {     // Path0 .. Path31: 
 static GP(char) gDrawOnlyPaths[1] = { 0 };      // names of the only paths to draw, no limit if the first is 0; never set
 
 GP(PathManager) gPathMgr;
+// No code uses these; their owner is a guess, the next units are copied_bezier_path and models.
+static S32 sUnusedPath1, sUnusedPath2, sUnusedPath3;
 
 // ---- Path ----
 

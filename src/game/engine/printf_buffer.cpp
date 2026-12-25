@@ -7,6 +7,10 @@ char* __builtin_saveregs();             // with this type va_start copies in pla
 }
 
 U32 gPrintfCount = 0;                   // number of texts so far
+// No code uses these three; their owner is a guess, the next unit is world_effects.
+static S32 sUnusedAfterPrintfCount = 0;
+static S32 sUnusedMenuWord;
+static S32 sUnusedMenuWords[3];
 
 // The result stays valid for the next seven calls. A text must be shorter than 0x200 characters.
 extern "C" char* CMenuItem__Printf(const char* format, ...)

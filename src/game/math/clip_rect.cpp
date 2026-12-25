@@ -338,6 +338,9 @@ int ClipRect::Clip57(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
     return hit;
 }
 
+// No code uses it. That it belongs here is a guess: it lies in front of gClipMethods and has one number for each region.
+static S32 sUnusedRegionTable[9] = { 0, 1, 1, 1, 1, 1, 1, 1, 0 };
+
 ClipRect::ClipMethod gClipMethods[9][9] = {
     { 0, 0, 0, 0, &ClipRect::Clip04,
       &ClipRect::Clip05, 0, &ClipRect::Clip07, &ClipRect::Clip08 },

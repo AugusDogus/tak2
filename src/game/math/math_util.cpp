@@ -6,6 +6,7 @@
 
 // Coefficients and determinants below this count as zero.
 #define ROOT_EPSILON 1.0e-10f
+static F32 sUnusedEpsilon = 1.0e-6f;     // no code uses it; its owner is a guess, it lies between the variables of rigid_body and runtime
 
 enum BallisticSolveMode {
     BALLISTIC_KEEP_RISE,        // the vertical speed is given

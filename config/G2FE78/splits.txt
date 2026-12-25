@@ -71,7 +71,7 @@ game/units/voice_over_db.cpp:
 game/units/game.cpp:
 	.text       start:0x80033B20 end:0x80188030
 	.rodata     start:0x8034B818 end:0x80377EE8
-	.data       start:0x80390E60 end:0x803A3720
+	.data       start:0x80390E60 end:0x803A3720 align:32
 	.bss        start:0x803BF0F8 end:0x803C73A8
 	.sdata      start:0x80404E68 end:0x804051A8
 	.sbss       start:0x80405B68 end:0x80405C60
@@ -84,7 +84,7 @@ libsn/crt0.s:
 libsn/ppcdown.s:
 	.text       start:0x80188030 end:0x8018A0A0
 	.data       start:0x803A3770 end:0x803A3900
-	.bss        start:0x803C73C0 end:0x803D0C20
+	.bss        start:0x803C73C0 end:0x803D0C20 align:32
 
 libsn/fileserver.s:
 	.text       start:0x8018A0A0 end:0x8018A3F0
@@ -634,15 +634,16 @@ game/units/math_util.cpp:
 	.text       start:0x801B5FC4 end:0x801B76F4
 	.rodata     start:0x80379A60 end:0x80379BD8
 	.bss        start:0x803D3C88 end:0x803D3C94
+	.sdata      start:0x804055D8 end:0x804055E0
 	.sbss       start:0x80405F18 end:0x80405F1C
 
 game/units/runtime.cpp:
 	.text       start:0x801B76F4 end:0x801BD470
 	.rodata     start:0x80379BD8 end:0x8037A130
 	.data       start:0x803A6924 end:0x803A6B4C
-	.bss        start:0x803D3CA0 end:0x803D4A40
+	.bss        start:0x803D3CA0 end:0x803D4A40 align:32
 	.sdata      start:0x804055E0 end:0x80405680
-	.sbss       start:0x80405F1C end:0x80405F70
+	.sbss       start:0x80405F1C end:0x80405F74
 	.sdata2     start:0x80406F50 end:0x80406F5C
 
 game/units/debug_draw.cpp:
@@ -662,7 +663,7 @@ game/units/console.cpp:
 game/units/geometry.cpp:
 	.text       start:0x801C6F7C end:0x801C9E10
 	.rodata     start:0x8037AEF0 end:0x8037AFB8
-	.data       start:0x803A6C10 end:0x803A6E98
+	.data       start:0x803A6BEC end:0x803A6E98
 
 game/units/resources.cpp:
 	.text       start:0x801C9E10 end:0x801D5974
@@ -701,7 +702,7 @@ game/units/collision.cpp:
 	.data       start:0x803A80A4 end:0x803A89F4
 	.bss        start:0x803D56AC end:0x803D570C
 	.sdata      start:0x80405750 end:0x80405760
-	.sbss       start:0x80405FB4 end:0x80405FB8
+	.sbss       start:0x80405FB4 end:0x80405FBC
 	.sdata2     start:0x80406F94 end:0x80407054
 
 game/units/fmv_queue.cpp:
@@ -737,7 +738,7 @@ game/units/paths.cpp:
 	.data       start:0x803A8BF8 end:0x803A8C78
 	.bss        start:0x803D5768 end:0x803D5774
 	.sdata      start:0x804057B0 end:0x804057E0
-	.sbss       start:0x80406000 end:0x80406004
+	.sbss       start:0x80406000 end:0x80406010
 
 game/units/copied_bezier_path.cpp:
 	.text       start:0x8026F3D0 end:0x8026F704
@@ -749,7 +750,7 @@ game/units/models.cpp:
 	.data       start:0x803A8C78 end:0x803A92F0
 	.bss        start:0x803D5774 end:0x803DA4B4
 	.sdata      start:0x804057E0 end:0x80405848
-	.sbss       start:0x80406010 end:0x80406088
+	.sbss       start:0x80406010 end:0x80406090
 	.sdata2     start:0x804070F8 end:0x80407108
 
 game/units/renderer.cpp:
@@ -776,9 +777,9 @@ game/units/menus.cpp:
 	.text       start:0x802C6838 end:0x802DC628
 	.rodata     start:0x80384F70 end:0x80389A58
 	.data       start:0x803A96D8 end:0x803A9718
-	.bss        start:0x803DAFE8 end:0x803E0284
-	.sdata      start:0x80405920 end:0x80405940
-	.sbss       start:0x804060C8 end:0x804060D0
+	.bss        start:0x803DAFE8 end:0x803E0290
+	.sdata      start:0x80405920 end:0x80405948
+	.sbss       start:0x804060C8 end:0x804060D4
 
 game/units/world_effects.cpp:
 	.text       start:0x802DC628 end:0x80309170

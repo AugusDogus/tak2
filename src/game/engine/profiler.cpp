@@ -46,6 +46,7 @@ S32 gProfilerSectionCount;          // sections registered
 S32 gProfilerRunning;
 S32 gProfilerDepth;                 // entries of gProfilerStack
 S32 gProfilerStack[16];
+static S32 sUnusedAfterProfilerDepth;   // no code uses it; its owner is a guess, the next unit is debug_draw
 
 // Colours of the bars, RGBA, and their names.
 U32 kProfilerColors[kSectionColors] = { 0xFF00FF80, 0xFF000080, 0x00FF0080, 0x0000FF80, 0xFFFF0080, 0x00FFFF80 };
