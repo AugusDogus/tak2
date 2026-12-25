@@ -8,15 +8,6 @@ enum { kWest = 0, kEast = 1, kNorth = 2, kSouth = 3 };
 
 enum { kNoNode = 0xFF };
 
-// WaterPoolLayer::mapType
-enum {
-    kPoolMap_Planar = 0,
-    kPoolMap_Reflection = 1,
-    kPoolMap_Specular = 2,
-    kPoolMap_Screen = 3,
-    kPoolMap_PlanarTurned = 4           // u and v exchanged
-};
-
 extern "C" {
 extern const U8 lbl_80407118[4];        // bit of the quarter number that changes in each direction: 1, 1, 2, 2
 extern const F32 lbl_8038AE30[4];       // x of the centre of each quarter, in halves of its size
@@ -69,7 +60,7 @@ static inline Vec4f operator*(const Vec4f& v, const Mtx44& mtx)
                  v.x * mtx.m[0][3] + v.y * mtx.m[1][3] + v.z * mtx.m[2][3] + v.w * mtx.m[3][3]);
 }
 static inline int Pick(int c, int a, int b) { if (!c) return b; return a; }
-static inline int HasLight(const WaterPoolSurface* self) { return (S16)self->lightTexture; }
+static inline int HasLight(const WaterPoolSurface* self) { return self->lightTexture; }
 static inline void SetTexCoordXZ(WaterVertices& vertices, int i, const Vec3f& v)
 {
     float x = v.x, z = v.z;

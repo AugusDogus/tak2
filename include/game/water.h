@@ -6,6 +6,7 @@
 #include "math/vec.h"
 #include "math/mtx.h"
 #include "math/color.h"
+#include "math/clip_rect.h"
 #include "math/geom.h"
 #include "game/check.h"
 #include "game/gfx.h"
@@ -16,6 +17,8 @@
 
 class CActor;
 class Path;
+struct SpriteEffect;              // game/effect.h
+struct WaterMesh;
 struct WaterPool;
 struct WaterSignal;
 
@@ -25,6 +28,15 @@ struct WaterVertices : VertexBufferRef {
     ~WaterVertices();            // 0x802C0BD8
 };
 SIZE_CHECK(WaterVertices, 0x04);
+
+// Nearest hit of a segment with a water surface. Water__CastSegmentPools fills in only `pos`.
+struct WaterHit {
+    Vec3f pos;
+    Vec3f normal;
+    WaterMesh* mesh;             // 0x18
+    F32 t;
+};
+SIZE_CHECK(WaterHit, 0x20);
 
 // Water surfaces: grids of cells that are animated by signals.
 
@@ -177,13 +189,13 @@ struct WaterMeshLayer {
     WaterSignal vSignal;         // 0x24
     F32 uFlow, vFlow;            // 0x38, per second
     F32 uTime, vTime;            // 0x40, for the flow
-    Vec3f localLight;            // 0x48, light in the space of the mesh; or low, high and 0.5 / (high - low)
-    Vec3f light;                 // 0x54
+    Vec3f light;                 // 0x48, to the light in the world; or low, high and 0.5 / (high - low)
+    Vec3f localLight;            // 0x54, the light in the space of the mesh
 };
 SIZE_CHECK(WaterMeshLayer, 0x60);
 OFFSET_CHECK(WaterMeshLayer, uSignal, 0x10);
 OFFSET_CHECK(WaterMeshLayer, uFlow, 0x38);
-OFFSET_CHECK(WaterMeshLayer, light, 0x54);
+OFFSET_CHECK(WaterMeshLayer, localLight, 0x54);
 
 // WaterCell::flags
 enum WaterCellFlag {
@@ -201,7 +213,11 @@ struct WaterCell {
     Vec3f pos;                   // 0x4C, at rest
     Vec2f uv[6];                 // 0x58, at rest
     F32 phase[3];                // 0x88, of the three signals
-    Vec2f uvPhase[6];            // 0x94
+    struct Phase {
+        F32 u, v;
+        void SetU(float value) { u = value; }
+        void SetV(float value) { v = value; }
+    } uvPhase[6];                // 0x94, of the signals of each layer
     Vec3f view;                  // 0xC4, direction to the camera
     F32 height;                  // 0xD0
     F32 step;                    // 0xD4
@@ -251,7 +267,7 @@ struct WaterMesh : RenderBounds {
     WaterCell* cells;            // 0x90, xPoints * yPoints
     S32 xPoints, yPoints;        // 0x94
     F32 dx, dy, invDx, invDy;    // 0x9C, distance between two cells
-    WaterVertices vertices;    // 0xAC
+    WaterVertices vertices;      // 0xAC
     ProcModel model;             // 0xB0
     InstanceInfo* instanceInfo;  // 0xCC
     S32 lighting;                // 0xD0
@@ -270,7 +286,7 @@ struct WaterMesh : RenderBounds {
     S32 physics;                 // 0x374
     F32 damping;                 // 0x378, 1 - viscosity
     S32 hasClip;                 // 0x37C
-    F32 clipMinX, clipMinY, clipMaxX, clipMaxY;     // 0x380
+    ClipRect clip;               // 0x380, the edges of the grid; its z is the y of the mesh
     Aabb* worldBox;              // 0x390, of the instance
     U32 flags;                   // 0x394, WaterMeshFlag
     F32 level, targetLevel;      // 0x398
@@ -283,7 +299,7 @@ struct WaterMesh : RenderBounds {
     WaterMesh();
     virtual ~WaterMesh();
     virtual void Draw(Instance* inst, Mtx44* mtx, float distance);
-    virtual int CastSegment(const Segment* seg, void* hit, Vec3f* flow);    // slot 7, 0x802E359C
+    virtual int CastSegment(const Segment* seg, void* hit, Vec3f* flow);    // slot 7, 0x802E359C, hit: a WaterHit
 
     WaterCell* Cell(int x, int y) { return &cells[x + y * xPoints]; }
 };
@@ -312,9 +328,18 @@ struct WaterPathMesh : WaterMesh {
 };
 SIZE_CHECK(WaterPathMesh, 0x3C0);
 
+// WaterCellChange::mask, the members that are set
+enum WaterCellChangeFlag {
+    kCellChange_Fixed = 1,
+    kCellChange_Pos = 2,
+    kCellChange_Stiffness = 4,
+    kCellChange_Color = 8,
+    kCellChange_Shadow = 0x10
+};
+
 // Change of one cell, for WaterMesh__TryGetCell.
 struct WaterCellChange {
-    U32 mask;                    // 1 fixed, 2 pos, 4 stiffness, 8 color, 16 shadow
+    U32 mask;                    // WaterCellChangeFlag
     S32 fixed;
     Vec3f pos;                   // 0x08
     F32 stiffness;               // 0x14
@@ -350,6 +375,8 @@ public:
     List<WaterActor> actors;     // 0x14
     List<WaterPoint> points;     // 0x24
     S32 unk_34;
+
+    CWaterMgr() asm("Water__ctor");
 };
 SIZE_CHECK(CWaterMgr, 0x38);
 OFFSET_CHECK(CWaterMgr, actors, 0x14);
@@ -488,7 +515,7 @@ SIZE_CHECK(WaterWakePoint, 0x18);
 struct WaterPoolFloater {
     F32 minRadius, maxRadius;    // rings of finer cells around it
     U8 rings;                    // 0x08
-    char unk_09[7];
+    S32 unk_0C;                  // set to 0 when the avatar is made
     F32 weight;                  // 0x10
     F32 topSpeed;                // 0x14
     // the vtable pointer is here, at 0x18
@@ -536,7 +563,7 @@ struct WaterPool {
     S32 unk_0C;
     RingRef<WaterRipple> ripples;// 0x10
     WaterPoolVolume volume;      // 0x18
-    WaterPoolVolume prevVolume;  // 0x70
+    WaterPoolVolume levelVolume; // 0x70, `volume` moved up by `level`
     char unk_C8[0x18];
     RingRef<WaterWaveGenerator> waves;   // 0xE0
     F32 waveDriftX, waveDriftZ;  // 0xE8
@@ -601,6 +628,15 @@ enum WaterPoolLayerFlag {
     kWaterPoolLayer_FadeHeight = 6
 };
 
+// How a layer of a pool gets its texture coordinates (WaterPoolLayer::mapType).
+enum WaterPoolMapType {
+    kPoolMap_Planar = 0,
+    kPoolMap_Reflection = 1,
+    kPoolMap_Specular = 2,
+    kPoolMap_Screen = 3,         // copy of the screen
+    kPoolMap_PlanarTurned = 4    // u and v exchanged
+};
+
 // Texture layer of a WaterPoolSurface (name descriptive).
 struct WaterPoolLayer {
     U32 flags;                   // WaterPoolLayerFlag
@@ -608,7 +644,7 @@ struct WaterPoolLayer {
     S32 tevMode;                 // 0x08
     S32 filter;                  // 0x0C
     S32 blendMode;               // 0x10
-    U32 mapType;                 // 0x14, 3: copy of the screen
+    U32 mapType;                 // 0x14, WaterPoolMapType
     F32 uWrap, vWrap;            // 0x18
     F32 uFlowRate, vFlowRate;    // 0x20
     Vec3f vertexAdj;             // 0x28
@@ -643,8 +679,8 @@ struct WaterPoolNode {
     U8 quad;                     // which quarter of the parent
     U8 depth;
     U8 kids[4];                  // 0x03
-    U8 west, east, north, south; // 0x07, neighbours
-    U8 around[4][4];             // 0x0B, for each quarter the nodes that share its middle corner
+    U8 west, east, north, south; // 0x07, the parents of the neighbours of the same size
+    U8 around[4][4];             // 0x0B, for each quarter the nodes that split the quarter to its west, east, north and south
     U8 aroundCount[4];           // 0x1B
 };
 SIZE_CHECK(WaterPoolNode, 0x1F);
@@ -665,6 +701,14 @@ struct WaterPoolSwell {
 };
 SIZE_CHECK(WaterPoolSwell, 0x24);
 
+struct WaterPoolSwells {
+    WaterPoolSwell* items;
+    S32 count;
+
+    int Count() const { return count; }
+    WaterPoolSwell& operator[](int i) { return items[i]; }
+};
+
 // Byte map over the unit square, sampled by Bilinear__SampleByteGrid.
 struct WaterPoolByteMap {
     S32 width;                   // values per row
@@ -675,12 +719,12 @@ struct WaterPoolByteMap {
 };
 SIZE_CHECK(WaterPoolByteMap, 0x18);
 
-// The same with another type of values, probably floats.
+// Float map over the unit square, sampled by Bilinear__SampleFloatGrid.
 struct WaterPoolFloatMap {
     S32 width;                   // values per row
     S32 cells;                   // cells per unit
     S32 unk_08[3];
-    void* data;                  // 0x14
+    F32* data;                   // 0x14
     ~WaterPoolFloatMap();        // 0x80306BF8
 };
 SIZE_CHECK(WaterPoolFloatMap, 0x18);
@@ -703,7 +747,7 @@ struct WaterPoolSurface : RenderBounds {
     WaterPoolNode* nextNode;     // 0x140
     WaterPoolNode* nodes;        // 0x144
     F32 time;                    // 0x148
-    F32 minX, minZ, maxX, maxZ;  // 0x14C, part of the cell that can be hit
+    ClipRect clip;               // 0x14C, part of the cell that can be hit
     WaterPoolPatch* patches;     // 0x15C, one for each node
     Vec3f corners[5];            // 0x160, of the root, the last is the centre
     Vec3f cornerNormals[5];      // 0x19C
@@ -725,12 +769,11 @@ struct WaterPoolSurface : RenderBounds {
     S32 usePhysics;              // 0x400
     WaterPoolByteMap fadeMap;    // 0x404
     ProcModel lightModel;        // 0x41C
-    WaterVertices lightVertices;       // 0x438
-    U16 lightTexture;            // 0x43C, 0: no light layer
+    WaterVertices lightVertices; // 0x438
+    S16 lightTexture;            // 0x43C, 0: no light layer
     char unk_43E[2];
     WaterPoolFloatMap unk_440;
-    WaterPoolSwell* swells;      // 0x458
-    S32 swellCount;              // 0x45C
+    WaterPoolSwells swells;      // 0x458
 
     virtual ~WaterPoolSurface();
     virtual void Draw(Instance* inst, Mtx44* mtx, float distance);
@@ -753,14 +796,12 @@ OFFSET_CHECK(WaterPoolSurface, lightModel, 0x41C);
 OFFSET_CHECK(WaterPoolSurface, lightTexture, 0x43C);
 OFFSET_CHECK(WaterPoolSurface, swells, 0x458);
 
-struct SpriteEffectVars;
-
 // All water pools (name descriptive).
 class CSplashMgr {
 public:
     RingRef<WaterPool> pools;
     U32 flags;                   // 0x08, bit 0: the pools stand still
-    RingRef<SpriteEffectVars> effects;   // 0x0C, settings of the files watere%d.var
+    RingRef<SpriteEffect> effects;       // 0x0C, from the files watere%d.var
 };
 SIZE_CHECK(CSplashMgr, 0x14);
 OFFSET_CHECK(CSplashMgr, effects, 0x0C);
@@ -778,30 +819,32 @@ OFFSET_CHECK(LeafType, height, 0x08);
 OFFSET_CHECK(LeafType, inertia, 0x18);
 OFFSET_CHECK(LeafType, invInertia, 0x3C);
 
+// Place and motion of a leaf.
+struct LeafMotion {
+    Vec3f pos;
+    Mtx33 rot;                   // 0x0C
+    Vec3f velocity;              // 0x30
+    Vec3f angularMomentum;       // 0x3C
+    Vec3f force, torque;         // 0x48
+    Mtx33 worldInvInertia;       // 0x60
+    Vec3f spin;                  // 0x84
+    S32 resting;                 // 0x90
+};
+SIZE_CHECK(LeafMotion, 0x94);
+
 // Rigid body of one leaf (name as in the recovered function names).
 struct Leaf {
     Mtx44* matrix;               // of the instance
     LeafType* body;              // 0x04
     Vec3f push, twist;           // 0x08, force and torque from outside
-    Vec3f pos;                   // 0x20
-    Mtx33 rot;                   // 0x2C
-    Vec3f velocity;              // 0x50
-    Vec3f angularMomentum;       // 0x5C
-    Vec3f force, torque;         // 0x68
-    Mtx33 worldInvInertia;       // 0x80
-    Vec3f spin;                  // 0xA4
-    S32 resting;                 // 0xB0
+    LeafMotion motion;           // 0x20
     LeafType* type;              // 0xB4
     F32 pathPos;                 // 0xB8
     F32 unk_BC;
 };
 SIZE_CHECK(Leaf, 0xC0);
-OFFSET_CHECK(Leaf, pos, 0x20);
-OFFSET_CHECK(Leaf, rot, 0x2C);
-OFFSET_CHECK(Leaf, velocity, 0x50);
-OFFSET_CHECK(Leaf, force, 0x68);
-OFFSET_CHECK(Leaf, spin, 0xA4);
-OFFSET_CHECK(Leaf, resting, 0xB0);
+OFFSET_CHECK(Leaf, motion, 0x20);
+OFFSET_CHECK(Leaf, type, 0xB4);
 
 // Leaf with the instance that shows it.
 struct LeafInstance {
@@ -835,11 +878,11 @@ OFFSET_CHECK(LeafMover, power, 0x38);
 
 // Leaves that fly around a mover (name as in the recovered function names).
 struct LeafGroup : LeafMover {
-    F32 pathLength;              // 0x44
-    F32 width;                   // 0x48
+    F32 halfWidth;               // 0x44, of the strip ahead of the actor that has the leaves
+    F32 length;                  // 0x48, of that strip
     F32 viewDistSq;              // 0x4C
     F32 nearSq;                  // 0x50
-    S32 onPath;                  // 0x54
+    Path* stripPath;             // 0x54, that the strip follows, may be 0
     LeafInstance* leaves;        // 0x58
     S32 count;                   // 0x5C
     S32 spawning;                // 0x60
@@ -882,11 +925,11 @@ public:
     S32 unk_10;
     LeafMover movers[8];         // 0x14
     S32 moverCount;              // 0x234
-    List<LeafGroup> groups;   // 0x238
+    List<LeafGroup> groups;      // 0x238
     F32 fadeScale;               // 0x248
     F32 fadeStartSq;             // 0x24C
     F32 fadeRate;                // 0x250, per second
-    List<LeafCluster> clusters;       // 0x254
+    List<LeafCluster> clusters;  // 0x254
 };
 SIZE_CHECK(LeafSystem, 0x264);
 OFFSET_CHECK(LeafSystem, movers, 0x14);

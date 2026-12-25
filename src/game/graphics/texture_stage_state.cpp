@@ -1,22 +1,11 @@
 // The texture stage cache: the last value of every slot of the eight texture stages, like the render state cache.
-#define OWNS_802B18E0
 #include "game/functions.h"
 #include "game/gfx.h"
 
-enum { kTextureStage_Unknown6 = 6 };     // only stored
+enum { kTextureStage_Unknown6 = 6 };     // slot whose value is only stored
 
 extern "C" {
 extern S32 lbl_80405854;                 // number of texture stages
-
-void RenderState__Flush();
-void fn_802B20BC();
-int TextureStageState__GetStageCount();
-void TextureStageState__Change(int stage, int slot, int value);
-void TextureStageState__MarkDirty(int stage, int slot);
-void TextureStageState__MarkAllDirty();
-void TextureStageState__ResetAll();
-int TextureStageState__Get(int stage, int slot);
-void TextureStageState__Unlock(int stage, int slot);
 }
 
 // Sets the number of stages and their defaults.

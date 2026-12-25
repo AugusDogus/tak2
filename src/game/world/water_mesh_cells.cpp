@@ -22,7 +22,7 @@ WaterCell* WaterMesh__GetCell(WaterMesh* self, int x, int y) { return self->Cell
 void WaterMesh__GetSpecularCoord(WaterMesh* self, int x, int y, Vec3f* localCamera, WaterMeshLayer* layer, Vec2f* out)
 {
     WaterCell* cell = self->Cell(x, y);
-    float s = Dot(Reflect(*cell->normals[0], layer->light), cell->view);
+    float s = Dot(Reflect(*cell->normals[0], layer->localLight), cell->view);
     out->y = out->x = Clamp((s * s - 0.75f) * 2.0f, 0.0f, 1.0f);
 }
 }
@@ -40,26 +40,26 @@ void WaterMesh__GetEnvironmentCoord(WaterMesh* self, WaterCell* cell, Vec3f* loc
     out->y = ToMap(d.y, layer->vWrap);
 }
 
-// Texture coordinates of the height maps: 0..0.5 for the height between the limits of the layer, which are in localLight.
+// Texture coordinates of the height maps: 0..0.5 for the height between the limits of the layer, which are in `light`.
 void WaterMesh__GetHeightCoord(WaterMesh* self, int x, int y, WaterCell* cell, WaterMeshLayer* layer, Vec2f* out)
 {
     float height = cell->height + self->vertices.Pos(x + y * self->xPoints).z;
     float v;
     if (layer->mapType == kWaterMap_Height)
-        v = Clamp(height, layer->localLight.x, layer->localLight.y);
+        v = Clamp(height, layer->light.x, layer->light.y);
     else if (layer->mapType == kWaterMap_NegHeight)
-        v = Clamp(-height, layer->localLight.x, layer->localLight.y);
+        v = Clamp(-height, layer->light.x, layer->light.y);
     else if (layer->mapType == kWaterMap_AbsHeight)
-        v = Clamp(__builtin_fabsf(height), layer->localLight.x, layer->localLight.y);
-    out->y = out->x = (v - layer->localLight.x) * layer->localLight.z;
+        v = Clamp(__builtin_fabsf(height), layer->light.x, layer->light.y);
+    out->y = out->x = (v - layer->light.x) * layer->light.z;
 }
 
-// Texture coordinates of a turbulence map: the slope of the surface times the factors of the layer, which are in localLight.
+// Texture coordinates of a turbulence map: the slope of the surface times the factors of the layer, which are in `light`.
 void WaterMesh__GetTurbulenceCoord(WaterMesh* self, WaterCell* cell, WaterMeshLayer* layer, Vec2f* out)
 {
     Vec3f* normal = cell->normals[0];
-    float u = Clamp(__builtin_fabsf(normal->x) * layer->localLight.x, 0.0f, 1.0f);
-    float v = Clamp(__builtin_fabsf(normal->y) * layer->localLight.y, 0.0f, 1.0f);
+    float u = Clamp(__builtin_fabsf(normal->x) * layer->light.x, 0.0f, 1.0f);
+    float v = Clamp(__builtin_fabsf(normal->y) * layer->light.y, 0.0f, 1.0f);
     float uWrap = layer->uWrap;
     out->x = 2 * (u * 0.5f * uWrap) - uWrap;
     float vWrap = layer->vWrap;

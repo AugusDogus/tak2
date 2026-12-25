@@ -122,11 +122,11 @@ void* ActorInterface::CollisionInterface_v00() { return ActorInterface_v14(); }
 // Destructor of CSplashMgr: deletes the effect settings, then the pools.
 extern "C" void CSplashMgr__dtor(CSplashMgr* self, int flags)
 {
-    RingRef<SpriteEffectVars>& effects = self->effects;
+    RingRef<SpriteEffect>& effects = self->effects;
     if (effects.owns) {
         U32 n = effects.r->count;
         for (U32 i = 0; i < n; i++) {
-            SpriteEffectVars* e = effects.r->Get(i);
+            SpriteEffect* e = effects.r->Get(i);
             if (e) SpriteEffect__dtor((SpriteEffect*)(void*)e, 3);
         }
     }

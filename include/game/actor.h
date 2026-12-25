@@ -63,7 +63,7 @@ struct ActorLight {
     F32 targetIntensity;    // 0xCC
     S32 intensityReached;   // 0xD0
     F32 intensityRate;      // 0xD4
-    GP(const Vec3f) baseAmbient; // 0xD8, Actor__SetBaseAmbientLight
+    GP(const Vec3f) baseAmbient;  // 0xD8, Actor__SetBaseAmbientLight
     char unk_DC[0xC];
     Vec3f current;          // 0xE8, colour in use
     Vec3f target;           // 0xF4

@@ -350,10 +350,10 @@ extern "C" void LoadingScreen__Begin(LoadingScreen* self, float loadTime) {
     lbl_803C5728.Set(0.0f, 0.5f, 0.0f);
     Matrix__LookAt(&lbl_803C571C, &lbl_803C5728, &lbl_803D6148, lbl_803C5734);
     SceneMgr__UseReservedBuckets(1);
-    lbl_8040639C = SceneMgr__CreateScene(lbl_803C5734, kSceneScreen, 0);
-    SceneNode__Init(&lbl_803C5774);
+    lbl_8040639C = SceneMgr__CreateScene((Mtx44*)lbl_803C5734, kSceneScreen, 0);
+    SceneNode__Init((SceneNode*)&lbl_803C5774);
     lbl_803C5774.flags |= 0x40000000;
-    SceneMgr__SetSceneTree(&lbl_803C5774, 0, 0);
+    SceneMgr__SetSceneTree((SceneNode*)&lbl_803C5774, 0, 0);
     View* view = &((Scene*)SceneMgr__GetScene(lbl_8040639C))->view;
     view->clearColor = Fade__GetColor(0);
     View__SetClearColorEnable(&((Scene*)SceneMgr__GetScene(lbl_8040639C))->view, 1);

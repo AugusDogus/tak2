@@ -11,6 +11,7 @@ emits code or data. The layout of a class is checked where it is defined with `S
 | `math/vec.h` | `Vec2f`, `Vec3f`, `Vec4f`, `Mtx33` (declarations of its members) |
 | `math/mtx.h`, `math/quat.h`, `math/color.h` | `Mat33`, `Mtx44`, the members of `Mtx33`; `Quat`; `Color`, `ColorArgb`, `ColorF` |
 | `math/geom.h` | scalar and vector helpers, `Aabb`, `Sphere`, `Plane`, `Segment` |
+| `math/clip_rect.h` | `ClipRect`, which cuts segments |
 | `math/plain_calls.h` | makes `sinf`, `cosf`, `sqrtf`, `strcpy` ordinary calls; include it first |
 | `game/heap.h`, `array.h`, `ring.h`, `list.h`, `pool.h` | heap blocks; `Array`, `RingRef`, `List`, `IntrusiveList`, `SList`, `Task`; `NodePool`, `MarkPool`, `PoolMark`, `PooledObject` |
 | `game/string.h`, `flags.h`, `functor.h` | `EzString`; `Flags`, `Bits`, `Id16`; callbacks and `LazyValue` |
@@ -27,6 +28,8 @@ emits code or data. The layout of a class is checked where it is defined with `S
 | `game/camera.h` | cameras, `CCameraMgr`, `View`, `Frustum`, `Scene`, `CameraLOD` |
 | `game/model.h`, `lodbounds.h`, `animation.h` | `Instance`, `Model`, `Skeleton`, `RenderEffect`; `Instance::UpdateBounds`; animation players |
 | `game/gfx.h`, `texture.h`, `light.h`, `water.h` | render state and settings, frame hooks, motion blur; textures and materials; lights, shadows, lens flares; water and leaves |
+| `game/gx.h` | constants, display lists and vertex descriptions of the graphics library |
+| `game/scene.h` | `SceneMgr`, `SceneNode`, `RenderStats`, `PooledFrustum`; needs `camera.h` and `gfx.h` |
 | `game/scene.h` | `SceneMgr`, `SceneNode`, `RenderStats`, `PooledFrustum`; needs `camera.h` and `gfx.h` |
 | `game/particle.h`, `effect.h` | particles, emitters, forces; sprites, swooshes, tire tracks, decals, ground shadows, napalm |
 | `game/screen_ripples.h`, `impact.h` | the full screen ripple effect; listeners for the impacts of rigid bodies |

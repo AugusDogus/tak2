@@ -325,7 +325,7 @@ void TireTrackSet__InitMaterial(TireTrackSet* self, void* database, float alpha)
     ((Color&)self->material.color).b = 255;
     ((Color&)self->material.color).a = (int)(alpha * 255.0f);
     if (database) {
-        self->textureSet = (TextureSetFile*)dblFindSection(kChunkTextures, "1000", database, 0);
+        self->textureSet = (TextureSet*)dblFindSection(kChunkTextures, "1000", database, 0);
         if (self->textureSet) {
             self->material.count = 1;
             self->material.stages[0].texture = TextureSet__GetTexture(self->textureSet, 0);

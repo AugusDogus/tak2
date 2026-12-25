@@ -8,8 +8,6 @@
 
 enum { kMaxAmbientLights = 2, kMaxLights = 3 };
 
-// game/light.h calls this flag kLightSet_Unlit, but it says that LightSet__Fill has filled the set.
-enum { kLightSet_Filled = 8 };
 
 extern "C" {
 extern Vec3f lbl_803D61B8;          // the place that is lit

@@ -7,10 +7,22 @@
 struct DatabaseTable;            // game/files.h
 struct TextureSet;
 
-// Description of one texture as stored in a texture set (name descriptive). `format` selects the pixel format:
-// bits 3..5 the class, bits 0..2 the variant, 0x8000 a second alpha image; 0x40, 0x800 and 0x4000 become TexBind flags.
+// TextureDesc::format. 0x40, 0x800 and 0x4000 become the TexBind flags 0x10, 4 and 8 (kTexBind_Rotated).
+enum TextureFormat {
+    kFormat_SizeMask = 7,        // 0: 4 bits per pixel, 1: 8, 2: 16, 3: 24, 4: 32, 5: compressed
+    kFormat_KindMask = 0x38,
+    kFormat_Color = 0,
+    kFormat_Palette = 0x08,
+    kFormat_IntensityAlpha = 0x10,
+    kFormat_ColorAlpha = 0x18,
+    kFormat_PaletteAlpha = 0x28,
+    kFormat_Rotated = 0x4000,
+    kFormat_SecondImage = 0x8000 // alpha in a second image or palette
+};
+
+// Description of one texture as stored in a texture set (name descriptive).
 struct TextureDesc {
-    U32 format;
+    U32 format;                  // TextureFormat
     TextureDesc* mips;           // next smaller mip level
     S32 unk_08;
     char* data;                  // 0x0C, a file offset until TextureSet__RelocatePointers
@@ -271,6 +283,7 @@ enum MaterialStageFlag {
     kMaterialStage_Environment = 2,     // the texture coordinates come from the normal
     kMaterialStage_Unk04 = 4,           // tested, but both ways lead to the same
     kMaterialStage_DefaultTexture = 0x10,
+    kMaterialStage_AlphaTest = 0x40,    // leaves out pixels with little alpha, only looked at in the first stage
     kMaterialStage_Unk80 = 0x80         // set by MaterialDef__SetupStages, no reader known
 };
 

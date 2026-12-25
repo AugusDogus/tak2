@@ -1,33 +1,12 @@
 // The texture ids: 30 blocks of 100 TexBinds, how a texture gets its image, palette, wrap mode and filter, the GX display
 // lists that load it, copies of the frame buffer, and the setters of the texture stages.
-#define OWNS_802BED14
 #include "game/functions.h"
 #include "game/array.h"
 #include "game/gfx.h"
+#include "game/gx.h"
 #include "game/texture.h"
 
-// TextureDesc::format
-enum {
-    kFormat_SizeMask = 7,               // 0: 4 bits per pixel, 1: 8, 2: 16, 3: 24, 4: 32, 5: compressed
-    kFormat_KindMask = 0x38,
-    kFormat_Color = 0,
-    kFormat_Palette = 0x08,
-    kFormat_IntensityAlpha = 0x10,
-    kFormat_ColorAlpha = 0x18,
-    kFormat_PaletteAlpha = 0x28,
-    kFormat_SecondImage = 0x8000        // alpha in a second image or palette
-};
-
-// The GX values that are used here.
-enum { kGxTexture_I8 = 1, kGxTexture_IA4 = 2, kGxTexture_IA8 = 3, kGxTexture_RGB565 = 4, kGxTexture_RGB5A3 = 5,
-       kGxTexture_RGBA8 = 6, kGxTexture_C4 = 8, kGxTexture_C8 = 9, kGxTexture_C14X2 = 10, kGxTexture_CMPR = 14 };
-enum { kGxPalette_IA8 = 0, kGxPalette_RGB565 = 1, kGxPalette_RGB5A3 = 2 };
-enum { kGxFilter_Near = 0, kGxFilter_Linear = 1, kGxFilter_NearMipNear = 2, kGxFilter_LinearMipNear = 3,
-       kGxFilter_NearMipLinear = 4, kGxFilter_LinearMipLinear = 5 };
-enum { kGxWrap_Clamp = 0, kGxWrap_Repeat = 1 };
-enum { kGxCache_32K = 0, kGxCache_None = 3 };
-
-// lbl_804060C0
+// Bits of lbl_804060C0
 enum {
     kTexLock_Bind = 1,
     kTexLock_Wrap = 2,
@@ -40,34 +19,11 @@ enum {
     kNoTexture = 0xFFFF
 };
 
-// Display list that is being written.
-struct GDLObj {
-    GP(char) start;
-    U32 length;
-    GP(char) ptr;
-    GP(char) top;
-};
-
 extern "C" {
-extern GDLObj* __GDCurrentDL;
 extern U16 lbl_804060BC;                // texture that the frame buffer is copied to
 extern char lbl_803DA513[];             // 31 bytes after the start of the buffer of the white texture
 
 int GXGetTexBufferSize(unsigned short width, unsigned short height, int format, int mipmap, int maxLod);
-
-// The texture that the TextureMgr replaces by another.
-int IsTextureReplaced() asm("TextureMgr__IsReplaceOn");
-unsigned short ReplacementTexture() asm("TextureMgr__GetReplaceTo");
-void SetReplacedTexture(unsigned short id) asm("TextureMgr__StartReplace");
-
-TexBindBlock* TexBind__FindBlock(TexBindTable* table, int id);
-void TexBind__Release(int id, int force);
-void TexBind__SetWrap(unsigned short id, int wrapS, int wrapT, int force);
-void TexBind__SetFilter(unsigned short id, int filter, int force);
-void TexBind__FreeLists(TexBind* bind);
-void TexBind__BuildList(TexBind* bind, int unit, int coord);
-void TexBind__ComputeTmemCacheRegions(TexBind* bind, int unit, S32* even, S32* evenSize, S32* odd, S32* oddSize);
-void TexBind__ComputeTlutAddress(int unit, S32* tmem);
 }
 
 static inline TexBind* FindTexBind(TexBindTable* table, int id)
@@ -81,9 +37,9 @@ static inline TexBind* FindTexBind(TexBindTable* table, int id)
 static inline TexBind* GetTexBind(int id)
 {
     TexBindTable* table = gGfxState244;
-    if (IsTextureReplaced()) {
-        ReplacementTexture();
-        if (id == TextureMgr__GetReplaceFrom()) id = ReplacementTexture();
+    if (TextureMgr__IsReplaceOn()) {
+        TextureMgr__GetReplaceTo();
+        if (id == TextureMgr__GetReplaceFrom()) id = TextureMgr__GetReplaceTo();
     }
     return FindTexBind(table, id);
 }
@@ -242,10 +198,10 @@ int TexBind__Create(unsigned short id, int skip, TextureDesc* desc, int copy)
     switch (desc->format & kFormat_KindMask) {
     case kFormat_Color:
         switch (desc->format & kFormat_SizeMask) {
-        case 5: bind->gxFormat[0] = kGxTexture_CMPR; break;
+        case 5: bind->gxFormat[0] = GX_TF_CMPR; break;
         case 4: break;
         case 3: break;
-        case 2: bind->gxFormat[0] = kGxTexture_RGB565; break;
+        case 2: bind->gxFormat[0] = GX_TF_RGB565; break;
         case 1: break;
         case 0: break;
         }
@@ -254,13 +210,13 @@ int TexBind__Create(unsigned short id, int skip, TextureDesc* desc, int copy)
         switch (desc->format & kFormat_SizeMask) {
         case 0: break;
         case 1: break;
-        case 2: bind->gxFormat[0] = kGxTexture_RGB5A3; break;
+        case 2: bind->gxFormat[0] = GX_TF_RGB5A3; break;
         case 4:
             if (desc->format & kFormat_SecondImage) {
-                bind->gxFormat[0] = kGxTexture_CMPR;
-                bind->gxFormat[1] = kGxTexture_I8;
+                bind->gxFormat[0] = GX_TF_CMPR;
+                bind->gxFormat[1] = GX_TF_I8;
             } else {
-                bind->gxFormat[0] = kGxTexture_RGBA8;
+                bind->gxFormat[0] = GX_TF_RGBA8;
             }
             break;
         }
@@ -268,23 +224,23 @@ int TexBind__Create(unsigned short id, int skip, TextureDesc* desc, int copy)
     case kFormat_Palette:
     case kFormat_PaletteAlpha:
         switch (desc->format & kFormat_SizeMask) {
-        case 2: bind->gxFormat[0] = kGxTexture_C14X2; break;
+        case 2: bind->gxFormat[0] = GX_TF_C14X2; break;
         case 1:
-            bind->gxFormat[0] = kGxTexture_C8;
-            bind->gxFormat[1] = kGxTexture_C8;
-            bind->tlutFormat[1] = kGxPalette_IA8;
+            bind->gxFormat[0] = GX_TF_C8;
+            bind->gxFormat[1] = GX_TF_C8;
+            bind->tlutFormat[1] = GX_TL_IA8;
             break;
         case 0:
-            bind->gxFormat[0] = kGxTexture_C4;
-            bind->gxFormat[1] = kGxTexture_C4;
-            bind->tlutFormat[1] = kGxPalette_IA8;
+            bind->gxFormat[0] = GX_TF_C4;
+            bind->gxFormat[1] = GX_TF_C4;
+            bind->tlutFormat[1] = GX_TL_IA8;
             break;
         }
         break;
     case kFormat_IntensityAlpha:
         switch (desc->format & kFormat_SizeMask) {
-        case 2: bind->gxFormat[0] = kGxTexture_IA8; break;
-        case 1: bind->gxFormat[0] = kGxTexture_IA4; break;
+        case 2: bind->gxFormat[0] = GX_TF_IA8; break;
+        case 1: bind->gxFormat[0] = GX_TF_IA4; break;
         case 0: break;
         }
         break;
@@ -300,7 +256,7 @@ int TexBind__Create(unsigned short id, int skip, TextureDesc* desc, int copy)
         int colors;
         bind->flags |= kTexBind_Palette;
         // tlutEntries counts groups of 16 colours.
-        if (bind->gxFormat[0] == kGxTexture_C4) {
+        if (bind->gxFormat[0] == GX_TF_C4) {
             bind->tlutEntries = 1;
             colors = 16;
         } else {
@@ -315,12 +271,12 @@ int TexBind__Create(unsigned short id, int skip, TextureDesc* desc, int copy)
             bind->tlut = desc->tlut;
         }
         if ((desc->format & kFormat_KindMask) == kFormat_PaletteAlpha) {
-            bind->tlutFormat[0] = kGxPalette_IA8;
+            bind->tlutFormat[0] = GX_TL_IA8;
         } else if (desc->format & kFormat_SecondImage) {
-            bind->tlutFormat[0] = kGxPalette_RGB565;
+            bind->tlutFormat[0] = GX_TL_RGB565;
             bind->state |= kTexBind_SecondImage;
         } else {
-            bind->tlutFormat[0] = kGxPalette_RGB5A3;
+            bind->tlutFormat[0] = GX_TL_RGB5A3;
         }
     } else if (desc->format & kFormat_SecondImage) {
         bind->state |= kTexBind_SecondImage;
@@ -338,7 +294,7 @@ int TexBind__Create(unsigned short id, int skip, TextureDesc* desc, int copy)
     }
     TexBind__SetFilter(id, bind->filter, 1);
     bind->state |= kTexBind_Dirty;
-    if (TextureMgr__IsReplaceSearching() && strstr(desc->name, TextureMgr__GetReplaceName())) SetReplacedTexture(id);
+    if (TextureMgr__IsReplaceSearching() && strstr(desc->name, TextureMgr__GetReplaceName())) TextureMgr__StartReplace(id);
     return 1;
 }
 
@@ -391,7 +347,7 @@ int TexBind__GetImageSize(int id)
     return GetTexBind(id)->imageSize;
 }
 
-void* TexBind__GetImageData(int id, int)
+void* TexBind__GetImageData(int id)
 {
     return GetTexBind(id)->image;
 }
@@ -405,10 +361,10 @@ void TexBind__SetWrap(unsigned short id, int wrapS, int wrapT, int force)
     bind->wrapS = wrapS;
     bind->wrapT = wrapT;
     bind->state |= kTexBind_Dirty;
-    if (wrapS == 1) bind->gxWrapS = kGxWrap_Repeat;
-    else bind->gxWrapS = kGxWrap_Clamp;
-    if (wrapT == 1) bind->gxWrapT = kGxWrap_Repeat;
-    else bind->gxWrapT = kGxWrap_Clamp;
+    if (wrapS == 1) bind->gxWrapS = GX_REPEAT;
+    else bind->gxWrapS = GX_CLAMP;
+    if (wrapT == 1) bind->gxWrapT = GX_REPEAT;
+    else bind->gxWrapT = GX_CLAMP;
 }
 
 // Sets the filter. 0: nearest, 1: linear. With mip levels, 2: nearest level, 3: nearest texel between two levels,
@@ -437,52 +393,52 @@ void TexBind__SetFilter(unsigned short id, int filter, int force)
     case 2:
         if (bind->levels) {
             bind->minFilter = filter;
-            bind->magFilter = kGxFilter_Linear;
+            bind->magFilter = GX_LINEAR;
             bind->anisotropy = 0;
         } else {
-            bind->minFilter = kGxFilter_Near;
-            bind->magFilter = kGxFilter_Near;
+            bind->minFilter = GX_NEAR;
+            bind->magFilter = GX_NEAR;
             bind->anisotropy = 0;
         }
         break;
     case 3:
         if (!bind->levels) {
-            bind->minFilter = kGxFilter_Near;
-            bind->magFilter = kGxFilter_Near;
+            bind->minFilter = GX_NEAR;
+            bind->magFilter = GX_NEAR;
             bind->anisotropy = 0;
         } else if (bind->flags & kTexBind_Palette) {
-            bind->minFilter = kGxFilter_NearMipNear;
-            bind->magFilter = kGxFilter_Near;
+            bind->minFilter = GX_NEAR_MIP_NEAR;
+            bind->magFilter = GX_NEAR;
             bind->anisotropy = 0;
         } else {
-            bind->minFilter = kGxFilter_NearMipLinear;
-            bind->magFilter = kGxFilter_Near;
+            bind->minFilter = GX_NEAR_MIP_LIN;
+            bind->magFilter = GX_NEAR;
             bind->anisotropy = 0;
         }
         break;
     case 4:
         if (!bind->levels) {
-            bind->minFilter = kGxFilter_Linear;
-            bind->magFilter = kGxFilter_Linear;
+            bind->minFilter = GX_LINEAR;
+            bind->magFilter = GX_LINEAR;
             bind->anisotropy = 0;
         } else {
-            bind->minFilter = kGxFilter_LinearMipNear;
-            bind->magFilter = kGxFilter_Linear;
+            bind->minFilter = GX_LIN_MIP_NEAR;
+            bind->magFilter = GX_LINEAR;
             bind->anisotropy = 0;
         }
         break;
     case 5:
         if (!bind->levels) {
-            bind->minFilter = kGxFilter_Linear;
-            bind->magFilter = kGxFilter_Linear;
+            bind->minFilter = GX_LINEAR;
+            bind->magFilter = GX_LINEAR;
             bind->anisotropy = 0;
         } else if (bind->flags & kTexBind_Palette) {
-            bind->minFilter = kGxFilter_LinearMipNear;
-            bind->magFilter = kGxFilter_Linear;
+            bind->minFilter = GX_LIN_MIP_NEAR;
+            bind->magFilter = GX_LINEAR;
             bind->anisotropy = 0;
         } else {
             bind->minFilter = filter;
-            bind->magFilter = kGxFilter_Linear;
+            bind->magFilter = GX_LINEAR;
             bind->anisotropy = 1;
             bind->edgeLod = 1;
         }
@@ -490,7 +446,7 @@ void TexBind__SetFilter(unsigned short id, int filter, int force)
     }
 }
 
-// Locks what the bits name: 1 binding, 2 wrap modes, 4 filters.
+// Locks what the bits name (kTexLock_Bind and so on): it cannot be changed until it is unlocked.
 void TexBind__Lock(int locks)
 {
     lbl_804060C0 |= locks;
@@ -535,7 +491,7 @@ int TexBind__IsPaletteAllocated(int id)
 
 // Creates the texture of a render target, always RGB565. The first size and format are ignored: both halves of the
 // target get the second one and the same texture.
-void TextureMgr__InitRenderTargetSlot(TextureRenderTarget* target, int, int, int, int width, int height, int format)
+void TextureMgr__InitRenderTargetSlot(TextureRenderTarget* target, U16, U16, U16, U16 width, U16 height, U16 format)
 {
     int id = TexBind__Alloc();
     target->secondFormat = format;
@@ -555,7 +511,7 @@ void TextureMgr__InitRenderTargetSlot(TextureRenderTarget* target, int, int, int
 }
 
 // Starts drawing into a texture: the viewport gets its size, TexBind__CopyFramebuffer copies to it.
-void TexBind__BeginRenderTarget(int id)
+void TexBind__BeginRenderTarget(int id, int)
 {
     lbl_804060BC = id;
     int width = TexBind__GetWidth(id);
@@ -569,13 +525,13 @@ void TexBind__CopyFramebuffer()
     // GetTexBind written out: the table has to be read before the id.
     TexBindTable* table = gGfxState244;
     unsigned short id = lbl_804060BC;
-    if (IsTextureReplaced()) {
-        ReplacementTexture();
-        if (id == TextureMgr__GetReplaceFrom()) id = ReplacementTexture();
+    if (TextureMgr__IsReplaceOn()) {
+        TextureMgr__GetReplaceTo();
+        if (id == TextureMgr__GetReplaceFrom()) id = TextureMgr__GetReplaceTo();
     }
     TexBind* bind = FindTexBind(table, id);
     GXSetTexCopySrc(0, 0, bind->width, bind->height);
-    GXSetTexCopyDst(bind->width, bind->height, kGxTexture_RGB565, 0);
+    GXSetTexCopyDst(bind->width, bind->height, GX_TF_RGB565, 0);
     GXCopyTex((int)bind->image, 0);
     GXPixModeSync();
 }
@@ -674,22 +630,22 @@ void TexBind__BuildList(TexBind* bind, int unit, int coord)
 void TexBind__ComputeTmemCacheRegions(TexBind* bind, int unit, S32* even, S32* evenSize, S32* odd, S32* oddSize)
 {
     *even = unit << 16;
-    *evenSize = kGxCache_32K;
+    *evenSize = GX_TEXCACHE_32K;
     *odd = 0;
-    *oddSize = kGxCache_None;
-    if (bind->gxFormat[0] == kGxTexture_RGBA8) {
+    *oddSize = GX_TEXCACHE_NONE;
+    if (bind->gxFormat[0] == GX_TF_RGBA8) {
         *odd = (unit << 15) + 0x80000;
-        *oddSize = kGxCache_32K;
+        *oddSize = GX_TEXCACHE_32K;
         return;
     }
     if (!bind->levels) return;
     if (bind->flags & kTexBind_Palette) {
         *odd = *even + 0x8000;
-        *oddSize = kGxCache_32K;
+        *oddSize = GX_TEXCACHE_32K;
         return;
     }
     *odd = (unit << 15) + 0x80000;
-    *oddSize = kGxCache_32K;
+    *oddSize = GX_TEXCACHE_32K;
 }
 
 // Address of the palette of a unit in texture memory.

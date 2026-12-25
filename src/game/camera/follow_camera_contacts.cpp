@@ -8,15 +8,6 @@
 #include "game/script.h"
 #include "game/water.h"
 
-// Point of a water surface that a segment meets.
-struct WaterHit {
-    Vec3f pos;
-    Vec3f normal;       // 0x0C
-    GP(WaterMesh) mesh; // 0x18
-    F32 t;              // 0x1C
-};
-SIZE_CHECK(WaterHit, 0x20);
-
 static inline int IsHidden(CStageEntity* entity) { return ((CActor*)entity)->ts->flags & kInstanceHidden; }
 static inline bool Same(const Vec3f& a, const Vec3f& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
 

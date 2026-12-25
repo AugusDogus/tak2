@@ -72,14 +72,6 @@ enum {
 
 const float kFleaSpeed = 5.0f;
 
-// Where a line meets the surface of water.
-struct WaterHit {
-    Vec3f pos;
-    Vec3f normal;
-    GP(void) surface;
-    F32 distance;
-};
-
 extern "C" {
 extern const Vec3f lbl_803C63DC;        // (-0.35, 0.7, 0): the eye while aiming, in the space of the avatar
 extern const Vec3f lbl_803C63E8;        // (-0.35, 0.7, 0.25): where the flea starts, in the space of the avatar

@@ -134,7 +134,7 @@ void AvatarRoam_345088::Begin()
     }
     int texture = Sprite__GetTextureIndex(0x13);
     for (int i = 0; i < 4; i++)
-        overlay[i] = EffectHandle__Create(texture, 0, 0xFFFE, 0x20, overlayCorners[i], overlayUv, &lbl_80404CE0, -1);
+        overlay[i] = EffectHandle__Create(texture, 0, 0xFFFE, 0x20, overlayCorners[i], overlayUv, (Color*)&lbl_80404CE0, -1);
 }
 
 void AvatarRoam_345088::End()
@@ -144,7 +144,7 @@ void AvatarRoam_345088::End()
     avatar->camera->SetMode(kFollowCam);
     FollowCamera__Reset(&gWorld->followCameras[avatar->playerIndex]);
     for (int i = 0; i < 4; i++) {
-        if (overlay[i]) EffectHandle__Release(overlay[i]);
+        if (overlay[i]) EffectHandle__Release((int)overlay[i]);
         overlay[i] = 0;
     }
 }

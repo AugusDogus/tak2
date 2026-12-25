@@ -40,11 +40,6 @@ int RegisterFloat(CConsole* console, char* context, char* name, F32* value, int,
 
 inline void* operator new(unsigned, void* p) { return p; }
 
-// WorldLighting with the constructor and the destructor that the header does not declare.
-struct Lighting : WorldLighting {
-    Lighting() asm("WorldLighting__Construct");
-    ~Lighting() {}
-};
 // CCameraMgr with its destructor, which only destroys the camera stack.
 struct CameraMgrRest {
     char unk_00[0x7C];
@@ -87,7 +82,7 @@ CWorld* CWorld__ctor(CWorld* self, CGameMgr* game, GameSetup* setup) {
     SurfaceType__Construct((char*)&self->surfaces);
     SurfacePairMap__Construct((char*)&self->surfaceMaterials);
     new (&self->unk_1674) List<LevelObject>;
-    CONSTRUCT(Lighting, lighting);
+    CONSTRUCT(WorldLighting, lighting);
     LensFlare__Construct(&self->lensFlare);
     LevelAlo__Construct(&self->lightGlows);
     LevelObjectList__Construct(&self->levelObjects);
@@ -304,7 +299,7 @@ void CWorld__dtor(CWorld* self, const int flags) {
     LevelObjectList__Destroy(&self->levelObjects, 2);
     LightGlowSet__Destroy(&self->lightGlows, 2);
     LensFlare__Destroy(&self->lensFlare, 2);
-    DESTROY(Lighting, lighting);
+    DESTROY(WorldLighting, lighting);
     self->unk_1674.~List();
     SurfacePairMap__Destroy((char*)&self->surfaceMaterials, 2);
     SurfaceType__Destroy((char*)&self->surfaces, 2);
@@ -556,11 +551,11 @@ int CWorld__Load(CWorld* self) {
     for (i = 0; i < 2; i++) self->updating[i] = 1;
     lbl_803D617C.enabled = 1;
     LightMgr__Update(&lbl_803D617C);
-    char* light = (char*)SceneLights__GetShadowLight();
+    HwLight* light = (HwLight*)SceneLights__GetShadowLight();
     if (light) {
         for (unsigned i = 0; i < self->numPlayers; i++) {
             CAvatar* player = self->players[i];
-            if (player) ShadowMgr__SetFollowsLight((unsigned)ShadowMgr__CreateShadow(player->ts, light, 1.0f), 1);
+            if (player) ShadowMgr__SetFollowsLight(ShadowMgr__CreateShadow(player->ts, light, 1.0f), 1);
         }
     }
     Clock* clock = &gTime;

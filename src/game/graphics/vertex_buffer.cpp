@@ -1,21 +1,12 @@
 // Vertex buffers: their layout, their data and the copy that is made while the GPU may still read the old data. After them
 // the constant shapes of the renderer and small functions that its other files share.
-#define OWNS_802BED14
 #include "game/functions.h"
 #include "game/array.h"
 #include "game/camera.h"
 #include "game/gfx.h"
+#include "game/gx.h"
 
 inline void* operator new(unsigned, void* p) { return p; }
-
-// GXVtxDescList with its length, filled while a display list is built.
-struct VertexDescList {
-    struct {
-        S32 attribute;
-        S32 type;
-    } entries[27];
-    S32 count;                          // 0xD8
-};
 
 // The arrays of a Frustum that have constructors. A Frustum of its own would make a second constructor in this file.
 struct FrustumArrays {
@@ -29,20 +20,12 @@ struct FrustumArrays {
 };
 OFFSET_CHECK(FrustumArrays, skyCorners, 0x160);
 
-extern "C" {
-extern Vec3f lbl_803DA594[4];           // corners of the unit square
-extern Vec2f lbl_803DA5C4[4];           // their texture coordinates
-extern Vec3f lbl_803DA624[12];          // unit circle in the xy plane, in steps of 30 degrees
+// VertexBuffer::mask
+enum { kVertex_Color = 1, kVertex_Normal = 2, kVertex_Color2 = 4 };
 
+extern "C" {
 void DCFlushRange(void* data, int size);
 
-VertexBuffer* VertexBuffer__ctor(VertexBuffer* self);
-void VertexBuffer__dtor(VertexBuffer* self, int flags);
-int VertexBuffer__Configure(VertexBuffer* self, int count, unsigned mask, const U32* texCoordTypes);
-int VertexBuffer__SetLayout(VertexBuffer* self, unsigned mask, const U32* texCoordTypes);
-}
-
-extern "C" {
 // Constructor of VertexBufferRef.
 VertexBufferRef* VertexBufferRef__ctor(VertexBufferRef* self)
 {
@@ -136,16 +119,16 @@ int VertexBuffer__SetLayout(VertexBuffer* self, unsigned mask, const U32* texCoo
     self->texCoordType[6] = texCoordTypes[6];
     self->texCoordType[7] = texCoordTypes[7];
     self->stride = sizeof(Vec3f);
-    if (mask & 2) {
+    if (mask & kVertex_Normal) {
         self->normalOffset = sizeof(Vec3f);
         self->stride = 2 * sizeof(Vec3f);
     }
-    if (mask & 1) {
+    if (mask & kVertex_Color) {
         int offset = self->stride;
         self->colorOffset = offset;
         self->stride = offset + 4;
     }
-    if (mask & 4) {
+    if (mask & kVertex_Color2) {
         int offset = self->stride;
         self->color2Offset = offset;
         self->stride = offset + 4;
@@ -243,8 +226,8 @@ void Frustum__ctor(Frustum* frustum)
 void VertexDescList__Clear(VertexDescList* list)
 {
     for (int i = 0; i < 27; i++) {
-        list->entries[i].attribute = 0xFF;
-        list->entries[i].type = 0;
+        list->items[i].attr = GX_VA_NULL;
+        list->items[i].type = GX_NONE;
     }
     list->count = 0;
 }

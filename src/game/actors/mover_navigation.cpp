@@ -18,15 +18,6 @@ extern char lbl_80344EA0[];         // vtable of PooledObject
 extern char lbl_80344E50[];         // vtable of PooledListChunk
 }
 
-// Result of Water__CastSegment (water surfaces) and Water__CastSegmentPools (water pools).
-struct WaterHit {
-    Vec3f pos;
-    Vec3f normal;
-    GP(WaterMesh) mesh;
-    F32 t;
-};
-SIZE_CHECK(WaterHit, 0x20);
-
 static inline U32 TypeOf(CStageEntity* e) { return e->type.value; }
 static inline bool IsKind(CStageEntity* e, TypeId* id) { return (TypeOf(e) & id->mask) == id->value; }
 static inline TriangleHit* BestHit(RayMeshPair* p)

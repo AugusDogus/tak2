@@ -75,7 +75,7 @@ int TitleState::Init()
     clearColor[2] = 0;
     clearColor[3] = 0xFF;
     Color color = *(Color*)clearColor;
-    Gfx__SetClearColor(&color);
+    Gfx__SetClearColor(color);
     Gfx__SetClearColorEnabled(1);
     if (!lbl_80404EE4 && !lbl_80404EE8) {
         SetMenuScreenSize(640.0f, 480.0f);
@@ -230,7 +230,7 @@ int CardCheckState::Init()
     clearColor[2] = clearColor[1] = clearColor[0] = 0;
     clearColor[3] = 0xFF;
     Color color = *(Color*)clearColor;
-    Gfx__SetClearColor(&color);
+    Gfx__SetClearColor(color);
     Gfx__SetClearColorEnabled(1);
     DefaultFont__Load("fonts\\karavan");
     menu.Setup();

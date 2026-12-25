@@ -1,6 +1,5 @@
 // Screen quads (EffectHandle): textured rectangles over the picture, for the HUD, the menus and the profiler, and the
 // sprites of a texture set that are drawn with them.
-#define OWNS_8029E9D4
 #include "game/functions.h"
 #include "game/effect.h"
 #include "game/files.h"
@@ -12,28 +11,11 @@
 enum { kKeepValue = 0xffff };   // for the group and the priority in EffectHandle__Update
 
 extern "C" {
-extern QuadTexCoord lbl_803D6AB4;       // the whole texture
-extern QuadColor lbl_803A9084;          // white
-
-void EffectHandle__ReleaseAll();
-int EffectHandle__Release(int id);
-EffectHandle* EffectHandle__AllocateEntry();
-void EffectHandle__ForgetTextureSet(TextureSetFile* set);
-int EffectHandle__Create(int texture, int group, int priority, unsigned flags, QuadPos* pos, QuadTexCoord* texCoord,
-                QuadColor* colors, int sprite);
-int EffectHandle__GetInfo(int id, S32* flags, GP(QuadPos)* pos, GP(QuadTexCoord)* texCoord, GP(QuadColor)* colors);
-void EffectHandle__SortByPriority();
-void EffectHandle__UpdateProfilerBars();
-void EffectHandle__FreeProfilerBars();
-int Sprite__GetTextureIndex(int sprite);
-short Sprite__GetTextureWidth(int sprite);
-short Sprite__GetWidth(int sprite);
-short Sprite__GetHeight(int sprite);
-short Sprite__GetOffsetX(int sprite);
-short Sprite__GetOffsetY(int sprite);
+extern Vec2f lbl_803D6AB4[4];           // texture coordinates of the whole texture
+extern Color lbl_803A9084[4];           // white
 }
 
-static inline ImagePart* SpriteTable() { return TextureSet__GetSprites((TextureSet*)lbl_803D6F84.textureSet); }
+static inline ImagePart* SpriteTable() { return TextureSet__GetSprites(lbl_803D6F84.textureSet); }
 
 // Makes room for `count` quads, all of them free.
 extern "C" void EffectHandle__InitializeSystem(int count)
@@ -144,10 +126,10 @@ extern "C" void EffectHandle__DrawAll()
     RenderState__Change(21, 10);
     RenderState__Change(kRenderState_CullMode, 2);
     RenderState__Change(kRenderState_Fog, 0);
-    VertexStream__SetPositionArray(3, 1, 0, lbl_803D6F84.vertexPos);
-    VertexStream__SetTexCoordArray(2, 1, 0, lbl_803D6F84.vertexTexCoord);
+    VertexStream__SetPositionArray(3, kVertexComponent_F32, 0, lbl_803D6F84.vertexPos);
+    VertexStream__SetTexCoordArray(2, kVertexComponent_F32, 0, lbl_803D6F84.vertexTexCoord);
     // This is the colour array, in spite of its name
-    VertexStream__SetNormalArray(4, 0, 0, lbl_803D6F84.vertexColor);
+    VertexStream__SetNormalArray(4, kVertexComponent_U8, 0, lbl_803D6F84.vertexColor);
     VertexStream__Enable(kVertexStream_Position);
     VertexStream__Enable(kVertexStream_TexCoord);
     VertexStream__Enable(kVertexStream_Color);
@@ -202,7 +184,7 @@ extern "C" void EffectHandle__DrawAll()
                 if (q) q = q->next;
             }
             if (!texture) TextureStageState__SetupStage(0, 0, 0, 0, 0, 0, 0);
-            else TextureStageState__SetupStage(0, 1, texture, 3, 0, 0, 1);
+            else TextureStageState__SetupStage(0, 1, texture, kTevMode_Modulate, 0, 0, 1);
             // The mask is repeated, the code differs without it
             if (additive & kQuadAdditive) RenderState__Change(kRenderState_BlendMode, kBlend_Add);
             else RenderState__Change(kRenderState_BlendMode, kBlend_Alpha);
@@ -211,7 +193,7 @@ extern "C" void EffectHandle__DrawAll()
             DCStoreRangeNoSync((char*)&VERTEX_POS[start], count * sizeof(Vec3f));
             DCStoreRangeNoSync((char*)&VERTEX_TEXCOORD[start], count * sizeof(Vec2f));
             DCStoreRangeNoSync((char*)&VERTEX_COLOR[start], count * sizeof(Color));
-            VertexStream__Draw(5, start, count);
+            VertexStream__Draw(kPrimitive_Quads, start, count);
             RenderState__Flush();
         }
     }
@@ -223,11 +205,11 @@ extern "C" void EffectHandle__DrawAll()
     MatrixStack__Pop();
 }
 
-static inline TextureSetFile* FindTextureSet(int library)
+static inline TextureSet* FindTextureSet(int library)
 {
     char* set = dblFindSection(kChunkTextures, "1000", (void*)library, 0);
     if (!set) set = dblFindSection(kChunkTextures86, "1000", (void*)library, 0);
-    return (TextureSetFile*)set;
+    return (TextureSet*)set;
 }
 
 // Takes the textures of new quads from the texture set of a database. Returns 0 if the database has none.
@@ -235,7 +217,7 @@ extern "C" int EffectHandle__SelectTextureSet(int library)
 {
     EffectHandleMgr* mgr = &lbl_803D6F84;
     if (mgr->library == library) return 1;
-    TextureSetFile* set = FindTextureSet(library);
+    TextureSet* set = FindTextureSet(library);
     mgr->textureSet = set;
     mgr->library = library;
     int found = 1;
@@ -249,7 +231,7 @@ extern "C" void EffectHandle__ForgetTextureSetByName(int library)
 }
 
 // Deselects a texture set if it is the current one.
-extern "C" void EffectHandle__ForgetTextureSet(TextureSetFile* set)
+extern "C" void EffectHandle__ForgetTextureSet(TextureSet* set)
 {
     EffectHandleMgr* mgr = &lbl_803D6F84;
     if (set != mgr->textureSet) return;
@@ -259,8 +241,8 @@ extern "C" void EffectHandle__ForgetTextureSet(TextureSetFile* set)
 
 // Creates a quad and returns its id, 0 if there is no free one. `texture` is an index in the current set, with
 // kQuadTextureId a texture id, or kQuadNoTexture. Without the kQuadExternal flags the arrays are copied.
-extern "C" int EffectHandle__Create(int texture, int group, int priority, unsigned flags, QuadPos* pos, QuadTexCoord* texCoord,
-                           QuadColor* colors, int sprite)
+extern "C" int EffectHandle__Create(int texture, int group, int priority, unsigned flags, Vec3f* pos, Vec2f* texCoord,
+                                    Color* colors, int sprite)
 {
     EffectHandle* q = EffectHandle__AllocateEntry();
     if (texture != kQuadNoTexture) {
@@ -271,11 +253,11 @@ extern "C" int EffectHandle__Create(int texture, int group, int priority, unsign
     if (texture != kQuadNoTexture) texture &= 0xffffff;
     if ((flags & kQuadWholeTexture) || texture == kQuadNoTexture) {
         flags &= ~kQuadExternalTexCoord;
-        texCoord = &lbl_803D6AB4;
+        texCoord = lbl_803D6AB4;
     }
     if (flags & kQuadWhite) {
         flags &= ~kQuadExternalColor;
-        colors = &lbl_803A9084;
+        colors = lbl_803A9084;
         flags |= kQuadOneColor;
     }
     q->sprite = sprite;
@@ -285,25 +267,25 @@ extern "C" int EffectHandle__Create(int texture, int group, int priority, unsign
     q->group = group;
     q->priority = priority;
     if (flags & kQuadExternalPos) {
-        q->pos = pos;
+        q->pos = (QuadPos*)pos;
     } else {
         q->pos = &q->ownPos;
-        if (pos) q->ownPos = *pos;
+        if (pos) q->ownPos = *(QuadPos*)pos;
     }
     if (flags & kQuadExternalTexCoord) {
-        q->texCoord = texCoord;
+        q->texCoord = (QuadTexCoord*)texCoord;
     } else {
         q->texCoord = &q->ownTexCoord;
-        if (texCoord) q->ownTexCoord = *texCoord;
+        if (texCoord) q->ownTexCoord = *(QuadTexCoord*)texCoord;
     }
     if (flags & kQuadExternalColor) {
-        q->colors = colors;
+        q->colors = (QuadColor*)colors;
     } else {
         q->colors = &q->ownColors;
         if (colors) {
-            q->ownColors = *colors;
-            if (!(flags & kQuadOneColor) && !memcmp(&colors->c[0], &colors->c[1], 4)
-                && !memcmp(&colors->c[0], &colors->c[2], 4) && !memcmp(&colors->c[0], &colors->c[3], 4))
+            q->ownColors = *(QuadColor*)colors;
+            if (!(flags & kQuadOneColor) && !memcmp(&colors[0], &colors[1], sizeof(Color))
+                && !memcmp(&colors[0], &colors[2], sizeof(Color)) && !memcmp(&colors[0], &colors[3], sizeof(Color)))
                 flags |= kQuadOneColor;
         }
     }
@@ -313,33 +295,32 @@ extern "C" int EffectHandle__Create(int texture, int group, int priority, unsign
 }
 
 // Changes a quad; null arrays and kKeepValue leave the old values. Returns 0 if the quad is gone.
-extern "C" int EffectHandle__Update(int id, int group, int priority, int flags, QuadPos* pos, QuadTexCoord* texCoord,
-                           QuadColor* colors)
+extern "C" int EffectHandle__Update(int id, int group, int priority, int flags, Vec3f* pos, Vec2f* texCoord, Color* colors)
 {
     EffectHandle* q = lbl_803D6F84.Get(id);
     if (q->id != id) return 0;
     if (flags & kQuadWholeTexture) {
         q->flags &= ~kQuadExternalTexCoord;
-        texCoord = &lbl_803D6AB4;
+        texCoord = lbl_803D6AB4;
     }
     if (flags & kQuadWhite) {
         q->flags &= ~kQuadExternalColor;
-        colors = &lbl_803A9084;
+        colors = lbl_803A9084;
         flags |= kQuadOneColor;
     }
     if (group != kKeepValue) q->group = group;
     if (priority != kKeepValue) q->priority = priority;
-    if (pos) q->ownPos = *pos;
+    if (pos) q->ownPos = *(QuadPos*)pos;
     if (texCoord) {
-        q->ownTexCoord = *texCoord;
+        q->ownTexCoord = *(QuadTexCoord*)texCoord;
         q->flags = (q->flags & ~kQuadWholeTexture) | (flags & kQuadWholeTexture);
     }
     if (colors) {
-        q->ownColors = *colors;
+        q->ownColors = *(QuadColor*)colors;
         unsigned f = (q->flags & ~(kQuadOneColor | kQuadWhite)) | (flags & (kQuadOneColor | kQuadWhite));
         q->flags = f;
         if (!(f & kQuadOneColor)) {
-            if (colors->c[0] == colors->c[1] && colors->c[0] == colors->c[2] && colors->c[0] == colors->c[3])
+            if (colors[0].Word() == colors[1].Word() && colors[0].Word() == colors[2].Word() && colors[0].Word() == colors[3].Word())
                 q->flags = f | kQuadOneColor;
         }
     }
@@ -347,15 +328,14 @@ extern "C" int EffectHandle__Update(int id, int group, int priority, int flags, 
 }
 
 // The functions from here to EffectHandle__SetFrontPriority return 0 if the quad is gone, EffectHandle__GetSprite returns -1.
-extern "C" int EffectHandle__GetInfo(int id, S32* flags, GP(QuadPos)* pos, GP(QuadTexCoord)* texCoord,
-                                     GP(QuadColor)* colors)
+extern "C" int EffectHandle__GetInfo(int id, S32* flags, Vec3f** pos, Vec2f** texCoord, Color** colors)
 {
     EffectHandle* q = lbl_803D6F84.Get(id);
     if (q->id != id) return 0;
     if (flags) *flags = q->flags;
-    if (pos) *pos = q->pos;
-    if (texCoord) *texCoord = q->texCoord;
-    if (colors) *colors = q->colors;
+    if (pos) *pos = (Vec3f*)q->pos;
+    if (texCoord) *texCoord = (Vec2f*)q->texCoord;
+    if (colors) *colors = (Color*)q->colors;
     return 1;
 }
 
@@ -534,20 +514,20 @@ extern "C" void EffectHandle__UpdateProfilerBars()
             SetY(corners[2], y + 0.005f);
             SetY(corners[3], y + 0.005f);
             y += 0.005f * 2.5f;
-            U32 color = *(U32*)Profiler__GetSectionColor(i);
+            Color color = *(Color*)Profiler__GetSectionColor(i);
             lbl_803D6F84.profilerBars[i] =
-                EffectHandle__Create(kQuadNoTexture, 0, 0x8000, kQuadOneColor, (QuadPos*)corners, 0, (QuadColor*)&color, -1);
+                EffectHandle__Create(kQuadNoTexture, 0, 0x8000, kQuadOneColor, corners, 0, &color, -1);
         }
     }
     for (i = 0; i < count; i++) {
         float load = Profiler__GetSectionLoad(i);
         if (!(load >= 0.005f)) load = 0.005f;
         if (!(load <= 1.0f)) load = 1.0f;
-        GP(QuadPos) pos;
+        Vec3f* pos;
         EffectHandle__GetInfo(lbl_803D6F84.profilerBars[i], 0, &pos, 0, 0);
         float right = load * 0.8f + 0.13f;
-        ((Vec3f*)pos)[1].x = right;
-        ((Vec3f*)pos)[2].x = right;
+        pos[1].x = right;
+        pos[2].x = right;
     }
 }
 
@@ -579,25 +559,25 @@ extern "C" short Sprite__GetOffsetX(int sprite) { return SpriteTable()[sprite].o
 extern "C" short Sprite__GetOffsetY(int sprite) { return SpriteTable()[sprite].offsetY; }
 
 // Texture coordinates of a rectangle in a texture, all in texels.
-extern "C" void Quad__SetTexCoordsFromTexels(QuadTexCoord* out, float x, float y, float width, float height, float textureWidth,
+extern "C" void Quad__SetTexCoordsFromTexels(Vec2f* out, float x, float y, float width, float height, float textureWidth,
                             float textureHeight)
 {
     float right = (x + width) / textureWidth;
     float bottom = (y + height) / textureHeight;
-    out->v[2] = right;
-    out->v[4] = right;
+    out[1].x = right;
+    out[2].x = right;
     x = x / textureWidth;
-    out->v[5] = bottom;
-    out->v[7] = bottom;
-    out->v[0] = x;
-    out->v[6] = x;
+    out[2].y = bottom;
+    out[3].y = bottom;
+    out[0].x = x;
+    out[3].x = x;
     y = y / textureHeight;
-    out->v[1] = y;
-    out->v[3] = y;
+    out[0].y = y;
+    out[1].y = y;
 }
 
 // Texture coordinates of a sprite.
-extern "C" void Sprite__GetTexCoords(QuadTexCoord* out, int sprite)
+extern "C" void Sprite__GetTexCoords(Vec2f* out, int sprite)
 {
     float x = (float)SpriteTable()[sprite].x;
     float y = (float)SpriteTable()[sprite].y;
@@ -650,9 +630,8 @@ extern "C" int Sprite__CreateQuads(int library, int sprite, float x, float y, fl
         float offsetX = (float)Sprite__GetOffsetX(sprite) * scaleX;
         float offsetY = (float)Sprite__GetOffsetY(sprite) * scaleY;
         Sprite__GetCorners(corners, sprite, x + offsetX, y + offsetY, scaleX, scaleY);
-        Sprite__GetTexCoords((QuadTexCoord*)texCoord, sprite);
-        id = EffectHandle__Create(Sprite__GetTextureIndex(sprite), group, priority, kQuadTint, (QuadPos*)corners, (QuadTexCoord*)texCoord,
-                         (QuadColor*)colors, sprite);
+        Sprite__GetTexCoords(texCoord, sprite);
+        id = EffectHandle__Create(Sprite__GetTextureIndex(sprite), group, priority, kQuadTint, corners, texCoord, colors, sprite);
         sprite++;
         more--;
     } while (more >= 0);

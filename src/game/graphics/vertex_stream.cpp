@@ -1,24 +1,8 @@
 // Drawing from plain vertex arrays: which arrays are on, where they are, and the draw call itself.
-#define OWNS_802B81D8
 #include "game/functions.h"
 #include "game/gfx.h"
+#include "game/gx.h"
 #include "game/light.h"
-
-// From the GX library.
-enum {
-    GX_VTXFMT0 = 0,
-    GX_INDEX16 = 3,
-    GX_VA_POS = 9,
-    GX_VA_NRM = 10,
-    GX_VA_CLR0 = 11,
-    GX_VA_TEX0 = 13
-};
-
-// VertexStream::type
-enum VertexComponent {
-    kVertexComponent_U8 = 0,
-    kVertexComponent_F32 = 1
-};
 
 // Material that is built for one draw call, laid out like Material.
 struct DrawMaterial {
@@ -39,17 +23,7 @@ extern "C" {
 // Write-gather pipe. As a symbol, not as a constant pointer: the address is loaded in another way.
 extern volatile GxPipe GXWGFifo[];
 __asm__(".set GXWGFifo,0xCC008000");
-extern S32 lbl_803A9588[];              // GXPrimitive per primitive type
-
-int VertexStream__GetComponentSize(int type);
-}
-
-inline void CGfxContext::Load(TevMaterial* t)
-{
-    if (!tevLocked && current != t) {
-        GXCallDisplayList(t, t->listSize);
-        current = t;
-    }
+extern S32 lbl_803A9588[];              // GXPrimitive of each VertexPrimitive
 }
 
 static inline void PositionIndex(U16 i) { GXWGFifo[0].u16 = i; }
@@ -59,7 +33,7 @@ static inline void TexCoordIndex(U16 i) { GXWGFifo[0].u16 = i; }
 
 extern "C" {
 // Does nothing.
-int fn_802B8D50() {}
+void fn_802B8D50() {}
 
 // Bytes per component.
 int VertexStream__GetComponentSize(int type)
@@ -132,7 +106,7 @@ void VertexStream__SetTexCoordArray(int count, int type, int gap, void* data)
     GXSetArray(unit + GX_VA_TEX0, lbl_803A9550[unit].data, lbl_803A9550[unit].stride8);
 }
 
-// Draws `count` vertices from number `first` on, with the enabled arrays and the textures of the first two texture stages.
+// Draws `count` vertices as VertexPrimitive `primitive` from number `first` on, with the enabled arrays and the textures of the first two texture stages.
 void VertexStream__Draw(int primitive, int first, int count)
 {
     enum { kColor = 1, kNormal = 2, kTexCoord0 = 4, kTexCoord1 = 8 };
@@ -150,11 +124,11 @@ void VertexStream__Draw(int primitive, int first, int count)
         }
     }
     TevMaterial* tev = TevMaterialCache__Get(gGfxContext, (Material*)&material, 0, 0);
-    int channelMode = 0;                // CGfxContext::channelMode
+    int channelMode = 0;
     RenderState__Change(kRenderState_CullMode, 2);
     GXClearVtxDesc();
     GXSetVtxDesc(GX_VA_POS, GX_INDEX16);
-    if (RenderState__Get(kRenderState_Lighting) == 1 && lbl_80406060 && lbl_803A9534.enabled) channelMode = 2;
+    if (RenderState__Get(kRenderState_Lighting) == 1 && lbl_80406060 && lbl_803A9534.enabled) channelMode = kChannel_Lit;
     Color color;
     if (lbl_803A9518.enabled) {
         GXSetVtxDesc(GX_VA_CLR0, GX_INDEX16);
@@ -163,7 +137,7 @@ void VertexStream__Draw(int primitive, int first, int count)
         color.g = 255;
         color.b = 255;
         color.a = 255;
-        channelMode |= 1;
+        channelMode |= kChannel_VertexColors;
     } else {
         Color c;
         Gfx__UnpackColor(&c, RenderState__Get(kRenderState_Color));

@@ -95,14 +95,14 @@ void HudMeter::Setup(int markerImage, float x, float y, float scaleX, float scal
     layout.scaleX = scaleX;
     layout.scaleY = scaleY;
     HudMeter__GetFillQuad(this, &layout, corners, uv);
-    fill = (EffectHandle*)EffectHandle__Create(kMeterFillImage, 0x8000, 0x2000, kMeterQuadFlags, corners, uv, 0, -1);
+    fill = (EffectHandle*)EffectHandle__Create(kMeterFillImage, 0x8000, 0x2000, kMeterQuadFlags, corners, (Vec2f*)uv, 0, -1);
     HudMeter__GetFrameQuad(this, &layout, corners, uv);
-    frame = (EffectHandle*)EffectHandle__Create(kMeterFrameImage, 0x8000, 0x2001, kMeterQuadFlags, corners, uv, 0, -1);
+    frame = (EffectHandle*)EffectHandle__Create(kMeterFrameImage, 0x8000, 0x2001, kMeterQuadFlags, corners, (Vec2f*)uv, 0, -1);
     HudMeter__GetMarkerQuad(this, &layout, corners, uv);
-    marker = (EffectHandle*)EffectHandle__Create(markerImage, 0x8000, 0x2002, kMeterQuadFlags, corners, uv, 0, -1);
-    EffectHandle__SetAlpha(fill, 0);
-    EffectHandle__SetAlpha(frame, 0x7F);
-    EffectHandle__SetAlpha(marker, 0x7F);
+    marker = (EffectHandle*)EffectHandle__Create(markerImage, 0x8000, 0x2002, kMeterQuadFlags, corners, (Vec2f*)uv, 0, -1);
+    EffectHandle__SetAlpha((int)fill, 0);
+    EffectHandle__SetAlpha((int)frame, 0x7F);
+    EffectHandle__SetAlpha((int)marker, 0x7F);
 }
 
 // Moves the fill towards the value, by at most 0.1 per call. The bar is opaque while the value is above 0.
@@ -120,14 +120,14 @@ void HudMeter::Update() {
     Vec3f corners[4];
     Vec2f uv[4];
     HudMeter__GetFillQuad(this, &layout, corners, uv);
-    EffectHandle__Update((int)fill, 0x8000, 0x2000, kMeterQuadFlags, corners, uv, 0);
+    EffectHandle__Update((int)fill, 0x8000, 0x2000, kMeterQuadFlags, corners, (Vec2f*)uv, 0);
     if (value > 0.0f) {
-        EffectHandle__SetAlpha(fill, 0xFF);
-        EffectHandle__SetAlpha(frame, 0xFF);
-        EffectHandle__SetAlpha(marker, 0xFF);
+        EffectHandle__SetAlpha((int)fill, 0xFF);
+        EffectHandle__SetAlpha((int)frame, 0xFF);
+        EffectHandle__SetAlpha((int)marker, 0xFF);
     } else {
-        EffectHandle__SetAlpha(fill, 0);
-        EffectHandle__SetAlpha(frame, 0x7F);
-        EffectHandle__SetAlpha(marker, 0x7F);
+        EffectHandle__SetAlpha((int)fill, 0);
+        EffectHandle__SetAlpha((int)frame, 0x7F);
+        EffectHandle__SetAlpha((int)marker, 0x7F);
     }
 }

@@ -27,7 +27,7 @@ int BindVector(CConsole* self, const char* context, const char* name, Vec3f* tar
                EventHandler* listener) asm("VarVector__Create");
 }
 
-static inline F32& ValueAt(WaterPoolFloatMap& map, int i) { return ((F32*)map.data)[i]; }
+static inline F32& ValueAt(WaterPoolFloatMap& map, int i) { return map.data[i]; }
 
 extern "C" {
 // Sets the height of the physics grid around a point in world space, if the point is in the bounds of the cell.
@@ -125,7 +125,7 @@ WaterPool* WaterPool__Construct(WaterPool* self)
     new (&self->surfaces) RingRef<WaterPoolSurface>(8, 8, 1);
     new (&self->ripples) RingRef<WaterRipple>(10, 1, 1);
     new (&self->volume) WaterPoolVolume;
-    new (&self->prevVolume) WaterPoolVolume;
+    new (&self->levelVolume) WaterPoolVolume;
     new (&self->waves) RingRef<WaterWaveGenerator>(4, 4, 1);
     for (int i = 0; i < 3; i++) new (&self->rings[i]) WaterRingHit;
     new (&self->floaters) RingRef<WaterPoolFloater>(1, 1, 0);
@@ -177,13 +177,12 @@ void WaterPool__Update(WaterPool* self, float dt, CCameraMgr* camera)
             if (self->level > self->targetLevel) self->level = self->targetLevel;
         }
     }
-    // prevVolume is the volume at the level of the water.
-    self->prevVolume.box.lo = self->volume.box.lo;
-    self->prevVolume.box.hi = self->volume.box.hi;
-    self->prevVolume.radius = self->volume.radius;
-    self->prevVolume.rot.Assign(self->volume.rot);
-    self->prevVolume.pos = self->volume.pos;
-    Vec3f& pos = self->prevVolume.pos;
+    self->levelVolume.box.lo = self->volume.box.lo;
+    self->levelVolume.box.hi = self->volume.box.hi;
+    self->levelVolume.radius = self->volume.radius;
+    self->levelVolume.rot.Assign(self->volume.rot);
+    self->levelVolume.pos = self->volume.pos;
+    Vec3f& pos = self->levelVolume.pos;
     pos.y += self->level;
     WaterPool__StepWaves(self, dt);
     WaterPool__StepRipples(self, dt);
@@ -266,9 +265,9 @@ int WaterPool__Init(WaterPool* self, const WaterPoolDef* def, const char* name)
         center->Set(corner->x + offset.x, corner->y, corner->z + offset.z);
     }
     SetBox(self->volume, box.lo, half);
-    CopyBox(self->prevVolume, self->volume);
-    self->prevVolume.rot.Assign(self->volume.rot);
-    self->prevVolume.pos = self->volume.pos;
+    CopyBox(self->levelVolume, self->volume);
+    self->levelVolume.rot.Assign(self->volume.rot);
+    self->levelVolume.pos = self->volume.pos;
     self->wakePointCount = 0;
     for (i = 0; i < self->wakePointCount; i++) self->wakePoints[i].life = 0.0f;     // never runs
     self->ringAttack = def->ringAttack;
@@ -555,7 +554,7 @@ extern "C" {
 int WaterPool__CastSegment(WaterPool* self, const Segment* seg, Vec3f* hit)
 {
     Vec3f v = seg->b - seg->a;       // the direction, then the hit
-    if (MeetsVolume(self->prevVolume, seg->a, v)) {
+    if (MeetsVolume(self->levelVolume, seg->a, v)) {
         int count = self->surfaces.Count();
         for (int i = 0; i < count; i++) {
             if (WaterPoolSurface__CastSegment(self->surfaces.At(i), seg, &v)) {

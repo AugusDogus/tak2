@@ -12,17 +12,6 @@
 #include "game/water.h"
 #include "math/geom.h"
 
-// MovingLightGlow::axis
-enum GlowAxis {
-    kGlowAxis_None = 0,
-    kGlowAxis_X = 1,
-    kGlowAxis_Y = 2,
-    kGlowAxis_Z = 3,
-    kGlowAxis_MinusX = 4,
-    kGlowAxis_MinusY = 5,
-    kGlowAxis_MinusX2 = 6           // the same as 4, probably meant to be -z
-};
-
 extern "C" {
 extern char lbl_8038B0F8[];         // vtable of WaterWaveGenerator
 extern char lbl_8038B748[];         // vtable of ImpactListener

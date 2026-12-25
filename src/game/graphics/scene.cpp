@@ -150,7 +150,7 @@ extern "C" void Scene__Render(Scene* scene, int keepCamera)
     if (!scene->root) return;
     Mtx44* cameraToWorld = &scene->cameraToWorld;
     if (!keepCamera) {
-        RenderStats__AddScene((char*)scene);
+        RenderStats__AddScene(scene);
         Matrix__InvertAffine(scene->camera, cameraToWorld);
         scene->pos = cameraToWorld->Pos();
         ReflectionMgr__RenderAll(scene);
@@ -160,8 +160,8 @@ extern "C" void Scene__Render(Scene* scene, int keepCamera)
     lbl_803D5FF8 = *cameraToWorld;
     if (lbl_803D6B98[kFrameHook_BeforeScene].enabled) lbl_803D6B98[kFrameHook_BeforeScene].func(lbl_803D6B98[kFrameHook_BeforeScene].arg);
     View* view = &scene->view;
-    View__Apply((char*)view);
-    View__CopyToDisplay((char*)view);
+    View__Apply(view);
+    View__CopyToDisplay(view);
     if (!lbl_8040603C) {
         lbl_803D5C0C.x = 1.0f;
         lbl_803D5C0C.y = 0.0f;
@@ -175,7 +175,7 @@ extern "C" void Scene__Render(Scene* scene, int keepCamera)
     Frustum* frustum = &scene->view.frustum;
     Frustum__TransformToWorld(frustum, &lbl_803D5FF8);
     memset(lbl_803D6A08.slices, 0, lbl_803D6A08.sliceCount * sizeof(SceneNode*));
-    SceneTree__SetFrustum(scene->root, (int)frustum);
+    SceneTree__SetFrustum(scene->root, frustum);
     Frustum__SetCurrent(frustum);
     Scene__UpdatePartitionVolumes(scene, 1);
     Distort__UpdateAll(&lbl_803D5FB8);
@@ -257,7 +257,7 @@ static inline void SetTexCoord(VertexBufferRef* v, int i, float s, float t)
 extern "C" void Scene__CreateOverlay(Scene* scene)
 {
     if (!scene->overlayVertices) {
-        scene->overlayVertices = (VertexBufferRef*)VertexBufferRef__ctor(operator new(sizeof(VertexBufferRef)));
+        scene->overlayVertices = VertexBufferRef__ctor(new VertexBufferRef);
         scene->overlayModel = (ProcModel*)ProcModel__Construct(operator new(sizeof(ProcModel)));
         U32 texCoordType[8];
         memset(texCoordType, 0, sizeof(texCoordType));

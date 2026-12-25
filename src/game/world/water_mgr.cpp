@@ -7,15 +7,6 @@
 
 inline void* operator new(unsigned, void* p) { return p; }
 
-// Nearest hit of a segment with a water surface.
-struct WaterHit {
-    Vec3f pos;
-    Vec3f normal;
-    WaterMesh* mesh;
-    F32 t;
-};
-SIZE_CHECK(WaterHit, 0x20);
-
 extern "C" {
 extern const S32 lbl_80407108;      // 0
 extern const F32 kDegreesPerRadian asm("lbl_80406F8C");

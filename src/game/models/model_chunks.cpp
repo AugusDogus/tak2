@@ -195,18 +195,18 @@ extern "C" void Model__Fixup(Model* model, DatabaseTable* materials, DatabaseTab
                     batch->material2 = (Material*)dblGetItem(levelMaterials, (int)PORT_ADDR(batch->material2));
                 else
                     batch->material2 = (Material*)dblGetItem(materials, (int)PORT_ADDR(batch->material2));
-                batch->tev = (TevMaterial*)TevMaterialCache__GetPair((int)gGfxContext, batch->material,
-                    (int)PORT_ADDR(batch->material2), 1, model);
+                batch->tev = TevMaterialCache__GetPair(gGfxContext, batch->material,
+                    batch->material2, 1, (int)model);
             } else {
-                batch->tev = (TevMaterial*)TevMaterialCache__Get(gGfxContext, batch->material, 1, (int)model);
+                batch->tev = TevMaterialCache__Get(gGfxContext, batch->material, 1, (int)model);
                 batch->material2 = 0;
             }
             MaterialStage* stage = batch->material->stages;
             for (int i = 0; i < batch->material->count; i++, stage++) {
                 S16& texture = (S16&)stage->texture;
-                if (TexBind__TestFlags(texture, 4))
+                if (TexBind__TestFlags((U16)texture, 4))
                     Database__RegisterRecord(model, kObjectModel, (char*)texture, 0, 0, 0, 0);
-                if (TexBind__TestFlags(texture, 0x10))
+                if (TexBind__TestFlags((U16)texture, 0x10))
                     Database__RegisterRecord(model, kObjectModel, (char*)texture, 1, 0, 0, 0);
             }
         }

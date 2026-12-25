@@ -15,15 +15,6 @@
 #include "game/water.h"
 #include "game/world.h"
 
-// Nearest hit of a segment with a water surface.
-struct WaterHit {
-    Vec3f pos;
-    Vec3f normal;
-    WaterMesh* mesh;
-    F32 t;
-};
-SIZE_CHECK(WaterHit, 0x20);
-
 // Room for a copy of the trampoline state of the avatar, whose copy constructor is AvatarRoamTrampoline__CopyConstruct.
 struct TrampolineStateCopy {
     char unk_0[0x12C];

@@ -328,7 +328,7 @@ extern "C" void Emitter__Update(Emitter* e)
     int visible = 0;
     lbl_803D616C.center = *e->anchor;
     lbl_803D616C.radius = e->radius;
-    char* frustum = SceneMgr__FirstFrustum();
+    Frustum* frustum = SceneMgr__FirstFrustum();
     while (frustum) {
         if (Frustum__TestSphereIn((Frustum*)frustum, &lbl_803D616C, 0)) {
             visible = 1;

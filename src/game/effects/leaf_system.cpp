@@ -20,13 +20,10 @@ extern "C" {
 extern Vec3f lbl_803D6148;              // up
 }
 
-// The leaves of a group lie in a strip ahead of the actor: LeafGroup::width is its length and pathLength half its width.
-// LeafGroup::onPath is the Path that the strip follows, 0 if there is none; LeafMover::path only gives the place of the actor.
-static inline Path* StripPath(LeafGroup* group) { return (Path*)group->onPath; }
 static inline float Height(const Leaf& leaf) { return leaf.type->height; }
 static inline void SetPathPos(Leaf& leaf, float pathPos) { leaf.pathPos = pathPos; }
-static inline const Vec3f& Pos(const Leaf& leaf) { return leaf.pos; }
-static inline const Mtx33& Rot(const Leaf& leaf) { return leaf.rot; }
+static inline const Vec3f& Pos(const Leaf& leaf) { return leaf.motion.pos; }
+static inline const Mtx33& Rot(const Leaf& leaf) { return leaf.motion.rot; }
 static inline void SetPush(Leaf* leaf, const Vec3f& push) { leaf->push = push; }
 static inline LeafInstance* Leaves(LeafCluster* cluster) { return cluster->leaves; }
 
@@ -148,12 +145,12 @@ extern "C" void LeafSystem__SetInstancesVisible(LeafSystem* self, LeafInstance* 
 
 extern "C" void LeafSystem__AttachInstances(LeafSystem* self, LeafInstance* leaves, int count)
 {
-    for (int i = 0; i < count; i++) SceneMgr__AttachInstance(&leaves[i], 0, 0);
+    for (int i = 0; i < count; i++) SceneMgr__AttachInstance(&leaves[i].instance, 0, 0);
 }
 
 extern "C" void LeafSystem__DetachInstances(LeafSystem* self, LeafInstance* leaves, int count)
 {
-    for (int i = 0; i < count; i++) SceneMgr__DetachInstance(&leaves[i], 0);
+    for (int i = 0; i < count; i++) SceneMgr__DetachInstance(&leaves[i].instance, 0);
 }
 
 static inline int ClampByte(int v)
@@ -221,13 +218,13 @@ extern "C" int LeafSystem__IsGroupVisible(LeafSystem* self, LeafGroup* group, Ve
 // Sets d to the way from the eye to the leaf.
 static inline int IsNearOnPath(LeafGroup* group, const LeafInstance& leaf, const Vec3f& eye, Vec3f& d)
 {
-    d = leaf.leaf.pos - eye;
-    return group->pathPos - leaf.leaf.pathPos < group->width * 0.4f;
+    d = leaf.leaf.motion.pos - eye;
+    return group->pathPos - leaf.leaf.pathPos < group->length * 0.4f;
 }
 
 static inline int IsInView(LeafGroup* group, const LeafInstance& leaf, const Vec3f& eye, const Vec3f& direction, Vec3f& d)
 {
-    d = leaf.leaf.pos - eye;
+    d = leaf.leaf.motion.pos - eye;
     float nearSq = group->nearSq;
     if (Dot(d, direction) > 0.0f) return 1;
     return LenSq(d) < nearSq;
@@ -252,7 +249,7 @@ extern "C" void LeafSystem__UpdateGroup(LeafSystem* self, LeafGroup* group, Vec3
         for (int i = 0; i < group->count; i++) {
             LeafSystem__UpdateLeaf(self, group, dt, &group->leaves[i]);
             Vec3f d;
-            int inView = group->onPath ? IsNearOnPath(group, group->leaves[i], eyes[view], d)
+            int inView = group->stripPath ? IsNearOnPath(group, group->leaves[i], eyes[view], d)
                                        : IsInView(group, group->leaves[i], eyes[view], directions[view], d);
             if (inView) {
                 SetAlpha(group->leaves[i], 1.0f - (LenSq(d) - self->fadeStartSq) * self->fadeScale);
@@ -287,20 +284,20 @@ extern "C" void LeafSystem__SpawnGroupLeaf(LeafSystem* self, LeafGroup* group, L
 {
     leaf->instance.flags &= ~kInstanceHidden;
     Vec3f pos;
-    if (StripPath(group)) {
+    if (group->stripPath) {
         float ahead = (Random__Float() + group->power) * 0.5f + 0.5f;
-        ahead = ahead * group->width + group->pathPos;
+        ahead = ahead * group->length + group->pathPos;
         SetPathPos(leaf->leaf, ahead);
-        pos = StripPath(group)->EvaluateAtDistance(ahead);
-        float offset = group->pathLength * Random__FloatSigned();
-        Vec3f across = Cross(StripPath(group)->GetTangentAtDistance(ahead), lbl_803D6148);
+        pos = group->stripPath->EvaluateAtDistance(ahead);
+        float offset = group->halfWidth * Random__FloatSigned();
+        Vec3f across = Cross(group->stripPath->GetTangentAtDistance(ahead), lbl_803D6148);
         pos += across * offset;
         leaf->instance.alpha = 0.0f;
     } else {
         pos = group->actor->pos;
         float ahead = (Random__Float() + group->power) * 0.5f + 0.5f;
-        pos += group->along * (group->width * ahead);
-        float halfWidth = ahead * group->pathLength * 4.0f + group->pathLength;
+        pos += group->along * (group->length * ahead);
+        float halfWidth = ahead * group->halfWidth * 4.0f + group->halfWidth;
         pos += group->across * (Random__FloatSigned() * halfWidth);
     }
     Vec3f normal;
@@ -480,7 +477,7 @@ extern "C" void LeafSystem__UpdateLeaf(LeafSystem* self, LeafMover* mover, float
         float ahead = Dot(mover->along, dir);
         if (k > 0.0f && power > 0.1f) {
             Vec3f v;
-            if (leaf->resting) {
+            if (leaf->motion.resting) {
                 float x = Random__FloatSigned(), y = Random__FloatSigned(), z = Random__FloatSigned();
                 v.Set(x, y, z);
                 v *= leaf->type->mass * (mover->power * 0.4f + 0.6f);
@@ -493,32 +490,32 @@ extern "C" void LeafSystem__UpdateLeaf(LeafSystem* self, LeafMover* mover, float
                 v = dir * ((1.0f - ahead) * 0.5f);
                 v.y += ahead;
                 SetPush(leaf, v * force);
-                leaf->resting = 0;
+                leaf->motion.resting = 0;
             } else if (dist < mover->nearRadius) {
                 // Close behind it: towards it and up.
                 v.x = -dir.x;
                 v.y = -ahead;
                 v.z = -dir.z;
                 SetPush(leaf, v * force);
-                leaf->resting = 0;
+                leaf->motion.resting = 0;
             }
         }
     }
-    if (!leaf->resting) {
+    if (!leaf->motion.resting) {
         CQueryLine query;
         Vec3f up;
         query.includeMask = kLayerC0000000;
         query.GetRay().SetMode(kRayNearest);
-        query.GetRay().start = leaf->pos;
+        query.GetRay().start = leaf->motion.pos;
         up = Rot(*leaf).Up();
-        const Vec3f& velocity = leaf->velocity;
+        const Vec3f& velocity = leaf->motion.velocity;
         k = NotPositive(Dot(velocity, up));
         Vec3f drag;
         drag = velocity * k * 0.33f;
         leaf->push += drag;
-        leaf->resting = 0;
+        leaf->motion.resting = 0;
         LeafSystem__UpdateLeafTransform(leaf, dt);
-        query.GetRay().Dir() = leaf->pos - query.GetRay().Start();
+        query.GetRay().Dir() = leaf->motion.pos - query.GetRay().Start();
         gCollision->pool.Rewind();
         if (gCollision->Find(&query)) {
             Vec3f pos, normal;

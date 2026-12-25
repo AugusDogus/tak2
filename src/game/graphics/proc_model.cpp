@@ -2,55 +2,15 @@
 #include "game/functions.h"
 #include "game/array.h"
 #include "game/gfx.h"
-
-// Values of the graphics library.
-enum { GX_VA_POS = 9, GX_VA_NRM = 10, GX_VA_CLR0 = 11, GX_VA_TEX0 = 13 };
-enum { GX_INDEX16 = 3 };
-enum { GX_VTXFMT0 = 0, GX_TRIANGLESTRIP = 0x98, GX_TRIANGLEFAN = 0xA0 };
+#include "game/gx.h"
 
 // Bits of VertexBuffer::mask.
 enum { kVertex_Color = 1, kVertex_Normal = 2 };
 // Bit of ProcModel::mode: the runs of indices are fans, not strips.
 enum { kProcModel_Fans = 1 };
 
-// Display list that the GD functions write to.
-struct GDLObj {
-    U8* start;
-    U32 length;
-    U8* ptr;
-    U8* top;
-};
-
-// Attributes of a vertex for GDSetVtxDescv, with the end mark.
-struct VertexDesc {
-    S32 attr, type;
-};
-struct VertexDescList {
-    VertexDesc items[27];
-    S32 count;                   // 0xD8
-
-    VertexDescList() { VertexDescList__Clear(this); }
-    void Add(int attr, int type)
-    {
-        if (count < 26) {
-            items[count].attr = attr;
-            items[count].type = type;
-            count++;
-        }
-    }
-};
-
 extern "C" {
-extern GDLObj* __GDCurrentDL;
 extern Color lbl_804058E8;               // white
-}
-
-inline void CGfxContext::Load(TevMaterial* t)
-{
-    if (!tevLocked && current != t) {
-        GXCallDisplayList(t, t->listSize);
-        current = t;
-    }
 }
 
 inline ProcGeometry::ProcGeometry() : strips(30), indices(100)

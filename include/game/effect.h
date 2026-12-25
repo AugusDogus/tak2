@@ -21,7 +21,7 @@
 class CActor;
 class Sfx3DPlayer;               // game/sound.h
 struct BallisticPath;            // game/floater.h
-struct TextureSetFile;
+struct TextureSet;
 template <class T> struct PooledArray;
 typedef PooledArray<GP(CActor)> IgnoreList; // as in game/query.h
 
@@ -91,7 +91,7 @@ struct EffectHandleMgr {
     GP(EffectHandle) entries;       // 0x04
     IntrusiveList free;             // 0x08
     IntrusiveList used;             // 0x18
-    GP(TextureSetFile) textureSet;  // 0x28, current texture set
+    GP(TextureSet) textureSet;      // 0x28, current texture set
     S32 library;                    // 0x2C, database that it is from
     U16 nextSerial;                 // 0x30
     GP(Vec3f) vertexPos;            // 0x34, double buffered like the next two
@@ -364,7 +364,7 @@ struct TireTrackSet {
     GP(char) name;                  // 0x04, file of the texture
     S32 library;                    // 0x08
     Material material;              // 0x0C, with one stage
-    GP(TextureSetFile) textureSet;  // 0x3C
+    GP(TextureSet) textureSet;      // 0x3C
     List<PooledTireTrack> pieces;   // 0x40
 
     ~TireTrackSet();                                                    // 0x802F66F0

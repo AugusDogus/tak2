@@ -13,24 +13,24 @@ static inline TextureAnim* GetTextureAnim(CActor* actor)
     if (!actor->ts->textureAnim) {
         Model* model = Instance__GetModel(actor->ts);
         Instance* instance = actor->ts;
-        instance->textureAnim = (TextureAnim*)TextureAnim__CreateForSet((int)model->textures);
+        instance->textureAnim = (TextureAnim*)TextureAnim__CreateForSet(model->textures);
     }
     return actor->ts->textureAnim;
 }
 static inline void SetUSpeed(TextureAnim* anim, float speed)
 {
     anim->uSpeed = speed;
-    TextureAnim__RefreshUvFlag((char*)anim);
+    TextureAnim__RefreshUvFlag(anim);
 }
 static inline void SetVSpeed(TextureAnim* anim, float speed)
 {
     anim->vSpeed = speed;
-    TextureAnim__RefreshUvFlag((char*)anim);
+    TextureAnim__RefreshUvFlag(anim);
 }
 static inline void SetSpin(TextureAnim* anim, float speed)
 {
     anim->spin = speed;
-    TextureAnim__RefreshUvFlag((char*)anim);
+    TextureAnim__RefreshUvFlag(anim);
 }
 
 extern "C" {

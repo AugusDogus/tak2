@@ -18,15 +18,6 @@ enum SwimBuoyancy {
 };
 enum { SWIM_BUOYANT = 0x2 };    // bit of SWIM_ENTERED and SWIM_FREE
 
-// Where a segment meets the water.
-struct WaterHit {
-    Vec3f pos;
-    Vec3f normal;               // 0x0C
-    GP(WaterMesh) mesh;         // 0x18
-    F32 t;                      // 0x1C
-};
-SIZE_CHECK(WaterHit, 0x20);
-
 // Numbers of water pools with a special meaning.
 enum {
     WATER_NONE = -1,

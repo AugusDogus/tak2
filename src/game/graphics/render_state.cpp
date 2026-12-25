@@ -40,7 +40,7 @@ extern "C" void RenderState__Change(int id, int value)
     case kRenderState_Fog:
         if (!lbl_803D6BE0.fog && value == 1) break;
         RenderState__SetFog(value);
-        if (SceneMgr__GetCurrentView()) View__ApplyFogEnable((int)SceneMgr__GetCurrentView(), value == 1);
+        if (SceneMgr__GetCurrentView()) View__ApplyFogEnable(SceneMgr__GetCurrentView(), value == 1);
         break;
     case kRenderState_FogMode: RenderState__SetFogMode(value); break;
     case kRenderState_FogColor: RenderState__SetFogColor(value); break;

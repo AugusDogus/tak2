@@ -95,15 +95,15 @@ void Instance__UVTextureScroll(ts_Actor* ts, int thread) {
     Instance* instance = (Instance*)ts_PopInt(ts, thread);
     if (!instance->textureAnim) {
         Model* model = Instance__GetModel(instance);
-        instance->textureAnim = (TextureAnim*)TextureAnim__CreateForSet((int)model->textures);
+        instance->textureAnim = (TextureAnim*)TextureAnim__CreateForSet(model->textures);
     }
     TextureAnim* anim = instance->textureAnim;
     anim->uSpeed = u;
-    TextureAnim__RefreshUvFlag((char*)anim);
+    TextureAnim__RefreshUvFlag(anim);
     TextureAnim* same = instance->textureAnim;  // without a second variable the code differs
     anim = same;
     anim->vSpeed = v;
-    TextureAnim__RefreshUvFlag((char*)anim);
+    TextureAnim__RefreshUvFlag(anim);
 }
 
 void Rope__SetFixedAttach(ts_Actor* ts) { CRope__SetFixedAttach((CRope*)(CActor*)ts->actorInfo.actor); }

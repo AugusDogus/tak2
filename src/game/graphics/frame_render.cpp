@@ -18,7 +18,7 @@ void Render__DrawFrame() {
     Profiler__Start(PROFILE_CREATE_SHADOWS);
     ShadowMgr__RenderTextures();
     Profiler__Stop(PROFILE_CREATE_SHADOWS);
-    if (lbl_803D6BE0.clearScreen) Gfx__Clear(gScreenWidth.clearFlags, (char*)&gScreenWidth.clearColor, 0);
+    if (lbl_803D6BE0.clearScreen) Gfx__Clear(gScreenWidth.clearFlags, &gScreenWidth.clearColor, 0);
     SceneMgr__RenderAll();
     if (hooks[kFrameHook_AfterScenes].enabled) hooks[kFrameHook_AfterScenes].func(hooks[kFrameHook_AfterScenes].arg);
     Gfx__DrawBlur();

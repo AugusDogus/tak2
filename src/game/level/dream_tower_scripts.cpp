@@ -11,15 +11,6 @@
 #include "game/water.h"
 #include "game/world.h"
 
-// Where a ray meets the water.
-struct WaterHit {
-    Vec3f pos;
-    Vec3f normal;
-    GP(WaterMesh) mesh;
-    F32 t;
-};
-SIZE_CHECK(WaterHit, 0x20);
-
 // Numbers of the first and last floor piece in a range, 255 for none.
 struct FloorRange {
     U8 first, last;

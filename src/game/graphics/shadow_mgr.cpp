@@ -1,18 +1,13 @@
 // The texture shadows (ShadowMgr): every shadow is the picture of an instance as seen from a light, up to four lights
 // each. The pictures are made before the scenes are drawn and are then projected onto the instances around it.
-#define OWNS_8029BD24
 #include "game/functions.h"
 #include "game/camera.h"
 #include "game/gfx.h"
+#include "game/gx.h"
 #include "game/light.h"
 #include "game/model.h"
 #include "game/particle.h"
-
-// Entry of the frustum pool.
-struct PooledFrustum {
-    GP(PooledFrustum) next;
-    Frustum frustum;
-};
+#include "game/scene.h"
 
 struct Mtx34 {
     F32 m[3][4];
@@ -23,14 +18,6 @@ struct MtxWords {
     F32 m[16];
 };
 #define COPY_MTX(to, from) (*(MtxWords*)&(to) = *(const MtxWords*)&(from))
-
-inline void CGfxContext::Load(TevMaterial* t)
-{
-    if (!tevLocked && current != t) {
-        GXCallDisplayList(t, t->listSize);
-        current = t;
-    }
-}
 
 #define kShadowDistance 25.0f       // from the light's camera to the middle of the instance
 #define kShadowFar 29.5f
@@ -44,17 +31,10 @@ extern Vec3f lbl_803D60DC[8];       // scratch for the corners of a frustum in t
 extern Color lbl_80405834[2];       // white, clears the shadow textures
 extern Color lbl_80405838[2];       // blue, for debug lines
 extern Color4 lbl_803A9074;         // colour of the shadows
-extern S32 lbl_803D6C30[];          // draw the frustums of the shadows
 
-int ShadowMgr__AddLight(unsigned id, HwLight* light, float size);
-void ShadowMgr__RemoveLight(unsigned id, HwLight* light);
-void ShadowMgr__RenderShadowTextures(Shadow* shadow);
-Shadow* ShadowMgr__AllocEntry();
-void ShadowMgr__ReleaseLightSlot(Shadow* shadow, int slot);
-
-void Gfx_ClearRect(int flags, const Color* color, const F32* rect) asm("Gfx__Clear");
-void SceneMgr_RenderBuckets(Scene* scene, const Frustum* frustum, const Instance* skip) asm("SceneMgr__RenderAllBucketsCulled");
-int DrawModelBatches(Model* model, const Mtx44* mtx, void* colors, Skeleton* skeleton) asm("Model__DrawBatches");
+// The first has no result and the second no parameter, but the registers need this form.
+int DrawModelBatches(Model* model, Mtx44* mtx, void* colors, Skeleton* skeleton) asm("Model__DrawBatches");
+void CopyFramebuffer(int) asm("TexBind__CopyFramebuffer");
 }
 
 // Allocates the manager and `count` shadows.
@@ -116,7 +96,7 @@ extern "C" void ShadowMgr__SetFollowsLight(unsigned id, int follow)
 {
     Shadow* s = &lbl_803D6D1C.records[id >> 16];
     if (s->handle.id != id) return;
-    s->unk_94 = follow;
+    s->followsLight = follow;
 }
 
 // Gives the shadows of an instance to another one.
@@ -219,7 +199,7 @@ extern "C" void ShadowMgr__RemoveLightFromAll(HwLight* light)
 extern "C" void ShadowMgr__AddLightToAll(HwLight* light)
 {
     for (Shadow* s = lbl_803D6D1C.used.head; s; s = s->next)
-        if (s->unk_94) ShadowMgr__AddLight(s->handle.id, light, 1.0f);
+        if (s->followsLight) ShadowMgr__AddLight(s->handle.id, light, 1.0f);
 }
 
 // Makes the textures of all shadows. The instances are drawn in the colour of the shadows, without depth test, light and
@@ -260,7 +240,7 @@ extern "C" void ShadowMgr__RenderTextures()
     tevColor.g = unpacked.g;
     tevColor.b = unpacked.b;
     tevColor.a = unpacked.a;
-    GXSetTevColor(3, tevColor);
+    GXSetTevColor(GX_TEVREG2, tevColor);
     gGfxContext->Load(gGfxContext->colorMaterial);
     gGfxContext->tevLocked = 1;
     TexBind__Lock(-1);
@@ -305,11 +285,10 @@ extern "C" void ShadowMgr__RenderShadowTextures(Shadow* s)
         rect[1] = 0.0f;
         rect[2] = (float)width / (float)gScreenWidth.mode->fbWidth;
         rect[3] = (float)height / (float)gScreenWidth.mode->efbHeight;
-        Gfx_ClearRect(1, lbl_80405834, rect);
+        Gfx__Clear(kClear_Color, lbl_80405834, rect);
         Gfx__SetViewport(1, 1, width - 2, height - 2);   // the border stays white
         RenderState__Change(kRenderState_CullWinding, (lbl_804057E4->flags & 2) == 0);
-        // The first has no result and the second no parameter, but the registers need this form.
-        TexBind__CopyFramebuffer(DrawModelBatches(model, &s->instance->mtx, s->instance->colors[lod], s->instance->skeleton));
+        CopyFramebuffer(DrawModelBatches(model, &s->instance->mtx, s->instance->colors[lod], s->instance->skeleton));
     }
     lbl_803D6D1C.drawn = 1;
     lbl_803D6D1C.drawing = 0;
@@ -353,7 +332,7 @@ extern "C" void ShadowMgr__ProjectShadows(Scene* scene)
         for (int i = 0; i < s->count; i++) {
             U16 texture;
             TextureMgr__GetRenderTargetSecondaryBinds(0, s->textures[i], &texture, 0, 0, 0);
-            TextureStageState__SetupStage(0, 1, texture, 3, 0, 0, 1);
+            TextureStageState__SetupStage(0, 1, texture, kTevMode_Modulate, 0, 0, 1);
             TextureStageState__Lock(0, kTextureStage_Enabled);
             TextureStageState__Lock(0, kTextureStage_Texture);
             TextureStageState__Lock(0, kTextureStage_TevMode);
@@ -379,7 +358,7 @@ extern "C" void ShadowMgr__ProjectShadows(Scene* scene)
             Mtx44 lightToWorld;
             Matrix__InvertAffine(&s->matrices[i]->mtx, &lightToWorld);
             Frustum__TransformToWorld(&s->frustums[i]->frustum, &lightToWorld);
-            if (lbl_803D6C30[0]) {
+            if (lbl_803D6BE0.debugShadows) {
                 for (int j = 0; j < 8; j++) lbl_803D60DC[j] = lightToWorld.Transform(s->frustums[i]->frustum.corners[j]);
                 DRAW_EDGE(0, 1);
                 DRAW_EDGE(1, 2);
@@ -394,7 +373,7 @@ extern "C" void ShadowMgr__ProjectShadows(Scene* scene)
                 DRAW_EDGE(2, 6);
                 DRAW_EDGE(3, 7);
             }
-            SceneMgr_RenderBuckets(scene, &s->frustums[i]->frustum, s->instance);
+            SceneMgr__RenderAllBucketsCulled(scene, &s->frustums[i]->frustum, s->instance);
             TextureStageState__SelectStage(0);
             MatrixStack__Select(kMatrixStack_Texture);
             MatrixStack__Pop();
@@ -419,7 +398,7 @@ extern "C" Shadow* ShadowMgr__AllocEntry()
     if (s->handle.id == 0) s->handle.part.serial = lbl_803D6D1C.serial++;
     s->instance = 0;
     s->count = 0;
-    s->unk_94 = 0;
+    s->followsLight = 0;
     return s;
 }
 

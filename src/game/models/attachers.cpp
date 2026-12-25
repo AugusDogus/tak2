@@ -8,11 +8,6 @@
 #include "game/offset.h"
 #include "game/script.h"
 
-// The lights of an instance, set up by their constructor.
-struct NewLightSet : LightSet {
-    NewLightSet() asm("LightSet__Construct");
-};
-
 extern "C" {
 extern char lbl_80344EA0[];             // vtable of PooledObject
 extern char lbl_8037FE18[];             // vtable of RayObbPair
@@ -291,7 +286,7 @@ U32 Attacher__AttachModelToBone(Model* model, CActor* actor, Bone* bone, float t
     self->instance->inst.mtx.SetTranslate(self->pos);
     if (self->instance->inst.model->flags & kModelLit) self->instance->inst.lightMask = actor->ts->lightMask;
     else self->instance->inst.lightMask = 0x10 | kLightMask_Lit;
-    self->instance->inst.lights = new NewLightSet;
+    self->instance->inst.lights = new LightSet;
     self->instance->inst.UpdateBounds();
     SceneMgr__AttachInstance(&self->instance->inst, 0, 0);
     self->owner = actor;

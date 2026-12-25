@@ -178,7 +178,7 @@ void AvatarRoamGuardian__DropFireball(AvatarRoamGuardian* self)
         self->fireSound = 0;
     }
     if (self->light) {
-        LightMgr__RemoveDynamicLight(&lbl_803D617C, self->light);
+        LightMgr__RemoveDynamicLight(&lbl_803D617C, (Light*)self->light);
         if (self->light) delete self->light;
         self->light = 0;
     }

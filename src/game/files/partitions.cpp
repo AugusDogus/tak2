@@ -160,7 +160,7 @@ void PartitionMgr__UnloadExpired(LoadContext* self, int unloadAll)
         if (PartitionMgr__ListContains(self, &self->wanted, p->volume)) p->timeLeft = kPartitionKeepTime;
         p->timeLeft -= dt;
         if (p->timeLeft < 0.0f) {
-            SceneNode__Unlink(FindSceneTree(p->database));
+            SceneNode__Unlink((SceneNode*)FindSceneTree(p->database));
             CCollisionMgr__RemoveSection((int)gCollision, p->collision);
             p->volume->flags &= ~kVolumeLoaded;
             Release(self, &self->loaded, p);
@@ -275,7 +275,7 @@ void PartitionMgr__OnPartitionLoaded(LoadContext* self, DatabaseFile* database)
     self->loading->database = database;
     SceneTreeNode* tree = FindSceneTree(self->loading->database);
     tree->flags &= ~kSceneNodeHidden;
-    SceneNode__AddChild((void*)self->loading->volume->unk_088, (char*)tree);
+    SceneNode__AddChild((SceneNode*)self->loading->volume->unk_088, (SceneNode*)tree);
     CCollisionMgr* collision = gCollision;
     self->loading->volume->flags |= kVolumeLoaded;
     self->loading->collision =

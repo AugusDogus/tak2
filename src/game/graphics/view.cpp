@@ -1,57 +1,27 @@
 // Views (projection, viewport, fog, clearing), the drawing of a model's batches, and the lines, spheres and capsules for debugging.
-#define OWNS_802B3FBC
 #include "game/functions.h"
 #include "math/geom.h"
 #include "game/camera.h"
 #include "game/gfx.h"
+#include "game/gx.h"
 #include "game/light.h"
 #include "game/model.h"
-#include "game/offset.h"
+#include "game/scene.h"
 #include "game/texture.h"
 
 extern "C" {
 extern const F32 lbl_80406F70;              // pi / 2
-extern Mtx44 lbl_803DA554;                  // from the view to the environment map
 extern Mtx44 lbl_803DA5E4;                  // model to view, of the model that is drawn
-extern Vec3f lbl_803DA624[12];              // points of the unit circle in the xy plane
 extern Color lbl_804058B8;                  // material colour of the models
 extern TevMaterial* lbl_804058C0;           // setup of the debug lines, made when they are drawn first
 extern Color lbl_804058C4;                  // material colour of the debug lines
 
 void DCFlushRange(void* data, unsigned size);
 void DCFlushRangeNoSync(void* data, unsigned size);
-void CopyToDisplay(int flags, Color* clearColor, Vec4f* viewport) asm("Gfx__Clear");
-
-float View__GetDisplayAspect(View* self);
-void Model__DrawShadowBatches(Model* model, Mtx44* mtx);
-void DebugDraw__QueueLine(const Vec3f* from, const Vec3f* to, const Color* color);
-void View__UpdateFrustum(View* self);
-void View__SetClearColorEnable(View* self, int clear);
-void View__SetViewportRect(View* self, float x, float y, float width, float height);
-Mtx44* View__ApplyProjection(View* self);
 }
-
-// GX vertex attributes and matrix arrays.
-enum {
-    kGXPosition = 9,
-    kGXNormal = 10,
-    kGXColor0 = 11,
-    kGXTexCoord0 = 13,
-    kGXPositionMatrices = 21,
-    kGXNormalMatrices = 22,
-    kGXTextureMatrices = 23
-};
 
 struct GXMtx { F32 m[3][4]; };
 struct GXNormalMtx { F32 m[3][3]; };
-
-inline void CGfxContext::Load(TevMaterial* t)
-{
-    if (!tevLocked && current != t) {
-        GXCallDisplayList(t, t->listSize);
-        current = t;
-    }
-}
 
 // Rotation of a matrix times an affine matrix.
 static inline Mtx44 operator*(const Mat33& a, const Mtx44& b)
@@ -80,15 +50,8 @@ static inline Mtx44 operator*(const Mat33& a, const Mtx44& b)
 static inline int LightingOn()
 {
     if (RenderState__Get(kRenderState_Lighting) == 0 && RenderState__IsLocked(kRenderState_Lighting) != 0) return 0;
-    return lbl_803D6BE4[0];
+    return lbl_803D6BE0.lighting;
 }
-
-// The table of scenes; only the scene that is drawn is used here.
-struct SceneTable {
-    char unk_00[0x3C];
-    Scene* current;
-};
-extern "C" SceneTable lbl_803D6A08;
 
 static inline void CountTriangles(const ModelBatch* batch)
 {
@@ -101,7 +64,6 @@ static inline void CountTriangles(const ModelBatch* batch)
 }
 
 extern "C" {
-
 // Sets the default view of the display: the whole screen.
 void View__Init(View* self)
 {
@@ -117,7 +79,7 @@ void View__Init(View* self)
     self->fogMode = display->fogMode;
     self->fogDensity = display->fogDensity;
     self->clearColor = display->clearColor;
-    View__SetClearColorEnable(self, display->clearFlags & 1);
+    View__SetClearColorEnable(self, display->clearFlags & kClear_Color);
     View__SetViewportRect(self, 0.0f, 0.0f, 1.0f, 1.0f);
 }
 
@@ -142,13 +104,13 @@ void Model__DrawBatches(Model* model, Mtx44* mtx, void* colors, Skeleton* skelet
         if (flags & kModelShadow) Model__DrawShadowBatches(model, &lbl_803DA5E4);
         return;
     }
-    Profiler__Start(3);
+    Profiler__Start(PROFILE_RENDER_IMMEDIATE);
     if ((flags & kModelLit) && !(lbl_804057E4->flags & kInstanceUnlit)) {
-        if (LightingOn()) channel |= 2;
+        if (LightingOn()) channel |= kChannel_Lit;
     }
     if (flags & kModelColors) {
         if (!colors && model->colorSetCount == 1) colors = model->colorSets[0];
-        channel |= 1;
+        channel |= kChannel_VertexColors;
     }
     Gfx__SetMaterialChannel(gGfxContext, channel, &lbl_804058B8);
     if (flags & kModelSkinned) {
@@ -175,11 +137,11 @@ void Model__DrawBatches(Model* model, Mtx44* mtx, void* colors, Skeleton* skelet
         }
         DCFlushRangeNoSync(positions, skeleton->boneCount * sizeof(GXMtx));
         DCFlushRange(normals, skeleton->boneCount * sizeof(GXNormalMtx));
-        GXSetArray(kGXPositionMatrices, positions, sizeof(GXMtx));
-        GXSetArray(kGXNormalMatrices, normals, sizeof(GXNormalMtx));
+        GXSetArray(GX_POS_MTX_ARRAY, positions, sizeof(GXMtx));
+        GXSetArray(GX_NRM_MTX_ARRAY, normals, sizeof(GXNormalMtx));
         if (flags & kModelEnvironmentMap) {
             DCFlushRange(environment, skeleton->boneCount * sizeof(GXMtx));
-            GXSetArray(kGXTextureMatrices, environment, sizeof(GXMtx));
+            GXSetArray(GX_TEX_MTX_ARRAY, environment, sizeof(GXMtx));
         }
     } else {
         MatrixStack__Select(kMatrixStack_Model);
@@ -191,20 +153,20 @@ void Model__DrawBatches(Model* model, Mtx44* mtx, void* colors, Skeleton* skelet
             GXMtx* environment = (GXMtx*)lbl_8040586C->Alloc(0x40);
             Matrix__ToGXMtxThunk(&env, environment->m);
             DCFlushRange(environment, sizeof(GXMtx));
-            GXSetArray(kGXTextureMatrices, environment, sizeof(GXMtx));
+            GXSetArray(GX_TEX_MTX_ARRAY, environment, sizeof(GXMtx));
         }
     }
-    GXSetArray(kGXPosition, model->positions, 12);
-    GXSetArray(kGXNormal, model->normals, 3);
-    GXSetArray(kGXTexCoord0, model->texCoords, 8);
-    GXSetArray(kGXTexCoord0 + 1, model->texCoords, 8);
-    GXSetArray(kGXTexCoord0 + 2, model->texCoords, 8);
-    GXSetArray(kGXTexCoord0 + 3, model->texCoords, 8);
-    GXSetArray(kGXTexCoord0 + 4, model->texCoords, 8);
-    GXSetArray(kGXTexCoord0 + 5, model->texCoords, 8);
-    GXSetArray(kGXTexCoord0 + 6, model->texCoords, 8);
-    GXSetArray(kGXTexCoord0 + 7, model->texCoords, 8);
-    GXSetArray(kGXColor0, colors, flags & kModelColors32 ? 4 : 2);
+    GXSetArray(GX_VA_POS, model->positions, sizeof(Vec3f));
+    GXSetArray(GX_VA_NRM, model->normals, 3);
+    GXSetArray(GX_VA_TEX0, model->texCoords, sizeof(Vec2f));
+    GXSetArray(GX_VA_TEX0 + 1, model->texCoords, sizeof(Vec2f));
+    GXSetArray(GX_VA_TEX0 + 2, model->texCoords, sizeof(Vec2f));
+    GXSetArray(GX_VA_TEX0 + 3, model->texCoords, sizeof(Vec2f));
+    GXSetArray(GX_VA_TEX0 + 4, model->texCoords, sizeof(Vec2f));
+    GXSetArray(GX_VA_TEX0 + 5, model->texCoords, sizeof(Vec2f));
+    GXSetArray(GX_VA_TEX0 + 6, model->texCoords, sizeof(Vec2f));
+    GXSetArray(GX_VA_TEX0 + 7, model->texCoords, sizeof(Vec2f));
+    GXSetArray(GX_VA_CLR0, colors, flags & kModelColors32 ? 4 : 2);
     GXFlush();
     int noDepthWrite = RenderState__Get(kRenderState_DepthWrite) == 0;
     for (ModelBatch* batch = model->batches; batch; batch = batch->next) {
@@ -216,7 +178,7 @@ void Model__DrawBatches(Model* model, Mtx44* mtx, void* colors, Skeleton* skelet
         RenderState__Change(kRenderState_BlendMode, stage->blendMode);
         if (!noDepthWrite && (flags & kModelDepthWrite))
             RenderState__Change(kRenderState_DepthWrite, !(batchFlags & kBatchNoDepthWrite));
-        RenderState__Change(kRenderState_AlphaRef, stage->flags & 0x40 ? 0x60 : 0);
+        RenderState__Change(kRenderState_AlphaRef, stage->flags & kMaterialStage_AlphaTest ? 0x60 : 0);
         int unit = 0;
         for (int i = 0; i < count; i++, stage++) {
             TexBind__SetWrap(stage->texture, stage->wrapS, stage->wrapT, 0);
@@ -229,7 +191,7 @@ void Model__DrawBatches(Model* model, Mtx44* mtx, void* colors, Skeleton* skelet
     }
     if (lbl_803D6A08.current) lbl_803D6A08.current->stats.vertices += model->vertexCount;
     if (skeleton && lbl_803D6A08.current) lbl_803D6A08.current->stats.bonesRendered += skeleton->boneCount;
-    Profiler__Stop(3);
+    Profiler__Stop(PROFILE_RENDER_IMMEDIATE);
 }
 
 // Draws the batches of a model that cast a shadow. `mtx` is the matrix from the model to the view.
@@ -237,8 +199,8 @@ void Model__DrawShadowBatches(Model* model, Mtx44* mtx)
 {
     MatrixStack__Select(kMatrixStack_Model);
     MatrixStack__Load(mtx);
-    GXSetArray(kGXPosition, model->positions, 12);
-    GXSetArray(kGXTexCoord0, model->texCoords, 8);
+    GXSetArray(GX_VA_POS, model->positions, sizeof(Vec3f));
+    GXSetArray(GX_VA_TEX0, model->texCoords, sizeof(Vec2f));
     GXFlush();
     for (ModelBatch* batch = model->batches; batch; batch = batch->next) {
         if (batch->flags & kBatchShadow) {
@@ -263,25 +225,24 @@ static inline void SendPosition(F32 x, F32 y, F32 z) { GX_PIPE.f32 = x; GX_PIPE.
 static inline void SendColor(U8 r, U8 g, U8 b, U8 a) { GX_PIPE.u8 = r; GX_PIPE.u8 = g; GX_PIPE.u8 = b; GX_PIPE.u8 = a; }
 
 extern "C" {
-
 // Draws the queued debug lines and empties the queue.
-int DebugDraw__Flush()
+void DebugDraw__Flush()
 {
     if (lbl_804058BC) {
         if (!lbl_804058C0) {
             Material material;
             material.count = 0;
-            lbl_804058C0 = (TevMaterial*)TevMaterialCache__Get(gGfxContext, &material, 0, 0);
+            lbl_804058C0 = TevMaterialCache__Get(gGfxContext, &material, 0, 0);
         }
         RenderState__Change(kRenderState_CullMode, 2);
         RenderState__Change(kRenderState_KonstAlpha0, RenderState__FloatToBits(1.0f));
         gGfxContext->Load(lbl_804058C0);
-        Gfx__SetMaterialChannel(gGfxContext, 1, &lbl_804058C4);
+        Gfx__SetMaterialChannel(gGfxContext, kChannel_VertexColors, &lbl_804058C4);
         GXSetLineWidth(12, 0);
         GXClearVtxDesc();
-        GXSetVtxDesc(kGXPosition, 1);
-        GXSetVtxDesc(kGXColor0, 1);
-        GXBegin(0xA8, 0, lbl_804058BC * 2);         // lines
+        GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
+        GXSetVtxDesc(GX_VA_CLR0, GX_DIRECT);
+        GXBegin(GX_LINES, GX_VTXFMT0, lbl_804058BC * 2);
         for (U32 i = 0; i < lbl_804058BC; i++) {
             DebugLine* l = &lbl_803DA6B4[i];
             SendPosition(l->from.x, l->from.y, l->from.z);
@@ -410,7 +371,7 @@ void DebugDraw__Capsule(const Vec3f* from, const Vec3f* to, float radius, const 
 // Constructs a view with values of its own instead of those of the display.
 View* View__InitOffscreen(View* self)
 {
-    Frustum__ctor((char*)&self->frustum);
+    Frustum__ctor(&self->frustum);
     memset(self, 0, sizeof(View));
     self->SetAspect(4.0f / 3.0f);
     self->SetFov(65.0f);
@@ -423,7 +384,7 @@ View* View__InitOffscreen(View* self)
 }
 
 // Makes the view current: loads its projection, fog and viewport. The fog state is locked while the fog is off.
-int View__Apply(View* self)
+void View__Apply(View* self)
 {
     self->applying = 1;
     if (self->frustumDirty) {
@@ -450,9 +411,9 @@ int View__Apply(View* self)
 }
 
 // Copies the finished picture of the view to the display and clears for the next one.
-int View__CopyToDisplay(View* self)
+void View__CopyToDisplay(View* self)
 {
-    CopyToDisplay(self->clearFlags, &self->clearColor, &self->viewport);
+    Gfx__Clear(self->clearFlags, &self->clearColor, &self->viewport.x);
 }
 
 void View__UpdateFrustum(View* self)
@@ -476,8 +437,8 @@ void View__ApplyFogEnable(View* self, int on)
 // Chooses whether the colours are cleared when the picture is copied to the display. The depth is always cleared.
 void View__SetClearColorEnable(View* self, int clear)
 {
-    if (clear) self->clearFlags = 3;
-    else self->clearFlags = 2;
+    if (clear) self->clearFlags = kClear_Color | kClear_Depth;
+    else self->clearFlags = kClear_Depth;
 }
 
 // Sets the viewport in shares of the screen, and the aspect ratio that goes with it.

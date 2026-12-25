@@ -47,15 +47,6 @@ enum {
     kPhasingInvisible = 4
 };
 
-// Where a segment meets a water surface.
-struct WaterHit {
-    Vec3f pos;
-    Vec3f normal;
-    GP(void) mesh;
-    F32 t;
-};
-SIZE_CHECK(WaterHit, 0x20);
-
 extern "C" {
 extern S32 lbl_80405F88;                // random seed
 extern GP(GroundShadowMgr) gShadows;

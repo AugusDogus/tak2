@@ -168,19 +168,19 @@ void ItemDisplay__ShowIcon(CAvatar* avatar, int player, int icon, int count, int
             ingredient = 1;
             void* textures = lbl_80404EA0;
             float x = ItemDisplay__ScreenX(player, lbl_8039166C[kPlaceIngredient] - 0.02f);
-            lbl_80404EAC[player] = Sprite__CreateQuads(textures, icon, x, ItemDisplay__ScreenY(player, lbl_8039167C[kPlaceIngredient] - 0.06f),
+            lbl_80404EAC[player] = Sprite__CreateQuads((int)textures, icon, x, ItemDisplay__ScreenY(player, lbl_8039167C[kPlaceIngredient] - 0.06f),
                                                0.75f, 0.75f, 0x4200, 0x2000, 0xFFFFFF, 0xAA);
         } else {
             other = 1;
             if (icon == kIconRiftPiece) {
                 void* textures = lbl_80404EA0;
                 float x = ItemDisplay__ScreenX(player, lbl_8039166C[kPlaceItem] - 0.21f);
-                lbl_80404EAC[player] = Sprite__CreateQuads(textures, kIconRiftPiece, x, ItemDisplay__ScreenY(player, lbl_8039167C[kPlaceItem] - 0.1f),
+                lbl_80404EAC[player] = Sprite__CreateQuads((int)textures, kIconRiftPiece, x, ItemDisplay__ScreenY(player, lbl_8039167C[kPlaceItem] - 0.1f),
                                                    0.75f, 0.75f, 0x4200, 0x2000, 0xFFFFFF, 0xAA);
             } else {
                 void* textures = lbl_80404EA0;
                 float x = ItemDisplay__ScreenX(player, lbl_8039166C[kPlaceItem] - 0.15f);
-                lbl_80404EAC[player] = Sprite__CreateQuads(textures, icon, x, ItemDisplay__ScreenY(player, lbl_8039167C[kPlaceItem] - 0.1f),
+                lbl_80404EAC[player] = Sprite__CreateQuads((int)textures, icon, x, ItemDisplay__ScreenY(player, lbl_8039167C[kPlaceItem] - 0.1f),
                                                    0.75f, 0.75f, 0x4200, 0x2000, 0xFFFFFF, 0xAA);
             }
         }

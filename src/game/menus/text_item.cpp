@@ -400,7 +400,7 @@ void TextItem::Layout(int measure, TextBounds* bounds)
         int quad = quads[i].quad;
         if (!quad) {
             if (shadowQuads[i]) {
-                EffectHandle__Release(shadowQuads[i]);
+                EffectHandle__Release((int)shadowQuads[i]);
                 shadowQuads[i] = 0;
             }
             continue;
@@ -412,7 +412,7 @@ void TextItem::Layout(int measure, TextBounds* bounds)
         EffectHandle__GetInfo(quad, &flags, &quadPos, &quadTexCoord, &quadColors);
         if (flags & kQuadHidden) {
             if (shadowQuads[i]) {
-                EffectHandle__Release(shadowQuads[i]);
+                EffectHandle__Release((int)shadowQuads[i]);
                 shadowQuads[i] = 0;
             }
             continue;
@@ -510,7 +510,7 @@ void TextItem::ReserveGlyphs(int n)
     } else {
         memcpy(resized, glyphs.items, n * sizeof(TextGlyph));
         for (int i = n; i < glyphs.count; i++)
-            if (glyphs.items[i].quad) EffectHandle__Release(glyphs.items[i].quad);
+            if (glyphs.items[i].quad) EffectHandle__Release((int)glyphs.items[i].quad);
     }
     if (glyphs.items) delete[] glyphs.items;
     glyphs.items = resized;
@@ -522,7 +522,7 @@ void TextItem::DeleteGlyphs()
 {
     if (glyphs.items) {
         for (int i = 0; i < glyphs.count; i++) {
-            if (glyphs.items[i].quad) EffectHandle__Release(glyphs.items[i].quad);
+            if (glyphs.items[i].quad) EffectHandle__Release((int)glyphs.items[i].quad);
         }
         if (glyphs.items) delete[] glyphs.items;
         glyphs.items = 0;
@@ -544,7 +544,7 @@ void TextItem::ReserveGlyphShadows(int n)
     } else {
         memcpy(resized, shadows.quads, n * sizeof(S32));
         for (int i = n; i < shadows.count; i++) {
-            if (shadows.quads[i]) EffectHandle__Release(shadows.quads[i]);
+            if (shadows.quads[i]) EffectHandle__Release((int)shadows.quads[i]);
         }
     }
     if (shadows.quads) delete[] shadows.quads;
@@ -557,7 +557,7 @@ void TextItem::DeleteShadowSprites()
 {
     if (!shadows.quads) return;
     for (int i = 0; i < shadows.count; i++) {
-        if (shadows.quads[i]) EffectHandle__Release(shadows.quads[i]);
+        if (shadows.quads[i]) EffectHandle__Release((int)shadows.quads[i]);
         shadows.quads[0] = 0;   // the first entry every time, not entry i
     }
     if (shadows.quads) delete[] shadows.quads;

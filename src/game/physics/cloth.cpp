@@ -68,7 +68,7 @@ extern "C" SecondaryModel* SecondaryModel__Construct(SecondaryModel* self, Cloth
         for (j = 0; j < 8; j++) {
             sizes.size[j] = j < layers ? 2 : 0;
         }
-        VertexBufferRef__Create(&self->buffers[i], count, 3, sizes.size);
+        VertexBufferRef__Create(&self->buffers[i], count, 3, (U32*)sizes.size);
         VertexBufferRef__BeginWrite(&self->buffers[i]);
         for (j = 0; j < count; j++) {
             self->buffers[i].Color(j) = 0xFFFFFFFF;

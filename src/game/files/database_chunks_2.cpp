@@ -535,7 +535,7 @@ extern "C" void Bone__AddToGroups(Bone* bone, BoneGroup* groups)
 extern "C" int SceneTree__LoadChunk(SceneNode* root, DatabaseChunk* chunk, GP(void)* out, S32* size)
 {
     DatabaseTable* instances = FindTable(kChunkInstances, chunk);
-    SceneTree__SetRelocationBase((int)root, (int)root, (int)instances);
+    SceneTree__SetRelocationBase(root, (char*)root, instances);
     SceneTree__Relocate(root);
     return Keep(root, chunk, out, size);
 }

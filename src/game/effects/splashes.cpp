@@ -77,10 +77,10 @@ int SplashSpawner__Spawn(SplashSpawner*, int kind, Vec3f* pos)
         Vec3f scale = lbl_803C5EAC[kind];
         CSimple__SetScale(actor, &scale);
         ts_Actor* ts = actor->ts;
-        if (ts->textureAnim == 0) ts->textureAnim = (TextureAnim*)TextureAnim__CreateForSet(GetFirstTextureSet());
+        if (ts->textureAnim == 0) ts->textureAnim = (TextureAnim*)TextureAnim__CreateForSet((TextureSet*)GetFirstTextureSet());
         TextureAnim* anim = actor->ts->textureAnim;
         anim->uSpeed = 0.5f;
-        TextureAnim__RefreshUvFlag((char*)anim);
+        TextureAnim__RefreshUvFlag(anim);
         char motion[100];
         sprintf(motion, "%s.mdb", (const char*)lbl_803A0218[kind]);
         CActor__LoadMotionFrom(actor, "Environ\\WaterEffects", motion, 0, 0, 0, 0xFFFF);

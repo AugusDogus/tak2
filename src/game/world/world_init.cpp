@@ -87,7 +87,7 @@ int CWorld__InitViews(CWorld* self) {
     }
     char* tree = dblFindSection(kChunkSceneTree, "1000", gDataPath.database, 0);
     char* volumes = dblFindSection(kChunkPartitionVolumes, "1000", gDataPath.database, 0);
-    SceneMgr__SetSceneTree(tree, volumes, 0);
+    SceneMgr__SetSceneTree((SceneNode*)tree, (DatabaseTable*)volumes, 0);
     return 1;
 }
 
@@ -328,7 +328,7 @@ int CWorld__LoadEffects(CWorld* self) {
     LeafSystem* leaves = LeafSystem__Construct((LeafSystem*)::operator new(sizeof(LeafSystem)));
     gWorldFx612 = leaves;
     LeafSystem__Init(leaves);
-    gWater = Water__ctor((CWaterMgr*)::operator new(sizeof(CWaterMgr)));
+    gWater = new CWaterMgr;
     gSplashes = Water__Construct((CSplashMgr*)::operator new(sizeof(CSplashMgr)));
     CWorld__SetScreenEffect(gLevels[self->setup->level].screenEffect);
     return 1;

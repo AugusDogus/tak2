@@ -68,7 +68,7 @@ DinkyProgressMeters::DinkyProgressMeters() {
         corners[2].Set(left + caps[0].width, top + caps[0].height, 0.0f);
         corners[3].Set(left, top + caps[0].height, 0.0f);
         caps[0].quad = (EffectHandle*)EffectHandle__Create(0x12, kDinkyQuadGroup, 0x2002, kDinkyQuadFlags, corners, uvs, 0, -1);
-        EffectHandle__SetAlpha(caps[0].quad, 0);
+        EffectHandle__SetAlpha((int)caps[0].quad, 0);
     }
     {
         float left = caps[1].x, top = caps[1].y;
@@ -77,7 +77,7 @@ DinkyProgressMeters::DinkyProgressMeters() {
         corners[2].Set(left + caps[1].width, top + caps[1].height, 0.0f);
         corners[3].Set(left, top + caps[1].height, 0.0f);
         caps[1].quad = (EffectHandle*)EffectHandle__Create(0x13, kDinkyQuadGroup, 0x2002, kDinkyQuadFlags, corners, uvs, 0, -1);
-        EffectHandle__SetAlpha(caps[1].quad, 0);
+        EffectHandle__SetAlpha((int)caps[1].quad, 0);
     }
     for (int i = 0; i < 2; i++) {
         int portrait = DinkMeters__GetPortraitImage(i);
@@ -87,7 +87,7 @@ DinkyProgressMeters::DinkyProgressMeters() {
         corners[2].Set(left + markers[i].width, top + markers[i].height, 0.0f);
         corners[3].Set(left, top + markers[i].height, 0.0f);
         markers[i].quad = (EffectHandle*)EffectHandle__Create(portrait, kDinkyQuadGroup, 0x2002, kDinkyQuadFlags, corners, uvs, 0, -1);
-        EffectHandle__SetAlpha(markers[i].quad, 0);
+        EffectHandle__SetAlpha((int)markers[i].quad, 0);
     }
     float half = bar.height * 0.5f;
     float left = bar.x, top = bar.y - half;
@@ -97,7 +97,7 @@ DinkyProgressMeters::DinkyProgressMeters() {
     corners[2].Set(right, bottom, 0.0f);
     corners[3].Set(left, bottom, 0.0f);
     bar.quad = (EffectHandle*)EffectHandle__Create(0x15, kDinkyQuadGroup, 0x2001, kDinkyQuadFlags, corners, uvs, 0, -1);
-    EffectHandle__SetAlpha(bar.quad, 0);
+    EffectHandle__SetAlpha((int)bar.quad, 0);
     progress[0] = 0.0f;
     progress[1] = 0.0f;
 }
@@ -116,11 +116,11 @@ DinkyProgressMeters::~DinkyProgressMeters() {
 }
 
 static inline void SetAlpha(DinkyProgressMeters* meters, int alpha) {
-    EffectHandle__SetAlpha(meters->markers[0].quad, alpha);
-    EffectHandle__SetAlpha(meters->markers[1].quad, alpha);
-    EffectHandle__SetAlpha(meters->bar.quad, alpha);
-    EffectHandle__SetAlpha(meters->caps[0].quad, alpha);
-    EffectHandle__SetAlpha(meters->caps[1].quad, alpha);
+    EffectHandle__SetAlpha((int)meters->markers[0].quad, alpha);
+    EffectHandle__SetAlpha((int)meters->markers[1].quad, alpha);
+    EffectHandle__SetAlpha((int)meters->bar.quad, alpha);
+    EffectHandle__SetAlpha((int)meters->caps[0].quad, alpha);
+    EffectHandle__SetAlpha((int)meters->caps[1].quad, alpha);
 }
 
 // Moves the portraits of the players along the bar. The meters are hidden while a modal element is up.
@@ -366,7 +366,7 @@ DinkySplitScreenBorder::DinkySplitScreenBorder() {
     uvs[2].Set(1.0f, 1.0f);
     uvs[3].Set(0.0f, 1.0f);
     bar.quad = (EffectHandle*)EffectHandle__Create(0x15, kDinkyQuadGroup, 0x2001, kDinkyQuadFlags, corners, uvs, 0, -1);
-    EffectHandle__SetAlpha(bar.quad, 0);
+    EffectHandle__SetAlpha((int)bar.quad, 0);
 }
 
 DinkySplitScreenBorder::~DinkySplitScreenBorder() {
@@ -375,8 +375,8 @@ DinkySplitScreenBorder::~DinkySplitScreenBorder() {
 }
 
 void DinkySplitScreenBorder::Update() {
-    if (lbl_804050E8) EffectHandle__SetAlpha(bar.quad, 0);
-    else EffectHandle__SetAlpha(bar.quad, 0xFF);
+    if (lbl_804050E8) EffectHandle__SetAlpha((int)bar.quad, 0);
+    else EffectHandle__SetAlpha((int)bar.quad, 0xFF);
 }
 
-void DinkySplitScreenBorder::Hide() { EffectHandle__SetAlpha(bar.quad, 0); }
+void DinkySplitScreenBorder::Hide() { EffectHandle__SetAlpha((int)bar.quad, 0); }

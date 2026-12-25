@@ -90,14 +90,14 @@ extern "C" int ParticleMgr__FindLibrary(int handle)
 extern "C" void fn_8028D338(int library)
 {
     void* textures = gParticleSystem.textureSets[library];
-    if (textures) fn_802B7F40((int)textures, 0);
+    if (textures) fn_802B7F40((TextureSet*)textures, 0);
 }
 
 // After the particles of a library are drawn.
 extern "C" void fn_8028D378(int library)
 {
     void* textures = gParticleSystem.textureSets[library];
-    if (textures) fn_802B7F34((int)textures, 0);
+    if (textures) fn_802B7F34((TextureSet*)textures, 0);
 }
 
 extern "C" void ParticleMgr__SetCollideCallback(ParticleCollideFn collide) { gParticleSystem.collide = collide; }

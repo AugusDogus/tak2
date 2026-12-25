@@ -74,7 +74,7 @@ extern "C" int main(int argc, char** argv) {
 
 EngineBase::EngineBase() {
     quit = 0;
-    gGfxContext = (CGfxContext*)CGfxContext__ctor(operator new(sizeof(CGfxContext)));
+    gGfxContext = CGfxContext__ctor((CGfxContext*)operator new(sizeof(CGfxContext)));
     resetBlocked = 0;
 }
 

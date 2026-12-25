@@ -1,5 +1,4 @@
 // Texture manager: creating texture animations, replacing one texture by another, and the textures the frame buffer is copied to.
-#define OWNS_802B81D8
 #include "game/functions.h"
 #include "game/texture.h"
 
@@ -13,10 +12,9 @@ extern "C" {
 unsigned short TextureMgr__GetDefaultTexture() { return lbl_803DAE68.defaultTexture; }
 
 // Starts an animation of a texture set at `frame`; frameTime in milliseconds, -1 for one that does not advance.
-TextureAnim* TextureAnim__Create(TextureSet* set, TextureAnimFile* file, int frame, int frameTime)
+TextureAnim* TextureAnim__Create(TextureSet* set, TextureAnimFile* file, U16 frame, S16 frameTime)
 {
-    void* memory = Heap_New(sizeof(TextureAnim));
-    TextureAnim* anim = (TextureAnim*)TextureAnim__Init(memory, (int)set, (int)file, frame, frameTime);
+    TextureAnim* anim = TextureAnim__Init((TextureAnim*)Heap_New(sizeof(TextureAnim)), set, file, frame, frameTime);
     SList__PushFront(&lbl_803DAE68.anims, anim);
     return anim;
 }
@@ -24,8 +22,7 @@ TextureAnim* TextureAnim__Create(TextureSet* set, TextureAnimFile* file, int fra
 // Animation without frames, for moving texture coordinates only.
 TextureAnim* TextureAnim__CreateForSet(TextureSet* set)
 {
-    void* memory = Heap_New(sizeof(TextureAnim));
-    TextureAnim* anim = (TextureAnim*)TextureAnim__Init(memory, (int)set, 0, 0, -1);
+    TextureAnim* anim = TextureAnim__Init((TextureAnim*)Heap_New(sizeof(TextureAnim)), set, 0, 0, -1);
     SList__PushFront(&lbl_803DAE68.anims, anim);
     return anim;
 }
@@ -38,7 +35,7 @@ static inline TextureAnimFile* FindAnimFile(TextureSet* set, int texture)
 }
 
 // Starts the animation of texture number `texture` of the set; 0 if it has none.
-TextureAnim* TextureAnim__CreateForTexture(TextureSet* set, int texture, int frame, int frameTime)
+TextureAnim* TextureAnim__CreateForTexture(TextureSet* set, int texture, U16 frame, S16 frameTime)
 {
     TextureAnimFile* file = FindAnimFile(set, texture);
     if (file) return TextureAnim__Create(set, file, frame, frameTime);
@@ -53,7 +50,7 @@ unsigned short TextureMgr__IsReplaceSearching() { return lbl_803DAE68.replaceSea
 unsigned short TextureMgr__IsReplaceOn() { return lbl_803DAE68.replaceOn; }
 
 // Replaces `texture` from now on; called when a texture with replaceName in its name is loaded.
-void TextureMgr__StartReplace(short texture)
+void TextureMgr__StartReplace(U16 texture)
 {
     TextureMgr* mgr = &lbl_803DAE68;
     mgr->replaceOn = 1;

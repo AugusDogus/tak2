@@ -67,7 +67,7 @@ int SecondaryModelSet__AddModel(SecondaryModelSet* set, ClothDef* def, CActor* a
 
 void SecondaryModelSet__SetVisibilitySetByName(SecondaryModelSet* set, const char* name)
 {
-    for (int i = 0; i < set->count; i++) SceneMgr__AttachInstance(&set->instances[i], 0, (int)name);
+    for (int i = 0; i < set->count; i++) SceneMgr__AttachInstance(&set->instances[i], 0, name);
 }
 
 void SecondaryModelSet__SetVisibilitySetByIndex(SecondaryModelSet* set, int index)

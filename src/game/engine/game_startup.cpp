@@ -47,7 +47,6 @@ void VIWaitForRetrace();
 int DVDGetDriveStatus();
 
 void SetGameTitle(const char* title) asm("File__SetGameName");
-void SetClearColor(Color color) asm("Gfx__SetClearColor");
 void* LoadDatabase(const char* name, int, int) asm("dblLoad");
 // The caller sets no argument for the volume: it is still in f1 from Audio__GetMasterSfxVolume.
 int SetDialogVolumeToSfx(void* sound) asm("Audio__SetMasterDialogVolume");
@@ -112,7 +111,7 @@ int CGameMgr::Init()
         fn_802BEF44();
         fn_801B88C8();
         int black = titleShown;
-        Gfx__SetClearColor(&black);
+        Gfx__SetClearColor(*(Color*)&black);
         Gfx__SetClearColorEnabled(1);
         for (int i = 0; i <= 3; i++) {
             Render__DrawFrame();
@@ -253,7 +252,7 @@ int CGameMgr__SetDisplayDefaults()
     Color color = { 0x94, 0xB0, 0xB4, 0 };
     Gfx__SetNearZ(nearZ);
     Gfx__SetFarZ(farZ);
-    SetClearColor(color);
+    Gfx__SetClearColor(color);
     Gfx__SetFogEnabled(1);             // fog on
     Gfx__SetFogStart(farZ * 0.4f);   // from here
     Gfx__SetFogEnd(farZ);          // to here

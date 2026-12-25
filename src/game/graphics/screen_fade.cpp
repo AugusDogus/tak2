@@ -1,5 +1,4 @@
 // Fades of the screen or of a single scene (Fade__*): a sprite in front of the picture that changes colour and alpha.
-#define OWNS_80299188
 #include "game/functions.h"
 #include "game/camera.h"
 #include "game/effect.h"
@@ -24,19 +23,11 @@ struct DistortionWave {
 SIZE_CHECK(DistortionWave, 0x14);
 
 extern "C" {
-extern U32 lbl_803A8EE4[];          // colours the sprite starts with
+extern Color lbl_803A8EE4[4];       // colours the sprite starts with
 extern Vec3f lbl_803D5B94[4];       // corners of the screen
 extern S32 lbl_80406030;            // lbl_803D5B94 is set
 extern Vec3f lbl_803D5BC4[4];       // corners of the last scene that was faded
 extern S32 lbl_80406034;            // lbl_803D5BC4 was constructed
-
-void Fade__StartOutColors(int flags, Color from, Color to, float seconds, int additive, int gameTime, int scene, float distortSize, float distortAmplitude);
-void Fade__StartInColors(int flags, Color to, float seconds, int additive, int gameTime, int scene, float distortSize, float distortAmplitude);
-Color Fade__GetColor(int scene);
-void Fade__Kill(ScreenFade* fade);
-ScreenFade* Fade__Find(int scene);
-void Fade__Start(U32 flags, float seconds, Color from, Color to, int additive, float distortSize, float distortAmplitude, int gameTime, int scene);
-Scene* SceneMgr__GetScene(U32 handle);
 
 // Starts fade out number `preset` of the table. For all functions here scene 0 is the whole screen.
 void Fade__StartOutPreset(int preset, int gameTime, int scene) {

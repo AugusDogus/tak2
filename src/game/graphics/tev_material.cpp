@@ -1,42 +1,13 @@
 // Texture combiner (TEV) setups built from materials, their cache, and the graphics context that keeps the state of the chip.
-#define OWNS_802BBDE4
 #include "game/functions.h"
 #include "game/gfx.h"
-
-// Values of the graphics library.
-enum { GX_TEXCOORD0 = 0, GX_TEXCOORD_NULL = 0xFF };
-enum { GX_TEXMAP0 = 0, GX_TEXMAP_NULL = 0xFF };
-enum { GX_COLOR0 = 0, GX_ALPHA0 = 2, GX_COLOR0A0 = 4, GX_COLOR1A1 = 5, GX_COLOR_NULL = 0xFF };
-enum { GX_TG_MTX3x4 = 0, GX_TG_MTX2x4 = 1 };
-enum { GX_TG_POS = 0, GX_TG_NRM = 1, GX_TG_TEX0 = 4 };
-enum { GX_PNMTX0 = 0, GX_TEXMTX0 = 30, GX_IDENTITY = 60, GX_PTIDENTITY = 125 };
-enum { GX_TEVPREV = 0, GX_TEVREG0 = 1, GX_TEVREG1 = 2 };
-enum { GX_TEV_ADD = 0, GX_TB_ZERO = 0, GX_CS_SCALE_1 = 0 };
-enum { GX_CC_CPREV = 0, GX_CC_APREV = 1, GX_CC_C0 = 2, GX_CC_C1 = 4, GX_CC_C2 = 6, GX_CC_TEXC = 8, GX_CC_TEXA = 9, GX_CC_RASC = 10,
-       GX_CC_KONST = 14, GX_CC_ZERO = 15 };
-enum { GX_CA_APREV = 0, GX_CA_A0 = 1, GX_CA_A1 = 2, GX_CA_A2 = 3, GX_CA_TEXA = 4, GX_CA_RASA = 5, GX_CA_KONST = 6, GX_CA_ZERO = 7 };
-enum { GX_TEV_KCSEL_1 = 0, GX_TEV_KCSEL_K1_A = 0x1D };
-enum { GX_TEV_KASEL_1 = 0, GX_TEV_KASEL_K0_A = 0x1C, GX_TEV_KASEL_K1_A = 0x1D };
-enum { GX_CULL_NONE = 0, GX_CULL_FRONT = 1, GX_CULL_BACK = 2 };
-enum { GX_SRC_REG = 0, GX_SRC_VTX = 1, GX_DF_CLAMP = 2, GX_AF_SPOT = 1 };
+#include "game/gx.h"
 
 const int kTevListSize = 0x400;
 const int kMatrixListSize = 0xA0;
 
-// Display list that the GD functions write to.
-struct GDLObj {
-    char* start;
-    U32 length;
-    char* ptr;
-    char* top;
-};
-
 extern "C" {
-extern GDLObj* __GDCurrentDL;
 extern volatile S32 lbl_80406060;        // lights in use, a bit for each; every use reads it again
-void TevMaterial__InitDefaults(TevMaterial* self);
-void TevMaterial__BuildDisplayList(TevMaterial* self);
-void TevMaterial__Bind(CGfxContext* self, int flags);
 }
 
 // Macros, because the constants must not become parameters of an inline function for the code to come out right.
@@ -511,11 +482,11 @@ extern "C" void TevMaterialCache__Clear(CGfxContext* self)
     }
 }
 
-// Sets the material colour and where the colour channels take their input from. mode is a set of bits: 1 vertex colours, 2 lighting.
+// Sets the material colour and where the colour channels take their input from (`mode` is a set of ChannelMode).
 extern "C" void Gfx__SetMaterialChannel(CGfxContext* self, int mode, Color* color)
 {
     if (self->channelLocked) return;
-    if (mode & 2) RenderState__Change(kRenderState_LightsChanged, 1);
+    if (mode & kChannel_Lit) RenderState__Change(kRenderState_LightsChanged, 1);
     if (color->r != self->materialColor.r || color->g != self->materialColor.g || color->b != self->materialColor.b ||
         color->a != self->materialColor.a) {
         self->materialColor = *color;
@@ -525,15 +496,15 @@ extern "C" void Gfx__SetMaterialChannel(CGfxContext* self, int mode, Color* colo
     int lights = lbl_80406060;
     self->channelMode = mode;
     self->channelLights = lights;
-    if (mode & 2) {
-        if (mode & 1) {
+    if (mode & kChannel_Lit) {
+        if (mode & kChannel_VertexColors) {
             GXSetChanCtrl(GX_COLOR0, 1, GX_SRC_VTX, GX_SRC_REG, lights, GX_DF_CLAMP, GX_AF_SPOT);
             GXSetChanCtrl(GX_ALPHA0, 0, GX_SRC_REG, GX_SRC_VTX, 0, GX_DF_CLAMP, GX_AF_SPOT);
         } else {
             GXSetChanCtrl(GX_COLOR0, 1, GX_SRC_REG, GX_SRC_REG, lights, GX_DF_CLAMP, GX_AF_SPOT);
             GXSetChanCtrl(GX_ALPHA0, 0, GX_SRC_REG, GX_SRC_REG, 0, GX_DF_CLAMP, GX_AF_SPOT);
         }
-    } else if (mode & 1) {
+    } else if (mode & kChannel_VertexColors) {
         GXSetChanCtrl(GX_COLOR0A0, 0, GX_SRC_REG, GX_SRC_VTX, 0, GX_DF_CLAMP, GX_AF_SPOT);
     } else {
         GXSetChanCtrl(GX_COLOR0A0, 0, GX_SRC_REG, GX_SRC_REG, 0, GX_DF_CLAMP, GX_AF_SPOT);

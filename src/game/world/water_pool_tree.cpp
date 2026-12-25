@@ -17,16 +17,6 @@ enum { kQuad_NorthWest, kQuad_NorthEast, kQuad_SouthWest, kQuad_SouthEast };
 // WaterPoolSwell::kind
 enum { kSwell_Segment = 0, kSwell_Arc = 1 };
 
-// WaterPoolSurface::swells and swellCount as one member, which the code of WaterPoolSurface__GetSwellHeight needs.
-struct WaterPoolSwellList {
-    WaterPoolSwell* items;
-    S32 count;
-
-    int Count() const { return count; }
-    WaterPoolSwell& operator[](int i) { return items[i]; }
-};
-static inline WaterPoolSwellList& Swells(WaterPoolSurface* self) { return *(WaterPoolSwellList*)&self->swells; }
-
 extern "C" {
 // Constant here, a variable in math/geom.h: the code of this file needs it so.
 extern const F32 kTwoPi asm("lbl_80406F6C");
@@ -282,8 +272,8 @@ float WaterPoolSurface__GetSwellHeight(WaterPoolSurface* self, float x, float z)
     float sum = 0.0f;
     int hits = 0;
     float d;
-    for (int i = 0; i < Swells(self).Count(); i++) {
-        WaterPoolSwell* swell = &Swells(self)[i];
+    for (int i = 0; i < self->swells.Count(); i++) {
+        WaterPoolSwell* swell = &self->swells[i];
         switch (swell->kind) {
         case kSwell_Segment: d = WaterPoolSurface__DistToSwellSegment(self, swell, x, z); break;
         case kSwell_Arc: d = WaterPoolSurface__DistToSwellArc(self, swell, x, z); break;

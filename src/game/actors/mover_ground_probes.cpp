@@ -7,15 +7,6 @@
 #include "game/water.h"
 #include "math/geom.h"
 
-// Where a segment meets a water surface or a water pool.
-struct WaterHit {
-    Vec3f pos;
-    Vec3f normal;
-    GP(WaterMesh) mesh;
-    F32 t;
-};
-SIZE_CHECK(WaterHit, 0x20);
-
 // Corner of a box: which of the six floats of the Aabb are its x, y and z.
 struct BoxCorner {
     S32 x, y, z;

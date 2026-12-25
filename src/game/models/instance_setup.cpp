@@ -57,7 +57,7 @@ int Instance__InitFromModel(const ModelRef* ref, Instance* inst, InstanceInfo* i
             }
         }
     }
-    inst->lights = LightSet__Construct(new LightSet);
+    inst->lights = new LightSet;
     // For a set of levels of detail this reads the flags out of the LodSet.
     if (inst->model->flags & kModelLit) {
         inst->lightMask |= kLightMask_Lit | kLightMask_Ambient | kLightMask_Directional;

@@ -670,6 +670,16 @@ struct SceneLight;
 struct UnusedRecord;
 struct CollisionPair;
 struct TargetSearch;
+struct GlowSprite;
+struct QuadColor;
+struct QuadPos;
+class SceneMgr;
+struct Shadow;
+struct TexBindBlock;
+struct TexBindTable;
+struct TextureRenderTarget;
+struct UnusedStatic;
+struct VertexDescList;
 extern "C" {
 void* fn_80190B8C(void*, int, unsigned);
 #ifndef OWNS_800034A0
@@ -8172,12 +8182,12 @@ void* AnimationTable__Load(const char* path, ts_Actor* actor, int slot);
 void* AnimationTable__BindAnimation(void* file, ts_Actor* actor, int slot);
 Animation* AnimationTable__GetById(AnimationTable* self, int id);
 int Bits__CountTrailingOnes16(unsigned bits);
-void SceneNode__Init(void*);
-void SceneNode__AddChild(void* self, char* child);
-void SceneNode__Unlink(void*);
-void SceneTree__SetFrustum(void*, int);
-char* SceneNode__FindChild(char* self, Instance* inst);
-void SceneTree__SetRelocationBase(int, int, int);
+void SceneNode__Init(SceneNode* self);
+void SceneNode__AddChild(SceneNode* self, SceneNode* child);
+void SceneNode__Unlink(SceneNode* self);
+void SceneTree__SetFrustum(SceneNode* root, Frustum* frustum);
+SceneNode* SceneNode__FindChild(SceneNode* self, Instance* inst);
+void SceneTree__SetRelocationBase(SceneNode* root, char* base, DatabaseTable* instances);
 #endif
 #ifndef OWNS_8028201C
 void SceneTree__Render(SceneNode* node);
@@ -8452,55 +8462,55 @@ int ProjectedTexture__IsActive();
 void ProjectedTexture__BeginPass(int blendMode);
 void ProjectedTexture__EndPass();
 void LoadIdleCallback();
-void Fade__StartOutPreset(int, int, int);
-void Fade__StartInPreset(int, int, int);
-void Fade__StartOut(int, float, int*, int, float, float, int, int);  // declared differently in Game__FadeOutLikeThis
+void Fade__StartOutPreset(int preset, int gameTime, int scene);
+void Fade__StartInPreset(int preset, int gameTime, int scene);
+void Fade__StartOut(int flags, float seconds, Color color, int additive, float distortSize, float distortAmplitude, int gameTime, int scene);
 void Fade__StartIn(int flags, float seconds, int additive, float distortSize, float distortAmplitude, int gameTime, int scene);
 void Fade__StartOutColors(int flags, Color from, Color to, float seconds, int additive, int gameTime, int scene, float distortSize, float distortAmplitude);
 void Fade__StartInColors(int flags, Color to, float seconds, int additive, int gameTime, int scene, float distortSize, float distortAmplitude);
-int Fade__IsFadedOut(int);
-int Fade__IsActive(int);
-int Fade__IsFadingOut(int);
-Color Fade__GetColor(int, ...);  // declared differently in LoadingScreen__Begin Fade__GetColor
-void Fade__SetUseGameTime(int, int);
+int Fade__IsFadedOut(int scene);
+int Fade__IsActive(int scene);
+int Fade__IsFadingOut(int scene);
+Color Fade__GetColor(int scene);
+void Fade__SetUseGameTime(int gameTime, int scene);
 void Fade__KillAll();
-void Fade__Kill(void*);
+void Fade__Kill(ScreenFade* fade);
 ScreenFade* Fade__Find(int scene);
-void Fade__Start(int, float, Color, Color, int, float, float, int, int);  // declared differently in Fade__StartOut
+void Fade__Start(U32 flags, float seconds, Color from, Color to, int additive, float distortSize, float distortAmplitude, int gameTime, int scene);
 void Fade__UpdateAll();
-void fn_8029A2C0(void* self);
-void fn_8029A340(void* self, int flags);
-void SceneMgr__Initialize(int, int);
+void fn_8029A2C0(UnusedStatic* self);
+void fn_8029A340(UnusedStatic* self, int flags);
+void SceneMgr__Initialize(int sceneCount, int nodeCount);
 void SceneMgr__Reset();
 void SceneMgr__Shutdown();
 void SceneMgr__LayoutBuckets();
-int SceneMgr__CreateScene(char*, int, int);
-void SceneMgr__DestroyScene(unsigned);
+U32 SceneMgr__CreateScene(Mtx44* camera, int type, int texture);
+void SceneMgr__DestroyScene(U32 handle);
 void SceneMgr__InitSceneBuckets(U32 handle);
-void SceneMgr__GrowBuckets(int*);
+void SceneMgr__GrowBuckets(S32* sizes);
 void SceneMgr__RenderAll();
-void SceneMgr__RenderAllBucketsCulled(int, int, int);
-void* SceneMgr__GetScene(unsigned);
-void* SceneMgr__FindSceneByType(int);
-void* SceneMgr__FindSceneInListByType(Scene* scene, int type);
-char* SceneMgr__GetCurrentView();
-int SceneMgr__SetSceneTree(void*, void*, int);
-int SceneMgr__IsInstanceInScene(Instance* instance, U32 handle);
-int SceneMgr__AttachInstance(void*, int, int);
+void SceneMgr__RenderAllBucketsCulled(Scene* scene, Frustum* frustum, Instance* skip);
+Scene* SceneMgr__GetScene(U32 handle);
+Scene* SceneMgr__FindSceneByType(int type);
+Scene* SceneMgr__FindSceneInListByType(Scene* scene, int type);
+View* SceneMgr__GetCurrentView();
+int SceneMgr__SetSceneTree(SceneNode* root, DatabaseTable* partitions, U32 handle);
+SceneNode* SceneMgr__IsInstanceInScene(Instance* instance, U32 handle);
+int SceneMgr__AttachInstance(Instance* instance, U32 handle, const char* name);
 int SceneMgr__AttachInstanceToPartition(Instance* instance, int partition, U32 handle);
-void SceneMgr__DetachInstance(void*, int);
+void SceneMgr__DetachInstance(Instance* instance, U32 handle);
 int SceneMgr__FindSceneOfInstance(Instance* instance, U32 handle);
 void SceneMgr__ReattachInstance(Instance* instance, U32 handle);
-char* SceneMgr__FirstFrustum();
-char* SceneMgr__NextFrustum();
-void SceneMgr__ReserveBuckets(int, int, int, int, int);
-void SceneMgr__UseReservedBuckets(int);
+Frustum* SceneMgr__FirstFrustum();
+Frustum* SceneMgr__NextFrustum();
+void SceneMgr__ReserveBuckets(int presorted, int normal, int transparent, int presortedLate, int overOverlay);
+void SceneMgr__UseReservedBuckets(int on);
 int SceneMgr__IsOutsidePartitions(Vec3f* point);
-void* SceneMgr__AllocScene();
-void* SceneMgr__AllocSceneNode();
+Scene* SceneMgr__AllocScene();
+SceneNode* SceneMgr__AllocSceneNode();
 void RenderStats__BeginFrame();
 void RenderStats__EndFrame();
-void RenderStats__AddScene(char*);
+void RenderStats__AddScene(Scene* scene);
 void SceneMgr__SetPartitionMode(int mode);
 #endif
 #ifndef OWNS_8029BD24
@@ -8521,44 +8531,44 @@ void Scene__SetOverlay(Scene* scene, const Vec4f* color, int flags);
 int Scene__GetOverlayFlags(Scene* scene);
 void Scene__GetOverlay(Scene* scene, Vec4f* color, U32* flags);
 int Scene__HasOverlay(Scene* scene);
-void ShadowMgr__Initialize(int);
+void ShadowMgr__Initialize(int count);
 void ShadowMgr__Reset();
 void ShadowMgr__Shutdown();
 void ShadowMgr__Enable();
 void ShadowMgr__Disable();
 void ShadowMgr__SetColor(float r, float g, float b, float a);
-char* ShadowMgr__CreateShadow(void*, char*, float);
-void ShadowMgr__SetFollowsLight(unsigned, int);
+U32 ShadowMgr__CreateShadow(Instance* instance, HwLight* light, float size);
+void ShadowMgr__SetFollowsLight(unsigned id, int follow);
 void ShadowMgr__ReplaceInstance(Instance* old, Instance* instance);
-void ShadowMgr__SetInstanceShadowEnabled(void*, int);
-int ShadowMgr__AddLight(int, int, float);
+void ShadowMgr__SetInstanceShadowEnabled(Instance* instance, int enabled);
+int ShadowMgr__AddLight(unsigned id, HwLight* light, float size);
 void ShadowMgr__RemoveLight(unsigned id, HwLight* light);
 void ShadowMgr__RemoveLightFromAll(HwLight* light);
 void ShadowMgr__AddLightToAll(HwLight* light);
 void ShadowMgr__RenderTextures();
-void ShadowMgr__RenderShadowTextures(void*);
+void ShadowMgr__RenderShadowTextures(Shadow* s);
 void ShadowMgr__ProjectShadows(Scene* scene);
-void* ShadowMgr__AllocEntry();
-void ShadowMgr__ReleaseLightSlot(void*, int);
+Shadow* ShadowMgr__AllocEntry();
+void ShadowMgr__ReleaseLightSlot(Shadow* s, int slot);
 #endif
 #ifndef OWNS_8029E9D4
-void EffectHandle__InitializeSystem(int);
+void EffectHandle__InitializeSystem(int count);
 void EffectHandle__ResetSystem();
 void EffectHandle__ShutdownSystem();
 void EffectHandle__SwapBuffers();
 void EffectHandle__DrawAll();
-int EffectHandle__SelectTextureSet(int);  // declared differently in DinkyCountDown__ctor
+int EffectHandle__SelectTextureSet(int library);  // declared differently in DinkyCountDown__ctor
 void EffectHandle__ForgetTextureSetByName(int library);
-void EffectHandle__ForgetTextureSet(int);
-int EffectHandle__Create(int, int, int, int, Vec3f*, void*, void*, int);  // declared differently in Timer__Create EffectHandle__Create
-int EffectHandle__Update(int, int, int, int, Vec3f*, void*, void*);  // declared differently in Timer__Set
+void EffectHandle__ForgetTextureSet(TextureSet* set);
+int EffectHandle__Create(int texture, int group, int priority, unsigned flags, Vec3f* pos, Vec2f* texCoord, Color* colors, int sprite);
+int EffectHandle__Update(int id, int group, int priority, int flags, Vec3f* pos, Vec2f* texCoord, Color* colors);
 int EffectHandle__GetInfo(int id, S32* flags, Vec3f** pos, Vec2f** texCoord, Color** colors);
 int EffectHandle__GetTexBind(int id);
 int EffectHandle__GetSprite(int id);
 int EffectHandle__SetPriority(int id, int priority);
 int EffectHandle__GetPriority(int id);
 int EffectHandle__SetFlags(int id, int flags);
-int EffectHandle__SetAlpha(void*, int);
+int EffectHandle__SetAlpha(int id, int alpha);
 int EffectHandle__ClearFrontPriority(int id);
 int EffectHandle__SetFrontPriority(int id);
 void EffectHandle__ClearFrontPriorityForGroup(int group);
@@ -8572,15 +8582,15 @@ void EffectHandle__UpdateProfilerBars();
 void EffectHandle__FreeProfilerBars();
 int Sprite__GetTextureIndex(int sprite);
 short Sprite__GetTextureWidth(int sprite);
-short Sprite__GetWidth(int);  // declared differently in Sprite__GetCorners
-short Sprite__GetHeight(int);  // declared differently in Sprite__GetCorners
-short Sprite__GetOffsetX(int);  // declared differently in Sprite__CreateQuads
-short Sprite__GetOffsetY(int);  // declared differently in Sprite__CreateQuads
-void Quad__SetTexCoordsFromTexels(QuadTexCoord* out, float x, float y, float width, float height, float textureWidth, float textureHeight);
-void Sprite__GetTexCoords(QuadTexCoord* out, int sprite);
+short Sprite__GetWidth(int sprite);
+short Sprite__GetHeight(int sprite);
+short Sprite__GetOffsetX(int sprite);
+short Sprite__GetOffsetY(int sprite);
+void Quad__SetTexCoordsFromTexels(Vec2f* out, float x, float y, float width, float height, float textureWidth, float textureHeight);
+void Sprite__GetTexCoords(Vec2f* out, int sprite);
 void Quad__SetCornersFromPixels(Vec3f* corner, float x, float y, float width, float height);
 void Sprite__GetCorners(Vec3f* corners, int sprite, float x, float y, float scaleX, float scaleY);
-int Sprite__CreateQuads(void*, int, float, float, float, float, int, int, int, int);
+int Sprite__CreateQuads(int library, int sprite, float x, float y, float scaleX, float scaleY, int group, int priority, int color, int alpha);
 int SwooshStreak__InitializeSystem(int streakCount, int generatorCount);
 #endif
 #ifndef OWNS_802A080C
@@ -8957,7 +8967,7 @@ int TextureStageState__GetStageCount();
 int TextureStageState__GetCurrentStage();
 void TextureStageState__Change(int stage, int slot, int value);
 void TextureStageState__SetupStage(int stage, int enabled, int texture, int tevMode, int wrapS, int wrapT, int filter);
-void TextureStageState__SelectStage(int);
+void TextureStageState__SelectStage(int stage);
 void TextureStageState__MarkDirty(int stage, int slot);
 void TextureStageState__MarkAllDirty();
 void TextureStageState__ResetAll();
@@ -8973,7 +8983,7 @@ void Gfx__SetBlur(int alpha, int size);
 void Gfx__DrawBlur();
 void fn_802B39F0();
 void fn_802B39F4();
-void Gfx__Clear(int, char*, int);
+void Gfx__Clear(int flags, const Color* color, const float* rect);
 void Gfx__RetraceCallback();
 void DEMOSetGPHangMetric(int on);
 void Gfx__ReportGpHang();
@@ -8982,72 +8992,72 @@ int Gfx__Initialize();
 void Gfx__MarkStopped(int);
 void Gfx__SetNearZ(float nearZ);
 void Gfx__SetFarZ(float farZ);
-void Gfx__SetFov(float);
+void Gfx__SetFov(float fov);
 void Gfx__SetFogStart(float start);
 void Gfx__SetFogEnd(float end);
 void Gfx__SetFogEnabled(int on);
-void Gfx__SetFogColor(Color);  // declared differently in Gfx__SetFogColor WorldLighting__Apply
+void Gfx__SetFogColor(Color color);
 void Gfx__SetFogMode(int mode);
 void Gfx__SetFogDensity(float density);
-void Gfx__SetClearColor(void*);  // declared differently in CGameMgr__SetDisplayDefaults WorldLighting__Apply
+void Gfx__SetClearColor(Color color);
 void Gfx__SetClearColorEnabled(int on);
 #endif
 #ifndef OWNS_802B3FBC
-void View__Init(void*);
+void View__Init(View* self);
 float View__GetDisplayAspect(View* self);
 void fn_802B4108();
-void Model__DrawBatches(void*, void*, void*, void*);  // declared differently in ShadowMgr__RenderShadowTextures
+void Model__DrawBatches(Model* model, Mtx44* mtx, void* colors, Skeleton* skeleton);
 void Model__DrawShadowBatches(Model* model, Mtx44* mtx);
-int DebugDraw__Flush();
+void DebugDraw__Flush();
 void DebugDraw__QueueLine(const Vec3f* from, const Vec3f* to, const Color* color);
 void DebugDraw__Point_802B58C0(const Vec3f* pos, float size, const Color* color);
 void DebugDraw__Sphere_802B58C4(const Vec3f* center, float radius, const Color* color);
 void DebugDraw__Capsule(const Vec3f* from, const Vec3f* to, float radius, const Color* color);
-void* View__InitOffscreen(View* self);
-int View__Apply(char*);
-int View__CopyToDisplay(char*);
+View* View__InitOffscreen(View* self);
+void View__Apply(View* self);
+void View__CopyToDisplay(View* self);
 void View__UpdateFrustum(View* self);
-void View__ApplyFogEnable(int, int);
+void View__ApplyFogEnable(View* self, int on);
 void View__SetClearColorEnable(View* self, int clear);
 void View__SetViewportRect(View* self, float x, float y, float width, float height);
 void View__SetPixelSize(View* self, int width, int height);
 Mtx44* View__ApplyProjection(View* self);
-void* TextureAnim__Init(void*, int, int, int, int);  // declared differently in TextureAnim__Init
-void TextureAnim__dtor(void*, int);
+TextureAnim* TextureAnim__Init(TextureAnim* self, TextureSet* set, TextureAnimFile* file, U16 frame, S16 frameTime);
+void TextureAnim__dtor(TextureAnim* self, int flags);
 void TextureAnim__Update(TextureAnim* self, int dt);
-int TextureAnim__SetFrame(void*, unsigned short);  // declared differently in LoadingScreen__CreateTak AvatarGuises__Change
-void TextureAnim__RefreshUvFlag(char*);
+void TextureAnim__SetFrame(TextureAnim* self, U16 frame);
+void TextureAnim__RefreshUvFlag(TextureAnim* self);
 void TextureAnim__Apply(TextureAnim* self);
 Mtx44* TextureAnim__GetMatrix(TextureAnim* self);
-int TextureMgr__Init(int);
+int TextureMgr__Init(int setCount);
 void TextureMgr__CreateDefaults();
-void TextureMgr__UnloadAll(int);
+void TextureMgr__UnloadAll(int force);
 void TextureMgr__Shutdown();
 void TextureMgr__UpdateAnimations();
 void fn_802B7870();
 void TextureSet__RelocatePointers(TextureDesc* desc, char* base);
-int TextureMgr__LoadTextureSet(const char*, char*, void*, void*, int*);
-void TextureMgr__GetScreenTexture(float, int, int);  // declared differently in ParticleDef__Fixup SwooshDef__Fixup TextureMgr__GetScreenTexture
-int TextureMgr__GetFramebufferTexture();  // declared differently in TextureMgr__GetFramebufferTexture
+int TextureMgr__LoadTextureSet(const char* name, TextureSetFile* file, DatabaseChunk* chunk, TextureSet** out, S32* outSize);
+short TextureMgr__GetScreenTexture(float, int, unsigned format);  // declared differently in ParticleDef__Fixup SwooshDef__Fixup TextureMgr__GetScreenTexture
+short TextureMgr__GetFramebufferTexture();
 void TextureMgr__ReleaseScreenTextures();
 short TextureMgr__CaptureScreenTexture(int, int, float);
-short TextureMgr__CaptureScreen(int, int, float);
-void TextureMgr__CaptureFramebufferTexture();  // declared differently in TextureMgr__CaptureFramebufferTexture
+short TextureMgr__CaptureScreen(int multiply, int force, float scale);
+short TextureMgr__CaptureFramebufferTexture();
 int TextureMgr__IsFramebufferCaptured();
 void TextureMgr__SetFramebufferCaptured(int captured);
-int TextureMgr__RegisterTextureSet(char*, void*, void*, int*);
+int TextureMgr__RegisterTextureSet(TextureAnimFile* file, DatabaseChunk* chunk, TextureAnimFile** out, S32* outSize);
 int fn_802B7ED0();
-int TextureMgr__GetFramebufferTextureId();  // declared differently in gfxFifoHangCheck TextureMgr__GetFramebufferTextureId
-int TextureMgr__GetCurrentSet(char*);
-void TextureMgr__MakeSetCurrent(void*);
-void fn_802B7F34(int, int);
-void fn_802B7F40(int, int);
-unsigned short TextureSet__GetTexture(void*, int);  // declared differently in ParticleDef__Fixup SwooshDef__Fixup Font__Load TireTrackSet__InitMaterial WaterRipple__SetPool
+U16 TextureMgr__GetFramebufferTextureId();
+TextureSet* TextureMgr__GetCurrentSet();
+void TextureMgr__MakeSetCurrent(TextureSet* set);
+void fn_802B7F34(TextureSet*, int);
+void fn_802B7F40(TextureSet*, int);
+U16 TextureSet__GetTexture(TextureSet* set, int index);
 ImagePart* TextureSet__GetSprites(TextureSet* set);
-void TextureSet__SetPersistent(char*);
-void TextureMgr__UnloadTextureSet(void*);
-void TextureMgr__DeleteAnim(void*);
-void fn_802B80C4(void*);
+void TextureSet__SetPersistent(TextureSet* set);
+void TextureMgr__UnloadTextureSet(TextureSet* set);
+void TextureMgr__DeleteAnim(TextureAnim* anim);
+void fn_802B80C4(TextureAnimFile* file);
 U16 gfxTexCache__LoadTexture(TextureSet* set, int index, TextureDesc* desc, TextureSetFile* file, int unused);
 #endif
 #ifndef OWNS_802B81D8
@@ -9057,16 +9067,16 @@ void TextureMgr__RememberLevelSets();
 void MaterialDef__SetupStages(Material* material, int resolveTextures);
 void MaterialDef__SetupStagesKeepBlend(Material* material);
 void MaterialDef__ResolveStageTextures(Material* material);
-int TextureMgr__GetDefaultTexture();  // declared differently in TextureMgr__GetDefaultTexture
-void* TextureAnim__Create(TextureSet* set, TextureAnimFile* file, int frame, int frameTime);
-int TextureAnim__CreateForSet(int);
-int TextureAnim__CreateForTexture(int, int, int, int);
-int TextureMgr__GetReplaceTo();  // declared differently in SecondaryModel__Construct TextureMgr__GetReplaceTo TexBind__TestFlags TexBind__GetImageSize TexBind__GetImageData TexBind__CopyFramebuffer
-int TextureMgr__GetReplaceFrom();  // declared differently in SecondaryModel__Construct TextureMgr__GetReplaceFrom TexBind__TestFlags TexBind__GetImageSize TexBind__GetImageData TexBind__CopyFramebuffer
+unsigned short TextureMgr__GetDefaultTexture();
+TextureAnim* TextureAnim__Create(TextureSet* set, TextureAnimFile* file, U16 frame, S16 frameTime);
+TextureAnim* TextureAnim__CreateForSet(TextureSet* set);
+TextureAnim* TextureAnim__CreateForTexture(TextureSet* set, int texture, U16 frame, S16 frameTime);
+unsigned short TextureMgr__GetReplaceTo();
+unsigned short TextureMgr__GetReplaceFrom();
 char* TextureMgr__GetReplaceName();
-unsigned short TextureMgr__IsReplaceSearching();  // declared differently in TexBind__Create
-int TextureMgr__IsReplaceOn(void*, void*);  // declared differently in SecondaryModel__Construct TextureMgr__IsReplaceOn TexBind__TestFlags TexBind__GetImageSize TexBind__GetImageData TexBind__CopyFramebuffer
-void TextureMgr__StartReplace(short);  // declared differently in TexBind__Create
+unsigned short TextureMgr__IsReplaceSearching();
+unsigned short TextureMgr__IsReplaceOn();
+void TextureMgr__StartReplace(U16 texture);
 void TextureMgr__CreateRenderTargets();
 void TextureMgr__DestroyRenderTargets();
 void TextureMgr__SetRenderTargetDesc(int kind, int count, int format, int width, int height, int secondFormat, int secondWidth, int secondHeight);
@@ -9077,7 +9087,7 @@ void TextureMgr__GetRenderTargetSecondaryBinds(int kind, unsigned handle, U16* t
 unsigned TextureMgr__AllocRenderTarget(int kind);
 void TextureMgr__FreeRenderTarget(int kind, unsigned handle);
 void TextureAnim__SetAllEnabled(int enabled);
-int fn_802B8D50();
+void fn_802B8D50();
 int VertexStream__GetComponentSize(int type);
 void VertexStream__Enable(int kind);
 void VertexStream__Disable(int kind);
@@ -9085,7 +9095,7 @@ void VertexStream__SelectTexCoord(int unit);
 void VertexStream__SetPositionArray(int count, int type, int gap, void* data);
 void VertexStream__SetNormalArray(int count, int type, int gap, void* data);
 void VertexStream__SetTexCoordArray(int count, int type, int gap, void* data);
-void VertexStream__Draw(int, int, int);
+void VertexStream__Draw(int primitive, int first, int count);
 void MatrixStack__InitAll();
 void fn_802B96B0();
 #endif
@@ -9158,9 +9168,9 @@ TevMaterial* TevMaterial__ConstructFromMaterialPair(TevMaterial* self, Material*
 void TevMaterial__InitDefaults(TevMaterial* self);
 void TevMaterial__OnListOverflow();
 void TevMaterial__BuildDisplayList(TevMaterial* self);
-char* CGfxContext__ctor(void*);
+CGfxContext* CGfxContext__ctor(CGfxContext* self);
 TevMaterial* TevMaterialCache__Get(CGfxContext* self, Material* material, int environment, int owner);
-int TevMaterialCache__GetPair(int, void*, int, int, void*);
+TevMaterial* TevMaterialCache__GetPair(CGfxContext* self, Material* base, Material* over, int environment, int owner);
 void TevMaterial__Bind(CGfxContext* self, int flags);
 void TevMaterialCache__Clear(CGfxContext* self);
 void Gfx__SetMaterialChannel(CGfxContext* self, int mode, Color* color);
@@ -9180,31 +9190,31 @@ void ProcGeometry__BuildDisplayList(ProcGeometry* self, VertexBuffer* vertices, 
 #endif
 #ifndef OWNS_802BED14
 void TexBind__InitTable();
-void TexBind__ReleaseAll(int);
+void TexBind__ReleaseAll(int force);
 void fn_802BEF44();
 void fn_802BEF48();
-unsigned short TexBind__Alloc(void*);  // declared differently in TextureMgr__GetScreenTexture TextureMgr__GetFramebufferTexture TextureMgr__InitRenderTargetSlot
-void TexBind__Release(int, int);  // declared differently in TexBind__ReleaseAll
-int TexBind__AddFlags(unsigned short, int);  // declared differently in TextureSet__SetPersistent TexBind__AddFlags
-void TexBind__ClearFlags(unsigned short, unsigned short);  // declared differently in TexBind__Create
-int TexBind__TestFlags(unsigned short, int);  // declared differently in TexBind__TestFlags CMenuItem__UpdateSprites
-int TexBind__Create(unsigned short, int, void*, int);  // declared differently in TextureMgr__GetScreenTexture TextureMgr__GetFramebufferTexture TextureMgr__InitRenderTargetSlot
-void TexBind__CreateFromPixels(unsigned short, unsigned short, unsigned short, int, char*);  // declared differently in TexBind__CreateWhite
+unsigned short TexBind__Alloc();
+void TexBind__Release(int id, int force);
+void TexBind__AddFlags(int id, unsigned short flags);
+void TexBind__ClearFlags(unsigned short id, unsigned short flags);
+int TexBind__TestFlags(int id, int flags);
+int TexBind__Create(unsigned short id, int skip, TextureDesc* desc, int copy);
+void TexBind__CreateFromPixels(unsigned short id, unsigned short width, unsigned short height, int bytesPerPixel, char* pixels);
 int TexBind__SetImageData(int id, TextureDesc* desc);
-int TexBind__GetWidth(int);  // declared differently in Sphere__SetTexture
-int TexBind__GetHeight(int);  // declared differently in Sphere__SetTexture
+int TexBind__GetWidth(int id);
+int TexBind__GetHeight(int id);
 int TexBind__GetImageSize(int id);
-void* TexBind__GetImageData(int id, int);
-void TexBind__SetWrap(unsigned short, int, int, int);  // declared differently in ParticleMgr__BindTexture ShadowMgr__ProjectShadows Model__DrawBatches
-void TexBind__SetFilter(unsigned short, int, int);  // declared differently in ParticleMgr__BindTexture ShadowMgr__ProjectShadows Model__DrawBatches
+void* TexBind__GetImageData(int id);
+void TexBind__SetWrap(unsigned short id, int wrapS, int wrapT, int force);
+void TexBind__SetFilter(unsigned short id, int filter, int force);
 void TexBind__Lock(int locks);
 void TexBind__Unlock(int locks);
-int TexBind__Bind(int, int, int);  // declared differently in VertexStream__Draw ProcModel__DrawWithTextureMatrices TexBind__Bind
+int TexBind__Bind(unsigned short id, int unit, int coord);
 int TexBind__IsPaletteAllocated(int id);
-void TextureMgr__InitRenderTargetSlot(void*, unsigned short, unsigned short, unsigned short, unsigned short, unsigned short, unsigned short);  // declared differently in TextureMgr__InitRenderTargetSlot
-void TexBind__BeginRenderTarget(int, int);  // declared differently in SceneMgr__RenderAll TextureMgr__BindRenderTarget
-void TexBind__CopyFramebuffer(int);
-void TexBind__CreateWhite(char*);
+void TextureMgr__InitRenderTargetSlot(TextureRenderTarget* target, U16, U16, U16, U16 width, U16 height, U16 format);
+void TexBind__BeginRenderTarget(int id, int);
+void TexBind__CopyFramebuffer();
+void TexBind__CreateWhite(TextureMgr* textures);
 void TexBind__ReleaseWhite(TextureMgr* textures);
 void TexBind__FreeLists(TexBind* bind);
 void TexBind__ListOverflow();
@@ -9219,10 +9229,10 @@ void TextureStageState__SetWrapS(int stage, int wrap);
 void TextureStageState__SetWrapT(int stage, int wrap);
 void TextureStageState__SetFilter(int stage, int filter);
 void TextureStageState__SetSlot6(int stage, int value);
-void* VertexBufferRef__ctor(void*);
+VertexBufferRef* VertexBufferRef__ctor(VertexBufferRef* self);
 void SwooshStreak__DestroyResource(VertexBufferRef* self, int flags);
-int VertexBufferRef__Create(void*, int, int, void*);
-void VertexBufferRef__BeginWrite(void*);
+int VertexBufferRef__Create(VertexBufferRef* self, int count, unsigned mask, const U32* texCoordTypes);
+void VertexBufferRef__BeginWrite(VertexBufferRef* self);
 void VertexBufferRef__Flush(VertexBufferRef* self);
 VertexBuffer* VertexBuffer__ctor(VertexBuffer* self);
 void VertexBuffer__dtor(VertexBuffer* self, int flags);
@@ -9230,10 +9240,10 @@ int VertexBuffer__Configure(VertexBuffer* self, int count, unsigned mask, const 
 int VertexBuffer__SetLayout(VertexBuffer* self, unsigned mask, const U32* texCoordTypes);
 void fn_802C120C(int construct, int priority);
 // Mtx44__Copy2: see math/mtx.h
-void Frustum__ctor(char*);
-void VertexDescList__Clear(void* list);
-void ProcModel__QueueFreeGeometry(void*);
-void* TexBind__FindBlock(char*, int);  // declared differently in TexBind__ReleaseAll
+void Frustum__ctor(Frustum* frustum);
+void VertexDescList__Clear(VertexDescList* list);
+void ProcModel__QueueFreeGeometry(ProcGeometry* geometry);
+TexBindBlock* TexBind__FindBlock(TexBindTable* table, unsigned id);
 void fn_802C161C();
 #endif
 #ifndef OWNS_802C1648
@@ -10108,11 +10118,11 @@ void LightGlowSet__DeleteMovingGlows(LightGlowSet* self);
 void LightGlowSet__Draw(void*, void*);
 void LightGlowSet__DrawGlow(LightGlowSet* self, const Mtx44* viewProjection, const Vec3f* camera, const Vec3f* forward, U32* used, const Vec3f* eye, LightGlow* glow);
 int LightGlowSet__DrawMovingGlow(LightGlowSet* self, const Mtx44* viewProjection, const Vec3f* camera, const Vec3f* forward, const Vec3f* eye, MovingLightGlow* glow);
-void GlowSprite__Construct(S32* sprite);
-void GlowSprite__Destroy(S32* sprite, int flags);
-void GlowSprite__Create(S32* sprite, int texture, unsigned flags);
-void GlowSprite__Release(S32* sprite);
-void GlowSprite__Show(S32* sprite, float x, float y, float size, float aspect, float angle, Color* color);
+void GlowSprite__Construct(GlowSprite* sprite);
+void GlowSprite__Destroy(GlowSprite* sprite, int flags);
+void GlowSprite__Create(GlowSprite* sprite, int texture, unsigned flags);
+void GlowSprite__Release(GlowSprite* sprite);
+void GlowSprite__Show(GlowSprite* sprite, float x, float y, float size, float aspect, float angle, Color* color);
 #endif
 #ifndef OWNS_802EE4C4
 LeafSystem* LeafSystem__Construct(LeafSystem* self);

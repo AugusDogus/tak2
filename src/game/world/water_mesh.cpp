@@ -9,26 +9,8 @@
 inline RenderEffect::~RenderEffect() {}
 inline RenderBounds::~RenderBounds() {}
 
-// Nearest hit of a segment with a water surface.
-struct WaterHit {
-    Vec3f pos;
-    Vec3f normal;
-    WaterMesh* mesh;
-    F32 t;
-};
-SIZE_CHECK(WaterHit, 0x20);
-
 // Size of a Material with six stages, without padding at its end.
 enum { kMaterialSize = 6 + 6 * sizeof(MaterialStage) };
-
-// WaterCellChange::mask
-enum {
-    kCellChange_Fixed = 1,
-    kCellChange_Pos = 2,
-    kCellChange_Stiffness = 4,
-    kCellChange_Color = 8,
-    kCellChange_Shadow = 0x10
-};
 
 extern "C" {
 extern S32 lbl_803D6A94[];          // number of the current frame
@@ -326,63 +308,6 @@ WaterMesh::~WaterMesh()
     if (material) MemFree(material);
 }
 
-// Rectangle in x and z that cuts segments. Each end is in one of nine regions; for each pair of them a table has the
-// method that finds the two ends of the part inside, or none.
-struct ClipRect {
-    F32 minX, minZ, maxX, maxZ;
-
-    typedef int (ClipRect::*ClipMethod)(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB);
-
-    void Set(float x0, float z0, float x1, float z1) { minX = x0; minZ = z0; maxX = x1; maxZ = z1; }
-    int Region(const Vec3f& p) const
-    {
-        int region = 0;
-        if (p.x > maxX) region = 2;
-        else if (p.x > minX) region = 1;
-        if (p.z > maxZ) region += 6;
-        else if (p.z > minZ) region += 3;
-        return region;
-    }
-    int Clip(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB);
-};
-extern ClipRect::ClipMethod lbl_803A6C10[9][9];
-inline int ClipRect::Clip(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
-{
-    int regionA = Region(*a);
-    int regionB = Region(*b);
-    ClipMethod method = lbl_803A6C10[regionA][regionB];
-    if (!method) return 0;
-    if (regionA < regionB) return (this->*method)(a, b, outA, outB);
-    return (this->*method)(b, a, outB, outA);
-}
-
-// WaterCell while it is made: the constructor of Vec2f runs for uv, but not for uvPhase.
-struct NewWaterCell {
-    Vec3f* positions[2];
-    Vec3f* normals[2];
-    Color* colors[2];
-    Vec2f* texCoords[2][6];
-    U32 flags;
-    Vec3f pos;
-    Vec2f uv[6];
-    F32 phase[3];
-    F32 uvPhase[6][2];
-    Vec3f view;
-    F32 height, step, vel, stiffness;
-
-    NewWaterCell()
-    {
-        for (int i = 0; i < 2; i++) {
-            positions[i] = 0;
-            normals[i] = 0;
-            colors[i] = 0;
-            for (int j = 0; j < 6; j++) texCoords[i][j] = 0;
-        }
-        flags = 0;
-    }
-};
-SIZE_CHECK(NewWaterCell, 0xE0);
-
 extern "C" {
 // Sets the base colour and the texture layers; 0 if the texture file is missing.
 int WaterMesh__SetupMaterial(WaterMesh* self, Color* color, const char* textureFile, int count, WaterLayerParams* params)
@@ -419,23 +344,23 @@ int WaterMesh__SetupMaterial(WaterMesh* self, Color* color, const char* textureF
                 self->needView = 1;
                 self->needNormals = 1;
                 if (self->layers[i].mapType != kWaterMap_Environment) {
-                    self->layers[i].light = params[i].light;
-                    NormFast(self->layers[i].light);
-                    self->layers[i].localLight = self->layers[i].light;
+                    self->layers[i].localLight = params[i].light;
+                    NormFast(self->layers[i].localLight);
+                    self->layers[i].light = self->layers[i].localLight;
                 }
             } else if (self->layers[i].coordMode == 2) {
-                self->layers[i].localLight.x = params[i].low;
-                self->layers[i].localLight.y = params[i].high;
-                self->layers[i].localLight.z = 0.5f / (self->layers[i].localLight.y - self->layers[i].localLight.x);
+                self->layers[i].light.x = params[i].low;
+                self->layers[i].light.y = params[i].high;
+                self->layers[i].light.z = 0.5f / (self->layers[i].light.y - self->layers[i].light.x);
             } else if (self->layers[i].mapType == kWaterMap_Turbulence) {
-                self->layers[i].localLight.x = params[i].low;
-                self->layers[i].localLight.y = params[i].high;
+                self->layers[i].light.x = params[i].low;
+                self->layers[i].light.y = params[i].high;
             } else if (self->layers[i].mapType == kWaterMap_BumpMap) {
                 self->bumpMap = 1;
                 self->needNormals = 1;
-                self->layers[i].light = params[i].light;
-                NormFast(self->layers[i].light);
-                self->layers[i].localLight = self->layers[i].light;
+                self->layers[i].localLight = params[i].light;
+                NormFast(self->layers[i].localLight);
+                self->layers[i].light = self->layers[i].localLight;
             }
         }
     }
@@ -456,7 +381,7 @@ int WaterMesh__Create(WaterMesh* self, int xPoints, int yPoints, float xSize, fl
     self->dy = ySize / (float)(yPoints - 1);
     self->invDx = 1.0f / self->dx;
     self->invDy = 1.0f / self->dy;
-    self->cells = (WaterCell*)new NewWaterCell[xPoints * yPoints];
+    self->cells = new WaterCell[xPoints * yPoints];
     for (int i = 0; i < self->xPoints * self->yPoints; i++) self->cells[i].view.Zero();
     if (!self->cells) return 0;
     if (lockEdges) {
@@ -473,7 +398,7 @@ int WaterMesh__Create(WaterMesh* self, int xPoints, int yPoints, float xSize, fl
             b->flags |= kWaterCell_Fixed;
         }
     }
-    S32 texCoordSizes[8] = { 0 };
+    U32 texCoordSizes[8] = { 0 };
     if (self->stageCount > 0) texCoordSizes[0] = 2;
     if (self->stageCount > 1) texCoordSizes[1] = 2;
     if (self->stageCount > 2) texCoordSizes[2] = 2;
@@ -528,7 +453,7 @@ int WaterMesh__Create(WaterMesh* self, int xPoints, int yPoints, float xSize, fl
     --*(S32*)&maxX;
     --*(S32*)&maxY;
     self->hasClip = 1;
-    ((ClipRect*)&self->clipMinX)->Set(minX, minY, maxX, maxY);
+    self->clip.Set(minX, minY, maxX, maxY);
     self->worldBox = &self->instance->box;
     VertexBufferRef__Flush(&self->vertices);
     return 1;
@@ -607,7 +532,7 @@ void WaterMesh__RecalcBounds(WaterMesh* self)
     Profiler__Stop(PROFILE_ANIMATED_HEIGHT_FIELDS);
 }
 
-// Places the surface in the world. localLight holds the light as it was given; light gets it in the space of the mesh.
+// Places the surface in the world and takes the lights of its layers into the space of the mesh.
 void WaterMesh__SetTransform(WaterMesh* self, const Mtx44* mtx)
 {
     if (!self->instance) return;
@@ -615,7 +540,7 @@ void WaterMesh__SetTransform(WaterMesh* self, const Mtx44* mtx)
     Matrix__InvertAffine(&self->instance->mtx, &self->inverse);
     self->instance->UpdateBounds();
     for (int i = 0; i < self->stageCount; i++) {
-        if (self->layers[i].coordMode == 1) self->layers[i].light = mtx->Unrotate(self->layers[i].localLight);
+        if (self->layers[i].coordMode == 1) self->layers[i].localLight = mtx->Unrotate(self->layers[i].light);
     }
 }
 
@@ -835,8 +760,8 @@ void WaterMesh__Update(WaterMesh* self, float dt, Mtx44* view)
                     else if (self->layers[k].coordMode == 2)
                         WaterMesh__GetHeightCoord(self, x, y, cell, &self->layers[k], &uv);
                     if (self->layers[k].uSignal.IsOn() || self->layers[k].vSignal.IsOn()) {
-                        if (self->layers[k].uSignal.IsOn()) uv.x += Evaluate(self->layers[k].uSignal, time, (cell->uvPhase + k)->x);
-                        if (self->layers[k].vSignal.IsOn()) uv.y += Evaluate(self->layers[k].vSignal, time, (cell->uvPhase + k)->y);
+                        if (self->layers[k].uSignal.IsOn()) uv.x += Evaluate(self->layers[k].uSignal, time, (cell->uvPhase + k)->u);
+                        if (self->layers[k].vSignal.IsOn()) uv.y += Evaluate(self->layers[k].vSignal, time, (cell->uvPhase + k)->v);
                     }
                     self->vertices.TexCoord(x + y * self->xPoints, k).Set(uv.x, uv.y);
                     SetTexCoord(cell, k, uv);
@@ -903,7 +828,7 @@ int WaterMesh::CastSegment(const Segment* seg, void* result, Vec3f* flow)
     t = Self(s.a).y; Self(s.a).y = Self(s.a).z; Self(s.a).z = t;
     t = s.b.y; s.b.y = s.b.z; s.b.z = t;
     Segment cut;
-    if (!((ClipRect*)&clipMinX)->Clip(&s.a, &s.b, &cut.a, &cut.b)) return 0;
+    if (!clip.Clip(&s.a, &s.b, &cut.a, &cut.b)) return 0;
     t = cut.a.y; cut.a.y = cut.a.z; cut.a.z = t;
     t = cut.b.y; cut.b.y = cut.b.z; cut.b.z = t;
     if (cut.a.x > cut.b.x) { t = cut.a.x; cut.a.x = cut.b.x; cut.b.x = t; }
@@ -1098,8 +1023,8 @@ void WaterMesh__InitCells(WaterMesh* self)
             cell->stiffness = 0.0f;
             for (int k = 0; k < self->stageCount; k++) {
                 cell->uv[k] = RestTexCoord(self, x, y, k);
-                SetX(cell->uvPhase[k], Random() * kTwoPi);
-                SetY(cell->uvPhase[k], Random() * kTwoPi);
+                cell->uvPhase[k].SetU(Random() * kTwoPi);
+                cell->uvPhase[k].SetV(Random() * kTwoPi);
             }
             if (self->needNormals && !self->lighting) {
                 cell->AddNormal(&self->normals[nextNormal++]);

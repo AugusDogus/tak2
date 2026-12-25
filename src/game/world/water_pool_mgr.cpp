@@ -49,8 +49,6 @@ int Water__LoadPoolDef(const char* directory, const char* name, WaterPoolDef* de
 }
 }
 
-// The header declares the elements as SpriteEffectVars, but they are SpriteEffects.
-static inline RingRef<SpriteEffect>& Effects(CSplashMgr* self) { return (RingRef<SpriteEffect>&)self->effects; }
 static inline void Destroy(WaterPool* pool) { if (pool) WaterPool__Destroy(pool, 3); }
 
 extern "C" {
@@ -103,7 +101,7 @@ int Water__LoadPools(CSplashMgr* self, char* directory)
         sprintf(name, "watere%d", i);
         Water__JoinPath("var", name, path);
         if (CmdCon__VarFileExists(gConsole, path))
-            Effects(self).Add(SpriteEffect_Construct(operator new(sizeof(SpriteEffect)), name, "var"));
+            self->effects.Add(SpriteEffect_Construct(operator new(sizeof(SpriteEffect)), name, "var"));
     }
     DatabaseTable* table = (DatabaseTable*)dblFindSection(kSectionWaterPools, "1000", gLevelDbl[0], 0);
     if (table) {
@@ -179,8 +177,8 @@ void Water__StartRing(CSplashMgr* self, int pool, Vec3f pos)
 // Shows a splash effect (number of the file watere%d.var) in a pool.
 void Water__SpawnSplash(CSplashMgr* self, int effect, int pool, Vec3f* pos, Vec3f* vel)
 {
-    if (pool >= 0 && pool < gSplashes->pools.Count() && effect >= 0 && effect < Effects(self).Count())
-        SpriteEffect__Spawn(Effects(self).Get(effect), pool, pos, vel);
+    if (pool >= 0 && pool < gSplashes->pools.Count() && effect >= 0 && effect < self->effects.Count())
+        SpriteEffect__Spawn(self->effects.Get(effect), pool, pos, vel);
 }
 
 WaterPool* Water__GetPool(CSplashMgr* self, int pool) { return self->pools.At(pool); }

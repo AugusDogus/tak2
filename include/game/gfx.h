@@ -33,6 +33,7 @@ extern "C" {
 void* MemAlloc(int size, int align);
 int MemFree(void* p);
 void MemDebugStub(void* p);
+void GXCallDisplayList(void* list, int size);
 }
 
 // Render states, the first argument of RenderState__Change (names descriptive).
@@ -131,11 +132,27 @@ enum VertexStreamKind {
     kVertexStream_TexCoord = 3           // of the unit selected with VertexStream__SelectTexCoord
 };
 
+// VertexStream::type, the type of the components
+enum VertexComponent {
+    kVertexComponent_U8 = 0,
+    kVertexComponent_F32 = 1
+};
+
+// What VertexStream__Draw draws, index of the table lbl_803A9588.
+enum VertexPrimitive {
+    kPrimitive_Lines = 0,
+    kPrimitive_LineStrip = 1,
+    kPrimitive_LineLoop = 2,             // drawn as a line strip, without the last line
+    kPrimitive_Triangles = 3,
+    kPrimitive_TriangleStrip = 4,
+    kPrimitive_Quads = 5
+};
+
 // Array that immediate drawing takes its vertices from (name as in the recovered function names).
 struct VertexStream {
     S32 enabled;
     S32 count;                   // components
-    S32 type;                    // of the components, 0: U8, 1: F32
+    S32 type;                    // VertexComponent
     S32 gap;                     // 0x0C, unused bytes between two elements
     S32 stride;                  // 0x10, without the gap
     U8 stride8;                  // 0x14, with the gap, as GXSetArray takes it
@@ -239,6 +256,12 @@ enum GfxResetFlag {
     kGfxReset_Color = 8
 };
 
+// CGfxContext::channelMode, the bits of the argument `mode` of Gfx__SetMaterialChannel
+enum ChannelMode {
+    kChannel_VertexColors = 1,           // otherwise the material colour
+    kChannel_Lit = 2
+};
+
 // GX state that is cached between draws, and the TEV setups (name descriptive).
 class CGfxContext {
 public:
@@ -249,7 +272,7 @@ public:
     F32 unk_1C;
     S32 tevLocked;               // 0x20, `current` stays loaded
     S32 channelLocked;           // 0x24
-    S32 channelMode;             // 0x28, bit 0: vertex colours, bit 1: lighting; -1: unknown
+    S32 channelMode;             // 0x28, ChannelMode, -1: unknown
     Color materialColor;         // 0x2C
     S32 channelLights;           // 0x30, lights the channel is set up for
     S32 keepMaterials;           // 0x34, materials built while this is set are never freed
@@ -264,7 +287,14 @@ public:
     S32 cullNoneListSize;
     char mutex[0x18];            // 0x5C, OSMutex, held while a display list is built
 
-    void Load(TevMaterial* t);
+    // Loads a setup unless it is loaded already.
+    void Load(TevMaterial* setup)
+    {
+        if (!tevLocked && current != setup) {
+            GXCallDisplayList(setup, setup->listSize);
+            current = setup;
+        }
+    }
 };
 SIZE_CHECK(CGfxContext, 0x74);
 OFFSET_CHECK(CGfxContext, current, 0x10);
@@ -731,6 +761,10 @@ extern VertexStream lbl_803A9518;                // colours
 extern VertexStream lbl_803A9534;                // normals
 extern VertexStream lbl_803A9550[2];             // texture coordinates
 extern S32 lbl_804058D4;                         // texture coordinate that VertexStream calls change
+extern Vec3f lbl_803DA594[4];                    // corners of the unit square
+extern Vec2f lbl_803DA5C4[4];                    // their texture coordinates; Gfx__DrawBlur changes them
+extern Vec3f lbl_803DA624[12];                   // unit circle in the xy plane, in steps of 30 degrees
+extern Mtx44 lbl_803DA554;                       // from -1..1 to texture coordinates, for environment maps
 extern DebugLine lbl_803DA6B4[32];
 extern U32 lbl_804058BC;                         // lines queued
 extern FrameMemory* lbl_8040586C;                // of the frame that is built now

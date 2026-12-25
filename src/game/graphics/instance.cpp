@@ -12,9 +12,6 @@
 #include "math/geom.h"
 #include "math/mtx.h"
 
-// game/light.h calls this flag kLightSet_Unlit, but it says that LightSet__Fill has filled the set.
-enum { kLightSet_Filled = 8 };
-
 // Keywords of chunk 0x209
 enum InstanceKeyword {
     kKeywordInstance = 0,           // instance_index, the instance that the following ones change
@@ -432,7 +429,7 @@ void RenderInstance__Initialize(Instance* self, DatabaseTable* instances, Databa
         }
     }
     if (self->fileAnim.texture == -1 || !FirstTextureSet()) self->textureAnim = 0;
-    else self->textureAnim = (TextureAnim*)TextureAnim__CreateForTexture(FirstTextureSet(), (U16)self->fileAnim.texture, 0, self->fileAnim.frameTime);
+    else self->textureAnim = (TextureAnim*)TextureAnim__CreateForTexture((TextureSet*)FirstTextureSet(), (U16)self->fileAnim.texture, 0, self->fileAnim.frameTime);
     self->info->unk_00 = 0;
     self->info->unk_10 = 0;
     self->info->actor = 0;
@@ -453,7 +450,7 @@ void RenderInstance__Initialize(Instance* self, DatabaseTable* instances, Databa
             self->mtx.SetPos(pos);
         }
     }
-    if (self->lightMask & 1) self->lights = LightSet__Construct((LightSet*)operator new(sizeof(LightSet)));
+    if (self->lightMask & 1) self->lights = new LightSet;
 }
 
 // Gives an instance of a skinned model its own skeleton.
@@ -515,12 +512,12 @@ int Database__LoadChunk96(DatabaseTable* table, DatabaseChunk* chunk, GP(Databas
 
 }
 
-static inline void SetU(TextureAnim* anim, float v) { anim->u = v; TextureAnim__RefreshUvFlag((char*)anim); }
-static inline void SetV(TextureAnim* anim, float v) { anim->v = v; TextureAnim__RefreshUvFlag((char*)anim); }
-static inline void SetAngle(TextureAnim* anim, float v) { anim->angle = v; TextureAnim__RefreshUvFlag((char*)anim); }
-static inline void SetUSpeed(TextureAnim* anim, float v) { anim->uSpeed = v; TextureAnim__RefreshUvFlag((char*)anim); }
-static inline void SetVSpeed(TextureAnim* anim, float v) { anim->vSpeed = v; TextureAnim__RefreshUvFlag((char*)anim); }
-static inline void SetSpin(TextureAnim* anim, float v) { anim->spin = v; TextureAnim__RefreshUvFlag((char*)anim); }
+static inline void SetU(TextureAnim* anim, float v) { anim->u = v; TextureAnim__RefreshUvFlag(anim); }
+static inline void SetV(TextureAnim* anim, float v) { anim->v = v; TextureAnim__RefreshUvFlag(anim); }
+static inline void SetAngle(TextureAnim* anim, float v) { anim->angle = v; TextureAnim__RefreshUvFlag(anim); }
+static inline void SetUSpeed(TextureAnim* anim, float v) { anim->uSpeed = v; TextureAnim__RefreshUvFlag(anim); }
+static inline void SetVSpeed(TextureAnim* anim, float v) { anim->vSpeed = v; TextureAnim__RefreshUvFlag(anim); }
+static inline void SetSpin(TextureAnim* anim, float v) { anim->spin = v; TextureAnim__RefreshUvFlag(anim); }
 
 extern "C" {
 // Loader of chunk 0x209, settings for the instances of the same name: pairs of a keyword and a value, both strings that
@@ -547,7 +544,7 @@ int Database__LoadChunk521(const char* text, DatabaseChunk* chunk, GP(char)*, S3
             break;
         case kKeywordEnable:
             if (!instance->textureAnim) {
-                instance->textureAnim = (TextureAnim*)TextureAnim__CreateForSet(FirstTextureSet());
+                instance->textureAnim = (TextureAnim*)TextureAnim__CreateForSet((TextureSet*)FirstTextureSet());
                 if (!instance->textureAnim) return 0;
             }
             break;

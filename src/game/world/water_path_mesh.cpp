@@ -4,17 +4,6 @@
 #include "game/path.h"
 #include "game/water.h"
 
-// Nearest hit of a segment with a water surface.
-struct WaterHit {
-    Vec3f pos;
-    Vec3f normal;
-    WaterMesh* mesh;
-    F32 t;
-};
-SIZE_CHECK(WaterHit, 0x20);
-
-enum { kCellChange_Pos = 2 };       // WaterCellChange::mask
-
 // Texture matrices for the layers of a surface.
 struct LayerMatrices {
     Mtx44 m[8];
@@ -125,7 +114,7 @@ void WaterMesh::Draw(Instance* inst, Mtx44* mtx, float distance)
         rippleCount = ripplePool->ripples.Count();
     }
     if (flags & kWaterMesh_NoDraw) return;
-    fn_802B7F40((int)textures, 0);
+    fn_802B7F40(textures, 0);
     Mtx44 unused;       // only takes stack space
     LayerMatrices matrices;
     matrices.m[0].SetIdentity();
@@ -149,7 +138,7 @@ void WaterMesh::Draw(Instance* inst, Mtx44* mtx, float distance)
         ProcModel__SetLayerCount(&model, layerCount);
     }
     ProcModel__DrawWithTextureMatrices(&model, mtx, &lbl_803D5FB8, matrices.m, 0);
-    fn_802B7F34((int)textures, 0);
+    fn_802B7F34(textures, 0);
 }
 
 WaterPathMesh::WaterPathMesh()

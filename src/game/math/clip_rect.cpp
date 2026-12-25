@@ -1,6 +1,7 @@
 // Cuts a segment with a rectangle in x and z (ClipRect): one function for each pair of regions that the two ends can be in.
 #define OWNS_801C6F7C
 #include "game/functions.h"
+#include "math/clip_rect.h"
 #include "math/geom.h"
 
 // The lines of the rectangle divide the plane into nine regions, numbered column + 3 * row:
@@ -14,11 +15,6 @@
 // rectangle. The caller passes the end with the lower region first, so a function handles both directions.
 // All of them write the two ends of the part inside, outA on the side of a, and return 1, or return 0 if the segment
 // misses the rectangle. y is interpolated.
-struct ClipRect {
-    F32 minX, minZ, maxX, maxZ;
-};
-SIZE_CHECK(ClipRect, 0x10);
-
 // Member by member: the code uses y and z from registers.
 static inline void Copy(Vec3f& to, const Vec3f& from) { to.x = from.x; to.y = from.y; to.z = from.z; }
 

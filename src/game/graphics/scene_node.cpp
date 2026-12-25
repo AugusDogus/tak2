@@ -1,20 +1,9 @@
 // Nodes of a scene tree: the links between a node and its parent, and the globals used while a tree is drawn or loaded.
-#define OWNS_802806DC
 #include "game/functions.h"
 #include "game/camera.h"
 #include "game/files.h"
 #include "game/model.h"
-
-// Node of a scene tree (chunk kChunkSceneTree). In the file the links are offsets, -1 for none.
-struct SceneNode {
-    GP(Instance) instance;          // number in the table of instances before the tree is relocated
-    GP(SceneNode) child;            // 0x04 first child
-    GP(SceneNode) next;             // 0x08 next child of the parent
-    GP(SceneNode) parent;           // 0x0C
-    S32 unk_10;
-    U32 flags;                      // 0x14
-};
-SIZE_CHECK(SceneNode, 0x18);
+#include "game/scene.h"
 
 extern "C" {
 extern GP(Frustum) lbl_80406078;        // of the scene that is being drawn, never read

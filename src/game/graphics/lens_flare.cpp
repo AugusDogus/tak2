@@ -39,9 +39,6 @@ int BindVec3(CConsole* console, const char* section, const char* name, Vec3f* va
 
 }
 
-static inline Vec2f& HalfSize(LensFlareElement* self) { return *(Vec2f*)&self->halfWidth; }
-static inline const Vec2f& Margin(const LensFlare* self) { return *(const Vec2f*)&self->marginX; }
-
 FlareElement::FlareElement()
 {
     sprite = 0;
@@ -62,7 +59,7 @@ void LensFlareElement__Init(LensFlareElement* self, const LensFlareDef* def, flo
     self->colors[1] = self->colors[0];
     self->colors[2] = self->colors[0];
     self->colors[3] = self->colors[0];
-    HalfSize(self).Set(def->size * 0.5f, def->size * 0.5f * aspect);
+    self->half.Set(def->size * 0.5f, def->size * 0.5f * aspect);
     self->pos = def->pos;
     self->turns = def->turns;
     self->minSize = def->minSize;
@@ -81,7 +78,7 @@ void LensFlareElement__Init(LensFlareElement* self, const LensFlareDef* def, flo
 void LensFlareElement__Update(LensFlareElement* self, float x, float y, float cosine, float sine, float scale, float alpha)
 {
     Vec2f half;
-    half = HalfSize(self) * scale;
+    half = self->half * scale;
     self->corners[0].Set(x - half.x, y - half.Ref().y, 0.0f);
     self->corners[1].Set(x + half.x, y - half.Ref().y, 0.0f);
     self->corners[2].Set(x + half.x, y + half.Ref().y, 0.0f);
@@ -128,8 +125,8 @@ LensFlare* LensFlare__Construct(LensFlare* self)
     self->count = 0;
     self->shown = 1;
     self->blindSprite = 0;
-    self->marginX = 1.1f;
-    self->marginY = 1.1f;
+    self->margin.x = 1.1f;
+    self->margin.y = 1.1f;
     self->blindCone = 0.97f;
     self->hidden = 0;
     self->flicker = 0;
@@ -218,7 +215,7 @@ void LensFlare::Draw(const Mtx44& view)
     }
     Vec2f screen;
     Mtx44 viewProjection = FullProduct(view, lbl_803E744C);
-    if (!Project(Source, viewProjection, Margin(this), screen)) {
+    if (!Project(Source, viewProjection, margin, screen)) {
         LensFlare__SetEnabled(this, 0);
         return;
     }

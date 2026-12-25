@@ -728,7 +728,7 @@ extern "C" void CutscenePlayer__FadeOut(CutscenePlayer* self)
         break;
     case 1: {
         int color = lbl_80404E7C;
-        Fade__StartOut(0, 0.5f, &color, 1, 0.0f, 0.0f, 1, 0);
+        Fade__StartOut(0, 0.5f, *(Color*)&color, 1, 0.0f, 0.0f, 1, 0);
         break;
     }
     }

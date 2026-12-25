@@ -1,27 +1,13 @@
 // Start of the graphics hardware, begin and end of a frame with the check for a hung GPU, the full screen blur, clearing,
 // and the setters of the default view and fog.
-#define OWNS_802B18E0
 #include "game/functions.h"
 #include "game/engine.h"
 #include "game/gfx.h"
-#include "game/offset.h"
+#include "game/gx.h"
 #include "math/color.h"
 
-// Constants of the graphics library.
-enum {
-    GX_CULL_FRONT = 1,
-    GX_LEQUAL = 3,
-    GX_CLAMP_TOP_BOTTOM = 3,
-    GX_MAX_Z24 = 0xFFFFFF
-};
-enum { GX_VA_POS = 9, GX_VA_NRM = 10, GX_VA_CLR0 = 11, GX_VA_TEX0 = 13 };
-enum { GX_POS_XYZ = 1, GX_NRM_XYZ = 0, GX_CLR_RGB = 0, GX_CLR_RGBA = 1, GX_TEX_ST = 1 };
-enum { GX_S8 = 1, GX_F32 = 4, GX_RGB565 = 0, GX_RGBA8 = 5 };
-enum { GX_TEXCOORD_NULL = 0xFF, GX_TEXMAP_NULL = 0xFF, GX_COLOR0A0 = 4, GX_COLOR_NULL = 0xFF };
-enum { GX_PERF0_NONE = 0x23, GX_PERF1_NONE = 0x16 };
 enum { VI_NTSC = 0, VI_PAL = 1, VI_MPAL = 2 };
 
-enum { kDrawQuads = 5 };                 // primitive of VertexStream__Draw
 enum { kHangRetraces = 360 };            // the GPU counts as hung after 6 seconds at 60 Hz
 
 // Values of lbl_803A93DC.
@@ -45,9 +31,6 @@ extern "C" {
 extern _GXRenderModeObj GXNtsc480IntDf, GXPal528IntDf, GXMpal480IntDf;
 
 extern U32 lbl_803A93DC[];               // kGfxRunning or kGfxStopped
-extern Mtx44 lbl_803DA554;               // from -1..1 to texture coordinates, for environment maps
-extern Vec3f lbl_803DA594[4];            // corners of the blur quad
-extern Vec2f lbl_803DA5C4[4];            // and their texture coordinates
 extern S32 lbl_8040585C;                 // call fn_802B39F0 at the end of the frame
 extern char* lbl_80405860;               // frame buffer to show from the next retrace on
 extern volatile U32 lbl_80405864;        // counts the retraces
@@ -70,20 +53,8 @@ void DCInvalidateRange(void*, int);
 void DCFlushRange(void*, int);
 void* GXInit(void*, int);
 void GXDrawDone();
-void GXSetDispCopyDst_void(unsigned short, unsigned short) asm("GXSetDispCopyDst");    // Gfx__Clear needs it without a result
 int OSReport(const char*, ...);
-
-unsigned Gfx__PackColor(const Color* color);
-void TextureStageState__SetupStage(int stage, int enabled, int texture, int tevMode, int wrapS, int wrapT, int filter);
-void RenderState__Change(int id, int value);
-void RenderState__Reset();
-void TextureStageState__SelectStage(int stage);
-void fn_802B39F0();
-void fn_802B39F4();
-void Gfx__RetraceCallback();
-void DEMOSetGPHangMetric(int on);
-void Gfx__ReportGpHang();
-void Gfx__DrawSyncCallback(S16 token);
+void GXSetDispCopyDst_void(unsigned short, unsigned short) asm("GXSetDispCopyDst");    // Gfx__Clear needs it without a result
 }
 
 static inline void SetTexCoordFormats(int format)
@@ -344,8 +315,8 @@ extern "C" void Gfx__DrawBlur()
     MatrixStack__Select(kMatrixStack_Texture);
     MatrixStack__Push();
     MatrixStack__LoadIdentity();
-    VertexStream__SetPositionArray(3, 1, 0, lbl_803DA594);
-    VertexStream__SetTexCoordArray(2, 1, 0, lbl_803DA5C4);
+    VertexStream__SetPositionArray(3, kVertexComponent_F32, 0, lbl_803DA594);
+    VertexStream__SetTexCoordArray(2, kVertexComponent_F32, 0, lbl_803DA5C4);
     VertexStream__Enable(kVertexStream_Position);
     VertexStream__Enable(kVertexStream_TexCoord);
     VertexStream__Disable(kVertexStream_Color);
@@ -371,10 +342,10 @@ extern "C" void Gfx__DrawBlur()
     lbl_803DA5C4[2].y = 1.0 - v;
     lbl_803DA5C4[3].y = 1.0 - v;
     DCFlushRange(lbl_803DA5C4, sizeof(lbl_803DA5C4));
-    TextureStageState__SetupStage(0, 1, TextureMgr__GetFramebufferTexture(), 3, 0, 0, 1);
+    TextureStageState__SetupStage(0, 1, TextureMgr__GetFramebufferTexture(), kTevMode_Modulate, 0, 0, 1);
     TextureStageState__SetupStage(1, 0, 0, 0, 0, 0, 0);
     GXCallDisplayList(gGfxContext->matrixList, gGfxContext->matrixListSize);
-    VertexStream__Draw(kDrawQuads, 0, 4);
+    VertexStream__Draw(kPrimitive_Quads, 0, 4);
     MatrixStack__Select(kMatrixStack_Projection);
     MatrixStack__Pop();
     MatrixStack__Select(kMatrixStack_Model);
@@ -504,7 +475,7 @@ extern "C" int Gfx__Initialize()
 }
 
 // Marks the graphics as stopped.
-extern "C" void Gfx__MarkStopped() { lbl_803A93DC[0] = kGfxStopped; }
+extern "C" void Gfx__MarkStopped(int) { lbl_803A93DC[0] = kGfxStopped; }
 
 // Default view distances, field of view and fog.
 extern "C" void Gfx__SetNearZ(float nearZ) { gScreenWidth.nearZ = nearZ; }

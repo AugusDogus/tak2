@@ -549,7 +549,7 @@ extern "C" SwooshStreak* SwooshStreak__Create(SwooshDef* def, int library, float
     s->current = 0;
     int i;
     for (i = 0; i < n; i++) s->points[i].alpha = 1.0f;
-    s->vertices = (VertexBufferRef*)VertexBufferRef__ctor(operator new(sizeof(VertexBufferRef)));
+    s->vertices = VertexBufferRef__ctor(new VertexBufferRef);
     s->model = new ProcModel;
     U32 texCoordSizes[8];
     U32* sizes = texCoordSizes;

@@ -5,15 +5,6 @@
 #include "game/water.h"
 #include "math/color.h"
 
-// Result of a segment test against the water surfaces.
-struct WaterHit {
-    Vec3f pos;
-    Vec3f normal;
-    GP(WaterMesh) mesh;
-    F32 t;
-};
-SIZE_CHECK(WaterHit, 0x20);
-
 extern "C" {
 extern const F32 kTwoPi asm("lbl_80406F6C");
 extern F32 kHalfPi asm("lbl_80406F70");

@@ -8,15 +8,20 @@ enum { kWorldLights = 5 };
 
 inline void* operator new(unsigned, void* p) { return p; }
 
+// The arrays of WorldLighting whose elements have constructors.
+struct LightArrays {
+    WorldLight lights[kWorldLights];
+    HwLight hwLights[kWorldLights];
+};
+
 extern "C" {
 int BindVector(CConsole* console, const char* section, const char* name, Vec3f* value, int, int, int, int) asm("VarVector__Create");
 int BindBool(CConsole* console, const char* section, const char* name, S32* value, int, int, int) asm("VarBool__Create");
-void SetClearColor(Color color) asm("Gfx__SetClearColor");
 
 // Constructor: the default settings, with two directional lights.
 WorldLighting* WorldLighting__Construct(WorldLighting* self)
 {
-    new (self) WorldLighting;           // the empty constructors of the lights
+    new (self->lights) LightArrays;     // empty constructors
     self->skyColor.Set(148.0f, 176.0f, 180.0f);
     self->clipNear = 0.1f;
     self->clipFar = 500.0f;
@@ -92,7 +97,7 @@ void WorldLighting__Apply(WorldLighting* self, int withLights)
     Gfx__SetNearZ(self->clipNear);
     Gfx__SetFarZ(farPlane);
     Color sky = ToColor(self->skyColor);
-    SetClearColor(sky);
+    Gfx__SetClearColor(sky);
     Gfx__SetFogEnabled(1);
     Gfx__SetFogStart(fogStart);
     Gfx__SetFogEnd(fogEnd);

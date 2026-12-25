@@ -76,13 +76,13 @@ void MenuItem::RebuildSprites()
         if (props.textureSet) {
             if (!props.textureSet->parts || props.image == kNoImage) {
                 SetSpriteCount(1);
-                if (sprites.quads[0]) EffectHandle__Release(sprites.quads[0]);
+                if (sprites.quads[0]) EffectHandle__Release((int)sprites.quads[0]);
                 sprites.quads[0] = EffectHandle__Create(props.image, 0, 0, 0, newQuadPos, newQuadUv, newQuadColors, -1);
                 if (sprites.quads[0]) EffectHandle__SetFlags(sprites.quads[0], 0);
             } else {
                 SetSpriteCount(props.textureSet->parts[props.image].moreParts + 1);
                 for (int i = 0; i < sprites.count; i++) {
-                    if (sprites.quads[i]) EffectHandle__Release(sprites.quads[i]);
+                    if (sprites.quads[i]) EffectHandle__Release((int)sprites.quads[i]);
                     sprites.quads[i] = EffectHandle__Create(props.textureSet->parts[props.image + i].texture, 0, 0, 0,
                                                                   newQuadPos, newQuadUv, newQuadColors, -1);
                     if (sprites.quads[i]) EffectHandle__SetFlags(sprites.quads[i], 0);
@@ -180,7 +180,7 @@ void MenuItem::UpdateSprites()
         if (sprites.image == kNoImage) {
             EffectHandle__Update(sprites.quads[i], 0, priority, 0, pos, 0, colors);
         } else if (!TexBind__TestFlags(TextureSet__GetTexture(sprites.textureSet, sprites.image), kTexBind_Rotated)) {
-            EffectHandle__Update(sprites.quads[i], 0, priority, 0, pos, uv, colors);
+            EffectHandle__Update(sprites.quads[i], 0, priority, 0, pos, (Vec2f*)uv, colors);
         } else {
             Vec2f turned[4];
             turned[0].x = uv[0].y;
@@ -191,7 +191,7 @@ void MenuItem::UpdateSprites()
             turned[2].y = uv[2].x;
             turned[3].x = uv[3].y;
             turned[3].y = uv[3].x;
-            EffectHandle__Update(sprites.quads[i], 0, priority, 0, pos, turned, colors);
+            EffectHandle__Update(sprites.quads[i], 0, priority, 0, pos, (Vec2f*)turned, colors);
         }
         EffectHandle__ClearFrontPriority(sprites.quads[i]);
     }
@@ -241,7 +241,7 @@ int MenuItem::SetSpriteCount(int n)
     } else {
         if (sprites.quads) memcpy(quads, sprites.quads, n * 4);
         for (int i = n; i < sprites.count; i++) {
-            if (sprites.quads[i]) EffectHandle__Release(sprites.quads[i]);
+            if (sprites.quads[i]) EffectHandle__Release((int)sprites.quads[i]);
         }
     }
     if (sprites.quads) delete[] sprites.quads;
@@ -255,7 +255,7 @@ void MenuItem::DeleteSprites()
 {
     if (sprites.quads) {
         for (int i = 0; i < sprites.count; i++) {
-            if (sprites.quads[i]) EffectHandle__Release(sprites.quads[i]);
+            if (sprites.quads[i]) EffectHandle__Release((int)sprites.quads[i]);
         }
         if (sprites.quads) delete[] sprites.quads;
         sprites.quads = 0;
@@ -277,7 +277,7 @@ int MenuItem::CreateShadowSprites()
     Color* colors;
     for (int i = 0; i < sprites.shadowCount; i++) {
         EffectHandle__GetInfo(sprites.quads[i], 0, &pos, &uv, &colors);
-        sprites.shadowQuads[i] = EffectHandle__Create(EffectHandle__GetTexBind(sprites.quads[i]), 0, 0, kQuadTextureId, pos, uv, colors, -1);
+        sprites.shadowQuads[i] = EffectHandle__Create(EffectHandle__GetTexBind(sprites.quads[i]), 0, 0, kQuadTextureId, pos, (Vec2f*)uv, colors, -1);
         if (sprites.shadowQuads[i]) {
             EffectHandle__GetInfo(sprites.shadowQuads[i], 0, 0, 0, &colors);
             for (int k = 0; k < 4; k++) {
@@ -296,7 +296,7 @@ void MenuItem::DeleteShadowSprites()
 {
     if (!sprites.shadowQuads) return;
     for (int i = 0; i < sprites.shadowCount; i++) {
-        if (sprites.shadowQuads[i]) EffectHandle__Release(sprites.shadowQuads[i]);
+        if (sprites.shadowQuads[i]) EffectHandle__Release((int)sprites.shadowQuads[i]);
         sprites.shadowQuads[i] = 0;
     }
     operator delete(sprites.shadowQuads);

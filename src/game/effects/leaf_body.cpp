@@ -2,19 +2,6 @@
 #include "game/functions.h"
 #include "game/water.h"
 
-// Leaf from pos to resting.
-struct LeafMotion {
-    Vec3f pos;
-    Mtx33 rot;                          // 0x0C
-    Vec3f velocity;                     // 0x30
-    Vec3f angularMomentum;              // 0x3C
-    Vec3f force, torque;                // 0x48
-    Mtx33 worldInvInertia;              // 0x60
-    Vec3f spin;                         // 0x84
-    S32 resting;                        // 0x90
-};
-SIZE_CHECK(LeafMotion, 0x94);
-
 extern "C" {
 extern F32 lbl_80405960;                // -0.01, drag
 extern F32 lbl_80405964;                // 0, drag of the spin
@@ -35,16 +22,16 @@ void Leaf__ResetMotion(LeafMotion* self)
 // Stops the leaf and takes its place from the matrix of the instance.
 void LeafSystem__InitLeafInstance(Leaf* self, int resting)
 {
-    LeafMotion* motion = (LeafMotion*)&self->pos;
+    LeafMotion* motion = &self->motion;
     Leaf__ResetMotion(motion);
-    self->resting = resting;
+    self->motion.resting = resting;
     self->push.Zero();
     self->twist.Zero();
     Mtx44* m = self->matrix;
     if (m) {
-        self->rot.Set(*m);
+        self->motion.rot.Set(*m);
         float x = m->m[3][0], y = m->m[3][1], z = m->m[3][2];
-        self->pos.x = x;
+        self->motion.pos.x = x;
         motion->pos.y = y;
         motion->pos.z = z;
     }
@@ -53,46 +40,46 @@ void LeafSystem__InitLeafInstance(Leaf* self, int resting)
 // Moves the leaf and the matrix of its instance.
 void LeafSystem__UpdateLeafTransform(Leaf* self, float dt)
 {
-    if (self->resting == 0) {
+    if (self->motion.resting == 0) {
         Leaf__SumForces(self, dt);
         Leaf__Integrate(self, dt);
-        self->matrix->Set(self->rot, self->pos);
+        self->matrix->Set(self->motion.rot, self->motion.pos);
     }
 }
 
 // Sums up the forces: push and twist, drag, gravity.
 void Leaf__SumForces(Leaf* self, float)
 {
-    self->force = self->push;
-    self->torque = self->twist;
-    self->force += self->velocity * lbl_80405960;
-    self->torque += self->spin * lbl_80405964;
-    self->force += lbl_803E7434 * self->body->weight;
+    self->motion.force = self->push;
+    self->motion.torque = self->twist;
+    self->motion.force += self->motion.velocity * lbl_80405960;
+    self->motion.torque += self->motion.spin * lbl_80405964;
+    self->motion.force += lbl_803E7434 * self->body->weight;
 }
 
 // One Euler step: place, orientation, momentum, then the inverse inertia in world space and the spin.
 void Leaf__Integrate(Leaf* self, float dt)
 {
-    self->pos += self->velocity * dt;
+    self->motion.pos += self->motion.velocity * dt;
     Mat33 skew;
-    skew.SetSkew(self->spin);
-    self->rot += self->rot * skew * dt;
-    self->velocity += self->force * (self->body->invMass * dt);
-    self->angularMomentum += self->torque * dt;
-    Matrix3__Orthonormalize(&self->rot);
-    Mat33 toLocal = self->rot.Transposed();
-    self->worldInvInertia.Assign((toLocal * self->body->invInertia).Times(self->rot));
-    self->spin = self->angularMomentum * self->worldInvInertia;
+    skew.SetSkew(self->motion.spin);
+    self->motion.rot += self->motion.rot * skew * dt;
+    self->motion.velocity += self->motion.force * (self->body->invMass * dt);
+    self->motion.angularMomentum += self->motion.torque * dt;
+    Matrix3__Orthonormalize(&self->motion.rot);
+    Mat33 toLocal = self->motion.rot.Transposed();
+    self->motion.worldInvInertia.Assign((toLocal * self->body->invInertia).Times(self->motion.rot));
+    self->motion.spin = self->motion.angularMomentum * self->motion.worldInvInertia;
 }
 
 // Adds to the spin and wakes the leaf up. The spin becomes angular momentum by the inertia in world space.
 void Leaf__AddSpin(Leaf* self, const Vec3f* spin)
 {
     Mat33 toLocal;
-    toLocal.SetTransposed(self->rot);
-    Mat33 worldInertia = toLocal * self->body->inertia * self->rot;
-    self->angularMomentum += *spin * worldInertia;
-    self->resting = 0;
+    toLocal.SetTransposed(self->motion.rot);
+    Mat33 worldInertia = toLocal * self->body->inertia * self->motion.rot;
+    self->motion.angularMomentum += *spin * worldInertia;
+    self->motion.resting = 0;
 }
 
 }

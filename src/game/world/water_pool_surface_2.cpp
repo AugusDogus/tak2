@@ -22,8 +22,8 @@ WaterPoolSurface::~WaterPoolSurface()
     if (nodes) MemFree(nodes);
     if (patches) MemFree(patches);
     if (layers) delete[] layers;
-    if (lightTexture) TexBind__Release(lightTexture, 0);
-    if (swells) delete swells;
+    if ((U16)lightTexture) TexBind__Release((U16)lightTexture, 0);
+    if (swells.items) delete swells.items;
 }
 
 extern "C" {
@@ -108,35 +108,6 @@ void WaterPoolSurface__CastSegmentTriangle(const Segment* seg, const Vec3f* a, c
 }
 }
 
-// Rectangle in x and z that cuts segments. Each end is in one of nine regions; for each pair of them a table has the
-// method that finds the two ends of the part inside, or none.
-struct ClipRect {
-    F32 minX, minZ, maxX, maxZ;
-
-    typedef int (ClipRect::*ClipMethod)(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB);
-
-    int Region(const Vec3f& p) const
-    {
-        int region = 0;
-        if (p.x > maxX) region = 2;
-        else if (p.x > minX) region = 1;
-        if (p.z > maxZ) region += 6;
-        else if (p.z > minZ) region += 3;
-        return region;
-    }
-    int Clip(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB);
-};
-extern ClipRect::ClipMethod lbl_803A6C10[9][9];
-inline int ClipRect::Clip(const Vec3f* a, const Vec3f* b, Vec3f* outA, Vec3f* outB)
-{
-    int regionA = Region(*a);
-    int regionB = Region(*b);
-    ClipMethod method = lbl_803A6C10[regionA][regionB];
-    if (!method) return 0;
-    if (regionA < regionB) return (this->*method)(a, b, outA, outB);
-    return (this->*method)(b, a, outB, outA);
-}
-
 static inline void ClampCell(int& i, float count)
 {
     if (i < 0) i = 0;
@@ -151,7 +122,7 @@ extern "C" {
 int WaterPoolSurface__CastLocalSegment(WaterPoolSurface* self, const Segment* seg, const Vec3f* dir, Vec3f* hit)
 {
     Segment inside;
-    if (!((ClipRect*)&self->minX)->Clip(&seg->a, &seg->b, &inside.a, &inside.b)) return 0;
+    if (!self->clip.Clip(&seg->a, &seg->b, &inside.a, &inside.b)) return 0;
     F32 best = 1.0f;
     float count = (float)(1 << (self->maxDepth + 1));
     float size = 1.0f / count;

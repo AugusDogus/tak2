@@ -146,7 +146,7 @@ void CActor__ReleaseModel(CActor* self)
 void CActor__SetVisibilitySetByName(CActor* self, const char* name)
 {
     ts_Actor* ts = self->ts;
-    if (ts && !self->secondaryModels) SceneMgr__AttachInstance(ts, 0, (int)name);
+    if (ts && !self->secondaryModels) SceneMgr__AttachInstance(ts, 0, name);
     if (self->secondaryModels) SecondaryModelSet__SetVisibilitySetByName(self->secondaryModels, name);
 }
 

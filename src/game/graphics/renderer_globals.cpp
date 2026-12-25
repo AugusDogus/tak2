@@ -44,7 +44,7 @@ void Renderer__InitGlobals(int construct, int priority) {
         LightMgr__Construct(&lbl_803D617C);
         MeshLOD__Construct(&lbl_803D61C4);
         Rand__Construct(&lbl_80406058, 0);
-        fn_8029A2C0(lbl_803D68C0);
+        fn_8029A2C0((UnusedStatic*)lbl_803D68C0);
         new (lbl_803D6AB4) FourPoints;
         new (lbl_803D6AB4) FourPoints;
         Vec2f* corner = lbl_803D6AB4;
@@ -64,7 +64,7 @@ void Renderer__InitGlobals(int construct, int priority) {
         sample->rot[3] = 1.0f;
     } else {
         IdGenerator__Destroy(&gScriptSystem, 2);
-        fn_8029A340(lbl_803D68C0, 2);
+        fn_8029A340((UnusedStatic*)lbl_803D68C0, 2);
         MeshLOD__Destroy(&lbl_803D61C4, 2);
         LightMgr__Destroy(&lbl_803D617C, 2);
     }

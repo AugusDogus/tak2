@@ -150,7 +150,7 @@ DatabaseFile* dblLoad(const char* name, DatabaseChunkFilter filter, GP(char)* ou
     DatabaseFile* file = dblFind(name);
     if (file) {
         char* section = dblFindSection(kChunkTextures, "1000", file, 0);
-        if (section || (section = dblFindSection(kChunkTextures86, "1000", file, 0)) != 0) TextureMgr__MakeSetCurrent(section);
+        if (section || (section = dblFindSection(kChunkTextures86, "1000", file, 0)) != 0) TextureMgr__MakeSetCurrent((TextureSet*)section);
         section = dblFindSection(0x67, "1000", file, 0);
         if (section) TextureMgr__SetMaterialTable((DatabaseTable*)section);
         return file;
@@ -342,10 +342,10 @@ DatabaseFile* Database__ParseFile(const char* name, int keepBuffer, DatabaseChun
             ParticleLibrary__LoadSwooshGeneratorDefs(data, &lbl_803D6DE0.chunk, &out, &size);
             break;
         case kChunkTextures: case kChunkTextures86:
-            TextureMgr__LoadTextureSet(name, data, &lbl_803D6DE0.chunk, &out, &size);
+            TextureMgr__LoadTextureSet(name, (TextureSetFile*)data, &lbl_803D6DE0.chunk, (TextureSet**)&out, &size);
             break;
         case 0x87:
-            TextureMgr__RegisterTextureSet(data, &lbl_803D6DE0.chunk, &out, &size);
+            TextureMgr__RegisterTextureSet((TextureAnimFile*)data, &lbl_803D6DE0.chunk, (TextureAnimFile**)&out, &size);
             break;
         case kChunkAnimations:
             AnimationTable__LoadChunk((AnimationTable*)data, &lbl_803D6DE0.chunk, (GP(AnimationTable)*)&out, &size);
@@ -545,10 +545,10 @@ void Database__FreeChunkData(void* data, U16 type) {
         break;
     case kChunkTextures:
     case kChunkTextures86:
-        TextureMgr__UnloadTextureSet(data);
+        TextureMgr__UnloadTextureSet((TextureSet*)data);
         break;
     case 0x87:
-        fn_802B80C4(data);
+        fn_802B80C4((TextureAnimFile*)data);
         break;
     case kChunkModel20:
     case kChunkModel21:
@@ -683,7 +683,7 @@ void Database__SetPersistent(DatabaseFile* file, int on) {
     file->persistent = on;
     U16 type;
     for (char* data = Database__FindObjectByType(file, kRecordAny, 0, 0, &type, 0, 0, 0); data; data = Database__NextRecord()) {
-        if (type == kChunkTextures || type == kChunkTextures86) TextureSet__SetPersistent(data);
+        if (type == kChunkTextures || type == kChunkTextures86) TextureSet__SetPersistent((TextureSet*)data);
     }
 }
 

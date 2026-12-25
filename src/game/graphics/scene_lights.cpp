@@ -157,10 +157,10 @@ extern "C" void SceneLights__RemoveAllLights()
 }
 
 // Remembers the ambient colour for SceneLights__RestoreAmbientColor.
-extern "C" void SceneLights__SaveAmbientColor() { OFF(Vec3f, &lbl_803D6224, 0x3C) = lbl_803D6224.ambient; }
+extern "C" void SceneLights__SaveAmbientColor() { lbl_803D6224.savedAmbient = lbl_803D6224.ambient; }
 
 // Brings the remembered ambient colour back.
-extern "C" void SceneLights__RestoreAmbientColor() { SceneLights__SetAmbientColor(&OFF(Vec3f, &lbl_803D6224, 0x3C)); }
+extern "C" void SceneLights__RestoreAmbientColor() { SceneLights__SetAmbientColor(&lbl_803D6224.savedAmbient); }
 
 // Switches the directional lights off; SceneLights__ResumeDirectionalLights brings them back.
 extern "C" void SceneLights__SuspendDirectionalLights()
@@ -311,7 +311,7 @@ extern "C" void SceneLights__RenderProjectedLight(SceneLight* light, Scene* scen
     DebugDraw__QueueLine(&lbl_803D60DC[1], &lbl_803D60DC[5], &lbl_8040581C);
     DebugDraw__QueueLine(&lbl_803D60DC[2], &lbl_803D60DC[6], &lbl_8040581C);
     DebugDraw__QueueLine(&lbl_803D60DC[3], &lbl_803D60DC[7], &lbl_8040581C);
-    SceneMgr__RenderAllBucketsCulled((int)scene, 0, 0);
+    SceneMgr__RenderAllBucketsCulled(scene, 0, 0);
     TextureStageState__SelectStage(0);
     MatrixStack__Select(kMatrixStack_Texture);
     MatrixStack__Pop();

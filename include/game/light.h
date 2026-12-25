@@ -8,12 +8,13 @@
 #include "game/array.h"
 #include "game/check.h"
 #include "game/list.h"
+#include "game/pool.h"
 #include "game/texture.h"
 
 class CActor;
 struct Bone;
 struct Instance;
-struct PooledFrustum;            // a list link, then the Frustum (game/camera.h)
+struct PooledFrustum;            // game/scene.h
 struct PooledMatrix;             // game/particle.h
 
 // Light::type
@@ -113,7 +114,7 @@ enum LightSetFlag {
     kLightSet_Ambient = 1,       // these lights are chosen and stay
     kLightSet_Point = 2,
     kLightSet_Directional = 4,
-    kLightSet_Unlit = 8
+    kLightSet_Filled = 8         // LightSet__Fill has filled the set
 };
 
 // The nearest lights of an instance (name descriptive).
@@ -126,6 +127,8 @@ struct LightSet {
     U32 directionalCount;        // 0x34
     LightRef directional[3];
     U32 flags;                   // 0x50, LightSetFlag
+
+    LightSet() asm("LightSet__Construct");
 };
 SIZE_CHECK(LightSet, 0x54);
 OFFSET_CHECK(LightSet, pointCount, 0x18);
@@ -183,7 +186,7 @@ public:
     GfxSList<SceneLight> suspended;      // 0x20, directional lights that are switched off for a while
     U16 serial;                  // 0x2C
     Vec3f ambient;               // 0x30
-    char unk_3C[0x0C];
+    Vec3f savedAmbient;          // 0x3C, from SceneLights__SaveAmbientColor
     F32 scale;                   // 0x48, of all colours
     S32 changed;                 // 0x4C
     S32 hasProjected;            // 0x50
@@ -226,6 +229,9 @@ public:
     WorldLight lights[5];        // 0x48
     HwLight hwLights[5];         // 0x110
     S32 handles[5];              // 0x214, of the SceneLights
+
+    WorldLighting() asm("WorldLighting__Construct");
+    ~WorldLighting() {}
 };
 SIZE_CHECK(WorldLighting, 0x228);
 OFFSET_CHECK(WorldLighting, fogDensity, 0x14);
@@ -251,7 +257,7 @@ struct Shadow {
         U32 id;                  // handle: index in the high half
         struct { S16 index; U16 serial; } part;
     } handle;                    // 0x90
-    S32 unk_94;
+    S32 followsLight;            // 0x94, ShadowMgr__AddLightToAll adds its light
 };
 SIZE_CHECK(Shadow, 0x98);
 OFFSET_CHECK(Shadow, count, 0x18);
@@ -306,7 +312,7 @@ SIZE_CHECK(LensFlareDef, 0x2C);
 // Element of a lens flare (name as in the recovered function names).
 struct LensFlareElement {
     S32 texture;
-    F32 halfWidth, halfHeight;   // 0x04
+    Vec2f half;                  // 0x04, half of the width and height
     F32 pos;                     // 0x0C
     S32 turns;                   // 0x10
     S32 sizeVaries;              // 0x14, the size follows the angle to the source
@@ -318,7 +324,7 @@ struct LensFlareElement {
     S32 sprite;                  // 0x34, EffectHandle
     Vec3f corners[4];            // 0x38
     Vec2f texCoords[4];          // 0x68
-    Color colors[4];              // 0x88
+    Color colors[4];             // 0x88
 };
 SIZE_CHECK(LensFlareElement, 0x98);
 OFFSET_CHECK(LensFlareElement, minSize, 0x18);
@@ -332,7 +338,7 @@ struct LensFlare : LevelObject {
     S32 textureSet;              // 0x0C
     S32 enabled;                 // 0x10
     Vec3f Source;                // 0x14
-    F32 marginX, marginY;        // 0x20, how far off the screen the source may be
+    Vec2f margin;                // 0x20, how far off the screen the source may be
     LensFlareElement* elements;  // 0x28
     U32 count;                   // 0x2C
     U32 shown;                   // 0x30
@@ -360,7 +366,8 @@ OFFSET_CHECK(LensFlare, seeThrough, 0x60);
 // LightGlow::flags
 enum LightGlowFlag {
     kLightGlow_FrontOnly = 1,
-    kLightGlow_Turned = 2        // turned towards the middle of the screen
+    kLightGlow_Turned = 2,       // turned towards the middle of the screen
+    kLightGlow_Additive = 4
 };
 
 // Glow around a lamp of the level (name descriptive, section 0x608 of a level file).
@@ -368,14 +375,40 @@ struct LightGlow {
     Vec3f pos, dir;
     Color color;                 // 0x18
     F32 size;                    // 0x1C
-    U16 flags;                   // 0x20, LightGlowFlag
+    S16 flags;                   // 0x20, LightGlowFlag
     LightGlow() {}
 };
 SIZE_CHECK(LightGlow, 0x24);
 
+// Screen sprite of a glow (name as in the recovered function names).
+struct GlowSprite {
+    S32 quad;                    // EffectHandle, 0 for none
+};
+SIZE_CHECK(GlowSprite, 0x04);
+
+// Moves a MovingLightGlow (name descriptive).
+struct GlowDriver {
+    char unk_00[0x38];
+    // the vtable pointer is here, at 0x38
+    virtual void GlowDriver_v00();                   // slot 0
+    virtual void Update();                           // slot 1
+};
+SIZE_CHECK(GlowDriver, 0x3C);
+
+// MovingLightGlow::axis, the axis of `rot` that the glow shines along.
+enum GlowAxis {
+    kGlowAxis_None = 0,          // to all sides
+    kGlowAxis_X = 1,
+    kGlowAxis_Y = 2,
+    kGlowAxis_Z = 3,
+    kGlowAxis_MinusX = 4,
+    kGlowAxis_MinusY = 5,
+    kGlowAxis_MinusX2 = 6        // the same as 4, probably meant to be -z
+};
+
 // Glow that follows an object (name descriptive).
 struct MovingLightGlow {
-    void* driver;                // moves it, may be 0
+    GlowDriver* driver;          // moves it, may be 0
     Vec3f* pos;                  // 0x04
     Mtx33* rot;                  // 0x08
     S32 attached;                // 0x0C, `local` is relative to pos and rot
@@ -385,10 +418,10 @@ struct MovingLightGlow {
     F32 size;                    // 0x24
     S32 fades;                   // 0x28, fades linearly with the distance
     S32 turned;                  // 0x2C
-    S32 axis;                    // 0x30, seen only when this axis of rot points at the camera
+    S32 axis;                    // 0x30, GlowAxis, seen only when this axis of rot points at the camera
     S32 allLayers;               // 0x34
-    void* ignore;                // 0x38, actors that do not hide it
-    S32 sprite;                  // 0x3C, EffectHandle
+    PooledArray<CActor*>* ignore;        // 0x38, IgnoreList (game/query.h): actors that do not hide it
+    GlowSprite sprite;           // 0x3C
     MovingLightGlow* prev;       // 0x40
     MovingLightGlow* next;
 };
@@ -403,7 +436,7 @@ struct LightGlowSet : LevelObject {
     void* unk_10;
     LightGlow* glows;            // 0x14
     U32 count;                   // 0x18
-    S32 sprites[10];             // 0x1C, EffectHandles, for the glows that are in sight
+    GlowSprite sprites[10];      // 0x1C, for the glows that are in sight
     List<MovingLightGlow> moving;        // 0x44
 
     virtual ~LightGlowSet();
@@ -422,7 +455,6 @@ extern HwLight* lbl_803DAA34[4];         // lights that are loaded into the GX s
 extern S32 lbl_8040584C;                 // how many of them
 extern S32 lbl_80405850;                 // they have to be loaded again
 extern U32 lbl_80406060;                 // GX light slots in use, a bit for each
-extern S32 lbl_803D6BE4[];               // lighting is on
 }
 
 #endif
