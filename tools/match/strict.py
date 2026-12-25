@@ -36,6 +36,7 @@ VERSION = "G2FE78"
 DOL = ROOT / "orig" / VERSION / "sys" / "main.dol"
 SYMBOLS = ROOT / "config" / VERSION / "symbols.txt"
 LINKER_SCRIPT = ROOT / "config" / VERSION / "ldscript.lcf"
+CXX_NAMES = ROOT / "config" / VERSION / "cxx_names.tsv"  # what the compiler calls a method, constructor or vtable -> symbols.txt
 OBJDUMP = ROOT / "build" / "binutils" / "powerpc-eabi-objdump"
 
 DEFAULT_COMPILER = "3.9.3"
@@ -60,6 +61,8 @@ FIELD_MASK = {
     R_EMB_SDA21: 0x001FFFFF,
 }
 LOAD_WIDTH = {32: 4, 34: 1, 40: 2, 42: 2, 48: 4, 50: 8}  # lwz lbz lhz lha lfs lfd
+# Names g++ 2.95 makes for vtables, destructors, constructors and methods: _vt.6CActor _._6CActor __6CActor Update__6CActorf
+MANGLED = re.compile(r"_vt[.$]|_[.$]_|\w*?__C?(?:\d|[Qt]\d)")
 AUTO_NAME = re.compile(r"(?:fn|lbl|jumptable)_([0-9A-Fa-f]{8})(?![0-9A-Za-z])")
 
 
@@ -208,6 +211,10 @@ class Retail:
         for alias, name in re.findall(r"(?m)^\s*(\w+) = (\w+);", LINKER_SCRIPT.read_text()):
             if name in self.by_name:
                 self.by_name.setdefault(alias, []).extend(self.by_name[name])
+        if CXX_NAMES.exists():
+            for line in CXX_NAMES.read_text().splitlines():
+                mangled, name = line.split("\t")
+                self.by_name.setdefault(mangled, []).extend(self.by_name.get(name, []))
         self.named = [s for symbols in self.by_name.values() for s in symbols if not AUTO_NAME.match(s.name)]
 
     def read(self, address: int, size: int) -> Optional[bytes]:
@@ -339,7 +346,7 @@ def check_name(retail: Retail, use: Use) -> Tuple[Optional[str], Optional[str]]:
         places = ", ".join(f"{home:#x}" for home in sorted(homes))
         return f"{use.where}: the source uses {name}{offset} with {name} at {places}, but retail uses {target:#x}", None
     owner = next((s for s in retail.named if s.address <= target < s.address + max(s.size, 1)), None)
-    if owner is not None:
+    if owner is not None and not (MANGLED.match(name) and base == owner.address):
         return f"{use.where}: the source uses {name}{offset}, but retail uses {owner.name}+{target - owner.address:#x} ({target:#x})", None
     return None, f"assumed {name}={base:#010x}"
 
@@ -416,14 +423,16 @@ def check_names(retail: Retail, results: List[Result]) -> None:
     for result in results:
         for use in result.uses:
             bases.setdefault(use.symbol, set()).add(use.base)
-            names.setdefault(use.base, set()).add(use.symbol.name)
+            # A confirmed name may stand beside one compiler-made name of the same thing.
+            if not (use.base in retail.homes(use.symbol.name) and use.symbol.bind != STB_LOCAL):
+                names.setdefault(use.base, set()).add(use.symbol.name)
     for result in results:
         for use in result.uses:
             error, assumption = check_name(retail, use)
             messages = [error] if error else []
             if len(bases[use.symbol]) > 1:
                 messages.append(f"{use.symbol.name} would be at several addresses: {', '.join(f'{b:#x}' for b in sorted(bases[use.symbol]))}")
-            if len(names[use.base]) > 1:
+            if len(names.get(use.base, ())) > 1:
                 messages.append(f"{use.base:#x} has several names: {', '.join(sorted(names[use.base]))}")
             result.errors += [m for m in messages if m not in result.errors]
             if assumption and use.where != "start" and assumption not in result.assumed:

@@ -254,6 +254,7 @@ cflags_rel = [
 cflags_prodg = [
     "-O2",
     "-ffast-math",  # game code: no IEEE float-compare idioms in 1351 functions (see CLAUDE.md)
+    "-fno-implement-inlines",  # no extra copies of inline members beside a class's first virtual function
     "-I include",
     f"-I build/{config.version}/include",
     f"-DBUILD_VERSION={version_num}",
@@ -269,6 +270,7 @@ config.sn_sda = {
     "splits": Path("config") / config.version / "splits.txt",
     "retail": Path("orig") / config.version / "sys" / "main.dol",
     "names": Path("config") / config.version / "library_names.tsv",
+    "cxx_names": Path("config") / config.version / "cxx_names.tsv",
 }
 
 config.linker_version = "GC/1.3.2"

@@ -117,12 +117,14 @@ class MatchTest(unittest.TestCase):
     def address(self, name):
         return self.symbols[name][0]
 
-    def match(self, source, *pairs, named=(), sizes=None, extra="", aliases=""):
+    def match(self, source, *pairs, named=(), sizes=None, extra="", aliases="", renamed=None, compiler_names=None):
         """Run strict.py; NAME or NAME=RETAIL_NAME selects a function, `named` is in symbols.txt."""
         (self.root / "config" / GAME / "ldscript.lcf").write_text(aliases)
+        (self.root / "config" / GAME / "cxx_names.tsv").write_text("".join(f"{a}\t{b}\n" for a, b in (compiler_names or {}).items()))
         lines = []
         for name, (address, size, kind) in self.symbols.items():
             shown = name if name in named else f"{'fn' if kind == 'function' else 'lbl'}_{address:08X}"
+            shown = (renamed or {}).get(name, shown)
             size = (sizes or {}).get(name, size)
             if size:
                 lines.append(f"{shown} = .x:0x{address:08X}; // type:{kind} size:0x{size:X}\n")
@@ -200,6 +202,15 @@ class MatchTest(unittest.TestCase):
         self.assertDiffers("the source uses other", source, "call__Fi", named=("first", "second"), aliases="    other = second;\n")
         output = self.assertMatch(source, "call__Fi", named=("first", "second"), aliases="    other = first;\n")
         self.assertNotIn("assumed", output)
+
+    def test_compiler_made_names(self):
+        # symbols.txt calls the vtable Shape__vtable; the compiler says _vt.5Shape
+        source, renamed = "Shape::Shape() { size = 3; }", {"_vt.5Shape": "Shape__vtable", "sink": "sink_it"}
+        output = self.assertMatch(source, "__5Shape", renamed=renamed)
+        self.assertIn(f"assumed _vt.5Shape={self.address('_vt.5Shape'):#x}", output)
+        output = self.assertMatch(source, "__5Shape", renamed=renamed, compiler_names={"_vt.5Shape": "Shape__vtable"})
+        self.assertNotIn("_vt.5Shape", output)
+        self.assertDiffers("the source uses _vt.5Shape", source, "__5Shape", renamed=renamed, compiler_names={"_vt.5Shape": "sink_it"})
 
     def test_double(self):
         self.assertMatch("double scale_double(double x) { return x * 1.1; }", "scale_double__Fd")
@@ -305,12 +316,15 @@ class RealGameTest(unittest.TestCase):
         return run.returncode, run.stdout + run.stderr
 
     def test_globals_and_calls(self):
-        source = """struct Sub { char pad[1044]; char* p; }; struct Mgr { char pad[988]; Sub* sub; int pad2; int flag; };
-            extern Mgr* gMgr; extern void Play(char*, int);
-            void Do() { Sub* s = 0; if (gMgr->flag) s = gMgr->sub; Play(s->p + 8, 20); }"""
-        status, output = self.match(source, "Do__Fv=0x800058c4")
+        source = """struct Sub { char pad[1044]; char* p; }; struct World { char pad[988]; Sub* sub; int pad2; int flag; };
+            extern World* gWorld; extern void Play(char*, int);
+            extern "C" void %s() { Sub* s = 0; if (gWorld->flag) s = gWorld->sub; Play(s->p + 8, 20); }"""
+        status, output = self.match(source % "Day2__Start", "Day2__Start=0x800058c4")
         self.assertEqual(status, 0, output)
-        self.assertIn("assumed gMgr=0x80404f64", output)
+        self.assertIn("assumed Play__FPci=0x80146d00", output)
+        status, output = self.match(source % "Day3__Start", "Day3__Start=0x800058c4")
+        self.assertEqual(status, 1, output)
+        self.assertIn("Day2__Start", output)
 
     def test_float(self):
         source = "float width(float x) { return x * %s; } float height(float x) { return x * 448.0f; }"

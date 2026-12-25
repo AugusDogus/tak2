@@ -928,16 +928,17 @@ def generate_build_ninja(
         def add(self, obj: Path) -> None:
             if config.sn_sda is not None:
                 fixed = build_path / "sda" / obj.relative_to(build_path) if obj.is_relative_to(build_path) else build_path / "sda" / obj
-                # One-function units borrow retail's data unless a split says they own some
-                unit = f"game/{obj.stem}.cpp"
-                borrows = obj.parent == build_path / "src" / "game" and unit not in owns_data
-                library = obj.is_relative_to(build_path / "src") and obj.parent != build_path / "src" / "game"
+                # Game files borrow retail's data unless a split says they own some
+                game = obj.is_relative_to(build_path / "src" / "game")
+                unit = f"{obj.relative_to(build_path / 'src').with_suffix('')}.cpp" if game else ""
+                borrows = game and unit not in owns_data
+                library = obj.is_relative_to(build_path / "src") and not game
                 n.build(
                     outputs=fixed,
                     rule="sn_sda",
                     inputs=obj,
                     variables={
-                        "literals": f"--retail {config.sn_sda['retail']}"
+                        "literals": f"--retail {config.sn_sda['retail']} --names {config.sn_sda['cxx_names']}"
                         if borrows
                         else f"--names {config.sn_sda['names']} --splits {config.sn_sda['splits']}"
                         if library
@@ -947,6 +948,7 @@ def generate_build_ninja(
                         config.tools_dir / "sn_sda.py",
                         config.sn_sda["symbols"],
                         *([config.sn_sda["names"], config.sn_sda["splits"]] if library else []),
+                        *([config.sn_sda["cxx_names"]] if borrows else []),
                     ],
                 )
                 obj = fixed

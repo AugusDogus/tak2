@@ -19,6 +19,10 @@
 # its static variables. Each object the unit defines is located through the retail code
 # that uses it, compared byte for byte, and then dropped in favour of the retail copy.
 #
+# With both --retail and --names, game objects may contain real classes: the table config/G2FE78/cxx_names.tsv
+# says which symbol a compiler-made name (Update__6CActorf, _vt.6CActor) stands for. A vtable that the object
+# emits is compared with retail's, slot by slot, and then dropped in favour of it.
+#
 # With --names, library objects may use the real names of functions (strcmp) that symbols.txt
 # still lists by address (fn_80190D44). The table is config/G2FE78/library_names.tsv.
 # Such objects may own .sdata2: --splits gives its address. SN's linker dropped unused functions
@@ -276,6 +280,57 @@ def translate_names(data: bytes, path: str) -> bytes:
     return elf.write()
 
 
+VTABLE = ".gnu.linkonce.d._vt."
+
+
+def adopt_vtables(data: bytes, symbols: Dict[str, Tuple[str, int]], retail: "Dol", obj_name: str) -> bytes:
+    """Check the vtables this object emits against retail and use retail's instead."""
+    elf = Elf(data)
+    names = [elf.name(i) if i else "" for i in range(elf.shnum)]
+    stray = [n for n, h in zip(names, elf.sections) if n.startswith(".gnu.linkonce.") and not n.startswith(VTABLE) and h[5]]
+    if stray:
+        sys.exit(f"sn_sda: {obj_name}: emits {', '.join(stray)}; define such inline functions outside the class, in place")
+    tables = {i for i, n in enumerate(names) if n.startswith(VTABLE)}
+    if not tables:
+        return data
+    symtab_index = next(i for i, h in enumerate(elf.sections) if h[1] == SHT_SYMTAB)
+    symtab, strtab = bytearray(elf.contents[symtab_index]), elf.contents[elf.sections[symtab_index][6]]
+
+    def name_of(off: int) -> str:
+        start = struct.unpack_from(">I", symtab, off)[0]
+        return strtab[start : strtab.index(b"\0", start)].decode()
+
+    where: Dict[int, int] = {}
+    for off in range(0, len(symtab), 16):
+        value, _, info, shndx = struct.unpack_from(">4xIIBxH", symtab, off)
+        if shndx in tables and info >> 4 != 0:
+            name = name_of(off)
+            if name not in symbols:
+                sys.exit(f"sn_sda: {obj_name}: {name} is not in symbols.txt; add it to cxx_names.tsv")
+            where[shndx] = symbols[name][1] - value
+            struct.pack_into(">IIIBBH", symtab, off, struct.unpack_from(">I", symtab, off)[0], 0, 0, (STB_GLOBAL << 4) | STT_NOTYPE, 0, 0)
+    for index, hdr in enumerate(elf.sections):
+        if hdr[1] != SHT_RELA or hdr[7] not in tables:
+            continue
+        ours = bytearray(elf.contents[hdr[7]])
+        for offset, info, addend in struct.iter_unpack(">IIi", elf.contents[index]):
+            name = name_of((info >> 8) * 16)
+            if name not in symbols:
+                sys.exit(f"sn_sda: {obj_name}: {names[hdr[7]]}+{offset:#x} points to {name}, which is not in symbols.txt or cxx_names.tsv")
+            struct.pack_into(">I", ours, offset, symbols[name][1] + addend)
+        elf.contents[hdr[7]] = bytes(ours)
+        elf.contents[index] = b""
+    for table in tables:
+        theirs = retail.read(where[table], len(elf.contents[table]))
+        if theirs != elf.contents[table]:
+            at = next(i for i in range(len(theirs)) if theirs[i] != elf.contents[table][i]) & ~3
+            sys.exit(f"sn_sda: {obj_name}: {names[table]}+{at:#x} is {elf.contents[table][at:at + 4].hex()}, retail has {theirs[at:at + 4].hex()} (slot {(at - 8) // 8})")
+        elf.contents[table] = b""
+        elf.sections[table][5], elf.sections[table][8] = 0, 1
+    elf.contents[symtab_index] = bytes(symtab)
+    return elf.write()
+
+
 class Dol:
     def __init__(self, path: str) -> None:
         with open(path, "rb") as f:
@@ -462,6 +517,8 @@ def main() -> None:
         owned = split_starts(args.splits, unit)
         data = keep_data(data)
     if args.retail:
+        if args.names:
+            data = adopt_vtables(data, symbols, Dol(args.retail), args.input)
         data = borrow_data(data, symbols, args.sda_base, Dol(args.retail), args.input)
     out, _ = fix_object(data, symbols, args.sda_base, pick_anchor(symbols), args.input, owned)
     if out is original:

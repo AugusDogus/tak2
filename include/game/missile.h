@@ -1,0 +1,111 @@
+#ifndef GAME_MISSILE_H
+#define GAME_MISSILE_H
+
+#include "port/types.h"
+#include "game/check.h"
+#include "math/vec.h"
+#include "game/floater.h"
+#include "game/rigid_body.h"
+#include "game/weapons.h"
+
+class CPickup;
+struct Light;
+
+// A rigid body that comes from a weapon. The type name is original, the C by analogy.
+class CWeapon : public CRigidBody {
+public:
+    S32 surfaceType;                // 0x348
+    GP(Weapon) weapon;          // 0x34C, the weapon that fired it
+
+    CWeapon(const TypeId& type);                                        // 0x80083D00
+    virtual const char* GetTypeName();                                  // slot 4, 0x80084780
+    virtual ~CWeapon();                                                 // slot 6, 0x80182F64
+    virtual void Actor_v12();                                           // slot 12, 0x80182FC0
+    virtual int Actor_v22();                                            // slot 22, 0x80084664
+    virtual int Actor_v23(void* record, int save);                      // slot 23, 0x800846A0
+    virtual void Protagonist_v25(F32 dt);                               // slot 25, 0x800843D8
+    virtual void Setup(ModelRef* model, const MissileBodyDef* body, Weapon* weapon);// slot 48, 0x80083D64
+    virtual CActor* ActorInterface_v05();                               // RigidBodyInterface slot 5, 0x80182FEC
+    virtual int ActorInterface_v11(const Vec3f& point, const Vec3f& dir, int part); // RigidBodyInterface slot 11, 0x80182FE4
+};
+SIZE_CHECK(CWeapon, 0x350);
+OFFSET_CHECK(CWeapon, weapon, 0x34C);
+
+// A thrown or fired object in flight. The type name is original, the C by analogy.
+class CMissile : public CWeapon {
+public:
+    Vec3f wanderOffset;             // 0x350, launch direction, or the point a pest flies to
+    F32 wanderTime;                 // 0x35C
+    F32 endTime;                    // 0x360
+    F32 startTime;                  // 0x364
+    F32 nextPuffTime;               // 0x368
+    GP(MissileDef) def;             // 0x36C
+    U32 emitter;            // 0x370, id of an Emitter
+    GP(CActor) owner;               // 0x374, whoever fired or last deflected it
+    BallisticPath path;             // 0x378
+    GP(void) shadow;                // 0x3B4
+    Vec3f lastPosition;             // 0x3B8, start of the next sweep
+    GP(CPickup) carried;            // 0x3C4, thrown pickup that moves with the missile
+    char unk_3C8[0xC];
+    Flags hitLayers;                // 0x3D4
+    S32 unk_3D8;
+    GP(CActor) target;              // 0x3DC
+    Vec3f unk_3E0;
+    char unk_3EC[0x30];
+    F32 waterHeight;                // 0x41C
+    GP(Light) trailLight;           // 0x420
+    S32 hasOwnDamage;               // 0x424, use ownDamage instead of the weapon's
+    F32 ownDamage;                  // 0x428, model property fDartDamage
+    S32 impactPending;              // 0x42C, impact found by the physics, reported after the sweep
+    Vec3f impactPoint;              // 0x430
+    Vec3f impactNormal;             // 0x43C
+    GP(CActor) impactActor;         // 0x448
+    S32 dead;                       // 0x44C
+    S32 hit;                        // 0x450, set for the rest of the frame
+    S32 checkWater;                 // 0x454
+    S32 inWater;                    // 0x458
+    S32 stopSpin;                   // 0x45C
+    S32 skipImpact;                 // 0x460, do not call MissileDef::onImpact
+    S32 sound;                      // 0x464, handle of the flying sound
+    U8 spinBone;                    // 0x468, 0xFF: none
+    Vec3f spinAngles;               // 0x46C
+
+    CMissile();                                                         // 0x8007811C
+    CMissile(ModelRef* model, const MissileBodyDef* body, MissileDef* def, Weapon* weapon, CActor* owner,
+             Vec3f* position);                              // 0x800781D0
+    virtual const char* GetTypeName();                                  // slot 4, 0x800805A8
+    virtual ~CMissile();                                                // slot 6, 0x80078328
+    virtual void Actor_v14();                                           // slot 14, 0x80079DB4
+    virtual int Actor_v22();                                            // slot 22, 0x8008020C
+    virtual int Actor_v23(void* record, int save);                      // slot 23, 0x80080248
+    virtual void Protagonist_v25(F32 dt);                               // slot 25, 0x80078BC4
+    virtual void Protagonist_v27(F32 dt);                               // slot 27, 0x8007911C
+    virtual int Protagonist_v31(CActor* other, Contact* contact, int arg);  // slot 31, 0x8007A06C
+    virtual void Protagonist_v33(CActor* other, Contact* contact);      // slot 33, 0x80078600
+    virtual void PlayFlySound(const char* name);                        // slot 49, 0x800785D0
+    virtual ActorInterface* ActorInterface_v18();                       // RigidBodyInterface slot 18, 0x8007A11C
+};
+SIZE_CHECK(CMissile, 0x478);
+OFFSET_CHECK(CMissile, def, 0x36C);
+OFFSET_CHECK(CMissile, shadow, 0x3B4);
+OFFSET_CHECK(CMissile, carried, 0x3C4);
+OFFSET_CHECK(CMissile, waterHeight, 0x41C);
+OFFSET_CHECK(CMissile, impactActor, 0x448);
+OFFSET_CHECK(CMissile, spinAngles, 0x46C);
+
+// Request sent with messages 0x2012E and 0x2012F: actors in the cone offer themselves as the target.
+struct TargetSearch {
+    Vec3f position;
+    F32 heading;                    // 0x0C
+    F32 pitch;                      // 0x10
+    F32 range;                      // 0x14
+    F32 bestDistanceSq;             // 0x18
+    F32 keepDistanceSq;             // 0x1C
+    F32 headingCone;                // 0x20, half angles
+    F32 pitchCone;                  // 0x24
+    GP(CActor) target;              // 0x28, the present target, then the best one
+    S32 keepTarget;                 // 0x2C, the present target wins up to keepDistanceSq
+};
+SIZE_CHECK(TargetSearch, 0x30);
+
+#endif
