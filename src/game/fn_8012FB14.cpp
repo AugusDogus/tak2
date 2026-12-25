@@ -1,134 +1,195 @@
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+#include "port/types.h"
 extern "C" {
-extern char lbl_8036C6A8[], lbl_8036C5B0[], lbl_8036C690[], lbl_8036D610[], lbl_8036C670[], lbl_8036C650[], lbl_8036C630[];
-extern int lbl_80361410[];          // 18 two-word item descriptors
-extern int lbl_8036153C[], lbl_80361550[], lbl_8036156C[], lbl_80361588[];
-extern char lbl_80361544[], lbl_80361558[], lbl_80361574[], lbl_80361590[];
-extern char lbl_803614A0[], lbl_803614AC[], lbl_803614BC[], lbl_803614CC[], lbl_803614DC[], lbl_803614EC[];
-extern char lbl_803614F8[], lbl_8036150C[], lbl_80361520[], lbl_8036152C[], lbl_80361534[];
-void fn_8012A5B4(char*, char*, char*);
-void fn_8014100C(char*, char*, char*);
-void fn_8015AE54(char*, char*, char*);
-void fn_801512A8(char*, char*, char*);
-void fn_80157BD8(char*, char*, char*);
-void fn_8010936C(char*, char*, char*);
-void fn_80129374(char*, char*, char*);
-void fn_8013E568(char*, char*, char*);
-void fn_80160770(char*, char*, char*);
-void fn_80158F8C(char*, char*, char*);
-void fn_8015A8D4(char*, char*, char*);
-void fn_8015E044(char*, char*, char*);
-void fn_8015C798(char*, char*, char*);
-void fn_80161CF0(char*, char*, char*);
-void fn_8000435C(char*, char*, char*);
-void fn_8017C568(char*, char*, char*);
-void fn_8013D680(char*, char*);
-void fn_8011501C(char*, void (*)(), char*, char*, int);
-void fn_80115048(char*, char*, char*, int);
-void fn_80182830(); void fn_80182854(); void fn_80182878(); void fn_8018289C(); void fn_801828C0();
-void fn_801827C4(); void fn_8018280C(); void fn_801827E8(); void fn_801828E4(); void fn_80182908(); void fn_8018292C();
+extern char lbl_8036C5B0[];              // vtable of this class
+extern char lbl_8036C6A8[], lbl_8036C690[];     // vtables of the two event functor classes
+extern char lbl_8036D610[];              // vtable of the property base
+extern char lbl_8036C670[], lbl_8036C650[], lbl_8036C630[];    // vtables of the properties (ground hit, S32, F32)
 }
-
-// Constructor of the big HUD/menu object (a = owner at +0): 18 two-word item records at +8 (stride 0x10, vptr,
-// owner, two descriptor words from lbl_80361410), the sub-page objects, four footer items at +0x2984, then
-// the callbacks registered with fn_8011501C and the four string-keyed items registered with fn_80115048.
-extern "C" char* fn_8012FB14(char* p, char* a) {
-    F(char*, p, 8) = lbl_8036C6A8;
-    F(char*, p, 4) = lbl_8036C5B0;
-    F(char*, p, 0) = a;
-    for (int k = 0; k < 18; k++) {
-        char* it = p + 8 + k * 0x10;
-        if (k != 0) F(char*, it, 0) = lbl_8036C6A8;
-        F(int, it, 8) = lbl_80361410[k * 2];
-        F(int, it, 0xc) = lbl_80361410[k * 2 + 1];
-        F(char*, it, 4) = p;
-    }
-    fn_8012A5B4(p + 0x640, a, p);
-    fn_8014100C(p + 0x988, a, p);
-    fn_8015AE54(p + 0xac8, a, p);
-    fn_801512A8(p + 0xf9c, a, p);
-    fn_80157BD8(p + 0x10d4, a, p);
-    fn_8010936C(p + 0x1204, a, p);
-    fn_80129374(p + 0x137c, a, p);
-    fn_8013E568(p + 0x14d0, a, p);
-    fn_80160770(p + 0x1608, a, p);
-    fn_80158F8C(p + 0x183c, a, p);
-    fn_8015A8D4(p + 0x1a58, a, p);
-    fn_8015E044(p + 0x1be4, a, p);
-    fn_8015C798(p + 0x1de4, a, p);
-    fn_80161CF0(p + 0x1fb8, a, p);
-    fn_8000435C(p + 0x24c0, a, p);
-    fn_8017C568(p + 0x2634, a, p);
-    fn_8013D680(p + 0x28f0, a + 0x138);
-    for (int k = 0; k < 4; k++) {
-        char* it = p + 0x2984 + k * 0x10;
-        F(char*, it, 0) = lbl_8036C690;
-        F(int, it, 4) = 0;
-        F(int, it, 8) = 0;
-        F(int, it, 0xc) = 0;
-    }
-    F(char*, p, 0x29c8) = lbl_8036D610;
-    F(int, p, 0x29c4) = 0;
-    F(char*, p, 0x29c8) = lbl_8036C670;
-    F(int, p, 0x29dc) = 0;
-    F(int, p, 0x29cc) = 0;
-    F(int, p, 0x29d0) = 0;
-    F(int, p, 0x29d4) = 0;
-    F(char*, p, 0x2a20) = lbl_8036D610;
-    F(int, p, 0x2a1c) = 0;
-    F(int, p, 0x2a28) = 0;
-    F(int, p, 0x2a2c) = 0;
-    F(char*, p, 0x2a20) = lbl_8036C650;
-    F(int, p, 0x2a24) = 0;
-    F(char*, p, 0x2a38) = lbl_8036D610;
-    F(int, p, 0x2a34) = 0;
-    F(int, p, 0x2a40) = 0;
-    F(int, p, 0x2a44) = 0;
-    F(char*, p, 0x2a38) = lbl_8036C630;
-    F(int, p, 0x2a3c) = 0;
-    F(char*, p, 0x2a50) = lbl_8036D610;
-    F(int, p, 0x2a4c) = 0;
-    F(char*, p, 0x2a50) = lbl_8036C630;
-    F(int, p, 0x2a58) = 0;
-    F(int, p, 0x2a5c) = 0;
-    F(int, p, 0x2a54) = 0;
-    F(char*, p, 0x2a68) = lbl_8036D610;
-    F(int, p, 0x2a64) = 0;
-    F(int, p, 0x2a70) = 0;
-    F(int, p, 0x2a74) = 0;
-    F(char*, p, 0x2a68) = lbl_8036C650;
-    F(int, p, 0x2a6c) = 0;
-    F(int, p, 0x27dc) = 0;
-    F(int, p, 0x2828) = 0;
-    F(int, p, 0x27e0) = 0;
-    for (int i = 0; i < 2; i++) F(int, p, 0x2974 + i * 4) = 0;
-    F(int, p, 0x297c) = 0;
-    fn_8011501C(F(char*, p, 0), fn_80182830, lbl_803614A0, p, 0);
-    fn_8011501C(F(char*, p, 0), fn_80182854, lbl_803614AC, p, 0);
-    fn_8011501C(F(char*, p, 0), fn_80182878, lbl_803614BC, p, 0);
-    fn_8011501C(F(char*, p, 0), fn_8018289C, lbl_803614CC, p, 0);
-    fn_8011501C(F(char*, p, 0), fn_801828C0, lbl_803614DC, p, 0);
-    fn_8011501C(F(char*, p, 0), fn_801827C4, lbl_803614EC, p, 0);
-    fn_8011501C(F(char*, p, 0), fn_8018280C, lbl_803614F8, p, 0);
-    fn_8011501C(F(char*, p, 0), fn_801827E8, lbl_8036150C, p, 0);
-    fn_8011501C(F(char*, p, 0), fn_801828E4, lbl_80361520, p, 0);
-    fn_8011501C(F(char*, p, 0), fn_80182908, lbl_8036152C, p, 0);
-    fn_8011501C(F(char*, p, 0), fn_8018292C, lbl_80361534, p, 0);
-    F(int, p, 0x298c) = lbl_8036153C[0];
-    F(int, p, 0x2990) = lbl_8036153C[1];
-    F(char*, p, 0x2988) = p;
-    fn_80115048(F(char*, p, 0), p + 0x2984, lbl_80361544, 0);
-    F(int, p, 0x299c) = lbl_80361550[0];
-    F(int, p, 0x29a0) = lbl_80361550[1];
-    F(char*, p, 0x2998) = p;
-    fn_80115048(F(char*, p, 0), p + 0x2994, lbl_80361558, 0);
-    F(int, p, 0x29ac) = lbl_8036156C[0];
-    F(int, p, 0x29b0) = lbl_8036156C[1];
-    F(char*, p, 0x29a8) = p;
-    fn_80115048(F(char*, p, 0), p + 0x29a4, lbl_80361574, 0);
-    F(int, p, 0x29bc) = lbl_80361588[0];
-    F(int, p, 0x29c0) = lbl_80361588[1];
-    F(char*, p, 0x29b8) = p;
-    fn_80115048(F(char*, p, 0), p + 0x29b4, lbl_80361590, 0);
-    return p;
+struct State;
+struct Player;
+typedef void (State::*Handler)();
+// functors bound to a member function of the state; the two classes differ only in their vtable
+struct Functor {
+    GP(char) vt;
+    GP(State) owner;
+    Handler fn;
+};
+struct EventFn : Functor { void Init(State* o, Handler f) { vt = lbl_8036C6A8; owner = o; fn = f; } };
+struct NamedFn : Functor {
+    void Clear() { vt = lbl_8036C690; owner = 0; fn = 0; }
+    NamedFn* Set(State* o, Handler f) { owner = o; fn = f; return this; }
+};
+struct Hit { S32 obj; S32 sub; char p8[0x3c]; void Clear() { sub = 0; } };
+// property: base part (link, vtable), an empty target and the last value
+struct PropBase {
+    S32 link;
+    GP(char) vt;
+    void Init() { vt = lbl_8036D610; link = 0; }
+};
+struct Prop : PropBase { GP(State) owner; Handler fn; };
+struct HitProp : Prop { Hit value; void Init() { PropBase::Init(); vt = lbl_8036C670; value.Clear(); owner = 0; fn = 0; } };
+struct IntProp : Prop { S32 value; void Init() { PropBase::Init(); vt = lbl_8036C650; owner = 0; fn = 0; } };
+struct FloatProp : Prop { F32 value; void Init() { PropBase::Init(); vt = lbl_8036C630; owner = 0; fn = 0; } };
+struct State {
+    GP(Player) pl;
+    GP(char) vt;
+    EventFn on[18];
+    char p128[0x518];
+    char c640[0x348];
+    char c988[0x140];
+    char cac8[0x4d4];
+    char cf9c[0x138];
+    char c10d4[0x130];
+    char c1204[0x178];
+    char c137c[0x154];
+    char c14d0[0x138];
+    char c1608[0x234];
+    char c183c[0x21c];
+    char c1a58[0x18c];
+    char c1be4[0x200];
+    char c1de4[0x1d4];
+    char c1fb8[0x508];
+    char c24c0[0x174];
+    char c2634[0x1a8];
+    S32 numDirs;
+    S32 dirs;
+    char p27e4[0x44];
+    S32 ground;
+    char p282c[0xc4];
+    char c28f0[0x84];
+    S32 ids[2];
+    S32 sound;
+    char p2980[4];
+    NamedFn trackFeet, proneOrient, wallOrient, overrideZVel;
+    HitProp probe;
+    IntProp onGround;
+    FloatProp height, speed;
+    IntProp control;
+    void On8013070C() asm("fn_8013070C");
+    void On80130734() asm("fn_80130734");
+    void On80130828() asm("fn_80130828");
+    void On80130854() asm("fn_80130854");
+    void On80130880() asm("fn_80130880");
+    void On801308AC() asm("fn_801308AC");
+    void On801308D8() asm("fn_801308D8");
+    void On80130904() asm("fn_80130904");
+    void On80130930() asm("fn_80130930");
+    void On80130AAC() asm("fn_80130AAC");
+    void On80130740() asm("fn_80130740");
+    void On8013079C() asm("fn_8013079C");
+    void On801307F8() asm("fn_801307F8");
+    void On80130B44() asm("fn_80130B44");
+    void On80130BBC() asm("fn_80130BBC");
+    void On80130BE4() asm("fn_80130BE4");
+    void On80130C3C() asm("fn_80130C3C");
+    void On80130978() asm("fn_80130978");
+    void TrackFeet() asm("fn_801398A4");
+    void ProneOrient() asm("fn_801398E8");
+    void WallOrient() asm("fn_801399A8");
+    void OverrideZVel() asm("fn_80139A34");
+};
+extern "C" {
+int fn_8012A5B4(char*, Player*, State*);
+int fn_8014100C(char*, Player*, State*);
+int fn_8015AE54(char*, Player*, State*);
+int fn_801512A8(char*, Player*, State*);
+int fn_80157BD8(char*, Player*, State*);
+int fn_8010936C(char*, Player*, State*);
+int fn_80129374(char*, Player*, State*);
+int fn_8013E568(char*, Player*, State*);
+int fn_80160770(char*, Player*, State*);
+int fn_80158F8C(char*, Player*, State*);
+int fn_8015A8D4(char*, Player*, State*);
+int fn_8015E044(char*, Player*, State*);
+int fn_8015C798(char*, Player*, State*);
+int fn_80161CF0(char*, Player*, State*);
+int fn_8000435C(char*, Player*, State*);
+int fn_8017C568(char*, Player*, State*);
+int fn_8013D680(char*, char*);
+void fn_8011501C(Player*, void (*)(), const char*, State*, int);     // register an animation event callback
+int fn_80115048(Player*, NamedFn*, const char*, int);               // register a functor by name
+void fn_80182830();
+void fn_80182854();
+void fn_80182878();
+void fn_8018289C();
+void fn_801828C0();
+void fn_801827C4();
+void fn_8018280C();
+void fn_801827E8();
+void fn_801828E4();
+void fn_80182908();
+void fn_8018292C();
+}
+// Constructor of the player state block (pl = owner at +0): 18 event functors at +8, the thirteen ability components
+// and their helpers, four named functors at +0x2984 and five properties, then the animation event callbacks and the
+// four named functors are registered with the player.
+extern "C" State* fn_8012FB14(State* s, Player* pl)
+{
+    s->pl = pl;
+    s->vt = lbl_8036C5B0;
+    s->on[0].Init(s, &State::On8013070C);
+    s->on[1].Init(s, &State::On80130734);
+    s->on[2].Init(s, &State::On80130828);
+    s->on[3].Init(s, &State::On80130854);
+    s->on[4].Init(s, &State::On80130880);
+    s->on[5].Init(s, &State::On801308AC);
+    s->on[6].Init(s, &State::On801308D8);
+    s->on[7].Init(s, &State::On80130904);
+    s->on[8].Init(s, &State::On80130930);
+    s->on[9].Init(s, &State::On80130AAC);
+    s->on[10].Init(s, &State::On80130740);
+    s->on[11].Init(s, &State::On8013079C);
+    s->on[12].Init(s, &State::On801307F8);
+    s->on[13].Init(s, &State::On80130B44);
+    s->on[14].Init(s, &State::On80130BBC);
+    s->on[15].Init(s, &State::On80130BE4);
+    s->on[16].Init(s, &State::On80130C3C);
+    s->on[17].Init(s, &State::On80130978);
+    fn_8012A5B4(s->c640, pl, s);
+    fn_8014100C(s->c988, pl, s);
+    fn_8015AE54(s->cac8, pl, s);
+    fn_801512A8(s->cf9c, pl, s);
+    fn_80157BD8(s->c10d4, pl, s);
+    fn_8010936C(s->c1204, pl, s);
+    fn_80129374(s->c137c, pl, s);
+    fn_8013E568(s->c14d0, pl, s);
+    fn_80160770(s->c1608, pl, s);
+    fn_80158F8C(s->c183c, pl, s);
+    fn_8015A8D4(s->c1a58, pl, s);
+    fn_8015E044(s->c1be4, pl, s);
+    fn_8015C798(s->c1de4, pl, s);
+    fn_80161CF0(s->c1fb8, pl, s);
+    fn_8000435C(s->c24c0, pl, s);
+    fn_8017C568(s->c2634, pl, s);
+    fn_8013D680(s->c28f0, (char*)pl + 0x138);
+    s->trackFeet.Clear();
+    s->proneOrient.Clear();
+    s->wallOrient.Clear();
+    s->overrideZVel.Clear();
+    s->probe.Init();
+    s->onGround.Init();
+    s->height.Init();
+    s->speed.Init();
+    s->control.Init();
+    s->ground = 0;
+    s->dirs = 0;
+    s->numDirs = 0;
+    for (unsigned i = 0; i < 2; i++) s->ids[i] = 0;
+    s->sound = 0;
+    fn_8011501C(s->pl, fn_80182830, "Footprint", s, 0);
+    fn_8011501C(s->pl, fn_80182854, "RollParticle", s, 0);
+    fn_8011501C(s->pl, fn_80182878, "SlideParticle", s, 0);
+    fn_8011501C(s->pl, fn_8018289C, "LandParticle", s, 0);
+    fn_8011501C(s->pl, fn_801828C0, "TestFootprint", s, 0);
+    fn_8011501C(s->pl, fn_801827C4, "JumpLaunch", s, 0);
+    fn_8011501C(s->pl, fn_8018280C, "VariableHeightJump", s, 0);
+    fn_8011501C(s->pl, fn_801827E8, "MidAirDashLaunch", s, 0);
+    fn_8011501C(s->pl, fn_801828E4, "HitTripWire", s, 0);
+    fn_8011501C(s->pl, fn_80182908, "SetZVel", s, 0);
+    fn_8011501C(s->pl, fn_8018292C, "SetYVel", s, 0);
+    fn_80115048(s->pl, s->trackFeet.Set(s, &State::TrackFeet), "TrackFeet", 0);
+    fn_80115048(s->pl, s->proneOrient.Set(s, &State::ProneOrient), "GetProneOrientation", 0);
+    fn_80115048(s->pl, s->wallOrient.Set(s, &State::WallOrient), "GetWallOrientation", 0);
+    fn_80115048(s->pl, s->overrideZVel.Set(s, &State::OverrideZVel), "OverrideZVel", 0);
+    return s;
 }

@@ -51,141 +51,303 @@
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92700000,a3=0x92800000,f1=1000.0 PPC_RET=fn_801BB95C=0x92900100,fn_801BB8D8=0x92910000 PPC_POKE=0x92500000=0x0,0x92500004=0x0,0x92500008=0x41200000,0x9250000c=0x41200000,0x92500010=0x92600000,0x92500014=0x92600100,0x9250001c=2,0x92600000=0x40c00000,0x92600004=0x40c00000,0x92600008=0x40e00000,0x9260000c=0x40e00000,0x9260001c=0x92600100,0x92600018=0x0,0x92600010=0x92500000,0x92600100=0x3f800000,0x92600104=0x3f800000,0x92600108=0x40000000,0x9260010c=0x40000000,0x9260011c=0x0,0x92600118=0x92600000,0x92600110=0x92500000,0x92500020=0,0x92500024=0,0x92500028=0,0x9250002c=0,0x92700000=0,0x92700004=4,0x92700008=0,0x92800010=0,0x92800014=0,0x9280001c=0
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92700000,a3=0x92800000,f1=1000.0 PPC_RET=fn_801BB95C=0x92900100,fn_801BB8D8=0x92910000 PPC_POKE=0x92500000=0x0,0x92500004=0x0,0x92500008=0x41200000,0x9250000c=0x41200000,0x92500010=0x92600000,0x92500014=0x92600300,0x9250001c=4,0x92600000=0x40c00000,0x92600004=0x40c00000,0x92600008=0x40e00000,0x9260000c=0x40e00000,0x9260001c=0x92600100,0x92600018=0x0,0x92600010=0x92500000,0x92600100=0x3f800000,0x92600104=0x3f800000,0x92600108=0x40000000,0x9260010c=0x40000000,0x9260011c=0x92600200,0x92600118=0x92600000,0x92600110=0x92500000,0x92600200=0x41a00000,0x92600204=0x41a00000,0x92600208=0x41a80000,0x9260020c=0x41a80000,0x9260021c=0x92600300,0x92600218=0x92600100,0x92600210=0x92500000,0x92600300=0x40800000,0x92600304=0x40800000,0x92600308=0x40900000,0x9260030c=0x40900000,0x9260031c=0x0,0x92600318=0x92600200,0x92600310=0x92500000,0x92500020=0,0x92500024=0,0x92500028=0,0x9250002c=0,0x92900000=0x0,0x92900004=0x0,0x92900008=0x40a00000,0x9290000c=0x40a00000,0x92900010=0,0x92900020=0,0x92900024=0,0x92900028=0,0x9290002c=0,0x92500024=0x92900000,0x92700000=0,0x92700004=4,0x92700008=0,0x92800010=0,0x92800014=0,0x9280001c=0
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92700000,a3=0x92800000,f1=1000.0 PPC_RET=fn_801BB95C=0x92900100,fn_801BB8D8=0x92910000 PPC_POKE=0x92500000=0x0,0x92500004=0x0,0x92500008=0x41200000,0x9250000c=0x41200000,0x92500010=0x92600000,0x92500014=0x92600100,0x9250001c=2,0x92600000=0x40c00000,0x92600004=0x40c00000,0x92600008=0x40e00000,0x9260000c=0x40e00000,0x9260001c=0x92600100,0x92600018=0x0,0x92600010=0x92500000,0x92600100=0x3f800000,0x92600104=0x3f800000,0x92600108=0x40000000,0x9260010c=0x40000000,0x9260011c=0x0,0x92600118=0x92600000,0x92600110=0x92500000,0x92500020=0,0x92500024=0,0x92500028=0,0x9250002c=0,0x92900000=0x0,0x92900004=0x0,0x92900008=0x40a00000,0x9290000c=0x40a00000,0x92900010=0,0x92900020=0,0x92900024=0,0x92900028=0,0x9290002c=0,0x92500024=0x92900000,0x92700000=0,0x92700004=4,0x92700008=0,0x92800010=0,0x92800014=0,0x9280001c=0
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-#include "game/fcmp.h"
-#include "game/nodepool.h"
+#ifdef TAK2_HOST
+#include <string.h>
+#include <new>
+#else
 extern "C" {
-extern F32 lbl_803816FC[], lbl_80381700[];
-void fn_80257F24(char*, char*, char*, float);   // insert an item into a subtree
-void fn_802585E4(char*, char*, float, char*);
+void* memset(void*, int, unsigned);
+void* memcpy(void*, const void*, ...);
+void* memmove(void*, const void*, unsigned);
 }
-
-// Quad-tree node (bounds x0 +0, z0 +4, x1 +8, z1 +0xc; item list head +0x10, tail +0x14, count +0x1c; children +0x20..0x2c);
-// item (bounds as above, owner +0x10, prev +0x18, next +0x1c).
-static inline int Quad(const char* n, const char* it) {
-    float ncx = (F(float, n, 0) + F(float, n, 8)) * lbl_803816FC[0];
-    float icx = (F(float, it, 0) + F(float, it, 8)) * lbl_803816FC[0];
-    float ncz = (F(float, n, 4) + F(float, n, 0xc)) * lbl_803816FC[0];
-    float icz = (F(float, it, 4) + F(float, it, 0xc)) * lbl_803816FC[0];
-    if (OLe(icx, ncx)) return OLe(icz, ncz) ? 2 : 1;
-    return OLe(icz, ncz) ? 3 : 0;
-}
-static inline void Quarter(const char* n, int q, float* cb) {
-    float x0 = F(float, n, 0), x1 = F(float, n, 8), z0 = F(float, n, 4), z1 = F(float, n, 0xc);
-    float half = (x1 - x0) * lbl_803816FC[0];
-    float hq = half * lbl_80381700[0];
-    float xs = x0 + x1, zs = z0 + z1;
-    float cx, cz;
-    if (q == 0) { cz = zs * lbl_803816FC[0] + hq; cx = xs * lbl_803816FC[0] + hq; }
-    else if (q == 1) { cz = zs * lbl_803816FC[0] + hq; cx = xs * lbl_803816FC[0] - hq; }
-    else if (q == 2) { cz = zs * lbl_803816FC[0] - hq; cx = xs * lbl_803816FC[0] - hq; }
-    else { cz = zs * lbl_803816FC[0] - hq; cx = xs * lbl_803816FC[0] + hq; }
-    float hh = half * lbl_803816FC[0];
-    cb[0] = cx - hh; cb[1] = cz - hh; cb[2] = cx + hh; cb[3] = cz + hh;
-}
-static inline int Fits(const char* it, const float* b) {
-    if (OLt(F(float, it, 0), b[0])) return 0;
-    if (OGt(F(float, it, 8), b[2])) return 0;
-    if (OLt(F(float, it, 4), b[1])) return 0;
-    return OLe(F(float, it, 0xc), b[3]);
-}
-static inline void Unlink(char* n, char* it) {
-    if (F(char*, n, 0x10) == it) F(char*, n, 0x10) = F(char*, it, 0x1c);
-    else F(char*, F(char*, it, 0x18), 0x1c) = F(char*, it, 0x1c);
-    if (F(char*, n, 0x14) == it) F(char*, n, 0x14) = F(char*, it, 0x18);
-    else F(char*, F(char*, it, 0x1c), 0x18) = F(char*, it, 0x18);
-    F(int, it, 0x18) = 0;
-    F(int, it, 0x1c) = 0;
-    F(int, n, 0x1c) = F(int, n, 0x1c) - 1;
-}
-static inline void Append(char* n, char* it) {
-    F(char*, it, 0x10) = n;
-    if (F(int, n, 0x10) == 0) {
-        F(char*, n, 0x14) = it;
-        F(char*, n, 0x10) = it;
-        F(int, it, 0x18) = 0;
-        F(int, it, 0x1c) = 0;
-    } else {
-        F(int, it, 0x1c) = 0;
-        F(char*, it, 0x18) = F(char*, n, 0x14);
-        F(char*, F(char*, n, 0x14), 0x1c) = it;
-        F(char*, n, 0x14) = it;
+inline void* operator new(unsigned, void* p) { return p; }
+#endif
+template <class T> struct Array {
+    GP(T) data;
+    S32 count;
+    S32 cap;
+    S32 grow;
+    S32 clearOnFree;
+    S32 f14;
+#ifdef TAK2_HOST
+    void* operator new(size_t n) { return port_alloc(n, 0); }
+#endif
+    Array(int c, int g)
+    {
+        data = PORT_NEW_ARR(T, c);
+        count = 0;
+        cap = c;
+        grow = g;
+        clearOnFree = 0;
+        f14 = 0;
     }
-    F(int, n, 0x1c) = F(int, n, 0x1c) + 1;
-}
-// New child node with the bounds cb from the pool (0 when the area is below minArea or the pool is exhausted).
-static inline char* NewChild(char* pool, const float* cb, float minArea) {
-    float area = (cb[2] - cb[0]) * (cb[3] - cb[1]);
-    if (OLt(area, minArea)) return 0;
-    char* nd = NpAlloc((NodePool*)pool, 0x30);
-    if (!nd) return 0;
-    F(int, nd, 0x14) = 0; F(int, nd, 0x10) = 0; F(int, nd, 0x1c) = 0; F(int, nd, 0x18) = 0;
-    F(float, nd, 0) = cb[0]; F(float, nd, 4) = cb[1]; F(float, nd, 8) = cb[2]; F(float, nd, 0xc) = cb[3];
-    F(int, nd, 0x2c) = 0; F(int, nd, 0x28) = 0; F(int, nd, 0x24) = 0; F(int, nd, 0x20) = 0;
-    return nd;
-}
-static inline void Reclaim(char* n, char* pool, int off) {
-    char* c = F(char*, n, off);
-    if (c && F(int, c, 0x20) == 0 && F(int, c, 0x24) == 0 && F(int, c, 0x28) == 0 && F(int, c, 0x2c) == 0 && F(int, c, 0x10) == 0) {
-        F(char*, c, 0) = F(char*, pool, 0);
-        F(char*, pool, 0) = c;
-        F(int, n, off) = 0;
-    }
-}
-
-// Rebalance the quad tree n: recurse into the children, then push every item that fell outside n up into its parent and every item that
-// fits a quadrant down into it (creating the child when its area allows, and one level further), and finally return empty leaf children
-// to the node pool.
-extern "C" void fn_802585E4(char* n, char* pool, float minArea, char* parent) {
-    if (F(char*, n, 0x20)) fn_802585E4(F(char*, n, 0x20), pool, minArea, n);
-    if (F(char*, n, 0x24)) fn_802585E4(F(char*, n, 0x24), pool, minArea, n);
-    if (F(char*, n, 0x28)) fn_802585E4(F(char*, n, 0x28), pool, minArea, n);
-    if (F(char*, n, 0x2c)) fn_802585E4(F(char*, n, 0x2c), pool, minArea, n);
-    char* it = F(char*, n, 0x10);
-    while (it) {
-        char* next = F(char*, it, 0x1c);
-        int inside = 0;
-        if (!OLt(F(float, it, 0), F(float, n, 0)) && !OGt(F(float, it, 8), F(float, n, 8)) && !OLt(F(float, it, 4), F(float, n, 4)))
-            inside = OLe(F(float, it, 0xc), F(float, n, 0xc));
-        int moved = 0;
-        if (!inside && parent) {
-            Unlink(n, it);
-            Append(parent, it);
-            moved = 1;
+    int Insert(int i, const T& v)
+    {
+        if (count == cap) {
+            int oldSize = count * sizeof(T);
+            int newSize = (count + grow) * sizeof(T);
+            T* nd = (T*)PORT_NEW_ARR(char, newSize);
+            if (!nd) return 0;
+            if (data) {
+                memcpy(nd, data, oldSize);
+                if (data) PORT_DELETE(data);
+            }
+            data = nd;
+            cap = cap + grow;
+            if (clearOnFree) memset((char*)nd + oldSize, 0, newSize - oldSize);
         }
-        if (!moved) {
-            int q = Quad(n, it);
-            float cb[4];
-            Quarter(n, q, cb);
-            if (Fits(it, cb)) {
-                int off = 0x20 + q * 4;
-                if (F(char*, n, off) == 0) {
-                    char* nd = NewChild(pool, cb, minArea);
-                    F(char*, n, off) = nd;
-                    if (!nd) { it = next; continue; }
-                }
-                Unlink(n, it);
-                char* c = F(char*, n, off);
-                int q2 = Quad(c, it);
-                float cb2[4];
-                Quarter(c, q2, cb2);
-                int sub = 0;
-                if (Fits(it, cb2)) {
-                    int off2 = 0x20 + q2 * 4;
-                    if (F(char*, c, off2) == 0) F(char*, c, off2) = NewChild(pool, cb2, minArea);
-                    if (F(char*, c, off2)) {
-                        fn_80257F24(F(char*, c, off2), pool, it, minArea);
-                        sub = 1;
-                    }
-                }
-                if (!sub) Append(c, it);
+        T* d = data;
+        T* at = d + i;
+        int tail = count - i;
+        if (tail) memmove(at + 1, at, tail * sizeof(T));
+        d[i] = v;
+        count++;
+        return 1;
+    }
+    int Add(const T& v) { return Insert(count, v); }
+};
+// Free-list pool: blocks of n nodes; the first word of a free node points to the next one.
+template <class T> struct Pool {
+    GP(T) head;
+    S32 n;
+    GP(Array<GP(T)>) blocks;
+    S32 used;
+    void Init(int c)
+    {
+        if (n == 0) blocks = new Array<GP(T)>(1, 0);
+        else blocks = new Array<GP(T)>(8, 4);
+        Grow(c);
+    }
+    int Grow(int c)
+    {
+        GP(T) blk = PORT_NEW_ARR(T, c);
+        if (!blk || !blocks->Add(blk)) return 0;
+        T* first;
+        T* last;
+        T* p = blk;
+        for (unsigned i = 0; i < (unsigned)c; i++) {
+            if (i == 0) first = p;
+            if ((int)i == c - 1) last = p;
+            T* nx = p + 1;
+            p->next = nx;
+            p = nx;
+        }
+        last->next = head;
+        head = first;
+        return 1;
+    }
+    T* Alloc()
+    {
+        if (!blocks) Init(n);
+        if (!head) {
+            if (!n || !Grow(n)) return 0;
+        }
+        T* p = head;
+        head = p->next;
+        return p;
+    }
+    void Free(T* p)
+    {
+        p->next = head;
+        head = p;
+    }
+};
+struct Item;
+struct Node;
+// XZ rectangle.
+struct Rect {
+    F32 x0, z0, x1, z1;
+    Rect() {}
+    Rect(float a, float b, float c, float d) { x0 = a; z0 = b; x1 = c; z1 = d; }
+    void Set(float a, float b, float c, float d) { x0 = a; z0 = b; x1 = c; z1 = d; }
+    float MidX() const { return (x0 + x1) * 0.5f; }
+    float MidZ() const { return (z0 + z1) * 0.5f; }
+    float W() const { return x1 - x0; }
+    float H() const { return z1 - z0; }
+    float Area() const { return W() * H(); }
+    bool Contains(const Rect& o) const { return o.x0 >= x0 && o.x1 <= x1 && o.z0 >= z0 && o.z1 <= z1; }
+};
+struct ItemList {
+    GP(Item) head;
+    GP(Item) tail;
+    S32 f8;
+    S32 count;
+    ItemList() { tail = 0; head = 0; f8 = 0; count = 0; }
+    void AddTail(Item* n);
+    void Remove(Item* n);
+};
+struct Item {
+    Rect box;
+    GP(Node) owner;
+    GP(void) obj;
+    GP(Item) prev;
+    GP(Item) next;
+};
+inline void ItemList::AddTail(Item* n)
+{
+    if (!head) {
+        tail = n;
+        head = n;
+        n->next = 0;
+        n->prev = 0;
+    } else {
+        n->next = 0;
+        n->prev = tail;
+        tail->next = n;
+        tail = n;
+    }
+    count++;
+}
+inline void ItemList::Remove(Item* n)
+{
+    if (head == n) head = n->next;
+    else n->prev->next = n->next;
+    if (tail == n) tail = n->prev;
+    else n->next->prev = n->prev;
+    n->prev = 0;
+    n->next = 0;
+    count--;
+}
+struct FreeNode {
+    GP(FreeNode) next;
+    char pad4[0x2c];
+};
+typedef Pool<FreeNode> NodePool;
+extern "C" {
+void fn_80257F24(Node* n, NodePool* pool, float minArea, Item* it);
+void fn_802585E4(Node* n, NodePool* pool, float minArea, Node* parent);
+}
+struct Node {
+    Rect box;
+    ItemList items;
+    GP(Node) kids[4];
+    Node* Kid(int q) const { return kids[q]; }
+    // Quadrant of the middle of a rectangle.
+    int Quadrant(const Rect& r) const
+    {
+        float cx = box.MidX();
+        float x = r.MidX();
+        float cz = box.MidZ();
+        float z = r.MidZ();
+        if (!(x <= cx)) {
+            if (!(z <= cz)) return 0;
+            return 3;
+        }
+        if (!(z <= cz)) return 1;
+        return 2;
+    }
+    Rect Quarter(int quad) const
+    {
+        float half = (box.x1 - box.x0) * 0.5f;
+        float x, z;
+        switch (quad) {
+        case 0:
+            x = box.MidX() + half * 0.25f;
+            z = box.MidZ() + half * 0.25f;
+            break;
+        case 1:
+            x = box.MidX() - half * 0.25f;
+            z = box.MidZ() + half * 0.25f;
+            break;
+        case 2:
+            x = box.MidX() - half * 0.25f;
+            z = box.MidZ() - half * 0.25f;
+            break;
+        case 3:
+            x = box.MidX() + half * 0.25f;
+            z = box.MidZ() - half * 0.25f;
+            break;
+        }
+        float h = half * 0.5f;
+        Rect t(x - h, z - h, x + h, z + h);
+        return t;
+    }
+    static Node* New(NodePool* pool)
+    {
+        void* mem = pool->Alloc();
+        if (!mem) return 0;
+        return new (mem) Node;
+    }
+    static Node* Create(NodePool* pool, const Rect& r, float minArea)
+    {
+        if (r.Area() < minArea) return 0;
+        Node* n = New(pool);
+        if (!n) return 0;
+        n->box.Set(r.x0, r.z0, r.x1, r.z1);
+        n->kids[3] = 0;
+        n->kids[2] = 0;
+        n->kids[1] = 0;
+        n->kids[0] = 0;
+        return n;
+    }
+    // One level of fn_80257F24.
+    void Sink(NodePool* pool, float minArea, Item* it)
+    {
+        int quad = Quadrant(it->box);
+        Rect r = Quarter(quad);
+        if (r.Contains(it->box)) {
+            if (!Kid(quad)) kids[quad] = Node::Create(pool, r, minArea);
+            if (Kid(quad)) {
+                fn_80257F24(Kid(quad), pool, minArea, it);
+                return;
             }
         }
-        it = next;
+        it->owner = this;
+        items.AddTail(it);
     }
-    Reclaim(n, pool, 0x20);
-    Reclaim(n, pool, 0x24);
-    Reclaim(n, pool, 0x28);
-    Reclaim(n, pool, 0x2c);
+    // Hands an item that has left the box to the parent.
+    int Leave(Node* parent, Item* it)
+    {
+        if (!box.Contains(it->box) && parent) {
+            items.Remove(it);
+            it->owner = parent;
+            parent->items.AddTail(it);
+            return 1;
+        }
+        return 0;
+    }
+};
+// Moves the items of a subtree to the nodes that fit them now; emptied children go back to the pool.
+extern "C" void fn_802585E4(Node* n, NodePool* pool, float minArea, Node* parent)
+{
+    if (n->kids[0]) fn_802585E4(n->kids[0], pool, minArea, n);
+    if (n->kids[1]) fn_802585E4(n->kids[1], pool, minArea, n);
+    if (n->kids[2]) fn_802585E4(n->kids[2], pool, minArea, n);
+    if (n->kids[3]) fn_802585E4(n->kids[3], pool, minArea, n);
+    Item* next;
+    for (Item* it = n->items.head; it; it = next) {
+        next = it->next;
+        if (n->Leave(parent, it)) continue;
+        int quad = n->Quadrant(it->box);
+        Rect r = n->Quarter(quad);
+        if (r.Contains(it->box)) {
+            if (!n->Kid(quad)) n->kids[quad] = Node::Create(pool, r, minArea);
+            if (n->Kid(quad)) {
+                n->items.Remove(it);
+                n->Kid(quad)->Sink(pool, minArea, it);
+            }
+        }
+    }
+    // Empty children go back to the pool.
+    Node* k = n->kids[0];
+    if (k && !k->kids[0] && !k->kids[1] && !k->kids[2] && !k->kids[3] && !k->items.head) {
+        pool->Free((FreeNode*)(void*)k);
+        n->kids[0] = 0;
+    }
+    k = n->kids[1];
+    if (k && !k->kids[0] && !k->kids[1] && !k->kids[2] && !k->kids[3] && !k->items.head) {
+        pool->Free((FreeNode*)(void*)k);
+        n->kids[1] = 0;
+    }
+    k = n->kids[2];
+    if (k && !k->kids[0] && !k->kids[1] && !k->kids[2] && !k->kids[3] && !k->items.head) {
+        pool->Free((FreeNode*)(void*)k);
+        n->kids[2] = 0;
+    }
+    k = n->kids[3];
+    if (k && !k->kids[0] && !k->kids[1] && !k->kids[2] && !k->kids[3] && !k->items.head) {
+        pool->Free((FreeNode*)(void*)k);
+        n->kids[3] = 0;
+    }
 }

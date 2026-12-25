@@ -7,63 +7,40 @@
 // ppcdiff-run: --sane PPC_ARGS=f1=0.016,f2=-5000.0,f3=1.0,f4=2.0,f5=0.7 PPC_POKE=a1+0x27ec=0x40800000,a1+0x27e8=0x3f800000
 // ppcdiff-run: --sane PPC_ARGS=f1=1.0,f2=1.0,f3=900.0,f4=2.0,f5=0.7 PPC_POKE=a1+0x27ec=0x40800000,a1+0x27e8=0x3f800000
 // ppcdiff-run: --sane PPC_ARGS=f1=1.0,f2=1.0,f3=-900.0,f4=2.0,f5=0.7 PPC_POKE=a1+0x27ec=0x40800000,a1+0x27e8=0x3f800000
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-#include "game/fcmp.h"
-extern "C" {
-extern F32 lbl_80406F68;                 // pi
-extern F32 lbl_80406F6C;                 // 2 pi
-}
-static inline U32 Exp(float f)
-{
-    union { F32 f; U32 u; } v;
-    v.f = f;
-    return (v.u >> 23) & 0xff;
-}
-// The quotient b / a would overflow (or a is zero / denormal): compared by the float exponents, as the original does.
-static inline bool Tiny(float a, float b)
-{
-    U32 e = Exp(a);
-    if (e == 0)
-        return true;
-    return Exp(b) >= e + 0x7f;
-}
+#include "math/vec.h"
+extern "C" F32 lbl_80406F68;             // pi
+extern "C" F32 lbl_80406F6C;             // 2 pi
+struct V3 {
+    F32 x, y, z;
+    void Zero() { x = 0.0f; y = 0.0f; z = 0.0f; }
+    void Set(float a, float b, float c) { x = a; y = b; z = c; }
+};
 // An angle limited to +-1000 (else 0) and wrapped into -pi..pi.
-static inline float Wrap(float a)
+static inline float WrapPi(float t)
 {
-    if (OGt(a, 1000.0f) || !OGe(a, -1000.0f)) a = 0.0f;
-    float pi = lbl_80406F68;
-    if (!OGe(a, -pi)) {
-        do a += lbl_80406F6C; while (OLt(a, -pi));
-    }
-    if (!OLe(a, pi)) {
-        do a -= lbl_80406F6C; while (OGt(a, pi));
-    }
-    return a;
+    if (t > 1000.0f || !(t >= -1000.0f)) t = 0.0f;
+    while (t < -lbl_80406F68) t += lbl_80406F6C;
+    while (t > lbl_80406F68) t -= lbl_80406F6C;
+    return t;
 }
+struct Pl { char p0[0x70]; V3 vel; char p7c[0x36c - 0x7c]; F32 yaw; void SetYaw(float t) { yaw = t; } };
+struct State { GP(Pl) pl; char p4[0x27e8 - 4]; F32 stiff, goal, goalRate; };
 // Implicit spring step of the player's heading (s; owner at +0) towards the target heading +0x27ec: with
 // t = +0x27e8 * dt, stiffness k, damping ratio z2 and the current turn rate `rate`, the new rate
 // ((2 * z2 * +0x27f0 * t + rate * k) * k + error * t * +0x27e8) / (t^2 + 2 * z2 * k * t + k^2) goes to the owner's
 // angular velocity y (+0x74; x and z cleared, all three when the quotient would overflow), and the owner's
 // heading +0x36c becomes cur + rate * t, wrapped.
-extern "C" void fn_801325F0(char* s, float dt, float cur, float rate, float k, float z2)
+extern "C" void fn_801325F0(State* s, float dt, float cur, float rate, float k, float z2)
 {
-    float e = Wrap(F(F32, s, 0x27ec) - cur);
-    float w = F(F32, s, 0x27e8);
-    float two = z2 + z2;
-    float t = w * dt;
-    float den = t * t + (two * k * t + k * k);
-    float num = (two * F(F32, s, 0x27f0) * t + rate * k) * k + e * t * w;
-    char* own = F(GP(char), s, 0);
-    if (Tiny(den, num)) {
-        F(F32, own, 0x70) = 0.0f;
-        F(F32, own, 0x78) = 0.0f;
-        F(F32, own, 0x74) = 0.0f;
-    } else {
-        F(F32, own, 0x70) = 0.0f;
-        F(F32, own, 0x78) = 0.0f;
-        F(F32, own, 0x74) = num / den;
-    }
-    own = F(GP(char), s, 0);
-    F(F32, own, 0x36c) = Wrap(F(F32, own, 0x74) * t + cur);
+    float e = s->goal - cur;
+    e = WrapPi(e);
+    float t = s->stiff * dt;
+    float den = k * k + 2.0f * z2 * k * t + t * t;
+    float num = (2.0f * z2 * s->goalRate * t + rate * k) * k + e * t * s->stiff;
+    if (IsZero(den, num))
+        s->pl->vel.Zero();
+    else
+        s->pl->vel.Set(0.0f, num / den, 0.0f);
+    s->pl->SetYaw(WrapPi(s->pl->vel.y * t + cur));
 }

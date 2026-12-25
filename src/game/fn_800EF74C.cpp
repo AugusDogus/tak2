@@ -9,21 +9,17 @@
 // ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000024=0 PPC_CMPVALS=1
 // ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000024=3 PPC_CMPVALS=1
 // ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000024=3
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-#include "game/fcmp.h"
 #include "game/vtab.h"
-extern "C" {
-extern F32 lbl_8040641C[];               // values by index
-extern float lbl_803D5278[];             // frame time
-extern char lbl_8034E610[];              // "%d"-style format
-int fn_8018E650(char*, const char*, ...);   // out a1=4   sprintf
-}
+extern "C" F32 lbl_8040641C[2];          // scores by player
+extern "C" int fn_8018E650(char*, const char*, ...);   // out a1=4   sprintf
 struct Text {
     char pad[0x198];
     VS6(a)
     virtual void Refresh();                              // 6
-    VS8(b) VS4(c)
+    VS5(b)
+    virtual void SetImage(int id, int a, int b, int c);  // 12
+    VS6(c)
     virtual void SetPos(float x, float y);               // 19
     VS3(d)
     virtual void SetScale(float x, float y);             // 23
@@ -31,59 +27,49 @@ struct Text {
     virtual void SetAnchor(float x, float y);            // 27
     VS5(f)
     virtual void SetColour(U32 c);                       // 33
-    VS8(g) VS8(h) VS8(i) VS3(j)
+    VS8(g) VS8(h) VS2(i)
+    virtual void Update();                               // 52
+    VS8(j)
     virtual void Init(int a, int b, int c, int d);       // 61
     VS8(k) VS8(l) VS8(m) VS8(n) VS8(o)
     virtual void SetText(const char* s);                 // 102
 };
-static inline S32 Trunc(float f)
-{
-    if ((*(unsigned*)&f & 0x7fffffffu) > 0x7f800000u)
-        return (S32)0x80000000;
-    if (f >= 2147483648.0f)
-        return 0x7fffffff;
-    if (f <= -2147483648.0f)
-        return (S32)0x80000000;
-    return (S32)f;
-}
-static inline U32 Rotl(U32 x, int n) { return (x << n) | (x >> (32 - n)); }
-// The compiler's float -> unsigned conversion.
-static inline U32 ToU32(float c)
-{
-    if (OGe(c, 2147483648.0f)) return (U32)Trunc(c - 2147483648.0f) ^ 0x80000000u;
-    return (U32)Trunc(c);
-}
-// Per-frame update of the value label built by fn_800EF2BC (sibling of fn_800EFC1C with the fields 0x10 further
-// on and a single text format): a changed table value starts a 0.5 s pulse; the text is rebuilt; during the pulse
-// the colour is blended towards white and the height scale grows; the widget is refreshed.
-extern "C" void fn_800EF74C(char* o)
+extern "C" F32 lbl_803D5278[];           // frame time
+extern "C" char lbl_8034E610[];          // "%d"
+struct Label {
+    S32 modal, slot, f8;
+    GP(char) vt;
+    S32 f10, x, y, f1c;
+    GP(Text) text;
+    S32 kind;
+    F32 t, value, scale;
+    U32 colour;
+};
+// Per-frame update of the value label built by fn_800EF2BC (sibling of fn_800EFC1C): a changed table value starts
+// a 0.5 s pulse; the text is rebuilt; during the pulse the colour is blended towards white and the height scale
+// grows; the widget is refreshed.
+extern "C" void fn_800EF74C(Label* o)
 {
     char buf[0x20];
-    S32 idx = F(S32, o, 0x24);
-    float v = lbl_8040641C[idx];
-    if (!(OLe(F(F32, o, 0x2c), v) && OGe(F(F32, o, 0x2c), v))) {
-        F(F32, o, 0x28) = 0.5f;
-        F(F32, o, 0x2c) = lbl_8040641C[idx];
+    if (o->value != lbl_8040641C[o->kind]) {
+        o->t = 0.5f;
+        o->value = lbl_8040641C[o->kind];
     }
-    fn_8018E650(buf, lbl_8034E610, Trunc(lbl_8040641C[F(S32, o, 0x24)]));
-    float t = F(F32, o, 0x28);
-    if (!OLe(t, 0.0f)) {
-        t = t - lbl_803D5278[0];
-        float g = t + t;
-        F(F32, o, 0x28) = t;
-        float sy = F(F32, o, 0x30) + g;
-        U32 k = ToU32(g * 255.0f);
-        U32 col = F(U32, o, 0x34);
-        U32 r = (col >> 24) + k;
-        U32 gr = ((col >> 16) & 0xff) + k;
-        U32 b = (col >> 8) + k;
-        U32 c = (Rotl(r, 23) & 0xff000000u) | (Rotl(gr, 15) & 0xffff0000u) | (Rotl(b, 7) & 0xffffff00u) | (0xff - k);
-        F(GP(Text), o, 0x20)->SetColour(c);
-        F(GP(Text), o, 0x20)->SetScale(F(F32, o, 0x30), sy);
+    fn_8018E650(buf, lbl_8034E610, (int)lbl_8040641C[o->kind]);
+    if (!(o->t <= 0.0f)) {
+        o->t -= lbl_803D5278[0];
+        float g = o->t * 2.0f;
+        float h = o->scale + g;
+        U32 k = (U32)(g * 255.0f);
+        U32 r = (o->colour >> 24) + k >> 1;
+        U32 gr = (o->colour >> 16 & 0xff) + k >> 1;
+        U32 b = (o->colour >> 8) + k >> 1;
+        o->text->SetColour(r << 24 | gr << 16 | b << 8 | (0xff - k));
+        o->text->SetScale(o->scale, h);
     } else {
-        F(GP(Text), o, 0x20)->SetColour(F(U32, o, 0x34));
-        F(GP(Text), o, 0x20)->SetScale(F(F32, o, 0x30), F(F32, o, 0x30));
+        o->text->SetColour(o->colour);
+        o->text->SetScale(o->scale, o->scale);
     }
-    F(GP(Text), o, 0x20)->SetText(buf);
-    F(GP(Text), o, 0x20)->Refresh();
+    o->text->SetText(buf);
+    o->text->Refresh();
 }

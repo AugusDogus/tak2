@@ -18,101 +18,131 @@
 // ppcdiff-run: PPC_ARGS=a4=1 PPC_POKE=0x803C5D5C=0x100,0x803C5D60=0xff00,0x803C5D1C=0x200,0x803C5D20=0xff00,0x803C5D9C=0x300,0x803C5DA0=0xff00,0x8040572C=0x92100000,0x92100080=0x92200000,a1+0x4ec=3,a1+0x4f0=0,a1+0x524=0,a1+0x53c=0,a1+0x544=0x55,a1+0x528=1,a2+0x34c=0x92300000,0x92300000=0x92310000,a1+0x538=0x20,a1+0x544=0 PPC_RET=fn_80214620=1
 // ppcdiff-run: PPC_ARGS=a4=1 PPC_POKE=0x803C5D5C=0x100,0x803C5D60=0xff00,0x803C5D1C=0x200,0x803C5D20=0xff00,0x803C5D9C=0x300,0x803C5DA0=0xff00,0x8040572C=0x92100000,0x92100080=0x92200000,a1+0x4ec=3,a1+0x4f0=0,a1+0x524=0,a1+0x53c=0,a1+0x544=0x55,a1+0x528=1,a2+0x34c=0x92300000,0x92300000=0x92310000,a1+0x538=0 PPC_SEEDSTUB=1
 // ppcdiff: vfill=0
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
 #include "game/vtab.h"
-struct TypeId { S32 id, mask; };
+struct CamMode { char p0[0xc]; VS4(a) virtual int Mode(); };
+struct Mat33 {
+    F32 m[9];
+    Mat33& operator=(const Mat33& o)
+    {
+        m[0] = o.m[0]; m[1] = o.m[1]; m[2] = o.m[2];
+        m[3] = o.m[3]; m[4] = o.m[4]; m[5] = o.m[5];
+        m[6] = o.m[6]; m[7] = o.m[7]; m[8] = o.m[8];
+        return *this;
+    }
+};
+extern "C" int fn_80214620(void*, int);             // camera mode switch
+struct Camera {
+    char p0[0x40];
+    Vec3f pos;
+    Mat33 rot;
+    char modes[0x10];
+    GP(CamMode) cur;
+    S32 hasSaved;
+    F32 blend, now;
+    char p90[4];
+    Vec3f pos2;
+    Mat33 rot2;
+    int Mode() { int m; if (!cur) m = 0; else m = cur->Mode(); return m; }
+    // Switch mode; the current view is kept for blending.
+    int SetMode(int mode)
+    {
+        if (!fn_80214620(modes, mode)) return 0;
+        now = blend;
+        pos2 = pos;
+        rot2 = rot;
+        return 1;
+    }
+};
+struct TypeId { U32 value, mask; };
+struct ItemDef { S32 kind; };
+struct Item { GP(ItemDef) def; };
+struct Obj {
+    U32 id;
+    char p4[0x1fc - 4];
+    S32 kind;
+    char p200[0x34c - 0x200];
+    GP(Item) item;
+};
+static inline int IsA(Obj* o, const TypeId* t) { return (o->id & t->mask) == t->value; }
+struct Tex { S32 v, a, b; };
+struct TrigKind { S32 enter, leave, f8, target; Tex t; S32 f1c; };
+struct Trigger {
+    char p0[0x4ec];
+    S32 index;
+    F32 delay;
+    GP(Obj) toucher;
+    Vec3f shotPos;
+    Vec3f shotDir;
+    F32 shotTime;
+    F32 timer;
+    S32 savedMode;
+    char p51c[0x524 - 0x51c];
+    S32 fired;
+    S32 hasShot;
+    S32 occupied;
+    S32 touched;
+    char p534[4];
+    U32 flags;
+    S32 once;
+    GP(GP(Obj)) users;                   // null-terminated
+    S32 arg;
+};
 extern "C" {
-extern char lbl_803A0E18[];              // trigger kind table (0x20-byte entries)
+extern TrigKind lbl_803A0E18[];          // trigger kind table
 extern TypeId lbl_803C5D5C[], lbl_803C5D1C[], lbl_803C5D9C[];
-extern char lbl_803D5340[];
-extern char* lbl_8040572C;               // camera manager
-extern char* lbl_80404F64;               // game globals
+extern char lbl_803D5340[];              // message dispatcher
+extern GP(Camera) lbl_8040572C;          // camera manager
+extern GP(char) lbl_80404F64;            // game globals
 void fn_80066AC8(void*, int);
-int fn_800AA44C(char* p);
-int fn_800AA484(char*);                  // wanted target kind (-1 = any)
-void* fn_800AA4A0(char*);
-void fn_800AB520(char*);
-void fn_801CA81C(void*, int, void*, void*, void*);
-int fn_80214620(void*, int);             // camera mode switch
+int fn_800AA44C(Trigger* p);
+int fn_800AA484(Trigger*);               // wanted target kind (-1 = any)
+Tex* fn_800AA4A0(Trigger*);
+void fn_800AB520(Trigger*);
+void fn_801CA81C(void*, int, Tex*, Trigger*, Obj*);
 void fn_80215158(void*, float);          // set blend time
-void fn_80217520(void*, void*);
-void fn_80217548(void*, Vec3f*);         // in a2=3
+void fn_80217520(void*, Vec3f*);
+void fn_80217548(void*, Vec3f*);
 }
-struct Cam { char pad[0xc]; VS4(a) virtual int Mode(); };
-static inline bool IsA(char* o, TypeId* t)
-{
-    return (F(S32, o, 0) & t->mask) == t->id;
-}
+static inline int Wants(Trigger* s, int kind) { return kind == fn_800AA484(s); }
 // Trigger volume touched (s) by object o with contact normal n. The toucher qualifies by kind (flag bits 0x80 /
 // 0x100 / 0x4000 of s+0x538 select three object classes, the latter two also filtered by the wanted kind from
 // fn_800AA484), then the trigger fires once (s+0x524) unless its cooldown s+0x4f0 runs or (bit 4) the contact is not
 // from above. With a camera shot (s+0x528) the camera manager's current mode is saved (s+0x518), the shot camera is
 // switched in at s+0x4f8 / s+0x504 and (bit 0x20) a message is posted; otherwise fn_800AB520.
-extern "C" void fn_800AB214(char* s, char* o, Vec3f* n, int ok)
+extern "C" void fn_800AB214(Trigger* s, Obj* o, Vec3f* n, int force)
 {
-    if (F(S32, s, 0x544) != 0)
-        F(S32, lbl_803A0E18 + 0x10, F(S32, s, 0x4ec) * 0x20) = F(S32, s, 0x544);
-    if ((F(S32, s, 0x538) & 0x80) && IsA(o, lbl_803C5D5C))
-        ok = 1;
-    if ((F(S32, s, 0x538) & 0x100) && IsA(o, lbl_803C5D1C)) {
-        if (fn_800AA484(s) == -1)
-            ok = 1;
-        else {
-            int k = F(S32, o, 0x1fc);
-            if (k == fn_800AA484(s))
-                ok = 1;
-        }
+    if (s->arg) lbl_803A0E18[s->index].t.v = s->arg;
+    int ok = force;
+    if ((s->flags & 0x80) && IsA(o, lbl_803C5D5C)) ok = 1;
+    if ((s->flags & 0x100) && IsA(o, lbl_803C5D1C)) {
+        if (fn_800AA484(s) == -1 || Wants(s, o->kind)) ok = 1;
     }
-    if ((F(S32, s, 0x538) & 0x4000) && IsA(o, lbl_803C5D9C)) {
-        if (fn_800AA484(s) == -1)
-            ok = 1;
-        else {
-            int k = F(S32, F(GP(char), F(GP(char), o, 0x34c), 0), 0);
-            if (k == fn_800AA484(s))
-                ok = 1;
-        }
+    if ((s->flags & 0x4000) && IsA(o, lbl_803C5D9C)) {
+        if (fn_800AA484(s) == -1 || Wants(s, o->item->def->kind)) ok = 1;
     }
-    if (ok == 0)
-        return;
-    int flags = F(S32, s, 0x538);
-    if ((flags & 1) && F(S32, s, 0x524) != 0)
-        return;
-    if (F(S32, s, 0x53c) != 0 && F(S32, s, 0x524) != 0)
-        return;
-    if ((flags & 4) && OGt(n->y, -0.8999999761581421f))
-        return;
-    if (OGt(F(F32, s, 0x4f0), 0.0f))
-        return;
-    F(S32, s, 0x524) = 1;
-    F(GP(char), s, 0x4f4) = o;
-    if (F(S32, s, 0x528) == 0) {
+    if (!ok) return;
+    if ((s->flags & 1) && s->fired) return;
+    if (s->once && s->fired) return;
+    if ((s->flags & 4) && n->y > -0.9f) return;
+    if (s->delay > 0.0f) return;
+    s->fired = 1;
+    s->toucher = o;
+    if (s->hasShot) {
+        s->savedMode = lbl_8040572C->Mode();
+        fn_80215158(lbl_8040572C, 1.0f);
+        lbl_8040572C->SetMode(4);
+        CamMode* shot = lbl_8040572C->cur;
+        fn_80217548(shot, &s->shotPos);
+        fn_80217520(shot, &s->shotDir);
+        fn_80066AC8(lbl_80404F64, 0);
+        s->delay = 1.0f;
+        if (s->flags & 0x20) {
+            int id = fn_800AA44C(s);
+            fn_801CA81C(lbl_803D5340, id, fn_800AA4A0(s), s, o);
+        }
+    } else {
         fn_800AB520(s);
-        return;
-    }
-    Cam* cur = F(GP(Cam), lbl_8040572C, 0x80);
-    int mode = cur == 0 ? 0 : cur->Mode();
-    F(S32, s, 0x518) = mode;
-    fn_80215158(lbl_8040572C, 1.0f);
-    char* cm = lbl_8040572C;
-    if (fn_80214620(cm + 0x70, 4) != 0) {
-        F(F32, cm, 0x8c) = F(F32, cm, 0x88);
-        F(U32, cm, 0x94) = F(U32, cm, 0x40);
-        F(U32, cm, 0x9c) = F(U32, cm, 0x48);
-        F(U32, cm, 0x98) = F(U32, cm, 0x44);
-        for (int i = 0; i < 9; i++)
-            F(F32, cm, 0xa0 + i * 4) = F(F32, cm, 0x4c + i * 4);
-    }
-    void* shot = F(GP(void), lbl_8040572C, 0x80);
-    fn_80217548(shot, (Vec3f*)(s + 0x4f8));
-    fn_80217520(shot, s + 0x504);
-    fn_80066AC8(lbl_80404F64, 0);
-    F(F32, s, 0x4f0) = 1.0f;
-    if (F(S32, s, 0x538) & 0x20) {
-        int a = fn_800AA44C(s);
-        void* b = fn_800AA4A0(s);
-        fn_801CA81C(lbl_803D5340, a, b, s, o);
     }
 }

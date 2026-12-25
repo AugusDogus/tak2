@@ -20,78 +20,460 @@
 // ppcdiff-run: PPC_IGNORE=a4+0x8,a4+0xc,a4+0x10,a4+0x14,a4+0x18,a4+0x1c,a4+0x20,a4+0x24,a4+0x28,a4+0x2c,a4+0x30,a4+0x34,a4+0x38,a4+0x3c,a4+0x40 PPC_ARGS=a2=0x92500000,a3=0x92510000,a4=0x92520000,a5=0x92530000,a6=0 PPC_AFTER=fn_8021D378:a2+0x14=0x92800000;fn_8021D378:a4+0x88=0x92820000;fn_8021D378:a4+0x84=0x3f800000 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x18,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92800028=0,0x9280001c=0x92810000,0x92810028=0,0x9281001c=0x92820000,0x92800018=0x92830000,0x92820034=0x92850000,0x92850023=5,0x92850020=1,0x9285001f=0x00,0x92820014=4,0x92500004=0x3f800000,0x92820090=0x3f800000
 // ppcdiff-run: PPC_IGNORE=a4+0x8,a4+0xc,a4+0x10,a4+0x14,a4+0x18,a4+0x1c,a4+0x20,a4+0x24,a4+0x28,a4+0x2c,a4+0x30,a4+0x34,a4+0x38,a4+0x3c,a4+0x40 PPC_ARGS=a2=0x92500000,a3=0x92510000,a4=0x92520000,a5=0x92530000,a6=1 PPC_AFTER=fn_8021D378:a2+0x14=0x92800000;fn_8021D378:a4+0x88=0x92820000;fn_8021D378:a4+0x84=0x3f800000 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x18,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92800028=0,0x9280001c=0x92810000,0x92810028=0,0x9281001c=0x92820000,0x92800018=0x92830000,0x92820034=0x92850000,0x92850023=5,0x92850020=1,0x9285001f=0x00,0x92820014=4,0x92500004=0x3f800000,0x92820090=0x3f800000
 // ppcdiff-run: PPC_IGNORE=a4+0x8,a4+0xc,a4+0x10,a4+0x14,a4+0x18,a4+0x1c,a4+0x20,a4+0x24,a4+0x28,a4+0x2c,a4+0x30,a4+0x34,a4+0x38,a4+0x3c,a4+0x40 PPC_ARGS=a2=0x92500000,a3=0x92510000,a4=0x92520000,a5=0x92530000,a6=0 PPC_AFTER=fn_8021D378:a2+0x14=0 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff
-#define F(T, p, off) PORT_F(T, p, off)
 #include "math/vec.h"
-#include "game/fcmp.h"
-#include "game/rayhit.h"
-#include "game/segquery.h"
-extern "C" void fn_8002E9AC(void*, int);   // segment query dtor
-
-static inline Vec3f& RAt(RayQuery* rq, int off) { return *(Vec3f*)((char*)rq + 0x5c + off); }
-static inline unsigned& RFl(RayQuery* rq) { return *(U32*)((char*)rq + 0x5c + 0x1c); }
-
-// Two-sided ground probe: cast a segment from `a` along `b`, then the opposite way, keep the hit whose height above `a` is smaller
-// (or the second one when `flag` is set), copy its record to `out` and report the height difference in *outT.
-extern "C" int fn_80171538(int unused, Vec3f* a, Vec3f* b, HitRec* out, F32* outT, int flag) {
-    HitRec h1;
-    HitRec h2;
-    PORT_TEMP0(RayQuery, rq);
-    Vec3f up(0.0f, 1.0f, 0.0f);
-    float f30 = 5000.0f, f31 = 5000.0f;
-    SegQueryInitBase(&rq, 0.0f, 1.0f);
-    RAt(&rq, 0x04) = *a;
-    RAt(&rq, 0x10) = *b;
-    ((int*)&rq)[0x14 / 4] = lbl_80405BF4;
-    RFl(&rq) = RqIns(RqIns(RFl(&rq), lbl_80406FC4, lbl_80406FD8), lbl_80406FAC, lbl_80406FD0);
-    *(F32*)((char*)&rq + 0x5c + 0x20) = 0.5f;
-    *(F32*)((char*)&rq + 0x5c + 0x24) = 3.5f;
-    SegPoolReset();
-    char* n1 = SegQueryCast(&rq);
-    int ok1;
-    if (!n1) { h1.sub = 0; ok1 = 0; }
-    else ok1 = HitFill(&rq, n1, &h1);
-    if (ok1) {
-        Vec3f t(h1.nrm.x * up.x, h1.nrm.y * up.y, h1.nrm.z * up.z);
-        float d = t.x + t.y + t.z;
-        if (OGe(d, 0.0f)) f30 = a->y - h1.pos.y - 0.075f;
-        else ok1 = 0;
+// Segment query (vtable lbl_80384B70) with hit record fill, cast twice with its direction reversed for the second cast.
+#ifdef TAK2_HOST
+typedef __SIZE_TYPE__ SizeT;
+#else
+typedef unsigned SizeT;
+#endif
+struct Pool;
+struct Mark;
+// A block taken from the pool; its users have their vtable pointer at +0x10.
+struct Chunk { GP(Pool) pool; S32 prev, self, end; };
+struct Pool {
+    GP(char) base;
+    S32 f4;
+    S32 size;
+    S32 top;
+    S32 last;
+    S32 limit;
+    char pad[0x30 - 0x18];
+    GP(Mark) marks;
+    void* Alloc(unsigned n)
+    {
+        if ((unsigned)(top + n) >= (unsigned)limit) return 0;
+        Chunk* p = (Chunk*)(base + top);
+        p->prev = last;
+        last = top;
+        top = last + n;
+        p->self = top;
+        p->end = top;
+        return p;
     }
-    RAt(&rq, 0x10) = Vec3f(-b->x, -b->y, -b->z);
-    RFl(&rq) = RqIns(RFl(&rq), lbl_80406FAC, lbl_80406FD0);
-    *(F32*)((char*)&rq + 0x5c + 0x20) = -0.5f;
-    *(F32*)((char*)&rq + 0x5c + 0x24) = 25.0f;
-    char* n2 = SegQueryCast(&rq);
-    int ok2;
-    if (!n2) { h2.sub = 0; ok2 = 0; }
-    else ok2 = HitFill(&rq, n2, &h2);
-    if (ok2) {
-        Vec3f t(h2.nrm.x * up.x, h2.nrm.y * up.y, h2.nrm.z * up.z);
-        float d = t.x + t.y + t.z;
-        if (OGe(d, 0.0f)) f31 = a->y - h2.pos.y - 0.075f;
-        else ok2 = 0;
-    }
-    int useSecond = 0;
-    int ret;
-    if (ok1) {
-        if (ok2) {
-            if (OLt(__builtin_fabsf(f31), __builtin_fabsf(f30)) || flag != 0) useSecond = 1;
+    void Free(Chunk* n)
+    {
+        if (n->end == top) {
+            last = n->prev;
+            if (last == -1) {
+                top = 0;
+            } else {
+                Chunk* p = (Chunk*)(base + last);
+                top = p->end;
+                p->self = top;
+            }
+        } else {
+            ((Chunk*)(base + n->self))->prev = n->prev;
+            if (n->prev != -1) ((Chunk*)(base + n->prev))->self = n->self;
         }
-    } else {
-        useSecond = 1;
     }
-    HitRec* h = useSecond ? &h2 : &h1;
-    out->sub = h->sub;
-    out->pos = h->pos;
-    out->nrm = h->nrm;
-    out->mat = h->mat;
-    out->surf = h->surf;
-    out->t = h->t;
-    out->prim = h->prim;
-    out->hasCol = h->hasCol;
-    out->shade = h->shade;
-    out->col = h->col;
-    *outT = useSecond ? f31 : f30;
-    ret = useSecond ? ok2 : 1;
-    fn_8002E9AC(&rq, 2);
-    return ret;
+    void Rewind();
+};
+struct Mark {
+    GP(Chunk) node;
+    GP(Mark) prev;
+    GP(Mark) next;
+    S32 top;
+    S32 last;
+    void Clear()
+    {
+        node = 0;
+        prev = 0;
+        next = 0;
+        top = 0;
+        last = -1;
+    }
+    Mark() { Clear(); }
+};
+inline void Pool::Rewind()
+{
+    top = marks->top;
+    last = marks->last;
+    limit = size;
+}
+// Collision query classes: CStageEntity <- CQuery <- CQuerySeg (segment). Vtable pointers are plain members here.
+struct Obj;
+struct Id16 { S32 w[4]; };
+struct Flags { U32 v; Flags() {} Flags(const Flags& o) : v(o.v) {}
+    Flags& operator=(const Flags& o) { v = o.v; return *this; }
+    void operator|=(const Flags& o) { v |= o.v; } };
+struct Prim;
+struct Ray;
+static inline void ZeroVec(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+extern "C" {
+extern Id16 lbl_803C5C9C;
+extern Flags lbl_80405BBC, lbl_80405BEC, lbl_80405BC8, lbl_80405BF4;
+extern const U32 lbl_80406FAC, lbl_80406FBC, lbl_80406FC0, lbl_80406FC4, lbl_80406FCC, lbl_80406FD0, lbl_80406FD4, lbl_80406FD8;
+extern char lbl_80381640[], lbl_8037FC10[], lbl_80384B70[], lbl_80344E68[], lbl_80344E50[];
+}
+struct StageEntity {
+    Id16 id;
+    Flags f10, f14, f18, f1c, f20;
+    S32 f24;
+    GP(Obj) f28;
+    GP(void) f2c;
+    GP(char) vt;
+    StageEntity(const Id16& i) {
+        vt = lbl_80381640;
+        id = i;
+        f10 = lbl_80405BBC;
+        f14 = lbl_80405BEC;
+        f18 = lbl_80405BBC;
+        f1c = lbl_80405BBC;
+        f20 = lbl_80405BBC;
+        f24 = 1;
+        f28 = 0;
+        f2c = 0;
+    }
+};
+struct Filter {
+    GP(char) vt;
+    GP(Ray) ray;
+    Filter() { vt = lbl_80344E68; ray = 0; }
+    void SetRay(Ray* r) { ray = r; }
+};
+struct Targets { char p0[0x18]; S32 count; S32 f1c; GP(GP(Obj)) ids; };
+struct Query;
+struct QueryVt : StageEntity {
+    QueryVt(const Id16& i) : StageEntity(i) { vt = lbl_8037FC10; }
+};
+struct Query : QueryVt {
+    S32 f34;
+    Filter filter;
+    GP(Targets) targets;
+    S32 owns;
+    Mark mark;
+    Query(const Id16& i) : QueryVt(i) {
+        f10 |= lbl_80405BC8;
+        targets = 0;
+        owns = 0;
+        f24 = 1;
+        f28 = 0;
+        f34 = 0;
+    }
+    void SetTargets() {
+        if (targets == 0) {
+            f24 = 0;
+            f28 = 0;
+            return;
+        }
+        int n = targets->count;
+        if (n > 1) {
+            f24 = 1;
+        } else {
+            f24 = 0;
+            if (n == 1) f28 = targets->ids[0];
+            else f28 = 0;
+        }
+    }
+};
+struct Bits {
+    U32 v;
+    Bits() {}
+    static U32 Mix(U32 f, U32 x, U32 mask) { return (f & ~mask) | (x & mask); }
+};
+struct Ray {
+    S32 type;
+    Vec3f start, dir;
+    Bits flags;
+    F32 t0, t1, t;
+    GP(Prim) prim;
+    S32 f30;
+    Ray() {
+        type = 1;
+        ZeroVec(start);
+        dir.Set(1.0f, 0.0f, 0.0f);
+        t0 = 0.0f;
+        t1 = 1.0f;
+        U32 f = 0;
+        f = Bits::Mix(f, lbl_80406FBC, lbl_80406FD4);
+        f = Bits::Mix(f, lbl_80406FAC, lbl_80406FD0);
+        f = Bits::Mix(f, lbl_80406FC0, lbl_80406FD8);
+        flags.v = f;
+        f30 = 0;
+    }
+    Vec3f& Start() { return start; }
+    Vec3f& Dir() { return dir; }
+    void Set(const Vec3f& a, const Vec3f& d) { Start() = a; Dir() = d; }
+    void SetDir(const Vec3f& d) { dir = d; }
+    void SetLim(U32 k) { flags.v = (flags.v & ~lbl_80406FD0) | (k & lbl_80406FD0); }
+    void SetRange(float a, float b) { t0 = a; t1 = b; }
+    void SetMode(U32 k) { flags.v = (flags.v & ~lbl_80406FD8) | (k & lbl_80406FD8); }
+};
+struct SegQueryVt : Query {
+    SegQueryVt(const Id16& i) : Query(i) { vt = lbl_80384B70; }
+};
+struct SegQuery : SegQueryVt {
+    Ray ray;
+    Ray& GetRay() { return ray; }
+    SegQuery(const Id16& i = lbl_803C5C9C) : SegQueryVt(i) {
+        f24 = 0;
+        f34 = 1;
+        f2c = &ray;
+        filter.SetRay(&ray);
+        SetTargets();
+    }
+    void Destroy(int) asm("fn_8002E9AC");         // destructor
+};
+struct Result {
+    GP(Pool) pool;
+    S32 prev, self, end;
+    GP(void) vt;
+    GP(char) hits;
+#ifdef TAK2_HOST
+    void* operator new(SizeT n) { return port_alloc(n, 0); }
+#else
+    void* operator new(SizeT n) { return ::operator new(n); }
+#endif
+    void* operator new(SizeT n, Pool* p) throw() { return p->Alloc(n); }
+    Result(Pool* p) { vt = lbl_80344E50; pool = p; hits = 0; }
+};
+static inline Result* NewResult(Pool* p) { if (p) return new (p) Result(p); return new Result(p); }
+static inline void Dtor(Result* n, int f) { PORT_FNAT(void, (void*, int), n->vt, 0xc)((char*)n + PORT_F(S16, n->vt, 8), f); }
+static inline void Delete(Result* n)
+{
+    if (n->pool) {
+        Dtor(n, 2);
+        n->pool->Free((Chunk*)n);
+    } else
+        Dtor(n, 3);
+}
+
+struct Index24 { U8 b[3]; int Get() const { return b[0] | (b[1] << 8) | (b[2] << 16); } };
+static inline Vec3f operator-(const Vec3f& v) { return Vec3f(-v.x, -v.y, -v.z); }
+struct Tri {
+    char p0[4];
+    U16 mat;
+    U8 surf;
+    char p7;
+    Vec3f normal;
+    char p14[0x1f - 0x14];
+    U8 table;
+    Index24 color;
+    U8 shade;
+    Vec3f Normal() const { return normal; }
+    int HasColor() const { int r = 1; if (shade == 0) r = 0; return r; }
+    Vec3f Color() const;
+    float Shade() const { return (float)(shade - 1) * (1.0f / 254.0f); }
+};
+extern "C" GP(Vec3f) lbl_803A85F4[];           // vertex colour tables
+inline Vec3f Tri::Color() const { return lbl_803A85F4[table][color.Get()]; }
+struct TriHit { GP(Tri) tri; Vec3f pos; };
+struct Surface { char p0[0x58]; U16 mat; U8 surf; };
+struct Prim {
+    char p0[0x14];
+    S32 type;
+    char p18[4];
+    GP(Surface) surface;
+    char p20[0x34 - 0x20];
+    TriHit tri;
+    char p44[0x64 - 0x44];
+    Vec3f pos4, nrm4;
+    Vec3f pos1, nrm1;
+    TriHit* GetTri() { TriHit* r = &tri; if (!tri.tri) r = 0; return r; }
+};
+struct TypeId { U32 value, mask; };
+// Surface lookup: vtable pointer at +0, slot 11 (this-adjust at +0x60, function at +0x64).
+#ifdef TAK2_HOST
+struct SurfMap {
+    GP(char) vt;
+    int Find(const Vec3f& p, const Vec3f& dir, int n)
+    {
+        return PORT_FNAT(int, (void*, const Vec3f*, const Vec3f*, int), vt, 0x64)((char*)this + PORT_F(S16, vt, 0x60), &p, &dir, n);
+    }
+};
+#else
+struct SurfMap {
+    virtual void S0(); virtual void S1(); virtual void S2(); virtual void S3(); virtual void S4();
+    virtual void S5(); virtual void S6(); virtual void S7(); virtual void S8(); virtual void S9();
+    virtual void S10();
+    virtual int Find(const Vec3f& p, const Vec3f& dir, int);
+};
+#endif
+struct Obj { U32 type; char p4[0x98 - 4]; GP(SurfMap) surfaces; };
+extern "C" TypeId lbl_803C5C6C[], lbl_803C5CFC[];
+static inline bool IsType(Obj* o, TypeId* t) { return (o->type & t->mask) == t->value; }
+struct Touch { char p0[0x1c]; GP(Prim) prim; char p20[8]; GP(Touch) next; };
+struct Hit { char p0[0x18]; GP(Obj) obj; GP(Touch) touches; char p20[8]; GP(Hit) next; };
+struct HitRec {
+    GP(Obj) obj;
+    GP(Obj) sub;
+    Vec3f pos, nrm;
+    S16 mat;
+    U8 surf;
+    F32 t;
+    GP(Prim) prim;
+    GP(Hit) owner;
+    S32 hasCol;
+    F32 shade;
+    Vec3f col;
+    HitRec() { sub = 0; }
+    void Copy(const HitRec& o) {
+        sub = o.sub;
+        pos = o.pos;
+        nrm = o.nrm;
+        mat = o.mat;
+        surf = o.surf;
+        t = o.t;
+        prim = o.prim;
+        hasCol = o.hasCol;
+        shade = o.shade;
+        col = o.col;
+    }
+    Vec3f& Col() { return col; }
+    Vec3f& Nrm() { return nrm; }
+    static Hit* FindOwner(Result* n, const Ray& r) {
+        for (Hit* x = (Hit*)(void*)n->hits; x; x = x->next)
+            for (Touch* y = x->touches; y; y = y->next)
+                if (y->prim == r.prim) return x;
+        return 0;
+    }
+    int Fill(Ray& r, Result* n) {
+        if (!n) { sub = 0; return 0; }
+        U32 mode = r.flags.v & lbl_80406FD8;
+        if (mode == lbl_80406FCC) {
+            int any = 1;
+            sub = 0;
+            if (!r.prim) any = 0;
+            return any;
+        }
+        if (mode == lbl_80406FC0) {
+            sub = 0;
+            return 1;
+        }
+        if (!r.prim) { sub = 0; return 0; }
+        owner = FindOwner(n, r);
+        obj = owner->obj;
+        t = r.t;
+        prim = r.prim;
+        Prim* p = prim;
+        switch (p->type) {
+        case 0: {
+            TriHit* m = p->GetTri();
+            sub = 0;
+            pos = m->pos;
+            nrm = m->tri->Normal();
+            mat = m->tri->mat;
+            surf = m->tri->surf;
+            if (m->tri->HasColor()) {
+                hasCol = 1;
+                col = m->tri->Color();
+                shade = m->tri->Shade();
+            } else {
+                ZeroVec(Col());
+                shade = 0.0f;
+                hasCol = 0;
+            }
+            break;
+        }
+        case 1:
+            pos = p->pos1;
+            nrm = p->nrm1;
+            if (IsType(obj, lbl_803C5C6C)) {
+                Surface* s = p->surface;
+                sub = 0;
+                mat = s->mat;
+                surf = s->surf;
+            } else if (IsType(obj, lbl_803C5CFC)) {
+                sub = obj;
+                mat = -1;
+                SurfMap* sm = sub->surfaces;
+                if (!sm) surf = 0xff;
+                else surf = sm->Find(pos, -Nrm(), -1);
+            } else {
+                sub = 0;
+                mat = -1;
+                surf = 0xff;
+            }
+            break;
+        case 4:
+            pos = p->pos4;
+            nrm = p->nrm4;
+            sub = 0;
+            mat = -1;
+            surf = 0xff;
+            break;
+        }
+        return 1;
+    }
+};
+struct Engine;
+extern "C" {
+extern GP(Engine) lbl_80405750;
+void fn_8021D378(Engine*, Result*, Pool*, Query*);
+}
+struct Engine {
+    S32 f0;
+    Pool pool;
+    Result* Find(Query* q)
+    {
+        Pool* p = &pool;
+        Result* n = NewResult(p);
+        if (!n) return 0;
+        fn_8021D378(this, n, p, q);
+        if (!n->hits) {
+            Delete(n);
+            n = 0;
+        }
+        return n;
+    }
+};
+static inline int Cast(SegQuery& q, HitRec& h) { return h.Fill(q.GetRay(), lbl_80405750->Find(&q)); }
+
+// Two-sided ground probe: cast a segment from `a` along `b`, then the opposite way. Only floors (normal up) count. Of two hits the
+// one with the smaller height difference to `a` is used, or the second one when `flag` is set. The hit goes to `out`, the height
+// difference to *outT.
+extern "C" int fn_80171538(int unused, Vec3f* a, Vec3f* b, HitRec* out, F32* outT, int flag) {
+    int ok1 = 0, ok2 = 0;
+    Vec3f up;
+    HitRec h1, h2;
+    PORT_TEMP0(SegQuery, q);
+    lbl_80405750->pool.Rewind();
+    q.f14 = lbl_80405BF4;
+    q.GetRay().SetMode(lbl_80406FC4);
+    up.Set(0.0f, 1.0f, 0.0f);
+    q.GetRay().Set(*a, *b);
+    float d1 = 5000.0f, d2 = 5000.0f;
+    float lo = 0.5f, hi = 3.5f;
+    q.GetRay().SetLim(lbl_80406FAC);
+    q.GetRay().SetRange(lo, hi);
+    ok1 = Cast(q, h1);
+    if (ok1) {
+        if (!((h1.nrm * up).Ref().Sum() >= 0.0f)) ok1 = 0;
+        else d1 = a->y - h1.pos.y - 0.075f;
+    }
+    q.GetRay().SetDir(-q.GetRay().Dir());
+    float lo2 = -0.5f, hi2 = 25.0f;
+    q.GetRay().SetLim(lbl_80406FAC);
+    q.GetRay().SetRange(lo2, hi2);
+    ok2 = Cast(q, h2);
+    if (ok2) {
+        if (!((h2.nrm * up).Ref().Sum() >= 0.0f)) ok2 = 0;
+        else d2 = a->y - h2.pos.y - 0.075f;
+    }
+    if (ok1 && ok2) {
+        if (__builtin_fabsf(d2) < __builtin_fabsf(d1) || flag) {
+            ok2 = 1;
+            ok1 = 0;
+        } else {
+            ok1 = 1;
+            ok2 = 0;
+        }
+    }
+    if (ok1) {
+        out->Copy(h1);
+        *outT = d1;
+        q.Destroy(2);
+        return 1;
+    }
+    if (ok2) {
+        out->Copy(h2);
+        *outT = d2;
+        q.Destroy(2);
+        return 1;
+    }
+    out->Copy(h2);
+    *outT = d2;
+    q.Destroy(2);
+    return 0;
 }

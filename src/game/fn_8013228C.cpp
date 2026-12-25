@@ -1,111 +1,76 @@
 #include "port/types.h"
 // ppcdiff: vfill=3 vstk=0   (virtual calls returning Vec3f: the stub fills the return slot)
-#define F(T, p, off) PORT_F(T, p, off)
 #include "math/vec.h"
-#include "game/fcmp.h"
 #include "game/vtab.h"
-extern "C" {
-extern const F32 lbl_80406F68;           // pi
-void fn_8013C474(char* self, char* carrier, Vec3f* pos, Vec3f* out);   // in a3=3 out a4=3
-float fn_8018C24C(float, float);         // atan2
-}
+extern "C" F32 lbl_80406F68;             // pi
+extern "C" float fn_8018C24C(float, float);     // atan2
 struct Xf {
     VS7(a)
-    virtual Vec3f Point(Vec3f* local);   // +0x40
+    virtual Vec3f Point(const Vec3f& local);   // +0x40
     VS2(b)
-    virtual Vec3f Dir(Vec3f* local);     // +0x58
+    virtual Vec3f Dir(const Vec3f& local);     // +0x58
 };
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
+struct Carrier { char p0[0x40]; Mtx33 rot; char p64[0xc]; Vec3f spin; char p7c[0x1c]; GP(Xf) xf; };
+struct Player { char p0[0x370]; F32 yaw; char p374[0x40]; F32 turn; };
+struct State {
+    GP(Player) pl;
+    char p4[0x2854];
+    S32 attached;
+    GP(Carrier) carrier;
+    char p2860[8];
+    Vec3f pos;
+    char p2874[4];
+    Vec3f dir, normal, local, fwd;
+    F32 turn;
+};
+extern "C" void fn_8013C474(State* self, Carrier* carrier, Vec3f* pos, Vec3f* out);   // in a3=3 out a4=3
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
 static inline float Atan2(float x, float z)
 {
     if (z == 0.0f) {
-        if (x == 0.0f)
-            return 0.0f;
-        if (OLe(x, 0.0f))
-            return -lbl_80406F68 * 0.5f;
-        return lbl_80406F68 * 0.5f;
+        if (x == 0.0f) return 0.0f;
+        if (!(x <= 0.0f)) return lbl_80406F68 * 0.5f;
+        return -lbl_80406F68 * 0.5f;
     }
     return fn_8018C24C(x, z);
 }
-// v * M (row vector), in the original's rounding order.
-static inline void RowMul(const F32* v, const F32* M, F32* x, F32* y, F32* z)
-{
-    volatile float t0 = v[0] * M[0] + Mulf(v[1], M[3]);
-    volatile float t1 = v[0] * M[1] + Mulf(v[1], M[4]);
-    volatile float t2 = v[0] * M[2] + Mulf(v[1], M[5]);
-    volatile float rx = v[2] * M[6] + t0;
-    volatile float ry = v[2] * M[7] + t1;
-    volatile float rz = v[2] * M[8] + t2;
-    *x = rx;
-    *y = ry;
-    *z = rz;
-}
+static inline float Yaw(const Vec3f& v) { return Atan2(v.x, v.z); }
 // Player standing on a moving carrier (s+0x285c, attached flag s+0x2858): world position, facing vector, ground
 // normal, yaw, vertical speed, carrier velocity and its vertical part from the stored carrier-local values
 // (s+0x2878..+0x28a8) through the carrier's transform (carrier+0x98) and matrix. A ground normal that no longer
 // points up detaches. Unattached: the stored world values. Returns the attached flag.
-extern "C" S32 fn_8013228C(char* s, Vec3f* pos, Vec3f* fwd, Vec3f* nrm, F32* yaw, F32* vy, Vec3f* vel, F32* cvy)
+extern "C" S32 fn_8013228C(State* s, Vec3f* pos, Vec3f* fwd, Vec3f* nrm, F32* yaw, F32* vy, Vec3f* vel, F32* cvy)
 {
-    S32 att = F(S32, s, 0x2858);
+    int att = s->attached;
     Xf* xf = 0;
-    if (att != 0 && F(GP(char), s, 0x285c) != 0) {
-        xf = F(GP(Xf), F(GP(char), s, 0x285c), 0x98);
-        Vec3f t = xf->Dir((Vec3f*)(s + 0x2884));
-        nrm->y = t.y;
-        nrm->x = t.x;
-        nrm->z = t.z;
-        if (!OGe(nrm->y, 1e-06f)) {
+    if (att && s->carrier) {
+        xf = s->carrier->xf;
+        *nrm = xf->Dir(s->normal);
+        if (!(nrm->y >= 1e-6f)) {
             att = 0;
             xf = 0;
         }
     }
-    if (xf != 0) {
-        Vec3f t = xf->Point((Vec3f*)(s + 0x2890));
-        pos->x = t.x;
-        pos->y = t.y;
-        pos->z = t.z;
-        Vec3f u = xf->Dir((Vec3f*)(s + 0x289c));
-        fwd->z = u.z;
-        fwd->x = u.x;
-        fwd->y = u.y;
-        char* car = F(GP(char), s, 0x285c);
-        float wx;
-        float wy;
-        float wz;
-        RowMul(&F(F32, s, 0x2878), &F(F32, car, 0x40), &wx, &wy, &wz);
-        if (!OGe(wy, 0.9999f) && !OLe(wy, -0.9999f))
-            *yaw = Atan2(wx, wz);
-        else
-            *yaw = F(F32, F(GP(char), s, 0), 0x370);
-        car = F(GP(char), s, 0x285c);
-        float cx;
-        float cy;
-        float cz;
-        RowMul(&F(F32, car, 0x70), &F(F32, car, 0x40), &cx, &cy, &cz);
-        *cvy = cy;
-        *vy = cy + F(F32, s, 0x28a8);
-        fn_8013C474(s, F(GP(char), s, 0x285c), pos, vel);
+    if (xf) {
+        *pos = xf->Point(s->local);
+        *fwd = xf->Dir(s->fwd);
+        Vec3f d = s->dir * s->carrier->rot;
+        if (!(Y(d) >= 0.9999f) && !(Y(d) <= -0.9999f)) *yaw = Yaw(d);
+        else *yaw = s->pl->yaw;
+        Vec3f w = s->carrier->spin * s->carrier->rot;
+        *cvy = w.y;
+        *vy = w.y + s->turn;
+        fn_8013C474(s, s->carrier, pos, vel);
     } else {
-        pos->z = F(F32, s, 0x2870);
-        pos->x = F(F32, s, 0x2868);
-        pos->y = F(F32, s, 0x286c);
-        *yaw = F(F32, F(GP(char), s, 0), 0x370);
-        *vy = F(F32, F(GP(char), s, 0), 0x3b4);
-        vel->z = 0.0f;
-        vel->x = 0.0f;
-        vel->y = 0.0f;
+        *pos = s->pos;
+        *yaw = s->pl->yaw;
+        *vy = s->pl->turn;
+        Zero(*vel);
         *cvy = 0.0f;
-        if (att != 0) {
-            nrm->z = F(F32, s, 0x288c);
-            nrm->x = F(F32, s, 0x2884);
-            nrm->y = F(F32, s, 0x2888);
-            fwd->z = F(F32, s, 0x28a4);
-            fwd->x = F(F32, s, 0x289c);
-            fwd->y = F(F32, s, 0x28a0);
+        if (att) {
+            *nrm = s->normal;
+            *fwd = s->fwd;
         }
     }
     return att;

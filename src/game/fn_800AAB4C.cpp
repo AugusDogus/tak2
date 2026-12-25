@@ -1,116 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "math/vec.h"
-#include "game/fcmp.h"
-#include "game/vtab.h"
-extern "C" {
-extern GP(char) lbl_80405778;            // object manager
-extern U32 lbl_803C5D1C[2];              // type id {value, mask}
-extern char lbl_803D613C[];              // zero vector
-int fn_800AA484(char*);                  // wanted target kind (-1 = any)
-void fn_800AB214(char*, char*, char*, int);
-}
-struct Obj30 { char pad[0x30]; VS8(a) VS8(b) VS8(c) VS8(d) VS8(e) VS8(f) VS6(g) virtual int Dead(); };   // slot 54
-struct Volume { VS8(a) VS6(b) virtual char* Box(); };   // slot 14: {?, min[3], max[3], ..., +0x20 matrix*, +0x24 centre*}
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-// Trigger volume (p) scan: every live object of type lbl_803C5D1C (of the wanted kind) whose sphere touches ours is
-// tested against the oriented box of p's volume (p+0x190) at its point o+0x27c. With a member list (p+0x540, up to
-// 16 pointers, null terminated) only entering objects count (and are flagged 0x20000 at +0x10c); leavers are removed.
-// Each counted object fires fn_800AB214 when `hit` (p+0x52c = 1); with `once` the scan stops (p+0x530 = 1).
-extern "C" void fn_800AAB4C(char* p, int hit, int once)
-{
-    if (F(S32, p, 0x520) == 0)
-        return;
-    S32 want = fn_800AA484(p);
-    char* cur = F(GP(char), lbl_80405778, 0x2c);
-    while (cur != 0) {
-        char* o = F(GP(char), cur, 0);
-        cur = F(GP(char), cur, 0x14);
-        if ((F(U32, o, 0) & lbl_803C5D1C[1]) != lbl_803C5D1C[0])
-            continue;
-        if (((Obj30*)o)->Dead() != 0)
-            continue;
-        if (F(S32, o, 0x250) == 0)
-            continue;
-        if (want != -1 && F(S32, o, 0x1fc) != want)
-            continue;
-        {
-            float dy = F(F32, p, 0x38) - F(F32, o, 0x38), dx = F(F32, p, 0x34) - F(F32, o, 0x34), dz = F(F32, p, 0x3c) - F(F32, o, 0x3c);
-            float rr = F(F32, F(GP(char), p, 0x80), 0x5c) + F(F32, F(GP(char), o, 0x80), 0x5c);
-            if (OGt(Mulf(dx, dx) + Mulf(dy, dy) + Mulf(dz, dz), Mulf(rr, rr)))
-                continue;
-        }
-        char* box = ((Volume*)(p + 0x190))->Box();
-        const F32* c = F(GP(F32), box, 0x24);
-        float rx = F(F32, o, 0x27c) - c[0], rz = F(F32, o, 0x284) - c[2], ry = F(F32, o, 0x280) - c[1];
-        const F32* M = F(GP(F32), box, 0x20);
-        volatile float x0 = rx * M[0] + Mulf(ry, M[1]);
-        volatile float y0 = rx * M[3] + Mulf(ry, M[4]);
-        volatile float z0 = rx * M[6] + Mulf(ry, M[7]);
-        volatile float lxv = rz * M[2] + x0;
-        volatile float lyv = rz * M[5] + y0;
-        volatile float lzv = rz * M[8] + z0;
-        float lx = lxv, ly = lyv, lz = lzv;
-        S32 in = 0;
-        if (!OLt(lx, F(F32, box, 4)) && !OGt(lx, F(F32, box, 0x10)) && !OLt(ly, F(F32, box, 8)) && !OGt(ly, F(F32, box, 0x14)) && !OLt(lz, F(F32, box, 0xc)))
-            in = OLe(lz, F(F32, box, 0x18)) ? 1 : 0;
-        GP(char)* arr = F(GP(GP(char)), p, 0x540);
-        if (arr != 0) {
-            if (!in) {
-                if (arr[0] != 0 && (arr[0] == o || arr[1] != 0)) {
-                    S32 i = 0;
-                    do {
-                        if (arr[i] == o) {
-                            S32 j = i;
-                            do {
-                                GP(char)* a = F(GP(GP(char)), p, 0x540);
-                                a[j] = a[j + 1];
-                                j++;
-                            } while (F(GP(GP(char)), p, 0x540)[j] != 0);
-                            break;
-                        }
-                        i++;
-                    } while (arr[i] != 0);
-                }
-            } else {
-                S32 n = 0;
-                bool known = false;
-                if (arr[0] != 0) {
-                    do {
-                        if (arr[n] == o) {
-                            known = true;
-                            break;
-                        }
-                        n++;
-                    } while (arr[n] != 0);
-                }
-                if (known) {
-                    in = 0;
-                } else {
-                    if (n <= 15) {
-                        arr[n] = o;
-                        F(U32, o, 0x10c) = F(U32, o, 0x10c) | 0x20000;
-                    }
-                    in = 1;
-                }
-            }
-        }
-        if (in) {
-            if (hit != 0) {
-                fn_800AB214(p, o, lbl_803D613C, 0);
-                F(S32, p, 0x52c) = 1;
-            }
-            if (once != 0) {
-                F(S32, p, 0x530) = 1;
-                return;
-            }
-        }
-    }
-}
 // ppcdiff-run: PPC_RET=fn_800AA484=-1,V@7e001000=0,V@7e002000=0x92900000 PPC_ARGS=a1=0x92500000,a2=1,a3=0 PPC_POKE=a1+0x520=1,0x80405778=0x92600000,0x9260002c=0x92610000,0x92610000=0x92700000,0x92610014=0x92620000,0x92620000=0x92710000,0x92620014=0,0x803C5D1C=7,0x803C5D20=0xff,a1+0x80=0x92630000,0x9263005c=0x40000000,a1+0x34=0,a1+0x38=0,a1+0x3c=0,a1+0x190=0x92810000,0x92810078=0,0x9281007c=0x7e002000,0x92900004=0xbf800000,0x92900008=0xbf800000,0x9290000c=0xbf800000,0x92900010=0x3f800000,0x92900014=0x3f800000,0x92900018=0x3f800000,0x92900020=0x92910000,0x92900024=0x92920000,0x92920000=0,0x92920004=0,0x92920008=0,0x92910000=0x3f800000,0x92910004=0x00000000,0x92910008=0x00000000,0x9291000c=0x00000000,0x92910010=0x3f800000,0x92910014=0x00000000,0x92910018=0x00000000,0x9291001c=0x00000000,0x92910020=0x3f800000,0x92700000=7,0x92700030=0x92800000,0x92700250=0,0x927001fc=4,0x92700080=0x92640000,0x92700034=0x3f800000,0x92700038=0,0x9270003c=0,0x9270027c=0x00000000,0x92700280=0x40400000,0x92700284=0x00000000,0x92710000=7,0x92710030=0x92800000,0x92710250=0,0x927101fc=3,0x92710080=0x92640000,0x92710034=0x41f00000,0x92710038=0,0x9271003c=0,0x9271027c=0xc0400000,0x92710280=0x00000000,0x92710284=0x00000000,0x92640058=0,0x9264005c=0x3f800000,0x928001b8=0,0x928001bc=0x7e001000,a1+0x540=0
 // ppcdiff-run: PPC_RET=fn_800AA484=3,V@7e001000=0,V@7e002000=0x92900000 PPC_ARGS=a1=0x92500000,a2=0,a3=0 PPC_POKE=a1+0x520=1,0x80405778=0x92600000,0x9260002c=0x92610000,0x92610000=0x92700000,0x92610014=0x92620000,0x92620000=0x92710000,0x92620014=0,0x803C5D1C=7,0x803C5D20=0xff,a1+0x80=0x92630000,0x9263005c=0x40000000,a1+0x34=0,a1+0x38=0,a1+0x3c=0,a1+0x190=0x92810000,0x92810078=0,0x9281007c=0x7e002000,0x92900004=0xbf800000,0x92900008=0xbf800000,0x9290000c=0xbf800000,0x92900010=0x3f800000,0x92900014=0x3f800000,0x92900018=0x3f800000,0x92900020=0x92910000,0x92900024=0x92920000,0x92920000=0,0x92920004=0,0x92920008=0,0x92910000=0x3f800000,0x92910004=0x00000000,0x92910008=0x00000000,0x9291000c=0x00000000,0x92910010=0x3f800000,0x92910014=0x00000000,0x92910018=0x00000000,0x9291001c=0x00000000,0x92910020=0x3f800000,0x92700000=7,0x92700030=0x92800000,0x92700250=1,0x927001fc=3,0x92700080=0x92640000,0x92700034=0x3f800000,0x92700038=0,0x9270003c=0,0x9270027c=0x40400000,0x92700280=0x00000000,0x92700284=0x00000000,0x92710000=9,0x92710030=0x92800000,0x92710250=0,0x927101fc=3,0x92710080=0x92640000,0x92710034=0x3f800000,0x92710038=0,0x9271003c=0,0x9271027c=0x00000000,0x92710280=0x40400000,0x92710284=0x00000000,0x92640058=0,0x9264005c=0x3f800000,0x928001b8=0,0x928001bc=0x7e001000,a1+0x540=0x92a00000,0x92a00000=0x0
 // ppcdiff-run: PPC_RET=fn_800AA484=-1,V@7e001000=0,V@7e002000=0x92900000 PPC_ARGS=a1=0x92500000,a2=1,a3=0 PPC_POKE=a1+0x520=1,0x80405778=0x92600000,0x9260002c=0x92610000,0x92610000=0x92700000,0x92610014=0x92620000,0x92620000=0x92710000,0x92620014=0,0x803C5D1C=7,0x803C5D20=0xff,a1+0x80=0x92630000,0x9263005c=0x40000000,a1+0x34=0,a1+0x38=0,a1+0x3c=0,a1+0x190=0x92810000,0x92810078=0,0x9281007c=0x7e002000,0x92900004=0xbf800000,0x92900008=0xbf800000,0x9290000c=0xbf800000,0x92900010=0x3f800000,0x92900014=0x3f800000,0x92900018=0x3f800000,0x92900020=0x92910000,0x92900024=0x92920000,0x92920000=0,0x92920004=0,0x92920008=0,0x92910000=0x3f800000,0x92910004=0x00000000,0x92910008=0x00000000,0x9291000c=0x00000000,0x92910010=0x3f800000,0x92910014=0x00000000,0x92910018=0x00000000,0x9291001c=0x00000000,0x92910020=0x3f800000,0x92700000=7,0x92700030=0x92800000,0x92700250=0,0x927001fc=4,0x92700080=0x92640000,0x92700034=0x3f000000,0x92700038=0,0x9270003c=0,0x9270027c=0xc0400000,0x92700280=0x00000000,0x92700284=0x00000000,0x92710000=7,0x92710030=0x92800000,0x92710250=1,0x927101fc=3,0x92710080=0x92640000,0x92710034=0x41f00000,0x92710038=0,0x9271003c=0,0x9271027c=0x40400000,0x92710280=0x00000000,0x92710284=0x00000000,0x92640058=0,0x9264005c=0x3f800000,0x928001b8=0,0x928001bc=0x7e001000,a1+0x540=0x92a00000,0x92a00000=0x92700000,0x92a00004=0x0
@@ -159,3 +46,156 @@ extern "C" void fn_800AAB4C(char* p, int hit, int once)
 // ppcdiff-run: PPC_RET=fn_800AA484=-1,V@7e001000=0,V@7e002000=0x92900000 PPC_ARGS=a1=0x92500000,a2=0,a3=1 PPC_POKE=a1+0x520=1,0x80405778=0x92600000,0x9260002c=0x92610000,0x92610000=0x92700000,0x92610014=0x92620000,0x92620000=0x92710000,0x92620014=0,0x803C5D1C=7,0x803C5D20=0xff,a1+0x80=0x92630000,0x9263005c=0x40000000,a1+0x34=0,a1+0x38=0,a1+0x3c=0,a1+0x190=0x92810000,0x92810078=0,0x9281007c=0x7e002000,0x92900004=0xbf800000,0x92900008=0xbf800000,0x9290000c=0xbf800000,0x92900010=0x3f800000,0x92900014=0x3f800000,0x92900018=0x3f800000,0x92900020=0x92910000,0x92900024=0x92920000,0x92920000=0,0x92920004=0,0x92920008=0,0x92910000=0x3f800000,0x92910004=0x00000000,0x92910008=0x00000000,0x9291000c=0x00000000,0x92910010=0x3f800000,0x92910014=0x00000000,0x92910018=0x00000000,0x9291001c=0x00000000,0x92910020=0x3f800000,0x92700000=9,0x92700030=0x92800000,0x92700250=0,0x927001fc=4,0x92700080=0x92640000,0x92700034=0x3f000000,0x92700038=0,0x9270003c=0,0x9270027c=0x00000000,0x92700280=0xc0400000,0x92700284=0x00000000,0x92710000=7,0x92710030=0x92800000,0x92710250=1,0x927101fc=3,0x92710080=0x92640000,0x92710034=0x3f000000,0x92710038=0,0x9271003c=0,0x9271027c=0x00000000,0x92710280=0x00000000,0x92710284=0xc0400000,0x92640058=0,0x9264005c=0x3f800000,0x928001b8=0,0x928001bc=0x7e001000,a1+0x540=0x92a00000,0x92a00000=0x92710000,0x92a00004=0x92700000,0x92a00008=0x0
 // ppcdiff-run: PPC_RET=fn_800AA484=-1,V@7e001000=0,V@7e002000=0x92900000 PPC_ARGS=a1=0x92500000,a2=1,a3=0 PPC_POKE=a1+0x520=1,0x80405778=0x92600000,0x9260002c=0,0x92610000=0x92700000,0x92610014=0x92620000,0x92620000=0x92710000,0x92620014=0,0x803C5D1C=7,0x803C5D20=0xff,a1+0x80=0x92630000,0x9263005c=0x40000000,a1+0x34=0,a1+0x38=0,a1+0x3c=0,a1+0x190=0x92810000,0x92810078=0,0x9281007c=0x7e002000,0x92900004=0xbf800000,0x92900008=0xbf800000,0x9290000c=0xbf800000,0x92900010=0x3f800000,0x92900014=0x3f800000,0x92900018=0x3f800000,0x92900020=0x92910000,0x92900024=0x92920000,0x92920000=0,0x92920004=0,0x92920008=0,0x92910000=0x3f800000,0x92910004=0x00000000,0x92910008=0x00000000,0x9291000c=0x00000000,0x92910010=0x3f800000,0x92910014=0x00000000,0x92910018=0x00000000,0x9291001c=0x00000000,0x92910020=0x3f800000,0x92700000=9,0x92700030=0x92800000,0x92700250=0,0x927001fc=3,0x92700080=0x92640000,0x92700034=0x41f00000,0x92700038=0,0x9270003c=0,0x9270027c=0x00000000,0x92700280=0xc0400000,0x92700284=0x00000000,0x92710000=9,0x92710030=0x92800000,0x92710250=1,0x927101fc=4,0x92710080=0x92640000,0x92710034=0x41f00000,0x92710038=0,0x9271003c=0,0x9271027c=0x00000000,0x92710280=0x40400000,0x92710284=0x00000000,0x92640058=0,0x9264005c=0x3f800000,0x928001b8=0,0x928001bc=0x7e001000,a1+0x540=0x92a00000,0x92a00000=0x92720000,0x92a00004=0x92710000,0x92a00008=0x0
 // ppcdiff-run: PPC_RET=fn_800AA484=3,V@7e001000=0,V@7e002000=0x92900000 PPC_ARGS=a1=0x92500000,a2=1,a3=0 PPC_POKE=a1+0x520=0,0x80405778=0x92600000,0x9260002c=0x92610000,0x92610000=0x92700000,0x92610014=0x92620000,0x92620000=0x92710000,0x92620014=0,0x803C5D1C=7,0x803C5D20=0xff,a1+0x80=0x92630000,0x9263005c=0x40000000,a1+0x34=0,a1+0x38=0,a1+0x3c=0,a1+0x190=0x92810000,0x92810078=0,0x9281007c=0x7e002000,0x92900004=0xbf800000,0x92900008=0xbf800000,0x9290000c=0xbf800000,0x92900010=0x3f800000,0x92900014=0x3f800000,0x92900018=0x3f800000,0x92900020=0x92910000,0x92900024=0x92920000,0x92920000=0,0x92920004=0,0x92920008=0,0x92910000=0x3f800000,0x92910004=0x00000000,0x92910008=0x00000000,0x9291000c=0x00000000,0x92910010=0x3f800000,0x92910014=0x00000000,0x92910018=0x00000000,0x9291001c=0x00000000,0x92910020=0x3f800000,0x92700000=9,0x92700030=0x92800000,0x92700250=0,0x927001fc=3,0x92700080=0x92640000,0x92700034=0x41f00000,0x92700038=0,0x9270003c=0,0x9270027c=0x00000000,0x92700280=0x00000000,0x92700284=0xc0400000,0x92710000=7,0x92710030=0x92800000,0x92710250=1,0x927101fc=4,0x92710080=0x92640000,0x92710034=0x41f00000,0x92710038=0,0x9271003c=0,0x9271027c=0xc0400000,0x92710280=0x00000000,0x92710284=0x00000000,0x92640058=0,0x9264005c=0x3f800000,0x928001b8=0,0x928001bc=0x7e001000,a1+0x540=0x92a00000,0x92a00000=0x92720000,0x92a00004=0x92720100,0x92a00008=0x92720200,0x92a0000c=0x92720300,0x92a00010=0x92720400,0x92a00014=0x92720500,0x92a00018=0x92720600,0x92a0001c=0x92720700,0x92a00020=0x92720800,0x92a00024=0x92720900,0x92a00028=0x92720a00,0x92a0002c=0x92720b00,0x92a00030=0x92720c00,0x92a00034=0x92720d00,0x92a00038=0x92720e00,0x92a0003c=0x92720f00,0x92a00040=0x0
+#include "port/types.h"
+#include "math/vec.h"
+#include "game/vtab.h"
+// Collision shape of an object (box shape): Contains as in fn_80230130.
+struct Box {
+    Vec3f lo, hi;
+    const Vec3f& Lo() const { return lo; }
+    const Vec3f& Hi() const { return hi; }
+    bool Contains(const Vec3f& p) const
+    {
+        return !(p.x < Lo().x) && !(p.x > Hi().x) && !(p.y < Lo().y) && !(p.y > Hi().y) && !(p.z < Lo().z) && p.z <= Hi().z;
+    }
+};
+static inline Vec3f MulCol(const Vec3f& v, const Mtx33& M)
+{
+    return Vec3f(v.x * M.m[0] + v.y * M.m[1] + v.z * M.m[2],
+                 v.x * M.m[3] + v.y * M.m[4] + v.z * M.m[5],
+                 v.x * M.m[6] + v.y * M.m[7] + v.z * M.m[8]);
+}
+struct Shape {
+    S32 kind;
+    Box box;                 // +4
+    F32 radius;
+    GP(Mtx33) rot;           // +0x20
+    GP(Vec3f) pos;           // +0x24
+    // Is a world point inside the oriented box?
+    bool Contains(const Vec3f& w) const { Vec3f p = MulCol(w - *pos, *rot); return box.Contains(p); }
+};
+struct Body { VS8(a) VS6(b) virtual Shape* GetShape(); };   // slot 14
+struct Obj;
+struct Model { char p0[0x5c]; F32 radius; };
+struct Root {
+    U32 id;
+    char p4[0x30 - 4];
+    VS8(a) VS8(b) VS8(c) VS8(d) VS8(e) VS8(f) VS6(g) virtual int Dead();   // vptr +0x30, slot 54
+};
+struct Entity : Root {
+    Vec3f pos;
+    char p40[0x80 - 0x40];
+    GP(Model) model;
+    char p84[0x10c - 0x84];
+    U32 flags10c;
+    char p110[0x190 - 0x110];
+    const Vec3f& Pos() const { return pos; }
+};
+struct Obj : Entity, Body {
+    char p194[0x1fc - 0x194];
+    S32 kind;
+    char p200[0x250 - 0x200];
+    S32 enabled;
+    char p254[0x27c - 0x254];
+    Vec3f aim;
+    Vec3f Aim() const { return aim; }
+};
+struct Trigger : Entity, Body {
+    char p194[0x4f0 - 0x194];
+    F32 delay;
+    char p4f4[0x51c - 0x4f4];
+    GP(char) path;
+    S32 on;
+    S32 fired;
+    S32 hasShot;
+    S32 occupied;
+    S32 touched;
+    char p534[4];
+    U32 flags;
+    char p53c[4];
+    GP(GP(Obj)) users;                   // up to 16 objects inside, null-terminated
+    // Take an object off the list.
+    int Remove(Obj* o)
+    {
+        for (int i = 0; users[i]; i++) {
+            if (users[i] == o) {
+                do {
+                    users[i] = users[i + 1];
+                    i++;
+                } while (users[i]);
+                return 0;
+            }
+        }
+        return 0;
+    }
+    // Put an object on the list; 0 when it is already there.
+    int Add(Obj* o)
+    {
+        int n;
+        for (n = 0; users[n]; n++)
+            if (users[n] == o) return 0;
+        if (n < 16) {
+            users[n] = o;
+            o->flags10c |= 0x20000;
+        }
+        return 1;
+    }
+};
+struct TypeId { U32 value, mask; };
+struct Node { GP(Obj) obj; char p4[0x10]; GP(Node) next; };
+struct World {
+    char p0[0x2c];
+    GP(Node) active;                     // +0x2c
+    Node* Next(Node* n) { if (n) return n->next; return active; }
+};
+extern "C" {
+extern GP(World) lbl_80405778;           // object manager
+extern TypeId lbl_803C5D1C[];
+extern Vec3f lbl_803D613C;               // zero vector
+int fn_800AA484(Trigger*);               // wanted target kind (-1 = any)
+void fn_800AB214(Trigger*, Obj*, Vec3f*, int);     // trigger touched
+}
+static inline int IsA(Obj* o, const TypeId* t) { return (o->id & t->mask) == t->value; }
+static inline float LenSq(const Vec3f& d) { return (d * d).Ref().Sum(); }
+// Trigger volume (p) scan: every live object of type lbl_803C5D1C (of the wanted kind) whose sphere touches ours is
+// tested against the oriented box of p's volume (p+0x190) at its point o+0x27c. With a member list (p+0x540, up to
+// 16 pointers, null terminated) only entering objects count (and are flagged 0x20000 at +0x10c); leavers are removed.
+// Each counted object fires fn_800AB214 when `hit` (p+0x52c = 1); with `once` the scan stops (p+0x530 = 1).
+extern "C" void fn_800AAB4C(Trigger* s, int hit, int once)
+{
+    if (!s->on) return;
+    int want = fn_800AA484(s);
+    Node* n = lbl_80405778->active;
+    while (n) {
+        Obj* o = n->obj;
+        n = lbl_80405778->Next(n);
+        if (!IsA(o, lbl_803C5D1C)) continue;
+        if (o->Dead()) continue;
+        if (!o->enabled) continue;
+        if (want != -1 && o->kind != want) continue;
+        {
+            float r = s->model->radius + o->model->radius;
+            Vec3f d = s->Pos() - o->Pos();
+            if (LenSq(d) > r * r) continue;
+        }
+        Shape* b = s->GetShape();
+        int in = b->Contains(o->Aim());
+        if (s->users) {
+            if (!in) {
+                if (s->users[0] && (s->users[0] == o || s->users[1])) in = s->Remove(o);
+            } else {
+                in = s->Add(o);
+            }
+        }
+        if (in) {
+            if (hit) {
+                fn_800AB214(s, o, &lbl_803D613C, 0);
+                s->occupied = 1;
+            }
+            if (once) {
+                s->touched = 1;
+                return;
+            }
+        }
+    }
+}

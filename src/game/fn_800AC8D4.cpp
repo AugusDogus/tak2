@@ -5,56 +5,71 @@
 // ppcdiff-run: --sane PPC_ZEROSTACK=1 PPC_POKE=a1+0x414=1,a1+0x44c=0x47c35000 PPC_VRET=0x92300000
 // ppcdiff-run: --sane PPC_ZEROSTACK=1 PPC_POKE=a1+0x414=0
 // ppcdiff-run: PPC_ZEROSTACK=1 PPC_POKE=a1+0x414=2
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-#include "game/fcmp.h"
+#include "math/vec.h"
 #include "game/vtab.h"
-extern "C" {
-extern char lbl_803736A8[];              // vtable of the pair query
-extern char lbl_80344EA0[];              // vtable of its base
-int fn_8022961C(void* q);                // in a1=9   run a shape-pair query
-}
-struct Body { VS8(a) VS6(b) virtual char* Shape(); };
-struct Query {
-    S32 hits;
-    S32 pad[3];
-    GP(char) vt;
+// Collision shape of an object: local box, rotation, centre; entity with the body (virtual Get, slot 14) at +0x190.
+struct Shape {
     S32 kind;
-    GP(char) a;
-    GP(char) b;
-    S32 n;
-    char rest[0x3bc];
+    Vec3f lo, hi;            // +4, +0x10
+    F32 radius;
+    GP(Mtx33) rot;           // +0x20
+    GP(Vec3f) pos;           // +0x24
 };
-static inline char* Shape(char* o) { return ((Body*)(o + 0x190))->Shape(); }
+struct Body { VS8(a) VS6(b) virtual Shape* GetShape(); };   // slot 14
+// Overlap query of two oriented boxes on the stack (kind 3, vtable lbl_803736A8, test fn_8022961C).
+struct Pair;
+extern "C" {
+extern char lbl_803736A8[];              // vtable of the box pair query
+extern char lbl_80344EA0[];              // vtable of pooled objects
+int fn_8022961C(Pair*);                  // box against box
+}
+struct Pooled {
+    GP(void) pool;
+    S32 link[3];
+    GP(char) vt;
+    Pooled(void* p) { pool = p; }
+    ~Pooled() { vt = lbl_80344EA0; }
+};
+struct Pair : Pooled {
+    S32 kind;
+    GP(Shape) a;
+    GP(Shape) b;
+    Pair(void* p, int k, Shape* x, Shape* y) : Pooled(p) { kind = k; vt = lbl_803736A8; a = x; b = y; }
+};
+struct Pair3 : Pair {
+    U32 flags;
+    S32 hit;
+    Vec3f pts[48];
+    char pad268[0x3e0 - 0x268];
+    Pair3(Shape* x, Shape* y) : Pair(0, 3, x, y) { flags = 0; }
+    int Test() { return fn_8022961C(this); }
+};
+struct Entity { char p0[0x190]; };
+struct Vent : Entity, Body {
+    char p194[0x414 - 0x194];
+    S32 mode;
+    char p418[0x44c - 0x418];
+    F32 range;
+    float Bottom() { float y = GetShape()->pos->y; return y + GetShape()->lo.y; }
+};
+static inline float LenSqXZ(const Vec3f& d) { return d.x * d.x + d.z * d.z; }
 // Whether object `b` is in reach of `a`. In mode +0x414 == 1: b's height must lie between a's height + its shape's
 // +8 and a's height + its shape's +0x14 + 1, and the horizontal distance squared within +0x44c. Otherwise a shape
 // pair query (kind 3) on the two bodies decides.
-extern "C" int fn_800AC8D4(char* a, char* b)
+extern "C" int fn_800AC8D4(Vent* a, Vent* b)
 {
-    if (F(S32, a, 0x414) == 1) {
-        float lo = F(F32, F(GP(char), Shape(a), 0x24), 4);
-        lo = lo + F(F32, Shape(a), 8);
-        float hi = F(F32, F(GP(char), Shape(a), 0x24), 4);
-        hi = hi + F(F32, Shape(a), 0x14);
-        hi = hi + 1.0f;
-        if (OLt(F(F32, F(GP(char), Shape(b), 0x24), 4), lo)) return 0;
-        if (!OLe(F(F32, F(GP(char), Shape(b), 0x24), 4), hi)) return 0;
-        char* pb = F(GP(char), Shape(b), 0x24);
-        char* pa = F(GP(char), Shape(a), 0x24);
-        float dz = F(F32, pb, 8) - F(F32, pa, 8);
-        float dx = F(F32, pb, 0) - F(F32, pa, 0);
-        return OLe(dx * dx + dz * dz, F(F32, a, 0x44c)) ? 1 : 0;
+    if (a->mode == 1) {
+        float lo = a->Bottom();
+        float hi = a->GetShape()->pos->y;
+        hi += a->GetShape()->hi.y;
+        hi += 1.0f;
+        if (b->GetShape()->pos->y < lo || !(b->GetShape()->pos->y <= hi)) return 0;
+        Vec3f d = *b->GetShape()->pos - *a->GetShape()->pos;
+        return LenSqXZ(d) <= a->range;
     }
-    Query q;
-    char* ta = Shape(a);
-    char* tb = Shape(b);
-    q.hits = 0;
-    q.kind = 3;
-    q.vt = lbl_803736A8;
-    q.a = ta;
-    q.b = tb;
-    q.n = 0;
-    int r = fn_8022961C(&q);
-    q.vt = lbl_80344EA0;
-    return r;
+    Shape* sa = a->GetShape();
+    Pair3 q(sa, b->GetShape());
+    Pair3* p = &q;
+    return p->Test();
 }

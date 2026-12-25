@@ -1,90 +1,97 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-extern "C" {
-extern char lbl_8036A198[];              // vtable
-extern GP(void) lbl_80406440;
-void fn_8029F1D4(void*);
-void* fn_8029F2E4(S32 tex, int, int, int, F32* verts, F32* uvs, S32*, int);   // in a5=12 a6=8
-void fn_8029F8BC(void*, int);
-S32 fn_800F0F1C(int);                    // texture of marker i
-}
-// Screen-space quad (x, y, w, h) with the given uvs.
-static inline void* Quad(S32 tex, int mode, float x0, float y0, float x1, float y1, F32* uv)
-{
-    PORT_TEMP0(F32, v[12]);
-    v[0] = x0; v[1] = y0; v[2] = 0.0f;
-    v[3] = x1; v[4] = y0; v[5] = 0.0f;
-    v[6] = x1; v[7] = y1; v[8] = 0.0f;
-    v[9] = x0; v[10] = y1; v[11] = 0.0f;
-    void* h = fn_8029F2E4(tex, 0x8000, mode, 0x408, v, uv, 0, -1);
-    return h;
-}
-// HUD gauge constructor: two markers (0x14-byte records {x, y, w, h, quad} at +0 and +0x14), the bar (+0x28: x, y
-// centre, length, thickness; quad +0x38) and two end caps (+0x3c and +0x50, quads +0x4c / +0x60), all hidden.
-extern "C" char* fn_800F1964(char* s)
-{
-    F(F32, s, 0) = 0.0f;
-    F(F32, s, 4) = 0.4642857313156128f;
-    F(F32, s, 8) = 0.03125f;
-    F(F32, s, 0xc) = 0.03125f;
-    F(GP(void), s, 0x10) = 0;
-    F(GP(char), s, 0x6c) = lbl_8036A198;
-    F(F32, s, 0x14) = F(F32, s, 0);
-    F(F32, s, 0x18) = F(F32, s, 4);
-    F(F32, s, 0x1c) = F(F32, s, 8);
-    F(F32, s, 0x20) = F(F32, s, 0xc);
-    F(GP(void), s, 0x24) = F(GP(void), s, 0x10);
-    F(F32, s, 0x30) = 1.0f;
-    F(F32, s, 0x18) = 0.5f;
-    F(F32, s, 0x2c) = 0.4950000047683716f;
-    F(F32, s, 0x34) = 0.11999999731779099f;
-    F(F32, s, 0x3c) = 0.0f;
-    F(F32, s, 0x28) = 0.0f;
-    F(GP(void), s, 0x38) = 0;
-    F(F32, s, 0x40) = 0.4821428656578064f;
-    F(F32, s, 0x44) = 0.03125f;
-    F(F32, s, 0x48) = 0.03125f;
-    F(F32, s, 0x54) = 0.4821428656578064f;
-    F(F32, s, 0x50) = 0.96875f;
-    F(F32, s, 0x5c) = 0.03125f;
-    F(GP(void), s, 0x60) = 0;
-    F(GP(void), s, 0x4c) = 0;
-    F(F32, s, 0x58) = 0.03125f;
-    fn_8029F1D4(lbl_80406440);
-    PORT_TEMP0(F32, uv[8]);
-    uv[0] = 0.0f; uv[1] = 0.0f;
-    uv[2] = 1.0f; uv[3] = 0.0f;
-    uv[4] = 1.0f; uv[5] = 1.0f;
-    uv[6] = 0.0f; uv[7] = 1.0f;
-    {
-        float x = F(F32, s, 0x3c), y = F(F32, s, 0x40);
-        void* h = Quad(0x12, 0x2002, x, y, x + F(F32, s, 0x44), y + F(F32, s, 0x48), uv);
-        F(GP(void), s, 0x4c) = h;
-        fn_8029F8BC(h, 0);
-    }
-    {
-        float x = F(F32, s, 0x50), y = F(F32, s, 0x54);
-        void* h = Quad(0x13, 0x2002, x, y, x + F(F32, s, 0x58), y + F(F32, s, 0x5c), uv);
-        F(GP(void), s, 0x60) = h;
-        fn_8029F8BC(h, 0);
-    }
-    for (int i = 0; i <= 1; i++) {
-        char* e = s + i * 0x14;
-        S32 tex = fn_800F0F1C(i);
-        float x = F(F32, e, 0), y = F(F32, e, 4);
-        void* h = Quad(tex, 0x2002, x, y, x + F(F32, e, 8), y + F(F32, e, 0xc), uv);
-        F(GP(void), e, 0x10) = h;
-        fn_8029F8BC(h, 0);
-    }
-    {
-        float half = F(F32, s, 0x34) * 0.5f;
-        float x = F(F32, s, 0x28), yc = F(F32, s, 0x2c);
-        void* h = Quad(0x15, 0x2001, x, yc - half, x + F(F32, s, 0x30), yc + half, uv);
-        F(GP(void), s, 0x38) = h;
-        fn_8029F8BC(h, 0);
-    }
-    F(F32, s, 0x68) = 0.0f;
-    F(F32, s, 0x64) = 0.0f;
-    return s;
-}
 // ppcdiff-run: PPC_ARGS=a1=0x92500000
+#include "port/types.h"
+struct Tex;
+struct Vec3 { F32 x, y, z; Vec3() {} void Set(float a, float b, float c) { x = a; y = b; z = c; } };
+struct Vec2 { F32 x, y; Vec2() {} void Set(float a, float b) { x = a; y = b; } };
+struct Quad;
+extern "C" GP(Tex) lbl_80406440;                    // gauge textures
+extern "C" char lbl_8036A198[];                     // vtable
+extern "C" void fn_8029F1D4(Tex*);                  // select the quad texture set
+extern "C" Quad* fn_8029F2E4(int, int, int, int, Vec3*, Vec2*, int, int);   // in a5=12 a6=8   create a screen quad
+extern "C" void fn_8029F8BC(Quad*, int);            // quad alpha
+extern "C" int fn_800F0F1C(int);                    // texture of marker i
+struct Sprite {
+    F32 x, y, w, h;
+    GP(Quad) quad;
+};
+struct Gauge {
+    Sprite marker[2];
+    Sprite bar;
+    Sprite cap[2];
+    F32 f64, f68;
+    GP(char) vt;
+};
+// HUD gauge constructor: two markers, the bar (y is its centre line) and two end caps, all hidden.
+extern "C" Gauge* fn_800F1964(Gauge* g)
+{
+    g->vt = lbl_8036A198;
+    g->marker[0].x = 0.0f;
+    g->marker[0].y = 208.0f / 448.0f;
+    g->marker[0].w = 0.03125f;
+    g->marker[0].h = 0.03125f;
+    g->marker[0].quad = 0;
+    g->marker[1] = g->marker[0];
+    g->marker[1].y = 0.5f;
+    g->bar.x = 0.0f;
+    g->bar.y = 0.495f;
+    g->bar.w = 1.0f;
+    g->bar.h = 0.12f;
+    g->bar.quad = 0;
+    g->cap[0].x = 0.0f;
+    g->cap[0].y = 216.0f / 448.0f;
+    g->cap[0].w = 0.03125f;
+    g->cap[0].h = 0.03125f;
+    g->cap[0].quad = 0;
+    g->cap[1].x = 0.96875f;
+    g->cap[1].y = 216.0f / 448.0f;
+    g->cap[1].w = 0.03125f;
+    g->cap[1].h = 0.03125f;
+    g->cap[1].quad = 0;
+    PORT_TEMP0(Vec3, v[4]);
+    PORT_TEMP0(Vec2, uv[4]);
+    fn_8029F1D4(lbl_80406440);
+    uv[0].Set(0.0f, 0.0f);
+    uv[1].Set(1.0f, 0.0f);
+    uv[2].Set(1.0f, 1.0f);
+    uv[3].Set(0.0f, 1.0f);
+    {
+        float x0 = g->cap[0].x, y0 = g->cap[0].y;
+        v[0].Set(x0, y0, 0.0f);
+        v[1].Set(x0 + g->cap[0].w, y0, 0.0f);
+        v[2].Set(x0 + g->cap[0].w, y0 + g->cap[0].h, 0.0f);
+        v[3].Set(x0, y0 + g->cap[0].h, 0.0f);
+        g->cap[0].quad = fn_8029F2E4(0x12, 0x8000, 0x2002, 0x408, v, uv, 0, -1);
+        fn_8029F8BC(g->cap[0].quad, 0);
+    }
+    {
+        float x0 = g->cap[1].x, y0 = g->cap[1].y;
+        v[0].Set(x0, y0, 0.0f);
+        v[1].Set(x0 + g->cap[1].w, y0, 0.0f);
+        v[2].Set(x0 + g->cap[1].w, y0 + g->cap[1].h, 0.0f);
+        v[3].Set(x0, y0 + g->cap[1].h, 0.0f);
+        g->cap[1].quad = fn_8029F2E4(0x13, 0x8000, 0x2002, 0x408, v, uv, 0, -1);
+        fn_8029F8BC(g->cap[1].quad, 0);
+    }
+    for (int i = 0; i < 2; i++) {
+        int tex = fn_800F0F1C(i);
+        float x0 = g->marker[i].x, y0 = g->marker[i].y;
+        v[0].Set(x0, y0, 0.0f);
+        v[1].Set(x0 + g->marker[i].w, y0, 0.0f);
+        v[2].Set(x0 + g->marker[i].w, y0 + g->marker[i].h, 0.0f);
+        v[3].Set(x0, y0 + g->marker[i].h, 0.0f);
+        g->marker[i].quad = fn_8029F2E4(tex, 0x8000, 0x2002, 0x408, v, uv, 0, -1);
+        fn_8029F8BC(g->marker[i].quad, 0);
+    }
+    float half = g->bar.h * 0.5f;
+    float x0 = g->bar.x, y0 = g->bar.y - half;
+    float x1 = x0 + g->bar.w, y1 = g->bar.y + half;
+    v[0].Set(x0, y0, 0.0f);
+    v[1].Set(x1, y0, 0.0f);
+    v[2].Set(x1, y1, 0.0f);
+    v[3].Set(x0, y1, 0.0f);
+    g->bar.quad = fn_8029F2E4(0x15, 0x8000, 0x2001, 0x408, v, uv, 0, -1);
+    fn_8029F8BC(g->bar.quad, 0);
+    g->f64 = 0.0f;
+    g->f68 = 0.0f;
+    return g;
+}

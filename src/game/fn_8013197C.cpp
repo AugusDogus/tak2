@@ -1,99 +1,112 @@
 #include "port/types.h"
 // ppcdiff: vfill=4 vstk=0   (the event getter fills four words behind its pointer argument)
-#define F(T, p, off) PORT_F(T, p, off)
 #include "game/vtab.h"
+struct TypeId { U32 value, mask; };
+struct Event { S32 w[3]; S32 id; S32 w4[2]; };
+struct EventProp { char pad[4]; virtual void Set(Event* e); virtual void Get(Event* e); void Send(Event& e) { Set(&e); } void Read(Event& e) { Get(&e); } };
+struct Prop { char pad[4]; virtual void Set(S32* v); };
+struct Thing {                           // object of the scene
+    U32 type;
+    char p4[0x108];
+    U32 flags;
+};
+struct Power { char p0[0x1b8]; S32 kind; };
+struct Player {
+    char p0[0x28];
+    GP(Thing) stand;
+    char p2c[0x1e4];
+    S32 mode;
+    char p214[0x1cc];
+    GP(Prop) control;
+    GP(EventProp) event;
+    char p3e8[0x5810];
+    GP(Power) power;
+    char p5bfc[0x768];
+    GP(Thing) carrier;
+    void SetControl(int x) { S32 v = x; control->Set(&v); }
+    void SetStand(Thing* t) { stand = t; if (t) t->flags |= 0x10000; }
+};
+struct Ability { char pad[4]; VS5(a) virtual void Enter(); virtual void Leave(); };              // +0x30, +0x38
+template <int N> struct Abil : Ability { char body[N - 8]; };
+struct Latch : Ability { char p8[0x114]; S32 active; char p120[0x10]; bool Active() { return active != 0; } };
+struct State {
+    GP(Player) pl;
+    char p4[0x634];
+    GP(Ability) cur;
+    GP(Ability) next;
+    Abil<0x348> a640;
+    Abil<0x140> a988;
+    Abil<0x4d4> aac8;
+    Abil<0x138> af9c;
+    Latch a10d4;
+    Abil<0x178> a1204;
+    Abil<0x154> a137c;
+    Abil<0x138> a14d0;
+    Abil<0x234> a1608;
+    Abil<0x21c> a183c;
+    Abil<0x18c> a1a58;
+    Abil<0x200> a1be4;
+    Abil<0x850> a1de4;
+    Abil<0x1f0> a2634;
+    S32 onGround;
+    GP(Thing) ground;
+    char p282c[4];
+    F32 height;
+};
 extern "C" {
-extern U32 lbl_803C5DCC[2];              // type id {value, mask}
-extern char lbl_8035BB80[];              // "onGround"
-extern char lbl_8036077C[];              // "underControl"
-int fn_8010A8D0(char*, void*);           // does the event start this state
-char* fn_8010F4E0(char*);                // object the player stands on
-void fn_801150F4(char*, const char*, int, int);
-void fn_8013C2A4(char*, int);
+extern TypeId lbl_803C5DCC[];
+int fn_8010A8D0(Ability*, Event*);       // does the event start this state
+Thing* fn_8010F4E0(Player*);             // object the player stands on
+void fn_801150F4(Player*, const char*, int, int);
+void fn_8013C2A4(State*, Thing*);
 }
-struct Ev { S32 w[6]; };
-struct Slot { char pad[4]; virtual void Set(void* v); virtual void Get(void* v); };            // +0x8, +0x10
-struct State { char pad[4]; VS5(a) virtual void Enter(); virtual void Leave(); };              // +0x30, +0x38
-static inline void Stand(char* pl, char* on)
-{
-    F(GP(char), pl, 0x28) = on;
-    if (on != 0)
-        F(U32, on, 0x10c) = F(U32, on, 0x10c) | 0x10000;
-}
+static inline bool Is(Thing* t, const TypeId* id) { return (t->type & id->mask) == id->value; }
 // Player state machine: choose the state object for this frame (s+0x63c = wanted, s+0x638 = current; the states are
 // sub-objects of s). A pending event (player's slot +0x3e4) may start the state at +0x1204; standing on an object of
 // type lbl_803C5DCC wants +0xf9c; the state at +0x10d4 claims itself through its flag. The ground-movement family
 // (+0x640 and the power variants) is re-picked from the active power (pl+0x5bf8 -> +0x1b8). A change calls Leave /
 // Enter (only while pl+0x210 <= 2, except into +0x137c). Finally the object stood on is recorded (pl+0x28) and
 // flagged. Returns the current state.
-extern "C" char* fn_8013197C(char* s)
+extern "C" Ability* fn_8013197C(State* s)
 {
-    PORT_TEMP0(Ev, ev);
-    F(GP(Slot), F(GP(char), s, 0), 0x3e4)->Get(&ev);
-    if (ev.w[3] != 0) {
-        if (fn_8010A8D0(s + 0x1204, &ev)) {
-            PORT_TEMP0(S32, zero);
-            zero = 0;
-            F(GP(Slot), F(GP(char), s, 0), 0x3e0)->Set(&zero);
-            F(S32, s, 0x2824) = 0;
+    PORT_TEMP0(Event, ev);
+    s->pl->event->Read(ev);
+    if (ev.id) {
+        if (fn_8010A8D0(&s->a1204, &ev)) {
+            s->pl->SetControl(0);
+            s->onGround = 0;
             fn_8013C2A4(s, 0);
-            F(F32, s, 0x2830) = 0.0f;
-            fn_801150F4(F(GP(char), s, 0), lbl_8035BB80, 0, 0);
-            fn_801150F4(F(GP(char), s, 0), lbl_8036077C, 0, 0);
-            F(GP(char), s, 0x63c) = s + 0x1204;
+            s->height = 0.0f;
+            fn_801150F4(s->pl, "onGround", 0, 0);
+            fn_801150F4(s->pl, "underControl", 0, 0);
+            s->next = &s->a1204;
         }
-        ev.w[3] = 0;
-        F(GP(Slot), F(GP(char), s, 0), 0x3e4)->Set(&ev);
+        ev.id = 0;
+        s->pl->event->Send(ev);
     }
-    char* g = F(GP(char), s, 0x2828);
-    if (g != 0 && (F(U32, g, 0) & lbl_803C5DCC[1]) == lbl_803C5DCC[0])
-        F(GP(char), s, 0x63c) = s + 0xf9c;
-    if (F(S32, s, 0x10d4 + 0x11c) != 0)
-        F(GP(char), s, 0x63c) = s + 0x10d4;
-    char* nx = F(GP(char), s, 0x63c);
-    if (nx == s + 0x640 || nx == s + 0x1608 || nx == s + 0x1de4 || nx == s + 0x183c || nx == s + 0x1a58 || nx == s + 0x1be4 || nx == s + 0x14d0 || nx == s + 0x2634) {
-        switch (F(S32, F(GP(char), F(GP(char), s, 0), 0x5bf8), 0x1b8)) {
-        case 0xa:
-            F(GP(char), s, 0x63c) = s + 0x1608;
-            break;
-        case 9:
-            F(GP(char), s, 0x63c) = s + 0x183c;
-            break;
-        case 0xc:
-            F(GP(char), s, 0x63c) = s + 0x1a58;
-            break;
-        case 0xb:
-            F(GP(char), s, 0x63c) = s + 0x1be4;
-            break;
-        case 0xe:
-            F(GP(char), s, 0x63c) = s + 0x1de4;
-            break;
-        case 0x17:
-            F(GP(char), s, 0x63c) = s + 0x2634;
-            break;
-        default:
-            F(GP(char), s, 0x63c) = s + 0x640;
-            break;
-        }
-    } else if (nx == s + 0x1204) {
-        if (F(S32, F(GP(char), F(GP(char), s, 0), 0x5bf8), 0x1b8) == 0xa)
-            F(GP(char), s, 0x63c) = s + 0x1608;
+    if (s->ground && Is(s->ground, lbl_803C5DCC)) s->next = &s->af9c;
+    if (s->a10d4.Active()) s->next = &s->a10d4;
+    if (s->next == &s->a640 || s->next == &s->a1608 || s->next == &s->a1de4 || s->next == &s->a183c ||
+        s->next == &s->a1a58 || s->next == &s->a1be4 || s->next == &s->a14d0 || s->next == &s->a2634) {
+        int kind = s->pl->power->kind;
+        if (kind == 0xa) s->next = &s->a1608;
+        else if (kind == 9) s->next = &s->a183c;
+        else if (kind == 0xc) s->next = &s->a1a58;
+        else if (kind == 0xb) s->next = &s->a1be4;
+        else if (kind == 0xe) s->next = &s->a1de4;
+        else if (kind == 0x17) s->next = &s->a2634;
+        else s->next = &s->a640;
+    } else if (s->next == &s->a1204) {
+        if (s->pl->power->kind == 0xa) s->next = &s->a1608;
     }
-    nx = F(GP(char), s, 0x63c);
-    char* cur = F(GP(char), s, 0x638);
-    if (nx != cur && (F(S32, F(GP(char), s, 0), 0x210) <= 2 || nx == s + 0x137c)) {
-        ((State*)cur)->Leave();
-        ((State*)F(GP(char), s, 0x63c))->Enter();
-        F(GP(char), s, 0x638) = F(GP(char), s, 0x63c);
+    if (s->next != s->cur && (s->pl->mode <= 2 || s->next == &s->a137c)) {
+        s->cur->Leave();
+        s->next->Enter();
+        s->cur = s->next;
     }
-    if (F(GP(char), s, 0x638) == s + 0x988) {
-        char* pl = F(GP(char), s, 0);
-        Stand(pl, F(GP(char), pl, 0x6364));
-    } else {
-        char* on = fn_8010F4E0(F(GP(char), s, 0));
-        Stand(F(GP(char), s, 0), on);
-    }
-    return F(GP(char), s, 0x638);
+    if (s->cur == &s->a988) s->pl->SetStand(s->pl->carrier);
+    else s->pl->SetStand(fn_8010F4E0(s->pl));
+    return s->cur;
 }
 // ppcdiff-run: PPC_RET=fn_8010A8D0=0,fn_8010F4E0=0 PPC_VZERO=6 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000,0x926003e4=0x92610000,0x926003e0=0x92620000,a1+0x63c=0x92501a58,a1+0x638=0x92501be4,a1+0x2828=0x92630000,0x803C5DCC=7,0x803C5DD0=0xff,0x92630000=9,a1+0x11f0=0,0x92605bf8=0x92640000,0x926401b8=0xc,0x92600210=0,0x92606364=0x92650000
 // ppcdiff-run: PPC_RET=fn_8010A8D0=1,fn_8010F4E0=0 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000,0x926003e4=0x92610000,0x926003e0=0x92620000,a1+0x63c=0x92502634,a1+0x638=0x92500988,a1+0x2828=0x92630000,0x803C5DCC=7,0x803C5DD0=0xff,0x92630000=9,a1+0x11f0=0,0x92605bf8=0x92640000,0x926401b8=0xc,0x92600210=3,0x92606364=0x92650000
