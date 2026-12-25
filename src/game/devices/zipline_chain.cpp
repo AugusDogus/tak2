@@ -278,10 +278,8 @@ Vec3f* ZiplineChain__GetPoint(ZiplineChain* self, float t)
     return &result;
 }
 
-#ifdef WHOLE_UNIT
 // Retail has only the constant of this function: nothing calls it, so the linker dropped it. What it did is a guess.
 float ZiplineChain__Dropped(ZiplineChain* self, int i) { return (float)i / (float)self->count; }
-#endif
 
 // The player pushes to swing, x is the stick. A push that works against a fast swing far out stalls until the stick is
 // back in the middle.

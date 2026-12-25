@@ -24,9 +24,7 @@ struct DiscMessage {
 
 extern "C" {
 S32 gDiscErrorThread[0x318 / 4];           // OSThread of the disc error thread
-#ifdef WHOLE_UNIT
 CGameMgr gGameMgrStatic;
-#endif
 S32 gDiscErrorShown = 0;                   // the disc error thread has drawn a message
 GameApp* gGameStatic = &gGameMgrStatic;
 CGameMgr* gGame = 0;
@@ -262,7 +260,6 @@ int CGameMgr__FindLevel(CGameMgr*, const char* name)
     return -1;
 }
 
-#ifdef WHOLE_UNIT
 char* strtok(char* text, const char* separators);
 
 // The separators are all that is left of a function that nothing used. The rest is a guess: takes the first word that names a level.
@@ -276,7 +273,6 @@ void CGameMgr__Dropped1(CGameMgr* self, char* line)
         }
     }
 }
-#endif
 
 // Loads the data that stays in memory for the whole game.
 void CGameMgr__LoadPermanentData(CGameMgr* self)
@@ -421,7 +417,6 @@ int CGameMgr__LoadAvatarData(CGameMgr* self)
     SceneMgr__ReserveBuckets(1, 1, 1, 1, 1);
 }
 
-#ifdef WHOLE_UNIT
 // The texts and numbers of a function that nothing used; the code is a guess.
 void CGameMgr__Dropped2(CGameMgr* self, int guise)
 {
@@ -436,7 +431,6 @@ void CGameMgr__Dropped2(CGameMgr* self, int guise)
     gTime.Tick();
     UiAnimator__UpdateAll((float)gTime.delta * 0.001f);
 }
-#endif
 
 // Model of the guise the avatar wears.
 ModelRef* CGameMgr__GetGuiseModel(CGameMgr* self)

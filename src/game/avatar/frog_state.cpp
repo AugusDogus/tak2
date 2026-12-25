@@ -50,11 +50,6 @@ SIZE_CHECK(TonguePoint, sizeof(AvatarTonguePoint));
 extern "C" {
 }
 
-#ifndef WHOLE_UNIT
-extern template struct FunctorA<AvatarRoamFrog>;
-extern template struct FunctorB<AvatarRoamFrog>;
-#endif
-
 static inline Array<TonguePoint>& Points(AvatarRoamFrog* self) { return (Array<TonguePoint>&)self->marks; }
 
 // The avatar stands, and the ground is too steep.

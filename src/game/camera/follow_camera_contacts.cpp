@@ -11,7 +11,6 @@
 
 static inline int IsHidden(CStageEntity* entity) { return ((CActor*)entity)->ts->flags & kInstanceHidden; }
 
-#ifdef WHOLE_UNIT
 extern "C" float FollowCamera__Dropped4(const TerrainTriangle* triangle)
 {
     if (!triangle) return 0.0f;
@@ -19,7 +18,6 @@ extern "C" float FollowCamera__Dropped4(const TerrainTriangle* triangle)
     if (triangle->HasColor()) shade = triangle->Shade();
     return shade;
 }
-#endif
 
 // Tests a sphere of radius r around p. Returns 1 if the camera has to move, with the way out of the obstacles in `out`; when it only
 // touches water, that is the way up to the surface. The fourth argument is not used.

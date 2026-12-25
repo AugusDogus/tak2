@@ -24,9 +24,7 @@ struct MainMenuItem : MenuItem {
     virtual int GetId();                                // slot 103, 0x80181E74
 };
 SIZE_CHECK(MainMenuItem, 0x9FC);
-#ifdef WHOLE_UNIT      // else in menu_members.cpp
 inline int MainMenuItem::GetId() { return id; }
-#endif
 
 // List of the entries of a MainMenuBase (descriptive name).
 struct MainMenuList : MenuItem {

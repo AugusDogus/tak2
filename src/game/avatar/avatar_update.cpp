@@ -39,13 +39,11 @@ static inline FollowCamera* GetFollowCamera(CCameraMgr* mgr) { return (FollowCam
 
 extern "C" {
 // The functions named Dropped are not in retail: its linker dropped what nothing calls, but kept the constants. The code is a guess.
-#ifdef WHOLE_UNIT
 void CAvatar__Dropped1(CAvatar* self)
 {
     self->headScaleRest = 1.0f;
     self->headScaleSpeed = 0.0f;
 }
-#endif
 
 // Adds camera distances for the glide (on), or removes those of the owner, a script. The last one added is used.
 void CAvatar__SetGlideCameraOverride(CAvatar* self, int on, void* owner, float back, float height, float focalHeight)
@@ -167,7 +165,6 @@ float CAvatar__SetBoundsMinY(CAvatar* self, float y)
     return Y(lo);
 }
 
-#ifdef WHOLE_UNIT
 // Upwards, the one of the six that nothing calls.
 float CAvatar__Dropped2(CAvatar* self, float y)
 {
@@ -182,7 +179,6 @@ float CAvatar__Dropped2(CAvatar* self, float y)
     self->SetBounds(lo, hi);
     return Y(hi);
 }
-#endif
 
 float CAvatar__SetBoundsMinZ(CAvatar* self, float z)
 {

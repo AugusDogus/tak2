@@ -13,12 +13,8 @@ extern "C" {
 GP(const char) kSplashModels[4] = { "SplashExplode", "SplashTak", "SplashSmall", "" };     // model and animation
 GP(const char) kDirtySplashModels[4] = { "DirtySplashExplode", "DirtySplashTak", "DirtySplashSmall", "" };     // model in the dirty water of LEVEL_ST1D3
 GP(const char) kSplashEffects[4] = { "SplashExpld", "SplashTak", "SplashSm", "LogDisturb" };     // particle effect
-#ifdef WHOLE_UNIT
 // Retail has 0x1B0 bytes up to the next variable: an array of 36 with four values gives them and the same static constructor.
 Vec3f gSplashScales[36] = { Vec3f(2.0f, 3.0f, 2.0f), Vec3f(1.7f, 2.2f, 1.7f), Vec3f(1.0f, 1.0f, 1.0f), Vec3f(1.0f, 1.0f, 1.0f) };     // scale of the model
-#else
-extern Vec3f gSplashScales[36];
-#endif
 
 int FindActorType(const char* name) asm("ActorTypeIdFromName");             // without the second argument
 Flags FindActorTypeCategory(const char* name) asm("ActorTypeCategoryFromName");

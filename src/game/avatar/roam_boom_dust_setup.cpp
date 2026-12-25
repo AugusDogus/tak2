@@ -2,10 +2,6 @@
 #include "game/functions.h"
 #include "game/avatar_modes.h"
 
-#ifndef WHOLE_UNIT
-extern template struct FunctorA<AvatarRoamBoomDust>;
-#endif
-
 AvatarRoamBoomDust::AvatarRoamBoomDust(CAvatar* avatar, AvatarModeRoam* mode)
     : AvatarRoamState(avatar, mode), onThrow(this, &AvatarRoamBoomDust::OnThrow)
 {

@@ -39,12 +39,8 @@ F32 kBridgeSagAngles[11] = { 20.0f, 14.0f, 9.5f, 6.0f, 3.0f, 0.0f, -5.0f, -10.0f
 F32 kBridgeStretch[10] = { 0.4f, 0.6f, 0.8f, 1.0f, 1.2f, 1.5f, 1.75f, 2.0f, 1.25f, 1.0f };
 F32 kBridgeRailBend[2][2] = { { 0.75f, -0.75f }, { 0.5f, -0.5f } };     // sideways bend of the rails, by model and rail
 F32 gBridgeCurveTables[2][20];              // curve parameters at equal distances, for two curves
-#ifdef WHOLE_UNIT
 Array<GP(CSuspensionBridge)> gSuspensionBridges(8);      // no code uses it; that it is for the bridges is a guess from its place
 Vec3f gBridgeLoadOffset;                    // offset of the load from the middle line of the bridge
-#else
-extern "C" Vec3f gBridgeLoadOffset;
-#endif
 
 static inline void LowerY(Vec3f& v, float d) { v.y -= d; }
 // Heading of the way from a to b.

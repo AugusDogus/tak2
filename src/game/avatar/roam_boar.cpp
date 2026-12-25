@@ -20,11 +20,6 @@ void UpdateForm(AvatarItemUse* form, float costScale) asm("AvatarItemUse__AfterS
 void EndForm(AvatarItemUse* form) asm("AvatarItemUse__End");
 }
 
-#ifndef WHOLE_UNIT
-extern template struct FunctorA<AvatarRoamBoar>;
-extern template struct FunctorB<AvatarRoamBoar>;
-#endif
-
 AvatarRoamBoar::AvatarRoamBoar(CAvatar* avatar, AvatarModeRoam* mode)
     : AvatarRoamState(avatar, mode),
       animalForm(avatar, &inputs),

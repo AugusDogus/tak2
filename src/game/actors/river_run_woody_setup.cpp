@@ -8,13 +8,9 @@
 #include "game/tuning.h"
 #include "game/tuning.h"
 #include "game/variables.h"
-#ifdef WHOLE_UNIT
 #include "game/inline/river_run_woody_vars.h"
-#endif
 
-#ifdef WHOLE_UNIT
 Array<GP(CRiverRunWoody)> gRiverRunWoodies(8);
-#endif
 
 CRiverRunWoody::CRiverRunWoody() : body(this, &floatTuning), voice(this)
 {

@@ -113,7 +113,6 @@ SidePathCamera::SidePathCamera()
     unk_01C = 0;
 }
 
-#ifdef WHOLE_UNIT
 // Not in retail: its linker dropped what nothing calls, but kept the string and the constant. As PathCamera__SetPath.
 extern "C" int SidePathCamera__Dropped(SidePathCamera* self, const char* name)
 {
@@ -127,7 +126,6 @@ extern "C" int SidePathCamera__Dropped(SidePathCamera* self, const char* name)
     DebugPrintf("SidePathCamera::SetPath() : Path %s not found!\n", name);
     return 0;
 }
-#endif
 
 // Looks at the target from the path, by default "camera_fly", or along the path without a target. Afterwards the camera
 // moves to the point of the path nearest what it looked at; knots 5 m or more away in height are left out.

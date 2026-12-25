@@ -5,10 +5,6 @@
 #include "game/devices.h"
 #include "game/inline/avatar_helpers.h"
 
-#ifndef WHOLE_UNIT
-extern template struct FunctorA<AvatarRoamWeb>;
-#endif
-
 // AvatarRoamWeb::flags, also the first word of the saved state.
 struct WebFlags {
     U32 jumpHeld : 1;

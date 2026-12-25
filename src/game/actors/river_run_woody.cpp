@@ -159,7 +159,6 @@ void CRiverRunWoody__CheckTooFarBehind(CRiverRunWoody* self, F32* ahead, float)
     if (*ahead < -self->tuning->extreme_distance_from_avatar) CRiverRunWoody__Respawn(self);
 }
 
-#ifdef WHOLE_UNIT
 // Not in retail: its linker dropped what nothing calls, but kept the constants. The code is a guess from the values of the tuning
 // that nothing uses: pushes it along the river when it is too far ahead of the avatar or behind it.
 void CRiverRunWoody__Dropped(CRiverRunWoody* self, float ahead, float dt)
@@ -167,7 +166,6 @@ void CRiverRunWoody__Dropped(CRiverRunWoody* self, float ahead, float dt)
     Vec3f force(0.0f, 0.0f, self->tuning->far_push_force);
     if (ahead > self->tuning->max_distance_aheadof_avatar || ahead < -self->tuning->max_distance_behind_avatar) AddForce(self->body, force, dt);
 }
-#endif
 
 // Pushes it away from an avatar that is too near.
 void CRiverRunWoody__PushFromAvatar(CRiverRunWoody* self, CAvatar* avatar, float distance, float dt)

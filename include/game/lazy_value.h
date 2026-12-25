@@ -3,21 +3,14 @@
 #include "port/types.h"
 #include "game/check.h"
 #ifndef TAK2_HOST
-// Base of the values that are computed on demand (descriptive name). A unit writes its vtable; the parts, which are compiled one
-// by one, must not.
-#ifdef WHOLE_UNIT
-#define PURE_IN_UNIT = 0
-#else
-#define PURE_IN_UNIT
-#endif
+// Base of the values that are computed on demand (descriptive name).
 struct LazyValueBase {
     S32 valid;
     // vtable pointer at 0x04, vtable 0x8036D610
     LazyValueBase() { valid = 0; }
-    virtual void Set(const void* v) PURE_IN_UNIT;   // slot 0, stores a value and marks it valid
-    virtual void Get(void* out) PURE_IN_UNIT;       // slot 1, calls the method of the owner first if there is no valid value
+    virtual void Set(const void* v) = 0;   // slot 0, stores a value and marks it valid
+    virtual void Get(void* out) = 0;       // slot 1, calls the method of the owner first if there is no valid value
 };
-#undef PURE_IN_UNIT
 SIZE_CHECK(LazyValueBase, 0x8);
 
 // Value of type V computed by a member function of T, which stores it with Set.

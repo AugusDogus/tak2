@@ -378,13 +378,11 @@ void CCatapult__Setup(CCatapult* self, int unused, const char* prefix, InputDevi
     CCatapult__Reset(self);
 }
 
-#ifdef WHOLE_UNIT
 // Not in retail: its linker dropped what nothing calls, but kept the constants. The code is a guess.
 void CCatapult__Dropped(CCatapult* self, float t)
 {
     for (int s = 0; s <= 1; s++) self->axles[0].side[s].wheel.SetBrake(t);
 }
-#endif
 
 // Puts the catapult back to its start, at rest.
 void CCatapult__Reset(CCatapult* self)

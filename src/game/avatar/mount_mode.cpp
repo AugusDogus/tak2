@@ -23,11 +23,6 @@ struct MountSaveRecord {
     S32 unused[2];
 };
 
-#ifndef WHOLE_UNIT
-extern template struct LazyValue<AvatarModeMount, CActor*>;
-extern template struct LazyValue<AvatarModeMount, void*>;
-#endif
-
 static inline int IsRemoved(CAvatar* avatar)
 {
     int removed = 0;

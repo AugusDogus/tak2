@@ -25,15 +25,6 @@ struct Touch;
 struct TriangleHit;
 
 // Each of these arrays has one vtable in the game, in the unit collision, which includes game/inline/pooled_array.h.
-#ifndef WHOLE_UNIT
-extern template struct PooledArray<TriangleHit>;        // 0x8037FE30
-extern template struct PooledArray<MeshFace>;           // 0x8037FEA8
-extern template struct PooledArray<MeshVertex>;         // 0x8037FEC0
-extern template struct PooledArray<MeshEdge>;           // 0x8037FED8
-extern template struct PooledArray<Segment>;            // 0x8037FBC8
-extern template struct PooledArray<Vec3f>;              // 0x8037FBE0
-extern template struct PooledArray<GP(StaticBox)>;      // 0x8037FC60
-#endif
 
 // ---- Shapes ----
 

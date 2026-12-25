@@ -4,15 +4,6 @@
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
 
-#ifndef WHOLE_UNIT
-extern template struct LazyValue<AvatarModeSwim, S32>;
-#ifndef WHOLE_UNIT
-extern template struct LazyValue<AvatarModeSwim, U32>;
-extern template struct LazyValue<AvatarModeSwim, F32>;
-#endif
-extern template struct LazyValue<AvatarModeSwim, Vec3f>;
-#endif
-
 AvatarModeSwim::AvatarModeSwim(CAvatar* avatar) : AvatarMode(avatar), surface(avatar, this), submerged(avatar, this)
 {
     buoyancy = 3;      // SWIM_FREE, see swim_mode.cpp

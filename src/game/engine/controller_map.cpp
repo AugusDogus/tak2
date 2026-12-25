@@ -12,11 +12,7 @@ static inline int IsReleased(InputDevice* device, int key)
 }
 
 extern "C" {
-#ifdef WHOLE_UNIT
 ControllerMap gControllerMaps[kNumMaps];
-#else
-extern ControllerMap gControllerMaps[kNumMaps];
-#endif
 ControllerMap* gControllerMapList = gControllerMaps;
 
 ControllerMap* ControllerMap__Get(int player) { return &gControllerMapList[player]; }
@@ -201,13 +197,11 @@ void ControllerMap__SetDefaults(ControllerMap* self, int)
     ControllerMap__MapAction(self, 21, PADKEY_DOWN, 0);
 }
 
-#ifdef WHOLE_UNIT
 // The numbers of a function that nothing used; the code is a guess.
 int StickFilter__Dropped1(F32* history)
 {
     return __builtin_fabsf((history[0] + history[1] + history[2]) * (1.0f / 3.0f)) < 1e-7f;
 }
-#endif
 
 void StickFilter__Reset(F32* filter)
 {

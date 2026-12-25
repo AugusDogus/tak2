@@ -80,7 +80,6 @@ static inline void SendToTlaloc(CMissile* self, CEnemy* enemy)
     }
 }
 
-#ifdef WHOLE_UNIT
 extern "C" void NapalmBlob__Dropped(NapalmBlob* self, NapalmManager* mgr, const Vec3f* pos, const Vec3f* vel, int kind);
 
 // The functions named Dropped are not in retail: its linker dropped what nothing calls, but kept the constants and strings. The code is a
@@ -109,7 +108,6 @@ extern "C" void CMissile__Dropped2(CMissile* self, Vec3f* point, Vec3f*, CActor*
         NapalmBlob__Dropped(napalm->blobs.pool.Alloc(), napalm, &start, &vel, kNapalmFuel);
     }
 }
-#endif
 
 // The triple shot of an enemy that was turned into a bomb (MERV): takes a weapon of type 0x25 and fires three missiles from
 // pos at up to three enemies around it, the second and third at least 25 degrees away from the first. Shots without an enemy
@@ -372,7 +370,6 @@ extern "C" void CMissile__ImpactTether(CMissile* self, Vec3f* point, Vec3f* norm
     }
 }
 
-#ifdef WHOLE_UNIT
 // Particles around the point of the impact.
 extern "C" void CMissile__Dropped3(CMissile* self, Vec3f* point, Vec3f* normal, CActor*)
 {
@@ -384,7 +381,6 @@ extern "C" void CMissile__Dropped3(CMissile* self, Vec3f* point, Vec3f* normal, 
     start.y += 0.6f;
     ParticleEffect__Spawn(def->puffEffect, &start, normal, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
 }
-#endif
 
 // The missile becomes the pickup that it looks like, the carried one if there is one.
 extern "C" void CMissile__BecomePickup(CMissile* self, Vec3f* point, Vec3f*, CActor*)
@@ -632,7 +628,6 @@ extern "C" void CMissile__ThinkPiranha(CMissile* self, F32*)
     self->AddForce(drag, self->state.center);
 }
 
-#ifdef WHOLE_UNIT
 // The living fighter that is nearest to the missile, 0 if it is closer than 1.
 extern "C" CActor* CMissile__Dropped4(CMissile* self)
 {
@@ -649,7 +644,6 @@ extern "C" CActor* CMissile__Dropped4(CMissile* self)
     }
     return nearest < 1.0f ? 0 : found;
 }
-#endif
 
 // onThink of darts and fireballs: the light follows.
 extern "C" void CMissile__ThinkMoveLight(CMissile* self, F32*)

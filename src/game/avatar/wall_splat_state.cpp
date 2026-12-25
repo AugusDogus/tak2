@@ -13,10 +13,6 @@ void BeginRoamStep(AvatarModeRoam* mode) asm("AvatarModeRoam__BeginStep");
 void TouchRoam(AvatarModeRoam* mode, CActor* other, Contact* contact) asm("AvatarModeRoam__Touch");
 }
 
-#ifndef WHOLE_UNIT
-extern template struct EventFunctor<AvatarRoamWallSplat>;
-#endif
-
 // Animations of the avatar.
 enum {
     ANIM_IN_AIR = 0x200

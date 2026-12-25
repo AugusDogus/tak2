@@ -33,9 +33,6 @@ struct AvatarWeapons {
     GP(CAvatar) avatar;                 // 0x3E0
 
     AvatarWeapons(CAvatar* avatar);                     // 0x8011D7C0
-#ifndef WHOLE_UNIT       // there the compiler makes it
-    ~AvatarWeapons();                                   // 0x80182AD8
-#endif
     void NewWeapon() asm("NewWeapon");
     void WeaponHide() asm("WeaponHide");
     void WeaponShow() asm("WeaponShow");

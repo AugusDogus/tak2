@@ -68,11 +68,7 @@ struct Radians {
 };
 
 // The types of the variables have constructors, which do nothing. So only the whole unit can define them.
-#ifdef WHOLE_UNIT
 #define CONSTRUCTED
-#else
-#define CONSTRUCTED extern
-#endif
 
 extern "C" {
 CONSTRUCTED ts_Actor gLoadingTak;

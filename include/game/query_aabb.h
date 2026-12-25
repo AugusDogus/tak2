@@ -15,9 +15,6 @@ public:
     AabbShape box;              // 0x5C
 
     CQueryAabb(const TypeId& id = kClass_QueryAabb[0]) : CQuery(id) { SetShape(&box); }
-#ifndef WHOLE_UNIT       // there the compiler makes it
-    ~CQueryAabb();                                                      // 0x80183B80
-#endif
     virtual int GetStageVolume(StageVolume* out);                      // 0x80183D98
     virtual const char* GetTypeName();                                  // 0x80183DEC
 };

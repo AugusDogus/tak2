@@ -9,11 +9,6 @@ enum {
     ANIM_THROW = 0x6A00
 };
 
-#ifndef WHOLE_UNIT
-extern template struct FunctorA<AvatarRoamGuardian>;
-extern template struct FunctorB<AvatarRoamGuardian>;
-#endif
-
 AvatarRoamGuardian::AvatarRoamGuardian(CAvatar* avatar, AvatarModeRoam* mode)
     : AvatarRoamState(avatar, mode),
       onStick(this, &AvatarRoamGuardian::OnStick),

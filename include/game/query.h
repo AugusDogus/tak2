@@ -15,9 +15,6 @@ public:
     OwnedObbShape box;          // 0x5C
 
     CQueryObb(const TypeId& id = kClass_QueryObb[0]) : CQuery(id) { SetShape(&box); }
-#ifndef WHOLE_UNIT       // there the compiler makes it
-    ~CQueryObb();                                                       // 0x801816FC
-#endif
     virtual int GetStageVolume(StageVolume* out);                      // 0x80181914
     virtual const char* GetTypeName();                                  // 0x80181AD8
 };
@@ -33,9 +30,6 @@ public:
     SphereShape sphere;         // 0x5C
 
     CQuerySphere(const TypeId& id = kClass_QuerySphere[0]) : CQuery(id) { SetShape(&sphere); }
-#ifndef WHOLE_UNIT       // there the compiler makes it
-    ~CQuerySphere();                                                    // 0x80181AE4
-#endif
     virtual int GetStageVolume(StageVolume* out);                      // 0x80181CFC
     virtual const char* GetTypeName();                                  // 0x80181DA8
 };

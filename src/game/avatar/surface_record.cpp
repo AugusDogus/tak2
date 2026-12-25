@@ -2,10 +2,6 @@
 #include "game/functions.h"
 #include "game/avatar_modes.h"
 
-#ifndef WHOLE_UNIT
-extern template class RecordTable<AvatarSurface>;
-#endif
-
 extern "C" {
 const char* GetColumnName(SurfacePairTable* table, int column) asm("AvatarSurfaceTable__GetColumnName");
 

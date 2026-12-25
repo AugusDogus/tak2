@@ -33,7 +33,7 @@
 #include "game/actors/mover_setup.cpp"
 #include "game/actors/mover_motion.cpp"
 #include "game/actors/mover_ground_probes.cpp"
-#include "game/inline/query_aabb_members.h"
+#include "game/inline/query_aabb_volume.h"
 #include "game/actors/mover_navigation.cpp"
 #include "game/actors/mover_save.cpp"
 #include "game/actors/mover_navigator.cpp"

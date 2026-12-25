@@ -54,7 +54,6 @@ extern "C" void CWorld__InitSoundOcclusion(CWorld* self) {
     Sound__BuildEnvSoundGrids();
 }
 
-#ifdef WHOLE_UNIT
 // The numbers of three functions that nothing used; the code is a guess.
 void CWorld__Dropped2() {
     StreamQueue__FadeOut(&gSound->music, 0.0f);
@@ -62,7 +61,6 @@ void CWorld__Dropped2() {
 }
 void CWorld__Dropped3(const char* music) { MusicStreamQueue__Queue(&gSound->music, music, 1, 1.0f, 0.0f); }
 void CWorld__Dropped4(const char* line) { DialogStreamQueue__Queue(&gSound->dialog, line, 0, 1.0f, 0.0f); }
-#endif
 
 // Undoes CWorld__InitSound.
 extern "C" void CWorld__ShutdownSound(CWorld* self) {

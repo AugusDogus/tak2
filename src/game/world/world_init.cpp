@@ -34,11 +34,7 @@ OFFSET_CHECK(LevelEmitter, effect, 0x24);
 enum { kChunkEmitters = 0x90, kChunk91 = 0x91 };
 
 extern "C" {
-#ifdef WHOLE_UNIT
 AvatarInventory gAvatarInventories[2];        // per player
-#else
-extern AvatarInventory gAvatarInventories[2];
-#endif
 
 int CreateScene(CCameraMgr* camera, int type, int texture) asm("SceneMgr__CreateScene");
 void SetupBanjoCamera(TakBanjoCamera* camera, CActor* target, float height, float radius, float leadDistance) asm("TakBanjoCamera__SetTarget");
@@ -461,11 +457,9 @@ void CWorld__UpdateGameSpeed(CWorld* self) {
     }
 }
 
-#ifdef WHOLE_UNIT
 // The numbers of a function that nothing used; the code is a guess.
 void CWorld__Dropped1(CWorld* self) {
     if (self->gameSpeed != 0.0f) self->gameSpeed = 0.0f;
     else self->gameSpeed = 1.0f;
 }
-#endif
 }

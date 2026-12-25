@@ -10,11 +10,6 @@
 #include "math/geom.h"
 #include "game/inline/avatar_helpers.h"
 
-#ifndef WHOLE_UNIT
-extern template struct FunctorA<AvatarArenaUpdraft>;
-extern template struct FunctorB<AvatarArenaUpdraft>;
-#endif
-
 AvatarArenaUpdraft::AvatarArenaUpdraft(CAvatar* avatar, AvatarModeUpdraft* mode)
     : AvatarUpdraftState(avatar, mode),
       on_F4(this, &AvatarArenaUpdraft::On_8017BCDC),

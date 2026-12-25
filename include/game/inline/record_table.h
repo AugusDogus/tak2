@@ -1,7 +1,7 @@
 #ifndef GAME_INLINE_RECORD_TABLE_H
 #define GAME_INLINE_RECORD_TABLE_H
-// Members of RecordTable (game/surface_pairs.h), for the units that have a record of a pair table. They take the place of the function
-// templates of game/record_table.h, which the parts of the other units still use.
+// Members of RecordTable (game/surface_pairs.h), for the units that have a record of a pair table: the editor side of the surface
+// records, tables of cells with row and column names, kept in "var/<name>.var" files.
 #include "game/files.h"
 #include "game/functions.h"
 #include "game/surface_pairs.h"

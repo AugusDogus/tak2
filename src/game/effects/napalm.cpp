@@ -34,7 +34,6 @@ int DestroySfxPlayer(CSoundMgr* sounds, SfxPlayer* player, int) asm("Audio__Dest
 
 __asm__(".set _._10NapalmBlob,NapalmBlob__dtor");
 
-#ifdef WHOLE_UNIT
 GP(char) kNapalmLandEffects[2] = { "NMHappyBallTrail", "NMHappyBallTrail" };
 GP(char) kNapalmTouchEffects[2] = { "NMHappyBallTrail", "NMHappyBallTrail" };
 
@@ -57,7 +56,6 @@ extern "C" void NapalmBlob__Dropped(NapalmBlob* self, NapalmManager* mgr, const 
     self->pulseAngle = -1.0f;
     self->flyTime = 2.5f;
 }
-#endif
 
 static inline GP(char)& SplashEffect(int kind) { return kNapalmTouchEffects[kind]; }
 // The sum goes through the accessors: written with the members, the loops of NapalmManager__MergeBlobs come out differently.
@@ -260,7 +258,6 @@ extern "C" int NapalmBlob__UpdateFuse(NapalmBlob* self, float dt)
     return 1;
 }
 
-#ifdef WHOLE_UNIT
 template <> inline void TuningTableOf<NapalmBlobSettings>::Register() {
     TuningTable__AddFloat(this, &values.fStickiness, "fStickiness", 0.49f, 0.0f, 1.0f, -1);
     TuningTable__AddFloat(this, &values.fElasticity, "fElasticity", 0.0f, -1.0f, 1.0f, -1);
@@ -270,7 +267,6 @@ template <> inline void TuningTableOf<NapalmBlobSettings>::Register() {
     TuningTable__AddFloat(this, &values.fLifetime, "fLifetime", 40.0f, 0.0f, 100.0f, -1);
     TuningTable__AddFloat(this, &values.fShrinkTime, "fShrinkTime", 2.0f, 0.0f, 10.0f, -1);
 }
-#endif
 
 NapalmManager::NapalmManager() : blobs(16, 16)
 {

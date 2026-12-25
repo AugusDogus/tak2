@@ -31,20 +31,9 @@ struct ZiplineSaveRecord {
 };
 SIZE_CHECK(ZiplineSaveRecord, 0x10);
 
-#ifndef WHOLE_UNIT
-extern template struct FunctorA<AvatarZiplineState>;
-extern template struct FunctorB<AvatarZiplineState>;
-#endif
-
 extern "C" {
 // The hands from the position of the avatar.
-#ifdef WHOLE_UNIT
 Vec3f gZiplineHandOffset(0.0f, 0.75f, 0.0f);
-#else
-extern Vec3f gZiplineHandOffset;
-extern Vec3f gZiplineHangOffset;              // static local of AvatarModeZipline__MoveAlong
-extern S32 gZiplineHangOffsetIsSet;                // its guard
-#endif
 
 int PlayLoop(const char* name, CActor* source, S32* handle) asm("Sfx__Play3DDefault");
 int SetLoopVolume(S32 handle, float volume) asm("Sound__SetHandleVolume");
@@ -253,14 +242,7 @@ void AvatarModeZipline__MoveAlong(AvatarModeZipline* self, float distance)
     if (!(self->flags & ZIPLINE_FORWARD)) roll = -roll;
     self->avatar->rot.SetRotZ(roll);
     self->avatar->rot.RotateY(self->avatar->yaw);
-#ifdef WHOLE_UNIT
     static Vec3f gZiplineHangOffset(0.0f, -0.75f, 0.0f);
-#else
-    if (!gZiplineHangOffsetIsSet) {
-        gZiplineHangOffset.Set(0.0f, -0.75f, 0.0f);
-        gZiplineHangOffsetIsSet = 1;
-    }
-#endif
     self->avatar->pos = self->grip + gZiplineHangOffset * self->avatar->rot;
 }
 

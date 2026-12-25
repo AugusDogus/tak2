@@ -13,14 +13,6 @@ extern "C" {
 int PlayFollowingSound(const char* name, CActor* actor, S32* handle) asm("Sfx__Play3DDefault");
 }
 
-#ifndef WHOLE_UNIT
-extern template struct FunctorA<AvatarRoamChicken>;
-#ifndef WHOLE_UNIT
-extern template struct FunctorB<AvatarRoamChicken>;
-#endif
-extern template struct LazyValue<AvatarRoamChicken, F32>;
-#endif
-
 enum { kPartEgg = 10 }; // AvatarWeapons::hand
 
 // AvatarRoamChicken::flags

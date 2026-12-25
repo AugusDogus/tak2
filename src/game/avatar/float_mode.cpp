@@ -13,11 +13,6 @@
 #include "game/inline/avatar_helpers.h"
 #include "game/inline/helpers.h"
 
-#ifndef WHOLE_UNIT
-extern template struct LazyValue<AvatarModeFloat, RayHit>;
-extern template struct LazyValue<AvatarModeFloat, F32>;
-#endif
-
 enum {
     kHitByWoody = 0x3F,         // kind of a hit: the spear of a woody on the river
     ANIM_CRASH = 0x5000,
@@ -28,7 +23,6 @@ extern "C" {
 PathManager* GetPathManager() asm("GetPathMgr");
 Path* FindPath_FloatMode(PathManager* paths, const char* name, int groupMask) asm("PathManager__FindPath");
 }
-
 
 // The state that runs, and the state that Begin and Continue switch to. The mode has only one: &state.
 static inline AvatarState*& Current(AvatarModeFloat* mode) { return mode->current; }

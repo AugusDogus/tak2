@@ -206,14 +206,12 @@ void AvatarBoardState::End()
 void AvatarBoardState::AvatarBoardState_v31() {}
 
 extern "C" {
-#ifdef WHOLE_UNIT
 // Not in retail: its linker dropped what nothing calls, but kept the constants. What the code did with them is a guess.
 void AvatarBoardState__Dropped1(AvatarBoardState* s)
 {
     if (s->adrenaline < 0.0f) s->adrenaline = 0.0f;
     if (s->adrenaline > 1.0f) s->adrenaline = 1.0f;
 }
-#endif
 
 // The board leaves the ground: ends the ride on a rail, stops the sounds of the ground, plays that of the jump and lifts the camera.
 void AvatarBoardState__LeaveGround(AvatarBoardState* self)

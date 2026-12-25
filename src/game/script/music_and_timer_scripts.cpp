@@ -43,11 +43,7 @@ struct GameTimer {
         for (int i = 0; i < 2; i++) {
             Vec3f corners[4];
             Vec2f uv[4];
-#ifdef WHOLE_UNIT
             GetCorners(swing, corners, uv, x, y, width, height, 0.0f);
-#else
-            GameTimer__GetCorners(this, &swing, corners, &uv[0].x, x, y, width, height, 0.0f);     // in device_vars.cpp
-#endif
             quads[i] = EffectHandle__Create(i, 0x8000, (U16)(i + 0x1FFE), kTimerQuadFlags, corners, uv, 0, -1);
         }
     }

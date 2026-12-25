@@ -9,20 +9,16 @@
 
 static MenuItem* gUnusedHudSprite = 0;      // never made
 static S32 gUnusedHudQuad = 0;              // id of a screen quad, never made
-#ifdef WHOLE_UNIT
 // No code uses these
 static S32 lbl_80404EC0 = 0;
 static F32 lbl_80404EC4 = 0.75f;
 static S32 lbl_80404EC8 = 0;
-#endif
 static S32 kJujuGaugeImages[2] = { 11, 12 };    // frame, fill
 
 static MenuItem* gUnusedHudSprites[7];      // never made
-#ifdef WHOLE_UNIT
 static S32 lbl_803C6704[259];           // no code uses it
 HudSpriteSet gBoardMeters[2];
 HudBar gCatapultBars[2];
-#endif
 static HudGauge gJujuGauges[2];
 static HudExtraGauge gGuiseIcon;
 
@@ -338,7 +334,6 @@ extern "C" void CatapultBar__Destroy(int player) {
     bar.fill = 0;
 }
 
-#ifdef WHOLE_UNIT
 // The functions named Dropped are not in retail: its linker dropped what nothing calls, but kept the constants.
 // Their code is a guess.
 void UnusedHudSprites__Dropped1(MenuItem* item) {
@@ -409,7 +404,6 @@ void UnusedHudSprites__Dropped10(MenuItem* item) {
     item->SetPos(98.0f, 330.0f);
     item->SetPos(332.0f, 68.0f);
 }
-#endif
 
 // Deletes sprites that nothing makes any more.
 extern "C" void UnusedHudSprites__Destroy() {
@@ -632,7 +626,6 @@ extern "C" void GuiseIcon__SetHidden(int hide) {
     gGuiseIcon.sprite->Draw();
 }
 
-#ifdef WHOLE_UNIT
 // See UnusedHudSprites__Dropped1. An alpha that comes and goes within half a second would fit the constants.
 void GuiseIcon__Dropped1(F32* alpha) {
     float dt = (float)gTime.delta * 0.001f;
@@ -643,4 +636,3 @@ void GuiseIcon__Dropped2(F32* alpha) {
     float dt = (float)gTime.delta * 0.001f;
     *alpha -= dt * 510.0f;
 }
-#endif

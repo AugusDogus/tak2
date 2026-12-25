@@ -50,9 +50,6 @@ public:
     F32 unk_0E0;
 
     ProjectileWeaponDef();                                              // 0x800805B4
-#ifndef WHOLE_UNIT       // there the compiler makes it
-    ProjectileWeaponDef(const ProjectileWeaponDef& other) asm("ProjectileWeaponDef__copy_ctor");    // 0x80182FF0
-#endif
     virtual ~ProjectileWeaponDef();                                     // slot 0, 0x800805F0
     virtual int GetKind();                                              // slot 1, 0x8018319C
     virtual Weapon* Create();                                           // slot 3, 0x80080620

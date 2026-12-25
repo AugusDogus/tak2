@@ -111,11 +111,7 @@ public:
     virtual void UpdateAppear() = 0;                                          // slot 5, every frame, to slot 4 of the state
     virtual int WantsControl() = 0;                                             // slot 6, the first mode that says 1 becomes current
     virtual AvatarState* Begin() = 0;                                           // slot 7, returns the state that runs
-#ifdef WHOLE_UNIT
     virtual void End() {}                                                   // slot 8, 0x801825B0
-#else
-    virtual void End() = 0;
-#endif
     virtual AvatarState* Continue() = 0;                                        // slot 9, Begin when the mode does not change
     virtual void Update(F32 dt) {}                                          // slot 10, every frame, for all modes
     // Slot 11. CAvatar::Damage passes speed and damage before kind.
@@ -2501,9 +2497,6 @@ public:
     virtual void UpdateAppear();                                          // slot 5, 0x801829F8
     virtual int WantsControl();                                             // slot 6, 0x801829FC
     virtual AvatarState* Begin();                                           // slot 7, 0x8011E76C
-#ifndef WHOLE_UNIT
-    virtual void End();                                                     // slot 8, 0x801825B0
-#endif
     virtual AvatarState* Continue();                                        // slot 9, 0x80182A04
 };
 SIZE_CHECK(AvatarIdleMode, 0x14);

@@ -12,9 +12,6 @@
 
 // The actors that a query does not see, vtable 0x803735D0.
 typedef PooledArray<GP(CActor)> IgnoreList;
-#ifndef WHOLE_UNIT
-extern template struct PooledArray<GP(CActor)>;
-#endif
 
 // Base of the queries. The type string is "Query", the C is by analogy, like in the derived classes.
 class CQuery : public CStageEntity {

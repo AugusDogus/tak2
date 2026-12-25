@@ -287,11 +287,7 @@ public:
     S32 showText;                         // 0x408
 
     FreeCamera();                         // 0x802165EC
-#ifdef WHOLE_UNIT
     virtual ~FreeCamera() { gNextFreeCameraPort = 0; }  // 0x80218F20
-#else                                     // a part would write a copy of it
-    virtual ~FreeCamera();
-#endif
     virtual void ComputeMatrix(Mtx44* out);  // 0x8021691C
     virtual void ReadPad(F32* ahead, F32* side, F32* up, F32* pitch, F32* yaw);  // slot 5, 0x802166E4: reads the pad
 };
@@ -461,9 +457,6 @@ public:
 
     TakBanjoCamera();                     // 0x80100E6C
     virtual void HandleEvent(int id, void* data, CActor* sender);  // 0x8010134C, does nothing
-#ifndef WHOLE_UNIT
-    virtual ~TakBanjoCamera();            // camera_members.cpp
-#endif
     virtual void ComputeMatrix(Mtx44* out);  // 0x8010137C
     virtual void OnActivate();            // 0x80101A68
     virtual void LoadSettings();            // 0x80101BD0
@@ -889,11 +882,7 @@ public:
 
     FCB_MassMovement(float m, float d, float p) { mass = m; damping = d; power = p; }
     virtual Vec3f Evaluate(FlexibleCamera* camera, float dt);  // 0x80107BA0
-#ifdef WHOLE_UNIT
     virtual void Start() { ZeroVec(vel); }  // 0x80182548
-#else                                     // a part would write a copy of it
-    virtual void Start();
-#endif
 };
 SIZE_CHECK(FCB_MassMovement, 0x20);
 

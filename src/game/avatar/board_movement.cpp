@@ -11,10 +11,6 @@
 #include "game/inline/helpers.h"
 
 extern "C" {
-#ifndef WHOLE_UNIT
-extern Vec3f normalSum asm("gGroundNormalSum");     // a static local of AvatarBoardState__ProbeGroundPoints, with its flag
-extern S32 normalSumIsSet asm("gGroundNormalSumIsSet");
-#endif
 
 PathManager* GetPathManager() asm("GetPathMgr");
 Path* FindNearestPath_BoardMovement(void* manager, Vec3f pos, int groups) asm("PathManager__FindNearestPath");
@@ -351,11 +347,7 @@ void AvatarBoardState__ProbeGroundPoints(AvatarBoardState* s)
     Vec3f dir, pos, up, vel;
     PORT_TEMP0(RayHit, hit);
     float unused[6];                    // has its place on the stack
-#ifdef WHOLE_UNIT
     static Vec3f normalSum;
-#else
-    if (!normalSumIsSet) normalSumIsSet = 1;
-#endif
     dir = s->avatar->rot.Right();
     up = s->avatar->rot.Up();
     pos = s->avatar->rot.Fwd();

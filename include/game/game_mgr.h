@@ -116,9 +116,7 @@ extern S32 gLoadingScreenOn;              // the loading screen is up
 extern const char* gPlayerModelNames[];    // names of the player models, by PlayerCharacter
 }
 
-#ifdef WHOLE_UNIT      // else in inline_members.cpp
 inline int CGameMgr::GameApp_v02() { return gGameAppValue; }
 inline void CGameMgr::GameApp_v03(int value) { gGameAppValue = value; }
-#endif
 
 #endif

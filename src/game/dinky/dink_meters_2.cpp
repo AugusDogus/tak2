@@ -116,7 +116,6 @@ void DinkMeters__GetCellQuad(DinkMeters* self, DinkMeter* meter, Vec3f* corners,
     SetTexCoords(uvs, 1.0f, 1.0f);
 }
 
-#ifdef WHOLE_UNIT
 // Not in retail: its linker dropped what nothing calls, but kept the constants. The code is a guess: a line of text with the wins.
 void DinkMeters__Dropped1(TextItem* text) {
     text->SetPivot(0.0f, 0.5f);
@@ -124,7 +123,6 @@ void DinkMeters__Dropped1(TextItem* text) {
     CTextItem__SetTextStyle(text, 32.0f, -2.0f, 0.5f, 0.0f, 0.0f);
 }
 void DinkMeters__Dropped2(TextItem* text, int wins) { CTextItem__SetText(text, CMenuItem__Printf("Wins:  %i", wins)); }
-#endif
 
 // Image with the portrait of the character that the player chose.
 int DinkMeters__GetPortraitImage(int player) {

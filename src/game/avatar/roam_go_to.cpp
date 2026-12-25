@@ -6,11 +6,6 @@
 #include "game/engine.h"
 #include "math/geom.h"
 
-#ifndef WHOLE_UNIT
-extern template struct FunctorB<AvatarRoamGoTo>;
-extern template struct LazyValue<AvatarRoamGoTo, AvatarGoal>;
-#endif
-
 AvatarRoamGoTo::AvatarRoamGoTo(CAvatar* avatar, AvatarModeRoam* mode)
     : AvatarRoamState(avatar, mode),
       animalForm(avatar, &inputs),

@@ -892,7 +892,6 @@ void PauseMenu::CloseHintBox() {
     hintBox.Transition(0.0f, 0);
 }
 
-#ifdef WHOLE_UNIT
 // The text and numbers of two functions that nothing used; the code is a guess.
 void PauseMenu__Dropped1(PauseMenu* menu) {
     menu->messageBox.SetMessage("This feature not available in this demo.");
@@ -909,4 +908,3 @@ void PauseMenu__Dropped2(PauseMenu* menu) {
     menu->holdTime = 0.0f;
     menu->messageBox.Transition(0.2f, 0);
 }
-#endif

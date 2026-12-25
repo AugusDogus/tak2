@@ -155,9 +155,7 @@ static inline void FitBox(ObbShape& box, const Aabb* bounds)
     }
 }
 
-#ifdef WHOLE_UNIT
 FollowCrumb gFollowCrumbs[kNumCrumbs];
-#endif
 // No code uses them; their place is between the menu of the Dinky games and the camera of the snowboard.
 extern "C" {
 extern S32 lbl_804050F0, lbl_804050F4;
@@ -240,7 +238,6 @@ FollowCamera::FollowCamera() : box(&boxRot, &boxCentre, 0)
     if (!(reach >= 3.5f)) reach = 3.5f;
 }
 
-#ifdef WHOLE_UNIT
 // The functions named Dropped are not in retail: its linker dropped what nothing calls, but kept the strings and constants. The code
 // is a guess.
 extern "C" void FollowCamera__Dropped1(FollowCamera* self)
@@ -248,7 +245,6 @@ extern "C" void FollowCamera__Dropped1(FollowCamera* self)
     DebugPrintf("FOLLOWCAM pos[XYZ]: %.3f  %.1f  %.1f", self->eye.x, self->eye.y, self->eye.z);
     DebugPrintf("FOLLOWCAM rot[XY]: %.3f  %.1f", self->angles.x, self->angles.y);
 }
-#endif
 
 // Adds a step to the time that is done; the last step is cut to end exactly with the frame.
 static inline void Advance(float& done, float& step, const float& frame)
@@ -495,9 +491,7 @@ extern "C" void FollowCamera__Turn(FollowCamera* self, Vec3f*, float rate, float
 // Called for action 18 of the controls while the follow camera is current.
 extern "C" void FollowCamera__OnTestAction(FollowCamera*) {}
 
-#ifdef WHOLE_UNIT
 extern "C" float FollowCamera__Dropped2(float turn) { return turn < -1.0f ? -1.0f : turn > 1.0f ? 1.0f : turn; }
-#endif
 
 // Heading in degrees, -180 to 180, of the way from a point to (x, z). Returns 0 and leaves *heading alone if they are the same.
 extern "C" int Camera__TryComputeHeadingBetweenXZPoints(const Vec3f* from, float x, float z, F32* heading)
@@ -682,9 +676,7 @@ extern "C" void FollowCamera__ComputeGoal(FollowCamera* self, float distance, fl
     }
 }
 
-#ifdef WHOLE_UNIT
 extern "C" void FollowCamera__Dropped3(F32* speed, F32* height) { *speed = 5.0f; *height = 0.8f; }
-#endif
 
 // Drops a breadcrumb at pos if it is at least 0.25 away from the last one.
 extern "C" void FollowCamera__DropCrumb(FollowCamera* self, Vec3f* pos)

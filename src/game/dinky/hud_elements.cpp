@@ -83,10 +83,8 @@ extern "C" void DinkyHud__Clear()
     }
 }
 
-#ifdef WHOLE_UNIT
 // Not in retail: its linker dropped what nothing calls, but kept the constants. The code is a guess.
 void DinkyHud__Dropped(F32* out) { out[0] = 1.0f; out[1] = 2.0f; }
-#endif
 
 DinkyCountDown::DinkyCountDown(int seconds, int isModal)
 {

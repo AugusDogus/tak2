@@ -1,7 +1,7 @@
 #ifndef GAME_INLINE_QUERY_AABB_VOLUME_H
 #define GAME_INLINE_QUERY_AABB_VOLUME_H
-// The actors unit has a copy of the vtable of CQueryAabb, so this one is inline there. The game unit defines it in
-// collision/ray_cast_and_box_query.cpp: inline, its copy would come at another place than in retail.
+// The units actors and script_natives have CQueryAabb::GetStageVolume inline. The game unit has it in
+// game/query_aabb.h, behind Collision__CastSegment: that is the order of the copies in retail.
 #include "game/query_aabb.h"
 
 // The volume in which entities are looked for is the box itself.

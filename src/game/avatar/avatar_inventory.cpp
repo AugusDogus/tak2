@@ -521,10 +521,8 @@ int AvatarInventory__Update(AvatarInventory* self)
     }
 }
 
-#ifdef WHOLE_UNIT
 // Not in retail: its linker dropped what nothing calls, but kept the constant. The code is a guess.
 int AvatarInventory__Dropped(AvatarInventory* self, int item) { return self->slots[item].amount > 0.0f; }
-#endif
 
 // Takes an item from its slot into the hand. Returns 0 if there is none.
 int AvatarInventory__TakeInHand(AvatarInventory* self, int item, U32 flags)

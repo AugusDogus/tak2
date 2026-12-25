@@ -107,7 +107,6 @@ void LevelScript::SaveState(char* data, int save)
     LevelScript::GetSaveSize();
 }
 
-#ifdef WHOLE_UNIT
 // Retail has only the strings and constants of this function: nothing calls it, so the linker dropped it. It showed that a
 // checkpoint was reached; how it used the numbers is a guess.
 void LevelScript__Dropped(const Vec3f& pos, unsigned time, F32* text)
@@ -131,7 +130,6 @@ void LevelScript__Dropped(const Vec3f& pos, unsigned time, F32* text)
     text[11] = 10.0f;
     text[12] = 195.0f;
 }
-#endif
 
 // Creates an actor of a type at a place and sets it up, 0 if that fails. modelPath is the directory of the model, or 0; the
 // script is loaded into the instance of the actor if the name is not empty. A banana tree gets its type name back as its name.

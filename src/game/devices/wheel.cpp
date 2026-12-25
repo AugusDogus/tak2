@@ -16,7 +16,6 @@ int StopEmitter(U32 emitter) asm("Emitter__Deactivate");
 int KillEmitter(U32 emitter) asm("ParticleEmitter__Kill");
 }
 
-#ifdef WHOLE_UNIT
 // Nothing uses it; it may stand in one of the files before this one.
 extern "C" const S32 lbl_80406460;
 const S32 lbl_80406460 = -1;
@@ -28,7 +27,6 @@ const U8 kWheelMask_2 = 2;
 const U8 kWheelLoadedMask = 4;
 const U8 kWheelInAirMask = 8;
 const U8 kWheelNoSlipMask = 0x10;
-#endif
 
 Wheel::~Wheel()
 {
@@ -90,10 +88,8 @@ void Wheel__StopGrass(Wheel* self)
     if (self->grassSpray && Emitter__IsActive(self->grassSpray)) StopEmitter(self->grassSpray);
 }
 
-#ifdef WHOLE_UNIT
 // Not in retail: its linker dropped what nothing calls, but kept the constant. The code is a guess.
 float Wheel__Dropped(Wheel* self) { return (self->travelTop + self->travelBottom) * 0.5f; }
-#endif
 
 // Casts the suspension axis from its top to its lowest point and keeps the nearest hit, or that lowest point. Returns whether
 // something was hit; pickups do not count.

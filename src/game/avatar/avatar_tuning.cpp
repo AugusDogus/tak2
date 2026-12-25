@@ -7,10 +7,6 @@
 #include "game/surface_types.h"
 #include "game/variables.h"
 
-#ifndef WHOLE_UNIT
-extern template struct EventFunctor<AvatarTuning>;
-#endif
-
 extern "C" {
 S32 gNumAvatarTunings = 0;                    // number of AvatarTuning, they share the tables
 GP(SurfaceTypeTable) gAvatarSurfaceTypes = 0;

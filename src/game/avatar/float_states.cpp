@@ -33,11 +33,6 @@ enum FloatAnimation {
     ANIM_ATTACK_B = 0x5A00
 };
 
-#ifndef WHOLE_UNIT
-extern template struct FunctorA<AvatarFloatKayakState>;
-extern template struct FunctorB<AvatarFloatKayakState>;
-#endif
-
 extern "C" {
 U8 gLastTouchedSurface = 0;             // surface type of the last accepted contact
 F32 gLastIgnoredTouch = 0.0f;           // game time of the last ignored contact
@@ -486,9 +481,7 @@ void AvatarFloatKayakState__SetPaddleRate(AvatarFloatKayakState* self, float rat
 
 // The functions named Dropped are not in retail: its linker dropped what nothing calls, but kept the constants and strings. What the
 // code did with them is a guess.
-#ifdef WHOLE_UNIT
 float AvatarFloatKayakState__Dropped1(float percent) { return percent > 80.0f ? 100.0f : percent; }
-#endif
 
 // Pushes the float forward with juju, less when it is not fully in the water.
 void AvatarFloatKayakState__JujuAccelerate(AvatarFloatKayakState* self)
@@ -499,10 +492,8 @@ void AvatarFloatKayakState__JujuAccelerate(AvatarFloatKayakState* self)
     AddForce(mode, Vec3f(0.0f, 0.0f, -mode->tuning->JujuAccelStrength * share));
 }
 
-#ifdef WHOLE_UNIT
 // Text of the share of the float that is in the water.
 void AvatarFloatKayakState__Dropped2(AvatarFloatKayakState* self, char* out) { sprintf(out, "Coverage=%f", self->mode->body.submersion); }
-#endif
 }
 
 // Burns juju to speed the float up, as long as the avatar uses it and has enough.

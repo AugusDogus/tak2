@@ -1,9 +1,7 @@
-// The collision layers and the class ids of all collision objects and actors. All units use them. Only the unit has this file: the parts
-// refer to retail's variables, which static_init.cpp fills.
+// The collision layers and the class ids of all collision objects and actors. All units use them.
 #include "game/entity.h"
 #include "game/events.h"
 
-#ifdef WHOLE_UNIT
 // 24 bytes that no code uses lie here in retail. Two points fit: their constructor leaves no code.
 static Vec3f gUnusedPoint1;
 static Vec3f gUnusedPoint2;
@@ -83,4 +81,3 @@ CLASS_ID(kClass_Enemy)(kClass_Fighter->Ref(), 1);
 CLASS_ID(kClass_PowerCannon)(kClass_Fighter->Ref(), 2);
 
 #undef CLASS_ID
-#endif

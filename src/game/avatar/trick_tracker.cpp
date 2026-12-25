@@ -34,13 +34,9 @@ S32 gTrickButtons[] = {
 
 // Written at each landing and not read.
 S32 gLandingWasUpright = 1;             // the board was upright
-#ifdef WHOLE_UNIT
 Vec3f gLandingDownhill;                 // direction down the slope
 Vec3f gLandingBoardUp;                  // up vector of the board
 Vec3f gLandingBoardRight;               // right vector of the board
-#else
-extern Vec3f gLandingDownhill, gLandingBoardUp, gLandingBoardRight;
-#endif
 
 int IsHeld(AvatarInput* input, int button) asm("AvatarInput__IsHeld");
 int IsPressed(AvatarInput* input, int button) asm("AvatarInput__IsPressed");

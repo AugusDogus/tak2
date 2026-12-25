@@ -25,10 +25,8 @@ LevelRequest gLevelRequest;
 S32 lbl_80404E80 = 0;                   // set to 0 by the pause menu, nothing reads it
 S32 gContinuedWithFullCard = 0;
 }
-#ifdef WHOLE_UNIT
 static S32 lbl_80404E88 = 0;        // no code uses it
 static S32 lbl_803C64E0[130];       // nor this
-#endif
 
 static inline void DrawScreen(float dt)
 {

@@ -54,14 +54,6 @@ int FindTarget(CAvatar* avatar, const TypeId* type, int kind, GP(CActor)* out, f
     asm("CAvatar__FindTarget");
 }
 
-#ifndef WHOLE_UNIT
-extern template struct FunctorA<AvatarRoamSquirrel>;
-#ifndef WHOLE_UNIT
-extern template struct FunctorB<AvatarRoamSquirrel>;
-#endif
-extern template struct LazyValue<AvatarRoamSquirrel, F32>;
-#endif
-
 // The avatar stands, and the ground is too steep.
 static inline int OnSteepGround_SquirrelState(AvatarModeRoam* mode)
 {

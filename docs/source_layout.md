@@ -23,7 +23,7 @@ emits code or data. The layout of a class is checked where it is defined with `S
 | `game/collision_shapes.h`, `aabb_pairs.h`, `collision_interface.h` | parts of `collision.h`: shapes and terrain; the pairs of an axis-aligned box; `CollisionInterface`. The unit `collision` includes the second one first, for the order of its vtables |
 | `game/pair_tests.h` | inline parts of the tests of the pairs, which read constants of the unit `collision` from memory |
 | `game/spatial_tree.h`, `terrain_walk.h` | the recursive functions of the quadtree of the entities, inline for the root; walks over the triangles of the terrain |
-| `game/record_table.h` | function templates of the surface record tables, for the parts of units that are not converted; `game/inline/record_table.h` has them as members of `RecordTable` |
+| `game/inline/record_table.h` | members of `RecordTable`, the tables of the surface records |
 | `game/actor.h`, `actor_mgr.h`, `actor_types.h` | `CActor`, `CProtagonist`, `ActorList`; `CActorMgr`; the table of actor types |
 | `game/actor_base.h`, `actor_sound.h`, `actor_list.h`, `protagonist.h` | parts of `actor.h`: `CActor`; `CActorSoundEmitter`; `ActorList`; `CProtagonist` and `ActorInterface`. The unit `actors` includes them one by one, for the order of the vtables |
 | `game/contact_list.h`, `collision_interface.h`, `app_state.h` | `PooledListChunk`; `CollisionInterface`, `SingleShapeInterface`; `AppState`: apart, because units need their vtables in different places |
@@ -84,11 +84,8 @@ Some headers are split because one class holds another by value: `CFighter` (`fi
 The game was built from 35 large source files. `src/game/units/NAME.cpp` stands for one of them: it includes the headers with the strings that the file begins with, and then our
 files, its parts, in the order of their addresses. `config/G2FE78/units.tsv` has the places of the units in retail.
 
-- A unit is converted when `splits.txt` has an entry for it instead of its parts. It is then one object that owns all its data; nothing of it comes from main.dol.
-- The parts of other units are compiled one by one. Their constants and variables are compared with retail's and then taken from there (`--retail` in `tools/sn_sda.py`). They may define
-  their global variables already.
-- Units are compiled with `-fno-weak`, which puts vtables and copies of inline functions where retail has them, and with `WHOLE_UNIT`. Use the macro only for code that the parts need
-  and the unit does not, such as a constructor of globals written by hand, and delete it when the unit is converted.
+- All units are converted: `splits.txt` has an entry for the unit, not for its parts. A unit is one object that owns all its data; nothing of it comes from main.dol.
+- Units are compiled with `-fno-weak`, which puts vtables and copies of inline functions where retail has them.
 - `tools/sn_sda.py --unit` does what SN's linker did: it keeps the first copy of a function, drops functions that nothing uses but not their constants, refers to the first copy of a
   vtable, and starts `.sdata` at a multiple of 8. Functions named `Dropped` stand for such lost functions: their constants are retail's, their code is a guess.
 - Static members of classes without an initial value are common variables. SN's linker put those of all units behind the other data: `src/libsn/commons.cpp`.

@@ -15,11 +15,6 @@ enum {
     ANIM_GLIDE_START = 0x1D00
 };
 
-#ifndef WHOLE_UNIT
-extern template struct FunctorA<AvatarUpdraftSquirrel>;
-extern template struct FunctorB<AvatarUpdraftSquirrel>;
-#endif
-
 extern "C" {
 F32 gSquirrelGlideAcceleration;                // forward acceleration of the last step
 S32 lbl_80405C58;                              // no code uses it

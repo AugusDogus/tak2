@@ -14,10 +14,6 @@ extern "C" {
 void RegisterMethod(CAvatar* avatar, Functor* handler, const char* name, int) asm("AvatarRegisterScriptMethod");
 }
 
-#ifndef WHOLE_UNIT
-extern template struct EventFunctor<AvatarWeapons>;
-#endif
-
 static inline Weapon* CurrentWeapon(AvatarWeapons* self) { return (Weapon*)WeaponInventory__GetCurrent(&self->inventory, 1); }
 static inline void Rumble(CAvatar* avatar, int strength)
 {
@@ -61,13 +57,11 @@ void AvatarWeapons__Init(AvatarWeapons* self, WeaponRegistry* registry)
 void AvatarWeapons__SetLevel(AvatarWeapons* self, int level) {}
 
 // The functions named Dropped are not in retail: its linker dropped what nothing calls, but kept the constants. The code is a guess.
-#ifdef WHOLE_UNIT
 void AvatarWeapons__Dropped1(AvatarWeapons* self) { self->shotDirection.Zero(); }
 void AvatarWeapons__Dropped2(AvatarWeapons* self) { self->shotDirection.Set(0.0f, 0.0f, 1.0f); }
 void AvatarWeapons__Dropped3(AvatarWeapons* self) { self->shotDirection.Set(0.0f, 1.0f, 0.0f); }
 void AvatarWeapons__Dropped4(AvatarWeapons* self) { self->shotDirection.Set(0.0f, 1.0f, 1.0f); }
 void AvatarWeapons__Dropped5(AvatarWeapons* self) { self->scale = 0.0f; }
-#endif
 
 // Every frame: tests what the current weapon touches and hits it. A melee weapon hits each actor only once in a swing, with
 // sound, rumble and the script variable meleeWeaponHit; hitActors is emptied when the collision is disabled.

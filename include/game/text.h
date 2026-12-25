@@ -279,9 +279,6 @@ struct MenuItemProps : MenuItemImage {
     Mtx44 matrix;                           // 0x120, on the parent, then on the screen
     S32 unk_160;
 
-#ifndef WHOLE_UNIT       // there the compiler makes it
-    MenuItemProps& operator=(const MenuItemProps& o);   // 0x80187BC8
-#endif
 };
 SIZE_CHECK(MenuItemProps, 0x154);
 
@@ -504,9 +501,6 @@ struct TextItem : MenuItem {
     // vtable 0x80388D18
 
     TextItem();                                                 // 0x802D6D08
-#ifndef WHOLE_UNIT       // there the compiler makes it
-    TextItem& operator=(const TextItem& o);                     // 0x80181284
-#endif
 
     virtual ~TextItem();                                        // slot 0, 0x802D6D6C
     virtual void Clear();                                       // slot 3, 0x802D7078

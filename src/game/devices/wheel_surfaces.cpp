@@ -4,11 +4,6 @@
 #include "game/vehicle.h"
 #include "game/wheel_surfaces.h"
 
-#ifndef WHOLE_UNIT
-extern template class RecordTable<WheelSurface>;
-extern template class RecordTable<WheelParticleCell>;
-#endif
-
 // Frees the names and the cells that the editor side of a record holds.
 template <class T> static inline void FreeRecordNames(RecordTable<T>& grid)
 {

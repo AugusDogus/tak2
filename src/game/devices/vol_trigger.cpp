@@ -202,7 +202,6 @@ void CVolTrigger__StepAction(CVolTrigger* self, float dt)
     if (self->action == VOLTRIGGER_WATER_GEYSER) CVolTrigger__StepGeyser(self, dt);
 }
 
-#ifdef WHOLE_UNIT
 // Retail has only the constants of this function, before those of CVolTrigger__Contains: nothing calls it, so the linker dropped
 // it. What it did is a guess.
 void CVolTrigger__Dropped(CVolTrigger* self)
@@ -212,7 +211,6 @@ void CVolTrigger__Dropped(CVolTrigger* self)
     self->maxUpdraft = updraft;
     self->updraftRate = 0.0f;
 }
-#endif
 
 // Whether the avatar is inside: an updraft is an upright cylinder that ends 1 above its box, the others are boxes.
 int CVolTrigger__Contains(CVolTrigger* self, CAvatar* avatar)

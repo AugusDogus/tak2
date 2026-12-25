@@ -817,9 +817,7 @@ int CEnemy__HasShield(CEnemy* self) { return self->shield; }
 
 }
 
-#ifdef WHOLE_UNIT
 Array<GP(EnemyGroup)> gEnemyGroups(32, 8);
-#endif
 
 extern "C" {
 // The group with this id, or 0.

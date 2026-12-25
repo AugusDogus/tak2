@@ -478,7 +478,6 @@ void CTrampoline::AppendInstanceName(char* text) {}
 
 #undef READ_SETTING
 
-#ifdef WHOLE_UNIT       // the parts have them in device_vars.cpp
 // The console changed a value: updates those that are computed from the frequency and the time constants.
 template <> inline void TuningTableOf<TrampolineTuning>::HandleEvent(int id, void* data, CActor* sender) {
     values.decayRate = 1.0f / values.DecayTimeConstant;
@@ -505,4 +504,3 @@ template <> inline void TuningTableOf<TrampolineTarget>::Register() {
     TuningTable__AddFloat(this, &values.MaxSpeed, "MaxSpeed", 10.0f, 0.0f, 50.0f, -1);
     TuningTable__AddFloat(this, &values.MaxMiss, "MaxMiss", 0.5f, 0.0f, 10.0f, -1);
 }
-#endif

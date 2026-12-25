@@ -55,9 +55,7 @@ U32 kTrickAnimation = 0x40;
 U32 kTrickCrash = 0x80;
 U32 kTrickHalfTurn = 0x100;
 U32 kTrickLanded = 0x200;
-#ifdef WHOLE_UNIT
 U32 gTrickResultMask = kTrickRollLeft | kTrickSpinLeft | kTrickFlipLeft | kTrickRollRight | kTrickSpinRight | kTrickFlipRight;   // not read
-#endif
 
 // The tricks. A grab is started by a direction and held with B.
 BoardTrick gTrickMethod = {
@@ -107,12 +105,8 @@ BoardTrick* gTurboTricks[] = {
 };
 
 // Lines that the debug display of Step draws. Nothing sets them, and nothing draws the last two.
-#ifdef WHOLE_UNIT
 Vec3f gDebugLine1Start, gDebugLine1End, gDebugLine2Start, gDebugLine2End, gDebugLine3Start, gDebugLine3End, gDebugLine4Start, gDebugLine4End;
 Vec3f gDebugLine5Start, gDebugLine5End, gDebugLine6Start, gDebugLine6End;
-#else
-extern Vec3f gDebugLine1Start, gDebugLine1End, gDebugLine2Start, gDebugLine2End, gDebugLine3Start, gDebugLine3End, gDebugLine4Start, gDebugLine4End;
-#endif
 }
 
 static inline float AddDot(float c, float k, const Vec3f& a, const Vec3f& b) { return c + k * Dot(a, b); }

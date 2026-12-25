@@ -11,14 +11,6 @@
 #include "game/water.h"
 #include "game/inline/avatar_helpers.h"
 
-#ifndef WHOLE_UNIT
-extern template struct FunctorA<AvatarSwimSurface>;
-#ifndef WHOLE_UNIT
-extern template struct FunctorB<AvatarSwimSurface>;
-#endif
-extern template struct EventFunctor<AvatarSwimSurface>;
-#endif
-
 enum { SWIM_JUMP = 3 };                                 // SwimCommand at the surface, where a dive is not possible
 
 // Flags in AvatarSwimSurface::propulsion, 0 for a glide. Both are set for a kick that speeds the swimmer up.

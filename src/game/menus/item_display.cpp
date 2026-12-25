@@ -26,7 +26,6 @@ extern "C" {
 extern S32 gFinalFightRunning;              // set by a script in LEVEL_FINAL
 }
 
-#ifdef WHOLE_UNIT
 // A line at the bottom of a menu that says what the buttons do. Nothing uses the prompts any more.
 struct ButtonPrompt {
     const char* text;               // _ and a character stand for the picture of a button
@@ -79,7 +78,6 @@ static U8 kGlyphOfChar[256] = {
     0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
     0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
 };
-#endif
 
 #define DELETE_ITEM(item) if (item) { delete (item); (item) = 0; }
 
@@ -89,9 +87,7 @@ extern "C" {
 void* gItemIconTextures = 0;
 void* gMeterTextures = 0;
 }
-#ifdef WHOLE_UNIT
 static S32 lbl_80404EA8 = 0;    // no code uses it
-#endif
 static S32 gItemIcons[2] = { 0, 0 };        // icon of each player, id of an EffectHandle
 static MenuItem* gItemPicture = 0;          // the picture
 
@@ -111,7 +107,6 @@ const char* GetDiscErrorText(unsigned error) {
     }
 }
 
-#ifdef WHOLE_UNIT
 // The functions named Dropped are not in retail: its linker dropped what nothing calls, but kept the constants and strings.
 // Their code is a guess.
 float ItemDisplay__Dropped1(int amount) {
@@ -137,7 +132,6 @@ static const char* kHoverLabels[6] = { "Turn\nSpeed Up/Slow Down", "Jump", "Roll
 static F32 kHoverLabelJustify[6] = { 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.0f };
 
 void ItemDisplay__Dropped3(MenuItem* item) { item->SetRotation(0.0f); }
-#endif
 
 // Counters
 static TextItem* gItemCounters[kNumPlaces] = { 0 };
@@ -160,7 +154,6 @@ float ItemDisplay__ScreenX(int player, float x) { return x * 640.0f; }
 
 float ItemDisplay__ScreenY(int player, float y) { return y * 448.0f; }
 
-#ifdef WHOLE_UNIT
 void ItemDisplay__Dropped4(MenuItem* item, int right) {
     item->SetScale(1.0f, 1.0f);
     item->SetRotation(0.0f);
@@ -173,7 +166,6 @@ void ItemDisplay__Dropped5(MenuItem* item) {
     item->SetScale(1.0f, 1.0f);
     item->SetWidth(156.0f);
 }
-#endif
 
 // Makes a white text; the position is in pixels.
 TextItem* ItemDisplay__CreateText(float x, float y, float height) {
@@ -260,7 +252,6 @@ void ItemDisplay__Destroy() {
     }
 }
 
-#ifdef WHOLE_UNIT
 void ItemDisplay__Dropped6(MenuItem* const* items) {
     items[0]->SetPos(224.0f, 46.0f);
     items[1]->SetPos(150.0f, 460.0f);
@@ -268,7 +259,6 @@ void ItemDisplay__Dropped6(MenuItem* const* items) {
     items[3]->SetPos(124.0f, 300.0f);
     items[4]->SetWidth(200.0f);
 }
-#endif
 
 // Shows the icon of an item with its counter in place of the last one, a negative icon only removes that. Nothing is
 // shown in the first call after the health display of the pause menu has expired.

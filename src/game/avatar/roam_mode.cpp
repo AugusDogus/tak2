@@ -20,16 +20,6 @@ void SendEventToAll(CEventDispatcher* events, int id, int data, void* sender) as
 int PlaySound_RoamMode(const char* name, float volume, void** handle, float) asm("Sfx__Play2D");
 }
 
-#ifndef WHOLE_UNIT
-extern template struct FunctorA<AvatarModeRoam>;
-#ifndef WHOLE_UNIT
-extern template struct EventFunctor<AvatarModeRoam>;
-extern template struct LazyValue<AvatarModeRoam, RayHit>;
-extern template struct LazyValue<AvatarModeRoam, S32>;
-#endif
-extern template struct LazyValue<AvatarModeRoam, F32>;
-#endif
-
 extern "C" {
 // Tables by FootEffect.
 SurfaceVolumes kSurfaceStepVolumes[NUM_FOOT_EFFECTS] = {
@@ -277,7 +267,6 @@ void AvatarModeRoam__StartCarry(AvatarModeRoam* self)
     SetNextState(self, &self->carry);
 }
 
-#ifdef WHOLE_UNIT
 // A function that retail's linker dropped, only its constant 0 is left. Nothing starts the web state any more, so it can have
 // been the one that did; the code is a guess after its two neighbours.
 void AvatarModeRoam__Dropped(AvatarModeRoam* self)
@@ -286,7 +275,6 @@ void AvatarModeRoam__Dropped(AvatarModeRoam* self)
     PutAwayHandItem(self->avatar->inventory, 0);
     SetNextState(self, &self->web);
 }
-#endif
 
 void AvatarModeRoam__StartFlea(AvatarModeRoam* self)
 {

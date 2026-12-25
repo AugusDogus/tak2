@@ -485,14 +485,12 @@ CEnemy* EnemyGroup__PickRandomOfKind(EnemyGroup* self, int kind)
     return best;
 }
 
-#ifdef WHOLE_UNIT
 // Not in retail: its linker dropped what nothing calls, but kept the constants. The code is a guess.
 void EnemyGroup__Dropped(EnemyGroup* self, Vec3f* out)
 {
     *out = self->positionSum * 0.5f;
     out->y = 0.0f;
 }
-#endif
 
 // Sets the state of all members of a kind that are in the state `from`; -1 stands for all kinds and all states.
 void EnemyGroup__SetStateOf(EnemyGroup* self, int state, int kind, int from)
