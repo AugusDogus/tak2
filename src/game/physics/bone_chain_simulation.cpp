@@ -209,7 +209,7 @@ extern "C" void DynamicBoneChain__ApplyResults(DynamicBoneChain* chain)
 // Draws the box of the chain and of those that follow it.
 extern "C" void DynamicBoneChain__DrawBox(DynamicBoneChain* chain)
 {
-    if (chain->interactiveBox || chain->unk_74) {
+    if (chain->interactiveBox || chain->showBox) {
         Vec3f lo = -chain->boxSize;
         DebugDraw__BoxTransformed(chain->boxSize, lo, chain->box, 6);
     }

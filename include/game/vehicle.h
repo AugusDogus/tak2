@@ -90,9 +90,9 @@ struct Wheel {
     F32 spinAngle;              // 0x98
     F32 staticBrakeTorque;      // 0x9C
     F32 dynamicBrakeTorque;     // 0xA0
-    S32 unk_0A4;                // 0xA4 set: the static and locked models accept any engine torque
-    S32 unk_0A8;                // 0xA8 set: the rolling model accepts any force
-    S32 unk_0AC;                // 0xAC set: both
+    S32 holdAnyTorque;           // 0xA4 set: the static and locked models accept any engine torque
+    S32 rollAnyForce;            // 0xA8 set: the rolling model accepts any force
+    S32 neverSlide;              // 0xAC set: both
     Vec3f force;                // 0xB0 force on the body, in the space of the body
     GP(ActorInterface) ground;  // 0xBC what the grip point belongs to
     GP(CStageEntity) groundActor; // 0xC0
@@ -173,9 +173,9 @@ struct Wheel {
         staticBrakeTorque = brake * staticBrakeTorqueRange + minStaticBrakeTorque;
         dynamicBrakeTorque = dynamicBrakeRatio * staticBrakeTorque;
     }
-    void SetHoldAnyTorque(int on) { unk_0A4 = on; }             // 0x80187ED0
-    void SetRollAnyForce(int on) { unk_0A8 = on; }              // 0x80187ED8
-    void SetNeverSlide(int on) { unk_0AC = on; }                // 0x80187EE0
+    void SetHoldAnyTorque(int on) { holdAnyTorque = on; }             // 0x80187ED0
+    void SetRollAnyForce(int on) { rollAnyForce = on; }              // 0x80187ED8
+    void SetNeverSlide(int on) { neverSlide = on; }                // 0x80187EE0
     // The first two values are along the suspension, the next two across it. A negative clamp stands for none.
     void SetSuspension(float stiffness, float damp, float sliderStiffness, float sliderDamp, float clamp)
     {

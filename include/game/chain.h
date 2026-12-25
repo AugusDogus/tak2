@@ -138,7 +138,7 @@ public:
     S32 skeletonLinks;              // 0x68 number of links that follow the skeleton
     F32 dt;                         // 0x6C
     S32 collided;                   // 0x70
-    S32 unk_74;                     // 0x74 draws the box, as interactiveBox does
+    S32 showBox;                    // 0x74 draws the box, as interactiveBox does
     S32 interactiveBox;             // 0x78 tunable
     char boxParent[16];             // 0x7C tunable: name of a bone
     Vec3f boxLocation;              // 0x8C tunable

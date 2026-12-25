@@ -81,7 +81,7 @@ extern "C" int Wheel__SolveRolling(Wheel* wheel, float engineTorque, float extra
     force.z = torque / wheel->radius;
     float x = force.x / wheel->friction.latStaticCOF;
     float z = force.z / wheel->friction.longStaticCOF;
-    if (wheel->unk_0A8 == 0 && wheel->unk_0AC == 0 && !(x * x + z * z <= limit * limit)) return 0;
+    if (wheel->rollAnyForce == 0 && wheel->neverSlide == 0 && !(x * x + z * z <= limit * limit)) return 0;
     Vec3f& f = out->contactForce;
     out->force = wheel->contactRot * f;
     out->grip.x = wheel->gripOffset.x;

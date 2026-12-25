@@ -357,7 +357,7 @@ void CCatapult::PostUpdate()
     if (wheelsMoved) wheelsMoved = 0;
 }
 
-static inline bool TakesAnyTorque(const Wheel* wheel) { return wheel->unk_0A4 || wheel->unk_0AC; }
+static inline bool TakesAnyTorque(const Wheel* wheel) { return wheel->holdAnyTorque || wheel->neverSlide; }
 
 extern "C" {
 // Adds the force of a wheel to the body. Tries the force models in turn: the static and the locked one hold only for an

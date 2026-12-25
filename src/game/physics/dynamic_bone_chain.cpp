@@ -95,7 +95,7 @@ int DynamicBoneChain::Attach(Instance* inst, const Mtx44* mtx)
         nodes[i - 1].radius *= 0.5f;
     }
     maxLinkLength = sqrtf(maxLinkLength);
-    unk_74 = 0;
+    showBox = 0;
     interactiveBox = 0;
     boxParent[0] = 0;
     iterationRate = 300.0f;

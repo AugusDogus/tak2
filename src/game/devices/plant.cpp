@@ -139,7 +139,7 @@ void CPlant__ApplyParams(CPlant* self)
     for (ModelBoneChain* chain = self->chains->first; chain; chain = NextChain(chain)) {
         chain->iterationRate = self->params->iterationRate.last;
         chain->globalDamping = self->params->globalDamping.last;
-        chain->unk_74 = self->params->boxDisplay.last;
+        chain->showBox = self->params->boxDisplay.last;
         Mtx44 frame;
         frame.SetEulerZXY(self->params->boxRotation.last);
         frame.SetPos(self->params->boxLocation.last);
