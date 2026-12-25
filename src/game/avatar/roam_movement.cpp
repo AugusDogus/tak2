@@ -633,19 +633,7 @@ static inline void Release(PoolMark& m)
         m.Clear();
     }
 }
-static inline PooledListChunk* Find_RoamMovement(CCollisionMgr* world, CStageEntity* query)
-{
-    MarkPool* p = &world->pool;
-    PooledListChunk* list = CCollisionMgr::NewResult(p);
-    if (!list) return 0;
-    world->Cast(list, p, query);
-    if (!list->items) {
-        Delete(list);
-        list = 0;
-    }
-    return list;
-}
-static inline int Cast(CQueryLine& q, GroundHit& h) { return h.Fill(q.GetRay(), Find_RoamMovement(gCollision, &q)); }
+static inline int Cast(CQueryLine& q, GroundHit& h) { return h.Fill(q.GetRay(), gCollision->Find(&q)); }
 
 static inline void FreeIgnored(CQuery& q)
 {
