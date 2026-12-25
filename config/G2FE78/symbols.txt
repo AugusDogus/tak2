@@ -5238,6 +5238,7 @@ MemBlock__GetAlignment = .text:0x801BD404; // type:function size:0x14
 Runtime__InitGlobals = .text:0x801BD418; // type:function size:0x2C
 Runtime__DestroyGlobals = .text:0x801BD444; // type:function size:0x2C
 Task__SwitchContext = .text:0x801BD470; // type:function size:0x154
+Task__LoadContext = .text:0x801BD518; // type:label
 Instance__InitFromModel = .text:0x801BD5C4; // type:function size:0x318
 Instance__InitFromEffect = .text:0x801BD8DC; // type:function size:0x160
 Instance__Release = .text:0x801BDA3C; // type:function size:0x38
