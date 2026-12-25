@@ -668,8 +668,8 @@ void Boar__RammedActor(ts_Actor* ts, int thread)
 }
 
 // Next point on the way to an actor, 0.1 units ahead. If that is inside a circle, the boar stays where it is, or goes 0.5 units
-// towards the centre when it is farther from it than 0.95 of the radius. Arguments: the actor, x and z of the centre, the squared radius. Pushes x, z, and
-// whether the point was inside.
+// towards the centre when it is farther from it than 0.95 of the radius. Arguments: the actor, x and z of the centre, the
+// squared radius. Pushes x, z, and whether the point was inside.
 void Boar__CheckFollowStink(ts_Actor* ts, int thread)
 {
     CActor* target = (CActor*)ts_PopInt(ts, thread);

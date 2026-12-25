@@ -185,7 +185,7 @@ struct RayHit {
                 color = h->triangle->Color();
                 shade = h->triangle->Shade();
             } else {
-                Self(Color()).Set(0.0f, 0.0f, 0.0f);
+                Self(Color()).Set(0.0f, 0.0f, 0.0f);    // Self: one more inline level, for EnemyGroup__ReserveAttackPoint
                 shade = 0.0f;
                 hasColor = 0;
             }

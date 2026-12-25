@@ -63,7 +63,8 @@ int CEnemy__FindCircuitGunk(CEnemy* self)
 }
 
 // Makes the power tower that is nearest to the home of the enemy, and within alertDist, the partner. When the tower has taken
-// enough gunk (iGunkHits) the enemy aims at the point 10 above it and follows its path; with a negative number it gives up its patrol. Returns whether there is a tower.
+// enough gunk (iGunkHits) the enemy aims at the point 10 above it and follows its path; with a negative number it gives up its
+// patrol. Returns whether there is a tower.
 int CEnemy__FindPowerTower(CEnemy* self)
 {
     int found = 0;

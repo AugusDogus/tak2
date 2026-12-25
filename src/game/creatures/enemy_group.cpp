@@ -11,8 +11,8 @@ static inline void CopyTo(Vec3f& to, const Vec3f& v) { to.x = v.x; to.y = v.y; t
 static inline void AddTo(Vec3f& to, const Vec3f& v) { to.x += v.x; to.y += v.y; to.z += v.z; }
 static inline const Vec3f& Position(const CEnemy* enemy) { return enemy->CActor::pos; }
 
-// Line query of EnemyGroup__ReserveAttackPoint: CQueryLine, RayShape and CCollisionMgr::Find with the vtable pointers as plain members.
-// The classes of game/query.h give other code in its loop.
+// Line query of EnemyGroup__ReserveAttackPoint: CQueryLine, RayShape, PooledListChunk and CCollisionMgr::Find with the vtable pointers as
+// plain members. With the shared classes the compiler keeps other addresses in registers in the loop.
 extern "C" {
 extern char CStageEntity__vtable[], CQuery__vtable[], CQueryLine__vtable[], SingleShapeInterface__vtable[], PooledListChunk__vtable[];
 }
