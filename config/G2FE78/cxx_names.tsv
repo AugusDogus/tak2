@@ -414,6 +414,7 @@ ComputeVolume__5Voice	Voice__ComputeVolume
 PlayChannel__5Voicei	Voice__PlayChannel
 Update__5VoiceUi	Voice__Update
 _._9WaterMesh	WaterMesh__Destroy
+Step__18WaterWaveGeneratorfff	WaterWaveGenerator__Step
 DebugDraw__7ZoneBox	ZoneBox__DebugDraw
 DebugDraw__10ZoneSphere	ZoneSphere__DebugDraw
 GetBoundsXZ__10ZoneSphere	ZoneSphere__GetBoundsXZ
@@ -2919,7 +2920,12 @@ _._12FlareElement	fn_802F1B64
 Draw__9LensFlareRC5Mtx44	fn_802F229C
 __11PerlinNoise	fn_802F3DB4
 Draw__15TireTrackEffectP8InstancePC5Mtx44f	fn_802F6560
+_._16WaterPoolSurface	fn_802FA7AC
+GetHeight__13WaterRingWavefff	fn_802FB828
+WaterWaveGenerator_v03__13WaterRingWave	fn_802FB94C
+Step__13WaterRingWavefff	fn_802FB950
 Draw__16WaterPoolSurfaceP8InstanceP5Mtx44f	fn_803038E0
+_._11OwnedRipple	fn_803042D4
 _._17WaterPoolFloatMap	fn_80306BF8
 _._16WaterPoolByteMap	fn_80306C44
 GetBox__12RenderBounds	fn_80307998
@@ -3363,6 +3369,7 @@ _vt.16SpriteEffectVars	lbl_8038B098
 _vt.9LensFlare	lbl_8038B1E0
 _vt.11LevelObject	lbl_8038B220
 _vt.15ImpactListeners	lbl_8038B3C8
+_vt.16WaterPoolSurface	lbl_8038B3F8
 _vt.13WaterPathMesh	lbl_8038B440
 _vt.9WaterMesh	lbl_8038B490
 _vt.10RenderNode	lbl_8038B4E0
