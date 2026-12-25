@@ -4,6 +4,10 @@
 #include "game/events.h"
 
 #ifdef WHOLE_UNIT
+// 24 bytes that no code uses lie here in retail. Two points fit: their constructor leaves no code.
+static Vec3f gUnusedPoint1;
+static Vec3f gUnusedPoint2;
+
 extern "C" {
 Flags kLayerNone(0);
 Flags kLayerTerrain(0x80000000);

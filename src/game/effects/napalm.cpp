@@ -41,6 +41,8 @@ GP(char) kNapalmTouchEffects[2] = { "NMHappyBallTrail", "NMHappyBallTrail" };
 // Makes a blob. Nothing calls this, so it is not in retail: its linker dropped it but kept the constants. The code is a guess.
 extern "C" void NapalmBlob__Dropped(NapalmBlob* self, NapalmManager* mgr, const Vec3f* pos, const Vec3f* vel, int kind)
 {
+    static S32 numMade[2];      // retail has 8 bytes of a static that no code uses
+    numMade[kind]++;
     self->mgr = mgr;
     self->kind = kind;
     if (kind == kNapalmFuel) self->settings = &GetTuningValues<NapalmBlobSettings>(gTuning, "napalmblob", "var");
