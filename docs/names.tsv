@@ -10999,6 +10999,9 @@ address	name	origin	evidence
 80406F6C	kTwoPI	descriptive	2 pi; as kPi
 80406F70	kHalfPI	descriptive	pi / 2; some files already have a const alias of this name
 80406F74	kQuarterPI	descriptive	pi / 4; frog_state.cpp already has a const alias of this name
+80406F78	kPiSquared	descriptive	pi * pi, no code uses it
+80406F7C	kInvPiSquared	descriptive	1 / (pi * pi), no code uses it
+80406F80	kInvPi	descriptive	1 / pi, no code uses it
 80406F84	kTinyLengthSq	descriptive	1e-7, a segment is a point if the square of its length is below this; #define in math/geom.h
 80406F88	kDegToRad	descriptive	pi / 180
 80406F8C	kRadToDeg	descriptive	180 / pi

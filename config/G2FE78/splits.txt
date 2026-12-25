@@ -1688,11 +1688,11 @@ game/actors/simple_update.cpp:
 game/actors/simple_members.cpp:
 	.text       start:0x8020B6F8 end:0x8020C6D4
 
-game/math/matrix.cpp:
-	.text       start:0x8020C6D4 end:0x8020F138
-
-game/math/quaternion.cpp:
-	.text       start:0x8020F138 end:0x802101E8
+game/units/matrix.cpp:
+	.text       start:0x8020C6D4 end:0x802101E8
+	.rodata     start:0x8037EC98 end:0x8037EDF8
+	.sbss       start:0x80405FA8 end:0x80405FB0
+	.sdata2     start:0x80406F68 end:0x80406F94
 
 game/camera/banjo_camera.cpp:
 	.text       start:0x802101E8 end:0x802140F8
@@ -2168,6 +2168,7 @@ game/graphics/vertex_buffer.cpp:
 game/units/zones.cpp:
 	.text       start:0x802C1648 end:0x802C5638
 	.rodata     start:0x80384A38 end:0x80384DD0
+	.sdata      start:0x80405900 end:0x80405910
 
 game/units/debug_windows.cpp:
 	.text       start:0x802C5638 end:0x802C6838

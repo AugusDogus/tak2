@@ -11,9 +11,9 @@
 
 extern "C" {
 extern const F32 kPI, kTwoPI, kHalfPI, kQuarterPI, kTinyLengthSq, kSqrt2;
-extern F32 kDegToRad, kRadToDeg;
-extern float kFloatMax;        // +infinity
-extern float kFloatMin;        // -infinity
+extern F32 kDegToRad, kRadToDeg;        // const where they are defined, but nine functions only match without it
+extern const float kFloatMax;        // +infinity
+extern const float kFloatMin;        // -infinity
 float atan2f(float, float);
 float acosf(float);
 }

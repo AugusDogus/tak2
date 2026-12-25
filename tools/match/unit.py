@@ -679,6 +679,11 @@ def check(retail: Retail, name: str, args: argparse.Namespace) -> Tuple[bool, Li
         lines.append(f"cxx_names.tsv: {len(report.renamed) + len(report.new_names())} names added; run this again")
     if args.convert:
         lines += report.convert(name) if good or args.force else ["not converted: it differs (--force to convert it anyway)"]
+    elif ".text" in certain:
+        absent = [section for section in DATA if unit.size(section) and section not in certain]
+        if absent:
+            good = False
+            lines.append(f"splits.txt gives this unit no {', '.join(absent)}: run --convert again")
     return good, lines
 
 

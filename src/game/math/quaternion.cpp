@@ -223,18 +223,48 @@ extern "C" Vec3f Vec3__RotateAboutAxis(float angle, const Vec3f& v, const Vec3f&
     return v * c + axis * (1.0f - c) * Dot(axis, v) + Cross(axis, v) * s;
 }
 
+// The constants of math/geom.h. They stand behind the functions above, which read them from memory.
+extern const F32 kPiSquared, kInvPiSquared, kInvPi;
+extern const F32 degToRad asm("kDegToRad"), radToDeg asm("kRadToDeg");      // math/geom.h has them without const
+
+const F32 kPI = 3.14159265f;
+const F32 kTwoPI = kPI * 2.0f;
+const F32 kHalfPI = kPI * 0.5f;
+const F32 kQuarterPI = kPI * 0.25f;
+const F32 kPiSquared = kPI * kPI;           // no code uses it, nor the next two
+const F32 kInvPiSquared = 1.0f / kPiSquared;
+const F32 kInvPi = 1.0f / kPI;
+const F32 kTinyLengthSq = 1.0e-7f;
+const F32 degToRad = kPI * (1.0f / 180.0f);
+const F32 radToDeg = 180.0f * kInvPi;
+const F32 kSqrt2 = 1.41421356f;
+
 static inline float FloatFromBits(int bits) { return *(F32*)&bits; }
 
-// The initialisation of the globals of this file, as the compiler writes it for
-//     float kFloatMax = FloatFromBits(0x7f800000);
-//     float kFloatMin = FloatFromBits(0xff800000);
-extern "C" void Quat__InitFloatConstants(int initialize, int priority)
-{
-    if (priority == kDefaultInitPriority && initialize) {
-        kFloatMax = FloatFromBits(0x7f800000);
-        kFloatMin = FloatFromBits(0xff800000);
-    }
-}
+const float kFloatMax = FloatFromBits(0x7f800000);
+const float kFloatMin = FloatFromBits(0xff800000);
 
-// Runs before main.
-extern "C" void Quat__ConstructStatics() { Quat__InitFloatConstants(1, kDefaultInitPriority); }
+// Functions that nothing calls: retail's linker dropped their code and kept their constants. What the code did is a guess.
+extern "C" {
+// To an axis and an angle in radians.
+void Quat__Dropped1(const Quat* q, Vec3f* axis, F32* angle)
+{
+    float s = sqrtf(LenSq(q->V()));
+    *angle = Atan2(s, q->w);
+    if (*angle > kPI) *angle = kPI;
+    if (s < 0.0001f) axis->Set(1.0f, 0.0f, 0.0f);
+    else *axis = q->V() * (1.0f / s);
+}
+void Quat__Dropped2(Quat* q)
+{
+    float length = sqrtf(LenSq(q->V()));
+    if (length > 0.0001f) q->V() *= 1.0f / length;
+}
+void Quat__Dropped3(const Quat* q, Quat* inverse)
+{
+    float k = 1.0f / (LenSq(q->V()) + q->w * q->w);
+    inverse->V() = q->V() * -k;
+    inverse->w = q->w * k;
+}
+void Quat__Dropped4(Quat* q) { q->w = sqrtf(1.0f - LenSq(q->V())); }
+}

@@ -6,7 +6,6 @@
 #include "game/query.h"
 
 extern "C" {
-extern const F32 kLowest asm("kFloatMin");      // the code needs it const, math/geom.h has it as a variable
 }
 
 GroundShadowMgr::GroundShadowMgr() : models(0), shadows(0) {}
@@ -190,7 +189,7 @@ GroundShadow* GroundShadowMgr__AllocShadow(GroundShadowMgr* self, GroundShadowMo
     shadow->distFadeStart = 0.0f;
     shadow->distFadeScale = 0.0f;
     shadow->mtx.SetIdentity();
-    shadow->mtx.m[3][1] = kLowest;
+    shadow->mtx.m[3][1] = kFloatMin;
     self->shadows.AddTail(shadow);
     SceneMgr__AttachInstance(shadow, 0, 0);
     return shadow;

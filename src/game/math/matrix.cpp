@@ -46,7 +46,12 @@ extern "C" void Matrix__LookAt(const Vec3f* eye, const Vec3f* target, const Vec3
 extern "C" int Random__Int() { return rand(); }
 
 // Random number from 0 to 1.
-extern "C" float Random__Float() { return (float)Random__Int() * (1.0f / 2147483648.0f); }
+extern "C" float Random__Float()
+{
+    int n = Random__Int();
+    float scale = 1.0f / 2147483648.0f;
+    return n * scale;
+}
 
 // Random number from -1 to 1.
 extern "C" float Random__FloatSigned()
@@ -100,6 +105,11 @@ static inline void Adjoint(const F32* s, F32* d)
 }
 static inline void Divide(Mtx33* m, float s) { m->Scale(1.0f / s); }
 
+// The functions named Dropped are not in retail: its linker dropped what nothing calls, but kept the constants. What the code did
+// is a guess.
+extern "C" void Matrix3__Dropped1(Mtx33* m, float s) { Divide(m, s); }
+extern "C" void Matrix3__Dropped2(Vec3f* v, float s) { *v *= 1.0f / s; }
+
 // Inverse of a 3x3 matrix; 0 when it is singular, with inv unchanged.
 extern "C" int Matrix3__Invert(const Mtx33* m, Mtx33* inv)
 {
@@ -131,6 +141,20 @@ extern "C" void Matrix3__Orthonormalize(Mtx33* m)
     m->m[2] = z.x; m->m[5] = z.y; m->m[8] = z.z;
 }
 
+// Scales a row whose length is nearly 1 to length 1, with the first terms of the series of 1 / sqrt(1 + e).
+static inline void Renormalize(F32* row)
+{
+    float e = row[0] * row[0] + row[1] * row[1] + row[2] * row[2] - 1.0f;
+    float k = ((-0.3125f * e + 0.375f) * e - 0.5f) * e + 1.0f;
+    row[0] *= k; row[1] *= k; row[2] *= k;
+}
+extern "C" void Matrix3__Dropped3(Mtx33* m)
+{
+    Renormalize(&m->m[0]);
+    Renormalize(&m->m[3]);
+    Renormalize(&m->m[6]);
+}
+
 // Euler angles of a rotation in radians: rotation about z, then x, then y. Returns 0 when the sine for x
 // is out of range (tested on one side only).
 extern "C" int Matrix3__ToEulerAngles(const Mtx33* m, Vec3f* angles)
@@ -138,6 +162,20 @@ extern "C" int Matrix3__ToEulerAngles(const Mtx33* m, Vec3f* angles)
     S16 unused[3];   // only takes stack space
     if (!(m->m[7] <= 1.0f)) return 0;
     angles->Set(asinf(-m->m[7]), Atan2(m->m[6], m->m[8]), Atan2(m->m[1], m->m[4]));
+    return 1;
+}
+
+// Probably two other orders of the rotations.
+extern "C" int Matrix3__Dropped4(const Mtx33* m, Vec3f* angles)
+{
+    if (!(m->m[2] <= 1.0f)) return 0;
+    angles->Set(Atan2(m->m[5], m->m[8]), asinf(-m->m[2]), Atan2(m->m[1], m->m[0]));
+    return 1;
+}
+extern "C" int Matrix3__Dropped5(const Mtx33* m, Vec3f* angles)
+{
+    if (!(m->m[1] <= 1.0f)) return 0;
+    angles->Set(Atan2(m->m[7], m->m[4]), Atan2(m->m[2], m->m[0]), asinf(-m->m[1]));
     return 1;
 }
 
@@ -244,6 +282,8 @@ extern "C" int Matrix3__Decompose(const Mtx33* m, Mtx33* rot, F32* scaleX, F32* 
     return 1;
 }
 
+extern "C" void Matrix3__Dropped6(Mtx33* m, float s) { Divide(m, s); }
+
 static inline float Det4(const Mtx44* m)
 {
     float m00 = m->m[0][0], m01 = m->m[0][1], m02 = m->m[0][2], m03 = m->m[0][3];
@@ -341,6 +381,26 @@ extern "C" int Matrix__ToEulerAngles(const Mtx44* m, Vec3f* angles)
     return 1;
 }
 
+// Matrix3__Dropped4 and Matrix3__Dropped5 for a 4x4 matrix.
+extern "C" int Matrix__Dropped1(const Mtx44* m, Vec3f* angles)
+{
+    if (m->m[0][2] > 1.0f) return 0;
+    angles->Set(Atan2(m->m[1][2], m->m[2][2]), asinf(-m->m[0][2]), Atan2(m->m[0][1], m->m[0][0]));
+    return 1;
+}
+extern "C" int Matrix__Dropped2(const Mtx44* m, Vec3f* angles)
+{
+    if (m->m[0][1] > 1.0f) return 0;
+    angles->Set(Atan2(m->m[2][1], m->m[1][1]), Atan2(m->m[0][2], m->m[0][0]), asinf(-m->m[0][1]));
+    return 1;
+}
+extern "C" void Matrix__Dropped3(Mtx44* m, const Vec3f* pos)
+{
+    m->m[0][3] = m->m[1][3] = m->m[2][3] = 0.0f;
+    m->m[3][0] = pos->x; m->m[3][1] = pos->y; m->m[3][2] = pos->z;
+    m->m[3][3] = 1.0f;
+}
+
 // Matrix3__FromDirection for a 4x4 matrix without translation.
 extern "C" int Matrix__FromDirection(Mtx44* m, const Vec3f* dir, int row, int second, int axis)
 {
@@ -362,6 +422,14 @@ extern "C" int Matrix__FromUnitDirection(Mtx44* m, const Vec3f* dir, int row, in
     }
     m->Set(r);
     return 1;
+}
+
+// Points in the space of a camera, divided by w.
+static inline float W(const Mtx44* m, const Vec3f* v) { return v->x * m->m[0][3] + v->y * m->m[1][3] + v->z * m->m[2][3] + m->m[3][3]; }
+extern "C" void Matrix__Dropped4(const Mtx44* m, const Vec3f* in, Vec3f* out) { *out = m->Transform(*in) * (1.0f / W(m, in)); }
+extern "C" void Matrix__Dropped5(const Mtx44* m, const Vec3f* in, Vec3f* out, int count)
+{
+    for (int i = 0; i < count; i++) out[i] = m->Transform(in[i]) * (1.0f / W(m, &in[i]));
 }
 
 extern "C" void Matrix__TransformPoints(const Mtx44* m, const Vec3f* in, Vec3f* out, int count)
