@@ -63,7 +63,7 @@ Every function of the game's executable has source code that compiles to the ori
 
 | Code | Source | Files |
 |---|---|---:|
-| The game, 0x800034A0–0x80188000 and 0x801AADF0–0x8030B950 | `src/game/`, one function per file | 9,180 |
+| The game, 0x800034A0–0x80188000 and 0x801AADF0–0x8030B950 (9,180 functions) | `src/game/`, 20 folders by subject | 589 |
 | zlib 1.1.4 | `src/zlib/` | 12 |
 | Nintendo's Dolphin SDK | `src/dolphin/`, `src/Runtime/` | 101 |
 | C library and maths (newlib 1.8.2), GCC support library | `src/libc/`, `src/libm/`, `src/libgcc/` | 92 |
@@ -71,12 +71,15 @@ Every function of the game's executable has source code that compiles to the ori
 | Bink video | `src/bink/` | 15 |
 | XML reader | `src/xml/` | 1 |
 
+`docs/source_layout.md` explains the headers, the naming and the compiler's traps. The names of script functions are original;
+most other names describe what the code does. `docs/names.tsv` lists the origin of every recovered name. The borders between the
+source files are ours, not the original ones.
+
 Not done: most of the game's own data is still taken from your `main.dol` at build time. See `docs/libraries.md` for how the
 libraries are set up and `THIRD_PARTY.md` for where they come from.
 
-Port: 4,681 decompiled functions have been verified live in the running game against the original code
-(`docs/port/verified_list.txt`); the app enables 2,671 of them natively (`runtime/overrides_app.txt`) and runs every other
-function as AOT-translated PowerPC.
+**The macOS port does not build from this branch.** Its tools (`build.sh`, `tools/port/`, `runtime/overrides_app.txt`) convert
+decompiled functions by file name, `src/game/fn_ADDRESS.cpp`. Use the branch `matching`, which keeps one function per file.
 
 ## Contributing
 
@@ -92,49 +95,21 @@ python3 configure.py && ninja      # downloads dtk, objdiff, wibo and the compil
 
 The compiler is SN ProDG 3.9.3 run under [wibo](https://github.com/decompals/wibo), flags `-O2 -ffast-math`, C++ with
 g++ 2.95's ABI (old non-thunk vtables). The linker is mwld; `tools/sn_sda.py` adapts small-data relocations to SN's layout.
-A full build compiles about 9,200 units; give ninja a modest `-j` (ProDG under wibo is heavy).
+A full build compiles about 800 files.
 
-### Claim a function first
+### Changing the sources
 
-Every function is one unit, `src/game/fn_XXXXXXXX.cpp`. Before you start, claim it so nobody else works on it:
+The rebuilt `main.dol` must stay byte-identical: `ninja` ends with the SHA-1 check. Read `docs/source_layout.md` first.
 
-```sh
-python3 tools/claim.py fn_80012345 --who your-github-name   # atomic: fails if someone holds it
-git add claims/fn_80012345 && git commit -m "claim fn_80012345" && git push   # a draft PR is fine
-python3 tools/claim.py --list
-```
+    python3 tools/match/strict.py FILE [NAME=ADDRESS ...] --flags="-O2 -ffast-math -fno-implement-inlines -I include"
 
-Release it with `--release` if you stop. A claim on a function that already has a unit is stale once that unit lands.
-The claim is an atomic `mkdir`, so it also works as a lock between several local sessions sharing one checkout.
+compares the functions of one file with the game: their instructions, and everything they refer to. Without `--quiet` it prints
+the instructions that differ. `config/G2FE78/splits.txt` has the address range of each file, `config/G2FE78/symbols.txt` the names,
+and `config/G2FE78/cxx_names.tsv` what the compiler calls methods, constructors and vtables. A new name goes into `symbols.txt`,
+the sources and `docs/names.tsv`. The other helpers in `tools/match/` expect one function per file (branch `matching`).
 
-### Matching workflow
-
-1. Read the original: `python3 tools/match/fn.py 80012345` prints the function's assembly (after a `ninja` build).
-2. Write `src/game/fn_80012345.cpp`. Declare callees and globals with their dtk names inside `extern "C"`, use the shared
-   types in `include/` (`math/vec.h`, `game/*.h`) and the `port/types.h` types (`S32`, `F32`, `GP(T)` …) for guest data,
-   so the unit also compiles for the host.
-3. Score it: `PRODG_FLAGS="-O2 -ffast-math" python3 tools/match/score.py src/game/fn_80012345.cpp fn_80012345` (instruction
-   diff against the DOL, relocations resolved against `symbols.txt`).
-4. At 100%: `python3 tools/match/add_unit.py fn_80012345 <size_hex> src/game/fn_80012345.cpp` adds the unit to `splits.txt`
-   and `configure.py`; `tools/match/check.sh` then rebuilds, checks the DOL SHA-1 and lists any Matching unit below 100%.
-   A function counts as matched **only** when objdiff says 100% **and** the whole DOL hash still matches.
-5. Not matching after a few honest attempts (project rule: four attempts without improvement, eight at most)? Keep the best
-   version as an **Equivalent** unit (`add_unit.py … --equivalent`). Equivalent units must pass the differential tester:
-   `python3 tools/match/ppcdiff.py fn_80012345 src/game/fn_80012345.cpp` runs the original and your code in one PowerPC
-   interpreter on identical random inputs and compares calls, memory writes and results (0 different, >0 identical, and
-   real coverage: `PPCUNCOV=1` lists original instructions never reached). `tools/match/ao_add.py` does steps 4–5 and logs
-   the result in `docs/address_order_log.tsv`.
-6. Check the host side too: `python3 tools/match/hostdiff.py fn_80012345 src/game/fn_80012345.cpp` compiles the unit for
-   the Mac and compares it with the original in the port's emulator (byte order and pointer-size mistakes).
-
-Other helpers in `tools/match/`: `fconst.py` (read float constants from the DOL), `litcheck.py`, `retlive.py` (return
-values and arguments the callers really use), `vslotaudit.py` / `offaudit.py` / `symaudit.py` (static audits of Equivalent
-units), `families.py` / `stamp.py` / `groups.py` (pattern families and duplicate groups). `docs/port/hybrid.md` and
-`docs/port/portable_source.md` explain how decompiled units become native code in the port.
-
-Pull requests: one function (or one small family) per commit, the DOL hash must match, and no generated or disc-derived
-files. Before publishing a fork or release, run `python3 tools/setup/audit.py /path/to/Tak2.iso`: it checks every tracked
-file against your disc (file hashes, DOL contents, headers) and for personal paths and secrets.
+No generated or disc-derived files. Before publishing a fork or release, run `python3 tools/setup/audit.py /path/to/Tak2.iso`: it
+checks every tracked file against your disc (file hashes, DOL contents, headers) and for personal paths and secrets.
 
 ## Legal
 
