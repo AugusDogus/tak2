@@ -28,280 +28,413 @@
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92510000,a3=0,a4=0x92520000 PPC_RET=fn_802B1C34=1,fn_802B1D60=0,fn_801BA0CC=0x92300000 PPC_POKE=0x803D6D44=0,0x8040586C=0x92100000,0x92100000=0x92110000,0x92100004=0x92110000,0x9210000c=0,0x92110000=0,0x92110004=0,0x92110008=0x92200000,0x9211000c=0x8000,0x92110010=0,0x804057E4=0x92700000,0x804058E4=0x92710000,0x803d6a44=0x92720000,0x92520000=0x00020000,0x92520010=0x92400000,0x92500078=0x92600000,0x92600000=0,0x92600004=0x92610000,0x9260000c=0x92620000,0x92610004=0x02000000,0x92600018=0x10000,0x92600014=0x00030000,0x92710000=0,0x92710020=0,0x92710010=0,0x92500000=0x00000508,0x92400000=0x3f800000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92510000,a3=0,a4=0x92520000 PPC_RET=fn_802B1C34=1,fn_802B1D60=0,fn_801BA0CC=0x92300000 PPC_POKE=0x803D6D44=0,0x8040586C=0x92100000,0x92100000=0x92110000,0x92100004=0x92110000,0x9210000c=0,0x92110000=0,0x92110004=0,0x92110008=0x92200000,0x9211000c=0x20,0x92110010=0,0x804057E4=0x92700000,0x804058E4=0x92710000,0x803d6a44=0x92720000,0x92520000=0x00020000,0x92520010=0x92400000,0x92500078=0x92600000,0x92600000=0,0x92600004=0x92610000,0x9260000c=0x92620000,0x92610004=0x02000000,0x92600018=0x10000,0x92600014=0x00030000,0x92710000=0,0x92710020=0,0x92710010=0,0x92500000=0x00000508,0x92400000=0x3f800000
 // ppcdiff-plain: off random inputs alias the matrices and scratch lists; the steered runs cover the paths
-#define F(T, p, off) PORT_F(T, p, off)
+struct M4;
+extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+struct M4 {
+    F32 m[4][4];
+    M4() {}
+    M4& operator=(const M4& o)
+    {
+        m[0][0] = o.m[0][0];
+        m[0][1] = o.m[0][1];
+        m[0][2] = o.m[0][2];
+        m[0][3] = o.m[0][3];
+        m[1][0] = o.m[1][0];
+        m[1][1] = o.m[1][1];
+        m[1][2] = o.m[1][2];
+        m[1][3] = o.m[1][3];
+        m[2][0] = o.m[2][0];
+        m[2][1] = o.m[2][1];
+        m[2][2] = o.m[2][2];
+        m[2][3] = o.m[2][3];
+        m[3][0] = o.m[3][0];
+        m[3][1] = o.m[3][1];
+        m[3][2] = o.m[3][2];
+        m[3][3] = o.m[3][3];
+        return *this;
+    }
+    // *this = a * b for affine matrices
+    void Mul(const M4& a, const M4& b)
+    {
+        PORT_TEMP0(M4, t);
+        float b00 = b.m[0][0];
+        float b10 = b.m[1][0];
+        float b20 = b.m[2][0];
+        float b30 = b.m[3][0];
+        float b01 = b.m[0][1];
+        float b11 = b.m[1][1];
+        float b21 = b.m[2][1];
+        float b31 = b.m[3][1];
+        float b02 = b.m[0][2];
+        float b12 = b.m[1][2];
+        float b22 = b.m[2][2];
+        float b32 = b.m[3][2];
+        float x, y, z;
+        x = a.m[0][0];
+        y = a.m[0][1];
+        z = a.m[0][2];
+        t.m[0][0] = x * b00 + y * b10 + z * b20;
+        t.m[0][1] = x * b01 + y * b11 + z * b21;
+        t.m[0][2] = x * b02 + y * b12 + z * b22;
+        t.m[0][3] = 0.0f;
+        x = a.m[1][0];
+        y = a.m[1][1];
+        z = a.m[1][2];
+        t.m[1][0] = x * b00 + y * b10 + z * b20;
+        t.m[1][1] = x * b01 + y * b11 + z * b21;
+        t.m[1][2] = x * b02 + y * b12 + z * b22;
+        t.m[1][3] = 0.0f;
+        x = a.m[2][0];
+        y = a.m[2][1];
+        z = a.m[2][2];
+        t.m[2][0] = x * b00 + y * b10 + z * b20;
+        t.m[2][1] = x * b01 + y * b11 + z * b21;
+        t.m[2][2] = x * b02 + y * b12 + z * b22;
+        t.m[2][3] = 0.0f;
+        x = a.m[3][0];
+        y = a.m[3][1];
+        z = a.m[3][2];
+        t.m[3][0] = x * b00 + y * b10 + z * b20 + b30;
+        t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
+        t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
+        t.m[3][3] = 1.0f;
+        fn_8000FBA0(this, &t);
+    }
+    M4 operator*(const M4& b) const
+    {
+        PORT_TEMP0(M4, r);
+        r.Mul(*this, b);
+        return r;
+    }
+};
+struct M33 {
+    F32 m[3][3];
+    M33() {}
+    // rotation part of a 4x4
+    M33(const M4& a)
+    {
+        m[0][0] = a.m[0][0]; m[0][1] = a.m[0][1]; m[0][2] = a.m[0][2];
+        m[1][0] = a.m[1][0]; m[1][1] = a.m[1][1]; m[1][2] = a.m[1][2];
+        m[2][0] = a.m[2][0]; m[2][1] = a.m[2][1]; m[2][2] = a.m[2][2];
+    }
+};
+// rotation * affine
+static inline M4 operator*(const M33& a, const M4& b)
+{
+    PORT_TEMP0(M4, t);
+    t.m[0][0] = a.m[0][0] * b.m[0][0] + a.m[0][1] * b.m[1][0] + a.m[0][2] * b.m[2][0];
+    t.m[0][1] = a.m[0][0] * b.m[0][1] + a.m[0][1] * b.m[1][1] + a.m[0][2] * b.m[2][1];
+    t.m[0][2] = a.m[0][0] * b.m[0][2] + a.m[0][1] * b.m[1][2] + a.m[0][2] * b.m[2][2];
+    t.m[0][3] = 0.0f;
+    t.m[1][0] = a.m[1][0] * b.m[0][0] + a.m[1][1] * b.m[1][0] + a.m[1][2] * b.m[2][0];
+    t.m[1][1] = a.m[1][0] * b.m[0][1] + a.m[1][1] * b.m[1][1] + a.m[1][2] * b.m[2][1];
+    t.m[1][2] = a.m[1][0] * b.m[0][2] + a.m[1][1] * b.m[1][2] + a.m[1][2] * b.m[2][2];
+    t.m[1][3] = 0.0f;
+    t.m[2][0] = a.m[2][0] * b.m[0][0] + a.m[2][1] * b.m[1][0] + a.m[2][2] * b.m[2][0];
+    t.m[2][1] = a.m[2][0] * b.m[0][1] + a.m[2][1] * b.m[1][1] + a.m[2][2] * b.m[2][1];
+    t.m[2][2] = a.m[2][0] * b.m[0][2] + a.m[2][1] * b.m[1][2] + a.m[2][2] * b.m[2][2];
+    t.m[2][3] = 0.0f;
+    t.m[3][0] = b.m[3][0];
+    t.m[3][1] = b.m[3][1];
+    t.m[3][2] = b.m[3][2];
+    t.m[3][3] = 1.0f;
+    return t;
+}
+struct M34 { F32 m[3][4]; };              // GX matrix
+struct N33 { F32 m[3][3]; };              // GX normal matrix
 extern "C" {
-extern F32 lbl_803D5FB8[], lbl_803DA5E4[], lbl_803DA554[], lbl_803847F4[], lbl_803847F8[];
-extern S32 lbl_803D6D44, lbl_803D6BE4, lbl_804058B8;
-extern char *lbl_804057E4, *lbl_804058E4, *lbl_8040586C;
-extern char lbl_803D6A08[];
-void fn_8000FBA0(void* dst, void* src);   // in a2=16
-void* fn_801BB8D8(int);
-void* fn_801BA0CC(unsigned size, int align);
+void* fn_801BA0CC(unsigned, int);
 void fn_801BADE8(void*);
+}
+// Per-frame scratch memory
+struct Block {
+    GP(Block) next;
+    GP(Block) prev;
+    GP(char) data;
+    U32 size;
+    U32 used;
+#ifdef TAK2_HOST
+    void* operator new(size_t n) { return port_alloc(n, 0); }
+#endif
+    Block(unsigned n)
+    {
+        data = (char*)fn_801BA0CC(n, 0x20);
+        fn_801BADE8(data);
+        size = n;
+        used = 0;
+    }
+    char* Alloc(unsigned n)
+    {
+        if (size - used >= n) {
+            char* p = data + used;
+            used += n;
+            return p;
+        }
+        return 0;
+    }
+};
+struct BlockList {
+    GP(Block) head;
+    GP(Block) tail;
+    S32 pad;
+    S32 count;
+    void AddHead(Block* c)
+    {
+        if (!head) {
+            tail = c;
+            head = c;
+            c->next = 0;
+            c->prev = 0;
+        } else {
+            c->next = head;
+            c->prev = 0;
+            head->prev = c;
+            head = c;
+        }
+        count++;
+    }
+    void AddTail(Block* c)
+    {
+        if (!head) {
+            tail = c;
+            head = c;
+            c->next = 0;
+            c->prev = 0;
+        } else {
+            c->next = 0;
+            c->prev = tail;
+            tail->next = c;
+            tail = c;
+        }
+        count++;
+    }
+};
+struct FrameHeap {
+    BlockList l;
+    char* Alloc(unsigned n)
+    {
+        n = (n + 0x1f) & ~0x1f;
+        Block* b = l.head;
+        char* p = 0;
+        if (n > 0x8000) {
+            b = new Block(n);
+            fn_801BADE8(b);
+            p = b->Alloc(n);
+            l.AddTail(b);
+        }
+        while (b && !p) {
+            p = b->Alloc(n);
+            if (!p) b = b->next;
+        }
+        if (!p) {
+            b = new Block(0x8000);
+            fn_801BADE8(b);
+            p = b->Alloc(n);
+            l.AddHead(b);
+        }
+        return p;
+    }
+};
+struct Stats {
+    char pad[0x35c];
+    S32 tris, stripTris, listTris, verts, drawn;
+    char pad370[0x34];
+    S32 bones;
+};
+struct Mgr { char pad[0x3c]; GP(Stats) stats; };
+struct Pass { char pad[0x28]; S32 active; };  // shadow pass
+struct World { U8 b0, state; U16 flags; };
+struct TevState { char dl[0xb14]; S32 dlSize; };
+struct Render {
+    char pad[0x10];
+    GP(TevState) cur;
+    char pad14[0xc];
+    S32 locked;
+    void Load(TevState* t);
+};
+struct Layer { U16 id; U8 b2, tevMode, wrapS, wrapT, filter, flags; char pad[0x20]; };
+struct Material { S32 x0; U8 count, pad5; Layer l[1]; };
+struct Batch {
+    GP(Batch) next;
+    GP(Material) mat;
+    char pad8[4];
+    GP(TevState) tev;
+    S32 size;
+    char pad14[2];
+    U16 tris;
+    U8 pad18, flags;
+    char pad1a[6];
+    char dl[1];
+};
+struct Mesh {
+    U8 b0, state;
+    U16 flags;
+    char pad4[0x50];
+    GP(void) pos;
+    char pad58[0x1c];
+    S32 verts;
+    GP(Batch) batches;
+    char pad7c[0xc];
+    GP(void) normals;
+    char pad8c[4];
+    GP(void) uv;
+    char pad94[4];
+    S32 numColors;
+    GP(GP(void)) colors;
+};
+struct Bone { M4 mtx; char pad40[0xa0]; };
+struct Pose { U16 count; char pad2[0xe]; GP(Bone) bones; };
+extern "C" {
+extern M4 lbl_803D5FB8;                   // view matrix
+extern M4 lbl_803DA5E4;                   // current model-view matrix
+extern M4 lbl_803DA554;                   // view to environment map
+extern Pass lbl_803D6D1C;
+extern S32 lbl_803D6BE4[];                // lighting enabled
+extern S32 lbl_804058B8;                  // default material colour
+extern GP(World) lbl_804057E4;
+extern GP(Render) lbl_804058E4;
+extern GP(FrameHeap) lbl_8040586C;
+extern Mgr lbl_803D6A08;
 void fn_801BCD70(int);
 void fn_801BCE44(int);
-void fn_802B557C(char*, void* m);   // r4 = the matrix just stored (PORT proto_asm 2026-10-06)
+void fn_802B557C(Mesh*, M4*);
 int fn_802B1C34(int);
 int fn_802B1D60(int);
-void fn_802BD6CC(char*, int, S32*);
+void fn_802BD6CC(Render*, int, S32*);
 void fn_802BA2C4(int);
-void fn_802B973C(F32*);
-void fn_802BA2E4(F32*, F32*);   // in a1=16
-void fn_8030DFF8(F32*, F32*);   // out a2=12
+void fn_802B973C(M4*);
+void fn_802BA2E4(M4*, M34*);
+void fn_8030DFF8(M34*, M34*);
 void DCFlushRange(void*, unsigned);
 void DCFlushRangeNoSync(void*, unsigned);
 void fn_8031FD50(int, void*, int);
-void fn_8032013C();
+void fn_8032013C(void);
 void fn_802B1920(int, int);
 void fn_802BFDA8(int, int, int, int);
 void fn_802BFEB4(int, int, int);
 int fn_802C00C0(int, int, int);
-void fn_80323820(char*, int);
+void fn_80323820(void*, int);
 }
-
-// Product of a 4x4 affine matrix A (rows of 4 floats, rotation in the 3x3 block, translation in row 3) with G, the middle term first then
-// the first and third terms fused; the translation row also adds G's translation.
-static inline void AffMul(F32* out, const F32* A, const F32* G) {
-    float zero = lbl_803847F4[0], one = lbl_803847F8[0];
-    for (int i = 0; i < 4; i++) {
-        const F32* a = A + i * 4;
-        for (int j = 0; j < 3; j++) {
-            float t = a[1] * G[4 + j];
-            t = a[0] * G[j] + t;
-            t = a[2] * G[8 + j] + t;
-            out[i * 4 + j] = (i == 3) ? t + G[12 + j] : t;
-        }
-        out[i * 4 + 3] = (i == 3) ? one : zero;
+inline void Render::Load(TevState* t)
+{
+    if (!locked && cur != t) {
+        fn_80323820(t, t->dlSize);
+        cur = t;
     }
 }
-// Same for a rotation-only A; the result's translation row is G's.
-static inline void RotMul(F32* out, const F32* A, const F32* G) {
-    float zero = lbl_803847F4[0], one = lbl_803847F8[0];
-    for (int i = 0; i < 3; i++) {
-        const F32* a = A + i * 4;
-        for (int j = 0; j < 3; j++) {
-            float t = a[1] * G[4 + j];
-            t = a[0] * G[j] + t;
-            t = a[2] * G[8 + j] + t;
-            out[i * 4 + j] = t;
-        }
-        out[i * 4 + 3] = zero;
-    }
-    out[12] = G[12]; out[13] = G[13]; out[14] = G[14]; out[15] = one;
+static inline int Lighting()
+{
+    if (fn_802B1C34(0x17) == 0 && fn_802B1D60(0x17) != 0) return 0;
+    return lbl_803D6BE4[0];
 }
-
-// Take `size` bytes (a multiple of 32) from the per-frame scratch blocks (list at lbl_8040586C: head, tail, ..., count +0xc; blocks hold
-// next +0, prev +4, memory +8, capacity +0xc, used +0x10). A request over 0x8000 gets its own block appended at the tail; otherwise the
-// blocks are searched from the head and a fresh 0x8000 block is put at the head when none has room.
-static inline char* ScratchAlloc(unsigned size) {
-    char* list = lbl_8040586C;
-    char* blk = F(char*, list, 0);
-    char* res = 0;
-    if (size > 0x8000) {
-        char* nb = (char*)fn_801BB8D8(0x14);
-        blk = nb;
-        char* mem = (char*)fn_801BA0CC(size, 0x20);
-        F(char*, nb, 8) = mem;
-        fn_801BADE8(mem);
-        F(unsigned, nb, 0xc) = size;
-        F(char*, nb, 0x10) = 0;
-        fn_801BADE8(nb);
-        unsigned used = F(unsigned, nb, 0x10);
-        if (F(unsigned, nb, 0xc) - used >= size) {
-            F(unsigned, nb, 0x10) = used + size;
-            res = F(char*, nb, 8) + used;
-        }
-        char* head = F(char*, list, 0);
-        if (head == 0) {
-            F(char*, list, 4) = nb;
-            F(char*, list, 0) = nb;
-            F(char*, nb, 4) = head;
-            F(char*, nb, 0) = head;
-        } else {
-            F(int, nb, 0) = 0;
-            F(char*, nb, 4) = F(char*, list, 4);
-            F(char*, F(char*, list, 4), 0) = nb;
-            F(char*, list, 4) = nb;
-        }
-        F(int, list, 0xc) = F(int, list, 0xc) + 1;
+// Draw the batches of a (skinned) model: concatenates the model matrix with the view, uploads the bone / normal matrices into
+// scratch buffers and the vertex streams to the GX ids 9..0x17, then walks the batch list setting up each draw.
+extern "C" void fn_802B410C(Mesh* o, M4* mtx, void* colors, Pose* pose)
+{
+    int flags = o->flags;
+    int shadow = lbl_803D6D1C.active;
+    int mode = 0;
+    lbl_803DA5E4 = *mtx * lbl_803D5FB8;
+    if (shadow) {
+        if (flags & 0x40) return;
+        if (flags & 0x4000) fn_802B557C(o, &lbl_803DA5E4);
+        return;
     }
-    while (blk != 0 && res == 0) {
-        unsigned used = F(unsigned, blk, 0x10);
-        if (F(unsigned, blk, 0xc) - used >= size) {
-            F(unsigned, blk, 0x10) = used + size;
-            res = F(char*, blk, 8) + used;
-        } else res = 0;
-        if (res == 0) blk = F(char*, blk, 0);
+    fn_801BCD70(3);
+    if ((flags & 0x100) && !(lbl_804057E4->flags & 0x80)) {
+        if (Lighting()) mode |= 2;
     }
-    if (res == 0) {
-        char* nb = (char*)fn_801BB8D8(0x14);
-        char* mem = (char*)fn_801BA0CC(0x8000, 0x20);
-        F(char*, nb, 8) = mem;
-        fn_801BADE8(mem);
-        F(unsigned, nb, 0xc) = 0x8000;
-        F(char*, nb, 0x10) = 0;
-        fn_801BADE8(nb);
-        unsigned used = F(unsigned, nb, 0x10);
-        if (F(unsigned, nb, 0xc) - used >= size) {
-            F(unsigned, nb, 0x10) = used + size;
-            res = F(char*, nb, 8) + used;
-        }
-        char* head = F(char*, list, 0);
-        if (head == 0) {
-            F(char*, list, 4) = nb;
-            F(char*, list, 0) = nb;
-            F(char*, nb, 4) = head;
-            F(char*, nb, 0) = head;
-        } else {
-            F(char*, nb, 0) = head;
-            F(int, nb, 4) = 0;
-            F(char*, head, 4) = nb;
-            F(char*, list, 0) = nb;
-        }
-        F(int, list, 0xc) = F(int, list, 0xc) + 1;
+    if (flags & 0x10) {
+        if (!colors && o->numColors == 1) colors = o->colors[0];
+        mode |= 1;
     }
-    return res;
-}
-
-// Draw the batches of a (skinned) model: concatenates the model matrix with the global one, uploads the bone / normal matrices into
-// scratch buffers and the vertex streams to the GX ids 9..0x17, then walks the batch list at self+0x78 setting up each draw.
-extern "C" void fn_802B410C(char* self, F32* M, int a3, char* skin) {
-    float R[16];
-    AffMul(R, M, lbl_803D5FB8);
-    float T48[16];
-    fn_8000FBA0(T48, R);
-    float W[16];
-    for (int i = 0; i < 16; i++) W[i] = T48[i];
-    for (int i = 0; i < 16; i++) lbl_803DA5E4[i] = W[i];
-    unsigned flags = F(unsigned short, self, 2);
-    if (lbl_803D6D44 != 0) {
-        if (!(flags & 0x40) && (flags & 0x4000)) fn_802B557C(self, lbl_803DA5E4);
+    fn_802BD6CC(lbl_804058E4, mode, &lbl_804058B8);
+    if (flags & 0x40) {
+        Bone* bone = pose->bones;
+        M34* pos = (M34*)lbl_8040586C->Alloc(pose->count * sizeof(M34));
+        N33* nrm = (N33*)lbl_8040586C->Alloc(pose->count * sizeof(N33));
+        M34* env;
+        if (flags & 0x2000) env = (M34*)lbl_8040586C->Alloc(pose->count * sizeof(M34));
+        for (U16 i = 0; i < pose->count; i++) {
+            PORT_TEMP0(M4, w);
+            PORT_TEMP0(M34, inv);
+            w.Mul(bone->mtx, lbl_803DA5E4);
+            fn_802BA2E4(&w, &pos[i]);
+            fn_8030DFF8(&pos[i], &inv);
+            for (int r = 0; r < 3; r++)
+                for (int c = 0; c < 3; c++) nrm[i].m[r][c] = inv.m[r][c];
+            if (flags & 0x2000) {
+                M33 rot(w);
+                PORT_TEMP0(M4, e);
+                e = rot * lbl_803DA554;
+                fn_802BA2E4(&e, &env[i]);
+            }
+            bone++;
+        }
+        DCFlushRangeNoSync(pos, pose->count * sizeof(M34));
+        DCFlushRange(nrm, pose->count * sizeof(N33));
+        fn_8031FD50(0x15, pos, sizeof(M34));
+        fn_8031FD50(0x16, nrm, sizeof(N33));
+        if (flags & 0x2000) {
+            DCFlushRange(env, pose->count * sizeof(M34));
+            fn_8031FD50(0x17, env, sizeof(M34));
+        }
     } else {
-        fn_801BCD70(3);
-        int bits = 0;
-        if (flags & 0x100) {
-            if (!(F(unsigned short, lbl_804057E4, 2) & 0x80)) {
-                int v;
-                if (fn_802B1C34(0x17) != 0) v = lbl_803D6BE4;
-                else if (fn_802B1D60(0x17) != 0) v = 0;
-                else v = lbl_803D6BE4;
-                if (v != 0) bits |= 2;
-            }
+        fn_802BA2C4(1);
+        fn_802B973C(&lbl_803DA5E4);
+        if (flags & 0x2000) {
+            M33 rot(lbl_803DA5E4);
+            PORT_TEMP0(M4, e);
+            e = rot * lbl_803DA554;
+            M34* env = (M34*)lbl_8040586C->Alloc(0x40);
+            fn_802BA2E4(&e, env);
+            DCFlushRange(env, sizeof(M34));
+            fn_8031FD50(0x17, env, sizeof(M34));
         }
-        if (flags & 0x10) {
-            if (a3 == 0 && F(int, self, 0x98) == 1) a3 = F(int, F(char*, self, 0x9c), 0);
-            bits |= 1;
-        }
-        fn_802BD6CC(lbl_804058E4, bits, &lbl_804058B8);
-        char* r21 = 0; char* r23 = 0; char* r14 = 0;
-        if (flags & 0x40) {
-            char* bone = F(char*, skin, 0x10);
-            unsigned n = F(unsigned short, skin, 0);
-            r21 = ScratchAlloc((n * 0x30 + 0x1f) & ~0x1fu);
-            n = F(unsigned short, skin, 0);
-            r23 = ScratchAlloc((n * 0x24 + 0x1f) & ~0x1fu);
-            if (flags & 0x2000) {
-                n = F(unsigned short, skin, 0);
-                r14 = ScratchAlloc((n * 0x30 + 0x1f) & ~0x1fu);
-            }
-            unsigned cnt = F(unsigned short, skin, 0);
-            float P[16];
-            float B2[16];
-            float I[16];
-            for (unsigned i = 0; i < cnt; i++) {
-                AffMul(P, (F32*)bone, lbl_803DA5E4);
-                fn_8000FBA0(W, P);
-                F32* mo = (F32*)(r21 + i * 0x30);
-                fn_802BA2E4(W, mo);
-                fn_8030DFF8(mo, I);
-                F32* nm = (F32*)(r23 + i * 0x24);
-                for (int rr = 0; rr < 3; rr++)
-                    for (int cc = 0; cc < 3; cc++) nm[rr * 3 + cc] = I[rr * 4 + cc];
-                if (flags & 0x2000) {
-                    RotMul(B2, W, lbl_803DA554);
-                    float C[16];
-                    for (int q = 0; q < 16; q++) C[q] = B2[q];
-                    fn_802BA2E4(C, (F32*)(r14 + i * 0x30));
-                }
-                bone += 0xe0;
-                cnt = F(unsigned short, skin, 0);
-            }
-            DCFlushRangeNoSync(r21, F(unsigned short, skin, 0) * 0x30);
-            DCFlushRange(r23, F(unsigned short, skin, 0) * 0x24);
-            fn_8031FD50(0x15, r21, 0x30);
-            fn_8031FD50(0x16, r23, 0x24);
-            if (flags & 0x2000) {
-                DCFlushRange(r14, F(unsigned short, skin, 0) * 0x30);
-                fn_8031FD50(0x17, r14, 0x30);
-            }
-        } else {
-            fn_802BA2C4(1);
-            fn_802B973C(lbl_803DA5E4);
-            if (flags & 0x2000) {
-                float N[16];
-                RotMul(N, lbl_803DA5E4, lbl_803DA554);
-                float C[16];
-                for (int q = 0; q < 16; q++) C[q] = N[q];
-                char* r27 = ScratchAlloc(0x40);
-                fn_802BA2E4(C, (F32*)r27);
-                DCFlushRange(r27, 0x30);
-                fn_8031FD50(0x17, r27, 0x30);
-            }
-        }
-        fn_8031FD50(9, F(char*, self, 0x54), 0xc);
-        fn_8031FD50(0xa, F(char*, self, 0x88), 3);
-        for (int id = 0xd; id <= 0x14; id++) fn_8031FD50(id, F(char*, self, 0x90), 8);
-        fn_8031FD50(0xb, (void*)a3, (flags & 0x400) ? 4 : 2);
-        fn_8032013C();
-        int t = fn_802B1C34(6);
-        int noShade = (t == 0);
-        char* batch = F(char*, self, 0x78);
-        while (batch) {
-            char* hdr = F(char*, batch, 4);
-            unsigned fl2 = F(unsigned char, batch, 0x19);
-            int count = F(unsigned char, hdr, 4);
-            char* d = hdr + 6;
-            fn_802B1920(2, (fl2 & 2) ? 2 : 1);
-            fn_802B1920(3, F(unsigned char, d, 3));
-            if (!noShade && (flags & 8)) fn_802B1920(6, ((fl2 ^ 0x40) >> 6) & 1);
-            fn_802B1920(0x13, (F(unsigned char, d, 7) & 0x40) ? 0x60 : 0);
-            int cur = 0;
-            for (int k = 0; k < count; k++, d += 0x28) {
-                fn_802BFDA8(F(unsigned short, d, 0), F(unsigned char, d, 4), F(unsigned char, d, 5), 0);
-                fn_802BFEB4(F(unsigned short, d, 0), F(unsigned char, d, 6), 0);
-                cur = fn_802C00C0(F(unsigned short, d, 0), cur, k);
-            }
-            char* st = lbl_804058E4;
-            char* obj = F(char*, batch, 0xc);
-            if (F(int, st, 0x20) == 0 && F(char*, st, 0x10) != obj) {
-                fn_80323820(obj, F(int, obj, 0xb14));
-                F(char*, st, 0x10) = obj;
-            }
-            fn_80323820(batch + 0x20, F(int, batch, 0x10));
-            char* S = F(char*, lbl_803D6A08, 0x3c);
-            if (S) {
-                unsigned n16 = F(unsigned short, batch, 0x16);
-                F(int, S, 0x35c) = F(int, S, 0x35c) + n16;
-                if (F(unsigned char, lbl_804057E4, 1) & 4) {
-                    S = F(char*, lbl_803D6A08, 0x3c);
-                    F(int, S, 0x360) = F(int, S, 0x360) + n16;
-                } else {
-                    S = F(char*, lbl_803D6A08, 0x3c);
-                    F(int, S, 0x364) = F(int, S, 0x364) + n16;
-                }
-                S = F(char*, lbl_803D6A08, 0x3c);
-                if (S) F(int, S, 0x36c) = F(int, S, 0x36c) + n16;
-            }
-            batch = F(char*, batch, 0);
-        }
-        char* S = F(char*, lbl_803D6A08, 0x3c);
-        if (S) {
-            F(int, S, 0x368) = F(int, S, 0x368) + F(int, self, 0x74);
-            if (skin != 0) {
-                S = F(char*, lbl_803D6A08, 0x3c);
-                if (S) F(int, S, 0x3a4) = F(int, S, 0x3a4) + F(unsigned short, skin, 0);
-            }
-        }
-        fn_801BCE44(3);
     }
+    fn_8031FD50(9, o->pos, 0xc);
+    fn_8031FD50(0xa, o->normals, 3);
+    fn_8031FD50(0xd, o->uv, 8);
+    fn_8031FD50(0xe, o->uv, 8);
+    fn_8031FD50(0xf, o->uv, 8);
+    fn_8031FD50(0x10, o->uv, 8);
+    fn_8031FD50(0x11, o->uv, 8);
+    fn_8031FD50(0x12, o->uv, 8);
+    fn_8031FD50(0x13, o->uv, 8);
+    fn_8031FD50(0x14, o->uv, 8);
+    fn_8031FD50(0xb, colors, flags & 0x400 ? 4 : 2);
+    fn_8032013C();
+    int noFog = fn_802B1C34(6) == 0;
+    for (Batch* b = o->batches; b; b = b->next) {
+        Material* mat = b->mat;
+        int fl = b->flags;
+        int count = mat->count;
+        Layer* l = mat->l;
+        fn_802B1920(2, fl & 2 ? 2 : 1);
+        fn_802B1920(3, l->tevMode);
+        if (!noFog && (flags & 8)) fn_802B1920(6, !(fl & 0x40));
+        fn_802B1920(0x13, l->flags & 0x40 ? 0x60 : 0);
+        int unit = 0;
+        for (int i = 0; i < count; i++, l++) {
+            fn_802BFDA8(l->id, l->wrapS, l->wrapT, 0);
+            fn_802BFEB4(l->id, l->filter, 0);
+            unit = fn_802C00C0(l->id, unit, i);
+        }
+        lbl_804058E4->Load(b->tev);
+        fn_80323820(b->dl, b->size);
+        if (lbl_803D6A08.stats) {
+            lbl_803D6A08.stats->tris += b->tris;
+            if (lbl_804057E4->state & 4)
+                lbl_803D6A08.stats->stripTris += b->tris;
+            else
+                lbl_803D6A08.stats->listTris += b->tris;
+        }
+        if (lbl_803D6A08.stats)
+            lbl_803D6A08.stats->drawn += b->tris;
+    }
+    if (lbl_803D6A08.stats)
+        lbl_803D6A08.stats->verts += o->verts;
+    if (pose && lbl_803D6A08.stats)
+        lbl_803D6A08.stats->bones += pose->count;
+    fn_801BCE44(3);
 }

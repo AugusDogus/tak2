@@ -103,250 +103,393 @@
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92510000,a3=0x92520000,a4=0x0 PPC_RET=fn_80226984=0,fn_8021912C=0,fn_8022961C=0,fn_80232E3C=0 PPC_AFTER=fn_8022BB40:a1+0x24=0;fn_802250D8:a1+0x24=0;fn_802198D0:a1+0x24=0;fn_8022411C:a1+0x24=0;fn_802334F4:a1+0x24=0;fn_8022615C:a1+0x24=0 PPC_POKE=0x9250002c=0x92600000,0x9251002c=0x92610000,0x92600000=4,0x92610000=3,0x92600024=0x92620000,0x92610024=0x92630000,0x9260001c=0x3f800000,0x9261001c=0x3f800000,0x92600010=0x3f800000,0x92620000=0x00000000,0x92620004=0x00000000,0x92620008=0x00000000,0x92630000=0x40a00000,0x92630004=0x3e800000,0x92630008=0x3e800000,0x92600004=0x00000000,0x92600008=0x00000000,0x9260000c=0x00000000,0x92600010=0x3f800000,0x92600014=0x3f800000,0x92600018=0x3f800000,0x92610004=0x40400000,0x92610008=0x40400000,0x9261000c=0x40400000,0x92610010=0x40800000,0x92610014=0x40800000,0x92610018=0x40800000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92510000,a3=0x92520000,a4=0x92700000 PPC_RET=fn_80226984=1,fn_8021912C=1,fn_8022961C=1,fn_80232E3C=1 PPC_AFTER=fn_8022BB40:a1+0x24=1;fn_802250D8:a1+0x24=1;fn_802198D0:a1+0x24=1;fn_8022411C:a1+0x24=1;fn_802334F4:a1+0x24=1;fn_8022615C:a1+0x24=1 PPC_POKE=0x9250002c=0x92600000,0x9251002c=0x92610000,0x92600000=4,0x92610000=3,0x92600024=0x92620000,0x92610024=0x92630000,0x9260001c=0x3f800000,0x9261001c=0x3f800000,0x92600010=0x3f800000,0x92620000=0x00000000,0x92620004=0x00000000,0x92620008=0x00000000,0x92630000=0x40a00000,0x92630004=0x3e800000,0x92630008=0x3e800000,0x92600004=0x00000000,0x92600008=0x00000000,0x9260000c=0x00000000,0x92600010=0x3f800000,0x92600014=0x3f800000,0x92600018=0x3f800000,0x92610004=0x40400000,0x92610008=0x40400000,0x9261000c=0x40400000,0x92610010=0x40800000,0x92610014=0x40800000,0x92610018=0x40800000,0x92700000=0x92710000,0x9270000c=0,0x92700010=0xffffffff,0x92700014=0x100000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92510000,a3=0x92520000,a4=0x0 PPC_RET=fn_80226984=1,fn_8021912C=1,fn_8022961C=1,fn_80232E3C=1 PPC_AFTER=fn_8022BB40:a1+0x24=1;fn_802250D8:a1+0x24=1;fn_802198D0:a1+0x24=1;fn_8022411C:a1+0x24=1;fn_802334F4:a1+0x24=1;fn_8022615C:a1+0x24=1 PPC_POKE=0x9250002c=0x92600000,0x9251002c=0x92610000,0x92600000=4,0x92610000=3,0x92600024=0x92620000,0x92610024=0x92630000,0x9260001c=0x3f800000,0x9261001c=0x3f800000,0x92600010=0x3f800000,0x92620000=0x00000000,0x92620004=0x00000000,0x92620008=0x00000000,0x92630000=0x40a00000,0x92630004=0x3e800000,0x92630008=0x3e800000,0x92600004=0x00000000,0x92600008=0x00000000,0x9260000c=0x00000000,0x92600010=0x3f800000,0x92600014=0x3f800000,0x92600018=0x3f800000,0x92610004=0x40400000,0x92610008=0x40400000,0x9261000c=0x40400000,0x92610010=0x40800000,0x92610014=0x40800000,0x92610018=0x40800000
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
-#include "game/pool.h"
+#include "game/vtab.h"
 extern "C" {
-extern char lbl_8037FE78[], lbl_8037FE60[], lbl_8037A2E0[], lbl_8037FDD0[], lbl_8037FE18[], lbl_803736A8[], lbl_8037FE90[], lbl_8037FE00[];
-extern char lbl_8037FEF0[], lbl_8037FF08[], lbl_8037FDA0[], lbl_8037FDE8[], lbl_8037FD88[];
-extern unsigned lbl_80407034, lbl_80406FE8, lbl_80407018, lbl_80406F9C, lbl_80406FDC, lbl_80406F94, lbl_80407050, lbl_80406FFC, lbl_80407048;
-void* fn_801BB8D8(int);
-void fn_801C14E8(char*);
-int fn_80226984(char*);
-void fn_8022BB40(char*);
-void fn_802250D8(char*);
-int fn_8022961C(char*);
-void fn_802198D0(char*);
-void fn_8022411C(char*);
-int fn_8021912C(char*);
-void fn_802334F4(char*);
-void fn_8022615C(char*);
-int fn_80232E3C(char*);
+extern char lbl_8037A2E0[], lbl_8037FDD0[], lbl_8037FE18[], lbl_803736A8[], lbl_8037FE90[], lbl_8037FE00[];
+extern char lbl_8037FEF0[], lbl_8037FF08[], lbl_8037FDA0[], lbl_8037FDE8[], lbl_8037FD88[], lbl_8037FE60[], lbl_8037FE78[];
+extern U32 lbl_80407034, lbl_80406FE8, lbl_80407018, lbl_80406F9C, lbl_80406FDC, lbl_80406F94, lbl_80407050, lbl_80406FFC, lbl_80407048;
+}
+inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
+// Bump allocator. Every block starts with a BlockHead; blocks are given back in any order.
+struct BlockHead { GP(void) arena; S32 prev; U32 top, end; };
+struct Arena {
+    GP(char) base;
+    S32 p4, p8;
+    U32 used;
+    S32 last;
+    U32 size;
+    void* Alloc(unsigned n)
+    {
+        if (used + n >= size) return 0;
+        BlockHead* p = (BlockHead*)(base + used);
+        p->prev = last;
+        last = used;
+        used += n;
+        p->top = used;
+        p->end = used;
+        return p;
+    }
+    void Free(BlockHead* b)
+    {
+        if (b->end == used) {
+            last = b->prev;
+            if (last == -1) used = 0;
+            else {
+                BlockHead* p = (BlockHead*)(base + last);
+                used = p->end;
+                p->top = used;
+            }
+        } else {
+            ((BlockHead*)(base + b->top))->prev = b->prev;
+            if (b->prev != -1) ((BlockHead*)(base + b->prev))->top = b->top;
+        }
+    }
+};
+
+// Collision shapes: 0 mesh, 1 oriented box, 2 sphere (world), 3 box, 4 sphere (local).
+struct Shape { S32 type; };
+struct Sphere : Shape {
+    char pad4[0x18];
+    F32 radius;
+    S32 f20;
+    GP(Vec3f) pos;
+    const Vec3f& Center() const { return *pos; }
+};
+struct Ball : Shape {
+    Vec3f center;
+    F32 radius;
+    const Vec3f& Center() const { return center; }
+};
+struct Bounds {
+    Vec3f lo, hi;
+    const Vec3f& Lo() const { return lo; }
+    const Vec3f& Hi() const { return hi; }
+    bool Overlaps(const Bounds& o) const
+    {
+        return !(Lo().x > o.Hi().x) && !(Hi().x < o.Lo().x) && !(Lo().y > o.Hi().y) && !(Hi().y < o.Lo().y) &&
+               !(Lo().z > o.Hi().z) && Hi().z >= o.Lo().z;
+    }
+};
+struct BoxShape : Shape { Bounds box; };
+
+// Block with a virtual destructor (first virtual)
+struct VBlock { BlockHead head; virtual ~VBlock(); };
+inline void Release(void* p)
+{
+    if (p) {
+        VBlock* v = (VBlock*)p;
+        if (v->head.arena) {
+            v->~VBlock();
+            ((Arena*)(void*)v->head.arena)->Free(&v->head);
+        } else
+            delete v;
+    }
 }
 
-// Take `size` bytes from the pool (0 if it is full); nodes carry their offset/links in +4..+0xc.
-static inline char* Carve(char* p, int size) {
-    int top = F(int, p, 0xc);
-    if ((unsigned)(top + size) >= F(unsigned, p, 0x14)) return 0;
-    char* n = F(char*, p, 0) + top;
-    F(int, n, 4) = F(int, p, 0x10);
-    int t = F(int, p, 0xc);
-    F(int, p, 0x10) = t;
-    F(int, p, 0xc) = t + size;
-    F(int, n, 8) = t + size;
-    F(int, n, 0xc) = F(int, p, 0xc);
-    return n;
+struct MeshRef {
+    S32 kind, f4, f8, fc, f10, f14;
+    char pad18[8];
+    GP(Arena) arena;
+    char pad24[0x1c];
+    MeshRef() { kind = 5; f4 = 0; f8 = 0; fc = 0; f10 = 0; f14 = 0; }
+};
+struct Tracker {
+    S32 f0, f4, f8, fc, f10, f14;
+    Tracker() { f0 = 0; fc = 0; f10 = 0; f14 = 0; }
+};
+struct Pair {
+    GP(Arena) arena;
+    S32 h4, h8, hc;
+    GP(char) vt;
+    S32 kind;
+    GP(Shape) a;
+    GP(Shape) b;
+    Pair(Arena* ar, char* v, int k, Shape* x, Shape* y) { arena = ar; kind = k; vt = v; a = x; b = y; }
+    void* operator new(unsigned n) { return ::operator new(n); }
+    void* operator new(unsigned, void* p) { return p; }
+};
+struct Pair0;
+struct Pair1;
+struct Pair2;
+struct Pair3;
+struct Pair4;
+struct Pair5;
+struct Pair6;
+struct Pair8;
+struct Pair9;
+struct Pair10;
+extern "C" {
+int fn_801C14E8(void*);
+int fn_80226984(Pair0*);
+int fn_8022BB40(Pair2*);
+int fn_802250D8(Pair1*);
+int fn_8022961C(Pair3*);
+int fn_802198D0(Pair5*);
+int fn_8022411C(Pair4*);
+int fn_8021912C(Pair6*);
+int fn_802334F4(Pair9*);
+int fn_8022615C(Pair8*);
+int fn_80232E3C(Pair10*);
 }
-static inline char* NewNode(char* pool, int size) {
-    if (pool) return Carve(pool, size);
-    return (char*)fn_801BB8D8(size);
-}
-// Initialise the common header of a pair record: pool, vtable, kind and the two shapes (order per class), flags cleared.
-static inline void PairHead(char* n, char* pool, char* vt, int kind, char* s1, char* s2) {
-    F(char*, n, 0) = pool;
-    F(char*, n, 0x10) = vt;
-    F(int, n, 0x14) = kind;
-    F(char*, n, 0x18) = s1;
-    F(char*, n, 0x1c) = s2;
-    F(int, n, 0x20) = 0;
-}
-// shared tail: a pair record built with the sub-record layout 0x28/0x68 (kinds 2 and 9 and 5)
-static inline void SubRecs(char* n, char* pool) {
-    F(int, n, 0x28) = 5;
-    F(int, n, 0x3c) = 0; F(int, n, 0x2c) = 0; F(int, n, 0x30) = 0; F(int, n, 0x34) = 0; F(int, n, 0x38) = 0;
-    F(int, n, 0x68) = 0; F(int, n, 0x7c) = 0; F(int, n, 0x74) = 0; F(int, n, 0x78) = 0;
-    F(char*, n, 0x48) = pool;
-}
-
-// Build the contact record for a pair of collision shapes (a, b): picks the pair class from the two shape types (higher type first),
-// runs its overlap test and, if they touch, links a result entry into the list `*out` allocated up front. Returns 0 if the objects are
-// linked to each other or the pool is exhausted, 1 otherwise.
-extern "C" int fn_8021EF84(char* a, char* b, GP(char)* out, char* pool) {
-    if (b == F(char*, a, 0x28)) return 0;
-    if (a == F(char*, b, 0x28)) return 0;
-    char* slot = NewNode(pool, 0x34);
-    if (slot) {
-        F(char*, slot, 0) = pool;
-        F(char*, slot, 0x10) = lbl_8037FE78;
-        F(int, slot, 0x14) = 0; F(int, slot, 0x18) = 0; F(int, slot, 0x1c) = 0; F(int, slot, 0x20) = 0;
-        F(int, slot, 0x24) = 0; F(int, slot, 0x28) = 0; F(int, slot, 0x30) = 0;
+struct Pair0 : Pair {
+    char pad20[0x14];
+    S32 f34;
+    char pad38[0x10];
+    S32 f48, f4c;
+    GP(Arena) f50;
+    char pad54[8];
+    char f5c[0x7f0 - 0x5c];
+    Pair0(Arena* ar, Shape* x, Shape* y) : Pair(ar, lbl_8037A2E0, 0, x, y) { fn_801C14E8(f5c); f50 = ar; f34 = 0; f48 = 0; }
+    int Test() { return fn_80226984(this); }
+};
+struct Pair1 : Pair {
+    U32 flags;
+    S32 hit;
+    char pad28[0x48];
+    S32 f70;
+    char pad74[0x20];
+    Pair1(Arena* ar, Shape* x, Shape* y) : Pair(ar, lbl_8037FE18, 1, x, y) { f70 = 0; flags = 0; }
+    int Test() { if (!(flags & lbl_80406FE8)) fn_802250D8(this); return hit; }
+};
+struct Pair2 : Pair {
+    U32 flags;
+    S32 hit;
+    MeshRef mesh;
+    Tracker track;
+    char pad80[0x28];
+    S32 fa8, fac;
+    Pair2(Arena* ar, Shape* x, Shape* y) : Pair(ar, lbl_8037FDD0, 2, x, y) { mesh.arena = ar; fa8 = 0; fac = 0; flags = 0; }
+    int Test() { if (!(flags & lbl_80407034)) fn_8022BB40(this); return hit; }
+};
+struct Pair3 : Pair {
+    U32 flags;
+    S32 hit;
+    Vec3f pts[48];
+    char pad[0x3e0 - 0x28 - 48 * 12];
+    Pair3(Arena* ar, Shape* x, Shape* y) : Pair(ar, lbl_803736A8, 3, x, y) { flags = 0; }
+    int Quick()
+    {
+        if (!(flags & lbl_80407018)) {
+            Vec3f d = ((Sphere*)(Shape*)a)->Center() - ((Sphere*)(Shape*)b)->Center();
+            float r = ((Sphere*)(Shape*)a)->radius + ((Sphere*)(Shape*)b)->radius;
+            hit = LenSq(d.Ref()) < r * r;
+            flags |= lbl_80407018;
+        }
+        return hit;
     }
-    *out = slot;
-    if (!slot) return 0;
-    char* sa = F(char*, a, 0x2c);
-    char* sb = F(char*, b, 0x2c);
-    char *hi, *lo;
-    if (F(int, sa, 0) < F(int, sb, 0)) { hi = sb; lo = sa; } else { hi = sa; lo = sb; }
-    int th = F(int, hi, 0), tl = F(int, lo, 0);
-    char* res = 0;          // the pair record on contact
-    char* n;
-    switch (th) {
-    case 1:
-        if (tl != 0) break;
-        n = NewNode(pool, 0x7f0);
-        if (!n) break;
-        F(char*, n, 0) = pool; F(char*, n, 0x10) = lbl_8037A2E0; F(int, n, 0x14) = 0;
-        F(char*, n, 0x18) = hi; F(char*, n, 0x1c) = lo;
-        fn_801C14E8(n + 0x5c);
-        F(int, n, 0x48) = 0; F(char*, n, 0x50) = pool; F(int, n, 0x34) = 0;
-        if (fn_80226984(n)) { res = n; break; }
-        PoolDelete(n);
-        break;
-    case 2:
-        if (tl == 0) {
-            n = NewNode(pool, 0xb0);
-            if (!n) break;
-            PairHead(n, pool, lbl_8037FDD0, 2, hi, lo);
-            SubRecs(n, pool);
-            F(int, n, 0xa8) = 0; F(int, n, 0xac) = 0;
-            if (!(F(unsigned, n, 0x20) & lbl_80407034)) fn_8022BB40(n);
-            if (F(int, n, 0x24)) { res = n; break; }
-            PoolDelete(n);
-        } else if (tl == 1) {
-            n = NewNode(pool, 0x94);
-            if (!n) break;
-            PairHead(n, pool, lbl_8037FE18, 1, lo, hi);
-            F(int, n, 0x70) = 0;
-            if (!(F(unsigned, n, 0x20) & lbl_80406FE8)) fn_802250D8(n);
-            if (F(int, n, 0x24)) { res = n; break; }
-            PoolDelete(n);
-        } else if (tl == 2) {
-            n = NewNode(pool, 0x3e0);
-            if (!n) break;
-            PairHead(n, pool, lbl_803736A8, 3, hi, lo);
-            if (!(F(unsigned, n, 0x20) & lbl_80407018)) {
-                char* pa = F(char*, F(char*, n, 0x18), 0x24);
-                char* pb = F(char*, F(char*, n, 0x1c), 0x24);
-                PORT_TEMP0(Vec3f, d);
-                d.x = F(float, pa, 0) - F(float, pb, 0);
-                d.y = F(float, pa, 4) - F(float, pb, 4);
-                d.z = F(float, pa, 8) - F(float, pb, 8);
-                PORT_TEMP0(Vec3f, sq);
-                sq.x = d.x * d.x; sq.y = d.y * d.y; sq.z = d.z * d.z;
-                float r = F(float, F(char*, n, 0x18), 0x1c) + F(float, F(char*, n, 0x1c), 0x1c);
-                float r2 = r * r;
-                float s = sq.x + sq.y + sq.z;
-                F(unsigned, n, 0x20) = F(unsigned, n, 0x20) | lbl_80407018;
-                F(int, n, 0x24) = OLt(s, r2);
-            }
-            if (F(int, n, 0x24)) {
-                if (fn_8022961C(n)) { res = n; break; }
-            }
-            PoolDelete(n);
-        }
-        break;
-    case 3:
-        if (tl == 0) {
-            n = NewNode(pool, 0x80);
-            if (!n) break;
-            PairHead(n, pool, lbl_8037FE90, 5, hi, lo);
-            SubRecs(n, pool);
-            if (!(F(unsigned, n, 0x20) & lbl_80406F9C)) fn_802198D0(n);
-            if (F(int, n, 0x24)) { res = n; break; }
-            PoolDelete(n);
-        } else if (tl == 1) {
-            n = NewNode(pool, 0x7c);
-            if (!n) break;
-            PairHead(n, pool, lbl_8037FE00, 4, lo, hi);
-            F(int, n, 0x58) = 0;
-            if (!(F(unsigned, n, 0x20) & lbl_80406FDC)) fn_8022411C(n);
-            if (F(int, n, 0x24)) { res = n; break; }
-            PoolDelete(n);
-        } else if (tl == 2) {
-            n = NewNode(pool, 0x28);
-            if (!n) break;
-            PairHead(n, pool, lbl_8037FEF0, 6, hi, lo);
-            if (fn_8021912C(n)) { res = n; break; }
-            PoolDelete(n);
-        } else if (tl == 3) {
-            n = NewNode(pool, 0x28);
-            if (!n) break;
-            PairHead(n, pool, lbl_8037FF08, 7, hi, lo);
-            if (!(F(unsigned, n, 0x20) & lbl_80406F94)) {
-                F(int, n, 0x24) = 0;
-                F(unsigned, n, 0x20) = F(unsigned, n, 0x20) | lbl_80406F94;
-                char* x = F(char*, n, 0x18);
-                char* y = F(char*, n, 0x1c);
-                int ov = 0;
-                if (!(F(float, x, 4) > F(float, y, 0x10)) && !(F(float, x, 0x10) < F(float, y, 4)) &&
-                    !(F(float, x, 8) > F(float, y, 0x14)) && !(F(float, x, 0x14) < F(float, y, 8)) &&
-                    !(F(float, x, 0xc) > F(float, y, 0x18)))
-                    ov = OGe(F(float, x, 0x18), F(float, y, 0xc));
-                F(int, n, 0x24) = ov;
-            }
-            if (F(int, n, 0x24)) { res = n; break; }
-            PoolDelete(n);
-        }
-        break;
-    case 4:
-        if (tl == 0) {
-            n = NewNode(pool, 0x80);
-            if (!n) break;
-            PairHead(n, pool, lbl_8037FDA0, 9, hi, lo);
-            SubRecs(n, pool);
-            if (!(F(unsigned, n, 0x20) & lbl_80407050)) fn_802334F4(n);
-            if (F(int, n, 0x24)) { res = n; break; }
-            PoolDelete(n);
-        } else if (tl == 1) {
-            n = NewNode(pool, 0x8c);
-            if (!n) break;
-            PairHead(n, pool, lbl_8037FDE8, 8, lo, hi);
-            F(int, n, 0x68) = 0;
-            if (!(F(unsigned, n, 0x20) & lbl_80406FFC)) fn_8022615C(n);
-            if (F(int, n, 0x24)) { res = n; break; }
-            PoolDelete(n);
-        } else if (tl == 2) {
-            n = NewNode(pool, 0x3c);
-            if (!n) break;
-            PairHead(n, pool, lbl_8037FD88, 10, hi, lo);
-            if (!(F(unsigned, n, 0x20) & lbl_80407048)) {
-                char* x = F(char*, n, 0x18);
-                char* y = F(char*, n, 0x1c);
-                char* p = F(char*, y, 0x24);
-                PORT_TEMP0(Vec3f, d);
-                d.x = F(float, x, 4) - F(float, p, 0);
-                d.z = F(float, x, 0xc) - F(float, p, 8);
-                d.y = F(float, x, 8) - F(float, p, 4);
-                PORT_TEMP0(Vec3f, sq);
-                sq.x = d.x * d.x; sq.z = d.z * d.z; sq.y = d.y * d.y;
-                float r = F(float, F(char*, n, 0x18), 0x10) + F(float, F(char*, n, 0x1c), 0x1c);
-                float r2 = r * r;
-                float s = sq.x + sq.y + sq.z;
-                F(unsigned, n, 0x20) = F(unsigned, n, 0x20) | lbl_80407048;
-                F(int, n, 0x24) = OLt(s, r2);
-            }
-            if (F(int, n, 0x24)) {
-                if (fn_80232E3C(n)) { res = n; break; }
-            }
-            PoolDelete(n);
-        }
-        break;
-    default:
-        break;
+    int Test() { return fn_8022961C(this); }
+};
+struct Pair4 : Pair {
+    U32 flags;
+    S32 hit;
+    char pad28[0x30];
+    S32 f58;
+    char pad5c[0x20];
+    Pair4(Arena* ar, Shape* x, Shape* y) : Pair(ar, lbl_8037FE00, 4, x, y) { f58 = 0; flags = 0; }
+    int Test() { if (!(flags & lbl_80406FDC)) fn_8022411C(this); return hit; }
+};
+struct Pair5 : Pair {
+    U32 flags;
+    S32 hit;
+    MeshRef mesh;
+    Tracker track;
+    Pair5(Arena* ar, Shape* x, Shape* y) : Pair(ar, lbl_8037FE90, 5, x, y) { mesh.arena = ar; flags = 0; }
+    int Test() { if (!(flags & lbl_80406F9C)) fn_802198D0(this); return hit; }
+};
+struct Pair6 : Pair {
+    U32 flags;
+    S32 hit;
+    Pair6(Arena* ar, Shape* x, Shape* y) : Pair(ar, lbl_8037FEF0, 6, x, y) { flags = 0; }
+    int Test() { return fn_8021912C(this); }
+};
+struct Pair7 : Pair {
+    U32 flags;
+    S32 hit;
+    Pair7(Arena* ar, Shape* x, Shape* y) : Pair(ar, lbl_8037FF08, 7, x, y) { flags = 0; }
+    int Test()
+    {
+        if (flags & lbl_80406F94) return hit;
+        hit = 0;
+        flags |= lbl_80406F94;
+        return hit = ((BoxShape*)(Shape*)a)->box.Overlaps(((BoxShape*)(Shape*)b)->box);
     }
-    if (!res) return 1;
-    char* e = NewNode(pool, 0x34);
-    if (!e) {
-        PoolDelete(res);
+};
+struct Pair8 : Pair {
+    U32 flags;
+    S32 hit;
+    char pad28[0x40];
+    S32 f68;
+    char pad6c[0x20];
+    Pair8(Arena* ar, Shape* x, Shape* y) : Pair(ar, lbl_8037FDE8, 8, x, y) { f68 = 0; flags = 0; }
+    int Test() { if (!(flags & lbl_80406FFC)) fn_8022615C(this); return hit; }
+};
+struct Pair9 : Pair {
+    U32 flags;
+    S32 hit;
+    MeshRef mesh;
+    Tracker track;
+    Pair9(Arena* ar, Shape* x, Shape* y) : Pair(ar, lbl_8037FDA0, 9, x, y) { mesh.arena = ar; flags = 0; }
+    int Test() { if (!(flags & lbl_80407050)) fn_802334F4(this); return hit; }
+};
+struct Pair10 : Pair {
+    U32 flags;
+    S32 hit;
+    char pad28[0x14];
+    Pair10(Arena* ar, Shape* x, Shape* y) : Pair(ar, lbl_8037FD88, 10, x, y) { flags = 0; }
+    int Quick()
+    {
+        if (!(flags & lbl_80407048)) {
+            Vec3f d = ((Ball*)(Shape*)a)->Center() - ((Sphere*)(Shape*)b)->Center();
+            float r = ((Ball*)(Shape*)a)->radius + ((Sphere*)(Shape*)b)->radius;
+            hit = LenSq(d.Ref()) < r * r;
+            flags |= lbl_80407048;
+        }
+        return hit;
+    }
+    int Test() { return fn_80232E3C(this); }
+};
+template <class T> inline T* NewPair(Arena* ar, Shape* x, Shape* y)
+{
+    if (ar) {
+        T* p = (T*)ar->Alloc(sizeof(T));
+        if (p) new (p) T(ar, x, y);
+        return p;
+    }
+    return new T(ar, x, y);
+}
+template <class T> struct Make {
+    static Pair* Do(Shape* x, Shape* y, Arena* ar)
+    {
+        T* p = NewPair<T>(ar, x, y);
+        if (p) {
+            if (p->Test()) return p;
+            Release(p);
+        }
         return 0;
     }
-    F(char*, e, 0) = pool;
-    F(char*, e, 0x10) = lbl_8037FE60;
-    F(char*, e, 0x14) = sa;
-    F(char*, e, 0x18) = sb;
-    F(int, e, 0x2c) = 1;
-    F(int, e, 0x30) = 0;
-    F(char*, e, 0x1c) = res;
-    F(int, e, 0x20) = 0;
-    F(int, e, 0x24) = 0;
-    F(int, e, 0x28) = 0;
-    char* head = *out;
-    F(int, e, 0x24) = 0;
-    F(char*, e, 0x28) = F(char*, head, 0x1c);
-    F(int, e, 0x30) = 1;
-    F(char*, e, 0x20) = head;
-    F(char*, head, 0x1c) = e;
+};
+// same for the pairs with a cheap bounding test
+template <class T> struct Make2 {
+    static Pair* Do(Shape* x, Shape* y, Arena* ar)
+    {
+        T* p = NewPair<T>(ar, x, y);
+        if (p) {
+            if (p->Quick() && p->Test()) return p;
+            Release(p);
+        }
+        return 0;
+    }
+};
+// Picks the pair class from the two shape types and keeps the pair only when the shapes touch.
+inline Pair* MakePair(Shape* x, Shape* y, Arena* ar)
+{
+    Shape *hi, *lo;
+    if (x->type >= y->type) { hi = x; lo = y; } else { hi = y; lo = x; }
+    switch (hi->type) {
+    case 0: return 0;
+    case 1:
+        switch (lo->type) {
+        case 0: return Make<Pair0>::Do(hi, lo, ar);
+        }
+        return 0;
+    case 2:
+        switch (lo->type) {
+        case 0: return Make<Pair2>::Do(hi, lo, ar);
+        case 1: return Make<Pair1>::Do(lo, hi, ar);
+        case 2: return Make2<Pair3>::Do(hi, lo, ar);
+        }
+        return 0;
+    case 3:
+        switch (lo->type) {
+        case 0: return Make<Pair5>::Do(hi, lo, ar);
+        case 1: return Make<Pair4>::Do(lo, hi, ar);
+        case 2: return Make<Pair6>::Do(hi, lo, ar);
+        case 3: return Make<Pair7>::Do(hi, lo, ar);
+        }
+        return 0;
+    case 4:
+        switch (lo->type) {
+        case 0: return Make<Pair9>::Do(hi, lo, ar);
+        case 1: return Make<Pair8>::Do(lo, hi, ar);
+        case 2: return Make2<Pair10>::Do(hi, lo, ar);
+        case 3: return 0;
+        case 4: return 0;
+        }
+    }
+    return 0;
+}
+// Contact record: list node that owns one pair.
+struct Rec {
+    GP(Arena) arena;
+    S32 h4, h8, hc;
+    GP(char) vt;
+    GP(Shape) a;
+    GP(Shape) b;
+    GP(void) head;   // the pair of a contact, or the first contact of a list
+    GP(Rec) parent;
+    S32 f24;
+    GP(Rec) next;
+    S32 f2c, f30;
+    Rec(Arena* ar, Shape* x, Shape* y, Pair* p, int k)
+    {
+        arena = ar; vt = lbl_8037FE60; a = x; b = y; head = p; parent = 0; f24 = 0; next = 0; f2c = k; f30 = 0;
+    }
+    // empty list
+    Rec(Arena* ar)
+    {
+        arena = ar; vt = lbl_8037FE78; a = 0; b = 0; head = 0; parent = 0; f24 = 0; next = 0; f30 = 0;
+    }
+    void* operator new(unsigned n) { return ::operator new(n); }
+    void* operator new(unsigned, void* p) { return p; }
+    // throw(): the arena form can return 0, so the constructor call is guarded
+    void* operator new(unsigned n, Arena* a) throw() { return a->Alloc(n); }
+    void Add(Rec* e, int flag)
+    {
+        Rec* h = (Rec*)(void*)head;
+        e->parent = this;
+        e->f24 = 0;
+        e->next = h;
+        e->f30 = flag;
+        head = e;
+    }
+};
+inline Rec* NewRec(Arena* ar, Shape* x, Shape* y, Pair* p, int k)
+{
+    return ar ? new (ar) Rec(ar, x, y, p, k) : new Rec(ar, x, y, p, k);
+}
+inline Rec* NewList(Arena* ar)
+{
+    if (ar) {
+        Rec* r = (Rec*)ar->Alloc(sizeof(Rec));
+        if (r) new ((void*)r) Rec(ar);
+        return r;
+    }
+    return new Rec(ar);
+}
+struct Body {
+    char pad0[0x28];
+    GP(Body) partner;
+    GP(Shape) shape;
+};
+// Tests the shapes of two bodies; *out receives a list with at most one contact.
+extern "C" int fn_8021EF84(Body* x, Body* y, GP(Rec)* out, Arena* ar)
+{
+    if (y == x->partner || x == y->partner) return 0;
+    Rec* list = NewList(ar);
+    *out = list;
+    if (!list) return 0;
+    Shape* a = x->shape;
+    Shape* b = y->shape;
+    Pair* p = MakePair(a, b, ar);
+    if (p) {
+        Rec* e = NewRec(ar, a, b, p, 1);
+        if (!e) {
+            Release(p);
+            return 0;
+        }
+        (*out)->Add(e, 1);
+    }
     return 1;
 }

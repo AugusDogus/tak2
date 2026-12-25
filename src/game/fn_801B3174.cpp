@@ -1,717 +1,160 @@
-#include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
-#include "math/vec.h"
-#include "game/m9.h"
-extern "C" {
-void fn_801B1C10(char* self, F32* mass, M9* inertia, Vec3f* x, M9* rot, Vec3f* v, Vec3f* w);   // Body::GetState (vtable entry +0xa8); out a2=1 a3=9 a4=3 a5=9 a6=3 a7=3
-float fn_8018CF54(float);                 // sqrtf
-extern F32 lbl_803794A4[], lbl_803794A8[], lbl_803794AC[];   // 0.0, 1.0, 1e-4
-extern char lbl_803E02F4[];              // contact effect table
-extern char lbl_803D3C58[];              // surface pair table
-void fn_802E7828(char* tbl, Vec3f* p, Vec3f* n, void* sa, void* sb, int ma, int mb, float speed, float slide);   // contact effect
-F32* fn_801B49FC(char* tbl);           // current surface pair record: [1] restitution-like, [2] friction-like
-int fn_8020CD84(F32* src, F32* dst); // 3x3 transpose
-int fn_801B6F38(F32* a, F32* b, int n, float eps);   // solve a packed symmetric n x n system (LDL^T) in place
-}
-
-// Rigid body sub-object (vptr at +0 of the body at +0x190 of the physics object; entries from +0x28 on
-// have this-delta -0x190). Vtable lbl_8036A378: +0x30 owner object (fn_80182FEC), +0x48 point velocity
-// (fn_801B0D30), +0x60 surface of a point (fn_80182FE4), +0xa8 mass properties (fn_801B1C10), +0xb0 set
-// velocities (fn_801B1D18).
-#define VTHIS(o, vo, d) ((char*)(o) + F(S16, F(GP(char), o, vo), d))
-#define VFN(R, args, o, vo, d) PORT_FNAT(R, args, F(GP(char), o, vo), (d) + 4)
-#define B_SELF(o) VFN(char*, (char*), o, 0, 0x30)(VTHIS(o, 0, 0x30))
-#define B_POINTVEL(o, p) VFN(Vec3f, (char*, Vec3f*), o, 0, 0x48)(VTHIS(o, 0, 0x48), p)
-#define B_SURFACE(o, p, n, fl) VFN(int, (char*, Vec3f*, Vec3f*, int), o, 0, 0x60)(VTHIS(o, 0, 0x60), p, n, fl)
-#define B_GETSTATE(o, m, I, x, R, v, w) VFN(void, (char*, F32*, M9*, Vec3f*, M9*, Vec3f*, Vec3f*), o, 0, 0xa8)(VTHIS(o, 0, 0xa8), m, I, x, R, v, w)
-#define B_SETVEL(o, v, w) VFN(void, (char*, Vec3f*, Vec3f*), o, 0, 0xb0)(VTHIS(o, 0, 0xb0), v, w)
-
-#define Sf(off) (&S[(off) / 4])
-
 // ppcdiff-run: PPC_VSTKFEQ=1 PPC_ARGS=a1=0x92000190,a2=0x92100190 PPC_POKE=0x92000190=0x8036A378,0x92100190=0x8036A378
 // ppcdiff-run: PPC_VSTKFEQ=1 PPC_ARGS=a1=0x92000190,a2=0x92100190 PPC_POKE=0x92000190=0x8036A378,0x92100190=0x8036A378 PPC_SEEDSTUB=1
 // ppcdiff-plain: off raw-bit inputs give |values| ~1e30 where the 6x6 solve's fused/unfused multiply-adds differ; --sane runs are exact to 1e-5
-// Two-body contact response: given the contact point p0 and normal n, compute the post-contact
-// linear/angular velocities of both bodies by solving a 6x6 system built from the bodies' masses,
-// inertia tensors (R^T I R), contact arms and momenta, and apply them. The solver works in a stack
-// frame mirror S[] (word index = original frame offset / 4): the long arithmetic was lifted
-// mechanically from the original with tools/match/sym2cpp.py, so intermediate names are tN.
-extern "C" void fn_801B3174(char* a, char* b, Vec3f* p0, Vec3f* n) {
-    char* A = a;
-    char* B = b;
-    PORT_TEMP0(F32, S[264]);
-    F32* N = (F32*)n;
-    F32* P = (F32*)p0;
-    Vec3f vA = B_POINTVEL(A, p0);
-    Vec3f vB = B_POINTVEL(B, p0);
-    float t1 = vA.x - vB.x;
-    float t2 = vA.y - vB.y;
-    float t3 = vA.z - vB.z;
-    float t4 = N[0] * t1;
-    float t5 = N[1] * t2;
-    float t6 = N[2] * t3;
-    float t7 = t4 + t5;
-    float vn = t7 + t6;                              // relative normal velocity
-    if (!(vn < lbl_803794A4[0])) return;             // separating
-    float nvn = -vn;
-    int matA = B_SURFACE(A, p0, n, -1);
-    PORT_TEMP(Vec3f, nn)(-N[0], -N[1], -N[2]);
-    int matB = B_SURFACE(B, p0, &nn, -1);
-    float t13 = N[0] * vn;
-    float t14 = N[1] * vn;
-    float t15 = N[2] * vn;
-    float t16 = t1 - t13;
-    float t17 = t2 - t14;
-    float t18 = t3 - t15;
-    char* selfA = B_SELF(A);
-    char* selfB = B_SELF(B);
-    float t19 = t16 * t16;
-    float t20 = t17 * t17;
-    float t21 = t18 * t18;
-    float t22 = t19 + t20;
-    float slide = fn_8018CF54(t22 + t21);            // sliding speed
-    fn_802E7828(lbl_803E02F4, p0, n, selfA, selfB, matA & 0xff, matB & 0xff, nvn, slide);
-    F32* rec = fn_801B49FC(lbl_803D3C58);
-    float t24 = t1 * rec[2];
-    float t25 = t2 * rec[2];
-    float t26 = t3 * rec[2];
-    float t27 = rec[1] - rec[2];
-    float t28 = t27 * vn;
-    float t29 = N[0] * t28;
-    float t30 = N[2] * t28;
-    float t31 = N[1] * t28;
-    float vt0 = t24 + t29;                           // desired post-contact relative velocity
-    float vt1 = t25 + t31;
-    float vt2 = t26 + t30;
-    B_GETSTATE(A, Sf(0x308), (M9*)Sf(0x150), (Vec3f*)Sf(0x48), (M9*)Sf(0xd8), (Vec3f*)Sf(0x58), (Vec3f*)Sf(0x78));
-    fn_8020CD84(Sf(0xd8), Sf(0x128));      // R^T
-    S[134] = S[74];
-    S[135] = S[75];
-    S[136] = S[76];
-    S[137] = S[77];
-    S[138] = S[78];
-    S[139] = S[79];
-    S[140] = S[80];
-    S[141] = S[81];
-    S[142] = S[82];
-    float t35 = S[75] * S[88];
-    float t36 = S[75] * S[87];
-    float t37 = S[75] * S[89];
-    float t38 = S[78] * S[89];
-    float t39 = S[81] * S[87];
-    float t40 = S[81] * S[89];
-    float t41 = S[74] * S[86] + t37;
-    float t42 = S[80] * S[86] + t40;
-    float t43 = S[78] * S[87];
-    float t44 = S[77] * S[86] + t38;
-    float t45 = S[81] * S[88];
-    float t46 = S[78] * S[88];
-    float t47 = S[80] * S[84] + t39;
-    float t48 = S[74] * S[84] + t36;
-    float t49 = S[82] * S[92] + t42;
-    float t50 = S[76] * S[92] + t41;
-    S[152] = t49;
-    float t51 = S[82] * S[90] + t47;
-    S[146] = t50;
-    float t52 = S[76] * S[90] + t48;
-    S[150] = t51;
-    float t53 = S[77] * S[84] + t43;
-    S[144] = t52;
-    float t54 = S[80] * S[85] + t45;
-    float t55 = S[74] * S[85] + t35;
-    float t56 = S[79] * S[92] + t44;
-    float t57 = S[79] * S[90] + t53;
-    S[149] = t56;
-    float t58 = S[77] * S[85] + t46;
-    S[147] = t57;
-    float t59 = S[82] * S[91] + t54;
-    float t60 = S[76] * S[91] + t55;
-    S[151] = t59;
-    S[145] = t60;
-    float t61 = S[79] * S[91] + t58;
-    S[148] = t61;
-    S[124] = t52;
-    S[125] = t60;
-    S[126] = t50;
-    S[127] = t57;
-    S[128] = t61;
-    S[129] = t56;
-    S[130] = t51;
-    S[131] = t59;
-    S[132] = t49;
-    S[144] = S[54];
-    S[145] = S[55];
-    S[146] = S[56];
-    S[147] = S[57];
-    S[148] = S[58];
-    S[149] = S[59];
-    S[150] = S[60];
-    S[151] = S[61];
-    S[152] = S[62];
-    float t62 = t60 * S[58];
-    float t63 = t60 * S[57];
-    float t64 = t60 * S[59];
-    float t65 = t61 * S[59];
-    float t66 = t59 * S[57];
-    float t67 = t59 * S[59];
-    float t68 = t52 * S[56] + t64;
-    float t69 = t51 * S[56] + t67;
-    float t70 = t61 * S[57];
-    float t71 = t57 * S[56] + t65;
-    float t72 = t59 * S[58];
-    float t73 = t61 * S[58];
-    float t74 = t51 * S[54] + t66;
-    float t75 = t52 * S[54] + t63;
-    float t76 = t49 * S[62] + t69;
-    float t77 = t50 * S[62] + t68;
-    S[162] = t76;
-    float t78 = t49 * S[60] + t74;
-    S[156] = t77;
-    float t79 = t50 * S[60] + t75;
-    S[160] = t78;
-    float t80 = t57 * S[54] + t70;
-    S[154] = t79;
-    float t81 = t56 * S[62] + t71;
-    float t82 = t56 * S[60] + t80;
-    S[159] = t81;
-    float t83 = t51 * S[55] + t72;
-    S[157] = t82;
-    float t84 = t52 * S[55] + t62;
-    float t85 = t57 * S[55] + t73;
-    float t86 = t49 * S[61] + t83;
-    float t87 = t50 * S[61] + t84;
-    S[161] = t86;
-    float t88 = t56 * S[61] + t85;
-    S[155] = t87;
-    S[158] = t88;
-    S[114] = t79;
-    S[115] = t87;
-    S[116] = t77;
-    S[117] = t82;
-    S[118] = t88;
-    S[119] = t81;
-    S[120] = t78;
-    S[121] = t86;
-    S[122] = t76;
-    float t89 = S[31] * S[57];
-    float t90 = S[30] * S[54] + t89;
-    float t91 = S[31] * S[58];
-    float t92 = S[31] * S[59];
-    float t93 = S[32] * S[60] + t90;
-    float t94 = S[30] * S[55] + t91;
-    float t95 = S[30] * S[56] + t92;
-    S[94] = t79;
-    float t96 = S[32] * S[61] + t94;
-    S[95] = t87;
-    float t97 = S[32] * S[62] + t95;
-    S[96] = t77;
-    S[97] = t82;
-    S[98] = t88;
-    S[99] = t81;
-    S[100] = t78;
-    S[101] = t86;
-    S[102] = t76;
-    S[114] = t93;
-    S[115] = t96;
-    S[116] = t97;
-    S[34] = t93;
-    S[35] = t96;
-    S[36] = t97;
-    B_GETSTATE(B, Sf(0x30c), (M9*)Sf(0x150), (Vec3f*)Sf(0x98), (M9*)Sf(0x100), (Vec3f*)Sf(0xa8), (Vec3f*)Sf(0xb8));
-    fn_8020CD84(Sf(0x100), Sf(0x128));      // R_B^T
-    S[134] = S[74];
-    S[135] = S[75];
-    S[136] = S[76];
-    S[137] = S[77];
-    S[138] = S[78];
-    S[139] = S[79];
-    S[140] = S[80];
-    S[141] = S[81];
-    S[142] = S[82];
-    float t98 = S[75] * S[88];
-    float t99 = S[75] * S[87];
-    float t100 = S[75] * S[89];
-    float t101 = S[78] * S[89];
-    float t102 = S[81] * S[87];
-    float t103 = S[81] * S[89];
-    float t104 = S[74] * S[86] + t100;
-    float t105 = S[80] * S[86] + t103;
-    float t106 = S[78] * S[87];
-    float t107 = S[77] * S[86] + t101;
-    float t108 = S[81] * S[88];
-    float t109 = S[78] * S[88];
-    float t110 = S[80] * S[84] + t102;
-    float t111 = S[74] * S[84] + t99;
-    float t112 = S[82] * S[92] + t105;
-    float t113 = S[76] * S[92] + t104;
-    S[152] = t112;
-    float t114 = S[82] * S[90] + t110;
-    S[146] = t113;
-    float t115 = S[76] * S[90] + t111;
-    S[150] = t114;
-    float t116 = S[77] * S[84] + t106;
-    S[144] = t115;
-    float t117 = S[80] * S[85] + t108;
-    float t118 = S[74] * S[85] + t98;
-    float t119 = S[79] * S[92] + t107;
-    float t120 = S[79] * S[90] + t116;
-    S[149] = t119;
-    float t121 = S[77] * S[85] + t109;
-    S[147] = t120;
-    float t122 = S[82] * S[91] + t117;
-    float t123 = S[76] * S[91] + t118;
-    S[151] = t122;
-    S[145] = t123;
-    float t124 = S[79] * S[91] + t121;
-    S[148] = t124;
-    S[124] = t115;
-    S[125] = t123;
-    S[126] = t113;
-    S[127] = t120;
-    S[128] = t124;
-    S[129] = t119;
-    S[130] = t114;
-    S[131] = t122;
-    S[132] = t112;
-    S[144] = S[64];
-    S[145] = S[65];
-    S[146] = S[66];
-    S[147] = S[67];
-    S[148] = S[68];
-    S[149] = S[69];
-    S[150] = S[70];
-    S[151] = S[71];
-    S[152] = S[72];
-    float t125 = t123 * S[68];
-    float t126 = t123 * S[67];
-    float t127 = t123 * S[69];
-    float t128 = t124 * S[69];
-    float t129 = t122 * S[67];
-    float t130 = t122 * S[69];
-    float t131 = t115 * S[66] + t127;
-    float t132 = t114 * S[66] + t130;
-    float t133 = t124 * S[67];
-    float t134 = t120 * S[66] + t128;
-    float t135 = t122 * S[68];
-    float t136 = t124 * S[68];
-    float t137 = t114 * S[64] + t129;
-    float t138 = t115 * S[64] + t126;
-    float t139 = t112 * S[72] + t132;
-    float t140 = t113 * S[72] + t131;
-    S[172] = t139;
-    float t141 = t112 * S[70] + t137;
-    S[166] = t140;
-    float t142 = t113 * S[70] + t138;
-    S[170] = t141;
-    float t143 = t120 * S[64] + t133;
-    S[164] = t142;
-    float t144 = t114 * S[65] + t135;
-    float t145 = t115 * S[65] + t125;
-    float t146 = t119 * S[72] + t134;
-    float t147 = t119 * S[70] + t143;
-    S[169] = t146;
-    float t148 = t120 * S[65] + t136;
-    S[167] = t147;
-    float t149 = t112 * S[71] + t144;
-    float t150 = t113 * S[71] + t145;
-    S[171] = t149;
-    S[165] = t150;
-    float t151 = t119 * S[71] + t148;
-    S[168] = t151;
-    S[114] = t142;
-    S[115] = t150;
-    S[116] = t140;
-    S[117] = t147;
-    S[118] = t151;
-    S[119] = t146;
-    S[120] = t141;
-    S[121] = t149;
-    S[122] = t139;
-    float t152 = S[47] * S[67];
-    float t153 = S[46] * S[64] + t152;
-    float t154 = S[47] * S[68];
-    float t155 = S[47] * S[69];
-    float t156 = S[48] * S[70] + t153;
-    float t157 = S[46] * S[65] + t154;
-    float t158 = S[46] * S[66] + t155;
-    S[104] = t142;
-    S[105] = t150;
-    float t159 = S[48] * S[71] + t157;
-    S[106] = t140;
-    float t160 = S[48] * S[72] + t158;
-    S[107] = t147;
-    S[108] = t151;
-    S[109] = t146;
-    S[110] = t141;
-    S[111] = t149;
-    S[112] = t139;
-    S[114] = t156;
-    S[116] = t160;
-    S[115] = t159;
-    S[50] = t156;
-    S[52] = t160;
-    S[51] = t159;
-    float t161 = S[18] - P[0];
-    float t162 = S[19] - P[1];
-    float t163 = S[20] - P[2];
-    float t164 = S[38] - P[0];
-    float t165 = S[39] - P[1];
-    float t166 = S[40] - P[2];
-    float t167 = S[23] * t163;
-    float t168 = S[23] * S[194];
-    float t169 = S[22] * S[194];
-    float t170 = S[24] * S[194];
-    S[118] = t164;
-    float t171 = t162 * S[24] - t167;
-    S[119] = t165;
-    float t172 = S[22] * t162;
-    S[120] = t166;
-    float t173 = S[42] * S[195] + t169;
-    float t174 = t161 * S[24];
-    float t175 = S[22] * t163 - t174;
-    S[114] = t161;
-    float t176 = S[43] * S[195] + t168;
-    S[115] = t162;
-    float t177 = t161 * S[23] - t172;
-    S[116] = t163;
-    float t178 = S[44] * S[195] + t170;
-    S[126] = t169;
-    S[127] = t168;
-    S[128] = t170;
-    S[122] = t173;
-    float t179 = t96 * t82;
-    float t180 = t96 * t88;
-    float t181 = t96 * t81;
-    float t182 = t93 * t79 + t179;
-    float t183 = t93 * t87 + t180;
-    float t184 = t93 * t77 + t181;
-    float t185 = t97 * t78 + t182;
-    float t186 = t97 * t86 + t183;
-    float t187 = t97 * t76 + t184;
-    S[130] = t185;
-    S[131] = t186;
-    S[132] = t187;
-    S[142] = t171;
-    S[123] = t176;
-    S[124] = t178;
-    S[144] = t177;
-    S[143] = t175;
-    S[138] = t171;
-    S[139] = t175;
-    S[140] = t177;
-    float t188 = t171 * S[194] + t185;
-    S[126] = t188;
-    float t189 = t175 * S[194] + t186;
-    S[127] = t189;
-    float t190 = t177 * S[194] + t187;
-    float t191 = t159 * t147;
-    float t192 = t159 * t151;
-    float t193 = t159 * t146;
-    float t194 = t156 * t142 + t191;
-    float t195 = t156 * t150 + t192;
-    float t196 = t156 * t140 + t193;
-    float t197 = S[43] * t166;
-    float t198 = t165 * S[44] - t197;
-    float t199 = t160 * t141 + t194;
-    float t200 = t160 * t149 + t195;
-    float t201 = t164 * S[44];
-    float t202 = S[42] * t165;
-    float t203 = t160 * t139 + t196;
-    S[146] = t198;
-    float t204 = t164 * S[43] - t202;
-    S[134] = t199;
-    float t205 = S[42] * t166 - t201;
-    S[135] = t200;
-    S[136] = t203;
-    S[128] = t190;
-    S[148] = t204;
-    S[147] = t205;
-    S[142] = t198;
-    S[143] = t205;
-    S[144] = t204;
-    float t206 = t198 * S[195];
-    S[138] = t206;
-    float t207 = t205 * S[195];
-    float t208 = t204 * S[195];
-    float t209 = t199 + t206;
-    float t210 = t200 + t207;
-    S[130] = t209;
-    float t211 = t203 + t208;
-    S[131] = t210;
-    S[132] = t211;
-    S[139] = t207;
-    S[140] = t208;
-    float t212 = lbl_803794A8[0] / S[195];
-    float t213 = S[194] * S[195];
-    float t214 = S[194] + S[195];
-    float t215 = t214 / t213;
-    float t216 = t176 * t212;
-    float t217 = t173 * t212;
-    S[157] = t216;
-    float t218 = t178 * t212;
-    S[156] = t217;
-    S[158] = t218;
-    float t219 = t216 + vt1;
-    float t220 = t217 + vt0;
-    S[153] = t219;
-    float t221 = t218 + vt2;
-    S[152] = t220;
-    float t222 = t219 * t163;
-    S[154] = t221;
-    float t223 = t220 * t162;
-    float t224 = t162 * t221 - t222;
-    float t225 = t188 * t215;
-    S[160] = t224;
-    float t226 = t189 * t215;
-    S[144] = t225;
-    float t227 = t190 * t215;
-    S[145] = t226;
-    float t228 = t161 * t221;
-    S[146] = t227;
-    float t229 = t161 * t219 - t223;
-    float t230 = t220 * t163 - t228;
-    S[162] = t229;
-    S[161] = t230;
-    S[148] = t224;
-    S[149] = t230;
-    S[150] = t229;
-    float t231 = t225 - t224;
-    float t232 = t226 - t230;
-    S[140] = t231;
-    float t233 = t227 - t229;
-    S[141] = t232;
-    float t234 = lbl_803794A8[0] / S[194];
-    S[142] = t233;
-    S[136] = t233;
-    float t235 = t176 * t234;
-    S[134] = t231;
-    float t236 = t173 * t234;
-    S[135] = t232;
-    float t237 = t178 * t234;
-    S[157] = t235;
-    float t238 = t235 - vt1;
-    S[158] = t237;
-    float t239 = t236 - vt0;
-    S[156] = t236;
-    float t240 = t237 - vt2;
-    S[152] = t239;
-    float t241 = t238 * t166;
-    float t242 = t239 * t165;
-    S[154] = t240;
-    float t243 = t165 * t240 - t241;
-    S[153] = t238;
-    float t244 = t209 * t215;
-    S[160] = t243;
-    float t245 = t210 * t215;
-    S[144] = t244;
-    float t246 = t211 * t215;
-    S[145] = t245;
-    float t247 = t164 * t240;
-    S[146] = t246;
-    float t248 = t164 * t238 - t242;
-    float t249 = t239 * t166 - t247;
-    S[162] = t248;
-    S[161] = t249;
-    S[148] = t243;
-    S[149] = t249;
-    S[150] = t248;
-    float t250 = t244 - t243;
-    float t251 = t245 - t249;
-    S[140] = t250;
-    float t252 = t246 - t248;
-    S[141] = t251;
-    S[142] = t252;
-    S[137] = t250;
-    S[139] = t252;
-    S[138] = t251;
-    float t253 = t162 * t162;
-    float t254 = t161 * t162;
-    float t255 = t161 * t163;
-    float t256 = t215 * t87 - t254;
-    float t257 = t215 * t77 - t255;
-    float t258 = t163 * t163;
-    float t259 = t161 * t161;
-    float t260 = t163 * t166;
-    S[141] = t256;
-    float t261 = t215 * t79 + t253;
-    S[142] = t257;
-    float t262 = -t162;
-    float t263 = t162 * t164;
-    float t264 = t163 * t164;
-    S[144] = t263;
-    float t265 = t261 + t258;
-    S[145] = t264;
-    float t266 = t262 * t165 - t260;
-    S[140] = t265;
-    float t267 = t215 * t88 + t259;
-    S[143] = t266;
-    float t268 = t267 + t258;
-    S[146] = t268;
-    float t269 = -t161;
-    float t270 = t164 * t164;
-    float t271 = t269 * t164;
-    float t272 = t215 * t76 + t259;
-    float t273 = t162 * t165;
-    float t274 = t215 * t139 + t270;
-    float t275 = t215 * t151 + t270;
-    float t276 = t164 * t165;
-    float t277 = t271 - t273;
-    float t278 = t162 * t163;
-    S[154] = t277;
-    float t279 = t165 * t165;
-    float t280 = t164 * t166;
-    float t281 = t215 * t81 - t278;
-    float t282 = t215 * t140 - t280;
-    float t283 = t215 * t150 - t276;
-    float t284 = t161 * t166;
-    S[147] = t281;
-    float t285 = t165 * t166;
-    S[156] = t283;
-    float t286 = t215 * t142 + t279;
-    S[157] = t282;
-    float t287 = t166 * t166;
-    S[152] = t284;
-    float t288 = t163 * t165;
-    float t289 = t161 * t165;
-    S[150] = t288;
-    float t290 = t272 + t253;
-    S[148] = t289;
-    float t291 = t275 + t287;
-    S[151] = t290;
-    float t292 = t215 * t146 - t285;
-    S[158] = t291;
-    float t293 = t274 + t279;
-    S[159] = t292;
-    float t294 = t271 - t260;
-    S[160] = t293;
-    float t295 = t286 + t287;
-    S[149] = t294;
-    S[155] = t295;
-    float t296 = t162 * t166;
-    S[153] = t296;
-    S[162] = t231;
-    S[163] = t232;
-    S[164] = t233;
-    S[165] = t250;
-    S[166] = t251;
-    S[167] = t252;
-    fn_801B6F38(Sf(0x230), Sf(0x288), 6, lbl_803794AC[0]);   // solve the packed 6x6 system in place
-    float t297 = t162 * S[164];
-    float t298 = S[163] * t163 - t297;
-    float t299 = S[162] * t163;
-    float t300 = t161 * S[163];
-    float t301 = S[162] * t162 - t300;
-    float t302 = t161 * S[164] - t299;
-    S[137] = S[165];
-    S[138] = S[166];
-    S[139] = S[167];
-    S[186] = t298;
-    S[134] = S[162];
-    S[135] = S[163];
-    S[136] = S[164];
-    S[188] = t301;
-    S[187] = t302;
-    S[182] = t298;
-    S[183] = t302;
-    S[184] = t301;
-    float t303 = vt0 + t298;
-    float t304 = vt1 + t302;
-    float t305 = vt2 + t301;
-    float t306 = t165 * S[167];
-    float t307 = S[166] * t166 - t306;
-    S[178] = t303;
-    float t308 = S[165] * t166;
-    S[179] = t304;
-    float t309 = t164 * S[166];
-    S[180] = t305;
-    float t310 = S[165] * t165 - t309;
-    float t311 = t164 * S[167] - t308;
-    S[190] = t307;
-    S[192] = t310;
-    S[191] = t311;
-    float t312 = S[194] + S[195];
-    float t313 = lbl_803794A8[0] / t312;
-    S[186] = t307;
-    S[187] = t311;
-    S[188] = t310;
-    float t314 = S[194] + S[195];
-    float t315 = lbl_803794A8[0] / t314;
-    float t316 = t303 - t307;
-    S[174] = t316;
-    float t317 = t304 - t311;
-    S[175] = t317;
-    float t318 = t305 - t310;
-    float t319 = t316 * t313;
-    S[176] = t318;
-    S[168] = t319;
-    float t320 = t318 * t313;
-    float t321 = t317 * t313;
-    S[170] = t320;
-    S[169] = t321;
-    float t322 = t173 * t315;
-    float t323 = t178 * t315;
-    float t324 = t176 * t315;
-    S[10] = t319;
-    S[12] = t320;
-    S[11] = t321;
-    S[172] = t322;
-    S[174] = t323;
-    S[173] = t324;
-    float t325 = S[163] * S[55];
-    S[122] = t322;
-    float t326 = S[162] * S[54] + t325;
-    S[124] = t323;
-    S[168] = t322;
-    S[170] = t323;
-    S[123] = t324;
-    S[169] = t324;
-    float t327 = S[163] * S[58];
-    float t328 = S[163] * S[61];
-    float t329 = t319 * S[195];
-    float t330 = S[164] * S[56] + t326;
-    float t331 = S[162] * S[57] + t327;
-    float t332 = t321 * S[195];
-    float t333 = t320 * S[195];
-    float t334 = t329 + t322;
-    float t335 = t332 + t324;
-    float t336 = t333 + t323;
-    float t337 = S[162] * S[60] + t328;
-    S[168] = t334;
-    float t338 = S[164] * S[59] + t331;
-    S[169] = t335;
-    S[170] = t336;
-    float t339 = S[164] * S[62] + t337;
-    S[172] = t329;
-    S[173] = t332;
-    S[174] = t333;
-    S[176] = t330;
-    S[177] = t338;
-    S[178] = t339;
-    B_SETVEL(A, (Vec3f*)Sf(0x2a0), (Vec3f*)Sf(0x2c0));
-    float t340 = S[166] * S[65];
-    float t341 = S[166] * S[68];
-    float t342 = S[166] * S[71];
-    float t343 = -S[194];
-    float t344 = t319 * t343;
-    float t345 = t321 * t343;
-    float t346 = t320 * t343;
-    float t347 = S[165] * S[64] + t340;
-    float t348 = S[165] * S[67] + t341;
-    float t349 = S[165] * S[70] + t342;
-    float t350 = S[167] * S[66] + t347;
-    float t351 = S[167] * S[69] + t348;
-    float t352 = t344 + t322;
-    float t353 = t345 + t324;
-    float t354 = t346 + t323;
-    float t355 = S[167] * S[72] + t349;
-    S[168] = t352;
-    S[169] = t353;
-    S[170] = t354;
-    S[176] = t350;
-    S[177] = t351;
-    S[178] = t355;
-    S[172] = t344;
-    S[173] = t345;
-    S[174] = t346;
-    B_SETVEL(B, (Vec3f*)Sf(0x2a0), (Vec3f*)Sf(0x2c0));
+#include "port/types.h"
+#include "math/vec.h"
+#include "game/vtab.h"
+static inline float X(const Vec3f& v) { return v.x; }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline void SetCross(Vec3f& r, const Vec3f& a, const Vec3f& b)
+{
+    r.Set(Y(a) * Z(b) - Y(b) * Z(a), -(X(a) * Z(b) - X(b) * Z(a)), X(a) * Y(b) - X(b) * Y(a));
+}
+static inline Vec3f Cross(const Vec3f& a, const Vec3f& b) { Vec3f r; SetCross(r, a, b); return r; }
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
+static inline Vec3f Neg(const Vec3f& v) { return Vec3f(-v.x, -v.y, -v.z); }
+static inline Vec3f operator*(float s, const Vec3f& v) { return Vec3f(v.x * s, v.y * s, v.z * s); }
+static inline Vec3f operator/(const Vec3f& v, float s) { return v * (1.0f / s); }
+static inline Vec3f operator/=(Vec3f& v, float s) { v = v / s; return v; }
+// Matrix times column vector
+static inline Vec3f MulCol(const Mtx33& M, const Vec3f& v)
+{
+    return Vec3f(v.x * M.m[0] + v.y * M.m[1] + v.z * M.m[2],
+                 v.x * M.m[3] + v.y * M.m[4] + v.z * M.m[5],
+                 v.x * M.m[6] + v.y * M.m[7] + v.z * M.m[8]);
+}
+struct M33 : public Mtx33 {
+    M33() {}
+    M33(const Mtx33& b) : Mtx33(b) {}
+    M33& operator=(const M33& b)
+    {
+        m[0] = b.m[0]; m[1] = b.m[1]; m[2] = b.m[2];
+        m[3] = b.m[3]; m[4] = b.m[4]; m[5] = b.m[5];
+        m[6] = b.m[6]; m[7] = b.m[7]; m[8] = b.m[8];
+        return *this;
+    }
+    M33 operator*(const M33& b) const
+    {
+        M33 r;
+        r.m[0] = m[0] * b.m[0] + m[1] * b.m[3] + m[2] * b.m[6];
+        r.m[1] = m[0] * b.m[1] + m[1] * b.m[4] + m[2] * b.m[7];
+        r.m[2] = m[0] * b.m[2] + m[1] * b.m[5] + m[2] * b.m[8];
+        r.m[3] = m[3] * b.m[0] + m[4] * b.m[3] + m[5] * b.m[6];
+        r.m[4] = m[3] * b.m[1] + m[4] * b.m[4] + m[5] * b.m[7];
+        r.m[5] = m[3] * b.m[2] + m[4] * b.m[5] + m[5] * b.m[8];
+        r.m[6] = m[6] * b.m[0] + m[7] * b.m[3] + m[8] * b.m[6];
+        r.m[7] = m[6] * b.m[1] + m[7] * b.m[4] + m[8] * b.m[7];
+        r.m[8] = m[6] * b.m[2] + m[7] * b.m[5] + m[8] * b.m[8];
+        return r;
+    }
+};
+struct SurfacePair { F32 x0; F32 bounce; F32 slide; };
+extern "C" {
+extern char lbl_803E02F4[];
+extern char lbl_803D3C58[];
+void fn_802E7828(void*, float, float, const Vec3f*, const Vec3f*, int, int, U8, U8);
+SurfacePair* fn_801B49FC(void*, int, int);
+int fn_8020CD84(const Mtx33*, Mtx33*);   // transpose
+int fn_801B6F38(F32*, F32*, int, float);   // solves a packed symmetric system in place
+}
+// Symmetric 6x6 matrix, upper triangle by rows
+struct Sym66 {
+    F32 m[21];
+};
+static inline bool Separating(float vn) { return vn >= 0.0f; }
+// Report an impact: normal speed v, sliding velocity t
+static inline void Impact(float v, const Vec3f& t, const Vec3f* p, const Vec3f* n, int surface, int k, U8 mat, U8 other)
+{
+    fn_802E7828(lbl_803E02F4, v, t.Length(), p, n, surface, k, mat, other);
+}
+struct Body {
+    VS5(a)
+    virtual int Surface();                                    // V5
+    VS2(b)
+    virtual Vec3f VelocityAt(const Vec3f& p);                 // V8
+    VS2(c)
+    virtual int MaterialAt(const Vec3f& p, const Vec3f& n, int k);  // V11
+    VS8(d)
+    virtual void GetState(F32* mass, Mtx33* inertia, Vec3f* center, Mtx33* orient, Vec3f* vel, Vec3f* angVel);  // V20
+    virtual void SetVelocity(const Vec3f& vel, const Vec3f& angVel);  // V21
+};
+// Contact response between two bodies at point p with normal n: solves a 6x6 system for the new angular
+// momenta (w[0], w[1]) and derives the common impulse, then sets the velocities of both bodies.
+extern "C" void fn_801B3174(Body* a, Body* b, const Vec3f& p, const Vec3f& n)
+{
+    Vec3f pva = a->VelocityAt(p);
+    Vec3f pvb = b->VelocityAt(p);
+    Vec3f rel = pva - pvb;
+    float vn = Dot(n, rel);
+    if (!Separating(vn)) {
+        int matA = a->MaterialAt(p, n, -1);
+        int matB = b->MaterialAt(p, Neg(n), -1);
+        Vec3f t = rel - n * vn;
+        Impact(-vn, t, &p, &n, a->Surface(), b->Surface(), matA, matB);
+        SurfacePair* sp = fn_801B49FC(lbl_803D3C58, matA, matB);
+        rel = rel * sp->slide + n * ((sp->bounce - sp->slide) * vn);
+        Vec3f ca, va, wa, la;
+        Vec3f cb, vb, wb, lb;
+        Mtx33 ra, rb, rt;
+        M33 in, ia, ib;
+        float ma, mb;
+        a->GetState(&ma, &in, &ca, &ra, &va, &wa);
+        fn_8020CD84(&ra, &rt);
+        ia = M33(rt) * in * M33(ra);
+        la = wa * ra;
+        b->GetState(&mb, &in, &cb, &rb, &vb, &wb);
+        fn_8020CD84(&rb, &rt);
+        ib = M33(rt) * in * M33(rb);
+        lb = wb * rb;
+        Vec3f da = ca - p;
+        Vec3f db = cb - p;
+        Vec3f mom = va * ma + vb * mb;
+        Vec3f ha = la * ia + ma * Cross(da, va);
+        Vec3f hb = lb * ib + mb * Cross(db, vb);
+        Vec3f w[2];
+        float mu = (ma + mb) / (ma * mb);
+        w[0] = ha * mu - Cross(da, mom / mb + rel);
+        w[1] = hb * mu - Cross(db, mom / ma - rel);
+        Sym66 s;
+        s.m[0] = mu * ia.m[0] + da.y * da.y + da.z * da.z;
+        s.m[1] = mu * ia.m[1] - da.x * da.y;
+        s.m[2] = mu * ia.m[2] - da.x * da.z;
+        s.m[3] = -da.y * db.y - da.z * db.z;
+        s.m[4] = da.y * db.x;
+        s.m[5] = da.z * db.x;
+        s.m[6] = mu * ia.m[4] + da.x * da.x + da.z * da.z;
+        s.m[7] = mu * ia.m[5] - da.y * da.z;
+        s.m[8] = da.x * db.y;
+        s.m[9] = -da.x * db.x - da.z * db.z;
+        s.m[10] = da.z * db.y;
+        s.m[11] = mu * ia.m[8] + da.x * da.x + da.y * da.y;
+        s.m[12] = da.x * db.z;
+        s.m[13] = da.y * db.z;
+        s.m[14] = -da.x * db.x - da.y * db.y;
+        s.m[15] = mu * ib.m[0] + db.y * db.y + db.z * db.z;
+        s.m[16] = mu * ib.m[1] - db.x * db.y;
+        s.m[17] = mu * ib.m[2] - db.x * db.z;
+        s.m[18] = mu * ib.m[4] + db.x * db.x + db.z * db.z;
+        s.m[19] = mu * ib.m[5] - db.y * db.z;
+        s.m[20] = mu * ib.m[8] + db.x * db.x + db.y * db.y;
+        F32 x[6];
+        x[0] = w[0].x;
+        x[1] = w[0].y;
+        x[2] = w[0].z;
+        x[3] = w[1].x;
+        x[4] = w[1].y;
+        x[5] = w[1].z;
+        fn_801B6F38(s.m, x, 6, 0.0001f);
+        w[0].x = x[0];
+        w[0].y = x[1];
+        w[0].z = x[2];
+        w[1].x = x[3];
+        w[1].y = x[4];
+        w[1].z = x[5];
+        rel = (rel + Cross(w[0], da) - Cross(w[1], db)) / (ma + mb);
+        mom /= ma + mb;
+        a->SetVelocity(rel * mb + mom, MulCol(ra, w[0]));
+        b->SetVelocity(rel * -ma + mom, MulCol(rb, w[1]));
+    }
 }

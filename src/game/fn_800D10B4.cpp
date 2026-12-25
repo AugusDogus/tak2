@@ -10,105 +10,136 @@
 // ppcdiff-run: PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_CMPVALS=1
 // ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1 PPC_FEWVALS=3
-// ppcdiff: static tbl=lbl_803BF77C _.tmp_0=lbl_80405BA4
-#define F(T, p, off) PORT_F(T, p, off)
+// ppcdiff: static eye=lbl_803BF77C _.tmp_0=lbl_80405BA4
 #include "port/types.h"
-extern "C" float lbl_8035CFAC[];
-#define VEC_ONE lbl_8035CFAC[0]
 #include "math/vec.h"
-#include "game/m4.h"
-extern "C" {
-extern F32 lbl_8035CF9C[];
-extern F32 lbl_8035CFA0[];
-extern F32 lbl_8035CFA4[];
-extern F32 lbl_8035CFA8[];
-extern F32 lbl_8035CFB0[];
-extern F32 lbl_8035CFB4[];
-extern F32 lbl_8035CFB8[];
-extern F32 lbl_8035CFBC[];
-extern F32 lbl_8035CFC0[];
-extern F32 lbl_8035CFC4[];
-extern F32 lbl_8035CFC8[];
-extern F32 lbl_803D5278[];
-extern S32 lbl_803D6A94;
-extern S32 lbl_80405F88;
-extern S32 lbl_804050CC;
-extern S32 lbl_804050D0;
-extern U8 lbl_804050D3;
-extern U8 lbl_804050C4;
-char* fn_8029AC10(int);  // returns &lbl_803D5340
-void fn_80291AAC(int, S32*);   // in a2=1
-float fn_801CDFCC(int*, float, float);
-char* fn_8023B9D0(char*, int);
-void fn_8000FBA0(void*, void*);
-void fn_802918DC(int, Vec3f*);
-void fn_80291A40(int, Vec3f*);
-float fn_8018D424(float);
-}
-
-// Feedback of the grapple rope ends (two handles at +0xacc): near enough and facing the camera
-// the ends get positioned in the object's inverse frame and tinted by distance and a flicker
-// (+0xadc phase); otherwise (far, hidden or backfacing) both are sent the stop message.
-static inline float Abs(float x) { return __builtin_fabs(x); }
-
-extern "C" void fn_800D10B4(char* p) {
-    char* q = fn_8029AC10(0);
-    Vec3f d = F(Vec3f, q, 0x2c4) - F(Vec3f, p, 0x34);
-    float dist2 = (d * d).Ref().Sum();
-    char* me = F(GP(char), p, 0x80);
-    if (!(F(U16, me, 2) & 1) && F(S32, F(GP(char), me, 0x94), 0xc) == lbl_803D6A94 &&
-        dist2 <= lbl_8035CF9C[0]) {
-        float dt = lbl_803D5278[0];
-        float r = fn_801CDFCC(&lbl_80405F88, lbl_8035CFA0[0], lbl_8035CFA4[0]);
-        float ph = dt * r + F(F32, p, 0xadc);
-        int on = F(S32, p, 0xad8);
-        F(F32, p, 0xadc) = ph;
-        if (on == 0) F(F32, p, 0xadc) = lbl_8035CFA8[0];
-        char* t = fn_8023B9D0(p, lbl_804050C4);
-        M4 X;
-        MulAffine(X, F(M4, t, 0), F(M4, F(GP(char), p, 0x80), 0x10), lbl_8035CFA8[0], lbl_8035CFAC[0]);
-        M4 Inv;
-        fn_8000FBA0(&Inv, &X);
-        d = Vec3f(Inv.m[2][0], Inv.m[2][1], Inv.m[2][2]);
-        char* q2 = fn_8029AC10(0) + 0x284;
-        Vec3f W = F(Vec3f, q2, 0x20);
-        float dot = (d * W).Ref().Sum();
-        if (!(dot > lbl_8035CFA8[0])) {
-            PORT_TEMP0(S32, tmp); tmp = lbl_804050CC;
-            fn_80291AAC(F(S32, p, 0xacc), &tmp);
-            tmp = lbl_804050CC;
-            fn_80291AAC(F(S32, p, 0xad0), &tmp);
-            return;
-        }
-        d.Normalize();
-        float f29 = lbl_8035CFB0[0];
-        float len = fn_8018CF54(dist2);
-        if (len > lbl_8035CFB4[0]) f29 = ((len - lbl_8035CFB4[0]) * lbl_8035CFB8[0] + lbl_8035CFAC[0]) * f29;
-        for (int i = 0; i < 2; i++) {
-            static Vec3f tbl[2] = {
-                Vec3f(lbl_8035CFBC[0], lbl_8035CFC0[0], lbl_8035CFC4[0]),
-                Vec3f(lbl_8035CFC8[0], lbl_8035CFC0[0], lbl_8035CFC4[0]),
-            };
-            Vec3f v = tbl[i];
-            Vec3f P(v.x * Inv.m[0][0] + v.y * Inv.m[1][0] + v.z * Inv.m[2][0] + Inv.m[3][0],
-                    v.x * Inv.m[0][1] + v.y * Inv.m[1][1] + v.z * Inv.m[2][1] + Inv.m[3][1],
-                    v.x * Inv.m[0][2] + v.y * Inv.m[1][2] + v.z * Inv.m[2][2] + Inv.m[3][2]);
-            fn_802918DC(F(S32, p, 0xacc + i * 4), &P);
-            fn_80291A40(F(S32, p, 0xacc + i * 4), &d);
-            float s = fn_8018D424(F(F32, p, 0xadc));
-            volatile int alpha = (int)(f29 * Abs(s));     // through a signed int, as the original (fctiwz, low byte)
-            ((U8*)&lbl_804050D0)[3] = (U8)alpha;        // the alpha byte of the colour word read just below
-            PORT_TEMP0(S32, msg); msg = lbl_804050D0;
-            fn_80291AAC(F(S32, p, 0xacc + i * 4), &msg);
-        }
-        F(S32, p, 0xad8) = 1;
-    } else {
-        if (F(S32, p, 0xad8) != 0) {
-            PORT_TEMP0(S32, tmp); tmp = lbl_804050CC;
-            fn_80291AAC(F(S32, p, 0xacc), &tmp);
-            tmp = lbl_804050CC;
-            fn_80291AAC(F(S32, p, 0xad0), &tmp);
-            F(S32, p, 0xad8) = 0;
-        }
+struct M4;
+extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+struct M4 {
+    F32 m[4][4];
+    Vec3f Fwd() const { return Vec3f(m[2][0], m[2][1], m[2][2]); }
+    Vec3f Xform(const Vec3f& v) const
+    {
+        float x = v.x, y = v.y, z = v.z;
+        return Vec3f(x * m[0][0] + y * m[1][0] + z * m[2][0] + m[3][0],
+                     x * m[0][1] + y * m[1][1] + z * m[2][1] + m[3][1],
+                     x * m[0][2] + y * m[1][2] + z * m[2][2] + m[3][2]);
     }
+    // *this = a * b for affine matrices
+    void Mul(const M4& a, const M4& b)
+    {
+        PORT_TEMP0(M4, t);
+        float b00 = b.m[0][0];
+        float b10 = b.m[1][0];
+        float b20 = b.m[2][0];
+        float b30 = b.m[3][0];
+        float b01 = b.m[0][1];
+        float b11 = b.m[1][1];
+        float b21 = b.m[2][1];
+        float b31 = b.m[3][1];
+        float b02 = b.m[0][2];
+        float b12 = b.m[1][2];
+        float b22 = b.m[2][2];
+        float b32 = b.m[3][2];
+        float x, y, z;
+        x = a.m[0][0];
+        y = a.m[0][1];
+        z = a.m[0][2];
+        t.m[0][0] = x * b00 + y * b10 + z * b20;
+        t.m[0][1] = x * b01 + y * b11 + z * b21;
+        t.m[0][2] = x * b02 + y * b12 + z * b22;
+        t.m[0][3] = 0.0f;
+        x = a.m[1][0];
+        y = a.m[1][1];
+        z = a.m[1][2];
+        t.m[1][0] = x * b00 + y * b10 + z * b20;
+        t.m[1][1] = x * b01 + y * b11 + z * b21;
+        t.m[1][2] = x * b02 + y * b12 + z * b22;
+        t.m[1][3] = 0.0f;
+        x = a.m[2][0];
+        y = a.m[2][1];
+        z = a.m[2][2];
+        t.m[2][0] = x * b00 + y * b10 + z * b20;
+        t.m[2][1] = x * b01 + y * b11 + z * b21;
+        t.m[2][2] = x * b02 + y * b12 + z * b22;
+        t.m[2][3] = 0.0f;
+        x = a.m[3][0];
+        y = a.m[3][1];
+        z = a.m[3][2];
+        t.m[3][0] = x * b00 + y * b10 + z * b20 + b30;
+        t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
+        t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
+        t.m[3][3] = 1.0f;
+        fn_8000FBA0(this, &t);
+    }
+};
+struct Color { U8 r, g, b, a; };
+struct Def { char p0[0xc]; S32 id; };
+struct Model { U16 f0; U16 flags; char p4[0xc]; M4 mtx; char p50[0x94 - 0x50]; GP(Def) def; };
+struct View { char p0[0x284]; M4 mtx; Vec3f pos; };
+struct Creature {
+    char p0[0x34];
+    Vec3f pos;              // 0x34
+    char p40[0x80 - 0x40];
+    GP(Model) model;        // 0x80
+    char p84[0xacc - 0x84];
+    U32 glow[2];            // 0xacc, eye glow handles
+    char pad4[4];
+    S32 glowOn;             // 0xad8 (0xad4 unused)
+    F32 phase;              // 0xadc
+    const Vec3f& Pos() const { return pos; }
+};
+extern "C" {
+extern F32 lbl_803D5278[];               // time step
+extern S32 lbl_803D6A94[];               // id of the model definition that has the glow
+extern S32 lbl_80405F88;                 // random seed
+extern Color lbl_804050CC, lbl_804050D0; // off and on colours
+extern U8 lbl_804050C4;                  // node index
+View* fn_8029AC10(int);                  // view of player n
+int fn_80291AAC(unsigned, Color);        // sprite colour
+int fn_802918DC(unsigned, const Vec3f&);       // sprite position
+int fn_80291A40(unsigned, const Vec3f&);       // sprite direction
+float fn_801CDFCC(S32*, float, float);
+const M4* fn_8023B9D0(Creature*, int);   // node matrix
+float fn_8018D424(float);                // sinf
+}
+static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
+
+// Eye glow of a creature (two sprites at +0xacc): shown while its model is drawn, near (10 units) and faced by the
+// view; placed at the head node, tinted with an alpha that falls with distance and flickers (+0xadc phase).
+extern "C" void fn_800D10B4(Creature* p)
+{
+    float dist2 = LenSq(fn_8029AC10(0)->pos - p->Pos());
+    if ((p->model->flags & 1) || p->model->def->id != lbl_803D6A94[0] || !(dist2 <= 100.0f)) {
+        if (p->glowOn) {
+            fn_80291AAC(p->glow[0], lbl_804050CC);
+            fn_80291AAC(p->glow[1], lbl_804050CC);
+            p->glowOn = 0;
+        }
+        return;
+    }
+    float dt = lbl_803D5278[0];
+    p->phase += dt * fn_801CDFCC(&lbl_80405F88, 1.5f, 4.0f);
+    if (!p->glowOn) p->phase = 0.0f;
+    PORT_TEMP0(M4, m);
+    m.Mul(*fn_8023B9D0(p, lbl_804050C4), p->model->mtx);
+    PORT_TEMP(Vec3f, d)(m.Fwd());
+    if (!(Dot(d, fn_8029AC10(0)->mtx.Fwd()) > 0.0f)) {
+        fn_80291AAC(p->glow[0], lbl_804050CC);
+        fn_80291AAC(p->glow[1], lbl_804050CC);
+        return;
+    }
+    d.Normalize();
+    float a = 127.5f;
+    float len = fn_8018CF54(dist2);
+    if (!(len <= 5.0f)) a *= (len - 5.0f) * 0.2f * -0.8f + 1.0f;
+    for (int i = 0; i < 2; i++) {
+        static Vec3f eye[2] = { Vec3f(0.06f, 0.89f, 0.18f), Vec3f(-0.06f, 0.89f, 0.18f) };
+        fn_802918DC(p->glow[i], m.Xform(eye[i]));
+        fn_80291A40(p->glow[i], d);
+        lbl_804050D0.a = (U8)(int)(a * __builtin_fabsf(fn_8018D424(p->phase)));
+        fn_80291AAC(p->glow[i], lbl_804050D0);
+    }
+    p->glowOn = 1;
 }

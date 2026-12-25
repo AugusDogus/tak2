@@ -9,44 +9,64 @@
 // ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x803C5E7C=1,0x803C5E80=0xff,0x803C5D1C=2,0x803C5D20=0xff,0x80405778=0x92100000,0x92100020=0x92200000,0x92200000=0x92300000,0x92200014=0x92210000,0x92210000=0x92310000,0x92210014=0,0x923001fc=0xd9,0x923101fc=0xd9,0x92300000=1,0x92310000=2,0x92300080=0x92400000,0x92310080=0x92410000,0x92400000=0x00000001,0x92410000=0x00000001,0x92000838=0x47c35000,0x92000a7c=0 PPC_CMPVALS=1
 // ppcdiff-run: --sane PPC_POKE=0x80405778=0x92100000,0x92100020=0
 // ppcdiff-plain: off the object list is random memory; the runs build a two-object list
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
+struct Def { char p0[0x20]; char name[1]; };
+struct Model { U16 f0; U16 flags; char p4[0x90]; GP(Def) def; };
+struct Obj {
+    S32 cls;                // 0x00
+    char p4[0x34 - 4];
+    Vec3f pos;              // 0x34
+    char p40[0x80 - 0x40];
+    GP(Model) model;        // 0x80
+    char p84[0x1fc - 0x84];
+    S32 type;               // 0x1fc
+    const Vec3f& Pos() const { return pos; }
+    bool Is(const S32* c) const { return (cls & c[1]) == c[0]; }
+};
+struct Node { GP(Obj) obj; char p4[0x10]; GP(Node) next; };
+struct World { char p0[0x20]; GP(Node) props; };
+struct Creature {
+    char p0[0x34];
+    Vec3f pos;              // 0x34
+    char p40[0x838 - 0x40];
+    F32 range;              // 0x838, squared
+    char p83c[0x94c - 0x83c];
+    GP(Obj) target;         // 0x94c
+    char p950[0xa7c - 0x950];
+    GP(char) group;         // 0xa7c
+    const Vec3f& Pos() const { return pos; }
+};
 extern "C" {
-extern char* lbl_80405778;               // object manager
-extern S32 lbl_803C5E7C[], lbl_803C5D1C[];      // class ids / masks
-void fn_800B5820(char*, Vec3f*);         // in a2=3
-int fn_800DA700(char*, char*, char*);    // group: is this name already taken
+extern GP(World) lbl_80405778;               // object manager
+extern S32 lbl_803C5E7C[], lbl_803C5D1C[];     // class ids / masks
+void fn_800B5820(Creature*, Vec3f*);         // turn towards a point
+int fn_800DA700(char*, Creature*, char*);    // group: is this name already taken
 }
-static inline bool Is(char* o, S32* cls) { return (F(S32, o, 0) & cls[1]) == cls[0]; }
+static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
 // Look for a disabled type 0xd9 object (class lbl_803C5E7C or lbl_803C5D1C) in the manager's +0x20 list: the
 // nearest one not already claimed by the creature's group (+0xa7c, by name) that is within range (squared,
 // +0x838) becomes the target (+0x94c) and is faced. Returns whether one was taken.
-extern "C" int fn_800D3714(char* s)
+extern "C" int fn_800D3714(Creature* s)
 {
     int found = 0;
-    float best = 3.38999991291338e+38f;
-    for (char* n = F(GP(char), lbl_80405778, 0x20); n != 0; n = F(GP(char), n, 0x14)) {
-        char* o = F(GP(char), n, 0);
-        if (!Is(o, lbl_803C5E7C) && !Is(o, lbl_803C5D1C)) continue;
-        if (F(S32, o, 0x1fc) != 0xd9) continue;
-        if (!(F(U16, F(GP(char), o, 0x80), 2) & 1)) continue;
-        float dx = F(F32, s, 0x34) - F(F32, o, 0x34);
-        float dy = F(F32, s, 0x38) - F(F32, o, 0x38);
-        float dz = F(F32, s, 0x3c) - F(F32, o, 0x3c);
-        float d2 = dx * dx + dy * dy + dz * dz;
-        if (OGe(d2, best)) continue;
-        if (F(GP(char), s, 0xa7c) != 0 &&
-            fn_800DA700(F(GP(char), s, 0xa7c), s, F(GP(char), F(GP(char), o, 0x80), 0x94) + 0x20) != 0)
-            continue;
-        best = d2;
-        if (OGe(d2, F(F32, s, 0x838))) continue;
-        F(GP(char), s, 0x94c) = o;
-        found = 1;
-        PORT_TEMP0(Vec3f, p);
-        p.x = F(F32, o, 0x34); p.y = F(F32, o, 0x38); p.z = F(F32, o, 0x3c);
-        fn_800B5820(s, &p);
+    float best = 3.39e38f;
+    for (Node* n = lbl_80405778->props; n; n = n->next) {
+        Obj* o = n->obj;
+        if ((o->Is(lbl_803C5E7C) || o->Is(lbl_803C5D1C)) && o->type == 0xd9 && (o->model->flags & 1)) {
+            Vec3f d = s->Pos() - o->Pos();
+            if (!(LenSq(d) >= best)) {
+                if (!s->group || !fn_800DA700(s->group, s, o->model->def->name)) {
+                    best = LenSq(s->Pos() - o->Pos());
+                    if (!(best >= s->range)) {
+                        s->target = o;
+                        PORT_TEMP(Vec3f, p)(o->pos);
+                        fn_800B5820(s, &p);
+                        found = 1;
+                    }
+                }
+            }
+        }
     }
     return found;
 }

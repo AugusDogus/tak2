@@ -6,66 +6,89 @@
 // ppcdiff-run: PPC_ARGS=a2=2 PPC_POKE=a1+0x824=1,a1+0x924=7 PPC_RET=fn_8009C264=0
 // ppcdiff-run: PPC_ARGS=a2=0 PPC_POKE=a1+0x824=1,a1+0x924=7
 // ppcdiff-run: PPC_ARGS=a2=0xffffffff PPC_POKE=a1+0x824=1,a1+0x924=7
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
+struct Flags {
+    U32 v;
+    Flags(const Flags& o) : v(o.v) {}
+    Flags operator|(const Flags& o) const { Flags r(*this); r.v |= o.v; return r; }
+};
+struct Debris {
+    char p0[0x1c];
+    Flags collide;          // 0x1c
+    char p20[0x64 - 0x20];
+    Vec3f vel;              // 0x64
+    char p70[0x5d0 - 0x70];
+    F32 scale;              // 0x5d0
+    void SetVel(const Vec3f& v) { vel = v; }
+};
+struct Creature {
+    char p0[0x34];
+    Vec3f pos;              // 0x34
+    char p40[0x408 - 0x40];
+    S32 owner;              // 0x408
+    char p40c[0x824 - 0x40c];
+    S32 kind;               // 0x824
+    char p828[0x90c - 0x828];
+    Vec3f hitPos;           // 0x90c
+    char p918[0x924 - 0x918];
+    U32 hitDir;             // 0x924
+    const Vec3f& Pos() const { return pos; }
+};
 extern "C" {
 extern S32 lbl_80405F88;                 // random seed
-extern S32 lbl_80405BF8, lbl_80405C0C;   // collision flag bits
-void fn_8009C0C4(void*, float);
-char* fn_8009C264(int kind, void* arg, U32 w);     // spawn a debris piece
+extern Flags lbl_80405BF8, lbl_80405C0C;   // collision flag bits
+void fn_8009C0C4(Debris*, float);
+Debris* fn_8009C264(int kind, void* arg, int owner);     // spawn a debris piece
 float fn_801CDFCC(S32* seed, float lo, float hi);
-void fn_8020D210(F32*, Vec3f*, int, int, int);   // out a1=9 // in a2=3   (look-along matrix)
+Mtx33* fn_8020D210(Mtx33*, const Vec3f&, int, int, int);   // look-along matrix
 }
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
 // Throws n debris pieces from a struck enemy (o): kind 0x14 for body types 0..2 (o+0x824), else 0x13. Each piece gets
 // a random velocity in the frame looking along (position - hit origin o+0x90c), spread by the hit direction
 // (o+0x924: 0x3e01 right, 0x3e02 left, 0x3e04 forward and high, otherwise forward), a random spin and the two
 // collision bits lbl_80405BF8 | lbl_80405C0C.
-extern "C" void fn_800D0A18(char* o, int n, void* arg)
+extern "C" void fn_800D0A18(Creature* o, int n, void* arg)
 {
-    PORT_TEMP0(F32, M[9]);
-    PORT_TEMP(Vec3f, d)(F(F32, o, 0x34) - F(F32, o, 0x90c), F(F32, o, 0x38) - F(F32, o, 0x910), F(F32, o, 0x3c) - F(F32, o, 0x914));
-    fn_8020D210(M, &d, 2, 1, 1);
+    PORT_TEMP0(Vec3f, d);
+    PORT_TEMP0(Mtx33, M);
+    d = o->Pos() - o->hitPos;
+    fn_8020D210(&M, d, 2, 1, 1);
     int kind = 0x13;
-    if (F(S32, o, 0x824) <= 2 && F(S32, o, 0x824) >= 0)
-        kind = 0x14;
-    if (n <= 0)
-        return;
-    do {
-        float x, y, z;
-        switch (F(S32, o, 0x924)) {
+    switch (o->kind) { case 0: case 1: case 2: kind = 0x14; break; }
+    for (int i = 0; i < n; i++) {
+        Vec3f v;
+        Zero(v);
+        switch (o->hitDir) {
         case 0x3e01:
-            x = fn_801CDFCC(&lbl_80405F88, 2.5f, 1.5f);
-            z = fn_801CDFCC(&lbl_80405F88, 1.5f, 0.5f);
-            y = 4.0f;
+            v.x = fn_801CDFCC(&lbl_80405F88, 2.5f, 1.5f);
+            v.z = fn_801CDFCC(&lbl_80405F88, 1.5f, 0.5f);
+            SetY(v, 4.0f);
             break;
         case 0x3e02:
-            x = fn_801CDFCC(&lbl_80405F88, -2.5f, -1.5f);
-            z = fn_801CDFCC(&lbl_80405F88, 1.5f, 0.5f);
-            y = 4.0f;
+            v.x = fn_801CDFCC(&lbl_80405F88, -2.5f, -1.5f);
+            v.z = fn_801CDFCC(&lbl_80405F88, 1.5f, 0.5f);
+            SetY(v, 4.0f);
             break;
         case 0x3e04:
-            x = fn_801CDFCC(&lbl_80405F88, -0.75f, 0.75f);
-            z = fn_801CDFCC(&lbl_80405F88, 3.5f, 2.0f);
-            y = 7.0f;
+            v.x = fn_801CDFCC(&lbl_80405F88, -0.75f, 0.75f);
+            v.z = fn_801CDFCC(&lbl_80405F88, 3.5f, 2.0f);
+            SetY(v, 7.0f);
             break;
         default:
-            x = fn_801CDFCC(&lbl_80405F88, -0.75f, 0.75f);
-            z = fn_801CDFCC(&lbl_80405F88, 3.5f, 2.0f);
-            y = 3.0f;
+            v.x = fn_801CDFCC(&lbl_80405F88, -0.75f, 0.75f);
+            v.z = fn_801CDFCC(&lbl_80405F88, 3.5f, 2.0f);
+            SetY(v, 3.0f);
             break;
         }
-        float vx = z * M[6] + (x * M[0] + y * M[3]);
-        float vy = z * M[7] + (x * M[1] + y * M[4]);
-        float vz = z * M[8] + (x * M[2] + y * M[5]);
-        char* c = fn_8009C264(kind, arg, F(U32, o, 0x408));
-        if (c != 0) {
-            F(F32, c, 0x64) = vx;
-            F(F32, c, 0x6c) = vz;
-            F(F32, c, 0x68) = vy;
-            F(F32, c, 0x5d0) = 1.0f;
+        v = v * M;
+        Debris* c = fn_8009C264(kind, arg, o->owner);
+        if (c) {
+            c->SetVel(v);
+            c->scale = 1.0f;
             fn_8009C0C4(c, fn_801CDFCC(&lbl_80405F88, 3.0f, 4.0f));
-            F(S32, c, 0x1c) = lbl_80405BF8 | lbl_80405C0C;
+            c->collide = lbl_80405BF8 | lbl_80405C0C;
         }
-    } while (--n != 0);
+    }
 }
