@@ -13,6 +13,7 @@
 ###
 
 import argparse
+import runpy
 import sys
 from pathlib import Path
 from typing import Any, Dict, List
@@ -267,6 +268,7 @@ config.sn_sda = {
     "sda_base": 0x8040CCE0,
     "splits": Path("config") / config.version / "splits.txt",
     "retail": Path("orig") / config.version / "sys" / "main.dol",
+    "names": Path("config") / config.version / "library_names.tsv",
 }
 
 config.linker_version = "GC/1.3.2"
@@ -9533,6 +9535,20 @@ config.libs = [
         ],
     },
 ]
+
+# The other libraries are declared in one file each, which defines LIBS with the names below at hand.
+for library in sorted((Path("config") / config.version / "libs").glob("*.py")):
+    config.reconfig_deps.append(library)
+    scope = {
+        "Object": Object,
+        "Matching": Matching,
+        "NonMatching": NonMatching,
+        "Equivalent": Equivalent,
+        "cflags_prodg": cflags_prodg,
+        "cflags_mwcc": cflags_base,
+        "config": config,
+    }
+    config.libs += runpy.run_path(str(library), init_globals=scope)["LIBS"]
 
 
 # Optional callback to adjust link order. This can be used to add, remove, or reorder objects.

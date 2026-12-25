@@ -19,6 +19,9 @@
 # its static variables. Each object the unit defines is located through the retail code
 # that uses it, compared byte for byte, and then dropped in favour of the retail copy.
 #
+# With --names, library objects may use the real names of functions (strcmp) that symbols.txt
+# still lists by address (fn_80190D44). The table is config/G2FE78/library_names.tsv.
+#
 # Usage:
 #   python3 tools/sn_sda.py --symbols config/G2FE78/symbols.txt --sda-base 0x8040CCE0
 #       [--retail orig/G2FE78/sys/main.dol] in.o out.o
@@ -26,6 +29,8 @@
 
 import argparse
 import bisect
+import marshal
+import os
 import re
 import shutil
 import struct
@@ -45,12 +50,24 @@ LOCAL_SUFFIX = re.compile(r"^(.+)_([0-9A-F]{8})$")
 
 
 def load_symbols(path: str) -> Dict[str, Tuple[str, int]]:
+    # Thousands of objects need the same table, and parsing it takes longer than the rest.
+    stamp = os.stat(path)
+    cache = os.path.join("build", f"symbols-{stamp.st_mtime_ns}-{stamp.st_size}.cache")
+    try:
+        with open(cache, "rb") as f:
+            return marshal.load(f)
+    except (OSError, ValueError, EOFError):
+        pass
     symbols: Dict[str, Tuple[str, int]] = {}
     with open(path, encoding="utf-8") as f:
         for line in f:
             m = SYMBOL_LINE.match(line)
             if m:
                 symbols[m.group(1)] = (m.group(2), int(m.group(3), 16))
+    if os.path.isdir("build"):
+        with open(f"{cache}.{os.getpid()}", "wb") as f:
+            marshal.dump(symbols, f)
+        os.replace(f"{cache}.{os.getpid()}", cache)
     return symbols
 
 
@@ -182,6 +199,24 @@ def fix_object(
     elf.contents[symtab_index] = bytes(symtab)
     elf.contents[strtab_index] = bytes(strtab)
     return elf.write(), count
+
+
+def translate_names(data: bytes, path: str) -> bytes:
+    """Give global symbols the names symbols.txt has for them."""
+    with open(path, encoding="utf-8") as f:
+        names = dict(line.rstrip("\n").split("\t") for line in f if line.strip())
+    elf = Elf(data)
+    index = next(i for i, h in enumerate(elf.sections) if h[1] == SHT_SYMTAB)
+    strings = elf.sections[index][6]
+    symtab, strtab = bytearray(elf.contents[index]), bytearray(elf.contents[strings])
+    for off in range(0, len(symtab), 16):
+        (st_name,) = struct.unpack_from(">I", symtab, off)
+        name = strtab[st_name : strtab.index(b"\0", st_name)].decode()
+        if symtab[off + 12] >> 4 != 0 and name in names:  # not a local symbol
+            struct.pack_into(">I", symtab, off, len(strtab))
+            strtab += names[name].encode() + b"\0"
+    elf.contents[index], elf.contents[strings] = bytes(symtab), bytes(strtab)
+    return elf.write()
 
 
 class Dol:
@@ -348,6 +383,7 @@ def main() -> None:
     parser.add_argument("--symbols", required=True, help="symbols.txt")
     parser.add_argument("--sda-base", required=True, type=lambda s: int(s, 0))
     parser.add_argument("--retail", help="retail DOL: use its copies of the unit's data")
+    parser.add_argument("--names", help="table of real and symbols.txt names, for library objects")
     parser.add_argument("input")
     parser.add_argument("output")
     args = parser.parse_args()
@@ -355,6 +391,8 @@ def main() -> None:
     symbols = load_symbols(args.symbols)
     with open(args.input, "rb") as f:
         data = original = f.read()
+    if args.names:
+        data = translate_names(data, args.names)
     if args.retail:
         data = borrow_data(data, symbols, args.sda_base, Dol(args.retail), args.input)
     out, _ = fix_object(data, symbols, args.sda_base, pick_anchor(symbols), args.input)

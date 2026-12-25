@@ -935,7 +935,13 @@ def generate_build_ninja(
                     outputs=fixed,
                     rule="sn_sda",
                     inputs=obj,
-                    variables={"literals": f"--retail {config.sn_sda['retail']}"} if borrows else None,
+                    variables={
+                        "literals": f"--retail {config.sn_sda['retail']}"
+                        if borrows
+                        else f"--names {config.sn_sda['names']}"
+                        if obj.is_relative_to(build_path / "src") and obj.parent != build_path / "src" / "game"
+                        else ""
+                    },
                     implicit=[config.tools_dir / "sn_sda.py", config.sn_sda["symbols"]],
                 )
                 obj = fixed
