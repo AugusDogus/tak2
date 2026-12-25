@@ -114,8 +114,9 @@ def add_unit(configure: str, splits: str, name: str) -> Tuple[str, str]:
             configure = configure[: found.start()] + entry + configure[found.start():]
             break
     else:
-        if entry not in configure:
-            raise BuildFailed(f"found no place for {name} in configure.py")
+        if entry not in configure:  # behind the last game unit
+            end = list(re.finditer(r'(?m)^            Object\(\w+, "game/fn_[0-9A-F]{8}\.cpp".*\n', configure))[-1].end()
+            configure = configure[:end] + entry + configure[end:]
     splits = splits.rstrip("\n") + f"\n\ngame/{name}.cpp:\n\t.text       start:0x{start:08X} end:0x{start + int(size[1], 16):08X}\n"
     return configure, splits
 
