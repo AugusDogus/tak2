@@ -12980,6 +12980,38 @@ libgcc/_eh.c:
 	.text       start:0x80196D20 end:0x80196DFC
 	.data       start:0x803A4150 end:0x803A4158
 	.bss        start:0x803D1250 end:0x803D126C
+libc/sprintf.c:
+	.text       start:0x8018E650 end:0x8018E728
+
+libc/sscanf.c:
+	.text       start:0x8018E728 end:0x8018E820
+
+libc/vfscanf.c:
+	.text       start:0x8018E820 end:0x8018F6F8
+	.rodata     start:0x80377F08 end:0x80377F2C
+
+libc/atof.c:
+	.text       start:0x8018F6F8 end:0x8018F71C
+
+libc/atoi.c:
+	.text       start:0x8018F71C end:0x8018F744
+
+libc/exit.c:
+	.text       start:0x8018F744 end:0x8018F7C4
+
+libc/mbtowc_r.c:
+	.text       start:0x8018F7C4 end:0x8018FAE0
+	.rodata     start:0x80377F2C end:0x80377F44
+	.data       start:0x803A3A48 end:0x803A3DA8
+
+libc/qsort.c:
+	.text       start:0x8018FAE0 end:0x8019046C
+
+libc/strtod2.c:
+	.text       start:0x8019046C end:0x8019079C
+	.rodata     start:0x80377F48 end:0x80377F68
+	.data       start:0x803A3DA8 end:0x803A3DCC
+	.sdata      start:0x80405430 end:0x80405434
 
 dolphin/base/PPCArch.c:
 	.text       start:0x80196DFC end:0x80196F10
