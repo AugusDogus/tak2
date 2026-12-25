@@ -246,6 +246,15 @@ void LightSet__Apply(LightSet* self, int posed, float scale, float viewDistance)
     LightMgr__DisableHwLightsFrom(&gLightMgr, slot);
 }
 
+// Dropped by the linker of the original, which kept its constants. The code is a guess.
+float LightSet__Dropped1(Light* light, float distSq)
+{
+    if (distSq == 0.0f) return 1.0f;
+    float falloff = light->quadraticAttenuation * light->quadraticAttenuation;
+    if (falloff < 1e-5f) return 10000.0f;
+    return 2.0f / (falloff * distSq);
+}
+
 }
 
 static inline void InitList(Array<Light*>& list, int cap, int grow, int count, int owns)
@@ -324,6 +333,14 @@ void LightMgr__LoadLevelLights(LightMgr* self)
     }
 }
 
+// Dropped by the linker of the original, which kept its constants. The code is a guess.
+void LightMgr__Dropped1(Light* light)
+{
+    light->intensityNoise = 0.1f;
+    light->jitter = 0.2f;
+    light->jitterCm = 0.05f;
+}
+
 // Debug: draws a line in its colour from the instance to each light of the set.
 void LightSet__DebugDraw(LightSet* self, int posed, Vec3f* from, U32)
 {
@@ -395,6 +412,19 @@ void LightMgr__RemoveDynamicLight(LightMgr* self, Light* light)
             }
         }
     }
+}
+
+// Dropped by the linker of the original, which kept its constants. The code is a guess.
+float LightMgr__Dropped2(LightMgr* self, const Vec3f* pos)
+{
+    float best = 3.39e38f;
+    for (unsigned i = 0; i < self->count; i++) {
+        Light* light = self->lights[i];
+        if (light->intensity <= 0.0f) continue;
+        float distSq = DistSq(light->pos, *pos);
+        if (distSq < best) best = distSq;
+    }
+    return 1.0f / best;
 }
 
 }

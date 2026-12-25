@@ -185,6 +185,15 @@ extern "C" int Emitter__SetSpinParams(unsigned id, float radius, float speed, co
     return 1;
 }
 
+// These were dropped by the linker of the original, which kept their constants. The code is a guess.
+extern "C" void Emitter__Dropped1(Emitter* e, const EmitterDef* def)
+{
+    e->velScale = (float)def->velScale * 0.01f;
+    e->size = (float)def->size * (10.0f / 255.0f);
+    if (e->size > 0.0f) e->interval = (float)def->interval * (100.0f / 65535.0f);
+}
+extern "C" void Emitter__Dropped2(Emitter* e) { e->timer = 0.0f; }
+
 extern "C" int Emitter__Activate(unsigned id)
 {
     Emitter* e = gParticleSystem.GetEmitter(id);
@@ -498,6 +507,9 @@ extern "C" void Emitter__Update(Emitter* e)
     e->prev = place;
     if (e->flags & kEmitterOnce) ParticleEmitter__Kill(e->id);
 }
+
+// Dropped by the linker of the original, which kept its constants. The code is a guess.
+extern "C" void Emitter__Dropped3(Emitter* e) { e->life = 0.0f; }
 
 // Removes an emitter at once; its particles live on.
 extern "C" int ParticleEmitter__Kill(unsigned id)

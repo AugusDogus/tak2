@@ -197,6 +197,9 @@ extern "C" void ShadowMgr__RemoveLightFromAll(HwLight* light)
     for (Shadow* s = gShadowMgr.used.head; s; s = s->next) ShadowMgr__RemoveLight(s->handle.id, light);
 }
 
+// Dropped by the linker of the original, which kept its constants. The code is a guess.
+extern "C" void ShadowMgr__Dropped1(unsigned id, HwLight* light) { ShadowMgr__AddLight(id, light, 1.0f); }
+
 extern "C" void ShadowMgr__AddLightToAll(HwLight* light)
 {
     for (Shadow* s = gShadowMgr.used.head; s; s = s->next)

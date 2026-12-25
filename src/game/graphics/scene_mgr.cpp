@@ -350,6 +350,30 @@ int SceneMgr__AttachInstance(Instance* instance, U32 handle, const char* name) {
     }
 }
 
+// These were dropped by the linker of the original, which kept their constants. The code is a guess.
+// Names for a debug menu of SceneMgr::bucketFilter and SceneMgr::partitionMode.
+const char* SceneMgr__Dropped1() {
+    switch (gSceneMgr.bucketFilter) {
+    case kFilter_All: return "Render: All";
+    case kFilter_Normal: return "Render: Opaque";
+    case kFilter_Transparent: return "Render: Transparent";
+    case kFilter_Presorted: return "Render: Draw-first";
+    case kFilter_PresortedLate: return "Render: Draw-last";
+    case kFilter_OverOverlay: return "Render: No-Fade";
+    }
+    return 0;
+}
+const char* SceneMgr__Dropped2() {
+    switch (gSceneMgr.partitionMode) {
+    case kPartitions_Seen: return "Visibility: Normal";
+    case kPartitions_BlinkAll: return "Visibility: Flash";
+    case kPartitions_All: return "Visibility: All";
+    case kPartitions_DrawBoxes: return "Visibility: Show";
+    case kPartitions_Probe: return "Visibility: Freeze";
+    }
+    return 0;
+}
+
 // The same with the index of the partition, -1 for none.
 int SceneMgr__AttachInstanceToPartition(Instance* instance, int partition, U32 handle) {
     if (!gSceneMgr.attaching) return 0;

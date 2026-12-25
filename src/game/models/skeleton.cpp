@@ -140,6 +140,9 @@ void Bone__SetScale(Bone* bone, float size) {
     }
 }
 
+// Dropped by the linker of the original, which kept its constants. The code is a guess.
+float Bone__Dropped1(Bone* bone) { return (float)(unsigned)bone->b.scale * (1.0f / 32.0f); }
+
 // Applies the size of a bone to its world transform, about the start of the bone.
 void Bone__ApplyScale(Bone* bone) {
     float scale = (float)(int)bone->b.scale * (1.0f / 32.0f);
@@ -289,6 +292,20 @@ void Bone__SetParentSpaceMatrix(Bone* bone, const Mtx44* place) {
     bone->local = bone->def->bind.InverseMul(*place);
     if (bone->parent) bone->local.Mul(bone->local, bone->parent->def->bind);
     Bone__MarkTransformDirty(bone);
+}
+
+// These were dropped by the linker of the original, which kept their constants. The code is a guess.
+void Bone__Dropped2(Bone* bone, const Mtx44* place)
+{
+    Mtx44 inverse;
+    inverse = bone->def->bind;
+    if (inverse.Invert()) bone->local.Mul(*place, inverse);
+}
+void Bone__Dropped3(Bone* bone)
+{
+    Mtx44 inverse;
+    inverse = bone->world;
+    if (inverse.Invert()) bone->local.Mul(bone->local, inverse);
 }
 
 BoneDef* Bone__GetDef(Bone* bone) { return bone->def; }

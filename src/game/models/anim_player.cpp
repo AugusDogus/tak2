@@ -43,6 +43,9 @@ unsigned short AnimPlayer__GetFrame(AnimPlayer* player) { return (int)((float)(u
 // The position in ticks.
 unsigned short AnimPlayer__GetTicks(AnimPlayer* player) { return player->frame; }
 
+// Dropped by the linker of the original, which kept its constants. The code is a guess.
+float AnimPlayer__Dropped1(AnimPlayer* player) { return (float)(unsigned)player->frame - 1.0f; }
+
 // Advances the blend or, without one, the animation. kAnimClamp stops at the ends, unless the last position was within a
 // frame of the end already.
 void AnimPlayer__Advance(AnimPlayer* player, int ticks) {
@@ -68,8 +71,14 @@ void AnimPlayer__Advance(AnimPlayer* player, int ticks) {
 // Sets the rate; 1 is the normal speed.
 void AnimPlayer__SetRate(AnimPlayer* player, float rate) { player->rate = (int)(rate * 256.0f); }
 
+// Dropped by the linker of the original, which kept its constants. The code is a guess.
+float AnimPlayer__Dropped2(AnimPlayer* player) { return (float)player->rate * (1.0f / 256.0f); }
+
 // Sets the weight for kAnimFixedBlend, 0 to 1.
 void AnimPlayer__SetBlend(AnimPlayer* player, float weight) { player->blend = (int)(weight * 32767.0f); }
+
+// Dropped by the linker of the original, which kept its constants. The code is a guess.
+float AnimPlayer__Dropped3(AnimPlayer* player) { return (float)(unsigned)player->blendLeft * (1.0f / 32767.0f); }
 
 // Ticks multiplied by the rate, limited to 16 bits.
 short AnimPlayer__ScaleTicks(AnimPlayer* player, int ticks) {

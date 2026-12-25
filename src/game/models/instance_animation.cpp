@@ -75,3 +75,7 @@ extern "C" void Instance__SetScriptPaused(ts_Actor* ts, int paused, int thread)
 extern "C" void Instance__SelectAnimationSlot(ts_Actor* ts, int slot) { ts->animations = ts->animationSlots[slot]; }
 
 extern "C" void Instance__ClearAnimationSlot(ts_Actor* ts, int slot) { ts->animationSlots[slot] = 0; }
+
+// These were dropped by the linker of the original, which kept their constants. The code is a guess.
+extern "C" void Instance__Dropped1(ts_Actor* ts) { ts->mtx.SetIdentity(); }
+extern "C" void Instance__Dropped2(ts_Actor* ts, const Vec3f* pos) { ts->mtx.SetTranslate(*pos); }

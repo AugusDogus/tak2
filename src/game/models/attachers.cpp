@@ -289,6 +289,26 @@ U32 Attacher__AttachEmitterToBone(const char* effect, CActor* actor, Bone* bone,
     return 0;
 }
 
+// Attaches a wind to a bone. Dropped by the linker of the original, which kept its constants. The code is a guess.
+U32 Attacher__Dropped4(U32 wind, CActor* actor, Bone* bone, float life, float t)
+{
+    Attacher* self = Attacher__Alloc();
+    if (!self) return 0;
+    Vec3f start = CActor__GetBoneStartPos(actor, bone->b.id);
+    Vec3f end = CActor__GetBonePos(actor, bone->b.id);
+    self->pos = start + (end - start) * t;
+    self->bone = bone;
+    Mtx44 inverse;
+    inverse.Mul(bone->world, actor->ts->mtx);
+    inverse.Invert();
+    self->local = inverse.Transform(self->pos);
+    self->wind = wind;
+    self->flags = kAttacherWind;
+    self->owner = actor;
+    self->life = life;
+    return self->id;
+}
+
 // Attaches another actor to a bone, at the fraction t of the way from its start to its end.
 // notify: update the attached actor each time it is moved.
 U32 Attacher__AttachActorToBone(CActor* attached, CActor* actor, Bone* bone, int notify, float life, float t)
@@ -356,6 +376,13 @@ int Attacher__PlaceOnBone(CActor* actor, Bone* bone, float t, Attacher* self)
     return 1;
 }
 
+// Dropped by the linker of the original, which kept its constants. The code is a guess.
+float Attacher__Dropped1(float t)
+{
+    t += 0.05f;
+    return t > 1.0f ? 1.0f : t;
+}
+
 // Frees the attacher with an id and what it holds.
 void Attacher__FreeById(U32 id)
 {
@@ -416,6 +443,15 @@ void Attacher__SetEnabled(U32 id, int enable)
         break;
     }
 }
+
+// These were dropped by the linker of the original, which kept their constants. The code is a guess.
+void Attacher__Dropped2(Attacher* self)
+{
+    Mtx44 world;
+    world.Mul(self->bone->world, self->owner->ts->mtx);
+    self->pos = world.Transform(self->local);
+}
+void Attacher__Dropped3(Attacher* self) { self->local.Zero(); }
 
 // The id of the emitter (or the object) that an attacher holds, 0 if the attacher is gone.
 U32 Attacher__GetEmitter(U32 id)

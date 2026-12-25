@@ -123,6 +123,19 @@ extern "C" unsigned SwooshStreak__CreateOnBone(CActor* actor, int bone, const Co
     return s->id;
 }
 
+// Dropped by the linker of the original, which kept its constants. The code is a guess.
+extern "C" unsigned SwooshStreak__Dropped1(const Vec3f* from, const Vec3f* to, const Color* color, float alpha, float life, float range)
+{
+    float detail = 1.0f;
+    alpha *= 0.5f;
+    SwooshStreak* s = SwooshStreak__Create(0, -1, detail, 0, color, alpha, life, 0, range);
+    if (!s) return 0;
+    s->from = from;
+    s->to = to;
+    s->flags |= kSwooshPoints;
+    return s->id;
+}
+
 // Creates a swoosh of `count` points that the caller sets with SwooshStreak__SetPoint.
 extern "C" unsigned SwooshStreak__CreateManual(int count, const Color* color, int additive, float alpha, float life, float range)
 {
@@ -175,6 +188,17 @@ extern "C" unsigned SwooshStreak__CreateByNameOnBone(const char* name, CActor* a
     if (start == 1.0f && end == 0.0f) s->flags |= kSwooshReversed;
     else if (start != 0.0f || end != 1.0f) s->flags |= kSwooshInset;
     return s->id;
+}
+
+// These were dropped by the linker of the original, which kept their constants. The code is a guess.
+extern "C" void SwooshStreak__Dropped2(SwooshStreak* s, float share)
+{
+    if (share < 1.0f && share > 0.0f) s->insetStart = share * 0.5f;
+}
+extern "C" void SwooshStreak__Dropped3(SwooshStreak* s)
+{
+    s->insetEnd = 1.0f;
+    s->insetStart = 0.0f;
 }
 
 static inline SwooshGenerator* Construct(SwooshGenerator* g)

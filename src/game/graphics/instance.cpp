@@ -175,6 +175,9 @@ void RenderInstance__SelectLod(Instance* self, float distance, S32* level, F32* 
     models->model = model;
 }
 
+// Dropped by the linker of the original, which kept its constants. The code is a guess.
+float RenderInstance__Dropped1(Instance* self) { return self->alpha > 0.0f ? self->alpha : 1.0f; }
+
 // The first model of an instance.
 Model* Instance__GetModel(Instance* self) { return Instance__GetModelAtLevel(self, 0); }
 
@@ -454,6 +457,13 @@ void RenderInstance__Initialize(Instance* self, DatabaseTable* instances, Databa
     if (self->lightMask & 1) self->lights = new LightSet;
 }
 
+// Dropped by the linker of the original, which kept its constants. The code is a guess.
+void RenderInstance__Dropped2(Instance* self)
+{
+    self->alpha += 0.02f;
+    if (self->alpha > 1.0f) self->alpha = 1.0f;
+}
+
 // Gives an instance of a skinned model its own skeleton.
 void RenderInstance__AllocInstanceData(Instance* self)
 {
@@ -587,4 +597,11 @@ int Database__LoadInstanceSettings(const char* text, DatabaseChunk* chunk, GP(ch
     return 1;
 }
 
+}
+
+// Dropped by the linker of the original, which kept its constants. The code is a guess.
+extern "C" void RenderInstance__Dropped3(Instance* self, float t)
+{
+    if (t > 1.0f) self->alpha = 0.0f;
+    else self->alpha = t * 0.5f;
 }

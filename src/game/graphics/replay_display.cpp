@@ -47,15 +47,17 @@ struct UnusedStatic {
     S32 unk_70[18];
     S32 unk_B8, unk_BC;
     GP(Buffer) buffer;                  // 0xC0
-    char unk_C4[0x84];
+    char unk_C4[0x34];
 
     UnusedStatic();
     ~UnusedStatic();
 };
-SIZE_CHECK(UnusedStatic, 0x148);
+SIZE_CHECK(UnusedStatic, 0xF8);
 OFFSET_CHECK(UnusedStatic, buffer, 0xC0);
 
 static UnusedStatic unusedStatic;
+static Vec3f padCorners[4];
+static Vec2f padTexCoords[4];
 
 UnusedStatic::UnusedStatic()
 {
@@ -102,4 +104,28 @@ UnusedStatic::~UnusedStatic()
     unk_54 = 0;
     unk_BC = 0;
     for (int i = 4; i >= 0; i--) unk_5C[i] = 0;
+}
+
+// Dropped by the linker of the original, which kept their constants and the static variable. The code is a guess.
+float ReplayDisplay__Dropped1(float axis)
+{
+    if (Abs(axis) < 0.01f) axis *= 5.0f;
+    return axis;
+}
+float ReplayDisplay__Dropped2(float axis)
+{
+    if (Abs(axis) > 0.01f) return axis;
+    return 0.0f;
+}
+void ReplayDisplay__Dropped3(ReplayPadSprite* sprite) { sprite->range = 0.0f; }
+DatabaseFile* ReplayDisplay__Dropped4() { return (DatabaseFile*)dblLoad("fluff\\replay.dbl", 0, 0); }
+void ReplayDisplay__Dropped5(const ReplayPadSprite* sprite, float turn)
+{
+    static Vec3f axes[2] = { Vec3f(0.0f, 0.0f, 1.0f), Vec3f(0.0f, 1.0f, 0.0f) };
+    Mtx44 mtx;
+    float halfWidth = sprite->width * 0.5f;
+    mtx.SetRotZ(turn * 90.0f);
+    padCorners[0] = mtx.Transform(axes[0]);
+    padCorners[0].x = (sprite->x - halfWidth) * (1.0f / 512.0f);
+    padCorners[0].y = sprite->y * (1.0f / 448.0f);
 }

@@ -16,6 +16,9 @@ extern "C" void AABB__SetEmpty(Aabb* box)
     box->hi = hi;
 }
 
+// Dropped by the linker of the original, which kept its constants. The code is a guess.
+extern "C" int AABB__Dropped1(const Aabb* box) { return box->lo.x == 3.39e38f; }
+
 // Grows the box to hold a point.
 extern "C" void AABB__AddPoint(Aabb* box, const Vec3f* p) { box->Add(*p); }
 

@@ -49,6 +49,7 @@
 #include "game/graphics/frame_render.cpp"
 #include "game/graphics/screen_fade.cpp"
 #include "game/graphics/replay_display.cpp"
+#include "game/inline/menu.h"
 #include "game/graphics/scene_mgr.cpp"
 #include "game/graphics/scene.cpp"
 #include "game/graphics/shadow_mgr.cpp"

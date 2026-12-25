@@ -274,6 +274,16 @@ extern "C" void WindMgr__ApplyForces(Vec3f* pos, Vec3f* vel, int mask)
     }
 }
 
+// Dropped by the linker of the original, which kept its constants. The code is a guess.
+extern "C" unsigned WindMgr__Dropped1(const Vec3f* pos, const Vec3f* vel, float lifetime, U16 group)
+{
+    WindGust* force = (WindGust*)WindMgr__AllocEntry(group);
+    if (!force) return 0;
+    force->localPos = *pos;
+    if (vel->x != 0.0f || vel->y != 0.0f || vel->z != 0.0f) force->effects |= kForce_Moves;
+    return force->id;
+}
+
 // Makes a global wind, whose strength swings between `min` and `max` if sinAngleInc is not 0. Returns its id, or 0.
 extern "C" unsigned GlobalWind__Spawn(const Vec3f* dir, float strength, float sinAngle, float sinAngleInc, float min, float max,
                                       float damping, float lifetime, int flags, U8 effects, U16 group)
@@ -343,6 +353,35 @@ extern "C" unsigned WindGust__Create(const Vec3f* pos, const Vec3f* vel, const V
     force->effects = effects;
     if (vel->x != 0.0f || vel->y != 0.0f || vel->z != 0.0f) force->effects |= kForce_Moves;
     if (acc->x != 0.0f || acc->y != 0.0f || acc->z != 0.0f) force->effects |= kForce_Accelerates;
+    return force->id;
+}
+
+// These were dropped by the linker of the original, which kept their constants. The code is a guess.
+extern "C" unsigned WindMgr__Dropped2(const Vec3f* pos, float damping, U16 group)
+{
+    VortexWind* force = (VortexWind*)WindMgr__AllocEntry(group);
+    if (!force) return 0;
+    force->type = kForceField;
+    force->localPos = *pos;
+    if (damping != 0.0f) force->effects = kVortex_Fades;
+    return force->id;
+}
+extern "C" unsigned WindMgr__Dropped3(const Vec3f* pos, float damping, U16 group)
+{
+    VortexWind* force = (VortexWind*)WindMgr__AllocEntry(group);
+    if (!force) return 0;
+    force->type = kForceRipple;
+    force->localPos = *pos;
+    if (damping != 0.0f) force->effects = kVortex_Fades;
+    return force->id;
+}
+extern "C" unsigned WindMgr__Dropped4(const Vec3f* pos, float damping, U16 group)
+{
+    VortexWind* force = (VortexWind*)WindMgr__AllocEntry(group);
+    if (!force) return 0;
+    force->type = kForcePointMultiplier;
+    force->localPos = *pos;
+    if (damping != 0.0f) force->effects = kVortex_Fades;
     return force->id;
 }
 

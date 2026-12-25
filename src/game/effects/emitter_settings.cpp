@@ -60,6 +60,13 @@ extern "C" int Emitter__SetEjectVelocity(unsigned id, const Vec3f* vel)
     return 1;
 }
 
+// Dropped by the linker of the original, which kept its constants. The code is a guess.
+extern "C" void Emitter__Dropped4(Emitter* e, float share)
+{
+    e->speed *= 0.5f;
+    if (share <= 0.0f) e->flags &= ~kEmitterActive;
+}
+
 // Lets the emitter run while the particle system is suspended.
 extern "C" int Emitter__SetAlwaysActive(unsigned id)
 {

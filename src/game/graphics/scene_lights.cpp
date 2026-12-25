@@ -122,6 +122,15 @@ extern "C" int SceneLights__SetLightPos(unsigned handle, const Vec3f* pos)
     return 1;
 }
 
+// Dropped by the linker of the original, which kept its constants. The code is a guess.
+extern "C" void SceneLights__Dropped1(const Vec3f* pos)
+{
+    Vec3f color = *pos;
+    color.y = 0.0f;
+    NormFast(color);
+    HwLight__SetAmbient(&color);
+}
+
 // Sets the colour of a light. Returns 0 if the light is gone.
 extern "C" int SceneLights__SetLightColor(unsigned handle, Vec3f* color)
 {

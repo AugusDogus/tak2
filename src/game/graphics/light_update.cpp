@@ -88,6 +88,9 @@ void LightMgr__UpdatePointLight(LightMgr*, Light* light)
     }
 }
 
+// Dropped by the linker of the original, which kept its constants. The code is a guess.
+void LightMgr__Dropped3(LightMgr*, Light* light) { light->intensity = 0.0f; }
+
 // Switches off the hardware lights from this slot on, if the level has lights at all.
 void LightMgr__DisableHwLightsFrom(LightMgr* self, int slot)
 {

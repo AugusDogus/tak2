@@ -544,6 +544,25 @@ extern "C" void EffectHandle__FreeProfilerBars()
     mgr->profilerBarCount = 0;
 }
 
+// These were dropped by the linker of the original, which kept their constants. The code is a guess.
+extern "C" void EffectHandle__Dropped1(Vec3f* corner, float x)
+{
+    x *= 1.0f / 60.5f;
+    corner[0].Set(x * 0.5f, 0.98f, 0.0f);
+}
+extern "C" void EffectHandle__Dropped2(Vec3f* corner)
+{
+    corner[0].x = 0.0f;
+    corner[1].x = 0.1f;
+    corner[1].y = 0.98f;
+}
+extern "C" void EffectHandle__Dropped3(Vec3f* corner)
+{
+    corner[0].x = 0.0f;
+    corner[0].y = 0.98f;
+    corner[0].z = -10.0f;
+}
+
 // Index of the texture of a sprite in the current set.
 extern "C" int Sprite__GetTextureIndex(int sprite) { return SpriteTable()[sprite].texture; }
 

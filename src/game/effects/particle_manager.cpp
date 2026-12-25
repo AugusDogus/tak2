@@ -572,3 +572,6 @@ extern "C" SwooshGeneratorDef* ParticleMgr__GetSwooshGeneratorDef(int library, i
 {
     return (SwooshGeneratorDef*)dblGetItem((DatabaseTable*)gParticleSystem.swooshGeneratorDefs[library], index);
 }
+
+// Dropped by the linker of the original, which kept its constants. The code is a guess.
+extern "C" float ParticleMgr__Dropped1(Particle* p) { return 1.0f / p->life; }

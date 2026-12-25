@@ -198,6 +198,9 @@ extern "C" void Scene__Render(Scene* scene, int keepCamera)
     SceneTree__SetFrustum(scene->root, 0);
 }
 
+// Dropped by the linker of the original, which kept its constants. The code is a guess.
+extern "C" void Scene__Dropped1(Scene* scene) { scene->overlayColor.w = 1.0f; }
+
 // Frees the overlay.
 extern "C" void Scene__FreeOverlay(Scene* scene)
 {
@@ -286,6 +289,16 @@ extern "C" void Scene__DrawOverlay(Scene* scene)
     RenderState__Change(kRenderState_DepthWrite, 1);
     RenderState__Change(kRenderState_Lighting, 1);
     RenderState__Change(kRenderState_DepthTest, 1);
+}
+
+// Dropped by the linker of the original, which kept its constants. The code is a guess.
+extern "C" void Scene__Dropped2(const Vec3f* pos, float size)
+{
+    Mtx44 mtx;
+    mtx.m[3][3] = 1.0f;
+    size *= 1.1f;
+    mtx.SetPos(pos->x + size * 0.5f, pos->y, pos->z + size * -0.5f);
+    MatrixStack__MultMatrix(&mtx);
 }
 
 // Draws the instances of a bucket: slices from far to near, or from near to far if sliceOrder is 1.

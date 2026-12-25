@@ -42,6 +42,16 @@ void Database__FinalizeRegistration() {
     IdGenerator__Commit(&gScriptSystem);
 }
 
+// Dropped by the linker of the original, which kept its constants. The code is a guess.
+void Database__Dropped1(void* object) {
+    for (DatabaseObjectEntry* entry = gDatabase.objects.head; entry; entry = entry->next) {
+        if (entry->object == object) {
+            entry->flags |= kEntryPermanent;
+            Database__TraceObject(entry, "Mark owner permanent");
+        }
+    }
+}
+
 // Registers an object without records; false when the pool is empty.
 bool Database__RegisterObject(void* object, int kind) { return Database__GetOrCreateObject(object, kind) != 0; }
 

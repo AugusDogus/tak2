@@ -610,6 +610,9 @@ extern "C" float Particle__GetOwnedOrbitSpeed(unsigned id)
     return p->orbitSpeed;
 }
 
+// Dropped by the linker of the original, which kept its constants. The code is a guess.
+extern "C" void Particle__Dropped1(Particle* p, float speed) { p->orbitSpeed = p->orbitSpeed * 0.75f + speed * 0.25f; }
+
 // Has no effect on a particle that is drawn along its velocity.
 extern "C" int Particle__SetOwnedDirection(unsigned id, const Vec3f* dir)
 {

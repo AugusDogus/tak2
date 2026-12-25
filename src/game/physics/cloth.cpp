@@ -933,6 +933,78 @@ void SecondaryModel__DebugDraw(SecondaryModel* self)
 
 }
 
+// Writes a cloth to a file. The linker of the original dropped the function but kept its strings; the code is a guess.
+extern "C" {
+void* fopen(const char* name, const char* mode);
+int fprintf(void* file, const char* format, ...);
+
+void SecondaryModel__Dropped1(SecondaryModel* self)
+{
+    void* file = fopen("mesh.dat", "w");
+    if (!file) return;
+    const ClothDef* def = self->def;
+    int i, j, k;
+    fprintf(file, "%s: %d nodes in %d sub-meshes.\n", def->name, def->vertCount, def->meshCount);
+    fprintf(file, "   Position Node: %d, Drag Node: %d\n", def->lodVertex, def->windVertex);
+    fprintf(file, "\nNodes (%d)\n", def->vertCount);
+    const U16* corner = def->corners;
+    for (i = 0; i < def->vertCount; i++) {
+        const ClothVertexDef& vert = def->verts[i];
+        fprintf(file, "   Node: %d\n", i);
+        if (vert.flags & kClothVertexFixed) {
+            if (vert.bone == kClothNoBone) fprintf(file, "      Attached to Model\n");
+            else fprintf(file, "      Attached to Bone (%d)\n", vert.bone);
+        } else {
+            fprintf(file, "      Not Attached\n");
+        }
+        fprintf(file, "      Loc: [%f, %f, %f]\n", vert.pos.x, vert.pos.y, vert.pos.z);
+        fprintf(file, "      Front Side Vertices: %d, Back Side Vertices: %d\n", vert.front, vert.back);
+        fprintf(file, "      Thickness %s (%f)\n", vert.radius != vert.pos.x ? "ON" : "OFF", vert.radius);
+        fprintf(file, "      Neighbors (%d)\n", vert.cornerEnd);
+        for (j = 0; corner < def->corners + vert.cornerEnd; j++, corner++) {
+            fprintf(file, "         Neighbor %d: Node %d%s\n", j, *corner & kClothIndexMask, *corner & kClothRunEnd ? "(End Neighbor)" : "");
+        }
+    }
+    for (i = 0; i < def->meshCount; i++) {
+        const ClothMesh& mesh = def->meshes[i];
+        int layers = 0;
+        fprintf(file, "\nSub-Mesh: %d\n", i);
+        if (mesh.material) {
+            layers = mesh.material->count;
+            fprintf(file, "   Texture Context layers (%d)\n", layers);
+            for (j = 0; j < layers; j++) fprintf(file, "      Layer %d: %s\n", j, def->name);
+        } else {
+            fprintf(file, "   NULL Texture Context\n");
+        }
+        fprintf(file, "   Vertices (%d)\n", mesh.vertexCount);
+        for (j = 0; j < mesh.vertexCount; j++) {
+            int vertex = mesh.vertices[j];
+            fprintf(file, "      Vertex %d: Node %d (%s)\n", j, vertex & kClothIndexMask, vertex & kClothBackVertex ? "back" : "front");
+            for (k = 0; k < layers; k++) {
+                const Vec2f& coord = mesh.texCoords[j * layers + k];
+                fprintf(file, "         Layer %d Texture Coordinate: [%f %f]\n", k, coord.x, coord.y);
+            }
+        }
+        fprintf(file, "   Tri-Strips (%d)\n", mesh.stripCount);
+        int index = 0;
+        for (j = 0; j < mesh.stripCount; j++) {
+            int end = mesh.stripEnds[j];
+            fprintf(file, "      Tri-Strip %d: %d Points\n", j, end - index);
+            for (k = 0; index < end; k++, index++) fprintf(file, "         Point %d: Vertex %d\n", k, mesh.indices[index]);
+        }
+    }
+    fprintf(file, "\nConstraints (%d)\n", def->edgeCount);
+    for (i = 0; i < def->edgeCount; i++) fprintf(file, "   Constraint %d: [%d %d]\n", i, def->edges[i].a, def->edges[i].b);
+    fprintf(file, "\nCollision Faces (%d)\n", def->triCount);
+    for (i = 0; i < def->triCount; i++) fprintf(file, "   Face %d: [%d %d %d]\n", i, def->tris[i].a, def->tris[i].b, def->tris[i].c);
+    fprintf(file, "\nCollision Edges (%d)\n", def->linkCount);
+    for (i = 0; i < def->linkCount; i++) fprintf(file, "   Edge %d: [%d %d]\n", i, def->links[i].a, def->links[i].b);
+    fprintf(file, "\nCollision Points (%d)\n", def->pointCount);
+    for (i = 0; i < def->pointCount; i++) fprintf(file, "   Point %d: %d\n", i, def->points[i]);
+    fclose(file);
+}
+}
+
 // Defined behind the functions, which read them from memory.
 const U8 kClothNothing = 0;
 const U8 kClothMoveMask = 0x07;
@@ -945,3 +1017,7 @@ const U8 kClothCollide = 0x08;
 const U8 kClothPushAlong = 0x10;    // out of a box along SoftBodyParams::constraintDir, else the shortest way
 const U8 kClothNormals = 0x20;      // computes the normals
 const U8 kClothDuplicates = 0x40;   // copies the vertices to the other render vertices at the same place
+
+// No code uses it.
+extern "C" { extern const S32 lbl_80407104; }
+const S32 lbl_80407104 = -1;
