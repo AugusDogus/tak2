@@ -22,11 +22,6 @@ SIZE_CHECK(GatherTargets, 0x28);
 
 extern "C" {
 extern S32 gRandomSeed;                // random seed
-
-CMissile* Weapon_Launch(WeaponDef* def, Mtx33* rot, Vec3f* start, Vec3f* vel, Vec3f* angVel, CActor* owner, Weapon* weapon,
-                        Vec3f* target, int) asm("ProjectileWeaponDef__FireMissile");
-CEnemy* CreateActor(const char* type, const char* model, const char*, const char*, Vec3f* pos, int visibilitySet, float yaw)
-    asm("Simple__CreateFromType");
 }
 
 static inline float HalfAngle(float degrees) { return kDegToRad * degrees * 0.5f; }
@@ -219,7 +214,7 @@ extern "C" void Merv__FireTripleShot(CAvatar* owner, Vec3f* pos, CActor* bomb)
             start = *pos + dir * 0.5f;
             start.y = pos->y;
             dir = dir * 10.0f;
-            Weapon_Launch(def, &rot, &start, &dir, &spin, owner, weapon, 0, 0);
+            ProjectileWeaponDef__FireMissile((ProjectileWeaponDef*)def, &rot, &start, &dir, spin, owner, weapon, 0, 0);
         }
     }
 }
@@ -261,14 +256,14 @@ extern "C" void CMissile__ImpactDreamMana(CMissile* self, Vec3f* point, Vec3f* n
 // onImpact: a nightmare imp appears.
 extern "C" void CMissile__ImpactSpawnImp(CMissile* self, Vec3f* point, Vec3f*, CActor*)
 {
-    SendToTlaloc(self, CreateActor("nightmareimp", "nightmareimp", "", "", point, -1, 0.0f));
+    SendToTlaloc(self, (CEnemy*)Simple__CreateFromType("nightmareimp", "nightmareimp", "", "", *point, 0.0f, -1));
     CMissile__Remove(self);
 }
 
 // onImpact: a nightmare stalker appears.
 extern "C" void CMissile__ImpactSpawnStalker(CMissile* self, Vec3f* point, Vec3f*, CActor*)
 {
-    SendToTlaloc(self, CreateActor("nightmarestalker", "nightmarestalker", "", "", point, -1, 0.0f));
+    SendToTlaloc(self, (CEnemy*)Simple__CreateFromType("nightmarestalker", "nightmarestalker", "", "", *point, 0.0f, -1));
     CMissile__Remove(self);
 }
 
@@ -291,7 +286,7 @@ extern "C" void CMissile__ThrowBackAcorn(CMissile* self, Vec3f* point, Vec3f* no
     dir = dir * 25.0f;
     rot.SetIdentity();
     spin.x = 0.0f; spin.y = 0.0f; spin.z = 0.0f;
-    Weapon_Launch(def, &rot, &start, &dir, &spin, hit, weapon, 0, 0);
+    ProjectileWeaponDef__FireMissile((ProjectileWeaponDef*)def, &rot, &start, &dir, spin, hit, weapon, 0, 0);
 }
 
 // Sets Weapon::deflected if the actor blocks the missile: a tikimen warrior blocks bolas and MERV shots from the front, a

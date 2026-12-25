@@ -26,9 +26,6 @@ extern "C" {
 extern S32 gRandomSeed;                // random seed
 extern GP(GroundShadowMgr) gShadows;
 extern Vec3f kZeroVector;              // zero
-
-CSimple* CreateActor_ExploderBreak(const char* type, const char* model, const char*, const char*, const Vec3f& pos, int visibilitySet, float yaw)
-    asm("Simple__CreateFromType");
 }
 
 #define RANDOM(lo, hi) RandRange(&gRandomSeed, lo, hi)
@@ -667,7 +664,7 @@ void CExploder__SpawnContents(CExploder* self)
             JITTER(at.x, at.x, -0.5f, 0.5f)
             JITTER(at.z, at.z, -0.5f, 0.5f)
             float yaw = Random__FloatRange(-3.0f, 3.0f);
-            CSimple* animal = CreateActor_ExploderBreak("ALCMY_Animal", "ALCMY_Animal", "", "", at, self->visibilitySet, yaw);
+            CSimple* animal = Simple__CreateFromType("ALCMY_Animal", "ALCMY_Animal", "", "", at, yaw, self->visibilitySet);
             if (!animal) return;
             Vec3f scale;
             scale.x = Random__FloatRange(0.75f, 1.25f);
@@ -820,7 +817,7 @@ void CExploder__ScatterFeathers(CExploder* self, int count)
 // Creates a floater, or returns from the function.
 #define SPAWN_MODEL(model, pos, yaw)                                                                                     \
     {                                                                                                                    \
-        floater = CreateActor_ExploderBreak("River Floater", model, "", "", pos, -1, yaw);                                             \
+        floater = Simple__CreateFromType("River Floater", model, "", "", pos, yaw, -1);                                                 \
         if (!floater) return;                                                                                            \
         CRiverFloater__SetLifeTime((CRiverFloater*)floater, self->riverFloaterLifespan);                                                                \
         CRiverFloater__SetCollides((CRiverFloater*)floater, self->riverFloatersCollide);                                                                        \

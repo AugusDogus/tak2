@@ -9,10 +9,6 @@
 
 #define NO_GROUND (-100000.0f)
 
-extern "C" {
-extern U32 moverLayer asm("kLayer01000000");      // kLayer01000000, as a plain number
-}
-
 CMover::CMover() : CFloater(kClass_Mover[0]), defaultGravity(-9.8f), avoidedSurfaces(8) {
     riderBone = 0;
     rider = 0;
@@ -44,9 +40,9 @@ CMover::~CMover() {
 
 int CMover::Setup() {
     if (!CFloater::Setup()) return 0;
+    category |= kLayer01000000;
     activeLOD = 2;
     onGround = 0;
-    category.v |= moverLayer;
     ts->scriptFlags &= ~TS_ON_GROUND;
     gravity = defaultGravity;
     ballistic.active = 0;

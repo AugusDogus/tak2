@@ -147,8 +147,8 @@ public:
         else selectShape = 0;
     }
     virtual ActorInterface* GetIgnoredInterface() { return ignoreInterface; }                   // 0x8020C000
-    virtual void Simple_v52() {}                                            // slot 52, 0x8020C008
-    virtual void Simple_v53() {}                                            // slot 53, 0x8020C00C
+    virtual void EmptyHook1() {}                                            // slot 52, 0x8020C008
+    virtual void EmptyHook2() {}                                            // slot 53, 0x8020C00C
     virtual int IsStationary() { return 1; }                                // slot 54, 0x8020C010: does not move by itself
     int HasTarget() { return hasTarget; }                                   // 0x8020C018
     void SetFadeOutBeforeRemoval(int fade) { fadeOutBeforeRemoval = fade; } // 0x8020C020

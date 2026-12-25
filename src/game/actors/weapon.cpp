@@ -35,10 +35,6 @@ template <int N> struct ColliderBuffer : Colliders {
     }
 };
 
-extern "C" {
-void SortPointers(void*, int, int, int (*)(const void*, const void*)) asm("qsort");
-}
-
 // ---- Definitions ----
 
 WeaponDef::WeaponDef()
@@ -489,7 +485,7 @@ WeaponRegistry::~WeaponRegistry()
 static inline void Sort(Array<WeaponDef*>* defs, int (*compare)(const void*, const void*))
 {
     int n = defs->count;
-    if (n) SortPointers(&defs->At(0), n, sizeof(WeaponDef*), compare);
+    if (n) qsort(&defs->At(0), n, sizeof(WeaponDef*), compare);
 }
 
 static inline int Register(WeaponRegistry* self, WeaponDef* def) { return self->defs->Add(def); }

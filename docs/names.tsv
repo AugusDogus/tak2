@@ -690,6 +690,8 @@ address	name	origin	evidence
 8002F040	CActorMgr__FindNearestOfTypes	descriptive	Returns the CSimple nearest to an actor whose actorType is in a list, walking the protagonists and then the nonProtagonists of gActorMgr; optional filter for taken pickups and script flags
 8002F2A4	CActorMgr__FindNearestOfTypesToPoint	descriptive	Same search measured from a point, without the filter
 8002F420	FindTargetEvent__TestActor	descriptive	Tests an actor against range, heading cone and pitch limit of a FindTargetEvent and stores the angle if it is the best so far; callers then set find->found
+8002F9B4	ActorSearch__StaticInit	descriptive	g++ __static_initialization_and_destruction of actor_search.cpp, empty: its statics come from headers
+8002F9B8	ActorSearch__GlobalCtor	descriptive	entry in the ctors table for actor_search.cpp, calls ActorSearch__StaticInit(1, 0xFFFF)
 8002F9E4	Script__RegisterGameNatives	descriptive	Only calls ts_RegisterNative for 578 game-specific script functions; called once at startup (from the code in fn_80052EAC.cpp) after fn_80093D68, which does the same for the general Actor__/Math__/PersistentData__ natives.
 80033030	VoiceOverDB__ctor	descriptive	Empties the array, grow step 64; called for gVoiceOver by the static constructor
 80033058	VoiceOverDB__dtor	descriptive	Frees the array data, and the object if flags & 1; called for gVoiceOver by the static destructor
@@ -4652,6 +4654,7 @@ address	name	origin	evidence
 801B7434	MathUtil__SolveLinearSystem	descriptive	Calls 801B7050, then 801B72C8
 801B74A0	MathUtil__OffsetPointXZByAngle	descriptive, from dbzsagas-decomp (same engine)	
 801B751C	MathUtil__FindRootSecant	descriptive	Secant iteration on the virtual Eval of a function object
+801B7684	RootFunction__ReturnsZero	descriptive	slot 0 of the functions for MathUtil__FindRootSecant, returns 0; not overridden and not called
 801B768C	RowTableBase__dtor	descriptive	destructor with the vtable of the base of RowTable
 801B76C0	RowTableMiddle__dtor	descriptive	name of the method in the source
 801B76F4	Platform__Startup	descriptive	first call of CEngine::Init, only calls an empty function
@@ -5878,6 +5881,8 @@ address	name	origin	evidence
 8020BFAC	CSimple__GetVolumes	descriptive	ActorInterface slot 16: forwards to Protagonist_v36
 8020BFE0	CSimple__SetUseVolumes	descriptive	slot 37: sets useVolumes and selectShape
 8020C000	CSimple__GetIgnoreInterface	descriptive	ActorInterface slot 18: returns ignoreInterface
+8020C008	CSimple__EmptyHook1	descriptive	slot 52, empty; no class overrides it and nothing calls it
+8020C00C	CSimple__EmptyHook2	descriptive	slot 53, empty; no class overrides it and nothing calls it
 8020C010	CSimple__IsStationary	descriptive	CSimple::Simple_v54
 8020C018	CSimple__HasTarget	descriptive	returns hasTarget
 8020C020	CSimple__SetFadeOutBeforeRemoval	descriptive	sets fadeOutBeforeRemoval
@@ -5900,6 +5905,8 @@ address	name	origin	evidence
 8020C5DC	CQueryObbChildList__GetShapeTree	descriptive	slot 1: the volumes, or 0 for an ignored actor
 8020C644	CQueryObbChildList__GetTypeName	descriptive	slot 4: returns "ObbChildList"
 8020C650	HasReachedValue	descriptive	tests whether a value going from one number to another reached the goal, in either direction; used for scale by fn_80206C10
+8020C67C	AttrReader__GlobalCtor	descriptive	entry in the ctors table, calls StaticInit__AttrReader(1, 0xFFFF)
+8020C6A8	AttrReader__GlobalDtor	descriptive	entry in the dtors table, calls StaticInit__AttrReader(0, 0xFFFF)
 8020C6D4	Matrix__LookAt	descriptive	builds the view matrix from eye, target and up
 8020CA40	Random__Int	descriptive	returns rand()
 8020CA60	Random__Float	descriptive	rand() / 2^31, 0 to 1
@@ -6463,6 +6470,7 @@ address	name	origin	evidence
 80257658	SurfaceType__FormatRow	descriptive, from dbzsagas-decomp (same engine)	
 802577A0	SurfaceMap__Construct	descriptive, from dbzsagas-decomp (same engine)	
 802577F0	SurfaceMap__SetDefaultSurface	descriptive	sets SurfaceMap::defaultSurface
+802577F8	Actors__StaticInit	descriptive	g++ __static_initialization_and_destruction of the unit actors: calls ActorListState__ctor and StageEntityState__ctor
 8025783C	CActor__CanRemove	descriptive	name of the method in the source
 80257844	CActor__GetPosition	descriptive	slot 10 of CActor, returns &pos
 8025784C	CActor__PreUpdate	descriptive	name of the method in the source
@@ -6485,6 +6493,7 @@ address	name	origin	evidence
 80259840	CProtagonist__ResolveContact	descriptive	default of slot 31, returns kContactIgnored
 80259848	CProtagonist__TouchedForBoth	descriptive	default of slot 32, returns 0
 80259850	CProtagonist__Touched	descriptive	empty default of slot 33
+80259854	CProtagonist__ReturnsZero	descriptive	default of slot 34, returns 0; no class overrides it and nothing calls it
 8025985C	CProtagonist__HitByWeapon	descriptive	default of slot 35, returns 0
 80259864	CProtagonist__GetActiveVolumes	descriptive	slot 36, returns volumes if useVolumes is set, else 0
 80259880	CProtagonist__SetUseVolumes	descriptive	slot 37, stores useVolumes
@@ -6515,6 +6524,7 @@ address	name	origin	evidence
 8025A364	DynamicBoneChainParams__Register	descriptive	slot 2: binds all tunables of a chain
 8025A948	DynamicBoneChainParams__HandleEvent	descriptive	slot 1, empty
 8025A94C	DynamicBoneChainParams__GetDataSize	descriptive	slot 3, returns 88, the size of ChainVars
+8025A954	Actors__GlobalCtor	descriptive	entry in the ctors table for the unit actors, calls Actors__StaticInit(1, 0xFFFF)
 8025A980	CSoundMgr__ctor	descriptive	
 8025B014	CSoundMgr__dtor	descriptive	destructor of CSoundMgr: calls Audio__Shutdown, then destroys all members
 8025B438	Audio__InitializeDriver	descriptive, from dbzsagas-decomp (same engine)	

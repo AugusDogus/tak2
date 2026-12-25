@@ -96,7 +96,7 @@ OFFSET_CHECK(CRope, motion, 0x630);
 
 // Function of one variable for MathUtil__FindRootSecant, which looks for its root.
 struct RootFunction {
-    virtual int RootFunction_v00() asm("fn_801B7684");
+    virtual int ReturnsZero();                                      // slot 0, 0x801B7684
     virtual int Eval(float x, F32* y) = 0;          // 0 if there is no value at x
 };
 

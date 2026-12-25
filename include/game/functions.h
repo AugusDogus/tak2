@@ -1439,8 +1439,6 @@ void ScriptNatives__GlobalCtor();
 CSimple* CActorMgr__FindNearestOfTypes(S32* types, int count, CActor* from, CActor* exclude, int filter);
 CSimple* CActorMgr__FindNearestOfTypesToPoint(S32* types, int count, Vec3f* point, CActor* exclude);
 int FindTargetEvent__TestActor(FindTargetEvent* find, CActor* actor);
-void fn_8002F9B4(int initialize, unsigned priority);
-void fn_8002F9B8();
 #endif
 #ifndef OWNS_8002F9E4
 void Script__RegisterGameNatives();
@@ -5121,7 +5119,7 @@ int sprintf(char*, const char*, ...);  // declared differently in SurfaceType__F
 int sscanf(const char*, const char*, ...);
 double atof(const char*);
 int atoi(const char*);
-void qsort(void*, int, int, int);
+void qsort(void* items, int count, int size, int (*compare)(const void*, const void*));
 int memcmp(void*, void*, int);
 int strcasecmp(const char*, const char*);
 char* strcat(char*, const char*);
@@ -5398,7 +5396,6 @@ void MathUtil__SolveFactoredMatrix(F32* a, S32* order, F32* values, F32* work, i
 int MathUtil__SolveLinearSystem(F32* a, F32* values, S32* order, F32* work, int size, float epsilon);
 void MathUtil__OffsetPointXZByAngle(float angle, float distance, Vec3f* from, Vec3f* to);
 int MathUtil__FindRootSecant(RootFunction* f, F32* x, float step, float tolerance, int maxIterations);
-int fn_801B7684();
 void RowTableBase__dtor(RowTable* self, int flags);
 void RowTableMiddle__dtor(RowTable* self, int flags);
 #endif
@@ -6648,8 +6645,6 @@ void* CSimple__GetBox(CSimple* self);
 CollisionVolumeSet* CSimple__GetVolumes(CSimple* self);
 void CSimple__SetUseVolumes(CSimple* self, int use);
 ActorInterface* CSimple__GetIgnoreInterface(CSimple* self);
-void fn_8020C008(CSimple* self);
-void fn_8020C00C(CSimple* self);
 int CSimple__IsStationary(CSimple* self);
 int CSimple__HasTarget(CSimple* self);
 void CSimple__SetFadeOutBeforeRemoval(CSimple* self, int fade);
@@ -6667,8 +6662,6 @@ int CFloater__IsStationary(CFloater* self);
 int CMover__GetIgnoreGroundCol(CMover* self);
 int CRope__GetCollisionParticipation(CRope* self);
 CActor* ts_GetActor(ts_Actor* ts);
-void fn_8020C67C();
-void fn_8020C6A8();
 #endif
 #ifndef OWNS_8020C6D4
 void Matrix__LookAt(const Vec3f* eye, const Vec3f* target, const Vec3f* up, Mtx44* view);
@@ -7220,7 +7213,6 @@ int SurfaceType__FormatHeader(CSurfaceTable* self, char* buf, int size);
 const char* SurfaceType__FormatRow(CSurfaceTable* self, int i, char* buf, int size);
 SurfaceMap* SurfaceMap__Construct(SurfaceMap* self);
 void SurfaceMap__SetDefaultSurface(SurfaceMap* self, int surface);
-void fn_802577F8(int initialize, int priority);
 int CActor__CanRemove();
 char* CActor__GetPosition(char*);
 void CActor__PreUpdate();
@@ -7245,7 +7237,6 @@ int CProtagonist__ResolveContactForBoth(CProtagonist* self, CActor* other, Conta
 int CProtagonist__ResolveContact(CProtagonist* self, CActor* other, Contact* contact, int arg);
 int CProtagonist__TouchedForBoth(CProtagonist* self, CActor* other, Contact* contact);
 void CProtagonist__Touched(CProtagonist* self, CActor* other, Contact* contact);
-int fn_80259854(CProtagonist* self);
 int CProtagonist__HitByWeapon();
 CollisionVolumeSet* CProtagonist__GetActiveVolumes(CProtagonist* self);
 void CProtagonist__SetUseVolumes(CProtagonist* self, int use);
@@ -7276,7 +7267,6 @@ void DynamicBoneChainParams__Destroy(DynamicBoneChainParams* self, int flags);
 void DynamicBoneChainParams__Register(DynamicBoneChainParams* self);
 void DynamicBoneChainParams__HandleEvent(DynamicBoneChainParams* self, int id, void* data, CActor* sender);
 int DynamicBoneChainParams__GetDataSize(DynamicBoneChainParams* self);
-void fn_8025A954();
 #endif
 #ifndef OWNS_8025A980
 CSoundMgr* CSoundMgr__ctor(CSoundMgr* self);
@@ -10382,5 +10372,15 @@ void RenderState__OnBeginDeferred(int);
 void RenderState__OnFlush();
 void TexBind__OnDataLoaded();
 void TexBind__OnCreateDefaults();
+void ActorSearch__StaticInit(int initialize, unsigned priority);
+void ActorSearch__GlobalCtor();
+int RootFunction__ReturnsZero();
+void CSimple__EmptyHook1(CSimple* self);
+void CSimple__EmptyHook2(CSimple* self);
+void AttrReader__GlobalCtor();
+void AttrReader__GlobalDtor();
+void Actors__StaticInit(int initialize, int priority);
+int CProtagonist__ReturnsZero(CProtagonist* self);
+void Actors__GlobalCtor();
 }
 #endif

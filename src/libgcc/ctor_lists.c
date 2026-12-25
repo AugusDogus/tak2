@@ -6,7 +6,7 @@ typedef void (*func_ptr)(void);
 extern void LevelScripts__GlobalCtor_80006C98(void);
 extern void BridgeAndCageScripts__GlobalCtor(void);
 extern void ScriptNatives__GlobalCtor(void);
-extern void fn_8002F9B8(void);
+extern void ActorSearch__GlobalCtor(void);
 extern void VoiceOverDB__StaticInit(void);
 extern void GlobalCtor__GameMgrAndLayers(void);
 extern void gEngineStatic__GlobalCtor(void);
@@ -14,12 +14,12 @@ extern void RigidBody__StaticInit(void);
 extern void Runtime__InitGlobals(void);
 extern void Sound__ConstructStatics(void);
 extern void EngineGlobals__ConstructStatics(void);
-extern void fn_8020C67C(void);
+extern void AttrReader__GlobalCtor(void);
 extern void Quat__ConstructStatics(void);
 extern void fn_80219100(void);
 extern void Collide__StaticInit(void);
 extern void MoviePlayer__ConstructGlobals(void);
-extern void fn_8025A954(void);
+extern void Actors__GlobalCtor(void);
 extern void Sound__StaticInit(void);
 extern void BezierPath__ConstructStatics(void);
 extern void Renderer__ConstructGlobals(void);
@@ -35,7 +35,7 @@ extern void RigidBody__StaticDestroy(void);
 extern void Runtime__DestroyGlobals(void);
 extern void Sound__DestroyStatics(void);
 extern void EngineGlobals__DestroyStatics(void);
-extern void fn_8020C6A8(void);
+extern void AttrReader__GlobalDtor(void);
 extern void Renderer__DestroyGlobals(void);
 extern void DebugSession__DestroyStatics(void);
 extern void GlobalDtor__DefaultFont(void);
@@ -47,7 +47,7 @@ __attribute__((section(".ctordtor"))) const func_ptr __CTOR_LIST__[32] = {
     LevelScripts__GlobalCtor_80006C98,
     BridgeAndCageScripts__GlobalCtor,
     ScriptNatives__GlobalCtor,
-    fn_8002F9B8,
+    ActorSearch__GlobalCtor,
     VoiceOverDB__StaticInit,
     GlobalCtor__GameMgrAndLayers,
     gEngineStatic__GlobalCtor,
@@ -55,12 +55,12 @@ __attribute__((section(".ctordtor"))) const func_ptr __CTOR_LIST__[32] = {
     Runtime__InitGlobals,
     Sound__ConstructStatics,
     EngineGlobals__ConstructStatics,
-    fn_8020C67C,
+    AttrReader__GlobalCtor,
     Quat__ConstructStatics,
     fn_80219100,
     Collide__StaticInit,
     MoviePlayer__ConstructGlobals,
-    fn_8025A954,
+    Actors__GlobalCtor,
     Sound__StaticInit,
     BezierPath__ConstructStatics,
     Renderer__ConstructGlobals,
@@ -81,7 +81,7 @@ __attribute__((section(".ctordtor"))) const func_ptr __DTOR_LIST__[16] = {
     Runtime__DestroyGlobals,
     Sound__DestroyStatics,
     EngineGlobals__DestroyStatics,
-    fn_8020C6A8,
+    AttrReader__GlobalDtor,
     Renderer__DestroyGlobals,
     DebugSession__DestroyStatics,
     GlobalDtor__DefaultFont,

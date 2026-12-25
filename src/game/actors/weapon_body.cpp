@@ -5,10 +5,6 @@
 #include "game/script.h"
 #include "game/weapons.h"
 
-extern "C" {
-int PlaySound(const char* name, CActor* actor, int, float volume) asm("Sfx__Play3DDefault");
-}
-
 CWeapon::CWeapon(const TypeId& type) : CRigidBody(type)
 {
     selectShape = 0;
@@ -98,7 +94,8 @@ void CWeapon::BeginStep(F32 dt)
     AddLocalTorque(this, damping);
 }
 
-extern "C" void Actor__PlaySound3D(CActor* self, const char* sound, float volume) { PlaySound(sound, self, 0, volume); }
+// The volume is not used.
+extern "C" void Actor__PlaySound3D(CActor* self, const char* sound, float volume) { Sfx__Play3DDefault(sound, self, 0); }
 
 // Size of the part of the save record that CWeapon adds to the one of CRigidBody.
 extern "C" int CWeapon__GetRecordSize(CWeapon* self) { return 16; }

@@ -98,7 +98,7 @@ public:
     U32 emitter;                    // 0x370, id of an Emitter
     GP(CActor) owner;               // 0x374, whoever fired or last deflected it
     BallisticPath path;             // 0x378
-    GP(void) shadow;                // 0x3B4
+    GP(GroundShadow) shadow;        // 0x3B4
     Vec3f lastPosition;             // 0x3B8, start of the next sweep
     GP(CPickup) carried;            // 0x3C4, thrown pickup that moves with the missile
     char unk_3C8[0xC];

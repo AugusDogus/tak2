@@ -69,7 +69,7 @@ public:
     virtual int ResolveContact(CActor* other, Contact* contact, int otherMoved) { return kContactIgnored; } // slot 31, result bits
     virtual int TryGrab(CActor* other, Contact* contact) { return 0; }           // slot 32
     virtual void OnTouched(CActor* other, Contact* contact) {}          // slot 33, touched
-    virtual int Protagonist_v34() { return 0; }                                          // slot 34
+    virtual int ReturnsZero() { return 0; }                                          // slot 34
     // Hit by a weapon. vel is a Vec3f*, contact a Contact*, *result takes WeaponHitResult.
     virtual int HitByWeapon(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 damage, F32 force, char* vel, S32* result,
         int contact) { return 0; }                                          // slot 35

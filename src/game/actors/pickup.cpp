@@ -66,8 +66,6 @@ SIZE_CHECK(PickupRecord, 0x40);
 extern "C" {
 extern S32 gRandomSeed;                // random seed
 extern Vec3f kZeroVector;              // zero
-
-Model** FindModel(LoadContext* files, const char* name, int, int) asm("LoadContext__LoadModel");
 }
 
 GP(const char) gPickupSurfaceNames[2] = { "pickup", "fish" };       // by PickupType::surface
@@ -977,8 +975,8 @@ void CPickup__SetTakes(CPickup* self, int takes)
 // Gives it the model of the purple feather, if that is loaded.
 void CPickup__UsePurpleFeatherModel(CPickup* self)
 {
-    Model** model = FindModel(&gDataPath, "replace\\purplefeather", 0, 0);
-    if (model) self->ts->model = *model;
+    ModelRef* file = LoadContext__LoadModel(&gDataPath, "replace\\purplefeather", 0, 0);
+    if (file) self->ts->model = file->model;
 }
 
 // Creates a pickup of a kind at a place, 0 if that fails. It does not collide with missiles and other pickups.

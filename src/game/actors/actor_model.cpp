@@ -40,10 +40,6 @@ S32 gDrawActorDebug = 0;                // debug switch: draws the axes and the 
 extern "C" {
 extern Mtx44 gIdentityMatrix;              // identity
 
-// With the number of ticks as a short: the shared declaration gives other code.
-void AdvanceScript(ts_Actor* ts, int thread, U16 ticks) asm("ts_Advance");
-
-
 // Starts a script label on a thread, again if it runs already when restart is set. With runNow its first tick runs at once.
 int CActor__StartAnimation(CActor* self, int label, int restart, int runNow, int thread)
 {
@@ -421,7 +417,7 @@ void CActor::AdvanceAnimation(int force, int fixedStep)
     Profiler__Stop(PROFILE_STAGE_CHAIN_PREP);
     Profiler__Start(PROFILE_STAGE_ANIM_PROCESS);
     for (int i = 0; i <= TS_THREAD_ANIM3; i++) {
-        if (ts->threads[i] && ts->threads[i]->pc) AdvanceScript(ts, i, ticks);
+        if (ts->threads[i] && ts->threads[i]->pc) ts_Advance(ts, i, (U16)ticks);
     }
     if (ticks || force) {
         if (ts->mixer) Animate(ts->mixer, ticks, force, ts->info->drawnFrame == gSceneMgr.frame);

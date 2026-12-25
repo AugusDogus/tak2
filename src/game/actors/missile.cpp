@@ -60,13 +60,13 @@ CMissile::CMissile(ModelRef* model, const MissileBodyDef* body, MissileDef* def,
         float width = model->model->radius + model->model->radius;
         shadow = GroundShadowMgr__CreateTurningShadow(gShadows, (GroundShadowModel*)gWorld->shadowTexture, &pos, &rot, width, width, &ts->alpha, 0, 0,
                                                5.0f, 20.0f, 25.0f, 0.0f, 0.06f);
-        GroundShadowMgr__SetShadowFadeStart(gShadows, (GroundShadow*)shadow, 0.8f);
+        GroundShadowMgr__SetShadowFadeStart(gShadows, shadow, 0.8f);
     }
 }
 
 CMissile::~CMissile()
 {
-    if (shadow) GroundShadowMgr__DeleteShadow(gShadows, (GroundShadow**)&shadow);
+    if (shadow) GroundShadowMgr__DeleteShadow(gShadows, &shadow);
     if (emitter) {
         ParticleEmitter__Kill(emitter);
         emitter = 0;

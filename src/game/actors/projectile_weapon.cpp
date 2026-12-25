@@ -21,10 +21,6 @@ enum {
 
 extern "C" {
 extern GP(GroundShadowMgr) gShadows;
-
-int CreateShadow(GroundShadowMgr* shadows, int texture, Vec3f* pos, Mtx33* rot, float width, float length, void*, int, int, float, float,
-                 float, float, float) asm("GroundShadowMgr__CreateTurningShadow");
-int SetShadowStrength(GroundShadowMgr* shadows, int shadow, float strength) asm("GroundShadowMgr__SetShadowFadeStart");
 }
 
 // Save record of a missile, after the one of CWeapon.
@@ -96,9 +92,9 @@ int CMissile::SaveRestore(void* data, int save)
         if (missileDef->shadowRadius != 0.0f) {
             Model* model = (Model*)weaponDef->modelId;
             float size = model->radius + model->radius;
-            shadow = (void*)CreateShadow(gShadows, gWorld->shadowTexture, &pos, &rot, size, size, 0, 0, 0,
+            shadow = GroundShadowMgr__CreateTurningShadow(gShadows, (GroundShadowModel*)gWorld->shadowTexture, &pos, &rot, size, size, 0, 0, 0,
                                               5.0f, 20.0f, 25.0f, 0.0f, 0.06f);
-            SetShadowStrength(gShadows, (int)shadow, 0.8f);
+            GroundShadowMgr__SetShadowFadeStart(gShadows, shadow, 0.8f);
         }
         if (def->trailEmitter) emitter = ParticleEmitter__Create(def->trailEmitter, &pos, &vel, 0, 0, 0, 0, 0, -1);
     }
