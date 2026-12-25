@@ -59,184 +59,198 @@
 // ppcdiff-run: PPC_ARGS=a3=0,a4=1 PPC_POKE=a1+4=0x91400000,0x91400010=0x91401000,0x91401000=0x00000001,a1+0xc=0x91402000,0x91402004=0x3f866666,0x91402008=0x3ecccccd,0x9140200c=0xbf733333,0x91402028=0x3f666666,0x9140202c=0x3f866666,0x91402030=0x3e19999a,a1+0x24=0x91403000,0x91403000=0x00000000,a2+0x24=0x91404000,0x91404000=0,0x91404004=0,0x91404008=0,a2+0x20=0x91405000,0x91405000=0x3f800000,0x91405004=0,0x91405008=0,0x9140500c=0,0x91405010=0x3f800000,0x91405014=0,0x91405018=0,0x9140501c=0,0x91405020=0x3f800000,a2+0x10=0x3f800000,a2+0x14=0x3f800000,a2+0x18=0x3f800000,a1+0x44=0x91406000,0x91406040=0x3f800000,0x91406044=0x00000000,0x91406048=0x00000000
 // ppcdiff-run: PPC_ARGS=a3=0,a4=0 PPC_POKE=a1+4=0x91400000,0x91400010=0x91401000,0x91401000=0x00000001,a1+0xc=0x91402000,0x91402004=0x3f866666,0x91402008=0x3f866666,0x9140200c=0xbf19999a,0x91402028=0x00000000,0x9140202c=0xbe4ccccd,0x91402030=0xbe4ccccd,a1+0x24=0x91403000,0x91403000=0x00000000,a2+0x24=0x91404000,0x91404000=0,0x91404004=0,0x91404008=0,a2+0x20=0x91405000,0x91405000=0x3f800000,0x91405004=0,0x91405008=0,0x9140500c=0,0x91405010=0x3f800000,0x91405014=0,0x91405018=0,0x9140501c=0,0x91405020=0x3f800000,a2+0x10=0x3f800000,a2+0x14=0x3f800000,a2+0x18=0x3f800000,a1+0x44=0x91406000,0x91406040=0xbf800000,0x91406044=0x00000000,0x91406048=0x00000000
 // ppcdiff-run: PPC_ARGS=a3=0,a4=1 PPC_POKE=a1+4=0x91400000,0x91400010=0x91401000,0x91401000=0x00000001,a1+0xc=0x91402000,0x91402004=0x3f866666,0x91402008=0xbe4ccccd,0x9140200c=0x3e19999a,0x91402028=0xbf19999a,0x9140202c=0x3e19999a,0x91402030=0xbe4ccccd,a1+0x24=0x91403000,0x91403000=0x00000000,a2+0x24=0x91404000,0x91404000=0,0x91404004=0,0x91404008=0,a2+0x20=0x91405000,0x91405000=0x3f800000,0x91405004=0,0x91405008=0,0x9140500c=0,0x91405010=0x3f800000,0x91405014=0,0x91405018=0,0x9140501c=0,0x91405020=0x3f800000,a2+0x10=0x3f800000,a2+0x14=0x3f800000,a2+0x18=0x3f800000,a1+0x44=0x91406000,0x91406040=0x00000000,0x91406044=0x3f800000,0x91406048=0xbf800000
-#include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" {
-extern const F32 lbl_803833FC[];
-extern const F32 lbl_80383400[];
-}
-// Row-vector times 3x3 (column form), middle term first.
-static inline void RowM(F32* out, float x, float y, float z, const F32* M)
+struct Mtx33 { F32 m[9]; };
+struct Vec3f {
+    F32 x, y, z;
+    Vec3f() {}
+    Vec3f(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    Vec3f operator+(const Vec3f& o) const { return Vec3f(x + o.x, y + o.y, z + o.z); }
+    Vec3f operator+(float k) const { return Vec3f(x + k, y + k, z + k); }
+    Vec3f operator-(const Vec3f& o) const { return Vec3f(x - o.x, y - o.y, z - o.z); }
+    Vec3f operator*(const Vec3f& o) const { return Vec3f(x * o.x, y * o.y, z * o.z); }
+    Vec3f operator*(float s) const { return Vec3f(x * s, y * s, z * s); }
+    Vec3f operator*(const Mtx33& M) const {
+        return Vec3f(x * M.m[0] + y * M.m[3] + z * M.m[6],
+                     x * M.m[1] + y * M.m[4] + z * M.m[7],
+                     x * M.m[2] + y * M.m[5] + z * M.m[8]);
+    }
+    Vec3f operator+=(const Vec3f& o) { Vec3f t = *this + o; *this = t; return t; }
+    Vec3f operator+=(float k) { Vec3f t = *this + k; *this = t; return t; }
+    float Sum() const { return x + y + z; }
+    const Vec3f& Ref() const { return *this; }
+};
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+static inline void SetZ(Vec3f& v, float z) { v.z = z; }
+static inline Vec3f operator*(const Mtx33& M, const Vec3f& v)
 {
-    volatile float a = y * M[3];
-    float t = a;
-    t = x * M[0] + t;
-    out[0] = z * M[6] + t;
-    volatile float b = y * M[4];
-    t = b;
-    t = x * M[1] + t;
-    out[1] = z * M[7] + t;
-    volatile float c = y * M[5];
-    t = c;
-    t = x * M[2] + t;
-    out[2] = z * M[8] + t;
+    return Vec3f(v.x * M.m[0] + v.y * M.m[1] + v.z * M.m[2],
+                 v.x * M.m[3] + v.y * M.m[4] + v.z * M.m[5],
+                 v.x * M.m[6] + v.y * M.m[7] + v.z * M.m[8]);
 }
-// Segment (two mesh vertices) against an oriented box: pushes the vertices out of the box.
-extern "C" void fn_8027EB54(char* o, char* a, int idx, int flag)
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
+struct Edge { U16 a, b; };
+struct Mesh { char pad0[0x10]; GP(Edge) links; };
+struct Particle { S32 pad0; Vec3f pos; char pad10[0xc]; F32 radius; char pad20[4]; };
+struct Body { char pad0[0x40]; Vec3f up; };
+struct Cloth {
+    char pad0[4];
+    GP(Mesh) mesh;
+    char pad8[4];
+    GP(Particle) parts;
+    char pad10[0x14];
+    GP(F32) linkRadius;
+    char pad28[0x1c];
+    GP(Body) body;
+    Vec3f& Pos(int i) { return parts[i].pos; }
+};
+struct BoxShape {
+    char pad0[0x10];
+    Vec3f half;
+    char pad1c[4];
+    GP(Mtx33) rot;
+    GP(Vec3f) center;
+    void ToLocal(Vec3f& r, const Vec3f& v) const { r = *rot * (v - *center); }
+    void ToWorld(Vec3f& r, const Vec3f& v) const { r = v * *rot + *center; }
+};
+// The corner of a box with half extents h that lies furthest along dir, in world space.
+static inline void Corner(Vec3f& far, BoxShape* b, const Vec3f& h, const Vec3f& dir)
 {
-    char* tbl = F(char*, F(char*, o, 4), 0x10);
-    int i0 = F(unsigned short, tbl, idx * 4);
-    int i1 = F(unsigned short, tbl, idx * 4 + 2);
-    char* vb = F(char*, o, 0xc);
-    const F32* C = F(const F32*, a, 0x24);
-    const F32* R = F(const F32*, a, 0x20);
-    F32* vtx0 = (F32*)(vb + i0 * 0x24 + 4);
-    F32* vtx1 = (F32*)(vb + i1 * 0x24 + 4);
-    float c0 = C[0], c1 = C[1], c2 = C[2];
-    float d0y = vtx0[1] - c1, d0x = vtx0[0] - c0, d0z = vtx0[2] - c2;
-    // local coordinates of the first vertex (rows of R)
-    volatile float m;
-    float t;
-    float L0[3], L1[3];
-    m = d0y * R[1]; t = m; t = d0x * R[0] + t; L0[0] = d0z * R[2] + t;
-    m = d0y * R[4]; t = m; t = d0x * R[3] + t; L0[1] = d0z * R[5] + t;
-    m = d0y * R[7]; t = m; t = d0x * R[6] + t; L0[2] = d0z * R[8] + t;
-    float d1y = vtx1[1] - c1, d1x = vtx1[0] - c0, d1z = vtx1[2] - c2;
-    m = d1y * R[1]; t = m; t = d1x * R[0] + t; L1[0] = d1z * R[2] + t;
-    m = d1y * R[4]; t = m; t = d1x * R[3] + t; L1[1] = d1z * R[5] + t;
-    m = d1y * R[7]; t = m; t = d1x * R[6] + t; L1[2] = d1z * R[8] + t;
-    float half5 = lbl_803833FC[0];
-    float mx = (L0[0] + L1[0]) * half5;
-    float hx = L1[0] - mx;
-    float my = (L0[1] + L1[1]) * half5;
-    float hy = L1[1] - my;
-    float mz = (L0[2] + L1[2]) * half5;
-    float hz = L1[2] - mz;
-    float margin = F(float, F(char*, o, 0x24), idx * 4);
-    float ex = F(float, a, 0x10) + margin;
-    float ey = F(float, a, 0x14) + margin;
-    float ez = F(float, a, 0x18) + margin;
-    float eps = lbl_80383400[0];
-    float ahx = __builtin_fabsf(hx), ahy = __builtin_fabsf(hy), ahz = __builtin_fabsf(hz);
-    float dep[6];
-    dep[0] = (ex + ahx) - __builtin_fabsf(mx);
-    if (dep[0] < eps) return;
-    dep[1] = (ey + ahy) - __builtin_fabsf(my);
-    if (dep[1] < eps) return;
-    dep[2] = (ez + ahz) - __builtin_fabsf(mz);
-    if (dep[2] < eps) return;
-    float cr0, cr1, cr2;
-    {
-        volatile float p = my * hz;
-        cr0 = mz * hy - p;
-        volatile float q = ez * ahy;
-        dep[3] = (ey * ahz + q) - __builtin_fabsf(cr0);
-    }
-    if (dep[3] < eps) return;
-    {
-        volatile float p = mz * hx;
-        cr1 = mx * hz - p;
-        volatile float q = ez * ahx;
-        dep[4] = (ex * ahz + q) - __builtin_fabsf(cr1);
-    }
-    if (dep[4] < eps) return;
-    {
-        volatile float p = mx * hy;
-        cr2 = my * hx - p;
-        volatile float q = ey * ahx;
-        dep[5] = (ex * ahy + q) - __builtin_fabsf(cr2);
-    }
-    if (dep[5] < eps) return;
-    if (flag != 0) {
-        float N[3];
-        N[0] = F(float, F(char*, o, 0x44), 0x40);
-        N[1] = F(float, F(char*, o, 0x44), 0x44);
-        N[2] = F(float, F(char*, o, 0x44), 0x48);
-        float Dl[3];
-        RowM(Dl, N[0], N[1], N[2], R);   // direction in box space (rows of R, column form)
-        float E[3] = { ex, ey, ez };
-        if (!(Dl[0] >= eps)) E[0] = -E[0];
-        if (!(Dl[1] >= eps)) E[1] = -E[1];
-        if (!(Dl[2] >= eps)) E[2] = -E[2];
-        float K[3];
-        RowM(K, E[0], E[1], E[2], R);
-        float Kw[3] = { K[0] + C[0], K[1] + C[1], K[2] + C[2] };
-        F32* nrm = (F32*)(F(char*, o, 0x44) + 0x40);
-        float g0[3] = { Kw[0] - vtx0[0], Kw[1] - vtx0[1], Kw[2] - vtx0[2] };
-        float s0 = nrm[0] * g0[0];
-        s0 = s0 + nrm[1] * g0[1];
-        s0 = s0 + nrm[2] * g0[2];
-        if (!(s0 <= eps)) {
-            float v[3] = { nrm[0] * s0, nrm[1] * s0, nrm[2] * s0 };
-            vtx0[0] = vtx0[0] + v[0];
-            vtx0[1] = vtx0[1] + v[1];
-            vtx0[2] = vtx0[2] + v[2];
-        }
-        float g1[3] = { Kw[0] - vtx1[0], Kw[1] - vtx1[1], Kw[2] - vtx1[2] };
-        float s1 = nrm[0] * g1[0];
-        s1 = s1 + nrm[1] * g1[1];
-        s1 = s1 + nrm[2] * g1[2];
-        if (s1 <= eps)
-            return;
-        float v[3] = { nrm[0] * s1, nrm[1] * s1, nrm[2] * s1 };
-        vtx1[0] = vtx1[0] + v[0];
-        vtx1[1] = vtx1[1] + v[1];
-        vtx1[2] = vtx1[2] + v[2];
-        return;
-    }
-    // smallest penetration axis
-    int ax;
-    if (dep[0] < dep[1])
-        ax = (dep[0] >= dep[2]) ? 2 : 0;
-    else
-        ax = (dep[1] >= dep[2]) ? 2 : 1;
-    float best = dep[ax] * dep[ax];
-    float q3 = dep[3] / (hy * hy + hz * hz);
-    float c3 = dep[3] * q3;
-    if (!(c3 >= best)) { best = c3; ax = 3; }
-    float q4 = dep[4] / (hx * hx + hz * hz);
-    float c4 = dep[4] * q4;
-    if (!(c4 >= best)) { best = c4; ax = 4; }
-    float q5 = dep[5] / (hx * hx + hy * hy);
-    float c5 = dep[5] * q5;
-    if (!(c5 >= best)) ax = 5;
-    float mids[3] = { mx, my, mz };
-    float ext[3] = { ex, ey, ez };
-    if (ax <= 2) {
-        float p0 = L0[ax], p1 = L1[ax];
-        float lim = ext[ax];
-        if (!(mids[ax] < eps)) {
-            if (!(p0 >= lim)) p0 = lim;
-            if (!(p1 >= lim)) p1 = lim;
-        } else {
-            lim = -lim;
-            if (!(p0 <= lim)) p0 = lim;
-            if (!(p1 <= lim)) p1 = lim;
-        }
-        L0[ax] = p0;
-        L1[ax] = p1;
-    } else if (ax == 3) {
-        float dy, dz;
-        if (!(cr0 < eps)) { dy = -q3 * hz; dz = q3 * hy; }
-        else { dz = -q3 * hy; dy = q3 * hz; }
-        L0[1] += dy; L1[1] += dy;
-        L0[2] += dz; L1[2] += dz;
-    } else if (ax == 4) {
-        float dz, dx;
-        if (!(cr1 < eps)) { dz = -q4 * hx; dx = q4 * hz; }
-        else { dx = -q4 * hz; dz = q4 * hx; }
-        L0[2] += dz; L1[2] += dz;
-        L0[0] += dx; L1[0] += dx;
+    Vec3f d = *b->rot * dir;
+    far = h;
+    if (!(d.x >= 0.0f)) far.x = -far.x;
+    if (!(d.y >= 0.0f)) far.y = -far.y;
+    if (!(d.z >= 0.0f)) far.z = -far.z;
+    b->ToWorld(far, far);
+}
+static inline Vec3f Abs(const Vec3f& v) { return Vec3f(__builtin_fabsf(v.x), __builtin_fabsf(v.y), __builtin_fabsf(v.z)); }
+// Clamps both ends to the face on the side the segment's middle is on.
+static inline void Clip(float& a, float& b, float lim, float side)
+{
+    if (side >= 0.0f) {
+        if (a < lim) a = lim;
+        if (b < lim) b = lim;
     } else {
-        float dx, dy;
-        if (!(cr2 < eps)) { dx = -q5 * hy; dy = q5 * hx; }
-        else { dy = -q5 * hx; dx = q5 * hy; }
-        L0[0] += dx; L1[0] += dx;
-        L0[1] += dy; L1[1] += dy;
+        lim = -lim;
+        if (a > lim) a = lim;
+        if (b > lim) b = lim;
     }
-    float w[3];
-    RowM(w, L0[0], L0[1], L0[2], R);
-    vtx0[0] = w[0] + C[0]; vtx0[1] = w[1] + C[1]; vtx0[2] = w[2] + C[2];
-    RowM(w, L1[0], L1[1], L1[2], R);
-    vtx1[0] = w[0] + C[0]; vtx1[1] = w[1] + C[1]; vtx1[2] = w[2] + C[2];
+}
+// Moves both ends across the segment, in the plane of two axes.
+static inline void Slide(float& a0, float& b0, float& a1, float& b1, float push, float ea, float eb, float side)
+{
+    float da, db;
+    if (side >= 0.0f) {
+        da = -push * eb;
+        db = push * ea;
+    } else {
+        db = -push * ea;
+        da = push * eb;
+    }
+    a0 += da;
+    a1 += da;
+    b0 += db;
+    b1 += db;
+}
+// Pushes a cloth edge out of an oriented box: along the cloth's axis, or along the axis of least overlap.
+extern "C" void fn_8027EB54(Cloth* o, BoxShape* b, int idx, int along)
+{
+    int i0 = o->mesh->links[idx].a;
+    int i1 = o->mesh->links[idx].b;
+    Vec3f p0, p1;
+    b->ToLocal(p0, o->Pos(i0));
+    b->ToLocal(p1, o->Pos(i1));
+    Vec3f c((p0.x + p1.x) * 0.5f, (Y(p0) + p1.y) * 0.5f, (Z(p0) + p1.z) * 0.5f);
+    Vec3f e = p1 - c;
+    Vec3f h = b->half;
+    h += o->linkRadius[idx];
+    F32 dist[6];
+    Vec3f ae = Abs(e);
+    Vec3f ac = Abs(c);
+    Vec3f n;
+    dist[0] = h.x + ae.x - ac.x;
+    if (dist[0] < 0.0f) return;
+    dist[1] = h.y + ae.y - ac.y;
+    if (dist[1] < 0.0f) return;
+    dist[2] = h.z + ae.z - ac.z;
+    if (dist[2] < 0.0f) return;
+    n.x = c.z * e.y - c.y * e.z;
+    float nx = __builtin_fabsf(n.x);
+    dist[3] = h.y * ae.z + h.z * ae.y - nx;
+    if (dist[3] < 0.0f) return;
+    n.y = c.x * e.z - c.z * e.x;
+    dist[4] = h.x * ae.z + h.z * ae.x - __builtin_fabsf(n.y);
+    if (dist[4] < 0.0f) return;
+    n.z = c.y * e.x - c.x * e.y;
+    dist[5] = h.x * ae.y + h.y * ae.x - __builtin_fabsf(n.z);
+    if (dist[5] < 0.0f) return;
+    if (along) {
+        Vec3f far;
+        Corner(far, b, h, o->body->up);
+        float t = Dot(o->body->up, (far - o->Pos(i0)).Ref());
+        if (t > 0.0f)
+            o->Pos(i0) += o->body->up * t;
+        t = Dot(o->body->up, (far - o->Pos(i1)).Ref());
+        if (t > 0.0f)
+            o->Pos(i1) += o->body->up * t;
+    } else {
+        F32 push[3];
+        int axis;
+        if (dist[0] < dist[1])
+            axis = dist[0] < dist[2] ? 0 : 2;
+        else
+            axis = dist[1] < dist[2] ? 1 : 2;
+        float least = dist[axis] * dist[axis];
+        push[0] = dist[3] / (e.y * e.y + e.z * e.z);
+        float v = dist[3] * push[0];
+        if (v < least) { least = v; axis = 3; }
+        push[1] = dist[4] / (e.x * e.x + e.z * e.z);
+        v = dist[4] * push[1];
+        if (v < least) { least = v; axis = 4; }
+        push[2] = dist[5] / (e.x * e.x + e.y * e.y);
+        v = dist[5] * push[2];
+        if (v < least) { least = v; axis = 5; }
+        float a0, b0, a1, b1;
+        switch (axis) {
+        case 0:
+            a0 = p0.x; b0 = p1.x;
+            Clip(a0, b0, h.x, c.x);
+            p0.x = a0; p1.x = b0;
+            break;
+        case 1:
+            a0 = Y(p0); b0 = p1.y;
+            Clip(a0, b0, h.y, c.y);
+            SetY(p0, a0); p1.y = b0;
+            break;
+        case 2:
+            a0 = Z(p0); b0 = p1.z;
+            Clip(a0, b0, h.z, c.z);
+            SetZ(p0, a0); p1.z = b0;
+            break;
+        case 3: {
+            a0 = Y(p0); b0 = Z(p0); a1 = p1.y; b1 = p1.z;
+            float q = push[0], ea = e.y, eb = e.z;
+            Slide(a0, b0, a1, b1, q, ea, eb, n.x);
+            SetY(p0, a0); SetZ(p0, b0); p1.y = a1; p1.z = b1;
+            break;
+        }
+        case 4: {
+            a0 = Z(p0); b0 = p0.x; a1 = p1.z; b1 = p1.x;
+            float q = push[1], ea = e.z, eb = e.x;
+            Slide(a0, b0, a1, b1, q, ea, eb, n.y);
+            SetZ(p0, a0); p0.x = b0; p1.z = a1; p1.x = b1;
+            break;
+        }
+        default: {
+            a0 = p0.x; b0 = Y(p0); a1 = p1.x; b1 = p1.y;
+            float q = push[2], ea = e.x, eb = e.y;
+            Slide(a0, b0, a1, b1, q, ea, eb, n.z);
+            p0.x = a0; SetY(p0, b0); p1.x = a1; p1.y = b1;
+            break;
+        }
+        }
+        b->ToWorld(o->Pos(i0), p0);
+        b->ToWorld(o->Pos(i1), p1);
+    }
 }

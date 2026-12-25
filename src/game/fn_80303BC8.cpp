@@ -1,117 +1,194 @@
 #include "port/types.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+struct M4;
+extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+struct M4 {
+    M4& Ref() { return *this; }
+    F32 m[4][4];
+    M4() {}
+    M4& operator=(const M4& o)
+    {
+        m[0][0] = o.m[0][0];
+        m[0][1] = o.m[0][1];
+        m[0][2] = o.m[0][2];
+        m[0][3] = o.m[0][3];
+        m[1][0] = o.m[1][0];
+        m[1][1] = o.m[1][1];
+        m[1][2] = o.m[1][2];
+        m[1][3] = o.m[1][3];
+        m[2][0] = o.m[2][0];
+        m[2][1] = o.m[2][1];
+        m[2][2] = o.m[2][2];
+        m[2][3] = o.m[2][3];
+        m[3][0] = o.m[3][0];
+        m[3][1] = o.m[3][1];
+        m[3][2] = o.m[3][2];
+        m[3][3] = o.m[3][3];
+        return *this;
+    }
+    void SetScale(float x, float y, float z)
+    {
+        m[0][0] = x; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = y; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = z; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    // *this = a * b for affine matrices
+    void Mul(const M4& a, const M4& b)
+    {
+        PORT_TEMP0(M4, t);
+        float b00 = b.m[0][0];
+        float b10 = b.m[1][0];
+        float b20 = b.m[2][0];
+        float b30 = b.m[3][0];
+        float b01 = b.m[0][1];
+        float b11 = b.m[1][1];
+        float b21 = b.m[2][1];
+        float b31 = b.m[3][1];
+        float b02 = b.m[0][2];
+        float b12 = b.m[1][2];
+        float b22 = b.m[2][2];
+        float b32 = b.m[3][2];
+        float x, y, z;
+        x = a.m[0][0];
+        y = a.m[0][1];
+        z = a.m[0][2];
+        t.m[0][0] = x * b00 + y * b10 + z * b20;
+        t.m[0][1] = x * b01 + y * b11 + z * b21;
+        t.m[0][2] = x * b02 + y * b12 + z * b22;
+        t.m[0][3] = 0.0f;
+        x = a.m[1][0];
+        y = a.m[1][1];
+        z = a.m[1][2];
+        t.m[1][0] = x * b00 + y * b10 + z * b20;
+        t.m[1][1] = x * b01 + y * b11 + z * b21;
+        t.m[1][2] = x * b02 + y * b12 + z * b22;
+        t.m[1][3] = 0.0f;
+        x = a.m[2][0];
+        y = a.m[2][1];
+        z = a.m[2][2];
+        t.m[2][0] = x * b00 + y * b10 + z * b20;
+        t.m[2][1] = x * b01 + y * b11 + z * b21;
+        t.m[2][2] = x * b02 + y * b12 + z * b22;
+        t.m[2][3] = 0.0f;
+        x = a.m[3][0];
+        y = a.m[3][1];
+        z = a.m[3][2];
+        t.m[3][0] = x * b00 + y * b10 + z * b20 + b30;
+        t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
+        t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
+        t.m[3][3] = 1.0f;
+        fn_8000FBA0(this, &t);
+    }
+    void SetIdentity()
+    {
+        m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    void SetTranslate(float x, float y, float z)
+    {
+        m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
+        m[3][0] = x; m[3][1] = y; m[3][2] = z; m[3][3] = 1.0f;
+    }
+};
+struct Prim { char p[0x1c]; };
+struct Buf { S32 id; };
+struct Tex { M4 mtx; };
+struct Ring {
+    GP(GP(Tex)) a; S32 n;
+    GP(Tex)& operator[](int k) { return a[k]; }
+    int Wrap(int k) const { int c = n; while (k < 0) k += c; while (k >= c) k -= c; return k; }
+    GP(Tex)& At(int k) { k = Wrap(k); return (*this)[k]; }
+};
+struct Mat { char p0[0x10]; GP(Ring) texs; };
+struct Layer {
+    char p0[8];
+    char p8[3]; U8 fb;
+    char pc[3]; U8 ff;
+    char p10[3]; U8 f13;
+    S32 kind;           // +0x14
+    F32 su, sv;         // +0x18 texture scale
+    F32 du, dv;         // +0x20 scroll speed
+    char p28[0x60 - 0x28];
+};
+struct Water {
+    char p0[0x40];
+    GP(Mat) mat;
+    char p44[0x148 - 0x44];
+    F32 time;           // +0x148
+    char p14c[0x1d8 - 0x14c];
+    GP(Layer) layers;   // +0x1d8
+    S32 nLayers;
+    char p1e0[0x10];
+    Buf bufs[5];        // +0x1f0
+    Prim prims[5];      // +0x204
+    char p290[4];
+    Prim texPrims[10];  // +0x294
+    Buf texBufs[10];    // +0x3ac
+    char p3d4[0x41c - 0x3d4];
+    Prim last;          // +0x41c
+    Buf lastBuf;        // +0x438
+    S16 hasLast;        // +0x43c
+};
 extern "C" {
-extern char lbl_803D5FB8[];
+extern M4 lbl_803D5FB8;
 extern F32 lbl_80405984;
-extern F32 lbl_8038AE74[];
-extern S32 lbl_8038AE70[];
-void fn_80305AFC(char*);
-void fn_80303674(char*);
+void fn_80305AFC(Water*);
+void fn_80303674(Water*);
 float fn_8018C698(float, float);
-void fn_8000FBA0(void*, void*);
 char* fn_802B7C6C(float, int, int);
-void fn_802BDD70(char*, int, char*, int, int, int, int, int);
-void fn_802C0C7C(char*);
-void fn_802C0E3C(char*);
-void fn_803037E0(char*, int);
-void fn_80303144(char*, float, int);
-void fn_802BE39C(char*, char*, char*, void*, int);
+void fn_802BDD70(Prim*, int, char*, int, int, int, int, int);
+void fn_802C0C7C(Buf*);
+void fn_802C0E3C(Buf*);
+void fn_803037E0(Water*, int);
+void fn_80303144(Water*, float, int);
+void fn_802BE39C(Prim*, char*, M4*, M4*, int);
 }
-struct Mtx44 { F32 m[16]; };
-// out = a * b, affine (last column 0,0,0,1): rows 0-2 without translation, row 3 adds b's translation.
-static inline Mtx44 MulAff(const Mtx44& a, const Mtx44& b) {
-    Mtx44 r;
-    r.m[0] = a.m[0] * b.m[0] + a.m[1] * b.m[4] + a.m[2] * b.m[8];
-    r.m[1] = a.m[0] * b.m[1] + a.m[1] * b.m[5] + a.m[2] * b.m[9];
-    r.m[2] = a.m[0] * b.m[2] + a.m[1] * b.m[6] + a.m[2] * b.m[10];
-    r.m[4] = a.m[4] * b.m[0] + a.m[5] * b.m[4] + a.m[6] * b.m[8];
-    r.m[5] = a.m[4] * b.m[1] + a.m[5] * b.m[5] + a.m[6] * b.m[9];
-    r.m[6] = a.m[4] * b.m[2] + a.m[5] * b.m[6] + a.m[6] * b.m[10];
-    r.m[8] = a.m[8] * b.m[0] + a.m[9] * b.m[4] + a.m[10] * b.m[8];
-    r.m[9] = a.m[8] * b.m[1] + a.m[9] * b.m[5] + a.m[10] * b.m[9];
-    r.m[10] = a.m[8] * b.m[2] + a.m[9] * b.m[6] + a.m[10] * b.m[10];
-    r.m[12] = a.m[12] * b.m[0] + a.m[13] * b.m[4] + a.m[14] * b.m[8] + b.m[12];
-    r.m[13] = a.m[12] * b.m[1] + a.m[13] * b.m[5] + a.m[14] * b.m[9] + b.m[13];
-    r.m[14] = a.m[12] * b.m[2] + a.m[13] * b.m[6] + a.m[14] * b.m[10] + b.m[14];
-    r.m[3] = 0.0f; r.m[7] = 0.0f; r.m[11] = 0.0f; r.m[15] = 1.0f;
-    return r;
-}
-#define ZW(m, i) ((S32*)(m))[i] = z
-static inline void Scale4(Mtx44* m, float sx, float sy, int z) {
-    m->m[0] = sx; m->m[5] = sy;
-    ZW(m, 1); ZW(m, 2); ZW(m, 3); ZW(m, 4); ZW(m, 6); ZW(m, 7); ZW(m, 8); ZW(m, 9); ZW(m, 11); ZW(m, 12); ZW(m, 13); ZW(m, 14);
-    m->m[10] = 1.0f; m->m[15] = 1.0f;
-}
-static inline void Trans4(Mtx44* m, float tx, float ty, int z) {
-    m->m[0] = 1.0f; m->m[5] = 1.0f; m->m[10] = 1.0f; m->m[15] = 1.0f;
-    ZW(m, 1); ZW(m, 2); ZW(m, 3); ZW(m, 4); ZW(m, 6); ZW(m, 7); ZW(m, 8); ZW(m, 9); ZW(m, 11); ZW(m, 14);
-    m->m[12] = tx; m->m[13] = ty;
-}
-// Update the 2D animated layers of the model p: per layer scroll/scale matrices, texture binds and
-// the per-frame setup of the layer and cell slots.
-extern "C" void fn_80303BC8(char* p, int unused, char* arg3) {
+// Update the 2D animated layers of the water model p: per layer scroll/scale matrices, texture binds and
+// the per-frame set-up of the layer and cell slots.
+extern "C" void fn_80303BC8(Water* p, int unused, char* arg3)
+{
     char* tex = 0;
-    int z = lbl_8038AE70[0];
     fn_80305AFC(p);
     fn_80303674(p);
-    for (int k = 0; k < 8; k++) {}
-    Mtx44 mats[8];
-    Mtx44* mp = mats;
-    char* sl = p + 0x204;
-    for (int i = 0; i < F(int, p, 0x1dc); i++) {
-        char* e = F(char*, p, 0x1d8) + i * 0x60;
-        Scale4(mp, F(float, e, 0x18), F(float, e, 0x1c), z);
-        float tx = fn_8018C698(F(float, p, 0x148) * F(float, e, 0x20), 1.0f);
-        float ty = fn_8018C698(F(float, p, 0x148) * F(float, F(char*, p, 0x1d8) + i * 0x60, 0x24), 1.0f);
-        Mtx44 t;
-        Trans4(&t, tx, ty, z);
-        Mtx44 prod = MulAff(*mp, t);
-        fn_8000FBA0(mp, &prod);
-        e = F(char*, p, 0x1d8) + i * 0x60;
-        if (F(int, e, 0x14) == 3) {
+    PORT_TEMP0(M4, mats[8]);
+    for (int i = 0; i < p->nLayers; i++) {
+        mats[i].SetScale(p->layers[i].su, p->layers[i].sv, 1.0f);
+        float tx = fn_8018C698(p->time * p->layers[i].du, 1.0f);
+        float ty = fn_8018C698(p->time * p->layers[i].dv, 1.0f);
+        {
+            PORT_TEMP0(M4, t);
+            t.SetTranslate(tx, ty, 0.0f);
+            mats[i].Mul(mats[i], t.Ref());
+        }
+        if (p->layers[i].kind == 3) {
             if (tex == 0) tex = fn_802B7C6C(lbl_80405984, 0, 0);
-            fn_802BDD70(sl, 0, tex, F(unsigned char, e, 0xb), 1, 1, F(unsigned char, e, 0xf), F(unsigned char, e, 0x13));
-        }
-            mp++;
-        sl += 0x1c;
-    }
-    int n2 = F(int, F(char*, F(char*, p, 0x40), 0x10), 4);
-    if (n2 > 0) {
-        char* c = p + 0x3ac;
-        int n = n2;
-        do { fn_802C0C7C(c); c += 4; } while (--n != 0);
-    }
-    for (int i = 0; i < F(int, p, 0x1dc); i++) fn_802C0C7C(p + 0x1f0 + i * 4);
-    if (F(short, p, 0x43c) != 0) fn_802C0C7C(p + 0x438);
-    fn_803037E0(p, n2);
-    fn_80303144(p, lbl_8038AE74[0], 0);
-    {
-        Mtx44* mq = mats;
-        char* sq = p + 0x204;
-        char* hq = p + 0x1f0;
-        for (int i = 0; i < F(int, p, 0x1dc); i++) {
-            fn_802C0E3C(hq);
-            hq += 4;
-            fn_802BE39C(sq, arg3, lbl_803D5FB8, mq, 0);
-            mq++;
-            sq += 0x1c;
+            fn_802BDD70(&p->prims[i], 0, tex, p->layers[i].fb, 1, 1, p->layers[i].ff, p->layers[i].f13);
         }
     }
-    for (int j = 0; j < n2; j++) {
-        fn_802C0E3C(p + 0x3ac + j * 4);
-        char* tb = F(char*, p, 0x40);
-        char* arr = F(char*, tb, 0x10);
-        int cnt = F(int, arr, 4);
-        int k = j;
-        while (k < 0) k += cnt;
-        while (k >= cnt) k -= cnt;
-        fn_802BE39C(p + 0x294 + j * 0x1c, arg3, lbl_803D5FB8, F(char*, F(char*, arr, 0), k * 4), 0);
+    int i;
+    int n = p->mat->texs->n;
+    for (i = 0; i < n; i++) fn_802C0C7C(&p->texBufs[i]);
+    for (i = 0; i < p->nLayers; i++) fn_802C0C7C(&p->bufs[i]);
+    if (p->hasLast) fn_802C0C7C(&p->lastBuf);
+    fn_803037E0(p, n);
+    fn_80303144(p, 0.5f, 0);
+    for (i = 0; i < p->nLayers; i++) {
+        fn_802C0E3C(&p->bufs[i]);
+        fn_802BE39C(&p->prims[i], arg3, &lbl_803D5FB8, &mats[i], 0);
     }
-    if (F(short, p, 0x43c) != 0) {
-        fn_802C0E3C(p + 0x438);
-        Mtx44 id;
-        for (int q = 0; q < 16; q++) id.m[q] = 0.0f;
-        id.m[0] = 1.0f; id.m[5] = 1.0f; id.m[10] = 1.0f; id.m[15] = 1.0f;
-        fn_802BE39C(p + 0x41c, arg3, lbl_803D5FB8, &id, 0);
+    for (i = 0; i < n; i++) {
+        fn_802C0E3C(&p->texBufs[i]);
+        Tex* t = p->mat->texs->At(i);
+        fn_802BE39C(&p->texPrims[i], arg3, &lbl_803D5FB8, &t->mtx, 0);
+    }
+    if (p->hasLast) {
+        fn_802C0E3C(&p->lastBuf);
+        PORT_TEMP0(M4, id);
+        id.SetIdentity();
+        fn_802BE39C(&p->last, arg3, &lbl_803D5FB8, &id, 0);
     }
 }

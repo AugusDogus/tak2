@@ -2,103 +2,144 @@
 // ppcdiff-run: PPC_ARGS=a4=3,a5=2,a6=0
 // ppcdiff-run: PPC_ARGS=a4=3,a5=2,a6=1,f4=0.0,f5=0.0,f6=0.0
 // ppcdiff-run: PPC_ARGS=a4=0,a5=2,a6=1
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
+struct Mtx44 {
+    F32 m[16];
+    void SetIdentity()
+    {
+        m[0] = 1.0f; m[1] = 0.0f; m[2] = 0.0f; m[3] = 0.0f;
+        m[4] = 0.0f; m[5] = 1.0f; m[6] = 0.0f; m[7] = 0.0f;
+        m[8] = 0.0f; m[9] = 0.0f; m[10] = 1.0f; m[11] = 0.0f;
+        m[12] = 0.0f; m[13] = 0.0f; m[14] = 0.0f; m[15] = 1.0f;
+    }
+};
+struct Node { U8 b0, flags; U16 kind; char p4[0xc]; Mtx44 mtx; };
+struct Format { char p[0x1c]; };                 // vertex format
+struct Buffer { char p[4]; };                    // vertex buffer
+struct Element { S32 kind; S32 rest[7]; };             // description of a vertex element
+struct Ctl;
+struct Effect;
 extern "C" {
-extern char lbl_8038B4E0[], lbl_8038B8D0[];     // vtables (base, final)
-extern F32 lbl_80406F6C;                        // 2 pi
-char* fn_801BA0CC(int, int);
-void fn_80191044(char*, const char*, int);      // strncpy
-void fn_801BD8DC(char*, char*, char*, int);
-void fn_80307C8C(char*);
-void fn_8029AEA0(char*, int, int);
-char* fn_801BB8D8(int);                         // new
-char* fn_801BB95C(int);                         // new[]
-char* fn_802BD850(char*);
-void fn_802BD944(char*, int);
-char* fn_802C0BCC(char*);
-void fn_802C0C28(char*, int, int, char*);
-void fn_802BDD68(char*, char*);
-void fn_8030B5BC(char*);
-float fn_8020CA60();
-void* memset(void*, int, ...);                 // out a1=8
+extern char lbl_8038B4E0[], lbl_8038B8D0[];     // vtables (named effect, this class)
+extern const F32 lbl_80406F6C;                  // 2 pi
+Node* fn_801BA0CC(int, int);                    // aligned allocation
+char* fn_80191044(char*, const char*, int);     // strncpy
+int fn_801BD8DC(Effect*, Node*, Node*, int);
+int fn_80307C8C(Node*);
+int fn_8029AEA0(Node*, int, int);
+Format* fn_802BD850(Format*);                   // constructor
+Buffer* fn_802C0BCC(Buffer*);                   // constructor
+int fn_802BD944(Format*, int);
+int fn_802C0C28(Buffer*, int, int, Element*);
+int fn_802BDD68(Format*, Buffer*);
+int fn_8030B5BC(Effect*);
+float fn_8020CA60();                            // random number 0..1
+void* memset(void*, int, unsigned);
 }
-struct V4 { S32 a, b, c, d; };
+static inline Vec3f operator+(const Vec3f& v, float k) { return Vec3f(v.x + k, v.y + k, v.z + k); }
+static inline Vec3f operator-(const Vec3f& v, float k) { return Vec3f(v.x - k, v.y - k, v.z - k); }
+struct Effect {
+    GP(char) vt;
+    Vec3f center;            // +4
+    F32 radius;              // +0x10
+    Vec3f lo, hi;            // +0x14, +0x20
+    char name[0x14];         // +0x2c
+    GP(Node) node;           // +0x40
+    GP(Node) block;          // +0x44
+    Vec3f pos, vel;          // +0x48, +0x54
+    F32 spreadX, spreadY, spreadZ;   // +0x60
+    char p6c[8];
+    F32 f74, f78, f7c;
+    S32 n80, n84;            // +0x80
+    F32 f88, f8c, f90;
+    GP(Ctl) ctl;             // +0x94
+    F32 f98;
+    S32 spin;                // +0x9c
+    S32 straight;            // +0xa0
+    GP(F32) angles;          // +0xa4
+    GP(Format) format;       // +0xa8
+    GP(Buffer) buffer;       // +0xac
+    S32 count;               // +0xb0
+    S32 fb4;
+    Vec4f c0, c1, c2;        // +0xb8, +0xc8, +0xd8
+    F32 a0, a1, a2;          // +0xe8
+    F32 ff4, s1, s2, s4, s5; // +0xf4
+    S32 s3;                  // +0x108
 
-// Particle emitter constructor (returns this); `name` is the effect label copied into +0x2c.
-extern "C" char* fn_80309718(char* p, Vec3f* a, Vec3f* b, int i80, int i84, int i9c, int i94, V4* c1,
-                             float f88, float f8c, float f90, float f60, float f64, float f68, float f98, float ff4,
-                             V4* c2, V4* c3, float s1, float s2, int s3, float s4, float s5) {
-    F(GP(char), p, 0) = lbl_8038B4E0;
-    F(GP(char), p, 0x40) = fn_801BA0CC(0xb0, 8);
-    F(GP(char), p, 0x44) = fn_801BA0CC(0x40, 8);
-    fn_80191044(p + 0x2c, "WorldSpaceDistortion", 0x13);
-    F(S8, p, 0x3f) = 0;
-    F(F32, p, 4) = 0.0f;
-    F(F32, p, 8) = 0.0f;
-    F(F32, p, 0xc) = 0.0f;
-    F(F32, p, 0x10) = 100000.0f;
-    F(Vec3f, p, 0x14) = F(Vec3f, p, 4) - Vec3f(F(F32, p, 0x10), F(F32, p, 0x10), F(F32, p, 0x10));
-    F(Vec3f, p, 0x20) = F(Vec3f, p, 4) + Vec3f(F(F32, p, 0x10), F(F32, p, 0x10), F(F32, p, 0x10));
-    fn_801BD8DC(p, F(GP(char), p, 0x40), F(GP(char), p, 0x44), 1);
-    char* q = F(GP(char), p, 0x40);
-    F(U16, q, 2) |= 0x1408;
-    F(U8, q, 1) |= 1;
-    F32* m = (F32*)(q + 0x10);
-    m[0] = 1.0f;
-    m[15] = 1.0f; m[5] = 1.0f; m[10] = 1.0f;
-    m[1] = 0.0f; m[2] = 0.0f; m[3] = 0.0f; m[4] = 0.0f; m[6] = 0.0f; m[7] = 0.0f; m[8] = 0.0f; m[9] = 0.0f;
-    m[11] = 0.0f; m[12] = 0.0f; m[13] = 0.0f; m[14] = 0.0f;
-    fn_80307C8C(F(GP(char), p, 0x40));
-    fn_8029AEA0(F(GP(char), p, 0x40), 0, 0);
-    F(GP(char), p, 0) = lbl_8038B8D0;
-    F(Vec3f, p, 0x48) = *a;
-    F(Vec3f, p, 0x54) = *b;
-    F(F32, p, 0x60) = f60;
-    F(F32, p, 0x64) = f64;
-    F(F32, p, 0x68) = f68;
-    F(S32, p, 0x80) = i80;
-    F(S32, p, 0x84) = i84;
-    F(F32, p, 0x88) = f88;
-    F(F32, p, 0x8c) = f8c;
-    F(F32, p, 0x90) = f90;
-    F(S32, p, 0x94) = i94;
-    F(F32, p, 0x98) = f98;
-    F(S32, p, 0x9c) = i9c;
-    F(V4, p, 0xb8) = *c1;
-    F(V4, p, 0xc8) = *c2;
-    F(V4, p, 0xd8) = *c3;
-    F(F32, p, 0xf4) = ff4;
-    F(F32, p, 0xf8) = s1;
-    F(F32, p, 0xfc) = s2;
-    F(F32, p, 0x100) = s4;
-    F(F32, p, 0x104) = s5;
-    F(S32, p, 0x108) = s3;
-    F(F32, p, 0xe8) = F(F32, c1, 0xc);
-    F(F32, p, 0xec) = F(F32, c2, 0xc);
-    F(F32, p, 0xf0) = F(F32, c3, 0xc);
-    int z = 0;
-    if (F(F32, p, 0x60) == 0.0f && F(F32, p, 0x64) == 0.0f && F(F32, p, 0x68) == 0.0f) z = 1;
-    F(S32, p, 0xa0) = z;
-    F(F32, p, 0x78) = 0.0f;
-    F(F32, p, 0x7c) = 1.0f;
-    F(F32, p, 0x74) = 0.0f;
-    F(S32, p, 0xb0) = F(S32, p, 0x80) * (F(S32, p, 0x84) + 1);
-    char* o = fn_802BD850(fn_801BB8D8(0x1c));
-    F(GP(char), p, 0xa8) = o;
-    fn_802BD944(o, 0);
-    PORT_TEMP0(S32, blk[8]);
-    memset(blk, 0, 0x20);
-    blk[0] = 2;
-    F(GP(char), p, 0xac) = fn_802C0BCC(fn_801BB8D8(4));
-    fn_802C0C28(F(GP(char), p, 0xac), F(S32, p, 0xb0), 9, (char*)blk);
-    fn_802BDD68(F(GP(char), p, 0xa8), F(GP(char), p, 0xac));
-    if (F(S32, p, 0x9c) != 0) {
-        F(GP(char), p, 0xa4) = fn_801BB95C(F(S32, p, 0xb0) * 4);
-        for (int i = 0; i < F(S32, p, 0xb0); i++) F(F32, F(GP(char), p, 0xa4), i * 4) = fn_8020CA60() * lbl_80406F6C;
+    // The inlined constructor of the named effect base.
+    void InitNamed(const char* s)
+    {
+        vt = lbl_8038B4E0;
+        node = fn_801BA0CC(0xb0, 8);
+        block = fn_801BA0CC(0x40, 8);
+        Vec3f& low = lo;
+        int end = 0;
+        fn_80191044(name, s, 0x13);
+        name[0x13] = end;
+        center.Set(0.0f, 0.0f, 0.0f);
+        radius = 100000.0f;
+        low = center - radius;
+        hi = center + radius;
+        fn_801BD8DC(this, node, block, 1);
+        node->kind |= 0x1408;
+        node->flags |= 1;
+        node->mtx.SetIdentity();
+        fn_80307C8C(node);
+        fn_8029AEA0(node, 0, 0);
+    }
+};
+// Constructor of the world space distortion particle emitter; returns it.
+extern "C" Effect* fn_80309718(Effect* p, Vec3f* pos, Vec3f* vel, int n80, int n84, float f88, float f8c, float f90,
+                               float sx, float sy, float sz, float f98, int spin, float ff4, Ctl* ctl, Vec4f* c0,
+                               Vec4f* c1, Vec4f* c2, float s1, float s2, int s3, float s4, float s5)
+{
+    p->InitNamed("WorldSpaceDistortion");
+    p->vt = lbl_8038B8D0;
+    p->pos = *pos;
+    p->vel = *vel;
+    p->spreadX = sx;
+    p->spreadY = sy;
+    p->spreadZ = sz;
+    p->n80 = n80;
+    p->n84 = n84;
+    p->f88 = f88;
+    p->f8c = f8c;
+    p->f90 = f90;
+    p->ctl = ctl;
+    p->f98 = f98;
+    p->spin = spin;
+    p->c0 = *c0;
+    p->c1 = *c1;
+    p->c2 = *c2;
+    p->ff4 = ff4;
+    p->s1 = s1;
+    p->s2 = s2;
+    p->s4 = s4;
+    p->s5 = s5;
+    p->s3 = s3;
+    p->a0 = c0->w;
+    p->a1 = c1->w;
+    p->a2 = c2->w;
+    if (p->spreadX == 0.0f && p->spreadY == 0.0f && p->spreadZ == 0.0f) p->straight = 1;
+    else p->straight = 0;
+    p->f7c = 1.0f;
+    p->f74 = 0.0f;
+    p->f78 = 0.0f;
+    p->count = p->n80 * (p->n84 + 1);
+    p->format = fn_802BD850(PORT_NEW(Format));
+    fn_802BD944(p->format, 0);
+    PORT_TEMP0(Element, e);
+    memset(&e, 0, sizeof(e));
+    e.kind = 2;
+    p->buffer = fn_802C0BCC(PORT_NEW(Buffer));
+    fn_802C0C28(p->buffer, p->count, 9, &e);
+    fn_802BDD68(p->format, p->buffer);
+    if (p->spin) {
+        p->angles = PORT_NEW_ARR(F32, p->count);
+        for (int i = 0; i < p->count; i++) p->angles[i] = fn_8020CA60() * lbl_80406F6C;
     } else {
-        F(S32, p, 0xa4) = 0;
+        p->angles = 0;
     }
     fn_8030B5BC(p);
     return p;

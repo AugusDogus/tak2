@@ -2,126 +2,301 @@
 // ppcdiff-run: PPC_RET=fn_802EC368=0 PPC_FEWVALS=2
 // ppcdiff-run: PPC_CMPVALS=1 PPC_FEWVALS=4
 // ppcdiff-run: PPC_CMPVALS=1 PPC_FEWVALS=3 PPC_RANDDATA=1
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-#include "game/fcmp.h"
-#include "game/nodepool.h"
+#include "math/vec.h"
+#ifdef TAK2_HOST
+#include <string.h>
+#include <new>
+#else
 extern "C" {
-char* fn_802EC368(char*, int);
-void fn_801BD5C4(char*, char*, char*, int);
-void fn_8000FBA0(float*, const float*);   // 16-word copy
-void fn_8029AEA0(char*, int, int);
-extern F32 lbl_8038A1EC[], lbl_8038A1F0[], lbl_803D5280[];
+void* memset(void*, int, unsigned);
+void* memcpy(void*, const void*, ...);
+void* memmove(void*, const void*, unsigned);
 }
-struct V3 { F32 x, y, z; };   // stored into the object (+0x50/+0x60/+0x6c): guest cells
-struct M44 { F32 m[16]; };   // R is handed to fn_8000FBA0: guest cells
-// Visual data attached to a spawned object (vptr at +0): slot 3 refreshes the object's bounds.
-struct Visual { virtual void s0(); virtual void s1(); virtual void s2(); virtual void Refresh(char*); };
-
-// T := T * M for a matrix whose last column is (0, 0, 0, 1) (translation in row 3, picked up from M row 3).
-template <class TT> static inline void MulScale(TT* T, const M44& M) {   // a local float[] or a guest F32 record
-    PORT_TEMP0(M44, R);   // handed to fn_8000FBA0 (guest)
-    for (int r = 0; r < 3; r++) {
-        TT* t = T + r * 4;
-        for (int c = 0; c < 3; c++)
-            R.m[r * 4 + c] = t[1] * M.m[4 + c] + t[0] * M.m[c] + t[2] * M.m[8 + c];
-        R.m[r * 4 + 3] = lbl_8038A1F0[0];
+#endif
+#ifndef TAK2_HOST
+inline void* operator new(unsigned, void* p) { return p; }
+#endif
+template <class T> struct Array {
+    GP(T) data;
+    S32 count;
+    S32 cap;
+    S32 grow;
+    S32 clearOnFree;
+    S32 f14;
+#ifdef TAK2_HOST
+    void* operator new(size_t n) { return port_alloc(n, 0); }
+#endif
+    Array(int c, int g)
+    {
+        data = PORT_NEW_ARR(T, c);
+        cap = c;
+        count = 0;
+        grow = g;
+        clearOnFree = 0;
+        f14 = 0;
     }
-    for (int c = 0; c < 3; c++)
-        R.m[12 + c] = (T[13] * M.m[4 + c] + T[12] * M.m[c] + T[14] * M.m[8 + c]) + M.m[12 + c];
-    R.m[15] = lbl_8038A1EC[0];
-    fn_8000FBA0(T, R.m);
-}
-
-// Spawn one object from the pool at self+0x44 (blocks of 0x100 byte nodes): look up its resource handle, set its
-// orientation rows (a3, a4, a5) and position pos, scale rows by self[0x14] / self[0x18] when they are not 1, compute the
-// world bounds box from the chosen level-of-detail sphere, flag it, and append it to the list at self+0x34.
-extern "C" int fn_802EAE90(char* self, F32* pos, F32* ax, F32* ay, F32* az) {
-    char* h = fn_802EC368(F(char*, self, 0), F(int, self, 0x10));
-    if (!h) return 0;
-    char* obj = NpAlloc((NodePool*)(self + 0x44), 0x100);
-    if (!obj) return 0;
-    fn_801BD5C4(h, obj, obj + 0xb0, 1);
-    float one = lbl_8038A1EC[0];
-    float zero = lbl_8038A1F0[0];
-    F32* T = (F32*)(obj + 0x10);
-    T[0] = one;
-    T[5] = one;
-    T[1] = zero; T[2] = zero; T[4] = zero; T[6] = zero; T[8] = zero; T[3] = zero; T[7] = zero; T[9] = zero;
-    T[10] = one; T[11] = zero; T[12] = zero; T[13] = zero; T[14] = zero; T[15] = one;
-    T[0] = ax[0]; T[1] = ax[1]; T[2] = ax[2];
-    T[4] = ay[0]; T[5] = ay[1]; T[6] = ay[2];
-    T[8] = az[0]; T[9] = az[1]; T[10] = az[2];
-    float sx = F(float, self, 0x14);
-    if (sx != one) {
-        M44 M;
-        M.m[0] = sx; M.m[1] = zero; M.m[2] = zero; M.m[3] = zero;
-        M.m[4] = zero; M.m[5] = one; M.m[6] = zero; M.m[7] = zero;
-        M.m[8] = zero; M.m[9] = zero; M.m[10] = one; M.m[11] = zero;
-        M.m[12] = zero; M.m[13] = zero; M.m[14] = zero; M.m[15] = one;
-        MulScale(T, M);
+    int Insert(int i, const T& v)
+    {
+        if (count == cap) {
+            int oldSize = count * sizeof(T);
+            int newSize = (count + grow) * sizeof(T);
+            T* nd = (T*)PORT_NEW_ARR(char, newSize);
+            if (!nd) return 0;
+            if (data) {
+                memcpy(nd, data, oldSize);
+                if (data) PORT_DELETE(data);
+            }
+            data = nd;
+            cap = cap + grow;
+            if (clearOnFree) memset((char*)nd + oldSize, 0, newSize - oldSize);
+        }
+        T* d = data;
+        T* at = d + i;
+        int tail = count - i;
+        if (tail) memmove(at + 1, at, tail * sizeof(T));
+        d[i] = v;
+        count++;
+        return 1;
     }
-    float sz = F(float, self, 0x18);
-    if (sz != one) {
-        M44 M;
-        M.m[10] = sz; M.m[0] = one; M.m[1] = zero; M.m[2] = zero; M.m[3] = zero;
-        M.m[4] = zero; M.m[5] = one; M.m[6] = zero; M.m[7] = zero;
-        M.m[8] = zero; M.m[9] = zero; M.m[11] = zero;
-        M.m[12] = zero; M.m[13] = zero; M.m[14] = zero; M.m[15] = one;
-        MulScale(T, M);
+    int Add(const T& v) { return Insert(count, v); }
+};
+// Free-list pool: blocks of n nodes; the first word of a free node points to the next one.
+template <class T> struct Pool {
+    GP(T) head;
+    S32 n;
+    GP(Array<GP(T)>) blocks;
+    S32 used;
+    Pool(int perBlock, int initial)
+    {
+        n = perBlock;
+        head = 0;
+        used = 0;
+        Init(initial);
     }
-    T[12] = pos[0]; T[13] = pos[1]; T[14] = pos[2];
-    if (F(unsigned char, obj, 1) & 0x20) {
-        ((Visual*)F(char*, obj, 0x78))->Refresh(obj);
-    } else {
-        char* lod;
-        char* v = F(char*, obj, 0x78);
-        if (!(F(unsigned short, obj, 2) & 4)) {
-            lod = v;
+    void Init(int c)
+    {
+        if (n == 0) blocks = new Array<GP(T)>(1, 0);
+        else blocks = new Array<GP(T)>(8, 4);
+        Grow(c);
+    }
+    int Grow(int c)
+    {
+        GP(T) blk = PORT_NEW_ARR(T, c);
+        if (!blk) return 0;
+        if (!blocks->Add(blk)) return 0;
+        T* first;
+        T* last;
+        T* p = blk;
+        for (unsigned i = 0; i < (unsigned)c; i++) {
+            if (i == 0) first = p;
+            if ((int)i == c - 1) last = p;
+            T* nx = p + 1;
+            p->next = nx;
+            p = nx;
+        }
+        last->next = head;
+        head = first;
+        return 1;
+    }
+    T* Alloc()
+    {
+        if (!blocks) Init(n);
+        if (!head) {
+            if (n) {
+                if (!Grow(n)) return 0;
+            } else {
+                return 0;
+            }
+        }
+        T* p = head;
+        head = p->next;
+        return p;
+    }
+};
+// Affine 4x4: PostScale(x, y, z) with three floats, S built directly, then Mul(*this, s) [802D7140]
+struct M4;
+extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+struct M4 {
+    F32 m[4][4];
+    M4() {}
+    M4& operator=(const M4& o)
+    {
+        m[0][0] = o.m[0][0];
+        m[0][1] = o.m[0][1];
+        m[0][2] = o.m[0][2];
+        m[0][3] = o.m[0][3];
+        m[1][0] = o.m[1][0];
+        m[1][1] = o.m[1][1];
+        m[1][2] = o.m[1][2];
+        m[1][3] = o.m[1][3];
+        m[2][0] = o.m[2][0];
+        m[2][1] = o.m[2][1];
+        m[2][2] = o.m[2][2];
+        m[2][3] = o.m[2][3];
+        m[3][0] = o.m[3][0];
+        m[3][1] = o.m[3][1];
+        m[3][2] = o.m[3][2];
+        m[3][3] = o.m[3][3];
+        return *this;
+    }
+    void SetScaleX(float k)
+    {
+        m[0][0] = k; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    void SetScaleZ(float k)
+    {
+        m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = k; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    // *this = a * b for affine matrices
+    void Mul(const M4& a, const M4& b)
+    {
+        PORT_TEMP0(M4, t);
+        float b00 = b.m[0][0];
+        float b10 = b.m[1][0];
+        float b20 = b.m[2][0];
+        float b30 = b.m[3][0];
+        float b01 = b.m[0][1];
+        float b11 = b.m[1][1];
+        float b21 = b.m[2][1];
+        float b31 = b.m[3][1];
+        float b02 = b.m[0][2];
+        float b12 = b.m[1][2];
+        float b22 = b.m[2][2];
+        float b32 = b.m[3][2];
+        float x, y, z;
+        x = a.m[0][0];
+        y = a.m[0][1];
+        z = a.m[0][2];
+        t.m[0][0] = x * b00 + y * b10 + z * b20;
+        t.m[0][1] = x * b01 + y * b11 + z * b21;
+        t.m[0][2] = x * b02 + y * b12 + z * b22;
+        t.m[0][3] = 0.0f;
+        x = a.m[1][0];
+        y = a.m[1][1];
+        z = a.m[1][2];
+        t.m[1][0] = x * b00 + y * b10 + z * b20;
+        t.m[1][1] = x * b01 + y * b11 + z * b21;
+        t.m[1][2] = x * b02 + y * b12 + z * b22;
+        t.m[1][3] = 0.0f;
+        x = a.m[2][0];
+        y = a.m[2][1];
+        z = a.m[2][2];
+        t.m[2][0] = x * b00 + y * b10 + z * b20;
+        t.m[2][1] = x * b01 + y * b11 + z * b21;
+        t.m[2][2] = x * b02 + y * b12 + z * b22;
+        t.m[2][3] = 0.0f;
+        x = a.m[3][0];
+        y = a.m[3][1];
+        z = a.m[3][2];
+        t.m[3][0] = x * b00 + y * b10 + z * b20 + b30;
+        t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
+        t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
+        t.m[3][3] = 1.0f;
+        fn_8000FBA0(this, &t);
+    }
+    void ScaleX(float k) { PORT_TEMP0(M4, s); s.SetScaleX(k); Mul(*this, s); }
+    void ScaleZ(float k) { PORT_TEMP0(M4, s); s.SetScaleZ(k); Mul(*this, s); }
+    void SetIdentity()
+    {
+        m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    Vec3f Transform(const Vec3f& v) const
+    {
+        return Vec3f(v.x * m[0][0] + v.y * m[1][0] + v.z * m[2][0] + m[3][0],
+                     v.x * m[0][1] + v.y * m[1][1] + v.z * m[2][1] + m[3][1],
+                     v.x * m[0][2] + v.y * m[1][2] + v.z * m[2][2] + m[3][2]);
+    }
+    void SetRight(const Vec3f& v) { m[0][0] = v.x; m[0][1] = v.y; m[0][2] = v.z; }
+    void SetUp(const Vec3f& v) { m[1][0] = v.x; m[1][1] = v.y; m[1][2] = v.z; }
+    void SetAt(const Vec3f& v) { m[2][0] = v.x; m[2][1] = v.y; m[2][2] = v.z; }
+    void SetPos(const Vec3f& v) { m[3][0] = v.x; m[3][1] = v.y; m[3][2] = v.z; }
+};
+static inline Vec3f Sub(const Vec3f& v, float r) { return Vec3f(v.x - r, v.y - r, v.z - r); }
+static inline Vec3f Add(const Vec3f& v, float r) { return Vec3f(v.x + r, v.y + r, v.z + r); }
+struct Inst;
+struct Sphere { S32 pad; Vec3f c; F32 r; };
+struct LodSet { GP(Sphere) s0; GP(Sphere) s1; union { GP(Sphere) s2; F32 d0; }; F32 d1; };
+struct Bounder { virtual void v0(); virtual void v1(); virtual void v2(); virtual void Update(Inst* i); };
+struct Inst {
+    U8 b0, flags; U16 h2; char pad4[0xc]; M4 m; Vec3f center; F32 radius; Vec3f lo; Vec3f hi;
+    union { GP(Bounder) bounder; GP(Sphere) sphere; GP(LodSet) lods; };
+    char pad7c[0x10]; F32 f8c; char pad90[0x20]; char mat[0x40]; F32 ff0; GP(Inst) prev; GP(Inst) next; char padfc[4];
+    Sphere* Lod(float d)
+    {
+        if (!(h2 & 4)) return sphere;
+        if (!(d >= lods->d0)) return lods->s0;
+        if (!(d >= lods->d1)) return lods->s1;
+        return lods->s2;
+    }
+    void Bounds()
+    {
+        if (flags & 0x20) {
+            bounder->Update(this);
         } else {
-            if (!OGe(zero, F(float, v, 8))) lod = F(char*, v, 0);
-            else if (!OGe(zero, F(float, v, 0xc))) lod = F(char*, v, 4);
-            else lod = F(char*, v, 8);
-        }
-        if (lod) {
-            float cx = F(float, lod, 4), cy = F(float, lod, 8), cz = F(float, lod, 0xc);
-            V3 p;
-            p.x = (cz * T[8] + (cx * T[0] + cy * T[4])) + T[12];
-            p.y = (cz * T[9] + (cx * T[1] + cy * T[5])) + T[13];
-            p.z = (cz * T[10] + (cx * T[2] + cy * T[6])) + T[14];
-            F(V3, obj, 0x50) = p;
-            float r = F(float, obj, 0x5c);
-            V3 lo;
-            lo.y = F(float, obj, 0x54) - r;
-            lo.x = F(float, obj, 0x50) - r;
-            lo.z = F(float, obj, 0x58) - r;
-            F(V3, obj, 0x60) = lo;
-            V3 hi;
-            r = F(float, obj, 0x5c);
-            hi.x = F(float, obj, 0x50) + r;
-            hi.z = F(float, obj, 0x58) + r;
-            hi.y = F(float, obj, 0x54) + r;
-            F(V3, obj, 0x6c) = hi;
+            Sphere* s = Lod(0.0f);
+            if (s) {
+                center = m.Transform(s->c);
+                lo = Sub(center, radius);
+                hi = Add(center, radius);
+            }
         }
     }
-    F(unsigned short, obj, 2) |= 0x1480;
-    F(unsigned char, obj, 1) |= 0x82;
-    fn_8029AEA0(obj, 0, 0);
-    F(float, obj, 0xf0) = lbl_803D5280[0];
-    F(float, obj, 0x8c) = F(float, self, 0xc);
-    char* head = F(char*, self, 0x34);
-    if (head == 0) {
-        F(char*, self, 0x38) = obj;
-        F(char*, self, 0x34) = obj;
-        F(char*, obj, 0xf4) = head;
-        F(char*, obj, 0xf8) = head;
-    } else {
-        F(int, obj, 0xf8) = 0;
-        F(char*, obj, 0xf4) = F(char*, self, 0x38);
-        F(char*, F(char*, self, 0x38), 0xf8) = obj;
-        F(char*, self, 0x38) = obj;
+};
+struct Model;
+struct Node { GP(Node) next; char pad[0xfc]; };
+struct List {
+    GP(Inst) head; GP(Inst) tail; S32 owns; S32 count;
+    void AddTail(Inst* n)
+    {
+        if (!head) { tail = n; head = n; n->next = 0; n->prev = 0; }
+        else { n->next = 0; n->prev = tail; tail->next = n; tail = n; }
+        count++;
     }
-    F(int, self, 0x40) = F(int, self, 0x40) + 1;
-    F(unsigned short, self, 0x30) = F(unsigned short, self, 0x30) + 1;
+};
+struct O {
+    GP(void) set; F32 f4, f8, life; S32 kind; F32 sx, sz, f1c, f20, f24; S16 s28; char p2a[6]; U16 made;
+    List list;
+    Pool<Node> pool;
+    Inst* New() { void* p = pool.Alloc(); if (!p) return 0; return new (p) Inst; }
+};
+extern "C" {
+Model* fn_802EC368(void*, int);
+int fn_801BD5C4(Model*, Inst*, void*, int);
+int fn_8029AEA0(Inst*, int, int);
+extern F32 lbl_803D5280[];
+}
+// Spawn one object from the pool: look up its model, set its rows and position, scale it, compute its box, add it to the list.
+extern "C" int fn_802EAE90(O* o, Vec3f* pos, Vec3f* ax, Vec3f* ay, Vec3f* az)
+{
+    Model* h = fn_802EC368(o->set, o->kind);
+    if (!h) return 0;
+    Inst* n = o->New();
+    if (!n) return 0;
+    fn_801BD5C4(h, n, n->mat, 1);
+    n->m.SetIdentity();
+    n->m.SetRight(*ax);
+    n->m.SetUp(*ay);
+    n->m.SetAt(*az);
+    if (o->sx != 1.0f) n->m.ScaleX(o->sx);
+    if (o->sz != 1.0f) n->m.ScaleZ(o->sz);
+    n->m.SetPos(*pos);
+    n->Bounds();
+    n->h2 |= 0x1480;
+    n->flags |= 0x82;
+    n->ff0 = lbl_803D5280[0];
+    n->f8c = o->life;
+    fn_8029AEA0(n, 0, 0);
+    o->list.AddTail(n);
+    o->made++;
     return 1;
 }

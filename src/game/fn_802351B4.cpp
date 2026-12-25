@@ -1,68 +1,148 @@
 #include "port/types.h"
 // ppcdiff-run: PPC_FEWVALS=2
 // ppcdiff-run: PPC_VRET=1 PPC_FEWVALS=2
-#include "game/vtab.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-struct Src { char pad[0x30]; virtual int Get(void* buf); };
-extern "C" {
-extern char lbl_8037FC60[];
-void fn_802305E0(void*, void*, void*, void*);
-void fn_80230664(void*, void*, void*);
-void fn_802378E0(void*, void*);
-}
 // out a2=0
-extern "C" char* fn_802351B4(char* o, Src* e)
-{
-    int buf[0x14];
-    if (!e)
-        return 0;
-    if (!e->Get(buf))
-        return 0;
-    char* a = o + 0x4c;
-    char* list = F(char*, o, 0x3c);
-    char* cur = list;
-    char* ar = F(char*, a, 4);
-    char* p;
-    if (ar) {
-        int pos = F(int, ar, 0xc);
-        if ((unsigned)(pos + 0x24) < F(unsigned, ar, 0x14)) {
-            p = F(char*, ar, 0) + pos;
-            F(int, p, 4) = F(int, ar, 0x10);
-            F(int, ar, 0x10) = F(int, ar, 0xc);
-            F(int, ar, 0xc) = pos + 0x24;
-            F(int, p, 8) = pos + 0x24;
-            F(int, p, 0xc) = F(int, ar, 0xc);
-        } else
-            p = 0;
-        if (p) {
-            F(int, p, 0x18) = 0;
-            F(char*, p, 0x10) = lbl_8037FC60;
-            F(char*, p, 0) = ar;
-            F(int, p, 0x1c) = 0;
-            F(char*, p, 0x20) = F(char*, ar, 0) + F(int, ar, 0xc);
+#include "math/vec.h"
+#include "game/alloc.h"
+struct Arena;
+struct Tri;
+struct Block {
+    GP(Arena) arena;
+    S32 prev;
+    S32 top, end;
+};
+struct Arena {
+    GP(char) base;
+    S32 p4, p8;
+    U32 used;
+    S32 last;
+    U32 size;
+    char* Top() { return base + used; }
+    void* Alloc(unsigned n)
+    {
+        if (used + n >= size) return 0;
+        Block* p = (Block*)(base + used);
+        p->prev = last;
+        last = used;
+        used += n;
+        p->top = used;
+        p->end = used;
+        return p;
+    }
+};
+extern "C" char lbl_8037FC60[];
+// Growable array of triangle pointers in an arena or on the heap.
+struct TriArray : Block {
+    GP(char) vt;
+    S32 grow, count, cap;
+    GP(GP(Tri)) data;
+    TriArray(Arena* a)
+    {
+        vt = lbl_8037FC60;
+        arena = a;
+        cap = 0;
+        count = 0;
+        data = (GP(Tri)*)a->Top();
+    }
+    TriArray(int g)
+    {
+        vt = lbl_8037FC60;
+        arena = 0;
+        cap = 0;
+        count = 0;
+        grow = g;
+        data = 0;
+    }
+#ifdef TAK2_HOST
+    void* operator new(size_t n) { return port_alloc(n, 0); }
+    void* operator new(size_t n, Arena* a) throw() { return a->Alloc(n); }
+#else
+    void* operator new(unsigned n) { return ::operator new(n); }
+    void* operator new(unsigned n, Arena* a) throw() { return a->Alloc(n); }
+#endif
+    void Clear() { count = 0; }
+};
+static inline TriArray* NewTriArray(Arena* a) { if (a) return new (a) TriArray(a); return new TriArray(5); }
+struct Rect {
+    F32 x0, z0, x1, z1;
+    void SetSegment(const Vec3f& o, const Vec3f& d)
+    {
+        if (!(d.x < 0.0f)) {
+            x0 = o.x;
+            x1 = o.x + d.x;
+        } else {
+            x0 = o.x + d.x;
+            x1 = o.x;
         }
-    } else {
-        p = (char*)operator new(0x24);
-        F(int, p, 0x14) = 5;
-        F(char*, p, 0x10) = lbl_8037FC60;
-        F(int, p, 0x20) = 0;
-        F(int, p, 0) = 0;
-        F(int, p, 0x1c) = 0;
-        F(int, p, 0x18) = 0;
+        if (!(d.z < 0.0f)) {
+            z0 = o.z;
+            z1 = o.z + d.z;
+        } else {
+            z0 = o.z + d.z;
+            z1 = o.z;
+        }
     }
-    F(char*, a, 8) = p;
-    if (!p)
-        return 0;
-    F(int, p, 0x18) = 0;
-    if (buf[0] == 1) {
-        for (; cur; cur = F(char*, cur, 0x10c))
-            fn_802305E0(cur, F(char*, a, 8), buf + 5, buf + 8);
-    } else {
-        if (buf[0] == 2)
-            fn_802378E0(buf + 1, buf + 11);
-        for (; cur; cur = F(char*, cur, 0x10c))
-            fn_80230664(cur, F(char*, a, 8), buf + 1);
+};
+struct Box3 { Vec3f lo, hi; };
+// Query volume: 1 segment, 2 box.
+struct Volume {
+    S32 kind;
+    Rect rect;
+    Vec3f org, dir;
+    Box3 box;
+    S32 f44;
+    void Flatten();
+};
+struct Part { char pad[0x10c]; GP(Part) next; };
+extern "C" {
+void fn_802305E0(Part*, TriArray*, Vec3f*, Vec3f*);
+void fn_80230664(Part*, TriArray*, Rect*);
+void fn_802378E0(Rect*, Box3*);
+}
+inline void Volume::Flatten()
+{
+    if (!kind) return;
+    switch (kind) {
+    case 1:
+        rect.SetSegment(org, dir);
+        break;
+    case 2:
+        fn_802378E0(&rect, &box);
+        break;
     }
-    F(int, a, 0xc) = -1;
-    return o + 0x34;
+}
+struct Collector {
+    S32 f0;
+    GP(Arena) arena;
+    GP(TriArray) tris;
+    S32 cursor;
+    bool Collect(Part* p, Volume* v)
+    {
+        tris = NewTriArray(arena);
+        if (!tris) return false;
+        tris->Clear();
+        if (v->kind == 1) {
+            for (; p; p = p->next) fn_802305E0(p, tris, &v->org, &v->dir);
+        } else {
+            v->Flatten();
+            for (; p; p = p->next) fn_80230664(p, tris, &v->rect);
+        }
+        cursor = -1;
+        return true;
+    }
+};
+struct Shape { char pad[0x30]; virtual int GetVolume(Volume* v); };
+struct Stage {
+    char pad[0x34];
+    S32 iter[2];
+    GP(Part) parts;
+    char pad40[0xc];
+    Collector col;
+};
+// Collects the triangles of the stage near the shape; returns the iterator interface at +0x34.
+extern "C" void* fn_802351B4(Stage* o, Shape* e)
+{
+    Volume v;
+    if (!e || !e->GetVolume(&v) || !o->col.Collect(o->parts, &v)) return 0;
+    return o->iter;
 }

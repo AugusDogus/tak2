@@ -79,193 +79,329 @@
 // ppcdiff-run: PPC_ARGFILL=1 PPC_SEEDSTUB=1 PPC_ARGS=a1=7,a2=0x92000000,a3=0x92100000 PPC_AFTER=fn_8021D378#1:a2+0x14=1;fn_8021D378#1:a4+0x84=0xbf800000;fn_8021D378#2:a2+0x14=1;fn_8021D378#2:a4+0x84=0x41400000;fn_8021D378#3:a2+0x14=0;fn_8021D378#3:a4+0x84=0x41f00000;fn_8021D378#4:a2+0x14=1;fn_8021D378#4:a4+0x84=0x41400000;fn_8021D378#5:a2+0x14=1;fn_8021D378#5:a4+0x84=0x41400000;fn_8021D378#6:a2+0x14=0;fn_8021D378#6:a4+0x84=0x41400000 PPC_POKE=0x92000094=0x3,0x92000098=0x1,0x92100090=0x5f,0x921000ac=0x13,0x92100094=0xc2,0x921000b0=0x9e,0x92100098=0x16,0x921000b4=0x12,0x9210009c=0x87,0x921000b8=0xf1,0x921000a0=0xbd9c0780,0x921000a4=0x3f2832a7,0x921000a8=0x3e467c8f,0x921000bc=0x3f000000,0x921000c0=0x40800000,0x80405750=0x92200000,0x92200004=0x92300000,0x92200034=0x92210000,0x9221000c=0x0,0x92210010=0x0,0x9220000c=0x1000
 // ppcdiff-run: PPC_ARGFILL=1 PPC_SEEDSTUB=1 PPC_ARGS=a1=7,a2=0x92000000,a3=0x92100000 PPC_AFTER=fn_8021D378#1:a2+0x14=0;fn_8021D378#1:a4+0x84=0x41400000;fn_8021D378#2:a2+0x14=0;fn_8021D378#2:a4+0x84=0x40a00000;fn_8021D378#3:a2+0x14=1;fn_8021D378#3:a4+0x84=0x41f00000;fn_8021D378#4:a2+0x14=1;fn_8021D378#4:a4+0x84=0x41f00000 PPC_POKE=0x92000094=0x1,0x92000098=0x2,0x92100090=0x44,0x921000ac=0x65,0x92100094=0xb6,0x921000b0=0xa4,0x92100098=0x3b,0x921000b4=0xa0,0x9210009c=0xd7,0x921000b8=0xd0,0x921000a0=0x3e52c232,0x921000a4=0x3e0ae2f0,0x921000a8=0xbf4756c4,0x921000bc=0x3f000000,0x921000c0=0x41200000,0x80405750=0xfffffffc
 // ppcdiff-plain: off the original reads the hit distance that the real fn_8021D378 writes (R+0x28, never set by the function itself); unsteered runs compare stale stack there. Steered lines set it via PPC_AFTER
-// fn_802DF724: bake vertex colours of a terrain grid (g: columns +0x94, rows +0x98, vertex buffer +0xac) from the settings c
-// (+0x90 lit colour, +0xac shadow colour as 4 ints each, +0xa0 light direction, +0xbc its y scale, +0xc0 ray length). For every
-// grid point (fn_802E3480) a ray straight up (length 10) is cast against the collision world: a hit stores the shadow colour.
-// Then a ray along the light direction: a hit stores the colour lerped from shadow to lit by the hit distance / ray length,
-// flagged as dark below half. Colours go through fn_802E1610(g, i, j, &record).
 #include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
-#define F(T, p, off) PORT_F(T, p, off)
-#define VTHIS(o, vo, d) ((char*)(o) + F(S16, F(char*, o, vo), d))
-#define VFN(R, args, o, vo, d) PORT_FNAT(R, args, F(char*, o, vo), (d) + 4)
+// Segment query against the collision manager lbl_80405750. Usage:
+//   SegQuery q; q.f14 = lbl_80405BF4; q.ray.Set(start, dir); q.ray.flags.Set(lbl_80406FCC, lbl_80406FD8);
+//   lbl_80405750->pool.Rewind(); Result* r = lbl_80405750->Find(&q);
+struct Pool;
+struct Result;
+struct Query;
+struct CollMgr;
+struct Id16 {
+    S32 a, b, c, d;
+    Id16& operator=(const Id16& o) { a = o.a; b = o.b; c = o.c; d = o.d; return *this; }
+};
+struct Flags {
+    U32 v;
+    Flags() {}
+    Flags(const Flags& o) : v(o.v) {}
+    Flags& operator=(const Flags& o) { v = o.v; return *this; }
+    void operator|=(const Flags& o) { v |= o.v; }
+};
 extern "C" {
-extern F32 lbl_80389FB8[], lbl_80389FBC[], lbl_80389FC0[], lbl_80389FD0[];
-extern char* lbl_80405750;   // collision manager; node pool at +4
-extern S32 lbl_803C5C9C[];
-extern S32 lbl_80405BBC, lbl_80405BEC, lbl_80405BC8, lbl_80405BF4;
-extern U32 lbl_80406FAC, lbl_80406FBC, lbl_80406FC0, lbl_80406FC4, lbl_80406FCC, lbl_80406FD0, lbl_80406FD4, lbl_80406FD8;
-extern char lbl_80381640[], lbl_8037FC10[], lbl_80344E68[], lbl_80384B70[], lbl_80344E50[];
-void fn_8021D378(char* mgr, char* node, char* pool, char* query);
-struct Ret3 { F32 x, y, z; };   // 3-float result returned by value (the callee's definition)
-Ret3 fn_802E3480(char* g, int i, int j);   // returns by value like its definition (was an out pointer; host ABI, 2026-10-07)   // out a1=3
-void fn_802E1610(char* g, int i, int j, S32* rec);   // in a4=8
-void fn_802C0C7C(char* vb);
-void fn_802C0E3C(char* vb);
-void fn_8002E9AC(char* query, int flags);
+extern GP(CollMgr) lbl_80405750;
+extern Id16 lbl_803C5C9C;
+extern Flags lbl_80405BBC, lbl_80405BEC, lbl_80405BC8, lbl_80405BF4;
+extern const U32 lbl_80406FAC, lbl_80406FBC, lbl_80406FC0, lbl_80406FC4, lbl_80406FCC, lbl_80406FD0, lbl_80406FD4, lbl_80406FD8;
+extern char lbl_80381640[], lbl_8037FC10[], lbl_80384B70[], lbl_80344E68[], lbl_80344E50[];
+void fn_8021D378(CollMgr*, Result*, Pool*, Query*);   // runs the query: fills the result's hit list
+void fn_8002E9AC(Query*, int);                        // query destructor
 }
-#define K0 lbl_80389FB8[0]
-#define K1 lbl_80389FBC[0]
-
-static inline U32 Ins(U32 x, U32 v, U32 m) { return (x & ~m) | (v & m); }
-static inline void StV(char* p, int off, float x, float y, float z) { F(F32, p, off) = x; F(F32, p, off + 4) = y; F(F32, p, off + 8) = z; }
-// collision query Q (0x98 bytes, R = Q+0x5c: +0 kind, +4 start, +0x10 direction, +0x1c flags, +0x20/+0x24 range)
-static inline void QueryInit(char* Q) {
-    char* R = Q + 0x5c;
-    F(char*, Q, 0x30) = lbl_80381640;
-    for (int k = 0; k < 4; k++) F(S32, Q, k * 4) = lbl_803C5C9C[k];
-    F(S32, Q, 0x10) = lbl_80405BBC; F(S32, Q, 0x14) = lbl_80405BEC; F(S32, Q, 0x18) = lbl_80405BBC;
-    F(S32, Q, 0x1c) = lbl_80405BBC; F(S32, Q, 0x20) = lbl_80405BBC;
-    F(S32, Q, 0x24) = 1; F(S32, Q, 0x28) = 0; F(S32, Q, 0x2c) = 0;
-    F(char*, Q, 0x30) = lbl_8037FC10;
-    F(char*, Q, 0x38) = lbl_80344E68;
-    F(S32, Q, 0x3c) = 0; F(S32, Q, 0x48) = 0; F(S32, Q, 0x4c) = 0; F(S32, Q, 0x50) = 0; F(S32, Q, 0x54) = 0; F(S32, Q, 0x58) = -1;
-    F(S32, Q, 0x10) = F(S32, Q, 0x10) | lbl_80405BC8;
-    U32 fl = Ins(Ins(Ins(0, lbl_80406FBC, lbl_80406FD4), lbl_80406FAC, lbl_80406FD0), lbl_80406FC0, lbl_80406FD8);
-    F(S32, Q, 0x24) = 1; F(S32, Q, 0x34) = 0; F(S32, Q, 0x40) = 0; F(S32, Q, 0x44) = 0; F(S32, Q, 0x28) = 0;
-    F(char*, Q, 0x30) = lbl_80384B70;
-    F(S32, R, 0) = 1;
-    StV(R, 4, K0, K0, K0);
-    StV(R, 0x10, K1, K0, K0);
-    F(U32, R, 0x1c) = fl;
-    F(S32, R, 0x30) = 0;
-    F(F32, R, 0x20) = K0;
-    F(F32, R, 0x24) = K1;
-    F(S32, Q, 0x24) = 0;
-    F(S32, Q, 0x34) = 1;
-    F(char*, Q, 0x2c) = R;
-    F(char*, Q, 0x3c) = R;
-    char* sh = F(char*, Q, 0x40);
-    if (!sh) {
-        F(S32, Q, 0x28) = 0;
-        F(S32, Q, 0x24) = 0;
-    } else if (F(S32, sh, 0x18) > 1) {
-        F(S32, Q, 0x24) = 1;
-    } else {
-        F(S32, Q, 0x24) = 0;
-        if (F(S32, sh, 0x18) == 1) F(S32, Q, 0x28) = F(S32, F(char*, sh, 0x20), 0);
-        else F(S32, Q, 0x28) = 0;
+// A block taken from the pool; its users have their vtable pointer at +0x10.
+struct Chunk { GP(Pool) pool; S32 prev, self, end; };
+struct Mark {
+    GP(Chunk) node;
+    GP(Mark) prev;
+    GP(Mark) next;
+    S32 top, last;
+    Mark() { node = 0; prev = 0; next = 0; top = 0; last = -1; }
+};
+// Stack-like pool for query results.
+struct Pool {
+    GP(char) base;
+    S32 f4;
+    S32 size;
+    S32 top;
+    S32 last;
+    S32 limit;
+    char pad[0x30 - 0x18];
+    GP(Mark) marks;
+    void* Alloc(unsigned n)
+    {
+        if ((unsigned)(top + n) >= (unsigned)limit) return 0;
+        Chunk* p = (Chunk*)(base + top);
+        p->prev = last;
+        last = top;
+        top = last + n;
+        p->self = top;
+        p->end = top;
+        return p;
     }
-    F(S32, Q, 0x14) = lbl_80405BF4;
-}
-// delete a pool node: virtual dtor (vtable +0x10, entry +8), then give the block back to its pool
-static inline void PoolDel(char* n) {
-    char* pool = F(char*, n, 0);
-    if (pool) {
-        VFN(void, (char*, int), n, 0x10, 8)(VTHIS(n, 0x10, 8), 2);
-        pool = F(char*, n, 0);
-        if (F(S32, n, 0xc) == F(S32, pool, 0xc)) {
-            int prev = F(S32, n, 4);
-            F(S32, pool, 0x10) = prev;
-            if (prev == -1) {
-                F(S32, pool, 0xc) = 0;
+    int IsTop(Chunk* n) const { return n->end == top; }
+    int IsClear() const { return last == -1; }
+    void Free(Chunk* n)
+    {
+        if (IsTop(n)) {
+            last = n->prev;
+            if (IsClear()) {
+                top = 0;
             } else {
-                char* b = F(char*, pool, 0) + prev;
-                int t = F(S32, b, 0xc);
-                F(S32, pool, 0xc) = t;
-                F(S32, b, 8) = t;
+                Chunk* p = (Chunk*)(base + last);
+                top = p->end;
+                p->self = top;
             }
         } else {
-            F(S32, F(char*, pool, 0) + F(S32, n, 8), 4) = F(S32, n, 4);
-            if (F(S32, n, 4) != -1) F(S32, F(char*, pool, 0) + F(S32, n, 4), 8) = F(S32, n, 8);
+            ((Chunk*)(base + n->self))->prev = n->prev;
+            if (n->prev != -1) ((Chunk*)(base + n->prev))->self = n->self;
         }
-    } else {
-        VFN(void, (char*, int), n, 0x10, 8)(VTHIS(n, 0x10, 8), 3);
     }
+    void Rewind()
+    {
+        top = marks->top;
+        last = marks->last;
+        limit = size;
+    }
+};
+struct Result {
+    GP(Pool) pool;
+    S32 prev, self, end;
+    GP(void) vt;
+    GP(void) hits;
+#ifdef TAK2_HOST
+    void* operator new(size_t n) { return port_alloc(n, 0); }
+    void* operator new(size_t n, Pool* p) throw() { return p->Alloc(n); }
+#else
+    void* operator new(unsigned n) { return ::operator new(n); }
+    void* operator new(unsigned n, Pool* p) throw() { return p->Alloc(n); }
+#endif
+    int IsEmpty() const { return hits == 0; }
+    Result(Pool* p) { pool = p; vt = lbl_80344E50; hits = 0; }
+};
+static inline Result* NewResult(Pool* p) { if (p) return new (p) Result(p); return new Result(p); }
+static inline void Dtor(Result* n, int f) { PORT_FNAT(void, (void*, int), n->vt, 0xc)((char*)n + PORT_F(S16, n->vt, 8), f); }
+static inline void Delete(Result* n)
+{
+    if (n->pool) {
+        Dtor(n, 2);
+        n->pool->Free((Chunk*)n);
+    } else
+        Dtor(n, 3);
 }
-// cast the query with a result node from the manager's pool; the node when something was hit, else 0
-static inline char* Cast(char* Q) {
-    char* mgr = lbl_80405750;
-    char* pool = mgr + 4;
-    char* n;
-    if (pool) {
-        int top = F(S32, pool, 0xc);
-        if ((U32)(top + 0x18) >= F(U32, pool, 0x14)) {
+struct CollMgr {
+    S32 f0;
+    Pool pool;
+    Result* Find(Query* q)
+    {
+        Pool* p = &pool;
+        Result* n = NewResult(p);
+        if (!n) return 0;
+        fn_8021D378(this, n, p, q);
+        if (n->IsEmpty()) {
+            Delete(n);
             n = 0;
+        }
+        return n;
+    }
+};
+struct Bits {
+    U32 v;
+    void Set(U32 x, U32 mask)
+    {
+        v &= ~mask;                      // two statements here and in SetKind: the loop pass counts instructions
+        v |= x & mask;
+    }
+};
+static inline void ZeroVec(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+struct Ray {
+    S32 type;
+    Vec3f start, dir;
+    Bits flags;
+    F32 t0, t1, t;
+    GP(char) prim;
+    S32 f30;
+    Ray() {
+        type = 1;
+        ZeroVec(start);
+        dir.Set(1.0f, 0.0f, 0.0f);
+        Bits f; f.v = 0;
+        f.Set(lbl_80406FBC, lbl_80406FD4);
+        f.Set(lbl_80406FAC, lbl_80406FD0);
+        f.Set(lbl_80406FC0, lbl_80406FD8);
+        flags = f;
+        f30 = 0;
+        t0 = 0.0f;
+        t1 = 1.0f;
+    }
+    void Set(const Vec3f& s, const Vec3f& d) { start = s; dir = d; }
+    void SetKind(U32 k) { flags.v &= ~lbl_80406FD8; flags.v |= k & lbl_80406FD8; }
+};
+struct StageEntity {
+    Id16 id;
+    Flags f10, f14, f18, f1c, f20;
+    S32 f24, f28;
+    GP(void) f2c;
+    GP(char) vt;
+    void SetPrim(int p, int all) { f24 = all; f28 = p; }
+    StageEntity(const Id16& i) {
+        vt = lbl_80381640;
+        id = i;
+        f10 = lbl_80405BBC;
+        f14 = lbl_80405BEC;
+        f18 = lbl_80405BBC;
+        f1c = lbl_80405BBC;
+        f20 = lbl_80405BBC;
+        SetPrim(0, 1);
+        f2c = 0;
+    }
+};
+struct Filter {
+    GP(char) vt;
+    GP(Ray) ray;
+    Filter() { vt = lbl_80344E68; ray = 0; }
+    void SetRay(Ray* r) { ray = r; }
+};
+struct Targets { char p0[0x18]; S32 count; S32 f1c; GP(S32) ids; };
+struct QueryVt : StageEntity {
+    QueryVt(const Id16& i) : StageEntity(i) { vt = lbl_8037FC10; }
+};
+struct Query : QueryVt {
+    S32 f34;
+    Filter filter;
+    GP(Targets) targets;
+    S32 owns;
+    Mark mark;
+    Query(const Id16& i) : QueryVt(i) {
+        f10 |= lbl_80405BC8;
+        targets = 0;
+        owns = 0;
+        f24 = 1;
+        f28 = 0;
+        f34 = 0;
+    }
+    int NoTargets() const { return targets == 0; }
+    void SetTargets() {
+        if (NoTargets()) {
+            f24 = 0;
+            f28 = 0;
+            return;
+        }
+        int n = targets->count;
+        if (n > 1) {
+            f24 = 1;
         } else {
-            n = F(char*, mgr, 4) + top;
-            F(S32, n, 4) = F(S32, pool, 0x10);
-            int t = F(S32, pool, 0xc);
-            F(S32, pool, 0x10) = t;
-            F(S32, pool, 0xc) = t + 0x18;
-            F(S32, n, 8) = t + 0x18;
-            F(S32, n, 0xc) = F(S32, pool, 0xc);
+            f24 = 0;
+            if (n == 1) f28 = targets->ids[0];
+            else f28 = 0;
         }
-        if (n) { F(char*, n, 0) = pool; F(S32, n, 0x14) = 0; F(char*, n, 0x10) = lbl_80344E50; }
-    } else {
-        n = (char*)operator new(0x18);
-        F(char*, n, 0) = pool;
-        F(char*, n, 0x14) = pool;
-        F(char*, n, 0x10) = lbl_80344E50;
     }
-    if (!n) return 0;
-    fn_8021D378(mgr, n, pool, Q);
-    if (F(S32, n, 0x14) == 0) {
-        PoolDel(n);
-        return 0;
+};
+struct SegQueryVt : Query {
+    SegQueryVt(const Id16& i) : Query(i) { vt = lbl_80384B70; }
+};
+struct SegQuery : SegQueryVt {
+    Ray ray;
+    SegQuery(const Id16& i = lbl_803C5C9C) : SegQueryVt(i) {
+        f24 = 0;
+        f34 = 1;
+        f2c = &ray;
+        filter.SetRay(&ray);
+        SetTargets();
     }
-    return n;
+};
+struct Color {
+    U8 r, g, b, a;
+    Color() {}
+    Color(int ar, int ag, int ab, int aa) { r = ar; g = ag; b = ab; a = aa; }
+};
+struct IColor { S32 r, g, b, a; };
+struct CellReq {                         // cell update for fn_802E1610; mask selects the fields
+    U32 mask;
+    S32 a;
+    Vec3f pos;
+    F32 r;
+    Color color;
+    S32 dark;
+};
+struct Grid {
+    char pad[0x94];
+    S32 w, h;
+    char pad9c[0xac - 0x9c];
+    char list[4];                        // +0xac
+};
+extern "C" {
+void fn_802C0C7C(char*);
+void fn_802C0E3C(char*);
+Vec3f fn_802E3480(Grid*, int, int);      // world position of a cell
+int fn_802E1610(Grid*, int, int, CellReq*);
 }
-// colour lerp a + (b - a) * t per channel (ints) packed into bytes
-static inline S32 Lerp4(char* c, float t) {
-    U8 b[4];
-    for (int k = 0; k < 4; k++) {
-        float a = (float)F(S32, c, 0xac + k * 4);
-        float e = (float)F(S32, c, 0x90 + k * 4);
-        b[k] = (U8)(int)((e - a) * t + a);
-    }
-    return (S32)(((U32)b[0] << 24) | ((U32)b[1] << 16) | ((U32)b[2] << 8) | b[3]);
+struct Config {
+    char p0[0x90];
+    IColor lit;                          // +0x90
+    Vec3f sun;                           // +0xa0
+    IColor shadow;                       // +0xac
+    F32 sunScaleY, sunLen;               // +0xbc
+};
+static inline void Normalize(Vec3f& v)
+{
+    float l = v.Length();
+    v *= 1.0f / l;
 }
-
-extern "C" void fn_802DF724(int unused, char* g, char* c) {
-    Vec3f up(K0, K1, K0);
-    float ten = lbl_80389FC0[0];
-    Vec3f upr(up.x * ten, up.y * ten, up.z * ten);
-    Vec3f d(F(F32, c, 0xa0), F(F32, c, 0xa4) * F(F32, c, 0xbc), F(F32, c, 0xa8));
-    float inv = K1 / fn_8018CF54((d * d).Ref().Sum());
-    d = Vec3f(d.x * inv, d.y * inv, d.z * inv);
-    float len = F(F32, c, 0xc0);
-    d = Vec3f(d.x * len, d.y * len, d.z * len);
-    fn_802C0C7C(g + 0xac);
-    PORT_TEMP0(S32, rec[10]);
-    PORT_TEMP0(F32, pt[3]);
-    PORT_TEMP0(char, Q[0x98]);
-    for (int j = 0; j < F(S32, g, 0x98); j++) {
-        for (int i = 0; i < F(S32, g, 0x94); i++) {
-            char* pool = lbl_80405750 + 4;
-            char* blk = F(char*, pool, 0x30);
-            F(S32, pool, 0xc) = F(S32, blk, 0xc);
-            F(S32, pool, 0x10) = F(S32, blk, 0x10);
-            F(S32, pool, 0x14) = F(S32, pool, 8);
-            QueryInit(Q);
-            char* R = Q + 0x5c;
-            F(U32, R, 0x1c) = Ins(F(U32, R, 0x1c), lbl_80406FCC, lbl_80406FD8);
-            *(Ret3*)(pt) = fn_802E3480(g, i, j);
-            StV(R, 4, pt[0], pt[1], pt[2]);
-            StV(R, 0x10, upr.x, upr.y, upr.z);
-            if (Cast(Q)) {
-                rec[0] = 8;
-                rec[6] = Lerp4(c, K0);
-                fn_802E1610(g, i, j, rec);
+static inline float Clamp(float v, float lo, float hi)
+{
+    if (v < lo) return lo;
+    if (!(v <= hi)) return hi;
+    return v;
+}
+static inline float Mix(float a, float b, float t) { return (b - a) * t + a; }
+static inline Color Lerp(const IColor& a, const IColor& b, float t)
+{
+    t = Clamp(t, 0.0f, 1.0f);
+    float cr = Mix(a.r, b.r, t), cg = Mix(a.g, b.g, t), cb = Mix(a.b, b.b, t), ca = Mix(a.a, b.a, t);
+    Color c((int)cr, (int)cg, (int)cb, (int)ca);
+    return c;
+}
+// Bakes light into the grid: a cell with something right above it gets the shadow colour, then a segment towards the
+// sun gives a colour between shadow and lit by the distance of the hit, and marks the cell dark when the hit is near.
+extern "C" void fn_802DF724(void* self, Grid* o, Config* c)
+{
+    CellReq req;
+    Vec3f up(0.0f, 1.0f, 0.0f);
+    up *= 10.0f;
+    Vec3f sun = c->sun;
+    sun.y *= c->sunScaleY;
+    Normalize(sun);
+    sun *= c->sunLen;
+    fn_802C0C7C(o->list);
+    for (int y = 0; y < o->h; y++) {
+        for (int x = 0; x < o->w; x++) {
+            lbl_80405750->pool.Rewind();
+            SegQuery q;
+            q.f14 = lbl_80405BF4;
+            Ray& r = q.ray;
+            r.SetKind(lbl_80406FCC);
+            Vec3f p = fn_802E3480(o, x, y);
+            r.Set(p, up);
+            if (lbl_80405750->Find(&q)) {
+                req.mask = 8;
+                req.color = Lerp(c->shadow, c->lit, 0.0f);
+                fn_802E1610(o, x, y, &req);
             }
-            F(U32, R, 0x1c) = Ins(F(U32, R, 0x1c), lbl_80406FC4, lbl_80406FD8);
-            StV(R, 0x10, d.x, d.y, d.z);
-            if (Cast(Q)) {
-                float tt = F(F32, R, 0x28) / F(F32, c, 0xc0);
-                float t = K0;
-                if (!OLt(tt, K0)) {
-                    t = tt;
-                    if (!OLe(tt, K1)) t = K1;
+            r.SetKind(lbl_80406FC4);
+            q.ray.dir = sun;
+            if (lbl_80405750->Find(&q)) {
+                float t = r.t / c->sunLen;
+                Color col = Lerp(c->shadow, c->lit, t);
+                req.mask = 8;
+                req.color = col;
+                if (t < 0.5f) {
+                    req.dark = 1;
+                    req.mask = 0x18;
                 }
-                S32 col = Lerp4(c, t);
-                rec[0] = 8;
-                rec[6] = col;
-                if (!OGe(tt, lbl_80389FD0[0])) { rec[7] = 1; rec[0] = 0x18; }
-                fn_802E1610(g, i, j, rec);
+                fn_802E1610(o, x, y, &req);
             }
-            fn_8002E9AC(Q, 2);
+            fn_8002E9AC(&q, 2);
         }
     }
-    fn_802C0E3C(g + 0xac);
+    fn_802C0E3C(o->list);
 }

@@ -2,121 +2,229 @@
 // ppcdiff-run: PPC_FEWVALS=2 PPC_SEEDSTUB=1 PPC_CMPVALS=1
 // ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_RANDDATA=1
 // ppcdiff-plain: off random inputs alias the world, the config and the body object
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
+struct Color { U8 r, g, b, a; };
+struct Config {
+    Vec3f pos;
+    Vec3f rot;
+    char path18[0x20], path38[0x20];
+    S32 nx, nz;
+    F32 w, h;
+    S32 rgba68[4];
+    S32 i78, i7c, i80, i84, i88, i8c;
+    S32 rgba90[4];
+    Vec3f up;
+    S32 iac, ib0, ib4, ib8;
+    F32 fbc, fc0;
+    S32 ic4;
+    F32 fc8, fcc;
+    S32 id0;
+    char padd4[0x748 - 0xd4];
+    S32 count;
+};
+struct Box { Vec3f lo, hi; };
+struct Body { char p0[0x60]; Box box; };
+struct FieldBase { virtual ~FieldBase(); };
+struct Field : FieldBase {
+    char p4[0x44 - 4];
+    S32 v44;
+    char p48[0x8c - 0x48];
+    GP(Body) body;
+    char p90[0x3b8 - 0x90];
+    Field();
+    virtual ~Field();
+};
+struct FieldEx : Field {
+    S32 i3b8, i3bc;
+    FieldEx();
+    virtual ~FieldEx();
+};
+struct M4;
 extern "C" {
-extern float lbl_80389BDC[], lbl_80389BE0[], lbl_80389BE4[];
 extern float lbl_80406F88;
-int fn_802DDA8C(char*, char*);
-void* fn_801BB8D8(int);
-char* fn_802E0784(void*);
-char* fn_802E631C(void*);
-int fn_802DF2E0(char*, char*, char*);
-int fn_80307FE8(char*, char*, char*, ...);
-int fn_802E0DF4(char*, int, int, float, float, int, int, int, int, int, char*);
-int fn_802DF6A0(char*, char*, char*);
-float fn_8018D424(float);   // sin
-float fn_8018D25C(float);   // cos
-void fn_8000FBA0(void* dst, void* src);   // in a2=16
-void fn_802E1AA0(char*, float*);          // in a2=16
-int fn_802DF3BC(char*, char*, char*);
-int fn_802DF448(char*, char*, char*);
-int fn_802DF510(char*, char*, char*);
-int fn_802DF544(char*, char*, char*);
-void fn_802DF724(char*, char*, char*);
-void fn_802E0290(char*, char*, char*);
+void* fn_801BB8D8(unsigned);
+Field* fn_802E0784(void*);
+Field* fn_802E631C(void*);
+int fn_802DDA8C(void*, Config*);
+int fn_802DF2E0(void*, Field*, Config*);
+Color fn_80307FE8(void*, S32*, ...);
+int fn_802E0DF4(Field*, int, int, float, float, int, int, int, int, int, Color*);
+int fn_802DF6A0(void*, Field*, Config*);
+float fn_8018D424(float);
+float fn_8018D25C(float);
+int fn_8000FBA0(M4*, M4*);
+void fn_802E1AA0(Field*, M4*);
+int fn_802DF3BC(void*, Field*, Config*);
+int fn_802DF448(void*, Field*, Config*);
+int fn_802DF510(void*, Field*, Config*);
+int fn_802DF544(void*, Field*, Config*);
+int fn_802DF724(void*, Field*, Config*);
+int fn_802E0290(void*, Field*, Config*);
 }
-struct Dtor0 { virtual ~Dtor0(); };
-
-// Product of two 4x4 affine matrices (rows of 4 floats): middle term first, then first and third fused; the translation row adds B's.
-template <class O, class T, class U> static inline void Mul4(O* out, const T* A, const U* B) {   // local floats or guest-stack F32 cells
-    for (int i = 0; i < 4; i++) {
-        const T* a = A + i * 4;
-        for (int j = 0; j < 3; j++) {
-            float t = a[1] * B[4 + j];
-            t = a[0] * B[j] + t;
-            t = a[2] * B[8 + j] + t;
-            out[i * 4 + j] = (i == 3) ? t + B[12 + j] : t;
-        }
-        out[i * 4 + 3] = (i == 3) ? lbl_80389BDC[0] : lbl_80389BE0[0];
+struct M4 {
+    F32 m[4][4];
+    M4() {}
+    M4& operator=(const M4& o)
+    {
+        m[0][0] = o.m[0][0];
+        m[0][1] = o.m[0][1];
+        m[0][2] = o.m[0][2];
+        m[0][3] = o.m[0][3];
+        m[1][0] = o.m[1][0];
+        m[1][1] = o.m[1][1];
+        m[1][2] = o.m[1][2];
+        m[1][3] = o.m[1][3];
+        m[2][0] = o.m[2][0];
+        m[2][1] = o.m[2][1];
+        m[2][2] = o.m[2][2];
+        m[2][3] = o.m[2][3];
+        m[3][0] = o.m[3][0];
+        m[3][1] = o.m[3][1];
+        m[3][2] = o.m[3][2];
+        m[3][3] = o.m[3][3];
+        return *this;
     }
-}
-
-// Create and place a rigid body object from a config block (cfg): kind from fn_802DDA8C, allocate (0x3b8 or 0x3c0 bytes), fill from the
-// config, build its world matrix from the Euler angles cfg+0xc/0x10/0x14 (X, Y, Z product) and position cfg+0..8, then run the
-// per-kind setup checks. Returns the object, or 0 (destroying it) when any step fails.
-extern "C" char* fn_802DDAD0(char* world, char* cfg, int flag) {
-    int k = fn_802DDA8C(world, cfg);
-    if (k == 0) return 0;
-    char* obj;
-    if (k != 2) obj = fn_802E0784(fn_801BB8D8(0x3b8));
-    else obj = fn_802E631C(fn_801BB8D8(0x3c0));
-    if (obj == 0) return 0;
-    if (flag != 0) F(int, obj, 0x44) = F(int, cfg, 0x748);
-    int ok = fn_802DF2E0(world, obj, cfg);
-    int built = 0;
-    if (ok) {
-        if (flag == 0) F(int, obj, 0x44) = F(int, cfg, 0x748);
-        char tmp[0x40];
-        fn_80307FE8(tmp, world, cfg + 0x90);
-        ok = fn_802E0DF4(obj, F(int, cfg, 0x58), F(int, cfg, 0x5c), F(float, cfg, 0x60), F(float, cfg, 0x64),
-                         F(int, cfg, 0x78), F(int, cfg, 0x7c), F(int, cfg, 0x88), F(int, cfg, 0x80), F(int, cfg, 0x84), tmp);
-        if (ok) {
-            if (k != 2) {
-                float one = lbl_80389BDC[0], zero = lbl_80389BE0[0];
-                float Rx[16];
-                float Ry[16];
-                float Rz[16];
-                float s;
-                float c;
-                float a = F(float, cfg, 0xc) * lbl_80406F88;
-                s = fn_8018D424(a); c = fn_8018D25C(a);
-                float t0[16] = { one, zero, zero, zero, zero, c, s, zero, zero, -s, c, zero, zero, zero, zero, one };
-                for (int i = 0; i < 16; i++) Rx[i] = t0[i];
-                a = F(float, cfg, 0x10) * lbl_80406F88;
-                s = fn_8018D424(a); c = fn_8018D25C(a);
-                float t1[16] = { c, zero, -s, zero, zero, one, zero, zero, s, zero, c, zero, zero, zero, zero, one };
-                for (int i = 0; i < 16; i++) Ry[i] = t1[i];
-                a = F(float, cfg, 0x14) * lbl_80406F88;
-                s = fn_8018D424(a); c = fn_8018D25C(a);
-                float t2[16] = { c, s, zero, zero, -s, c, zero, zero, zero, zero, one, zero, zero, zero, zero, one };
-                for (int i = 0; i < 16; i++) Rz[i] = t2[i];
-                float P1[16];
-                float T1[16];
-                float P2[16];
-                float Rm[16];
-                float Tm[16];
-                float P3[16];
-                Mul4(P1, Rx, Ry);
-                fn_8000FBA0(T1, P1);
-                Mul4(P2, Rz, T1);
-                fn_8000FBA0(Rm, P2);
-                float tt[16] = { one, zero, zero, zero, zero, one, zero, zero, zero, zero, one, zero,
-                                 F(float, cfg, 0), F(float, cfg, 4), F(float, cfg, 8), one };
-                for (int i = 0; i < 16; i++) Tm[i] = tt[i];
-                Mul4(P3, Rm, Tm);
-                fn_8000FBA0(Rm, P3);
-                fn_802E1AA0(obj, Rm);
-                built = 1;
-            } else {
-                built = fn_802DF6A0(world, obj, cfg) != 0;
-            }
-        }
+    void SetRotX(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = c; m[1][2] = s; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = -s; m[2][2] = c; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
     }
-    if (!(ok && built)) {
-        delete (Dtor0*)obj;
+    void SetRotZ(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0][0] = c; m[0][1] = s; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = -s; m[1][1] = c; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    // *this = a * b for affine matrices
+    void Mul(const M4& a, const M4& b)
+    {
+        PORT_TEMP0(M4, t);
+        float b00 = b.m[0][0];
+        float b10 = b.m[1][0];
+        float b20 = b.m[2][0];
+        float b30 = b.m[3][0];
+        float b01 = b.m[0][1];
+        float b11 = b.m[1][1];
+        float b21 = b.m[2][1];
+        float b31 = b.m[3][1];
+        float b02 = b.m[0][2];
+        float b12 = b.m[1][2];
+        float b22 = b.m[2][2];
+        float b32 = b.m[3][2];
+        float x, y, z;
+        x = a.m[0][0];
+        y = a.m[0][1];
+        z = a.m[0][2];
+        t.m[0][0] = x * b00 + y * b10 + z * b20;
+        t.m[0][1] = x * b01 + y * b11 + z * b21;
+        t.m[0][2] = x * b02 + y * b12 + z * b22;
+        t.m[0][3] = 0.0f;
+        x = a.m[1][0];
+        y = a.m[1][1];
+        z = a.m[1][2];
+        t.m[1][0] = x * b00 + y * b10 + z * b20;
+        t.m[1][1] = x * b01 + y * b11 + z * b21;
+        t.m[1][2] = x * b02 + y * b12 + z * b22;
+        t.m[1][3] = 0.0f;
+        x = a.m[2][0];
+        y = a.m[2][1];
+        z = a.m[2][2];
+        t.m[2][0] = x * b00 + y * b10 + z * b20;
+        t.m[2][1] = x * b01 + y * b11 + z * b21;
+        t.m[2][2] = x * b02 + y * b12 + z * b22;
+        t.m[2][3] = 0.0f;
+        x = a.m[3][0];
+        y = a.m[3][1];
+        z = a.m[3][2];
+        t.m[3][0] = x * b00 + y * b10 + z * b20 + b30;
+        t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
+        t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
+        t.m[3][3] = 1.0f;
+        fn_8000FBA0(this, &t);
+    }
+    void SetRotY(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0][0] = c; m[0][1] = 0.0f; m[0][2] = -s; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = s; m[2][1] = 0.0f; m[2][2] = c; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    // rotation by Euler angles: Z * (X * Y)
+    void SetEuler(const Vec3f& a)
+    {
+        PORT_TEMP0(M4, tx);
+        M4& x = tx;
+        PORT_TEMP0(M4, y);
+        PORT_TEMP0(M4, z);
+        PORT_TEMP0(M4, t);
+        x.SetRotX(a.x * lbl_80406F88);
+        y.SetRotY(a.y * lbl_80406F88);
+        z.SetRotZ(a.z * lbl_80406F88);
+        t.Mul(x, y);
+        Mul(z, t);
+    }
+    void SetTranslate(const Vec3f& p)
+    {
+        float x = p.x, y = p.y, z = p.z;
+        m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
+        m[3][0] = x; m[3][1] = y; m[3][2] = z; m[3][3] = 1.0f;
+    }
+};
+extern "C" Field* fn_802DDAD0(void* self, Config* c, int keep)
+{
+    int kind = fn_802DDA8C(self, c);
+    if (!kind) return 0;
+    Field* f;
+    if (kind != 2) f = fn_802E0784(fn_801BB8D8(0x3b8));
+    else f = fn_802E631C(fn_801BB8D8(0x3c0));
+    if (!f) return 0;
+    if (keep) f->v44 = c->count;
+    if (!fn_802DF2E0(self, f, c)) {
+        delete f;
         return 0;
     }
-    char* p = F(char*, obj, 0x8c);
-    float f13 = F(float, p, 0x64);
-    if (!OGe(__builtin_fabsf(F(float, p, 0x70) - f13), lbl_80389BE4[0])) F(float, p, 0x70) = f13 + lbl_80389BE4[0];
-    if (fn_802DF3BC(world, obj, cfg) && fn_802DF448(world, obj, cfg) && fn_802DF510(world, obj, cfg) && fn_802DF544(world, obj, cfg)) {
-        if (F(int, cfg, 0x8c) != 0 && F(int, cfg, 0x88) != 0) fn_802DF724(world, obj, cfg);
-        if (F(int, cfg, 0xd0) != 0 && F(int, cfg, 0xc4) != 0) fn_802E0290(world, obj, cfg);
-        return obj;
+    if (!keep) f->v44 = c->count;
+    Color col = fn_80307FE8(self, c->rgba90);
+    if (!fn_802E0DF4(f, c->nx, c->nz, c->w, c->h, c->i78, c->i7c, c->i88, c->i80, c->i84, &col)) {
+        delete f;
+        return 0;
     }
-    delete (Dtor0*)obj;
-    return 0;
+    if (kind == 2) {
+        if (!fn_802DF6A0(self, f, c)) {
+            delete f;
+            return 0;
+        }
+    } else {
+        M4 m;
+        m.SetEuler(c->rot);
+        {
+            M4 t;
+            t.SetTranslate(c->pos);
+            const M4& r = t;
+            m.Mul(m, r);
+        }
+        fn_802E1AA0(f, &m);
+    }
+    Vec3f& lo = f->body->box.lo;
+    Vec3f& hi = f->body->box.hi;
+    if (!(__builtin_fabsf(hi.y - lo.y) >= 0.05f)) hi.y = lo.y + 0.05f;
+    if (!fn_802DF3BC(self, f, c) || !fn_802DF448(self, f, c) || !fn_802DF510(self, f, c) || !fn_802DF544(self, f, c)) {
+        delete f;
+        return 0;
+    }
+    if (c->i8c && c->i88) fn_802DF724(self, f, c);
+    if (c->id0 && c->ic4) fn_802E0290(self, f, c);
+    return f;
 }

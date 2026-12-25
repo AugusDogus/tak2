@@ -2,57 +2,51 @@
 // ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 // ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" {
-extern const F32 lbl_8038381C[];
-extern const F32 lbl_80383820[];
-}
-static inline Vec3f Xf(const Vec3f& v, const F32* m)
+struct Mtx44 {
+    F32 m[16];
+};
+static inline Vec3f operator*(const Vec3f& v, const Mtx44& M)
 {
-    return Vec3f(v.x * m[0] + v.y * m[4] + v.z * m[8] + m[12],
-                 v.x * m[1] + v.y * m[5] + v.z * m[9] + m[13],
-                 v.x * m[2] + v.y * m[6] + v.z * m[10] + m[14]);
+    return Vec3f(v.x * M.m[0] + v.y * M.m[4] + v.z * M.m[8] + M.m[12],
+                 v.x * M.m[1] + v.y * M.m[5] + v.z * M.m[9] + M.m[13],
+                 v.x * M.m[2] + v.y * M.m[6] + v.z * M.m[10] + M.m[14]);
 }
-static inline float Len2(const Vec3f& w)
+static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
+static inline float Z(const Vec3f& v) { return v.z; }
+struct Lod {
+    S32 pad0;
+    S32 count;
+    GP(GP(Mtx44)) views;
+    F32 dist[3];
+    F32 nearSq, farSq, cone;
+};
+// Detail level of a point: by distance to the nearest view, or 4/5 for seen/not seen by any view.
+extern "C" int fn_80280BD0(Lod* o, Vec3f* v, int byDistance)
 {
-    Vec3f sq(w.x * w.x, w.y * w.y, w.z * w.z);
-    return sq.x + sq.y + sq.z;
-}
-extern "C" int fn_80280BD0(char* o, Vec3f* v, int flag)
-{
-    if (flag) {
-        float mn = lbl_8038381C[0];
-        GP(char)* tbl = F(GP(char)*, o, 8);
-        for (int i = 0; i < F(int, o, 4); i++) {
-            char* m = tbl[i];
-            if (!m)
-                continue;
-            Vec3f w = Xf(*v, (F32*)m);
-            Vec3f c = w;
-            float d = Len2(c);
-            if (!(d >= mn))
-                mn = d;
+    if (byDistance) {
+        float mn = 3.39e38f;
+        for (int i = 0; i < o->count; i++) {
+            Mtx44* m = o->views[i];
+            if (m) {
+                Vec3f w = *v * *m;
+                float d = LenSq(w);
+                if (!(d >= mn))
+                    mn = d;
+            }
         }
         for (int k = 0; k < 3; k++)
-            if (mn < F(float, o, 0xc + k * 4))
+            if (mn < o->dist[k])
                 return k;
         return 3;
     }
-    for (int i = 0; i < F(int, o, 4); i++) {
-        char* m = F(GP(char)*, o, 8)[i];
-        if (!m)
-            continue;
-        Vec3f w0 = Xf(*v, (F32*)m);
-        Vec3f w = w0;
-        float d = Len2(w);
-        if (d < F(float, o, 0x18))
-            return 4;
-        if (!(d >= F(float, o, 0x1c))) {
-            if (w.z > lbl_80383820[0]) {
-                float r = w.z * w.z / d;
-                if (r > F(float, o, 0x20))
-                    return 4;
-            }
+    for (int i = 0; i < o->count; i++) {
+        Mtx44* m = o->views[i];
+        if (m) {
+            Vec3f w;
+            w = *v * *m;
+            float d = LenSq(w);
+            if (d < o->nearSq || (d < o->farSq && Z(w) > 0.0f && Z(w) * Z(w) / d > o->cone))
+                return 4;
         }
     }
     return 5;

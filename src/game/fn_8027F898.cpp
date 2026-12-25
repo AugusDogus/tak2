@@ -2,116 +2,104 @@
 // ppcdiff-run: PPC_CMPVALS=1
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-#include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" {
-extern const F32 lbl_80383404[];
-}
-static inline Vec3f ToLocal(const Vec3f& v, const F32* M)
+struct Mtx33 { F32 m[9]; };
+struct Vec3f {
+    F32 x, y, z;
+    Vec3f() {}
+    Vec3f(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    Vec3f operator+(const Vec3f& o) const { return Vec3f(x + o.x, y + o.y, z + o.z); }
+    Vec3f operator+(float k) const { return Vec3f(x + k, y + k, z + k); }
+    Vec3f operator-(const Vec3f& o) const { return Vec3f(x - o.x, y - o.y, z - o.z); }
+    Vec3f operator*(const Vec3f& o) const { return Vec3f(x * o.x, y * o.y, z * o.z); }
+    Vec3f operator*(float s) const { return Vec3f(x * s, y * s, z * s); }
+    Vec3f operator*(const Mtx33& M) const {
+        return Vec3f(x * M.m[0] + y * M.m[3] + z * M.m[6],
+                     x * M.m[1] + y * M.m[4] + z * M.m[7],
+                     x * M.m[2] + y * M.m[5] + z * M.m[8]);
+    }
+    Vec3f operator+=(const Vec3f& o) { Vec3f t = *this + o; *this = t; return t; }
+    Vec3f operator+=(float k) { Vec3f t = *this + k; *this = t; return t; }
+    float Sum() const { return x + y + z; }
+    const Vec3f& Ref() const { return *this; }
+};
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+static inline void SetZ(Vec3f& v, float z) { v.z = z; }
+static inline Vec3f operator*(const Mtx33& M, const Vec3f& v)
 {
-    float x = v.y * M[1];
-    x = v.x * M[0] + x;
-    x = v.z * M[2] + x;
-    float y = v.y * M[4];
-    y = v.x * M[3] + y;
-    y = v.z * M[5] + y;
-    float z = v.y * M[7];
-    z = v.x * M[6] + z;
-    z = v.z * M[8] + z;
-    return Vec3f(x, y, z);
+    return Vec3f(v.x * M.m[0] + v.y * M.m[1] + v.z * M.m[2],
+                 v.x * M.m[3] + v.y * M.m[4] + v.z * M.m[5],
+                 v.x * M.m[6] + v.y * M.m[7] + v.z * M.m[8]);
 }
-static inline Vec3f ToWorld(const Vec3f& v, const F32* M)
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
+struct Mesh { char pad0[0x14]; GP(U16) hullVerts; };
+struct Particle { S32 pad0; Vec3f pos; char pad10[0xc]; F32 radius; char pad20[4]; };
+struct Body { char pad0[0x40]; Vec3f up; };
+struct Cloth {
+    char pad0[4];
+    GP(Mesh) mesh;
+    char pad8[4];
+    GP(Particle) parts;
+    char pad10[0x34];
+    GP(Body) body;
+    Vec3f& Pos(int i) { return parts[i].pos; }
+};
+struct BoxShape {
+    char pad0[0x10];
+    Vec3f half;
+    char pad1c[4];
+    GP(Mtx33) rot;
+    GP(Vec3f) center;
+    void ToLocal(Vec3f& r, const Vec3f& v) const { r = *rot * (v - *center); }
+    void ToWorld(Vec3f& r, const Vec3f& v) const { r = v * *rot + *center; }
+};
+// The corner of a box with half extents h that lies furthest along dir, in world space.
+static inline void Corner(Vec3f& far, BoxShape* b, const Vec3f& h, const Vec3f& dir)
 {
-    float x = v.y * M[3];
-    x = v.x * M[0] + x;
-    x = v.z * M[6] + x;
-    float y = v.y * M[4];
-    y = v.x * M[1] + y;
-    y = v.z * M[7] + y;
-    float z = v.y * M[5];
-    z = v.x * M[2] + z;
-    z = v.z * M[8] + z;
-    return Vec3f(x, y, z);
+    Vec3f d = *b->rot * dir;
+    far = h;
+    if (!(d.x >= 0.0f)) far.x = -far.x;
+    if (!(d.y >= 0.0f)) far.y = -far.y;
+    if (!(d.z >= 0.0f)) far.z = -far.z;
+    b->ToWorld(far, far);
 }
-extern "C" void fn_8027F898(char* o, char* b, int idx, int mode)
+// Pushes one cloth particle out of an oriented box: along the cloth's axis, or through the nearest face.
+extern "C" void fn_8027F898(Cloth* o, BoxShape* b, int idx, int along)
 {
-    unsigned short vi = F(U16*, F(char*, o, 4), 0x14)[idx];
-    char* vert = F(char*, o, 0xc) + vi * 0x24;
-    Vec3f* pos = (Vec3f*)(vert + 4);
-    const F32* M = F(F32*, b, 0x20);
-    Vec3f c = F(Vec3f, F(char*, b, 0x24), 0);
-    Vec3f rel(pos->x - c.x, pos->y - c.y, pos->z - c.z);
-    Vec3f V = ToLocal(rel, M);
-    Vec3f H = F(Vec3f, b, 0x10);
-    float r = F(float, vert, 0x1c);
-    H = Vec3f(H.x + r, H.y + r, H.z + r);
-    if (!(V.x > -H.x))
+    int vi = o->mesh->hullVerts[idx];
+    Vec3f p;
+    b->ToLocal(p, o->Pos(vi));
+    Vec3f h = b->half;
+    h += o->parts[vi].radius;
+    if (p.x <= -h.x || p.x >= h.x || Z(p) <= -h.z || Z(p) >= h.z || Y(p) <= -h.y || Y(p) >= h.y)
         return;
-    if (!(V.x < H.x))
-        return;
-    if (!(V.z > -H.z))
-        return;
-    if (!(V.z < H.z))
-        return;
-    if (!(V.y > -H.y))
-        return;
-    if (!(V.y < H.y))
-        return;
-    if (mode) {
-        Vec3f* Dp = (Vec3f*)(F(char*, o, 0x44) + 0x40);
-        Vec3f Dl = ToLocal(*Dp, M);
-        Vec3f Hs = H;
-        if (!(Dl.x >= lbl_80383404[0]))
-            Hs.x = -Hs.x;
-        if (!(Dl.y >= lbl_80383404[0]))
-            Hs.y = -Hs.y;
-        if (!(Dl.z >= lbl_80383404[0]))
-            Hs.z = -Hs.z;
-        Vec3f W = ToWorld(Hs, M);
-        Vec3f Hw(W.x + c.x, W.y + c.y, W.z + c.z);
-        Vec3f q(Hw.x - pos->x, Hw.y - pos->y, Hw.z - pos->z);
-        Vec3f* D2 = (Vec3f*)(F(char*, o, 0x44) + 0x40);
-        Vec3f p(D2->x * q.x, D2->y * q.y, D2->z * q.z);
-        float d = p.x + p.y + p.z;
-        if (!(d > lbl_80383404[0]))
-            return;
-        Vec3f s(D2->x * d, D2->y * d, D2->z * d);
-        Vec3f np(pos->x + s.x, pos->y + s.y, pos->z + s.z);
-        *pos = np;
+    if (along) {
+        Vec3f far;
+        Corner(far, b, h, o->body->up);
+        float t = Dot(o->body->up, (far - o->Pos(vi)).Ref());
+        if (t > 0.0f)
+            o->Pos(vi) += o->body->up * t;
     } else {
-        float dist[6];
-        dist[0] = V.x + H.x;
-        dist[1] = V.y + H.y;
-        dist[2] = V.z + H.z;
-        dist[3] = H.x - V.x;
-        dist[4] = H.y - V.y;
-        dist[5] = H.z - V.z;
+        F32 dist[6];
+        dist[0] = p.x + h.x;
+        dist[1] = Y(p) + h.y;
+        dist[2] = Z(p) + h.z;
+        dist[3] = h.x - p.x;
+        dist[4] = h.y - Y(p);
+        dist[5] = h.z - Z(p);
         int best = 0;
         for (int i = 1; i < 6; i++)
             if (dist[i] < dist[best])
                 best = i;
         switch (best) {
-        case 0:
-            V.x = -H.x;
-            break;
-        case 1:
-            V.y = -H.y;
-            break;
-        case 2:
-            V.z = -H.z;
-            break;
-        case 3:
-            V.x = H.x;
-            break;
-        case 4:
-            V.y = H.y;
-            break;
-        default:
-            V.z = H.z;
-            break;
+        case 0: p.x = -h.x; break;
+        case 1: SetY(p, -h.y); break;
+        case 2: SetZ(p, -h.z); break;
+        case 3: p.x = h.x; break;
+        case 4: SetY(p, h.y); break;
+        default: SetZ(p, h.z); break;
         }
-        Vec3f W = ToWorld(V, M);
-        Vec3f np(W.x + c.x, W.y + c.y, W.z + c.z);
-        *pos = np;
+        b->ToWorld(o->Pos(vi), p);
     }
 }
