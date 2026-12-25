@@ -248,7 +248,7 @@ float Profiler__ComputeSectionTime(int id) {
     return (float)sum * 1000.0f / ((float)OS_TIMER_CLOCK * (float)(kTimedFrames - 1));
 }
 
-// Text with the time of a section. Retail has only the string.
+// Text with the time of a section. Dropped by the linker of the original, which kept the string: the code is a guess.
 const char* Profiler__Dropped1(int id) {
     static char text[0x14];
     sprintf(text, "%.1f ", Profiler__ComputeSectionTime(id));

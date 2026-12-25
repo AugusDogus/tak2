@@ -63,7 +63,7 @@ void Instance__HideByName(ts_Actor* ts, int thread) {
     if (owned && name) delete[] name;
 }
 
-// The linker dropped the function here, only its constants are left. The body is a guesss: particle effects at
+// The linker dropped the next three functions, only their constants are left. The bodies are a guess: particle effects at
 // the center of an instance, at the top of its box, and at a random place in its box.
 void Instance__Dropped1(Instance* instance, const char* name) {
     ParticleEffect__Spawn(name, &instance->center, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);

@@ -242,7 +242,7 @@ int DvdFile__PollStatus(DvdFile* file, S32* outTransferred) {
 // Stores the name of the game.
 void App__SetTitle(const char* name) { strcpy(gGameTitle, name); }
 
-// Text about an error of the drive. Retail has only the strings.
+// Text about an error of the drive. Dropped by the linker of the original, which kept the strings: the code is a guess.
 const char* DvdFile__Dropped1(int error) {
     static char message[0x200];
     switch (error) {

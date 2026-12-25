@@ -39,9 +39,6 @@ extern GP(char) gLoadingThreadStack;           // stack of the loading threads, 
 
 int OSResumeThread(void* thread);
 void OSCancelThread(void* thread);
-
-// The caller sets no argument for the volume: it is still in f1 from Audio__GetMasterSfxVolume.
-int SetDialogVolumeToSfx(void* sound) asm("Audio__SetMasterDialogVolume");
 }
 
 static inline int GetDiscError() { return DVD__MapStatusToFileError(DVDGetDriveStatus(), 0); }
@@ -133,8 +130,7 @@ int CGameMgr::Init()
     Audio__SetMasterSfxVolume(gSound, 0.7f);
     Audio__SetMasterMusicVolume(gSound, 0.7f);
     CSoundMgr* volumes = gSound;
-    Audio__GetMasterSfxVolume(volumes);
-    SetDialogVolumeToSfx(volumes);
+    Audio__SetMasterDialogVolume(volumes, Audio__GetMasterSfxVolume(volumes));
     // The characters of the mini games that are unlocked from the start.
     CPersistentData__AddInt(&persistentData, "dinkyChar_jibolba", 1);
     CPersistentData__AddInt(&persistentData, "dinkyChar_dave2", 1);
@@ -145,7 +141,7 @@ int CGameMgr::Init()
     s->musicVolume = Audio__GetMasterMusicVolume(gSound);
     s->stereo = 1;
     for (unsigned int i = 0; i < 2; i++) setup.rumble[i] = 1;
-    if (unk_0158 != -1) return fn_80053D10(this);
+    if (unk_0158 != -1) return CGameMgr__StartOtherwise(this);
     CGameMgr__NewGame(this);
     currentState = new TitleState(this, &setup);
     if (!GameApp__SetCurrentLoop(this, currentState)) return 0;
@@ -262,7 +258,7 @@ int CGameMgr__FindLevel(CGameMgr*, const char* name)
 
 char* strtok(char* text, const char* separators);
 
-// The separators are all that is left of a function that nothing used. The rest is a guess: takes the first word that names a level.
+// Dropped by the linker of the original, which kept the separators. The rest is a guess: takes the first word that names a level.
 void CGameMgr__Dropped1(CGameMgr* self, char* line)
 {
     for (char* word = strtok(line, " ,\t\n\"'"); word; word = strtok(0, " ,\t\n\"'")) {
@@ -357,7 +353,8 @@ int CGameMgr__LoadPersistentAiScript(CGameMgr*, const char* name)
     AnimScript__LoadThread((ts_Actor*)actor, TS_THREAD_AI, name, kChunkAiScript, 0);
 }
 
-int fn_80053D10(CGameMgr*) { return 1; }
+// Init returns the result of this if member 0x158 is not -1, which never happens.
+int CGameMgr__StartOtherwise(CGameMgr*) { return 1; }
 
 // Starts the disc error thread on the given stack.
 void DiscErrorThread__Start(char* stack, unsigned int size)
@@ -406,7 +403,8 @@ void* DiscErrorThread__Main(void*)
     }
 }
 
-void fn_80053EC8(CGameMgr*) {}
+// Called when a level is left for the title screen or the main menu.
+void CGameMgr__OnQuitToTitle(CGameMgr*) {}
 
 // Loads the animations and scripts of the avatar.
 int CGameMgr__LoadAvatarData(CGameMgr* self)
@@ -417,7 +415,7 @@ int CGameMgr__LoadAvatarData(CGameMgr* self)
     SceneMgr__ReserveBuckets(1, 1, 1, 1, 1);
 }
 
-// The texts and numbers of a function that nothing used; the code is a guess.
+// Dropped by the linker of the original, which kept the texts and numbers. The code is a guess.
 void CGameMgr__Dropped2(CGameMgr* self, int guise)
 {
     DebugPrintf("TAKGEOMETRY");

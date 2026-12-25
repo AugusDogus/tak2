@@ -47,7 +47,7 @@ void DBFileMgr__Initialize(int handlerCount) {
     gDBFileMgr.firstFile = 0;
     gDBFileMgr.currentFile = 0;
     gDBFileMgr.afterChunk = 0;
-    gDBFileMgr.unk_0A0 = 1;
+    gDBFileMgr.levelLoading = 1;
     gDBFileMgr.handlerCount = count;
     gDBFileMgr.handlers = (DatabaseChunkHandler*)MemAlloc(count * sizeof(DatabaseChunkHandler), 8);
     memset(gDBFileMgr.handlers, 0, gDBFileMgr.handlerCount * sizeof(DatabaseChunkHandler));
@@ -467,7 +467,7 @@ DatabaseFile* DatabaseFile__Create(const char* name, char* data) {
     if (data) file->bufferSize = gDBFileMgr.available;
     else file->bufferSize = 0;
     file->persistent = 0;
-    file->unk_010_1 = 0;
+    file->isLevelFile = 0;
     file->unk_010_2 = 0;
     strncpy(file->name, name, sizeof(file->name));
     file->name[sizeof(file->name) - 1] = 0;
@@ -636,7 +636,8 @@ DatabaseFile* Database__FindFileContainingObject(ModelRef* ref) {
     return 0;
 }
 
-void fn_802752B8(int on) { gDBFileMgr.unk_0A0 = on; }
+// The callers set gLevelLoading to the same value.
+void DBFileMgr__SetLevelLoading(int on) { gDBFileMgr.levelLoading = on; }
 
 // Keeps a file loaded until it is unloaded with force. Its textures become persistent whatever on is.
 void Database__SetPersistent(DatabaseFile* file, int on) {
@@ -649,7 +650,7 @@ void Database__SetPersistent(DatabaseFile* file, int on) {
 }
 
 void Database__MarkLevelFile(DatabaseFile* file) {
-    if (file) file->unk_010_1 = 1;
+    if (file) file->isLevelFile = 1;
 }
 
 // Reads a file into the buffer of the loader, from the registered compressed files if it is there. Returns 0 on failure.

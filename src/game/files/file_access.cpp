@@ -64,7 +64,8 @@ int File__GetUseGcnDataDir() { return gUseGcnDataDir; }
 int File__Exists_801B8BE8(const char* name) { return FileStream__Exists(0, name); }
 }
 
-// Starts the log of the opened files, a file "open00.lst". Retail has only the strings.
+// Starts the log of the opened files, a file "open00.lst". Dropped by the linker of the original, which kept the
+// strings: the code is a guess.
 extern "C" void FileHandle__Dropped1(int number) {
     char name[0x20];
     char digits[0x10];

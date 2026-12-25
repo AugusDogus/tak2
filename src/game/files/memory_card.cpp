@@ -78,7 +78,7 @@ extern "C" {
 int CARDUnmount(int chan);
 }
 
-// Retail has only the strings of the next three functions.
+// Dropped by the linker of the original, which kept the strings. The next three functions are a guess.
 extern "C" {
 const char* MemoryCard__Dropped1(MemoryCard* self, int slot) {
     if (slot == 0) return "Memory Card Slot A";

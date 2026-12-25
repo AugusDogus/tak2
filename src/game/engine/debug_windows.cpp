@@ -280,6 +280,7 @@ char* DebugSession::Format(char* buffer, const char* format, va_list args)
     return buffer;
 }
 
+// Dropped by the linker of the original like the functions above; only the strings are known.
 void DebugSession__Dropped(DebugSession* session, const char* name, int calls, int time)
 {
     if (calls == 0) session->Printf("%s was not called.\n", name);

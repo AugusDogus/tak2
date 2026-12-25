@@ -1041,9 +1041,11 @@ address	name	origin	evidence
 80053C10	CGameMgr__LoadPersistentAnimations	descriptive	persistent database plus AnimationTable__Load
 80053C60	CGameMgr__LoadPersistentAnimScript	descriptive	persistent database plus AnimScript__LoadThread for thread 0, chunk 0x26
 80053CB8	CGameMgr__LoadPersistentAiScript	descriptive	the same for the AI thread, chunk 0x25
+80053D10	CGameMgr__StartOtherwise	descriptive	returns 1; CGameMgr::Init returns its result instead of starting the title when member 0x158 is not -1, which never happens
 80053D18	DiscErrorThread__Start	descriptive	creates and resumes the thread fn_80053DDC
 80053D80	DiscErrorThread__Stop	descriptive	cancels the thread and blanks the screen if it drew a message
 80053DDC	DiscErrorThread__Main	descriptive	loop that draws the message for the drive status
+80053EC8	CGameMgr__OnQuitToTitle	descriptive	empty; only CWorld__QuitLevel calls it, on the way from a level to the title screen or the main menu
 80053ECC	CGameMgr__LoadAvatarData	descriptive	loads dave.mdb, dave.sdb and dave2.sdb
 80053F38	CGameMgr__GetGuiseModel	descriptive	resolves the model of guiseData into a ModelRef
 80053F68	ControllerMap__Get	descriptive	returns the map of a player
@@ -4692,6 +4694,7 @@ address	name	origin	evidence
 801B8450	FileStream__NormalizeArchivePath	descriptive, from dbzsagas-decomp (same engine)	
 801B8528	Archive__FindEntry	descriptive, from dbzsagas-decomp (same engine)	
 801B85B4	Archive__CloseBackingSource	descriptive, from dbzsagas-decomp (same engine)	
+801B8620	App__SetUnusedValue	descriptive	stores RuntimeInfo::unusedValue in gUnusedAppValue, which nothing reads
 801B8628	App__InitializeRuntime	descriptive, from dbzsagas-decomp (same engine)	
 801B86DC	MemInit	descriptive	
 801B8800	App__ResetRuntime	descriptive	Clears the profiler records and kills all tasks; called by the engine reset fn_80272310
@@ -5636,6 +5639,7 @@ address	name	origin	evidence
 801E1964	ControlSurface__SetAngle	descriptive	Rotation around z by the angle times the rest matrix, then written to the bone
 801E1C5C	PropertyStream__ctor	descriptive	Clears the four words of gAttrReader and returns it, called from its static initializer
 801E1C78	PropertyStream__Open	descriptive	Forwards to World__LoadEnv; the level loader calls it first and stops when it fails
+801E1C98	PropertyStream__OnActorsCreated	descriptive	empty; Environment__Load calls it once after the pass that creates the actors
 801E1C9C	PropertyStream__Close	descriptive, from dbzsagas-decomp (same engine)	
 801E1D20	PropertyStream__SetData	descriptive	Sets the cursor to a block of settings in memory and restart to 1; called with 0 when done
 801E1D38	PropertyStream__ReadFirstEnvName	descriptive	ReadEnvName when a file is open, else 0; the loader calls it before its loop
@@ -7182,6 +7186,7 @@ address	name	origin	evidence
 80275084	Database__GetParticleGroup	descriptive	returns DatabaseFile::particleGroup, 0 for null
 8027509C	Database__ResolveRootObject	descriptive, from dbzsagas-decomp (same engine)	
 802751C8	Database__FindFileContainingObject	descriptive, from dbzsagas-decomp (same engine)	
+802752B8	DBFileMgr__SetLevelLoading	descriptive	sets DBFileMgr +0xA0; every caller sets gLevelLoading to the same value next to it
 802752C4	Database__SetPersistent	descriptive, from dbzsagas-decomp (same engine)	
 8027534C	Database__MarkLevelFile	descriptive	sets a flag of the level's database after it is loaded
 80275364	Database__LoadFileBuffer	descriptive, from dbzsagas-decomp (same engine)	
@@ -11013,7 +11018,7 @@ address	name	origin	evidence
 803D3C40	gGravityDirection	descriptive	direction of gravity, set by Physics__SetGravity
 803D3C4C	gGravity	descriptive	gravity vector
 803D3C58	gSurfSurfRecord	descriptive	the SurfSurfRecord of gSurfaceMaterials
-803D3C88	sPathPosition	descriptive	static local of MathUtil__GetBallisticPathPosition (math_util.cpp has the name as an asm alias)
+803D3C88	sPathPosition	descriptive	static local of MathUtil__GetBallisticPathPosition
 803D3CA0	gGcnDataPath	descriptive	result of File__GetGcnDataPath
 803D3DA0	gCommonDataPath	descriptive	result of File__GetDataPath
 803D40B4	gOpenDiscFiles	descriptive	list of the open disc files
@@ -11339,6 +11344,7 @@ address	name	origin	evidence
 804055A0	__AIVersion	library source	
 804055B0	gEngine	descriptive	
 804055B4	gNumMainTimings	descriptive	5, the length of gMainTimings
+804055B8	gUnusedEngineValue	descriptive	only cleared, by CEngine::Init
 804055BC	gControllersCreated	descriptive	set by Platform__CreateControllers
 804055C0	gMemoryCard	corrected	was gGfx, which the code contradicts
 804055C4	gInput	descriptive	
@@ -11350,6 +11356,7 @@ address	name	origin	evidence
 804055E4	gArchiveCount	descriptive	number of archives
 804055E8	gFileStreams	descriptive	the streams
 804055EC	gFileStreamCount	descriptive	number of streams
+804055F0	gUnusedStreamValue	descriptive	only cleared, by FileStream__ShutdownPools
 804055F4	gArchiveSearchOrder	descriptive	default ArchiveSearch
 8040560C	gFileHandleCount	descriptive	number of handles
 80405610	gFileHandles	descriptive	the handles
@@ -11359,6 +11366,7 @@ address	name	origin	evidence
 80405620	gStreamBytesRead	descriptive	bytes read through streams
 80405624	gFileError	descriptive	
 80405628	gUseGcnDataDir	descriptive	
+80405634	gHeapAlwaysZero	descriptive	set to 0 when it is 0 in three places of the heap, so it is always 0
 80405638	kHeapTakeFunctions	descriptive	from the back and from the front of a free block
 80405640	gNextHexText	descriptive	next of the texts of MemHeap__FormatHex
 80405644	gNewAlign	descriptive	
@@ -11601,10 +11609,11 @@ address	name	origin	evidence
 80405E58	__PADFixBits	library source	
 80405EF0	__ai_src_time_end	library source	
 80405EF8	__ai_src_time_start	library source	
-80405F18	sPathPositionReady	descriptive	guard of sPathPosition (asm alias in math_util.cpp)
+80405F18	sPathPositionReady	descriptive	guard of the static local sPathPosition
 80405F1C	gMissingFileName	descriptive	argument of the last Debug__ReportMissingFile
 80405F20	gCurrentTask	descriptive	the task that runs
 80405F24	gDebugMessageFill	descriptive	first argument of Debug__InitializeMessageBuffer
+80405F26	gUnusedAppValue	descriptive	written by App__SetUnusedValue, never read
 80405F2C	gCurMemPool	descriptive	
 80405F30	gFreeMemPools	descriptive	
 80405F34	gMemPoolList	descriptive	

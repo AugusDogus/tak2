@@ -31,12 +31,12 @@ TimingBar gMainTimings[kNumMainTimings] = {
 };
 S32 gNumMainTimings = kNumMainTimings;
 
-S32 lbl_804055B8 = 0;             // only cleared by CEngine::Init
+S32 gUnusedEngineValue = 0;       // only cleared by CEngine::Init
 S32 gControllersCreated = 0;      // the controllers exist
 MemoryCard* gMemoryCard = 0;
 CInputMgr* gInput = 0;
 
-// Retail has only the string: the title of the display.
+// Dropped by the linker of the original, which kept the string, the title of the display. The function is a guess.
 extern "C" const char* MainTimings__Dropped1() { return "Main Timings"; }
 
 CEngine::CEngine() {
@@ -96,7 +96,7 @@ int CEngine::Init(const char* commandLine) {
     RenderSystem__SetAttacherInstanceCount(config.attacherInstances);
     if (!RenderSystem__Initialize()) return 0;
     if (!gGameStatic->Init()) return 0;
-    lbl_804055B8 = 0;
+    gUnusedEngineValue = 0;
     App__CheckMemoryHeaps();
     return 1;
 }

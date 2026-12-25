@@ -419,7 +419,7 @@ int Environment__Load(Environment* self, char* level)
     self->loaded = gAttrReader.IsOpen();
     int phase = CPersistentData__GetInt(&gGame->persistentData, "phase");
 
-    gAttrReader.unk_08 = 0;
+    gAttrReader.passDone = 0;
     char* name = PropertyStream__ReadFirstEnvName(&gAttrReader);
     if (name) {
         do {
@@ -444,11 +444,11 @@ int Environment__Load(Environment* self, char* level)
             name = PropertyStream__ReadEnvName(&gAttrReader);
         } while (!IsNull(name));
     }
-    gAttrReader.unk_08 = 1;
-    fn_801E1C98(&gAttrReader);
+    gAttrReader.passDone = 1;
+    PropertyStream__OnActorsCreated(&gAttrReader);
     for (i = 0; i < self->actors->Count(); i++) Environment__SetActorType(self, self->actors->At(i).actor);
 
-    gAttrReader.unk_08 = 0;
+    gAttrReader.passDone = 0;
     for (i = 0; i < self->actors->Count(); i++) {
         LoadIdleCallback();
         actor = self->actors->At(i).actor;
@@ -462,7 +462,7 @@ int Environment__Load(Environment* self, char* level)
         self->actors->At(i).settingsSize[1] = gAttrReader.Cursor() - self->actors->At(i).settings[1];
     }
 
-    gAttrReader.unk_08 = 0;
+    gAttrReader.passDone = 0;
     for (i = 0; i < self->actors->Count(); i++) {
         LoadIdleCallback();
         actor = self->actors->At(i).actor;
@@ -471,7 +471,7 @@ int Environment__Load(Environment* self, char* level)
         self->actors->At(i).settingsSize[2] = gAttrReader.Cursor() - self->actors->At(i).settings[2];
     }
 
-    gAttrReader.unk_08 = 0;
+    gAttrReader.passDone = 0;
     for (i = 0; i < self->actors->Count(); i++) {
         LoadIdleCallback();
         actor = self->actors->At(i).actor;
@@ -479,7 +479,7 @@ int Environment__Load(Environment* self, char* level)
         actor->PostSetup();
         self->actors->At(i).settingsSize[3] = gAttrReader.Cursor() - self->actors->At(i).settings[3];
     }
-    gAttrReader.unk_08 = 1;
+    gAttrReader.passDone = 1;
     PropertyStream__Close(&gAttrReader, level);
 
     for (i = 0; i < self->actors->Count(); i++) {

@@ -467,7 +467,7 @@ extern "C" int CutscenePlayer__FinishLoading(CutscenePlayer* self)
     if (dblFindSection(kChunkAnimations, "1000", (DatabaseFile*)self->databases[0], 0)) gCutsceneFile = (DatabaseFile*)self->databases[0];
     Cutscene__CollectKeyCurves();
     if (self->flags & CUTSCENE_LIKE_LEVEL_LOAD) {
-        fn_802752B8(1);
+        DBFileMgr__SetLevelLoading(1);
         gLevelLoading = 1;
     }
     if (!CutscenePlayer__ParseScript(self)) {
@@ -475,7 +475,7 @@ extern "C" int CutscenePlayer__FinishLoading(CutscenePlayer* self)
         CutscenePlayer__Stop(self, 1);
         return 0;
     }
-    fn_802752B8(0);
+    DBFileMgr__SetLevelLoading(0);
     gLevelLoading = 0;
     gTime.maxDelta = 100000;
     if (Fade__IsFadingOut(0) || Fade__IsFadedOut(0)) self->flags |= CUTSCENE_FADE_IN;

@@ -17,8 +17,8 @@ enum BallisticSolveMode {
 struct RowTableBase {
     S32 rowCount;
     GP(GP(char)) rows;
-    GP(char) unk_8;
-    GP(char) unk_C;
+    GP(char) array1;
+    GP(char) array2;
     // vtable pointer at 0x10
 
     virtual ~RowTableBase() {}
@@ -160,7 +160,7 @@ int MathUtil__SolvePolynomial(int degree, F32* a, F32* roots, F32* work, float p
 }
 
 // The functions named Dropped stand for functions that retail does not have: its linker dropped what nothing calls, but kept
-// the constants. Only the constants and their order are known.
+// the constants. Only the constants and their order are known, so these bodies do no more than use them.
 void MathUtil__Dropped1(F32* out) { out[0] = 0.0f; }
 
 // ---- Ballistic paths ----
@@ -412,8 +412,8 @@ void MathUtil__Dropped7(F32* out) { out[0] = 1.0f; out[1] = 0.0f; }
 
 RowTable::~RowTable()
 {
-    if (unk_C) delete[] unk_C;
-    if (unk_8) delete[] unk_8;
+    if (array2) delete[] array2;
+    if (array1) delete[] array1;
     for (int i = 0; i < rowCount; i++) {
         if (rows[i]) delete[] rows[i];
     }
@@ -541,6 +541,7 @@ void MathUtil__Dropped18(F32* out, int n)
     out[5] = -1.0e-4f;
     out[6] = 0.0f;
 }
+// This one stands for the vtable of RowTableMiddle, which retail has.
 RowTableMiddle* MathUtil__Dropped19() { return new RowTableMiddle; }
 
 // Finds a root of the function by the secant method, starting from *x and *x - step. Returns 0 if the function has no value somewhere,

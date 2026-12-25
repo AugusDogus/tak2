@@ -8,7 +8,7 @@
 PropertyStream::PropertyStream() {
     cursor = 0;
     start = 0;
-    unk_08 = 0;
+    passDone = 0;
     restart = 0;
 }
 
@@ -22,7 +22,8 @@ extern "C" {
 
 int PropertyStream__Open(PropertyStream* self, const char* world) { return World__LoadEnv(self, world); }
 
-void fn_801E1C98(PropertyStream* self) {}
+// Called when the first pass over the actors has read their settings.
+void PropertyStream__OnActorsCreated(PropertyStream* self) {}
 
 // Closes the file. No actor may read its settings after that.
 void PropertyStream__Close(PropertyStream* self, const char* world) {
@@ -37,7 +38,7 @@ void PropertyStream__Close(PropertyStream* self, const char* world) {
 void PropertyStream__SetData(PropertyStream* self, char* data) {
     self->cursor = data;
     self->restart = 1;
-    self->unk_08 = 0;
+    self->passDone = 0;
 }
 
 // The type name of the first object, or 0.

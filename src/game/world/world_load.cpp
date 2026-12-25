@@ -195,7 +195,7 @@ CWorld::~CWorld() {
     delete mainMenu;
     delete loadMenu;
     delete saveMenu;
-    fn_802752B8(1);
+    DBFileMgr__SetLevelLoading(1);
     gLevelLoading = 1;
     gWorld = 0;
     // The compiler drops these two. The original had something here that left no code: without it the variables of this function
@@ -248,7 +248,7 @@ int CWorld::Init() {
     Profiler__SetName(PROFILE_RENDER_MANAGER, "Render manager", 0);
     Profiler__SetName(PROFILE_ENV_ACTOR_INIT, "Env. actor init", 0);
     Profiler__SetName(PROFILE_WATER_INIT, "Water init", 0);
-    fn_802752B8(1);
+    DBFileMgr__SetLevelLoading(1);
     gLevelLoading = 1;
     MainHeap__ResetLowWaterMark();
     ts_Init(&gScriptSystem);
@@ -405,7 +405,7 @@ int CWorld::Init() {
     LoadIdleCallback();
     environment->loaded = 0;
     VariableContext__CloseWorldDbv(CWorld__GetLevelDir(this));
-    fn_802752B8(0);
+    DBFileMgr__SetLevelLoading(0);
     gLevelLoading = 0;
     LoadIdleCallback();
     Environment__ClearEntityList(environment);

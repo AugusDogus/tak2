@@ -197,7 +197,7 @@ void ControllerMap__SetDefaults(ControllerMap* self, int)
     ControllerMap__MapAction(self, 21, PADKEY_DOWN, 0);
 }
 
-// The numbers of a function that nothing used; the code is a guess.
+// Dropped by the linker of the original, which kept the numbers. The code is a guess.
 int StickFilter__Dropped1(F32* history)
 {
     return __builtin_fabsf((history[0] + history[1] + history[2]) * (1.0f / 3.0f)) < 1e-7f;

@@ -260,7 +260,7 @@ MemBlock* MemHeap__InsertFreeBlock(MemHeap* heap, MemBlock* block, int, int) {
     merged = 0;
     do {
         if (prev) {
-            do { if (!lbl_80405634) lbl_80405634 = 0; } while (0);
+            do { if (!gHeapAlwaysZero) gHeapAlwaysZero = 0; } while (0);
         }
     } while (0);
     MemBlock* after = 0;                // not used, but its test decides where `next` is compared
@@ -472,10 +472,10 @@ MemBlock* MemHeap__FindFirstFit(MemHeap* heap, int wanted, unsigned align) {
 // Best fit: the smallest such block. All heaps use this one.
 MemBlock* MemHeap__FindBestFit(MemHeap* heap, int wanted, unsigned align) {
     MemBlock* best = 0;
-    do { if (!lbl_80405634) lbl_80405634 = 0; } while (0);
+    do { if (!gHeapAlwaysZero) gHeapAlwaysZero = 0; } while (0);
     int bestSize = 0x7fffffff;
     MemBlock* block = heap->freeList;
-    do { if (!lbl_80405634) lbl_80405634 = 0; } while (0);
+    do { if (!gHeapAlwaysZero) gHeapAlwaysZero = 0; } while (0);
     for (; block; block = block->next) {
         int size;
         SET_ALIGN(block, align);
@@ -581,7 +581,7 @@ void MemHeap__PrintFreeBlocks(MemHeap* heap) {
     }
 }
 
-// Prints a used block and the place of its allocation. Retail has only the strings.
+// Prints a used block and the place of its allocation. Dropped by the linker of the original, which kept the strings: the code is a guess.
 void MemHeap__Dropped1(MemBlock* block, const char* name, const char* place) {
     MemHeap__PrintBlock(6, block, "\x1b[34m", "%s (%s)", name, place);
 }

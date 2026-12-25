@@ -1,4 +1,4 @@
-// The last of the functions that bind a value of a tuning table to its name (the others are before it in the game).
+// The last of the functions that bind a value of a tuning table to its name (the others are in tuning_table.cpp).
 #include "game/functions.h"
 #include "game/variables.h"
 

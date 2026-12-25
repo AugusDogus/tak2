@@ -32,7 +32,7 @@ LoadContext::LoadContext() {
     path = 0;
     previousPath = 0;
     previousPath2 = 0;
-    unk_00C = 0;
+    unusedArgument = 0;
     database = 0;
     reading = 0;
     loading = 0;
@@ -52,8 +52,8 @@ extern "C" {
 void LoadContext__Clear(LoadContext* self) {
     delete[] self->path;
     self->path = 0;
-    delete[] self->unk_00C;
-    self->unk_00C = 0;
+    delete[] self->unusedArgument;
+    self->unusedArgument = 0;
     while (self->loaded.Next(0)) {
         self->pool->Free(self->loaded.Next(0));
         self->loaded.Delete(self->loaded.Next(0));
@@ -123,14 +123,14 @@ void LoadContext__CopyCurrentPath(LoadContext* self, GP(char)* out) {
 // Loads the level's database from a path that is complete.
 int LoadContext__LoadWorldDatabase(LoadContext* self, const char* name, const char* unused) {
     const char* arg = unused;
-    if (!arg) arg = self->unk_00C;
+    if (!arg) arg = self->unusedArgument;
     return Asset__LoadWorldDatabase(self, 0, name, arg);
 }
 
 // Loads a model from the current directory.
 ModelRef* LoadContext__LoadModel(LoadContext* self, const char* name, const char* unused, int persistent) {
     const char* directory = self->path;
-    if (!unused) unused = self->unk_00C;
+    if (!unused) unused = self->unusedArgument;
     return Model__LoadFromDirectory(directory, name, unused, persistent);
 }
 

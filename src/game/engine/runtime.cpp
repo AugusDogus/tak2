@@ -7,7 +7,7 @@ RuntimeInfo gHeapInfo = {
     200,                            // heapHandles
     0, 0, 0, 0, 0, 0,
     1,                              // messageBufferValue
-    1,                              // unk_024
+    1,                              // unusedValue
     1,                              // openFiles
     8,                              // archives
     32,                             // tasks
@@ -15,7 +15,7 @@ RuntimeInfo gHeapInfo = {
     kRuntimeStopped
 };
 
-S16 lbl_80405F26;
+S16 gUnusedAppValue;                // never read
 static S32 sUnusedState;            // nothing uses it
 
 extern "C" {
@@ -26,14 +26,14 @@ void* OSGetArenaLo();
 void* OSGetArenaHi();
 void OSSetArenaLo(void* start);
 
-void fn_801B8620(int value) { lbl_80405F26 = value; }
+void App__SetUnusedValue(int value) { gUnusedAppValue = value; }
 
 int App__InitializeRuntime() {
     if (gHeapInfo.state == (int)kRuntimeRunning) return 1;
     gHeapInfo.state = kRuntimeRunning;
     if (!MemInit()) return 0;
     Debug__InitializeMessageBuffer(gHeapInfo.messageBufferValue, 1);
-    fn_801B8620(gHeapInfo.unk_024);
+    App__SetUnusedValue(gHeapInfo.unusedValue);
     int archives = gHeapInfo.archives;
     int streams = gHeapInfo.openFiles;
     FileStream__InitializePools(archives, streams, Platform__GetFileSearchOrder(gEngine));

@@ -210,7 +210,7 @@ enum CutsceneFlag {
     CUTSCENE_LOADING = 0x400,
     CUTSCENE_RUNNING = 0x800,
     CUTSCENE_REPLACED_OTHER = 0x1000,
-    CUTSCENE_LIKE_LEVEL_LOAD = 0x2000,    // reads the script with the settings of CWorld__Load (fn_802752B8, gLevelLoading)
+    CUTSCENE_LIKE_LEVEL_LOAD = 0x2000,    // reads the script with the settings of CWorld__Load (DBFileMgr__SetLevelLoading, gLevelLoading)
     CUTSCENE_START_SOUND = 0x4000,
     CUTSCENE_WAITS_FOR_SOUND = 0x8000,
     CUTSCENE_STARTED = 0x10000,

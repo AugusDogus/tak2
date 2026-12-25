@@ -9,7 +9,7 @@ enum {
     kMaxIndent = 10
 };
 
-S32 lbl_80405634 = 0;                               // always 0
+S32 gHeapAlwaysZero = 0;                               // always 0
 MemHeap::TakeFunc kHeapTakeFunctions[2] = {
     MemHeap__TakeFromBack,                          // from the back of a free block
     MemHeap__TakeFromFront

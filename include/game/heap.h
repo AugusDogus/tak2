@@ -70,7 +70,7 @@ struct RuntimeInfo {
     GP(MemHeap) virtualHeap;        // 0x18
     GP(const void) virtualHeapPools;    // 0x1C, the same for the virtual heap
     U8 messageBufferValue;          // 0x20, for Debug__InitializeMessageBuffer
-    S32 unk_024;                    // for fn_801B8620
+    S32 unusedValue;                // 0x24, for App__SetUnusedValue
     S32 openFiles;                  // 0x28, size of the pools of streams and of handles
     S32 archives;                   // 0x2C
     S32 tasks;                      // 0x30

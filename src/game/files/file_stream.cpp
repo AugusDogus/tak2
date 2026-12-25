@@ -7,7 +7,7 @@ Archive* gArchives = 0;
 S32 gArchiveCount = 0;
 FileStream* gFileStreams = 0;
 S32 gFileStreamCount = 0;
-S32 lbl_804055F0 = 0;                       // only ever cleared, by FileStream__ShutdownPools
+S32 gUnusedStreamValue = 0;                       // only ever cleared, by FileStream__ShutdownPools
 S32 gArchiveSearchOrder = kArchiveOnly;     // ArchiveSearch
 
 extern "C" {
@@ -33,7 +33,7 @@ void FileStream__ShutdownPools() {
         gFileStreams = 0;
     }
     gFileStreamCount = 0;
-    lbl_804055F0 = 0;
+    gUnusedStreamValue = 0;
     if (gArchives) {
         for (int i = 0; i < gArchiveCount; i++) Archive__Close(&gArchives[i]);
         MemFree(gArchives);

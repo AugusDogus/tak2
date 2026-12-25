@@ -334,7 +334,7 @@ struct DatabaseFile {
     S32 dataSize;                   // 0x08, used part of data
     S32 bufferSize;                 // 0x0C, bytes in data before the file was parsed
     unsigned persistent : 1;        // 0x10, unloaded only when forced
-    unsigned unk_010_1 : 1;         // set by Database__MarkLevelFile
+    unsigned isLevelFile : 1;       // set by Database__MarkLevelFile, never read
     unsigned unk_010_2 : 1;
     unsigned unk_010_3 : 5;
     char name[0x100];               // 0x11
@@ -379,7 +379,7 @@ struct DBFileMgr {
     S32 error;                      // 0x94, 1 no data, 2 file missing or empty, 3 bad header
     GP(DatabaseFile) firstFile;     // 0x98
     GP(DatabaseFile) currentFile;   // 0x9C
-    S32 unk_0A0;
+    S32 levelLoading;               // 0xA0, as gLevelLoading, never read
     GFN(void, afterChunk, (void));  // 0xA4, called once after the current chunk
 };
 SIZE_CHECK(DBFileMgr, 0xA8);
@@ -608,7 +608,7 @@ struct LoadContext {
     GP(char) path;                  // 0x00, current directory, ends with a separator
     GP(char) previousPath;          // 0x04, saved by LoadContext__PushPath
     GP(char) previousPath2;         // 0x08
-    GP(char) unk_00C;               // default for an argument of the load functions, which they do not use
+    GP(char) unusedArgument;        // 0x0C, default for an argument of the load functions, which they do not use
     GP(DatabaseFile) database;      // 0x10
     char name[0x100];               // 0x14, path of database without extension
     PartitionList loaded;           // 0x114
@@ -634,7 +634,7 @@ OFFSET_CHECK(LoadContext, callbacks, 0x168);
 struct PropertyStream {
     GP(char) cursor;                // next value, 0 when no file is open
     GP(char) start;                 // 0x04
-    S32 unk_08;                     // 0 while the environment reads the actors, no reader is known
+    S32 passDone;                   // 0x08, 0 while the environment makes a pass over the actors; never read
     S32 restart;                    // 0x0C
 
     PropertyStream();
@@ -661,7 +661,7 @@ extern GP(Archive) gArchives;
 extern S32 gArchiveCount;            // number of archives
 extern GP(FileStream) gFileStreams;
 extern S32 gFileStreamCount;            // number of streams
-extern S32 lbl_804055F0;            // only ever cleared, by FileStream__ShutdownPools
+extern S32 gUnusedStreamValue;            // only ever cleared, by FileStream__ShutdownPools
 extern S32 gArchiveSearchOrder;            // ArchiveSearch
 extern S32 gFileHandleCount;            // number of handles
 extern GP(FileHandle) gFileHandles;
