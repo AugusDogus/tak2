@@ -301,339 +301,546 @@
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000 PPC_RET=fn_8023165C=1,V@00001111=0 PPC_POKE=0x92000000=0x92200000,0x92200000=0x92400000,0x9220000c=0x0,0x92200010=0xffffffff,0x92200014=0x100000,0x92200030=0x92210000,0x9221000c=0x0,0x92210010=0xffffffff,0x92000018=0x92010000,0x9200001c=0x92020000,0x92000048=0x5,0x92010010=0x40efd06a,0x92010014=0x409a9b33,0x92010018=0x40bd876b,0x9201001c=0x411bf8d2,0x92010020=0x92011000,0x92010024=0x92012000,0x92011000=0x3f446fda,0x92011004=0x3f223ef8,0x92011008=0x3dc7f719,0x9201100c=0xbef64d1b,0x92011010=0x3f2b6b96,0x92011014=0xbf10dcb2,0x92011018=0xbed9181a,0x9201101c=0x3ec64410,0x92011020=0x3f5195f5,0x92012000=0xbed3b3af,0x92012004=0xbcd07564,0x92012008=0x3eb1a231,0x92070000=0xbdff80ff,0x92070004=0xbce1de9e,0x92070008=0xbdfc1766,0x9207000c=0xbc531bf3,0x92070010=0x3d879863,0x92070014=0xbd1082d3,0x92070018=0xbd664eac,0x9207001c=0x3d687b10,0x92070020=0x3bbcbd95,0x92070024=0x3dbe39e8,0x92070028=0x3d17ed2d,0x9207002c=0xbca2494e,0x92070030=0xbd1ec3a4,0x92070034=0xbe0adf7b,0x92070038=0xbdde2c35,0x9207003c=0x3e1942b4,0x92070040=0x3e23699e,0x92070044=0xbe16069a,0x803a81f4=0x92070000,0x92060000=0x0,0x92060008=0x3e615a18,0x9206000c=0x3e9d769c,0x92060010=0xbf6cfcf4,0x92060014=0x1,0x92060018=0x3,0x9206001c=0x4000000,0x92060100=0x0,0x92060108=0xbda61bd0,0x9206010c=0x3f00e325,0x92060110=0xbf5c360d,0x92060114=0x3,0x92060118=0x4,0x9206011c=0x2000000,0x92060200=0x0,0x92060208=0xbf2fcfc3,0x9206020c=0x3ea5e86b,0x92060210=0xbf269170,0x92060214=0x2,0x92060218=0x1,0x9206021c=0x4000000,0x92060300=0x0,0x92060308=0xbee9f024,0x9206030c=0x3f3ba758,0x92060310=0x3f00ff59,0x92060314=0x0,0x92060318=0x3,0x9206031c=0x5000000,0x92060400=0x0,0x92060408=0xbf2603a1,0x9206040c=0xbedcd9d1,0x92060410=0x3f2090f6,0x92060414=0x4,0x92060418=0x2,0x9206041c=0x0,0x92060500=0x0,0x92060508=0x3ec19e59,0x9206050c=0x3e366fe1,0x92060510=0xbf688f25,0x92060514=0x4,0x92060518=0x0,0x9206051c=0x3000000,0x92060600=0x0,0x92060608=0xbe57e839,0x9206060c=0xbf27636e,0x92060610=0xbf3a0540,0x92060614=0x3,0x92060618=0x2,0x9206061c=0x5000000,0x92060700=0x0,0x92060708=0x3eeb1f2c,0x9206070c=0x3e8022a5,0x92060710=0xbf5a32ed,0x92060714=0x0,0x92060718=0x1,0x9206071c=0x4000000,0x92060800=0x0,0x92060808=0x3c75e00f,0x9206080c=0x3f553cc7,0x92060810=0xbf0d9a0b,0x92060814=0x0,0x92060818=0x2,0x9206081c=0x3000000,0x92060900=0x0,0x92060908=0x3f52a497,0x9206090c=0xbf0bb0e5,0x92060910=0xbe229406,0x92060914=0x5,0x92060918=0x3,0x9206091c=0x4000000,0x92060a00=0x0,0x92060a08=0x3f2603a1,0x92060a0c=0x3edcd9d1,0x92060a10=0xbf2090f6,0x92060a14=0x2,0x92060a18=0x4,0x92060a1c=0x0,0x92060b00=0x0,0x92060b08=0x3f10dd15,0x92060b0c=0xbf4fbf01,0x92060b10=0x3e153e36,0x92060b14=0x0,0x92060b18=0x5,0x92060b1c=0x1000000,0x92000068=0x92040000,0x9200006c=0x2,0x92000070=0x92050000,0x92000074=0x7,0x92000078=0x2,0x9200007c=0x0,0x92040018=0x7,0x92050008=0x92052000,0x9205000c=0xa,0x92050000=0x92053000,0x92050004=0x2,0x92052000=0x92060000,0x92052004=0x92060100,0x92052008=0x92060200,0x9205200c=0x92060300,0x92052010=0x92060400,0x92052014=0x92060500,0x92052018=0x92060600,0x9205201c=0x92060700,0x92052020=0x92060800,0x92052024=0x92060900,0x92053000=0x92060a00,0x92053004=0x92060b00,0x92020008=0x92030000,0x92030000=0x92030800,0x92030800=0xffffffff,0x92030604=0x3,0x92030004=0x1,0x92030020=0x92008000,0x92030034=0x1,0x92030050=0x92008100,0x92030064=0x1,0x92030080=0x92008200,0x9203060c=0x0,0x92000000=0x0,0x92200014=0x60,0x92000038=0x92303800,0x92303800=0x92200000,0x92303804=0xffffffff,0x92303808=0x20,0x9230380c=0x30,0x92303810=0x92310000,0x92310008=0x0,0x9231000c=0x1111,0x92000034=0x92303400,0x92303400=0x0,0x92303404=0x10,0x92303408=0x20,0x9230340c=0x30,0x92303410=0x92310000,0x92310008=0x0,0x9231000c=0x1111
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000 PPC_RET=fn_8023165C=1,V@00001111=0 PPC_POKE=0x92000000=0x92200000,0x92200000=0x92400000,0x9220000c=0x0,0x92200010=0xffffffff,0x92200014=0x100000,0x92200030=0x92210000,0x9221000c=0x0,0x92210010=0xffffffff,0x92000018=0x92010000,0x9200001c=0x92020000,0x92000048=0x5,0x92010010=0x40a87e00,0x92010014=0x40081a90,0x92010018=0x40900b88,0x9201001c=0x4089b2a3,0x92010020=0x92011000,0x92010024=0x92012000,0x92011000=0x3f698f6a,0x92011004=0x3e5fd437,0x92011008=0xbeb14011,0x9201100c=0x3d94b4e4,0x92011010=0x3f3eeaf9,0x92011014=0x3f298800,0x92011018=0x3ece4d3e,0x9201101c=0xbf211b26,0x92011020=0x3f2a1eaa,0x92012000=0x3e2255cf,0x92012004=0xbe8fdd9e,0x92012008=0xbee505d7,0x92070000=0xbd71f18f,0x92070004=0xbd919a47,0x92070008=0x3d5a1678,0x9207000c=0x3e1cc084,0x92070010=0x3d94aef7,0x92070014=0x3dd3593d,0x92070018=0xbd5b4c0d,0x9207001c=0xbe20633b,0x92070020=0xbd24ae06,0x92070024=0xbe12a8df,0x92070028=0x3caedb8a,0x9207002c=0x3e031adc,0x92070030=0xbdde4214,0x92070034=0xbd5f0d92,0x92070038=0x3c1e9eb0,0x9207003c=0xbdfa90b1,0x92070040=0x3d0f93d1,0x92070044=0x3da8289d,0x803a81f4=0x92070000,0x92060000=0x0,0x92060008=0xbe30853c,0x9206000c=0x3f21206d,0x92060010=0xbf41f9e2,0x92060014=0x3,0x92060018=0x1,0x9206001c=0x2000000,0x92060100=0x0,0x92060108=0x3e25133d,0x9206010c=0xbf07238e,0x92060110=0x3f5578e0,0x92060114=0x3,0x92060118=0x0,0x9206011c=0x1000000,0x92060200=0x0,0x92060208=0xbf2328a1,0x9206020c=0xbf163af9,0x92060210=0x3effb41c,0x92060214=0x4,0x92060218=0x2,0x9206021c=0x0,0x92060300=0x0,0x92060308=0xbefaf8a4,0x9206030c=0x3eefa7c2,0x92060310=0x3f3c3afd,0x92060314=0x0,0x92060318=0x1,0x9206031c=0x4000000,0x92060400=0x0,0x92060408=0xbe5fbc4a,0x9206040c=0xbf39ead0,0x92060410=0x3f26dc1a,0x92060414=0x2,0x92060418=0x0,0x9206041c=0x3000000,0x92060500=0x0,0x92060508=0xbefaf8a4,0x9206050c=0x3eefa7c2,0x92060510=0x3f3c3afd,0x92060514=0x4,0x92060518=0x0,0x9206051c=0x1000000,0x92060600=0x0,0x92060608=0x3d0f79cf,0x9206060c=0x3e9031a0,0x92060610=0xbf75796a,0x92060614=0x5,0x92060618=0x1,0x9206061c=0x0,0x92060700=0x0,0x92060708=0xbea11ad0,0x9206070c=0x3f30db1d,0x92060710=0xbf26a428,0x92060714=0x0,0x92060718=0x1,0x9206071c=0x2000000,0x92060800=0x0,0x92060808=0x3f2328a1,0x9206080c=0x3f163af9,0x92060810=0xbeffb41c,0x92060814=0x0,0x92060818=0x2,0x9206081c=0x4000000,0x92060900=0x0,0x92060908=0x3c0969a4,0x9206090c=0xbf0927b4,0x92060910=0x3f5825d6,0x92060914=0x2,0x92060918=0x1,0x9206091c=0x5000000,0x92060a00=0x0,0x92060a08=0xbe3ec00c,0x92060a0c=0x3f4d382a,0x92060a10=0xbf116b74,0x92060a14=0x3,0x92060a18=0x1,0x92060a1c=0x4000000,0x92060b00=0x0,0x92060b08=0xbf5d7c29,0x92060b0c=0xbefe98da,0x92060b10=0x3d84c7c0,0x92060b14=0x4,0x92060b18=0x2,0x92060b1c=0x3000000,0x92000068=0x92040000,0x9200006c=0x2,0x92000070=0x92050000,0x92000074=0x7,0x92000078=0x0,0x9200007c=0x0,0x92040018=0x7,0x92050008=0x92052000,0x9205000c=0x3,0x92050000=0x92053000,0x92050004=0x9,0x92052000=0x92060000,0x92052004=0x92060100,0x92052008=0x92060200,0x92053000=0x92060300,0x92053004=0x92060400,0x92053008=0x92060500,0x9205300c=0x92060600,0x92053010=0x92060700,0x92053014=0x92060800,0x92053018=0x92060900,0x9205301c=0x92060a00,0x92053020=0x92060b00,0x92020008=0x92030000,0x92030000=0x92030800,0x92030800=0xffffffff,0x92030604=0x2,0x92030004=0x0,0x92030020=0x92008000,0x92030034=0x1,0x92030050=0x92008100,0x9203060c=0x0,0x92000038=0x92303800,0x92303800=0x92200000,0x92303804=0x10,0x92303808=0x20,0x9230380c=0x30,0x92303810=0x92310000,0x92310008=0x0,0x9231000c=0x1111
 #include "math/vec.h"
-#define F(T, p, off) PORT_F(T, p, off)
-#include "game/alloc.h"
-#include "game/pool.h"
+#include "game/vtab.h"
+#ifdef TAK2_HOST
+typedef __SIZE_TYPE__ SizeT;
+#else
+typedef unsigned SizeT;
+#endif
+struct Arena;
+struct Box;
+struct Cell;
 extern "C" {
 extern char lbl_8037FEA8[], lbl_8037FEC0[], lbl_8037FED8[], lbl_8037FBE0[];
-extern F32 lbl_8037F828[], lbl_8037F82C[];
-extern GP(char) lbl_803A81F4[];
-int fn_8023165C(char* box, char* rec, int filter);   // in a1=6 a2=3
+extern GP(Vec3f) lbl_803A81F4[];
+int fn_8023165C(Box* box, Cell* cell, int filter);
 }
-static inline void Del(char* n) { if (n) PoolDelete(n); }
-// Growable array node (0x24 bytes): pool-carved or heap. +0 pool, +8/+0xc pool bookkeeping, +0x10 vtable, +0x14 growth step, +0x18 count,
-// +0x1c capacity, +0x20 data.
-static inline char* NewArr(char* pool, char* vt) {
-    char* n;
-    if (pool) {
-        int top = F(int, pool, 0xc);
-        if ((unsigned)(top + 0x24) >= F(unsigned, pool, 0x14)) return 0;
-        n = F(char*, pool, 0) + top;
-        F(int, n, 4) = F(int, pool, 0x10);
-        int t = F(int, pool, 0xc);
-        F(int, pool, 0x10) = t;
-        F(int, pool, 0xc) = t + 0x24;
-        F(int, n, 8) = t + 0x24;
-        F(int, n, 0xc) = F(int, pool, 0xc);
-        F(int, n, 0x18) = 0;
-        F(char*, n, 0x10) = vt;
-        F(char*, n, 0) = pool;
-        F(int, n, 0x1c) = 0;
-        F(char*, n, 0x20) = F(char*, pool, 0) + F(int, pool, 0xc);
-        return n;
+// A block taken from an arena; the vtable pointer follows at +0x10.
+struct Block {
+    GP(Arena) arena;
+    S32 prev;
+    S32 top, end;
+};
+struct BlockV : Block {
+    virtual void D(int);   // destructor (2: destroy in place, 3: delete)
+};
+// Bump allocator with block headers.
+struct Arena {
+    GP(char) base;
+    S32 p4, p8;
+    U32 used;
+    S32 last;
+    U32 size;
+    S32 id;
+    Block* At(const S32& off) { return (Block*)(base + off); }
+    char* Top() { return base + used; }
+    void* Alloc(unsigned n)
+    {
+        if (used + n >= size) return 0;
+        Block* p = (Block*)(base + used);
+        p->prev = last;
+        last = used;
+        used += n;
+        p->top = used;
+        p->end = used;
+        return p;
     }
-    n = (char*)operator new(0x24);
-    F(int, n, 0x14) = 5;
-    F(char*, n, 0x10) = vt;
-    F(char*, n, 0x20) = 0;
-    F(char*, n, 0) = 0;
-    F(int, n, 0x1c) = 0;
-    F(int, n, 0x18) = 0;
-    return n;
-}
-// Make room for `need` elements of `esz` bytes: heap arrays grow by whole steps and copy, pool arrays carve the missing part from the pool.
-static inline bool Reserve(char* a, int need, int esz) {
-    int extra = need - F(int, a, 0x1c);
-    if (extra <= 0) return true;
-    char* pool = F(char*, a, 0);
-    if (!pool) {
-        int cap = F(int, a, 0x1c);
-        int g = F(int, a, 0x14);
-        int step = g;
-        while (g < extra) g += step;
-        int ncap = cap + g;
-        char* p = (char*)operator new[](ncap * esz);
-        if (!p) return false;
-        char* old = F(char*, a, 0x20);
-        for (int i = 0; i < F(int, a, 0x1c); i++) {
-            for (int b = 0; b < esz; b++) p[i * esz + b] = old[i * esz + b];
+    void Free(Block* n)
+    {
+        if (n->end == (S32)used) {
+            last = n->prev;
+            if (last == -1) used = 0;
+            else {
+                Block* t = At(last);
+                used = t->end;
+                t->top = used;
+            }
+        } else {
+            Block* p = At(n->top);
+            p->prev = n->prev;
+            if (n->prev != -1) At(n->prev)->top = n->top;
         }
-        if (old) operator delete[](old);
-        F(int, a, 0x1c) = ncap;
-        F(char*, a, 0x20) = p;
+    }
+    void Unlock(int k)
+    {
+        if (k == id) {
+            id = (k & 0x7fffffff) + 1;
+            if (id < 0) id = 0;
+        }
+    }
+};
+struct Rec;
+struct Edge;
+struct Ref;
+static inline char* VtOf(Rec*) { return lbl_8037FEA8; }
+static inline char* VtOf(Edge*) { return lbl_8037FEC0; }
+static inline char* VtOf(Ref*) { return lbl_8037FED8; }
+static inline char* VtOf(Vec3f*) { return lbl_8037FBE0; }
+// Growable array in an arena (grows at the arena's end) or on the heap.
+template <class E> struct ArenaArray : Block {
+    GP(char) vt;
+    S32 grow, count, cap;
+    GP(E) data;
+    ArenaArray(Arena* a)
+    {
+        vt = VtOf((E*)0);
+        arena = a;
+        cap = 0;
+        count = 0;
+        data = (E*)a->Top();
+    }
+    ArenaArray(int g)
+    {
+        vt = VtOf((E*)0);
+        arena = 0;
+        cap = 0;
+        count = 0;
+        grow = g;
+        data = 0;
+    }
+    void* operator new(SizeT n) { return ::operator new(n); }
+    void* operator new(SizeT n, Arena* a) throw() { return a->Alloc(n); }
+    int Count() const { return count; }
+    char* Extend(int size)
+    {
+        Arena* p = arena;
+        unsigned old = p->used;
+        unsigned top1 = old + size;
+        if (top1 >= p->size) return 0;
+        p->used = top1;
+        top = p->used;
+        end = p->used;
+        return p->base + old;
+    }
+    bool Resize(int n)
+    {
+        E* nd = new E[n];
+        if (!nd) return false;
+        for (int i = 0; i < cap; i++) nd[i] = data[i];
+        if (data) operator delete[](data);
+        data = nd;
+        cap = n;
         return true;
     }
-    int top = F(int, pool, 0xc);
-    int end = top + extra * esz;
-    if ((unsigned)end >= F(unsigned, pool, 0x14)) return false;
-    F(int, pool, 0xc) = end;
-    F(int, a, 8) = end;
-    F(int, a, 0xc) = F(int, pool, 0xc);
-    F(int, a, 0x1c) = F(int, a, 0x1c) + extra;
-    return true;
-}
-// Next candidate triangle of the box query queue at q (chunk table at q+8 indexed from the end, element[0] holds the stamp of the record that
-// already claimed it); 0 when exhausted.
-static inline char* QPop(char* q, int stamp) {
-    int cur = F(int, q, 0x10), end = F(int, q, 4);
-    if (cur != end) {
-        for (;;) {
-            char* tab = F(char*, q, 8);
-            char* e = tab + (F(int, q, 4) - F(int, q, 0x10)) * 8 - 8;
-            if (F(int, q, 0x14) == F(int, e + 4, 0)) {
-                F(int, q, 0x10) = F(int, q, 0x10) + 1;
-                if (F(int, q, 0x10) == F(int, q, 4)) break;
-                F(int, q, 0x14) = 0;
+    bool ExtendBy(int extra)
+    {
+        if (!Extend(extra * sizeof(E))) return false;
+        cap += extra;
+        return true;
+    }
+    bool Reserve(int n)
+    {
+        int extra = n - cap;
+        if (extra > 0) {
+            if (!arena) {
+                int add = grow;
+                while (add < extra) add += grow;
+                if (!Resize(cap + add)) return false;
+            } else {
+                if (!ExtendBy(extra)) return false;
             }
-            char* tab2 = F(char*, q, 8);
-            char* e2 = tab2 + (F(int, q, 4) - F(int, q, 0x10)) * 8 - 8;
-            int pos = F(int, q, 0x14);
-            char* chunk = F(char*, e2, 0);
-            char* el = F(char*, chunk, pos * 4);
-            F(int, q, 0x14) = pos + 1;
-            if (F(int, el, 0) != stamp) {
-                F(int, el, 0) = stamp;
-                return el;
-            }
-            if (F(int, q, 0x10) == F(int, q, 4)) break;
         }
+        return true;
     }
-    char* own = F(char*, q, 0);
-    if (own && F(int, q, 0xc) && F(int, q, 0xc) == F(int, own, 0x18)) {
-        int g = (F(int, q, 0xc) & 0x7fffffff) + 1;
-        F(int, own, 0x18) = g;
-        if (g < 0) F(int, own, 0x18) = 0;
+    E* Alloc(int n)
+    {
+        int extra = n + count - cap;
+        if (extra > 0) {
+            if (!arena) {
+                int add = grow;
+                while (add < extra) add += grow;
+                if (!Resize(cap + add)) return 0;
+            } else {
+                if (!ExtendBy(extra)) return 0;
+            }
+        }
+        E* d = data + count;
+        count += n;
+        return d;
     }
-    F(int, q, 0xc) = 0;
-    return 0;
+};
+template <class E> inline ArenaArray<E>* NewArray(Arena* a, E*)
+{
+    if (a) return new (a) ArenaArray<E>(a);
+    return new ArenaArray<E>(5);
 }
-static inline bool Accepts(char* cell, int idx) {
-    char* mask = F(char*, F(char*, cell, 0), 0);
-    return (F(unsigned, cell, idx * 0x30 + 4) & (unsigned)mask) != 0;
+static inline void Release(Block* a)
+{
+    BlockV* n = (BlockV*)a;
+    if (n) {
+        if (n->arena) {
+            n->D(2);
+            n->arena->Free(n);
+        } else
+            n->D(3);
+    }
 }
-static inline Vec3f Cross(const Vec3f& a, const Vec3f& b) {
-    return Vec3f(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+static inline float X(const Vec3f& v) { return v.x; }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline Vec3f& Self(Vec3f& v) { return v; }
+static inline Vec3f Cross(const Vec3f& a, const Vec3f& b)
+{
+    Vec3f r;
+    float x = Y(a) * Z(b) - Y(b) * Z(a);
+    float y = -(X(a) * Z(b) - X(b) * Z(a));
+    float z = X(a) * Y(b) - X(b) * Y(a);
+    Self(r).Set(x, y, z);
+    return r;
 }
 static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
-static inline Vec3f Rot(const F32* M, const Vec3f& v) {
-    return Vec3f(v.x * M[0] + v.y * M[1] + v.z * M[2], v.x * M[3] + v.y * M[4] + v.z * M[5], v.x * M[6] + v.y * M[7] + v.z * M[8]);
-}
+static inline float LenSq(const Vec3f& a) { return (a * a).Ref().Sum(); }
 static inline Vec3f Abs(const Vec3f& v) { return Vec3f(__builtin_fabsf(v.x), __builtin_fabsf(v.y), __builtin_fabsf(v.z)); }
-// Triangle edge against the circle of radius^2 r2 around the origin in the triangle's plane: true = the circle misses the edge half plane.
-static inline bool EdgeOut(const Vec3f& n, const Vec3f& pa, const Vec3f& pb, float r2, float zero) {
-    Vec3f e = pb - pa;
-    Vec3f c = Cross(n, e);
-    float d = Dot(c, pa);
-    if (d > zero) {
-        if (d * d > Dot(e, e) * r2) return true;
-    }
-    return false;
-}
-static inline bool Sep(float pa, float pb, float rad) {
-    if (pa > rad) { if (pb < -rad) return true; }
-    if (pa < -rad) { if (pb > rad) return true; }
-    return false;
-}
-static inline bool FaceOut(float a, float b, float c, float h) {
-    if (a > h && b > h && c > h) return true;
-    if (a < -h && b < -h && c < -h) return true;
-    return false;
-}
-// Edge e against the box axes (cross-product separating axes): pa/pb are the projections of the vertex opposite / the other two.
-static inline bool EdgeAxes(const Vec3f& e, const Vec3f& h, const Vec3f& pa, const Vec3f& pb, float eps) {
-    Vec3f ae = Abs(e);
-    float rx = h.y * ae.z + h.z * ae.y + eps;
-    if (Sep(pa.x, pb.x, rx)) return true;
-    float ry = h.x * ae.z + h.z * ae.x + eps;
-    if (Sep(pa.y, pb.y, ry)) return true;
-    float rz = h.x * ae.y + h.y * ae.x + eps;
-    return Sep(pa.z, pb.z, rz);
-}
-// Pair update: oriented box A (self[0x18]) against the triangles of mesh B (self[0x1c]) inside A's bounding box. Every triangle that overlaps
-// (sphere pre-tests, face tests, plane test and the nine edge/axis tests in box space) is appended as a 0x4c-byte record
-// {triangle, box-space normal, three box-space vertices} to the array S[0xc]; afterwards the contact arrays are reserved from the record count.
-extern "C" void fn_8022BB40(char* self)
+// v times the transposed matrix
+static inline Vec3f MulT(const Vec3f& v, const Mtx33& M)
 {
-    F(unsigned, self, 0x20) |= 1;
-    Del(F(char*, self, 0xac));
-    Del(F(char*, self, 0xa8));
-    F(int, self, 0xa8) = 0;
-    F(int, self, 0xac) = 0;
-    char* A = F(char*, self, 0x18);
-    char* S = self + 0x28;
-    Vec3f ext;
+    return Vec3f(v.x * M.m[0] + v.y * M.m[1] + v.z * M.m[2],
+                 v.x * M.m[3] + v.y * M.m[4] + v.z * M.m[5],
+                 v.x * M.m[6] + v.y * M.m[7] + v.z * M.m[8]);
+}
+struct T24 { unsigned char b0, b1, q; int Get() const { return b0 | (b1 << 8) | (q << 16); } };
+struct Tri {
+    S32 stamp;
+    S32 p4;
+    Vec3f n;
+    S32 i14, i18;
+    T24 i1c;
+    unsigned char set;
+    Vec3f N() const { return n; }
+    Vec3f& P0() { return lbl_803A81F4[set][i14]; }
+    Vec3f& P1() { return lbl_803A81F4[set][i18]; }
+    Vec3f& P2() { return lbl_803A81F4[set][i1c.Get()]; }
+};
+struct Box {
+    Vec3f lo, hi;
+    void Set(const Vec3f& c, const Vec3f& e) { lo = c - e; hi = c + e; }
+};
+// Oriented box
+struct Obb {
+    char p0[0x10];
+    Vec3f half;
+    F32 radius;
+    GP(Mtx33) rot;
+    GP(Vec3f) pos;
+    const Vec3f& Half() const { return half; }
+    void Extent(Vec3f& e) const
     {
-        const F32* M = F(F32*, A, 0x20);
-        Vec3f h = F(Vec3f, A, 0x10);
-        ext.x = h.z * __builtin_fabsf(M[6]) + (h.x * __builtin_fabsf(M[0]) + h.y * __builtin_fabsf(M[3]));
-        ext.y = h.z * __builtin_fabsf(M[7]) + (h.x * __builtin_fabsf(M[1]) + h.y * __builtin_fabsf(M[4]));
-        ext.z = h.z * __builtin_fabsf(M[8]) + (h.x * __builtin_fabsf(M[2]) + h.y * __builtin_fabsf(M[5]));
-        Vec3f* c = F(Vec3f*, A, 0x24);
-        F(Vec3f, self, 0x50) = *c - ext;
-        F(Vec3f, self, 0x5c) = *c + ext;
+        const Vec3f& h = half;
+        e.x = h.x * __builtin_fabsf(rot->m[0]) + h.y * __builtin_fabsf(rot->m[3]) + h.z * __builtin_fabsf(rot->m[6]);
+        e.y = h.x * __builtin_fabsf(rot->m[1]) + h.y * __builtin_fabsf(rot->m[4]) + h.z * __builtin_fabsf(rot->m[7]);
+        e.z = h.x * __builtin_fabsf(rot->m[2]) + h.y * __builtin_fabsf(rot->m[5]) + h.z * __builtin_fabsf(rot->m[8]);
     }
-    char* pool = F(char*, self, 0);
-    Del(F(char*, S, 0x14));
-    Del(F(char*, S, 0x10));
-    Del(F(char*, S, 0xc));
-    F(char*, S, 4) = pool;
-    F(int, S, 0x14) = 0;
-    F(int, S, 0x10) = 0;
-    char* arr = NewArr(pool, lbl_8037FEA8);
-    F(char*, S, 0xc) = arr;
-    if (arr) {
-        F(int, S, 8) = 1;
-        char* B = F(char*, self, 0x1c);
-        F(char*, self, 0x40) = F(char*, B, 8);
-        char* q = self + 0x68;
-        int filterOff = 0x48;
-        char* x = 0;
-        if (F(char*, self, 0x40)) {
-            do {
-                F(char*, self, 0x44) = F(char*, self, 0x40);
-                F(int, self, 0x4c) = 0;
-                bool found = false;
-                while (F(int, self, 0x4c) < F(int, F(char*, self, 0x44), 0x604)) {
-                    char* cell = F(char*, self, 0x44);
-                    int idx = F(int, self, 0x4c);
-                    if (Accepts(cell, idx) && fn_8023165C(self + 0x50, cell + idx * 0x30 + 4, F(int, self, filterOff))) { found = true; break; }
-                    F(int, self, 0x4c) = idx + 1;
+};
+// Triangle lists of the cells hit by the query box
+struct TriList { GP(GP(Tri)) tris; S32 n; };
+struct Queue {
+    GP(Arena) arena;
+    S32 count;
+    GP(TriList) lists;
+    S32 id;
+    S32 cur, pos;
+    // the lists are consumed from the end
+    TriList& Back(int i) { return lists[count - i - 1]; }
+    void Detach()
+    {
+        if (arena && id) arena->Unlock(id);
+        id = 0;
+    }
+    bool Is(int k) const { return cur == k; }
+    // Next triangle that does not have the stamp yet
+    Tri* Next(int stamp)
+    {
+        while (!Is(count)) {
+            if (pos == Back(cur).n) {
+                cur++;
+                if (cur == count) {
+                    Detach();
+                    return 0;
                 }
-                if (found) break;
-                F(char*, self, 0x40) = F(char*, F(char*, self, 0x40), 0x60c);
-            } while (F(char*, self, 0x40));
+                pos = 0;
+            }
+            Tri* t = Back(cur).tris[pos++];
+            if (t->stamp != stamp) {
+                t->stamp = stamp;
+                return t;
+            }
         }
-        if (F(char*, self, 0x40)) {
-            float zero = lbl_8037F828[0], eps = lbl_8037F82C[0];
+        Detach();
+        return 0;
+    }
+};
+struct Cell { U32 mask; char p4[0x18]; S32 stamp; char p20[0x10]; };
+struct Grid { U32 mask; };
+struct Node {
+    GP(Grid) grid;
+    Cell cells[32];
+    S32 count;
+    S32 p608;
+    GP(Node) next;
+    int Active(Cell* c)
+    {
+        int r = 1;
+        if (!(c->mask & grid->mask)) r = 0;
+        return r;
+    }
+};
+struct CellIter {
+    GP(Node) node;
+    S32 filter;
+    S32 idx;
+    Box box;
+    Queue q;
+    bool First()
+    {
+        for (idx = 0; idx < node->count; idx++) {
+            Cell* c = &node->cells[idx];
+            if (node->Active(c) && fn_8023165C(&box, c, filter)) return true;
+        }
+        return false;
+    }
+    Tri* Cur() { return q.Next((&node->cells[idx])->stamp); }
+    Tri* Next()
+    {
+        Tri* t = Cur();
+        if (t) return t;
+        for (idx++; idx < node->count; idx++) {
+            Cell* c = &node->cells[idx];
+            if (node->Active(c) && fn_8023165C(&box, c, filter)) {
+                Tri* r = q.Next(c->stamp);
+                if (r) {
+                    t = r;
+                    return t;
+                }
+            }
+        }
+        return 0;
+    }
+};
+struct Mesh { char p0[8]; GP(Node) nodes; };
+struct NodeIter {
+    GP(Node) node;
+    CellIter it;
+    int Valid() const { int r = 1; if (!node) r = 0; return r; }
+    int Start(Mesh* m)
+    {
+        for (node = m->nodes; node; node = node->next) {
+            it.node = node;
+            if (it.First()) break;
+        }
+        return Valid();
+    }
+    Tri* Next()
+    {
+        Tri* t = it.Next();
+        while (!t && (node = node->next)) {
+            it.node = node;
+            if (it.First()) t = it.Next();
+        }
+        return t;
+    }
+};
+// Triangle that overlaps the box, in box space
+struct Rec {
+    GP(Tri) tri;
+    Vec3f n, p[3];
+    S32 p34[6];
+    void Set(Tri* t, const Vec3f& an, const Vec3f& a, const Vec3f& b, const Vec3f& c)
+    {
+        tri = t;
+        n = an;
+        p[0] = a;
+        p[1] = b;
+        p[2] = c;
+    }
+};
+struct Edge { Vec3f a, b; };
+struct Ref { S32 a, b; };
+struct Contacts {
+    S32 p0;
+    GP(Arena) arena;
+    S32 building;
+    GP(ArenaArray<Rec>) recs;
+    GP(ArenaArray<Edge>) edges;
+    GP(ArenaArray<Ref>) refs;
+    void Clear()
+    {
+        Release(refs);
+        Release(edges);
+        Release(recs);
+    }
+    bool Begin(Arena* a)
+    {
+        Clear();
+        arena = a;
+        edges = 0;
+        refs = 0;
+        recs = NewArray(a, (Rec*)0);
+        if (!recs) return false;
+        building = 1;
+        return true;
+    }
+    Rec* Add() { return recs->Alloc(1); }
+    void End()
+    {
+        if (building) {
+            int n = recs->count;
+            if (n <= 0) {
+                Release(recs);
+                recs = 0;
+            } else {
+                n *= 3;
+                edges = NewArray(arena, (Edge*)0);
+                if (edges && !edges->Reserve(n)) {
+                    Release(edges);
+                    edges = 0;
+                }
+                refs = NewArray(arena, (Ref*)0);
+                if (refs && !refs->Reserve(n)) {
+                    Release(refs);
+                    refs = 0;
+                }
+            }
+            building = 0;
+        }
+    }
+    int Count() const
+    {
+        if (!recs) return 0;
+        return recs->Count();
+    }
+};
+// Triangle va, vb, vc with normal n against the box: bounding sphere, edges, faces, plane, then the nine edge/axis pairs.
+// nb and p0..p2 get the normal and the vertices in box space.
+static inline bool Test(const Obb* b, const Vec3f& n, const Vec3f& va, const Vec3f& vb, const Vec3f& vc,
+                        Vec3f& nb, Vec3f& p0, Vec3f& p1, Vec3f& p2)
+{
+    p0 = va - *b->pos;
+    float ad = __builtin_fabsf(Dot(n, p0));
+    if (ad > b->radius) return false;
+    float d;
+    float r2 = b->radius * b->radius - ad * ad;
+    p1 = vb - *b->pos;
+    Vec3f e = p1 - p0;
+    d = Dot(p0, Cross(n, e));
+    if (d > 0.0f && d * d > LenSq(e.Ref()) * r2) return false;
+    p2 = vc - *b->pos;
+    e = p2 - p1;
+    d = Dot(p1, Cross(n, e));
+    if (d > 0.0f && d * d > LenSq(e.Ref()) * r2) return false;
+    e = p0 - p2;
+    d = Dot(p2, Cross(n, e));
+    if (d > 0.0f && d * d > LenSq(e.Ref()) * r2) return false;
+    p0 = MulT(p0, *b->rot);
+    p1 = MulT(p1, *b->rot);
+    p2 = MulT(p2, *b->rot);
+    if ((p0.x > b->Half().x && p1.x > b->Half().x && p2.x > b->Half().x)
+        || (p0.x < -b->Half().x && p1.x < -b->Half().x && p2.x < -b->Half().x)) return false;
+    if ((p0.y > b->Half().y && p1.y > b->Half().y && p2.y > b->Half().y)
+        || (p0.y < -b->Half().y && p1.y < -b->Half().y && p2.y < -b->Half().y)) return false;
+    if ((p0.z > b->Half().z && p1.z > b->Half().z && p2.z > b->Half().z)
+        || (p0.z < -b->Half().z && p1.z < -b->Half().z && p2.z < -b->Half().z)) return false;
+    nb = MulT(n, *b->rot);
+    Vec3f an = Abs(nb);
+    if (ad > Dot(an, b->Half())) return false;
+    float r, q;
+    Vec3f c[3];
+    c[0] = Cross(p1, p0);
+    c[1] = Cross(p2, p1);
+    c[2] = Cross(p0, p2);
+    Vec3f s12 = c[1] + c[2];
+    Vec3f s01 = c[0] + c[1];
+    Vec3f s02 = c[0] + c[2];
+    e = Abs(p1 - p0);
+    q = s12.x;
+    r = b->Half().y * e.z + b->Half().z * e.y + 1e-4f;
+    if ((c[0].x > r && q < -r) || (c[0].x < -r && q > r)) return false;
+    q = s12.y;
+    r = b->Half().x * e.z + b->Half().z * e.x + 1e-4f;
+    if ((c[0].y > r && q < -r) || (c[0].y < -r && q > r)) return false;
+    q = s12.z;
+    r = b->Half().x * e.y + b->Half().y * e.x + 1e-4f;
+    if ((c[0].z > r && q < -r) || (c[0].z < -r && q > r)) return false;
+    e = Abs(p2 - p1);
+    q = s02.x;
+    r = b->Half().y * e.z + b->Half().z * e.y + 1e-4f;
+    if ((c[1].x > r && q < -r) || (c[1].x < -r && q > r)) return false;
+    q = s02.y;
+    r = b->Half().x * e.z + b->Half().z * e.x + 1e-4f;
+    if ((c[1].y > r && q < -r) || (c[1].y < -r && q > r)) return false;
+    q = s02.z;
+    r = b->Half().x * e.y + b->Half().y * e.x + 1e-4f;
+    if ((c[1].z > r && q < -r) || (c[1].z < -r && q > r)) return false;
+    e = Abs(p0 - p2);
+    q = s01.x;
+    r = b->Half().y * e.z + b->Half().z * e.y + 1e-4f;
+    if ((c[2].x > r && q < -r) || (c[2].x < -r && q > r)) return false;
+    q = s01.y;
+    r = b->Half().x * e.z + b->Half().z * e.x + 1e-4f;
+    if ((c[2].y > r && q < -r) || (c[2].y < -r && q > r)) return false;
+    q = s01.z;
+    r = b->Half().x * e.y + b->Half().y * e.x + 1e-4f;
+    if ((c[2].z > r && q < -r) || (c[2].z < -r && q > r)) return false;
+    return true;
+}
+struct Pair {
+    GP(Arena) arena;
+    S32 prev, top, end;
+    GP(void) vt;
+    S32 p14;
+    GP(Obb) a;
+    GP(Mesh) b;
+    U32 flags;
+    S32 hit;
+    Contacts con;
+    NodeIter iter;
+    char p80[0xa8 - 0x80];
+    GP(ArenaArray<Vec3f>) pts;
+    GP(ArenaArray<Vec3f>) nrm;
+    void Clear()
+    {
+        Release(nrm);
+        Release(pts);
+        pts = 0;
+        nrm = 0;
+    }
+    void SetBox()
+    {
+        Obb* o = a;
+        Vec3f e;
+        o->Extent(e);
+        iter.it.box.Set(*o->pos, e.Ref());
+    }
+};
+// Pair update: oriented box a against the triangles of mesh b inside a's bounds. Every triangle that overlaps is appended as a
+// record {triangle, box-space normal, box-space vertices}; afterwards the contact arrays are reserved from the record count.
+extern "C" void fn_8022BB40(Pair* o)
+{
+    o->flags |= 1;
+    o->Clear();
+    o->SetBox();
+    if (o->con.Begin(o->arena)) {
+        if (o->iter.Start(o->b)) {
             for (;;) {
-                {
-                    char* cell = F(char*, self, 0x44);
-                    int idx = F(int, self, 0x4c);
-                    x = QPop(q, F(int, cell + idx * 0x30, 0x20));
-                }
-                if (!x) {
-                    F(int, self, 0x4c) = F(int, self, 0x4c) + 1;
-                    char* cell = F(char*, self, 0x44);
-                    while (F(int, self, 0x4c) < F(int, cell, 0x604)) {
-                        int idx = F(int, self, 0x4c);
-                        if (Accepts(cell, idx)) {
-                            char* rec = cell + idx * 0x30 + 4;
-                            if (fn_8023165C(self + 0x50, rec, F(int, self, filterOff))) {
-                                x = QPop(q, F(int, rec, 0x1c));
-                                if (x) break;
-                            }
-                        }
-                        F(int, self, 0x4c) = idx + 1;
-                    }
-                }
-                if (!x) {
-                    for (;;) {
-                        char* nx = F(char*, F(char*, self, 0x40), 0x60c);
-                        F(char*, self, 0x40) = nx;
-                        if (!nx) break;
-                        F(char*, self, 0x44) = nx;
-                        F(int, self, 0x4c) = 0;
-                        while (F(int, self, 0x4c) < F(int, nx, 0x604)) {
-                            int idx = F(int, self, 0x4c);
-                            if (Accepts(nx, idx)) {
-                                char* rec = nx + idx * 0x30 + 4;
-                                if (fn_8023165C(self + 0x50, rec, F(int, self, filterOff))) {
-                                    x = QPop(q, F(int, rec, 0x1c));
-                                    if (x) break;
-                                }
-                            }
-                            F(int, self, 0x4c) = idx + 1;
-                        }
-                        if (x) break;
-                    }
-                }
-                if (!x) break;
-                // triangle vertices relative to the box centre
-                char* tbl = lbl_803A81F4[F(unsigned char, x, 0x1f)];
-                int ia = F(int, x, 0x14), ib = F(int, x, 0x18);
-                int ic = F(unsigned char, x, 0x1c) | (F(unsigned char, x, 0x1d) << 8) | (F(unsigned char, x, 0x1e) << 16);
-                Vec3f* cen = F(Vec3f*, A, 0x24);
-                Vec3f n = F(Vec3f, x, 8);
-                Vec3f p0 = F(Vec3f, tbl, ia * 12) - *cen;
-                Vec3f p1 = F(Vec3f, tbl, ib * 12) - *cen;
-                Vec3f p2 = F(Vec3f, tbl, ic * 12) - *cen;
-                float R = F(float, A, 0x1c);
-                float ad = __builtin_fabsf(Dot(n, p0));
-                if (ad > R) continue;
-                float r2 = R * R - ad * ad;
-                if (EdgeOut(n, p0, p1, r2, zero)) continue;
-                if (EdgeOut(n, p1, p2, r2, zero)) continue;
-                if (EdgeOut(n, p2, p0, r2, zero)) continue;
-                const F32* M = F(F32*, A, 0x20);
-                p0 = Rot(M, p0);
-                p1 = Rot(M, p1);
-                p2 = Rot(M, p2);
-                Vec3f nb = Rot(M, n);
-                Vec3f h = F(Vec3f, A, 0x10);
-                if (FaceOut(p0.x, p1.x, p2.x, h.x)) continue;
-                if (FaceOut(p0.y, p1.y, p2.y, h.y)) continue;
-                if (FaceOut(p0.z, p1.z, p2.z, h.z)) continue;
-                Vec3f anb = Abs(nb);
-                float psum = anb.x * h.x + anb.y * h.y + anb.z * h.z;
-                if (ad > psum) continue;
-                Vec3f cA = Cross(p1, p0), cB = Cross(p2, p1), cC = Cross(p0, p2);
-                Vec3f sAB = cA + cB, sBC = cB + cC, sAC = cA + cC;
-                if (EdgeAxes(p1 - p0, h, cA, sBC, eps)) continue;
-                if (EdgeAxes(p2 - p1, h, cB, sAC, eps)) continue;
-                if (EdgeAxes(p0 - p2, h, cC, sAB, eps)) continue;
-                // overlap: append the record
-                char* ca = F(char*, S, 0xc);
-                char* rec = 0;
-                if (Reserve(ca, F(int, ca, 0x18) + 1, 0x4c)) {
-                    rec = F(char*, ca, 0x20) + F(int, ca, 0x18) * 0x4c;
-                    F(int, ca, 0x18) = F(int, ca, 0x18) + 1;
-                }
-                if (rec) {
-                    F(char*, rec, 0) = x;
-                    F(Vec3f, rec, 4) = nb;
-                    F(Vec3f, rec, 0x10) = p0;
-                    F(Vec3f, rec, 0x1c) = p1;
-                    F(Vec3f, rec, 0x28) = p2;
+                Tri* t = o->iter.Next();
+                if (!t) break;
+                Vec3f nv, p0, p1, p2;
+                Vec3f& n = nv;
+                if (Test(o->a, t->N(), t->P0(), t->P1(), t->P2(), n, p0, p1, p2)) {
+                    Rec* r = o->con.Add();
+                    if (r) r->Set(t, n, p0, p1, p2);
                 }
             }
         }
     }
-    // second stage
-    if (F(int, S, 8)) {
-        char* ca = F(char*, S, 0xc);
-        int cnt = F(int, ca, 0x18);
-        if (cnt <= 0) {
-            Del(ca);
-            F(int, S, 0xc) = 0;
-        } else {
-            int m = cnt * 3;
-            char* a1 = NewArr(F(char*, S, 4), lbl_8037FEC0);
-            F(char*, S, 0x10) = a1;
-            if (a1 && !Reserve(a1, m, 0x18)) {
-                Del(F(char*, S, 0x10));
-                F(int, S, 0x10) = 0;
-            }
-            char* a2 = NewArr(F(char*, S, 4), lbl_8037FED8);
-            F(char*, S, 0x14) = a2;
-            if (a2 && !Reserve(a2, m, 8)) {
-                Del(F(char*, S, 0x14));
-                F(int, S, 0x14) = 0;
-            }
-        }
-        F(int, S, 8) = 0;
-    }
-    int cnt = 0;
-    if (F(char*, S, 0xc)) cnt = F(int, F(char*, S, 0xc), 0x18);
-    if (cnt > 0) {
-        char* pl = F(char*, self, 0);
-        F(int, self, 0x24) = 1;
-        int m = cnt * 3;
-        char* b1 = NewArr(pl, lbl_8037FBE0);
-        F(char*, self, 0xa8) = b1;
-        if (b1) Reserve(b1, m + m, 12);
-        char* b2 = NewArr(F(char*, self, 0), lbl_8037FBE0);
-        F(char*, self, 0xac) = b2;
-        if (b2) Reserve(b2, m, 12);
-    }
-    else F(int, self, 0x24) = 0;
+    o->con.End();
+    int n = o->con.Count();
+    if (n > 0) {
+        o->hit = 1;
+        n *= 3;
+        o->pts = NewArray(o->arena, (Vec3f*)0);
+        if (o->pts) o->pts->Reserve(n * 2);
+        o->nrm = NewArray(o->arena, (Vec3f*)0);
+        if (o->nrm) o->nrm->Reserve(n);
+    } else
+        o->hit = 0;
 }

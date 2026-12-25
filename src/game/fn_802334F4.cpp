@@ -240,285 +240,406 @@
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000 PPC_RET=fn_8023165C=0,V@00001111=0 PPC_RETSEQ=fn_8023165C=0/1/1/1/1/1/1/0/0/0/0/1 PPC_AFTER=fn_8023165C:a1+0x28=0;fn_8023165C:a1+0x2c=0 PPC_POKE=0x92000000=0x92200000,0x92200000=0x92400000,0x9220000c=0x0,0x92200010=0xffffffff,0x92200014=0x194,0x92000034=0x0,0x92000038=0x92303800,0x92303800=0x0,0x92303804=0xffffffff,0x92303808=0x20,0x9230380c=0x0,0x92303810=0x92310000,0x9200003c=0x92303c00,0x92303c00=0x92200000,0x92303c04=0x10,0x92303c08=0x20,0x92303c0c=0x30,0x92303c10=0x92310000,0x92310008=0x0,0x9231000c=0x1111,0x92000018=0x92010000,0x9200001c=0x92020000,0x92000048=0x5,0x92010004=0x3fea15a7,0x92010008=0x3f46e5a9,0x9201000c=0x3f61ae8b,0x92010010=0x3f6bfada,0x803a81f4=0x92070000,0x92070000=0x3ee10a9a,0x92070004=0x3fdbc635,0x92070008=0x3d2102da,0x9207000c=0x3f10723c,0x92070010=0x3fa07d5c,0x92070014=0x3fb6e105,0x92070018=0xbe86f084,0x9207001c=0x3fe97f50,0x92070020=0xbfee9edd,0x92070024=0x3f627878,0x92070028=0xc08e648c,0x9207002c=0xbf7c0849,0x92070030=0x3fbb3c32,0x92070034=0x3f3aef6d,0x92070038=0x3fb2230e,0x9207003c=0xbe19bbc8,0x92070040=0x3f853a3e,0x92070044=0xbefaae5e,0x92070048=0x3fcb24db,0x9207004c=0x3eebe572,0x92070050=0x3f262fee,0x92070054=0x3eca8144,0x92070058=0xc09c3bb0,0x9207005c=0x3e736f4f,0x92060000=0x0,0x92060008=0x3f443094,0x9206000c=0xbdfa8f87,0x92060010=0xbf217208,0x92060014=0x6,0x92060018=0x7,0x9206001c=0x2000000,0x92060100=0x0,0x92060108=0xbf1b7d97,0x9206010c=0x3eadcbcc,0x92060110=0x3ec3b8dc,0x92060114=0x5,0x92060118=0x7,0x9206011c=0x3000000,0x92060200=0x0,0x92060208=0xbecbece7,0x9206020c=0x3f4bb697,0x92060210=0xbeb335eb,0x92060214=0x7,0x92060218=0x6,0x9206021c=0x0,0x92060300=0x0,0x92060308=0xbf515486,0x9206030c=0x3f0523f9,0x92060310=0x3e7cae57,0x92060314=0x0,0x92060318=0x5,0x9206031c=0x1000000,0x92060400=0x0,0x92060408=0x3e4ffe98,0x9206040c=0x3f4c2785,0x92060410=0xbe03d8a7,0x92060414=0x2,0x92060418=0x7,0x9206041c=0x1000000,0x92060500=0x0,0x92060508=0x3f6ee141,0x9206050c=0x3dfcc349,0x92060510=0xbeace7f3,0x92060514=0x0,0x92060518=0x3,0x9206051c=0x2000000,0x92060600=0x0,0x92060608=0x3f61a9aa,0x9206060c=0xbec023d8,0x92060610=0xbe92bc76,0x92060614=0x5,0x92060618=0x2,0x9206061c=0x1000000,0x92060700=0x0,0x92060708=0x3f428f1d,0x9206070c=0x3e4bc648,0x92060710=0xbf1e63f3,0x92060714=0x4,0x92060718=0x3,0x9206071c=0x5000000,0x92000068=0x92040000,0x9200006c=0x2,0x92000070=0x92050000,0x92000074=0x0,0x92000078=0x2,0x9200007c=0x0,0x92040018=0x7,0x92050000=0x92052000,0x92050004=0x4,0x92052000=0x92060000,0x92052004=0x92060200,0x92052008=0x92060400,0x9205200c=0x92060600,0x92050008=0x92053000,0x9205000c=0x4,0x92053000=0x92060100,0x92053004=0x92060300,0x92053008=0x92060500,0x9205300c=0x92060700,0x92020008=0x92030000,0x92030000=0x92030800,0x92030800=0xffffffff,0x92030604=0x3,0x92030004=0x1,0x92030020=0x92008000,0x92030034=0x0,0x92030050=0x92008000,0x92030064=0x0,0x92030080=0x92008000,0x9203060c=0x0
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000 PPC_RET=fn_8023165C=1,V@00001111=0 PPC_RETSEQ=fn_8023165C=1/1/1/0/1/1/0/1/1/1/0/0 PPC_AFTER=fn_8023165C:a1+0x28=0;fn_8023165C:a1+0x2c=0 PPC_POKE=0x92000000=0x0,0x92200000=0x92400000,0x9220000c=0x0,0x92200010=0xffffffff,0x92200014=0xf8,0x92000034=0x92303400,0x92303400=0x0,0x92303404=0xffffffff,0x92303408=0x20,0x9230340c=0x30,0x92303410=0x92310000,0x92000038=0x92303800,0x92303800=0x0,0x92303804=0xffffffff,0x92303808=0x20,0x9230380c=0x30,0x92303810=0x92310000,0x9200003c=0x0,0x92310008=0x0,0x9231000c=0x1111,0x92000018=0x92010000,0x9200001c=0x92020000,0x92000048=0x5,0x92010004=0x3f3e971e,0x92010008=0x3dcce698,0x9201000c=0x3b1aaba0,0x92010010=0x3f76d96c,0x803a81f4=0x92070000,0x92070000=0x3dac863f,0x92070004=0xc052d529,0x92070008=0x3ca23dbd,0x9207000c=0x3dcc597c,0x92070010=0x3ff0540e,0x92070014=0x3edc82ad,0x92070018=0x4028899f,0x9207001c=0xbf388121,0x92070020=0x4012dee8,0x92070024=0xbe94fa5a,0x92070028=0x3f5312e8,0x9207002c=0x4085f11a,0x92070030=0x3e1c4980,0x92070034=0xc059be2b,0x92070038=0x3f92061e,0x9207003c=0xbff7fcea,0x92070040=0xbf3c3d3a,0x92070044=0x3df03074,0x92070048=0xc097855a,0x9207004c=0x3c4c567d,0x92070050=0xc0344db6,0x92070054=0xbf1d243a,0x92070058=0x3f3e6bf4,0x9207005c=0xbf47ca3a,0x92060000=0x0,0x92060008=0xbef2a527,0x9206000c=0x3d0973ac,0x92060010=0xbf0fa04b,0x92060014=0x3,0x92060018=0x4,0x9206001c=0x6000000,0x92060100=0x0,0x92060108=0x3e236f99,0x9206010c=0x3f090248,0x92060110=0x3f51869f,0x92060114=0x2,0x92060118=0x0,0x9206011c=0x3000000,0x92060200=0x0,0x92060208=0xbf092837,0x9206020c=0xbe9b4fd8,0x92060210=0x3f2aa5e6,0x92060214=0x4,0x92060218=0x6,0x9206021c=0x7000000,0x92060300=0x0,0x92060308=0x3f112f0c,0x9206030c=0xbd18d0ee,0x92060310=0xbf52a22a,0x92060314=0x2,0x92060318=0x6,0x9206031c=0x1000000,0x92060400=0x0,0x92060408=0x3e6714a7,0x9206040c=0xbf0dc12f,0x92060410=0x3f4d3173,0x92060414=0x4,0x92060418=0x2,0x9206041c=0x3000000,0x92060500=0x0,0x92060508=0x3e309308,0x9206050c=0xbf7c298e,0x92060510=0x3b9cf9bc,0x92060514=0x7,0x92060518=0x3,0x9206051c=0x6000000,0x92060600=0x0,0x92060608=0xbf3afe9a,0x9206060c=0xbee561d3,0x92060610=0x3f03f746,0x92060614=0x4,0x92060618=0x3,0x9206061c=0x6000000,0x92060700=0x0,0x92060708=0xbf38eac2,0x9206070c=0xbe746a49,0x92060710=0x3f262818,0x92060714=0x7,0x92060718=0x2,0x9206071c=0x1000000,0x92060800=0x0,0x92060808=0x3e814e04,0x9206080c=0x3f20af20,0x92060810=0xbf3c8305,0x92060814=0x6,0x92060818=0x1,0x9206081c=0x7000000,0x92060900=0x0,0x92060908=0x3f7f86fe,0x9206090c=0x3aef1e26,0x92060910=0xbd78aeea,0x92060914=0x4,0x92060918=0x0,0x9206091c=0x1000000,0x92000068=0x92040000,0x9200006c=0x1,0x92000070=0x92050000,0x92000074=0x0,0x92000078=0x1,0x9200007c=0x0,0x92040018=0x7fffffff,0x92050000=0x92052000,0x92050004=0xa,0x92052000=0x92060000,0x92052004=0x92060100,0x92052008=0x92060200,0x9205200c=0x92060300,0x92052010=0x92060400,0x92052014=0x92060500,0x92052018=0x92060600,0x9205201c=0x92060700,0x92052020=0x92060800,0x92052024=0x92060900,0x92020008=0x92030000,0x92030000=0x92030800,0x92030800=0x0,0x92030604=0x3,0x92030004=0x1,0x92030020=0x92008000,0x92030034=0x1,0x92030050=0x92008000,0x92030064=0x0,0x92030080=0x92008000,0x9203060c=0x92031000,0x92031000=0x92031800,0x92031800=0x0,0x92031604=0x2,0x92031004=0x1,0x92031020=0x92008000,0x92031034=0x0,0x92031050=0x92008000,0x9203160c=0x92032000,0x92032000=0x92032800,0x92032800=0xffffffff,0x92032604=0x1,0x92032004=0x1,0x92032020=0x92008000,0x9203260c=0x0
 #include "math/vec.h"
-#define F(T, p, off) PORT_F(T, p, off)
-#include "game/alloc.h"
-#include "game/pool.h"
-#include "game/fcmp.h"
-extern "C" {
-extern char lbl_8037FEA8[], lbl_8037FEC0[], lbl_8037FED8[], lbl_8037FBE0[];
-extern F32 lbl_8037F8C0[];
-extern F32 lbl_80406F90;
-extern GP(char) lbl_803A81F4[];
-int fn_8023165C(char* box, char* rec, int filter);   // in a1=6 a2=3
-}
-static inline void Del(char* n) { if (n) PoolDelete(n); }
-// Growable array node (0x24 bytes): pool-carved or heap. +0 pool, +8/+0xc pool bookkeeping, +0x10 vtable, +0x14 growth step, +0x18 count,
-// +0x1c capacity, +0x20 data.
-static inline char* NewArr(char* pool, char* vt) {
-    char* n;
-    if (pool) {
-        int top = F(int, pool, 0xc);
-        if ((unsigned)(top + 0x24) >= F(unsigned, pool, 0x14)) return 0;
-        n = F(char*, pool, 0) + top;
-        F(int, n, 4) = F(int, pool, 0x10);
-        int t = F(int, pool, 0xc);
-        F(int, pool, 0x10) = t;
-        F(int, pool, 0xc) = t + 0x24;
-        F(int, n, 8) = t + 0x24;
-        F(int, n, 0xc) = F(int, pool, 0xc);
-        F(int, n, 0x18) = 0;
-        F(char*, n, 0x10) = vt;
-        F(char*, n, 0) = pool;
-        F(int, n, 0x1c) = 0;
-        F(char*, n, 0x20) = F(char*, pool, 0) + F(int, pool, 0xc);
-        return n;
+#include "game/vtab.h"
+extern "C" char lbl_8037FEA8[], lbl_8037FEC0[], lbl_8037FED8[];
+extern "C" F32 lbl_80406F90;
+extern "C" GP(Vec3f) lbl_803A81F4[];
+struct Arena;
+// A block taken from an arena; the vtable pointer follows at +0x10.
+struct Block {
+    GP(Arena) arena;
+    S32 prev;
+    S32 top, end;
+};
+struct BlockV {
+    char pad[0x10];
+    virtual void D(int);   // destructor (2: destroy in place, 3: delete)
+};
+// Bump allocator with block headers.
+struct Arena {
+    GP(char) base;
+    S32 p4, p8;
+    U32 used;
+    S32 last;
+    U32 size;
+    Block* At(const S32& off) { return (Block*)(base + off); }
+    char* Top() { return base + used; }
+    void* Alloc(unsigned n)
+    {
+        if (used + n >= size) return 0;
+        Block* p = (Block*)(base + used);
+        p->prev = last;
+        last = used;
+        used += n;
+        p->top = used;
+        p->end = used;
+        return p;
     }
-    n = (char*)operator new(0x24);
-    F(int, n, 0x14) = 5;
-    F(char*, n, 0x10) = vt;
-    F(char*, n, 0x20) = 0;
-    F(char*, n, 0) = 0;
-    F(int, n, 0x1c) = 0;
-    F(int, n, 0x18) = 0;
-    return n;
-}
-// Make room for `need` elements of `esz` bytes: heap arrays grow by whole steps and copy, pool arrays carve the missing part from the pool.
-static inline bool Reserve(char* a, int need, int esz) {
-    int extra = need - F(int, a, 0x1c);
-    if (extra <= 0) return true;
-    char* pool = F(char*, a, 0);
-    if (!pool) {
-        int cap = F(int, a, 0x1c);
-        int g = F(int, a, 0x14);
-        int step = g;
-        while (g < extra) g += step;
-        int ncap = cap + g;
-        char* p = (char*)operator new[](ncap * esz);
-        if (!p) return false;
-        char* old = F(char*, a, 0x20);
-        for (int i = 0; i < F(int, a, 0x1c); i++) {
-            for (int b = 0; b < esz; b++) p[i * esz + b] = old[i * esz + b];
+    void Free(Block* n)
+    {
+        if (n->end == (S32)used) {
+            last = n->prev;
+            if (last == -1) used = 0;
+            else {
+                Block* t = At(last);
+                used = t->end;
+                t->top = used;
+            }
+        } else {
+            Block* p = At(n->top);
+            p->prev = n->prev;
+            if (n->prev != -1) At(n->prev)->top = n->top;
         }
-        if (old) operator delete[](old);
-        F(int, a, 0x1c) = ncap;
-        F(char*, a, 0x20) = p;
+    }
+};
+struct Contact;
+struct Seg;
+struct Pair;
+static inline char* Vt(Contact*) { return lbl_8037FEA8; }
+static inline char* Vt(Seg*) { return lbl_8037FEC0; }
+static inline char* Vt(Pair*) { return lbl_8037FED8; }
+// Growable array in an arena (grows at the arena's end) or on the heap.
+template <class E> struct ArenaArray : Block {
+    GP(char) vt;
+    S32 grow, count, cap;
+    GP(E) data;
+    ArenaArray(Arena* a)
+    {
+        vt = Vt((E*)0);
+        arena = a;
+        cap = 0;
+        count = 0;
+        data = (E*)a->Top();
+    }
+    ArenaArray(int g)
+    {
+        vt = Vt((E*)0);
+        arena = 0;
+        cap = 0;
+        count = 0;
+        grow = g;
+        data = 0;
+    }
+    void* operator new(unsigned n) { return ::operator new(n); }
+    void* operator new(unsigned n, Arena* a) throw() { return a->Alloc(n); }
+    char* Extend(int size)
+    {
+        Arena* p = arena;
+        unsigned old = p->used;
+        unsigned top1 = old + size;
+        if (top1 >= p->size) return 0;
+        p->used = top1;
+        top = p->used;
+        end = p->used;
+        return p->base + old;
+    }
+    bool Resize(int n)
+    {
+        E* nd = new E[n];
+        if (!nd) return false;
+        for (int i = 0; i < cap; i++) nd[i] = data[i];
+        if (data) operator delete[](data);
+        data = nd;
+        cap = n;
         return true;
     }
-    int top = F(int, pool, 0xc);
-    int end = top + extra * esz;
-    if ((unsigned)end >= F(unsigned, pool, 0x14)) return false;
-    F(int, pool, 0xc) = end;
-    F(int, a, 8) = end;
-    F(int, a, 0xc) = F(int, pool, 0xc);
-    F(int, a, 0x1c) = F(int, a, 0x1c) + extra;
-    return true;
-}
-// Next candidate triangle of the box query queue at q (chunk table at q+8 indexed from the end, element[0] holds the stamp of the record that
-// already claimed it); 0 when exhausted.
-static inline char* QPop(char* q, int stamp) {
-    int cur = F(int, q, 0x10), end = F(int, q, 4);
-    if (cur != end) {
-        for (;;) {
-            char* tab = F(char*, q, 8);
-            char* e = tab + (F(int, q, 4) - F(int, q, 0x10)) * 8 - 8;
-            if (F(int, q, 0x14) == F(int, e + 4, 0)) {
-                F(int, q, 0x10) = F(int, q, 0x10) + 1;
-                if (F(int, q, 0x10) == F(int, q, 4)) break;
-                F(int, q, 0x14) = 0;
-            }
-            char* tab2 = F(char*, q, 8);
-            char* e2 = tab2 + (F(int, q, 4) - F(int, q, 0x10)) * 8 - 8;
-            int pos = F(int, q, 0x14);
-            char* chunk = F(char*, e2, 0);
-            char* el = F(char*, chunk, pos * 4);
-            F(int, q, 0x14) = pos + 1;
-            if (F(int, el, 0) != stamp) {
-                F(int, el, 0) = stamp;
-                return el;
-            }
-            if (F(int, q, 0x10) == F(int, q, 4)) break;
-        }
-    }
-    char* own = F(char*, q, 0);
-    if (own && F(int, q, 0xc) && F(int, q, 0xc) == F(int, own, 0x18)) {
-        int g = (F(int, q, 0xc) & 0x7fffffff) + 1;
-        F(int, own, 0x18) = g;
-        if (g < 0) F(int, own, 0x18) = 0;
-    }
-    F(int, q, 0xc) = 0;
-    return 0;
-}
-static inline bool Accepts(char* cell, int idx) {
-    char* mask = F(char*, F(char*, cell, 0), 0);
-    return (F(unsigned, cell, idx * 0x30 + 4) & (unsigned)mask) != 0;
-}
-static inline Vec3f Cross(const Vec3f& a, const Vec3f& b) {
-    return Vec3f(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
-}
-static inline Vec3f Abs(const Vec3f& v) { return Vec3f(__builtin_fabsf(v.x), __builtin_fabsf(v.y), __builtin_fabsf(v.z)); }
-static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
-// Sphere (squared radius from R) against the edge pa -> pb of a triangle with normal n, the centre at distance ad from the plane:
-// 0 = the sphere misses the triangle, 1 = it touches, 2 = the centre is inside this edge's half plane (test the next edge).
-// last: the final edge, whose closing test the original branches the other way (NaN touches on the other edges, misses here).
-static inline int EdgeRegion(const Vec3f& n, const Vec3f& pa, const Vec3f& pb, float R, float ad, bool last) {
-    float zero = lbl_8037F8C0[0];
-    Vec3f e = pb - pa;
-    Vec3f c = Cross(n, e);
-    float t = Dot(pa, c);
-    if (OLe(t, zero)) return last ? 1 : 2;
-    float R2 = R * R;
-    if (!OLt(Dot(pa, e), zero)) { if (OGt(Dot(pa, pa), R2)) return 0; }
-    if (!OGt(Dot(pb, e), zero)) { if (OGt(Dot(pb, pb), R2)) return 0; }
-    float lim = Dot(e, e) * (R2 - ad * ad);
-    if (last) return OLe(t * t, lim) ? 1 : 0;
-    return OGt(t * t, lim) ? 0 : 1;
-}
-static inline Vec3f LdV(char* p, int off) { return Vec3f(F(F32, p, off), F(F32, p, off + 4), F(F32, p, off + 8)); }
-static inline void StV(char* p, int off, const Vec3f& v) { F(F32, p, off) = v.x; F(F32, p, off + 4) = v.y; F(F32, p, off + 8) = v.z; }
-// Pair update: sphere A (self[0x18]: centre +4, radius +0x10) against the triangles of mesh B (self[0x1c]) inside the sphere's query
-// box (centre +- radius * lbl_80406F90). Every triangle the sphere touches (plane distance, then per edge: inside the half plane or
-// the edge/vertex region test) is appended as a 0x4c-byte record whose first word is the triangle; afterwards the contact arrays
-// are reserved from the record count and self[0x24] says whether there are any.
-extern "C" void fn_802334F4(char* self)
-{
-    F(U32, self, 0x20) |= 1;
-    char* A = F(char*, self, 0x18);
-    char* S = self + 0x28;
+    bool ExtendBy(int extra)
     {
-        float k = F(F32, A, 0x10) * lbl_80406F90;
-        Vec3f c = LdV(A, 4);
-        StV(self, 0x50, Vec3f(c.x - k, c.y - k, c.z - k));
-        c = LdV(A, 4);
-        StV(self, 0x5c, Vec3f(c.x + k, c.y + k, c.z + k));
+        if (!Extend(extra * sizeof(E))) return false;
+        cap += extra;
+        return true;
     }
-    char* pool = F(char*, self, 0);
-    Del(F(char*, S, 0x14));
-    Del(F(char*, S, 0x10));
-    Del(F(char*, S, 0xc));
-    F(char*, S, 4) = pool;
-    F(S32, S, 0x14) = 0;
-    F(S32, S, 0x10) = 0;
-    char* arr = NewArr(pool, lbl_8037FEA8);
-    F(char*, S, 0xc) = arr;
-    if (arr) {
-        F(S32, S, 8) = 1;
-        char* B = F(char*, self, 0x1c);
-        F(char*, self, 0x40) = F(char*, B, 8);
-        char* q = self + 0x68;
-        int filterOff = 0x48;
-        char* x = 0;
-        if (F(char*, self, 0x40)) {
-            do {
-                F(char*, self, 0x44) = F(char*, self, 0x40);
-                F(S32, self, 0x4c) = 0;
-                bool found = false;
-                while (F(S32, self, 0x4c) < F(S32, F(char*, self, 0x44), 0x604)) {
-                    char* cell = F(char*, self, 0x44);
-                    int idx = F(S32, self, 0x4c);
-                    if (Accepts(cell, idx) && fn_8023165C(self + 0x50, cell + idx * 0x30 + 4, F(S32, self, filterOff))) { found = true; break; }
-                    F(S32, self, 0x4c) = idx + 1;
-                }
-                if (found) break;
-                F(char*, self, 0x40) = F(char*, F(char*, self, 0x40), 0x60c);
-            } while (F(char*, self, 0x40));
+    int Count() const { return count; }
+    bool Reserve(int n)
+    {
+        int extra = n - cap;
+        if (extra > 0) {
+            if (!arena) {
+                int add = grow;
+                while (add < extra) add += grow;
+                if (!Resize(cap + add)) return false;
+            } else {
+                if (!ExtendBy(extra)) return false;
+            }
         }
-        if (F(char*, self, 0x40)) {
-            for (;;) {
-                {
-                    char* cell = F(char*, self, 0x44);
-                    int idx = F(S32, self, 0x4c);
-                    x = QPop(q, F(S32, cell + idx * 0x30, 0x20));
+        return true;
+    }
+    E* Alloc(int n)
+    {
+        int extra = n + count - cap;
+        if (extra > 0) {
+            if (!arena) {
+                int add = grow;
+                while (add < extra) add += grow;
+                if (!Resize(cap + add)) return 0;
+            } else {
+                if (!ExtendBy(extra)) return 0;
+            }
+        }
+        E* d = data + count;
+        count += n;
+        return d;
+    }
+};
+static inline void Release(Block* n)
+{
+    if (n) {
+        if (n->arena) {
+            ((BlockV*)n)->D(2);
+            n->arena->Free(n);
+        } else
+            ((BlockV*)n)->D(3);
+    }
+}
+struct T24 { unsigned char b0, b1, b2; int Get() const { return b0 | (b1 << 8) | (b2 << 16); } };
+struct Tri {
+    S32 mark;              // stamp of the query that visited it last
+    S32 i4;
+    Vec3f n;
+    S32 i14, i18;
+    T24 i1c;
+    unsigned char set;
+    Vec3f N() const { return n; }
+    Vec3f& P0() { return lbl_803A81F4[set][i14]; }
+    Vec3f& P1() { return lbl_803A81F4[set][i18]; }
+    Vec3f& P2() { return lbl_803A81F4[set][i1c.Get()]; }
+};
+// The three buffers of a contact query: contacts, points, edges.
+struct Contact { GP(Tri) tri; Vec3f p[3]; S32 rest[9]; };
+struct Seg { Vec3f a, b; Seg() {} };
+struct Pair { S32 a, b; };
+struct Contacts {
+    S32 f0;
+    GP(Arena) arena;
+    S32 open;
+    GP(ArenaArray<Contact>) list;
+    GP(ArenaArray<Seg>) segs;
+    GP(ArenaArray<Pair>) pairs;
+    template <class T> static T* Make(T*, Arena* a) { if (a) return new (a) T(a); return new T(5); }
+    int Begin(Arena* a)
+    {
+        Release(pairs);
+        Release(segs);
+        Release(list);
+        arena = a;
+        segs = 0;
+        pairs = 0;
+        list = Make((ArenaArray<Contact>*)0, a);
+        if (!list) return 0;
+        open = 1;
+        return 1;
+    }
+    void Finish()
+    {
+        if (open) {
+            int n = list->count;
+            if (n <= 0) {
+                Release(list);
+                list = 0;
+            } else {
+                n = n * 3;
+                segs = Make((ArenaArray<Seg>*)0, arena);
+                if (segs && !segs->Reserve(n)) {
+                    Release(segs);
+                    segs = 0;
                 }
-                if (!x) {
-                    F(S32, self, 0x4c) = F(S32, self, 0x4c) + 1;
-                    char* cell = F(char*, self, 0x44);
-                    while (F(S32, self, 0x4c) < F(S32, cell, 0x604)) {
-                        int idx = F(S32, self, 0x4c);
-                        if (Accepts(cell, idx)) {
-                            char* rec = cell + idx * 0x30 + 4;
-                            if (fn_8023165C(self + 0x50, rec, F(S32, self, filterOff))) {
-                                x = QPop(q, F(S32, rec, 0x1c));
-                                if (x) break;
-                            }
-                        }
-                        F(S32, self, 0x4c) = idx + 1;
-                    }
+                pairs = Make((ArenaArray<Pair>*)0, arena);
+                if (pairs && !pairs->Reserve(n)) {
+                    Release(pairs);
+                    pairs = 0;
                 }
-                if (!x) {
-                    for (;;) {
-                        char* nx = F(char*, F(char*, self, 0x40), 0x60c);
-                        F(char*, self, 0x40) = nx;
-                        if (!nx) break;
-                        F(char*, self, 0x44) = nx;
-                        F(S32, self, 0x4c) = 0;
-                        while (F(S32, self, 0x4c) < F(S32, nx, 0x604)) {
-                            int idx = F(S32, self, 0x4c);
-                            if (Accepts(nx, idx)) {
-                                char* rec = nx + idx * 0x30 + 4;
-                                if (fn_8023165C(self + 0x50, rec, F(S32, self, filterOff))) {
-                                    x = QPop(q, F(S32, rec, 0x1c));
-                                    if (x) break;
-                                }
-                            }
-                            F(S32, self, 0x4c) = idx + 1;
-                        }
-                        if (x) break;
-                    }
+            }
+            open = 0;
+        }
+    }
+    Contact* Add() { return list->Alloc(1); }
+    int Count() const { return list ? list->Count() : 0; }
+};
+struct Box3 { Vec3f lo, hi; };
+struct Rec { U32 mask; char pad[0x18]; S32 id; char pad2[0x10]; };
+// The same record seen from the start of the cell (4 bytes earlier).
+struct Row { char pad[0x20]; S32 id; char pad2[0xc]; };
+struct Cell {
+    GP(U32) filter;
+    Rec recs[32];
+    S32 count;
+    S32 i608;
+    GP(Cell) next;
+    int Id(int i) { return ((Row*)this)[i].id; }
+    int Accepts(Rec* r) { int ok = 1; if (!(r->mask & *filter)) ok = 0; return ok; }
+};
+extern "C" int fn_8023165C(Box3* box, Rec* rec, int filter);
+struct StampPool {
+    char pad[0x18];
+    S32 stamp;
+    void Retire(int s)
+    {
+        if (s == stamp) {
+            stamp = (s & 0x7fffffff) + 1;
+            if (stamp < 0) stamp = 0;
+        }
+    }
+};
+struct Chunk { GP(GP(Tri)) tris; S32 count; };
+// Walks the triangle lists that fn_8023165C found for the box.
+struct TriIter {
+    GP(StampPool) pool;
+    S32 n;
+    GP(Chunk) chunks;
+    S32 stamp;
+    S32 i, j;
+    Chunk& At(int k) { return chunks[n - k - 1]; }
+    int Count() const { return n; }
+    void Done()
+    {
+        if (pool && stamp) pool->Retire(stamp);
+        stamp = 0;
+    }
+    Tri* Next(int id)
+    {
+        while (i != Count()) {
+            if (j == At(i).count) {
+                i++;
+                if (i == n) { Done(); return 0; }
+                j = 0;
+            }
+            Tri* t = At(i).tris[j++];
+            if (t->mark != id) {
+                t->mark = id;
+                return t;
+            }
+        }
+        Done();
+        return 0;
+    }
+};
+// Records of one cell that touch the box.
+struct RecIter {
+    GP(Cell) cell;
+    S32 filter;
+    S32 i;
+    Box3 box;
+    TriIter tris;
+    int First(Cell* c)
+    {
+        cell = c;
+        for (i = 0; i < cell->count; i++) {
+            Rec* r = &cell->recs[i];
+            if (cell->Accepts(r) && fn_8023165C(&box, r, filter)) return 1;
+        }
+        return 0;
+    }
+    Tri* Get(int id) { return tris.Next(id); }
+    Tri* Next()
+    {
+        Tri* t = Get(cell->Id(i));
+        if (t) return t;
+        for (i++; i < cell->count; i++) {
+            Rec* r = &cell->recs[i];
+            if (cell->Accepts(r) && fn_8023165C(&box, r, filter) && (t = Get(r->id))) return t;
+        }
+        return 0;
+    }
+};
+struct Mesh { char pad[8]; GP(Cell) cells; };
+struct MeshIter {
+    GP(Cell) cell;
+    RecIter recs;
+    int First(Mesh* m)
+    {
+        for (cell = m->cells; cell; cell = cell->next)
+            if (recs.First(cell)) break;
+        return cell != 0;
+    }
+    Tri* Next()
+    {
+        Tri* t = recs.Next();
+        while (!t) {
+            cell = cell->next;
+            if (!cell) break;
+            if (recs.First(cell)) t = recs.Next();
+        }
+        return t;
+    }
+};
+static inline Vec3f& Self(Vec3f& v) { return v; }
+static inline Vec3f Cross(const Vec3f& a, const Vec3f& b)
+{
+    float x = a.y * b.z - b.y * a.z;
+    float y = -(a.x * b.z - b.x * a.z);
+    float z = a.x * b.y - b.x * a.y;
+    Vec3f r;
+    Self(r).Set(x, y, z);
+    return r;
+}
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
+static inline Vec3f operator-(const Vec3f& v, float k) { return Vec3f(v.x - k, v.y - k, v.z - k); }
+static inline Vec3f operator+(const Vec3f& v, float k) { return Vec3f(v.x + k, v.y + k, v.z + k); }
+struct Sphere {
+    S32 f0;
+    Vec3f c;
+    F32 r;
+    void Bounds(Box3& b, float k) { float s = r * k; b.lo = c - s; b.hi = c + s; }
+    // Does the sphere touch the triangle?
+    int Touches(const Vec3f& n, const Vec3f& p0, const Vec3f& p1, const Vec3f& p2)
+    {
+        Vec3f av = p0 - c;
+        const Vec3f& a = av.Ref();
+        float d = __builtin_fabsf(Dot(n, a));
+        if (d > r) return 0;
+        Vec3f b = p1 - c;
+        Vec3f e = b - a;
+        float k = Dot(a, Cross(n, e));
+        if (!(k <= 0.0f)) {
+            float rr = r * r;
+            if ((!(Dot(a, e) < 0.0f) && Dot(a, a) > rr) || (!(Dot(b, e) > 0.0f) && Dot(b, b) > rr) || k * k > Dot(e, e) * (rr - d * d)) return 0;
+            return 1;
+        }
+        Vec3f g = p2 - c;
+        e = g - b;
+        k = Dot(b, Cross(n, e));
+        if (!(k <= 0.0f)) {
+            float rr = r * r;
+            if ((!(Dot(b, e) < 0.0f) && Dot(b, b) > rr) || (!(Dot(g, e) > 0.0f) && Dot(g, g) > rr) || k * k > Dot(e, e) * (rr - d * d)) return 0;
+            return 1;
+        }
+        e = a - g;
+        k = Dot(g, Cross(n, e));
+        if (!(k <= 0.0f)) {
+            float rr = r * r;
+            if ((!(Dot(g, e) < 0.0f) && Dot(g, g) > rr) || (!(Dot(a, e) > 0.0f) && Dot(a, a) > rr) || k * k > Dot(e, e) * (rr - d * d)) return 0;
+        }
+        return 1;
+    }
+};
+// Sphere against mesh query.
+struct SphereMesh : Block {
+    GP(char) vt;
+    S32 f14;
+    GP(Sphere) sphere;
+    GP(Mesh) mesh;
+    U32 flags;
+    S32 hit;
+    Contacts contacts;
+    MeshIter it;
+};
+// Collects the triangles of the mesh that the sphere touches: every triangle inside the sphere's query box is tested (plane
+// distance, then edge by edge) and gets a contact record; the contact buffers are then sized from the record count.
+extern "C" void fn_802334F4(SphereMesh* o)
+{
+    o->flags |= 1;
+    o->sphere->Bounds(o->it.recs.box, lbl_80406F90);
+    if (o->contacts.Begin(o->arena)) {
+        if (o->it.First(o->mesh)) {
+            Tri* t;
+            while ((t = o->it.Next())) {
+                if (o->sphere->Touches(t->N(), t->P0(), t->P1(), t->P2())) {
+                    Contact* c = o->contacts.Add();
+                    if (c) c->tri = t;
                 }
-                if (!x) break;
-                char* tbl = lbl_803A81F4[F(U8, x, 0x1f)];
-                int ia = F(S32, x, 0x14), ib = F(S32, x, 0x18);
-                int ic = F(U8, x, 0x1c) | (F(U8, x, 0x1d) << 8) | (F(U8, x, 0x1e) << 16);
-                Vec3f n = LdV(x, 8);
-                char* As = F(char*, self, 0x18);
-                Vec3f Sc = LdV(As, 4);
-                Vec3f p0 = LdV(tbl, ia * 12) - Sc;
-                float ad = __builtin_fabsf(Dot(n, p0));
-                if (OGt(ad, F(F32, As, 0x10))) continue;
-                Vec3f p1 = LdV(tbl, ib * 12) - Sc;
-                int r = EdgeRegion(n, p0, p1, F(F32, As, 0x10), ad, false);
-                if (r == 2) {
-                    Vec3f p2 = LdV(tbl, ic * 12) - Sc;
-                    r = EdgeRegion(n, p1, p2, F(F32, As, 0x10), ad, false);
-                    if (r == 2) r = EdgeRegion(n, p2, p0, F(F32, As, 0x10), ad, true);
-                }
-                if (r == 0) continue;
-                // overlap: append the record
-                char* ca = F(char*, S, 0xc);
-                char* rec = 0;
-                if (Reserve(ca, F(S32, ca, 0x18) + 1, 0x4c)) {
-                    rec = F(char*, ca, 0x20) + F(S32, ca, 0x18) * 0x4c;
-                    F(S32, ca, 0x18) = F(S32, ca, 0x18) + 1;
-                }
-                if (rec) F(char*, rec, 0) = x;
             }
         }
     }
-    // second stage
-    if (F(S32, S, 8)) {
-        char* ca = F(char*, S, 0xc);
-        int cnt = F(S32, ca, 0x18);
-        if (cnt <= 0) {
-            Del(ca);
-            F(S32, S, 0xc) = 0;
-        } else {
-            int m = cnt * 3;
-            char* a1 = NewArr(F(char*, S, 4), lbl_8037FEC0);
-            F(char*, S, 0x10) = a1;
-            if (a1 && !Reserve(a1, m, 0x18)) {
-                Del(F(char*, S, 0x10));
-                F(S32, S, 0x10) = 0;
-            }
-            char* a2 = NewArr(F(char*, S, 4), lbl_8037FED8);
-            F(char*, S, 0x14) = a2;
-            if (a2 && !Reserve(a2, m, 8)) {
-                Del(F(char*, S, 0x14));
-                F(S32, S, 0x14) = 0;
-            }
-        }
-        F(S32, S, 8) = 0;
-    }
-    int cnt = 0;
-    if (F(char*, S, 0xc)) cnt = F(S32, F(char*, S, 0xc), 0x18);
-    F(S32, self, 0x24) = cnt > 0 ? 1 : 0;
+    o->contacts.Finish();
+    o->hit = o->contacts.Count() > 0;
 }

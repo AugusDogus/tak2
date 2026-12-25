@@ -1,127 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "math/vec.h"
-#include "game/fcmp.h"
-extern "C" {
-extern F32 lbl_803D527C;                 // game time
-extern char lbl_8035C418[];              // "NMStalkerMove"
-void fn_800B5820(char*, Vec3f*);         // in a2=3   (face a point)
-void fn_800B65C8(char*, int);            // set state
-void fn_800B6808(char*, int);            // set action
-void fn_800B6A34(char*, int);
-int fn_800D5BC8(char*, float);
-int fn_800D829C(char*, char*, int);
-int fn_800DA1A0(char*, char*, Vec3f*);  // out a3=3
-void fn_801E8AE8(char*, float);
-int fn_8023B8C8(char*, int, int, int, int);   // play animation
-void* fn_80293088(const char* name, Vec3f* pos, void*, Vec3f*, int, int, int, int, int);
-int fn_80294BF0(void*);
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-static inline float Fabs(float f)
-{
-    union { float f; unsigned u; } b;   // a host local: plain type (U32 is the big-endian guest type)
-    b.f = f;
-    b.u &= 0x7fffffffu;
-    return b.f;
-}
-static inline void DropEffect(char* o)
-{
-    if (F(GP(void), o, 0x8dc) != 0) {
-        fn_80294BF0(F(GP(void), o, 0x8dc));
-        F(GP(void), o, 0x8dc) = 0;
-    }
-}
-// Stalker charge state: faces its group slot (o+0xa7c; state 8 when the group refuses) or, within 1 of it or without a
-// group, the target point o+0x90c. Action 0 winds up (animation 0x800); action 1 runs (0x900 with a trailing effect,
-// or 0x100 standing when fn_800D5BC8 says so), switches gait by distance (o+0x918 against 6.5^2), attacks inside
-// o+0x850 (animation 0xa00, state 3) and gives up beyond 110 (state 1, position saved at o+0xa90).
-extern "C" void fn_800BEAEC(char* o)
-{
-    PORT_TEMP(Vec3f, tgt)(0.0f, 0.0f, 0.0f);
-    if (F(S32, o, 0x960) != 0)
-        return;
-    if (F(GP(char), o, 0xa7c) != 0) {
-        if (!fn_800D829C(F(GP(char), o, 0xa7c), o, 1)) {
-            fn_800B65C8(o, 8);
-            return;
-        }
-        fn_800DA1A0(F(GP(char), o, 0xa7c), o, &tgt);
-    } else {
-        tgt.x = F(F32, o, 0x90c);
-        tgt.y = F(F32, o, 0x910);
-        tgt.z = F(F32, o, 0x914);
-    }
-    {
-        float dx = F(F32, o, 0x34) - tgt.x, dy = F(F32, o, 0x38) - tgt.y, dz = F(F32, o, 0x3c) - tgt.z;
-        if (!OGt(Mulf(dx, dx) + Mulf(dy, dy) + Mulf(dz, dz), 1.0f)) {
-            tgt.x = F(F32, o, 0x90c);
-            tgt.y = F(F32, o, 0x910);
-            tgt.z = F(F32, o, 0x914);
-        }
-    }
-    PORT_TEMP(Vec3f, at)(tgt.x, tgt.y, tgt.z);
-    fn_800B5820(o, &at);
-    switch (F(S32, o, 0x934)) {
-    case 0:
-        F(S32, o, 0xa28) = 1;
-        F(F32, o, 0xa34) = Fabs(F(F32, o, 0x988)) * 0.125f;
-        F(F32, o, 0xa30) = F(F32, o, 0x984);
-        fn_8023B8C8(o, 0x800, 0, 0, 0);
-        fn_800B6808(o, 1);
-        F(S32, o, 0x960) = 1;
-        F(F32, o, 0x964) = lbl_803D527C;
-        return;
-    case 1: {
-        F(F32, o, 0xa2c) = 1.0f;
-        F(F32, o, 0xa34) = 0.0f;
-        F(F32, o, 0xa30) = F(F32, o, 0x984);
-        F(S32, o, 0xa24) = 1;
-        F(S32, o, 0xa28) = 1;
-        if (fn_800D5BC8(o, 1.0f) == 0) {
-            if (F(GP(void), o, 0x8dc) == 0)
-                F(GP(void), o, 0x8dc) = fn_80293088(lbl_8035C418, (Vec3f*)(o + 0x34), 0, 0, 0, 0, 0, 0, -1);
-            fn_8023B8C8(o, 0x900, 0, 0, 0);
-        } else {
-            DropEffect(o);
-            fn_8023B8C8(o, 0x100, 0, 0, 0);
-            fn_801E8AE8(o, 0.0f);
-        }
-        bool attack;
-        float dist = F(F32, o, 0x918);
-        if (!OGe(dist, 42.25f) && OLe(dist, F(F32, o, 0x850))) {
-            attack = true;
-        } else {
-            if (!OGe(dist, 42.25f)) {
-                if (F(S32, o, 0x898) == 0)
-                    fn_800B6A34(o, 2);
-            } else if (F(S32, o, 0x898) == 2) {
-                fn_800B6A34(o, 0);
-            }
-            attack = !OGt(F(F32, o, 0x918), F(F32, o, 0x850));
-        }
-        if (attack) {
-            DropEffect(o);
-            fn_8023B8C8(o, 0xa00, 0, 0, 0);
-            fn_800B65C8(o, 3);
-            return;
-        }
-        if (!OLe(F(F32, o, 0x918), 110.0f)) {
-            F(U32, o, 0xa90) = F(U32, o, 0x34);
-            F(U32, o, 0xa98) = F(U32, o, 0x3c);
-            F(U32, o, 0xa94) = F(U32, o, 0x38);
-            fn_800B65C8(o, 1);
-        }
-        return;
-    }
-    default:
-        return;
-    }
-}
 // ppcdiff-run: PPC_RET=fn_800D829C=1,fn_800D5BC8=1 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0xa7c=0x92600000,a1+0x8dc=0x92610000,a1+0x918=0x41200000,a1+0x850=0x41a00000,a1+0x898=2,a1+0x988=0x3f9e1384,a1+0x984=0xbff3eef5,0x803D527C=0x41200000,a1+0x34=0x403f834a,a1+0x90c=0x40c861c2,a1+0x38=0x3fd98a82,a1+0x910=0x409728f1,a1+0x3c=0x40845f08,a1+0x914=0x40d22936
 // ppcdiff-run: PPC_RET=fn_800D829C=1,fn_800D5BC8=1 PPC_AFTER=fn_800DA1A0:a3+0=0x3fb90ac7;fn_800DA1A0:a3+4=0xc0768ae3;fn_800DA1A0:a3+8=0xbfde1022 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0xa7c=0x92600000,a1+0x8dc=0x92610000,a1+0x918=0x41f00000,a1+0x850=0x40800000,a1+0x898=1,a1+0x988=0x3fc23d8a,a1+0x984=0x4013ca1d,0x803D527C=0x41200000,a1+0x34=0xbece805d,a1+0x90c=0x3fde5e03,a1+0x38=0xc07d5dbe,a1+0x910=0xbf70bba4,a1+0x3c=0x406ed57d,a1+0x914=0x40e2d49a
 // ppcdiff-run: PPC_RET=fn_800D829C=1,fn_800D5BC8=0 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0xa7c=0x92600000,a1+0x8dc=0x92610000,a1+0x918=0x43480000,a1+0x850=0x42480000,a1+0x898=1,a1+0x988=0xc0171c81,a1+0x984=0xbf4006e9,0x803D527C=0x41200000,a1+0x34=0x3e9216bf,a1+0x90c=0x4080faf2,a1+0x38=0xbf2a3a9b,a1+0x910=0x3fee2fad,a1+0x3c=0x3ff364ee,a1+0x914=0x40adeb97
@@ -162,3 +38,130 @@ extern "C" void fn_800BEAEC(char* o)
 // ppcdiff-run: PPC_RET=fn_800D829C=1,fn_800D5BC8=0 PPC_AFTER=fn_800DA1A0:a3+0=0x403476f0;fn_800DA1A0:a3+4=0xc08dcada;fn_800DA1A0:a3+8=0x3fbe3b85 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0xa7c=0,a1+0x8dc=0x92610000,a1+0x918=0x41f00000,a1+0x850=0x41a00000,a1+0x898=1,a1+0x988=0xbf25cfcd,a1+0x984=0x3f682ad1,0x803D527C=0x41200000,a1+0x34=0x4008ff1d,a1+0x90c=0x40a2bfaf,a1+0x38=0x3ff32824,a1+0x910=0x409c5897,a1+0x3c=0xc05ffc99,a1+0x914=0x3e9e678c
 // ppcdiff-run: PPC_RET=fn_800D829C=1,fn_800D5BC8=0 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0xa7c=0,a1+0x8dc=0x92610000,a1+0x918=0x41f00000,a1+0x850=0x42480000,a1+0x898=1,a1+0x988=0x3f980116,a1+0x984=0x3f472fa2,0x803D527C=0x41200000,a1+0x34=0xc00d992b,a1+0x90c=0x3f90b4c7,a1+0x38=0x3fdbd36d,a1+0x910=0x4082749b,a1+0x3c=0xc0040778,a1+0x914=0x3ff29a87
 // ppcdiff-run: PPC_RET=fn_800D829C=1,fn_800D5BC8=0 PPC_AFTER=fn_800DA1A0:a3+0=0x3ff62a34;fn_800DA1A0:a3+4=0xc093dc95;fn_800DA1A0:a3+8=0xc0634cbd PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=1,a1+0x934=1,a1+0xa7c=0x92600000,a1+0x8dc=0x92610000,a1+0x918=0x43480000,a1+0x850=0x41a00000,a1+0x898=0,a1+0x988=0xc0202c4d,a1+0x984=0xc01ade64,0x803D527C=0x41200000,a1+0x34=0x40505a92,a1+0x90c=0x4056c0f8,a1+0x38=0x409d6e59,a1+0x910=0x40a0a18c,a1+0x3c=0xbeb77eea,a1+0x914=0xbe844bb7
+#include "port/types.h"
+#include "math/vec.h"
+struct Creature;
+struct Target { char pad0[0x34]; Vec3f pos; char pad40[0x21c - 0x40]; F32 m21c; char pad220[0x32c - 0x220]; S32 m32c; const Vec3f& Pos() const { return pos; } };
+struct Anim { char pad0[0xa]; S16 id; };
+struct Model { char pad0[0xf0]; GP(Anim) anim; char padf4[0x10]; U32 flags; char track[4]; };
+struct Hit { S32 m0; S32 type; S32 m8, mc, m10; S32 strength; S32 kind; Vec3f pos, from, dir; };
+struct Creature {
+    char pad0[0x34]; Vec3f pos;            // +0x34
+    Mtx33 rot; Vec3f vel;                  // +0x40, +0x64
+    char pad70[0x10]; GP(Model) model;     // +0x80
+    char pad84[0x24c - 0x84]; S32 m24c, m250;
+    char pad254[0x534 - 0x254]; F32 m534;
+    char pad538[0x77c - 0x538]; S32 hold;  // +0x77c
+    char pad780[0x824 - 0x780]; S32 stance;
+    char pad828[8]; F32 health; F32 m834, giveUp, m83c, far;  // +0x830
+    char pad844[0x850 - 0x844]; F32 reach; // +0x850
+    char pad854[0x868 - 0x854]; S32 m868, m86c, m870;
+    char pad874[0x898 - 0x874]; S32 m898; char pad89c[0x8dc - 0x89c]; GP(void) effect;   // +0x8dc
+    char pad8e0[0x908 - 0x8e0]; GP(Target) target;
+    Vec3f goal;                            // +0x90c
+    F32 dist;                              // +0x918
+    F32 yaw, turn;                         // +0x91c
+    char pad924[4]; S32 state, prevState, m930, phase;   // +0x928
+    char pad938[0x944 - 0x938]; S32 event; // +0x944
+    F32 volume; GP(Creature) partner; F32 stateTime;     // +0x948
+    Vec3f effectPos; S32 running; F32 since, until;      // +0x954
+    char pad96c[4]; S32 armed; char pad974[4];           // +0x970
+    Vec3f grab; F32 goalYaw, goalTurn, goalDistSq;       // +0x978
+    GP(char) trail; char pad994[0xa20 - 0x994]; S32 moveOn, aimOn, turnOn; F32 speed, aimYaw, aimPitch;
+    Hit hit;                               // +0xa38
+    char pada78[4]; GP(void) group; char pada80[4]; Vec3f home, startPos;   // +0xa7c, +0xa84, +0xa90
+    char pada9c[0xac4 - 0xa9c]; S32 mac4;
+    const Vec3f& Pos() const { return pos; }
+    const Mtx33& Rot() const { return rot; }
+    const Vec3f& Goal() const { return goal; }
+    void Stop() { vel = Vec3f(0.0f, 0.0f, 0.0f); }
+    void SetVel(const Vec3f& v) { vel = v; }
+};
+extern "C" {
+extern F32 lbl_803D5278[], lbl_803D527C[], lbl_803D5280[];   // frame time, game times
+int fn_8023B8C8(Creature*, int, int, int, int);         // play animation
+void fn_800B6808(Creature*, int);                       // set action
+void fn_800B65C8(Creature*, int);                       // set state
+}
+extern "C" {
+int fn_800B5820(Creature*, Vec3f*);              // face a point
+int fn_800B6A34(Creature*, int);
+int fn_800D5BC8(Creature*, float);
+int fn_800D829C(void*, Creature*, int);
+int fn_800DA1A0(void*, Creature*, Vec3f*);
+void fn_801E8AE8(Creature*, float);
+void* fn_80293088(const char*, Vec3f*, int, int, int, int, int, int, int);   // looping effect
+int fn_80294BF0(void*);
+}
+static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
+// Stalker charge state: faces its group slot (o+0xa7c; state 8 when the group refuses) or, within 1 of it or without a
+// group, the target point o+0x90c. Action 0 winds up (animation 0x800); action 1 runs (0x900 with a trailing effect,
+// or 0x100 standing when fn_800D5BC8 says so), switches gait by distance (o+0x918 against 6.5^2), attacks inside
+// o+0x850 (animation 0xa00, state 3) and gives up beyond 110 (state 1, position saved at o+0xa90).
+extern "C" void fn_800BEAEC(Creature* p)
+{
+    PORT_TEMP(Vec3f, t)(0.0f, 0.0f, 0.0f);
+    if (p->running) return;
+    if (p->group) {
+        if (!fn_800D829C(p->group, p, 1)) {
+            fn_800B65C8(p, 8);
+            return;
+        }
+        fn_800DA1A0(p->group, p, &t);
+    } else {
+        t = p->goal;
+    }
+    if (!(LenSq(p->Pos() - t) > 1.0f)) t = p->goal;
+    {
+        PORT_TEMP(Vec3f, v)(t);
+        fn_800B5820(p, &v);
+    }
+    switch (p->phase) {
+    case 2: break;
+    case 0:
+        p->aimYaw = p->goalYaw;
+        p->aimPitch = __builtin_fabsf(p->goalTurn) * 0.125f;
+        p->turnOn = 1;
+        fn_8023B8C8(p, 0x800, 0, 0, 0);
+        fn_800B6808(p, 1);
+        p->running = 1;
+        p->since = lbl_803D527C[0];
+        break;
+    case 1:
+        p->turnOn = 1;
+        p->aimYaw = p->goalYaw;
+        p->aimPitch = 0.0f;
+        p->speed = 1.0f;
+        p->aimOn = 1;
+        if (!fn_800D5BC8(p, 1.0f)) {
+            if (!p->effect) p->effect = fn_80293088("NMStalkerMove", &p->pos, 0, 0, 0, 0, 0, 0, -1);
+            fn_8023B8C8(p, 0x900, 0, 0, 0);
+        } else {
+            if (p->effect) {
+                fn_80294BF0(p->effect);
+                p->effect = 0;
+            }
+            fn_8023B8C8(p, 0x100, 0, 0, 0);
+            fn_801E8AE8(p, 0.0f);
+        }
+        if (!(p->dist >= 42.25f)) {
+            if (!(p->dist <= p->reach)) {
+                if (p->m898 == 0) fn_800B6A34(p, 2);
+            }
+        } else if (p->m898 == 2) {
+            fn_800B6A34(p, 0);
+        }
+        if (!(p->dist > p->reach)) {
+            if (p->effect) {
+                fn_80294BF0(p->effect);
+                p->effect = 0;
+            }
+            fn_8023B8C8(p, 0xa00, 0, 0, 0);
+            fn_800B65C8(p, 3);
+        } else if (!(p->dist <= 110.0f)) {
+            p->startPos = p->pos;
+            fn_800B65C8(p, 1);
+        }
+        break;
+    }
+}

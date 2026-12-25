@@ -1,101 +1,84 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "math/vec.h"
-#include "game/fcmp.h"
-struct UV { F32 u, v; };
-struct Quad { Vec3f p[4]; };
-struct QuadUV { UV t[4]; };
-extern "C" {
-extern GP(char) lbl_8040505C;            // meter description
-extern F32 lbl_803D527C;                 // game time
-float fn_802AB6B8(void*, void*);         // script value (0..1)
-float fn_8018D25C(float);                // cos
-float fn_8018D424(float);                // sin
-void fn_8029F578(int, int, unsigned short, int, Quad*, QuadUV*, unsigned char*);   // set sprite quad; in a5=12 a6=8
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float t = a * b;
-    return t;
-}
-// rotate the quad about the pivot (meter +0x20) with the stored rotation
-static inline void Swing(char* g, Quad& q, const volatile F32* R)
-{
-    for (int i = 0; i < 4; i++) {
-        float dy = q.p[i].y - F(F32, g, 0x24), dx = q.p[i].x - F(F32, g, 0x20), dz = q.p[i].z - F(F32, g, 0x28);
-        float rx = dz * R[6] + (dx * R[0] + Mulf(dy, R[3]));
-        float ry = dz * R[7] + (dx * R[1] + Mulf(dy, R[4]));
-        float rz = dz * R[8] + (dx * R[2] + Mulf(dy, R[5]));
-        q.p[i].x = rx + F(F32, g, 0x20);
-        q.p[i].y = ry + F(F32, g, 0x24);
-        q.p[i].z = rz + F(F32, g, 0x28);
-    }
-}
-// Script command: draw the swinging meter. The value (0..1) is mapped to the fill range (meter +0x18..+0x1c); the
-// frame quad and the fill quad (top edge and u start at the fill level) swing about the pivot by
-// sin(time * +0x10) * +0x14 and go to the two sprites (+0x30, +0x34). Screen units 512 x 448.
-extern "C" void fn_80097D90(void* a, void* b)
-{
-    float v = fn_802AB6B8(a, b);
-    if (!OGe(v, 0.0f))
-        v = 0.0f;
-    else if (!OLe(v, 1.0f))
-        v = 1.0f;
-    char* g = lbl_8040505C;
-    if (g == 0)
-        return;
-    float hi = F(F32, g, 0x1c), lo = F(F32, g, 0x18), freq = F(F32, g, 0x10);
-    float fill = v * (hi - lo) + lo;
-    if (!OGe(fill, lo))
-        fill = lo;
-    else if (!OLe(fill, hi))
-        fill = hi;
-    float ang = Mulf(fn_8018D424(Mulf(lbl_803D527C, freq)), F(F32, g, 0x14));
-    float sn = fn_8018D424(ang), cs = fn_8018D25C(ang);
-    F32 rs[9];
-    rs[4] = cs; rs[3] = -sn; rs[0] = cs; rs[1] = sn; rs[2] = 0.0f; rs[5] = 0.0f; rs[6] = 0.0f; rs[7] = 0.0f; rs[8] = 1.0f;
-    const volatile F32* R = rs;
-    const float kx = 0.001953125f, ky = 0.0022321429569274187f;
-    PORT_TEMP0(Quad, q);
-    PORT_TEMP0(QuadUV, t);
-    {
-        float gx = F(F32, g, 0), gy = F(F32, g, 4);
-        float x0 = Mulf(gx, kx);
-        float y0 = Mulf(gy, ky);
-        float x1 = Mulf(gx + F(F32, g, 8), kx);
-        float y1 = Mulf(gy + F(F32, g, 0xc), ky);
-        q.p[0].x = x0; q.p[0].y = y0; q.p[0].z = 0.0f;
-        q.p[1].x = x1; q.p[1].y = y0; q.p[1].z = 0.0f;
-        q.p[2].x = x1; q.p[2].y = y1; q.p[2].z = 0.0f;
-        q.p[3].x = x0; q.p[3].y = y1; q.p[3].z = 0.0f;
-        t.t[0].u = 0.0f; t.t[0].v = 0.0f;
-        t.t[1].u = 0.0f; t.t[1].v = 1.0f;
-        t.t[2].u = 1.0f; t.t[2].v = 1.0f;
-        t.t[3].u = 1.0f; t.t[3].v = 0.0f;
-    }
-    Swing(g, q, R);
-    fn_8029F578(F(S32, g, 0x30), 0x8000, 0x1ffe, 0x108, &q, &t, 0);
-    {
-        float gx = F(F32, g, 0), gy = F(F32, g, 4), gh = F(F32, g, 0xc);
-        float x0 = Mulf(gx, kx);
-        float yt = Mulf(gh * fill + gy, ky);
-        float x1 = Mulf(gx + F(F32, g, 8), kx);
-        float y1 = Mulf(gy + gh, ky);
-        q.p[0].x = x0; q.p[0].y = yt; q.p[0].z = 0.0f;
-        q.p[1].x = x1; q.p[1].y = yt; q.p[1].z = 0.0f;
-        q.p[2].x = x1; q.p[2].y = y1; q.p[2].z = 0.0f;
-        q.p[3].x = x0; q.p[3].y = y1; q.p[3].z = 0.0f;
-        t.t[0].u = fill; t.t[0].v = 0.0f;
-        t.t[1].u = fill; t.t[1].v = 1.0f;
-        t.t[2].u = 1.0f; t.t[2].v = 1.0f;
-        t.t[3].u = 1.0f; t.t[3].v = 0.0f;
-    }
-    Swing(g, q, R);
-    fn_8029F578(F(S32, g, 0x34), 0x8000, 0x1fff, 0x108, &q, &t, 0);
-}
 // ppcdiff-run: PPC_POKE=0x8040505C=0x92600000 PPC_RETF=fn_802AB6B8=0.5
 // ppcdiff-run: PPC_POKE=0x8040505C=0x92600000 PPC_RETF=fn_802AB6B8=-1.0
 // ppcdiff-run: PPC_POKE=0x8040505C=0x92600000 PPC_RETF=fn_802AB6B8=2.0
 // ppcdiff-run: PPC_POKE=0x8040505C=0x92600000 PPC_RETF=fn_802AB6B8=0.25
 // ppcdiff-run: PPC_POKE=0x8040505C=0x92600000 PPC_RETF=fn_802AB6B8=1.0
 // ppcdiff-run: PPC_POKE=0x8040505C=0
+#include "port/types.h"
+#include "math/vec.h"
+struct Gauge;
+extern "C" {
+extern F32 lbl_803D527C[];               // game time
+extern GP(Gauge) lbl_8040505C;           // the gauge
+float fn_802AB6B8(void*, void*);         // script value (0..1)
+float fn_8018D25C(float);                // cos
+float fn_8018D424(float);                // sin
+void fn_8029F578(int, int, U16, int, Vec3f*, Vec2f*, U8*);   // set sprite quad; in a5=12 a6=8
+}
+static inline void SetRotZ(Mtx33& r, float a)
+{
+    float s = fn_8018D424(a);
+    float c = fn_8018D25C(a);
+    r.m[0] = c;
+    r.m[1] = s;
+    r.m[2] = 0.0f;
+    r.m[3] = -s;
+    r.m[4] = c;
+    r.m[5] = 0.0f;
+    r.m[6] = 0.0f;
+    r.m[7] = 0.0f;
+    r.m[8] = 1.0f;
+}
+static inline float Clamp(float v, float lo, float hi)
+{
+    if (!(v >= lo)) v = lo;
+    else if (!(v <= hi)) v = hi;
+    return v;
+}
+static inline Vec3f& At(Vec3f* v, int i) { return v[i]; }
+struct Gauge {
+    F32 x, y, w, h;
+    F32 speed, amp;      // 0x10
+    F32 lo, hi;          // 0x18
+    Vec3f pivot;         // 0x20
+    S32 tex;             // 0x2c
+    S32 quads[2];        // 0x30
+    // Rectangle in 512 x 448 pixels to a quad turned about the pivot; the left side starts at u = flip.
+    void MakeQuad(const Mtx33& m, Vec3f* v, Vec2f* uv, float x, float y, float w, float h, float flip)
+    {
+        float x0 = x * 0.001953125f;
+        float x1 = (x + w) * 0.001953125f;
+        float y0 = (h * flip + y) * 0.0022321429569274187f;
+        float y1 = (y + h) * 0.0022321429569274187f;
+        At(v, 0).Set(x0, y0, 0.0f);
+        At(v, 1).Set(x1, y0, 0.0f);
+        At(v, 2).Set(x1, y1, 0.0f);
+        At(v, 3).Set(x0, y1, 0.0f);
+        F32* t = &uv->x;
+        t[0] = flip; t[1] = 0.0f;
+        t[2] = flip; t[3] = 1.0f;
+        t[4] = 1.0f; t[5] = 1.0f;
+        t[6] = 1.0f; t[7] = 0.0f;
+        for (int i = 0; i < 4; i++) v[i] = (v[i] - pivot) * m + pivot;
+    }
+    void Draw(float v)
+    {
+        PORT_TEMP0(Vec3f, verts[4]);
+        PORT_TEMP0(Vec2f, uvs[4]);
+        PORT_TEMP0(Mtx33, rot);
+        float fill = Clamp(v * (hi - lo) + lo, lo, hi);
+        SetRotZ(rot, fn_8018D424(lbl_803D527C[0] * speed) * amp);
+        MakeQuad(rot, verts, uvs, x, y, w, h, 0.0f);
+        fn_8029F578(quads[0], 0x8000, 0x1ffe, 0x108, verts, uvs, 0);
+        MakeQuad(rot, verts, uvs, x, y, w, h, fill);
+        fn_8029F578(quads[1], 0x8000, 0x1fff, 0x108, verts, uvs, 0);
+    }
+};
+// Script command: draw the swinging gauge. The value (0..1) is mapped to the fill range; the frame quad and the fill quad
+// (its left edge and u start at the fill level) swing about the pivot by sin(time * speed) * amp.
+extern "C" void fn_80097D90(void* a, void* b)
+{
+    float v = Clamp(fn_802AB6B8(a, b), 0.0f, 1.0f);
+    Gauge* g = lbl_8040505C;
+    if (g) g->Draw(v);
+}

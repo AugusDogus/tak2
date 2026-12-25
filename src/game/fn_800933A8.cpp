@@ -73,135 +73,172 @@
 // ppcdiff-run: PPC_ZEROSTACK=1 PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_ZEROSTACK=1 PPC_CMPVALS=1
 // ppcdiff-run: PPC_ZEROSTACK=1 PPC_RANDDATA=1 PPC_SEEDSTUB=1 PPC_FEWVALS=3
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
-#include "game/array.h"
 #include "game/vtab.h"
+struct Actor;
+struct Weapon;
+struct Holder;
+struct Hit {
+    S32 kind;
+    GP(Actor) actor;       // 0x04
+    Vec3f pos;             // 0x08
+    Vec3f normal;          // 0x14
+    Vec3f f20;
+    S32 surface;           // 0x2c
+    char p30[0x18];
+    Hit() { actor = 0; }
+};
 extern "C" {
-extern char lbl_803D525C[];
-extern char lbl_8034B934[];
-extern F32 lbl_80355B70[];
-extern F32 lbl_80355B74[];
-extern F32 lbl_80355B78[];
-extern F32 lbl_80406F88;
-void fn_801E4F90(char*);
-char* fn_800863A8(char*, int);  // returns &lbl_803D5340
-float fn_8018D424(float);
-float fn_8018D25C(float);
-void fn_800939F8(char*, int);
-void fn_80078084(char*, Vec3f*);
-void fn_8023BE98(Vec3f*, char*, int);  // out a1=3
-int fn_80293088(char*, char*, int, int, int, int, int, int, int);
-int fn_80084CB0(char*);
-void fn_80294BF0(int);
-int fn_800939F0(char*);
+extern F32 lbl_80406F88;                 // random number
+void fn_801E4F90(Holder*);
+Weapon* fn_800863A8(char* slots, int);
+float fn_8018D424(float);                // sinf
+float fn_8018D25C(float);                // cosf
+void fn_800939F8(Holder*, int);
+void fn_80078084(Weapon*, Vec3f*);
+Vec3f fn_8023BE98(Holder*, int);
+int fn_80293088(const char*, Vec3f*, int, int, int, int, int, int, int);
+int fn_80084CB0(Weapon*);
+int fn_80294BF0(int);
+int fn_800939F0(Holder*);
+void* memset(void*, int, unsigned int);
+void* memcpy(void*, const void*, ...);
+void* memmove(void*, const void*, unsigned int);
 }
-struct Pf { char pad[0x50]; VS3(a) virtual int s3(char*, void*, void*); virtual float s4(); virtual float s5(); };
-struct P0 { char pad[0x48]; VS1(a) virtual int s1(); };
-struct Tg { char pad[0x30]; VS8(a) VS8(b) VS8(c) VS8(d) VS3(e)
-    virtual void s35(char*, char*, Vec3f*, Vec3f*, char*, S32*, float, float); };
-struct El { char pad[0x30]; VS6(a) virtual void d6(int); };
-
-static inline int Ring(int i, int n) {
-    while (i < 0) i += n;
-    while (i >= n) i -= n;
-    return i;
-}
-
-// Destroy every element of the list and empty it.
-static inline void DeleteLoop(char* p) {
-    if (F(S32, p, 0x7a8) != 0) {
-        unsigned n = F(Array<GP(char)>*, p, 0x7a4)->count;
-        for (unsigned i = 0; i < n;) {
-            Array<GP(char)>* a = F(Array<GP(char)>*, p, 0x7a4);
-            int idx = Ring(i, a->count);
-            i++;
-            char* e = a->data[idx];
-            if (e) ((El*)e)->d6(3);
-        }
-    }
-    F(Array<GP(char)>*, p, 0x7a4)->Clear();
-}
-
-// Per-frame handler of a held/grabbed item: find the target (fn_800863A8), register it in the
-// holder's list (+0x7a4) with its pull vector, run the target's attach callback, and handle the
-// release cases (type 0x35 spawns an effect, anything else destroys the list).
-extern "C" void fn_800933A8(char* p) {
-    fn_801E4F90(p);
-    if (F(S32, p, 0x250) == 0) return;
-    if (F(S32, lbl_803D525C, 0x3c) == 0) return;
-    if (F(S32, lbl_803D525C, 0x10) == 0) return;
-    char* obj = fn_800863A8(p + 0x5cc, 1);
-    if (obj) {
-    struct { int a; char* b; } q2;
-    q2.b = 0;
-    Vec3f x18;
-    Vec3f x24;
-    PORT_TEMP0(S32, zero);
-    zero = 0;
-    if (((Pf*)obj)->s3(p, &q2, p + 0x7a4) != 0 && q2.b != 0) {
-        char* tgt = q2.b;
-        int found = -1;
-        if (((P0*)F(GP(char), obj, 0))->s1() == 0) {      // only a live source searches the list; a finished one always grabs
-            Array<GP(char)>* A = F(Array<GP(char)>*, p, 0x7a4);
-            if (A != 0) {
-                unsigned n = A->count;
-                for (unsigned i = 0; i < n; i++) {
-                    int idx = Ring(i, A->count);
-                    if (A->data[idx] == tgt) { found = i; break; }
-                }
-            }
-        }
-        {
-            if (found == -1) {
-                if (F(S32, F(GP(char), obj, 0), 0) == 0x37) {
-                    float a = F(F32, p, 0x2a4);
-                    float ang = lbl_80406F88 * lbl_80355B70[0] + a;
-                    float sn = fn_8018D424(ang);
-                    float cs = fn_8018D25C(ang);
-                    x24.x = sn;
-                    x24.y = lbl_80355B74[0];
-                    x24.z = cs;
-                }
-                char* tt = tgt;
-                F(Array<GP(char)>*, p, 0x7a4)->Add(tt);
-                char* t2 = tgt;
-                float a = ((Pf*)obj)->s4();
-                float b = ((Pf*)obj)->s5();
-                ((Tg*)t2)->s35(p, obj, &x18, &x24, t2 + 0x64, &zero, a, b);     // the original leaves the 8th integer argument (r10) unset
-                if (F(S32, p, 0x784) != 0) fn_800939F8(p, 0);
-                if (((P0*)F(GP(char), obj, 0))->s1() == 0) fn_80078084(obj, &x18);
-            }
-        }
-    }
-    if (F(S32, F(GP(char), obj, 0), 0) == 0x35) {
-        Vec3f V;
-        fn_8023BE98(&V, p, F(U8, p, 0x7bc));
-        F(Vec3f, p, 0x7b0) = V;
-        F(F32, p, 0x7b4) = F(F32, p, 0x7b4) + lbl_80355B78[0];
-        if (F(S32, p, 0x7ac) == 0) F(S32, p, 0x7ac) = fn_80293088(lbl_8034B934, p + 0x7b0, 0, 0, 0, 0, 0, 0, -1);
-        if (fn_80084CB0(obj) != 0 && F(S32, p, 0x7ac) != 0) {
-            fn_80294BF0(F(S32, p, 0x7ac));
-            F(S32, p, 0x7ac) = 0;
-        }
-        return;
-    }
-    if (fn_800939F0(p) != 0) return;
-        DeleteLoop(p);
-    } else {
-        int t = F(S32, p, 0x7ac);
-        if (t) {
-            fn_80294BF0(t);
-            F(S32, p, 0x7ac) = 0;
-        }
-        DeleteLoop(p);
-    }
+struct Clock { char p0[0x10]; S32 running; char p14[0x28]; S32 active; };
+extern "C" Clock lbl_803D525C;
+struct WeaponDef { S32 type; char p4[0x44]; VS1(a) virtual int State(); };
+struct RingRefA;
+struct Weapon {
+    GP(WeaponDef) def;
+    char p4[0x4c];
+    VS3(a)
+    virtual int Trace(Holder* owner, Hit* hit, RingRefA* list);
+    virtual float Damage();
+    virtual float Force();
+};
+struct Actor {
+    char p0[0x30];
+    VS6(a)
+    virtual ~Actor();
+    VS8(b) VS8(c) VS8(d) VS4(e)
+    virtual void OnHit(Holder* by, Weapon* w, Vec3f* pos, Vec3f* normal, float a, float b, char* xf, S32* res, int surface);
+};
+template <class T> struct Ring {
+    typedef GP(T) E;
+    GP(E) data;
+    S32 count, cap, grow, clearOnFree;
+    E& operator[](int k) { return data[k]; }
+    int Wrap(int k) const { int c = count; while (k < 0) k += c; while (k >= c) k -= c; return k; }
+    E& At(int k) { k = Wrap(k); return (*this)[k]; }
+    void Insert(int i, const E& v)
     {
-        Array<GP(char)>* A = F(Array<GP(char)>*, p, 0x7a4);
-        if (A->data) delete A->data;
-        A->data = 0;
-        A->count = 0;
-        A->cap = 0;
+        if (count == cap) {
+            int oldSize = count * 4;
+            int newSize = (count + grow) * 4;
+            E* nd = (E*)new char[newSize];
+            if (!nd) return;
+            if (data) {
+                memcpy(nd, data, oldSize);
+                if (data) delete data;
+            }
+            data = nd;
+            cap = cap + grow;
+            if (clearOnFree) memset((char*)nd + oldSize, 0, newSize - oldSize);
+        }
+        E* d = data;
+        E* at = d + i;
+        int tail = count - i;
+        if (tail) memmove(at + 1, at, tail * 4);
+        d[i] = v;
+        count++;
+    }
+    void Add(const E& v) { Insert(count, v); }
+    void Clear() { if (clearOnFree && data) memset(data, 0, cap * sizeof(data[0])); count = 0; }
+    void Free() { if (data) delete data; count = 0; cap = 0; data = 0; }
+};
+struct RingRefA {
+    GP(Ring<Actor>) r;
+    S32 owns;
+    int Find(Actor* v)
+    {
+        if (!r) return -1;
+        unsigned n = r->count;
+        for (unsigned i = 0; i < n; i++)
+            if (r->At(i) == v) return i;
+        return -1;
+    }
+    void Add(Actor* v) { r->Add(v); }
+    void Clear()
+    {
+        if (owns) {
+            unsigned n = r->count;
+            for (unsigned i = 0; i < n; i++) delete r->At(i);
+        }
+        r->Clear();
+    }
+    void Free() { Clear(); r->Free(); }
+};
+struct Holder {
+    char p0[0x250];
+    S32 f250;
+    char p254[0x50];
+    F32 heading;           // 0x2a4
+    char p2a8[0x324];
+    char slots[0x1b8];     // 0x5cc
+    S32 f784;              // 0x784
+    char p788[0x1c];
+    RingRefA parts;        // 0x7a4
+    S32 effect;            // 0x7ac
+    Vec3f effectPos;       // 0x7b0
+    U8 bone;               // 0x7bc
+};
+// Per-frame update of a held weapon: trace it (Hit gets the actor it touches), register a new actor in the list +0x7a4 and
+// call its hit handler; type 0x35 shows an effect at the muzzle, the others empty the list when fn_800939F0 is 0. With no
+// weapon the effect and the list are released.
+extern "C" void fn_800933A8(Holder* o)
+{
+    fn_801E4F90(o);
+    if (!o->f250 || !lbl_803D525C.active || !lbl_803D525C.running) return;
+    Weapon* w = fn_800863A8(o->slots, 1);
+    if (w) {
+        PORT_TEMP0(Hit, hit);
+        if (w->Trace(o, &hit, &o->parts) && hit.actor) {
+            do {
+                if (!w->def->State() && o->parts.Find(hit.actor) != -1) break;
+                if (w->def->type == 0x37) {
+                    float h = o->heading;
+                    float a = lbl_80406F88 * 225.0f + h;
+                    hit.normal.Set(fn_8018D424(a), 0.0f, fn_8018D25C(a));
+                }
+                o->parts.Add(hit.actor);
+                PORT_TEMP0(S32, res);
+                res = 0;
+                hit.actor->OnHit(o, w, &hit.pos, &hit.normal, w->Damage(), w->Force(), (char*)(Actor*)hit.actor + 0x64, &res, hit.surface);
+                if (o->f784) fn_800939F8(o, 0);
+                if (!w->def->State()) fn_80078084(w, &hit.pos);
+
+            } while (0);
+        }
+        if (w->def->type == 0x35) {
+            const char* name = "Sphere";
+            o->effectPos = fn_8023BE98(o, o->bone);
+            Vec3f& p = o->effectPos;
+            p.y += 0.1f;
+            if (!o->effect) o->effect = fn_80293088(name, &o->effectPos, 0, 0, 0, 0, 0, 0, -1);
+            if (fn_80084CB0(w) && o->effect) {
+                fn_80294BF0(o->effect);
+                o->effect = 0;
+            }
+        } else if (!fn_800939F0(o)) {
+            o->parts.Free();
+        }
+    } else {
+        if (o->effect) {
+            fn_80294BF0(o->effect);
+            o->effect = 0;
+        }
+        o->parts.Free();
     }
 }
