@@ -15,6 +15,7 @@ import json
 import math
 import os
 import platform
+import re
 import sys
 from pathlib import Path
 from typing import (
@@ -748,7 +749,7 @@ def generate_build_ninja(
         n.comment("Rewrite .sdata2 small data relocations to SN's r13 addressing")
         n.rule(
             name="sn_sda",
-            command=f"$python {sn_sda} --symbols {config.sn_sda['symbols']} --sda-base {config.sn_sda['sda_base']:#x} $in $out",
+            command=f"$python {sn_sda} --symbols {config.sn_sda['symbols']} --sda-base {config.sn_sda['sda_base']:#x} $literals $in $out",
             description="SDA $out",
         )
         n.newline()
@@ -909,6 +910,13 @@ def generate_build_ninja(
     def map_path(path: Path) -> Path:
         return path.parent / (path.name + ".MAP")
 
+    owns_rodata = set()
+    if config.sn_sda is not None:
+        splits = Path(config.sn_sda["splits"]).read_text(encoding="utf-8")
+        owns_rodata = {
+            match[1] for match in re.finditer(r"(?m)^(\S+):\n(?:\t.*\n)*?\t\.rodata\s", splits)
+        }
+
     class LinkStep:
         def __init__(self, config: BuildConfigModule) -> None:
             self.name = config["name"]
@@ -920,10 +928,14 @@ def generate_build_ninja(
         def add(self, obj: Path) -> None:
             if config.sn_sda is not None:
                 fixed = build_path / "sda" / obj.relative_to(build_path) if obj.is_relative_to(build_path) else build_path / "sda" / obj
+                # One-function units borrow retail's literals unless a split says they own them
+                unit = f"game/{obj.stem}.cpp"
+                borrows = obj.parent == build_path / "src" / "game" and unit not in owns_rodata
                 n.build(
                     outputs=fixed,
                     rule="sn_sda",
                     inputs=obj,
+                    variables={"literals": f"--retail {config.sn_sda['retail']}"} if borrows else None,
                     implicit=[config.tools_dir / "sn_sda.py", config.sn_sda["symbols"]],
                 )
                 obj = fixed

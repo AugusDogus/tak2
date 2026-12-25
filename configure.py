@@ -265,6 +265,8 @@ cflags_prodg = [
 config.sn_sda = {
     "symbols": Path("config") / config.version / "symbols.txt",
     "sda_base": 0x8040CCE0,
+    "splits": Path("config") / config.version / "splits.txt",
+    "retail": Path("orig") / config.version / "sys" / "main.dol",
 }
 
 config.linker_version = "GC/1.3.2"

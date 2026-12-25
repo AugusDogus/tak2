@@ -13,17 +13,26 @@
 # then resolves it against r13 and emits the same offset SN's linker did. Addresses come
 # from symbols.txt, which is exact for a matching build.
 #
+# With --retail it also lends retail's literals to a one-function unit. SN's compiler pools
+# strings and constants per source file, and retail's files hold many functions, so a
+# single function cannot own its literals: others use the same copies. Each literal the
+# unit defines is located through the retail code that loads it, compared byte for byte,
+# and then dropped in favour of the retail copy.
+#
 # Usage:
-#   python3 tools/sn_sda.py --symbols config/G2FE78/symbols.txt --sda-base 0x8040CCE0 in.o out.o
+#   python3 tools/sn_sda.py --symbols config/G2FE78/symbols.txt --sda-base 0x8040CCE0
+#       [--retail orig/G2FE78/sys/main.dol] in.o out.o
 ###
 
 import argparse
+import bisect
 import re
 import shutil
 import struct
 import sys
 from typing import Dict, List, Tuple
 
+R_PPC_ADDR16_LO, R_PPC_ADDR16_HA = 4, 6
 R_PPC_EMB_SDA21 = 109
 SHT_SYMTAB = 2
 SHT_RELA = 4
@@ -175,19 +184,112 @@ def fix_object(
     return elf.write(), count
 
 
+class Dol:
+    def __init__(self, path: str) -> None:
+        with open(path, "rb") as f:
+            self.data = f.read()
+        words = struct.unpack_from(">54I", self.data)
+        self.sections = [(words[18 + i], words[i], words[36 + i]) for i in range(18)]
+
+    def read(self, address: int, size: int) -> bytes:
+        for start, offset, length in self.sections:
+            if start <= address and address + size <= start + length:
+                return self.data[offset + address - start :][:size]
+        sys.exit(f"sn_sda: {address:#x} is not in the retail DOL")
+
+
+def borrow_literals(data: bytes, symbols: Dict[str, Tuple[str, int]], retail: Dol, obj_name: str) -> bytes:
+    elf = Elf(data)
+    names = [elf.name(i) if i else "" for i in range(elf.shnum)]
+    if ".rodata" not in names or not elf.contents[names.index(".rodata")]:
+        return data
+    rodata, text = names.index(".rodata"), names.index(".text")
+    symtab_index = next(i for i, h in enumerate(elf.sections) if h[1] == SHT_SYMTAB)
+    strtab_index = elf.sections[symtab_index][6]
+    symtab, strtab = bytearray(elf.contents[symtab_index]), bytearray(elf.contents[strtab_index])
+
+    def fail(message: str) -> None:
+        sys.exit(f"sn_sda: {obj_name}: {message}")
+
+    # Retail address of offset 0 of this object's .text
+    bases = set()
+    for off in range(0, len(symtab), 16):
+        st_name, value, _, _, shndx = struct.unpack_from(">IIIBxH", symtab, off)
+        name = strtab[st_name : strtab.index(b"\0", st_name)].decode()
+        if shndx == text and symbols.get(name, ("",))[0] == ".text":
+            bases.add(symbols[name][1] - value)
+    if len(bases) != 1:
+        fail(f"needs exactly one retail position for .text, found {len(bases)}")
+    text_base = bases.pop()
+
+    # (relocation table, offset in it, relocation type, place, offset of the literal)
+    uses: List[Tuple[int, int, int, int, int]] = []
+    fields: Dict[Tuple[int, int], set] = {}
+    for index, hdr in enumerate(elf.sections):
+        if hdr[1] != SHT_RELA:
+            continue
+        for off in range(0, len(elf.contents[index]), 12):
+            place, info, addend = struct.unpack_from(">IIi", elf.contents[index], off)
+            value, shndx = struct.unpack_from(">4xI4x2xH", symtab, (info >> 8) * 16)
+            if shndx != rodata:
+                continue
+            kind, literal = info & 0xFF, value + addend
+            if hdr[7] != text or kind not in (R_PPC_ADDR16_HA, R_PPC_ADDR16_LO):
+                fail(f"a literal is used by relocation type {kind} in {names[hdr[7]]}")
+            uses.append((index, off, kind, place, literal))
+            fields.setdefault((literal, kind), set()).add(retail.read(text_base + (place & ~3) + 2, 2))
+
+    addresses: Dict[int, int] = {}
+    for literal in sorted({use[4] for use in uses}):
+        high = fields.get((literal, R_PPC_ADDR16_HA), set())
+        low = fields.get((literal, R_PPC_ADDR16_LO), set())
+        if len(high) != 1 or len(low) != 1:
+            fail(f"retail does not load the literal at .rodata+{literal:#x} from one address")
+        addresses[literal] = (struct.unpack(">H", high.pop())[0] << 16) + struct.unpack(">h", low.pop())[0]
+    ends = [*list(addresses)[1:], len(elf.contents[rodata])]
+    for (literal, address), end in zip(addresses.items(), ends):
+        ours = elf.contents[rodata][literal:end]
+        # Trailing zeros may be padding that retail does not have here.
+        size = max(len(ours.rstrip(b"\0")), min(len(ours), 4 if not any(ours) else 0))
+        if retail.read(address, size) != ours[:size]:
+            fail(f"the literal at .rodata+{literal:#x} differs from retail at {address:#x}")
+
+    labels = sorted((address, name) for name, (section, address) in symbols.items()
+                    if section == ".rodata" and name.startswith("lbl_"))
+    indices: Dict[str, int] = {}
+    tables = {use[0]: bytearray(elf.contents[use[0]]) for use in uses}
+    for table, off, kind, place, literal in uses:
+        at = bisect.bisect_right(labels, (addresses[literal], "~")) - 1
+        address, name = labels[at]
+        if name not in indices:
+            indices[name] = len(symtab) // 16
+            symtab += struct.pack(">IIIBBH", len(strtab), 0, 0, (STB_GLOBAL << 4) | STT_NOTYPE, 0, 0)
+            strtab += name.encode() + b"\0"
+        struct.pack_into(">IIi", tables[table], off, place, (indices[name] << 8) | kind, addresses[literal] - address)
+    for table, contents in tables.items():
+        elf.contents[table] = bytes(contents)
+    elf.contents[symtab_index], elf.contents[strtab_index] = bytes(symtab), bytes(strtab)
+    elf.contents[rodata] = b""
+    elf.sections[rodata][8] = 1  # an empty section must not align its neighbours
+    return elf.write()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--symbols", required=True, help="symbols.txt")
     parser.add_argument("--sda-base", required=True, type=lambda s: int(s, 0))
+    parser.add_argument("--retail", help="retail DOL: use its copies of the unit's literals")
     parser.add_argument("input")
     parser.add_argument("output")
     args = parser.parse_args()
 
     symbols = load_symbols(args.symbols)
     with open(args.input, "rb") as f:
-        data = f.read()
+        data = original = f.read()
+    if args.retail:
+        data = borrow_literals(data, symbols, Dol(args.retail), args.input)
     out, _ = fix_object(data, symbols, args.sda_base, pick_anchor(symbols), args.input)
-    if out is data:
+    if out is original:
         shutil.copyfile(args.input, args.output)
     else:
         with open(args.output, "wb") as f:
