@@ -19,8 +19,6 @@
 extern "C" {
 extern const S32 kChainMaskWind;                          // kChainWind
 
-void RegisterVector(AvatarTuning* tuning, Vec3f* value, const char* name, int, float x, float y, float z, float minX, float minY,
-    float minZ, float maxX, float maxY, float maxZ) asm("TunableVec3");
 // As built-in functions they give other code in RopeLaunch.
 float call_sinf(float) asm("sinf");
 float call_cosf(float) asm("cosf");
@@ -109,13 +107,13 @@ AvatarModeRope::~AvatarModeRope()
 
 void AvatarModeRope::Init()
 {
-    RegisterVector(&avatar->tuning, &RopeRetrievePos, "RopeRetrievePos", 0, 0.0f, 0.35f, 0.3f, -1.5f, 0.0f, -0.5f, 1.5f, 2.0f,
+    TunableVec3(&avatar->tuning, &RopeRetrievePos, "RopeRetrievePos", 0, 0.0f, 0.35f, 0.3f, -1.5f, 0.0f, -0.5f, 1.5f, 2.0f,
         1.5f);
     AvatarConfig__RegisterFloatSetting(&avatar->tuning, &RopeRetrieveRadius, "RopeRetrieveRadius", 0.5f, 0.0f, 2.0f, 0);
     AvatarConfig__RegisterFloatSetting(&avatar->tuning, &RopeRetrieveRate, "RopeRetrieveRate", 3.0f, 0.0f, 5.0f, 0);
-    RegisterVector(&avatar->tuning, &RopeGrabPos, "RopeGrabPos", 0, 0.0f, 0.7f, 0.0f, -1.5f, 0.0f, -0.5f, 1.5f, 2.0f, 1.5f);
+    TunableVec3(&avatar->tuning, &RopeGrabPos, "RopeGrabPos", 0, 0.0f, 0.7f, 0.0f, -1.5f, 0.0f, -0.5f, 1.5f, 2.0f, 1.5f);
     AvatarConfig__RegisterFloatSetting(&avatar->tuning, &RopeGrabRadius, "RopeGrabRadius", 0.2f, 0.0f, 1.0f, 0);
-    RegisterVector(&avatar->tuning, &RopeFootPos, "RopeFootPos", 0, 0.0f, 0.0f, 0.0f, -1.5f, 0.0f, -0.5f, 1.5f, 2.0f, 1.5f);
+    TunableVec3(&avatar->tuning, &RopeFootPos, "RopeFootPos", 0, 0.0f, 0.0f, 0.0f, -1.5f, 0.0f, -0.5f, 1.5f, 2.0f, 1.5f);
     AvatarConfig__RegisterFloatSetting(&avatar->tuning, &RopeMaxHeadingRate, "RopeMaxHeadingRate", 3.0f, 0.0f, 5.0f, 0);
     AvatarConfig__RegisterFloatSetting(&avatar->tuning, &RopeMaxAscentRate, "RopeMaxAscentRate", 1.0f, 0.0f, 5.0f, 0);
     AvatarConfig__RegisterFloatSetting(&avatar->tuning, &RopeMaxDescentRate, "RopeMaxDescentRate", 2.5f, 0.0f, 5.0f, 0);

@@ -29,11 +29,6 @@ enum { ANIM_HIT_IN_ARENA = 0x6D00 };
 // Event number: a flying avatar touched the receiver. The data is the avatar.
 enum { kEventTouchedInFlight = 0x014 };
 
-extern "C" {
-
-void SendEvent_UpdraftMode(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
-}
-
 AvatarModeUpdraft::AvatarModeUpdraft(CAvatar* avatar)
     : AvatarMode(avatar), fan(avatar, this), squirrel(avatar, this), chicken(avatar, this), arena(avatar, this)
 {
@@ -310,11 +305,11 @@ void AvatarModeUpdraft::Hit(const Vec3f& pos, const Vec3f& dir, int kind, int a,
 
 void AvatarModeUpdraft::UpdateAppear() { next->UpdateAppear(); }
 
-// The avatar touched something: tells it if it is a CSimple.
+// The avatar touched something: tells it if it is a CSimple. The sender is the mode, not an actor.
 void AvatarModeUpdraft::Touch(void* other)
 {
     if (IsType(other, kClass_Simple))
-        SendEvent_UpdraftMode(&gEvents, EVENT_TO_ACTORS | kEventTouchedInFlight, avatar, this, (CSimple*)other);
+        CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | kEventTouchedInFlight, avatar, (CActor*)this, (CSimple*)other);
 }
 
 AvatarUpdraftState::AvatarUpdraftState(CAvatar* avatar, AvatarModeUpdraft* mode) : AvatarState(avatar) { this->mode = mode; }

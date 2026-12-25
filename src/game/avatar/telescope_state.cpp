@@ -14,15 +14,6 @@
 extern "C" {
 extern Vec3f kUpVector;                              // up vector of the camera
 
-GeneralCamera* FindGeneralCamera(CameraStack* stack, int type) asm("CameraStack__Find");
-void SetCameraEye(GeneralCamera* camera, const Vec3f& eye) asm("GeneralCamera__SetEye");
-void SetCameraUp(GeneralCamera* camera, const Vec3f& up) asm("GeneralCamera__SetUp");
-const Vec3f& GetCameraEye(GeneralCamera* camera) asm("GeneralCamera__GetEye");
-const Vec3f& GetCameraUp(GeneralCamera* camera) asm("GeneralCamera__GetUp");
-CWorld* GetWorld() asm("CWorld__GetInstance");
-float SetFieldOfView(CWorld* world, float degrees) asm("CWorld__SetFieldOfView");     // returns the previous one
-Instance* FindInstance(LoadContext* files, const char* name, const char* kind, int searchActors) asm("LoadContext__FindInstanceByName");
-CActor* FindSimple(const char* name) asm("CActorMgr__FindSimpleByName");
 }
 
 static U32 white = 0xFFFFFFFF;
@@ -64,21 +55,21 @@ void AvatarRoamTelescope::Begin()
     HintTable__Show(&gGame->hints, 0, 0.0f, 0);
 
     avatar->camera->SetMode(kGeneralCam);
-    GeneralCamera* camera = FindGeneralCamera(&avatar->camera->stack, kGeneralCam);
-    savedUp = GetCameraUp(camera);
+    GeneralCamera* camera = (GeneralCamera*)CameraStack__Find(&avatar->camera->stack, kGeneralCam);
+    savedUp = GeneralCamera__GetUp(camera);
     static Vec3f eyeOffset(0.0f, 2.0f, 0.0f);
-    SetCameraEye(camera, telescope->pos + eyeOffset);
-    SetCameraUp(camera, kUpVector);
+    GeneralCamera__SetEye(camera, telescope->pos + eyeOffset);
+    GeneralCamera__SetUp(camera, kUpVector);
 
     Instance* lookAt = 0;
     if (strlen(LinkedInstance(telescope)))
-        lookAt = FindInstance(&gDataPath, LinkedInstance(telescope), 0, 0);
+        lookAt = LoadContext__FindInstanceByName(&gDataPath, LinkedInstance(telescope), 0, 0);
     if (!lookAt) {
-        CActor* actor = FindSimple(LinkedInstance(telescope));
+        CActor* actor = CActorMgr__FindSimpleByName(LinkedInstance(telescope));
         if (actor) lookAt = actor->ts;
     }
     if (lookAt) {
-        direction = lookAt->mtx.Pos() - GetCameraEye(camera);
+        direction = lookAt->mtx.Pos() - GeneralCamera__GetEye(camera);
     } else {
         CCameraMgr* view = avatar->camera;
         float heading = Atan2(-view->rot.m[6], -view->rot.m[8]);
@@ -86,7 +77,7 @@ void AvatarRoamTelescope::Begin()
     }
     GeneralCamera__SetDir(camera, direction);
     zoom = 25.0f;
-    savedFov = SetFieldOfView(GetWorld(), zoom);
+    savedFov = CWorld__SetFieldOfView(CWorld__GetInstance(), zoom);
     restYaw = Yaw(direction);
     restPitch = Pitch(direction);
     yaw = restYaw;
@@ -107,8 +98,8 @@ void AvatarRoamTelescope::Begin()
 
 void AvatarRoamTelescope::End()
 {
-    SetCameraUp(FindGeneralCamera(&avatar->camera->stack, kGeneralCam), savedUp);
-    SetFieldOfView(GetWorld(), savedFov);
+    GeneralCamera__SetUp((GeneralCamera*)CameraStack__Find(&avatar->camera->stack, kGeneralCam), savedUp);
+    CWorld__SetFieldOfView(CWorld__GetInstance(), savedFov);
     avatar->camera->SetMode(kFollowCam);
     FollowCamera__Reset(&gWorld->followCameras[avatar->playerIndex]);
     for (int i = 0; i < 4; i++) {
@@ -148,10 +139,10 @@ void AvatarRoamTelescope::OnStick(float x, float y)
 
     Vec3f direction;
     direction.Set(sinf(yaw), sinf(pitch), cosf(yaw));
-    GeneralCamera__SetDir(FindGeneralCamera(&avatar->camera->stack, kGeneralCam), direction);
+    GeneralCamera__SetDir((GeneralCamera*)CameraStack__Find(&avatar->camera->stack, kGeneralCam), direction);
 
     zoom -= zoomY;
     zoom = Max(zoom, 5.0f);
     zoom = Min(zoom, 40.0f);
-    SetFieldOfView(GetWorld(), zoom);
+    CWorld__SetFieldOfView(CWorld__GetInstance(), zoom);
 }

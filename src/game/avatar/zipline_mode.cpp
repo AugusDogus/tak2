@@ -35,7 +35,6 @@ extern "C" {
 // The hands from the position of the avatar.
 Vec3f gZiplineHandOffset(0.0f, 0.75f, 0.0f);
 
-FollowCamera* FindFollowCamera(CameraStack* stack, int type) asm("CameraStack__Find");
 }
 
 static inline Vec3f Direction(const Vec3f& from, const Vec3f& to) { return to - from; }
@@ -94,7 +93,7 @@ AvatarState* AvatarModeZipline::Begin()
     effect = (char*)ParticleEmitter__Create("Zipline", &grip, 0, 0, 0, 0, 0, 0, -1);
     smokeDelay = 2.0f;
     if (avatar->camera->stack.CurrentId() == kFollowCam) {
-        FollowCamera* camera = FindFollowCamera(&gCameraMgr->stack, kFollowCam);
+        FollowCamera* camera = (FollowCamera*)CameraStack__Find(&gCameraMgr->stack, kFollowCam);
         savedCameraHeight = camera->defaultHeight;
         FollowCamera__SetHeight(camera, 0, 1.75f);
         FollowCamera__SlowDown(camera, 1);
@@ -117,7 +116,7 @@ void AvatarModeZipline::End()
         smokeEffect = 0;
     }
     if (avatar->camera->stack.CurrentId() == kFollowCam) {
-        FollowCamera* camera = FindFollowCamera(&gCameraMgr->stack, kFollowCam);
+        FollowCamera* camera = (FollowCamera*)CameraStack__Find(&gCameraMgr->stack, kFollowCam);
         FollowCamera__SetHeight(camera, 0, savedCameraHeight);
         FollowCamera__SlowDown(camera, 1);
     }

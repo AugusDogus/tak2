@@ -64,11 +64,6 @@ struct SwimRecord {
 };
 SIZE_CHECK(SwimRecord, 0x84);
 
-extern "C" {
-// Returns the number of the pool, or WATER_NONE.
-int SplashMgr_CastSegment(CSplashMgr* pools, const Segment* segment, WaterHit* hit, Vec3f* flow) asm("Water__CastSegmentPools");
-}
-
 // Is the water at pos deep enough? The ground is searched from pos down, or from the height 20 down if nothing is below pos, and the
 // ceiling from pos up.
 int AvatarModeSwim::AcceptsStart(Vec3f* pos, float heading)
@@ -439,7 +434,7 @@ int Water__FindSurfaceNear(Vec3f* pos, F32* height, S32* pool, Vec3f* flow, floa
     segment.a.y += 0.01f;
     segment.b.Set(pos->x, floor, pos->z);
     if (Water__CastSegment(gWater, &segment, &hit, flow) ||
-        (*pool = SplashMgr_CastSegment(gSplashes, &segment, &hit, flow)) != WATER_NONE)
+        (*pool = Water__CastSegmentPools(gSplashes, &segment, &hit.pos, flow)) != WATER_NONE)
         found = 1;
     *pool = Water__CastSegmentGetPool(gWater, &segment, &hit);
     if (found) *height = Y(hit.pos);
@@ -447,7 +442,7 @@ int Water__FindSurfaceNear(Vec3f* pos, F32* height, S32* pool, Vec3f* flow, floa
     segment.a.y -= 0.02f;
     int above = WATER_NONE;
     if (Water__CastSegment(gWater, &segment, &hit, flow) ||
-        (above = SplashMgr_CastSegment(gSplashes, &segment, &hit, flow)) != WATER_NONE) {
+        (above = Water__CastSegmentPools(gSplashes, &segment, &hit.pos, flow)) != WATER_NONE) {
         if (!found || !(Y(hit.pos) - pos->y >= pos->y - *height)) {
             *height = Y(hit.pos);
             *pool = above;
@@ -496,7 +491,7 @@ int AvatarModeSwim__FindSurfacePoint(AvatarModeSwim* self, Vec3f* pos)
     WaterHit hit;
     int found = Water__CastSegment(gWater, &segment, &hit, 0);
     int pool = WATER_NO_POOL;
-    if (!found) pool = SplashMgr_CastSegment(gSplashes, &segment, &hit, 0);
+    if (!found) pool = Water__CastSegmentPools(gSplashes, &segment, &hit.pos, 0);
     *pos = hit.pos;
     return pool;
 }

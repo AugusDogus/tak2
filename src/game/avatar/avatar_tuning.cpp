@@ -156,9 +156,9 @@ void AvatarConfig__RegisterStringSetting(AvatarTuning* self, char* target, const
     if (self->fileName) VarString__Create(gConsole, self->fileName, name, target, size, 0, notify ? kSettingChanged : -1, 0);
 }
 
-// The callers also pass the maximum of z, as a ninth float.
+// The maximum of z is not passed on.
 void TunableVec3(AvatarTuning* self, Vec3f* target, const char* name, int notify, float x, float y, float z, float minX, float minY,
-    float minZ, float maxX, float maxY)
+    float minZ, float maxX, float maxY, float maxZ)
 {
     target->x = x;
     target->y = y;

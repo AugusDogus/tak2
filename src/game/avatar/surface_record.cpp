@@ -2,18 +2,16 @@
 #include "game/functions.h"
 #include "game/avatar_modes.h"
 
-extern "C" {
-const char* GetColumnName(SurfacePairTable* table, int column) asm("AvatarSurfaceTable__GetColumnName");
-
-}
-
 AvatarSurfaceRecord::AvatarSurfaceRecord() { properties = 0; }
 
 AvatarSurfaceRecord::~AvatarSurfaceRecord() { AvatarSurfaceRecord::FreeCells(); }
 
 extern "C" {
 // Name of a type of level surface.
-const char* AvatarSurfaceRecord__GetSurfaceName(AvatarSurfaceRecord* self, int surface) { return GetColumnName(self->table, surface); }
+const char* AvatarSurfaceRecord__GetSurfaceName(AvatarSurfaceRecord* self, int surface)
+{
+    return AvatarSurfaceTable__GetColumnName((AvatarSurfaceTable*)self->table, surface);
+}
 
 // The properties of a type of avatar surface on a type of level surface, 0 if the table has no such pair.
 AvatarSurface* AvatarSurfaceRecord__Find(AvatarSurfaceRecord* self, int avatarSurface, int surface)

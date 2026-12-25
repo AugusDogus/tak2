@@ -9,11 +9,6 @@
 #include "math/geom.h"
 #include "game/inline/avatar_helpers.h"
 
-extern "C" {
-FollowCamera* FindFollowCamera(CameraStack* stack, int type) asm("CameraStack__Find");
-UserCamera* FindUserCamera(CameraStack* stack, int type) asm("CameraStack__Find");
-}
-
 enum { kEventReset = EVENT_TO_AVATARS | 0x2C };
 
 // Animations of the avatar.
@@ -72,8 +67,8 @@ void AvatarThroneState::Begin()
     CNutcracker__StartRide(throne, (ControllerMap*)(char*)CAvatar__GetControllerMap(avatar));
     CAvatar__GetMount(mode)->rider = (CMover*)(CActor*)avatar;
     CameraStack* cameras = &avatar->camera->stack;
-    savedCameraDistance = FindFollowCamera(cameras, kFollowCam)->defaultDistance;
-    UserCamera* camera = FindUserCamera(cameras, kUserCam);
+    savedCameraDistance = ((FollowCamera*)CameraStack__Find(cameras, kFollowCam))->defaultDistance;
+    UserCamera* camera = (UserCamera*)CameraStack__Find(cameras, kUserCam);
     fn_80103440(camera);
     camera->player = avatar;
     UserCamera__Start(camera, kUserCamChaseFar);
@@ -82,10 +77,10 @@ void AvatarThroneState::Begin()
 void AvatarThroneState::End()
 {
     CameraStack* cameras = &avatar->camera->stack;
-    UserCamera* camera = FindUserCamera(cameras, kUserCam);
+    UserCamera* camera = (UserCamera*)CameraStack__Find(cameras, kUserCam);
     camera->player = avatar;
     UserCamera__End(camera);
-    FollowCamera__Reset(FindFollowCamera(cameras, kFollowCam));
+    FollowCamera__Reset((FollowCamera*)CameraStack__Find(cameras, kFollowCam));
 }
 
 // As FollowSupport, without the animation. The ride ends when the throne goes back to its start.

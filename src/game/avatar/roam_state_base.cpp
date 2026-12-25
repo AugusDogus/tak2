@@ -9,10 +9,6 @@
 #include "game/world.h"
 #include "math/geom.h"
 
-extern "C" {
-void TouchActor(AvatarModeRoam* mode, CActor* other) asm("AvatarModeRoam__Touch");
-}
-
 AvatarRoamState::AvatarRoamState(CAvatar* avatar, AvatarModeRoam* mode)
     : AvatarState(avatar), mode(mode), onStick(this, &AvatarRoamState::OnStick)
 {
@@ -34,7 +30,7 @@ void AvatarRoamState::EndStep(F32 dt) { AvatarModeRoam__EndStep(mode, dt); }
 void AvatarRoamState::AfterSteps() { AvatarModeRoam__AfterSteps(mode); }
 CollisionInterface* AvatarRoamState::GetCollision(CStageEntity* other) { return AvatarModeRoam__GetCollision(mode, other); }
 int AvatarRoamState::ResolveContact(CActor* other, Contact* contact, int arg) { return AvatarModeRoam__ResolveContact(mode, other, contact, arg); }
-void AvatarRoamState::Touch(CActor* other, Contact* contact) { TouchActor(mode, other); }
+void AvatarRoamState::Touch(CActor* other, Contact* contact) { AvatarModeRoam__Touch(mode, other, contact); }
 
 // The shape of the actor that the avatar stands on, or 0.
 ActorInterface* AvatarRoamState::GetIgnoredInterface()

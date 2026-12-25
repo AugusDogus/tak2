@@ -53,7 +53,6 @@ extern S32 gFinalFightRunning;                // the thwark is used in the last 
 extern GP(Task) gCurrentTask;           // the running task
 extern Vec3f kZeroVector;              // zero
 
-void SendEvent_RoamStandardAttacks(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
 }
 
 extern "C" {
@@ -142,7 +141,7 @@ void AvatarRoamStandard::Swing()
             find.unk_C = 0.0f;
             find.bestAngle = 0.0f;
             find.maxPitch = 0.0f;
-            SendEvent_RoamStandardAttacks(&gEvents, EVENT_TO_ACTORS | EVENT_FIND_TARGET, &find, this, 0);
+            CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | EVENT_FIND_TARGET, &find, (CActor*)this, 0);     // sender: the state
             ZeroVec(avatar->angVel);
             if (find.found) {
                 Vec3f direction;
@@ -582,7 +581,7 @@ void AvatarRoamStandard::SendGo()
     CSimple* target = (CSimple*)(CActor*)avatar->goReceiver;
     if (target) {
         EventHandler& handler = *target;
-        SendEvent_RoamStandardAttacks(&gEvents, EVENT_TO_ACTORS | EVENT_GO, 0, 0, &handler);
+        CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | EVENT_GO, 0, 0, &handler);
         avatar->goReceiver = 0;
     }
 }

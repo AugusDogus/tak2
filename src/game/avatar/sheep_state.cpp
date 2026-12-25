@@ -16,7 +16,6 @@
 extern "C" {
 extern GP(Task) gCurrentTask;                           // the task that runs
 
-FollowCamera* FindFollowCamera(CameraStack* stack, int type) asm("CameraStack__Find");
 }
 
 // AvatarRoamSheep::flags
@@ -100,7 +99,7 @@ void AvatarRoamSheep::Begin()
     CFloater__SetStationary((CFloater*)avatar->held, 1);
     CCameraMgr* view = avatar->camera;
     if (view->stack.CurrentId() == kFollowCam) {
-        FollowCamera* camera = FindFollowCamera(&view->stack, kFollowCam);
+        FollowCamera* camera = (FollowCamera*)CameraStack__Find(&view->stack, kFollowCam);
         savedCameraDistance = camera->defaultDistance;
         FollowCamera__SetDistance(camera, 0, -3.5f, 3.39e+38f);
     }
@@ -325,7 +324,7 @@ void SheepIsOn(AvatarRoamSheep* self)
     self->flags |= SHEEP_IS_ON;
     CCameraMgr* view = self->avatar->camera;
     if (view->stack.CurrentId() == kFollowCam)
-        FollowCamera__SetDistance(FindFollowCamera(&view->stack, kFollowCam), 0, self->savedCameraDistance, 3.39e+38f);
+        FollowCamera__SetDistance((FollowCamera*)CameraStack__Find(&view->stack, kFollowCam), 0, self->savedCameraDistance, 3.39e+38f);
     CAvatar* avatar = self->avatar;
     CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | EVENT_SHEEP_IS_ON, avatar->held, avatar, 0);
 }

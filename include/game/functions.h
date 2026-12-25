@@ -3644,7 +3644,7 @@ void AvatarTuning__Load(AvatarTuning* self);
 void AvatarConfig__RegisterFloatSetting(AvatarTuning* self, F32* target, const char* name, float value, float min, float max, int notify);
 void AvatarConfig__RegisterIntSetting(AvatarTuning* self, S32* target, const char* name, int value, int min, int max, int notify);
 void AvatarConfig__RegisterStringSetting(AvatarTuning* self, char* target, const char* name, const char* value, int size, int notify);
-void TunableVec3(AvatarTuning* self, Vec3f* target, const char* name, int notify, float x, float y, float z, float minX, float minY, float minZ, float maxX, float maxY);
+void TunableVec3(AvatarTuning* self, Vec3f* target, const char* name, int notify, float x, float y, float z, float minX, float minY, float minZ, float maxX, float maxY, float maxZ);
 void AvatarTuning__Changed(AvatarTuning* self);
 #endif
 #ifndef OWNS_8011D3C0
