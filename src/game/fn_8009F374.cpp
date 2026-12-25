@@ -1,2 +1,0 @@
-#include "port/types.h"
-extern "C" void fn_8009F374(char* p) { F32* m = (F32*)(PORT_F(GP(char), p, 0x80) + 0x10); m[0] = m[0] * PORT_F(F32, p, 0x43c); m[1] = m[1] * PORT_F(F32, p, 0x43c); m[2] = m[2] * PORT_F(F32, p, 0x43c); m[4] = m[4] * PORT_F(F32, p, 0x43c); m[5] = m[5] * PORT_F(F32, p, 0x43c); m[6] = m[6] * PORT_F(F32, p, 0x43c); m[8] = m[8] * PORT_F(F32, p, 0x43c); m[9] = m[9] * PORT_F(F32, p, 0x43c); m[10] = m[10] * PORT_F(F32, p, 0x43c); }

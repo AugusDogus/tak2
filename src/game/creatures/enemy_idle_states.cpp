@@ -1,0 +1,321 @@
+// State "idle" of six kinds of enemies: happy, angler spider, spider, octopus, shaman and puffer.
+#define OWNS_800BA2A8
+#include "game/functions.h"
+#include "game/avatar.h"
+#include "game/engine.h"
+#include "game/floater.h"
+#include "game/path.h"
+#include "game/script.h"
+
+// CEnemy::state, the ones used here.
+enum {
+    kStateIdle = 1,
+    kStateAlert = 2,
+    kStateAttack = 3,
+    kStateDying = 5,
+    kStateApproach = 7,
+    kStateBackAway = 9,
+    kStateHelpPartner = 10,
+    kStateSpecialAttack = 16,   // shots at the avatar from where it stands
+    kStateSeekTower = 21        // a happy on its way to a power tower
+};
+
+// CEnemy::phasingState
+enum { kPhasingInvisible = 4 };
+
+extern "C" {
+extern S32 lbl_80405F88;                // random seed
+
+void TurnToward(CEnemy* self, Vec3f point) asm("CEnemy_TurnToward");
+PathManager* GetPathManager() asm("GetPathMgr");
+Path* FindPath(PathManager* paths, const char* name, int) asm("PathManager__FindPath");
+}
+
+#define RANDOM(lo, hi) RandRange(&lbl_80405F88, lo, hi)
+static inline int CurrentAnim(const CEnemy* self) { return self->ts->threads[TS_THREAD_ANIM]->label; }
+static inline int ToBool(int v) { int r = 0; if (v) r = 1; return r; }
+static inline int HasGuise(const AvatarInventory* inventory) { int r = 1; if (inventory->guise == 0) r = 0; return r; }
+
+// Happy: flies along its patrol path or wanders around a point, and looks for something to attack.
+extern "C" void fn_800BA2A8(CEnemy* self)
+{
+    Vec3f d;
+    if (self->busy) return;
+    switch (self->statePhase) {
+    case 0:
+        if (!fn_800BA260(self) && self->prevState == 0) CActor_MarkForDeath(self, 0.0f);
+        CActor_StartAnimation(self, 0x100, 0, 0, 0);
+        if (self->patrol && self->prevState != kStateSeekTower) {
+            self->moveOn = 0;
+            self->turnOn = 0;
+            Path* path = FindPath(GetPathManager(), self->patrolPath, -1);
+            if (path) {
+                self->PathFollower_v11(path);
+                self->PathFollower_v12(0.0f);
+                self->Actor_v11(1);
+                fn_800B6808(self, 3);
+                return;
+            }
+        }
+        self->Actor_v11(0);
+        fn_800B6808(self, 1);
+        self->effectPos = self->CActor::pos;
+        if (self->prevState == kStateSeekTower) self->effectPos = self->CActor::pos;
+        else self->effectPos = self->home;
+        TurnToward(self, self->effectPos);
+        self->busyUntil = gTime.prevTime + 5.0f;
+        break;
+    case 3:     // on the path
+        if (!fn_800D3908(self) || self->teleportPoints) CEnemy_SetState(self, kStateSeekTower);
+        break;
+    case 1: {   // wanders around effectPos
+        const Vec3f& pos = self->CActor::pos;
+        if (LenSq(pos - self->aim) < 1.5f) {
+            d.Set(0.0f, 0.0f, 0.0f);
+            d.x = RANDOM(-1.5f, 1.5f);
+            SetY(d, RANDOM(-1.5f, 1.5f));
+            SetZ(d, RANDOM(-1.5f, 1.5f));
+            d = d + self->effectPos;
+            TurnToward(self, d);
+        } else {
+            d = self->aim - pos;
+            Normalize(d);
+            self->vel = d;
+            fn_80205B5C(self, self->aimYaw, 1.0f, 0.0f);
+        }
+        if (self->teleportPoints) {     // for a happy: it attacks
+            if (self->targetDistSq < self->alertDistSq) {
+                self->partner = (CEnemy*)self->target;
+                fn_800B6808(self, 5);
+            }
+        } else if (gTime.prevTime > self->busyUntil) {
+            self->busyUntil = gTime.prevTime + 5.0f;
+            if (fn_800D3714(self)) fn_800B6808(self, 5);
+        }
+        break;
+    }
+    case 5:
+        CEnemy_SetState(self, kStateApproach);
+        break;
+    }
+}
+
+// Angler spider. With phasing it waits invisibly, at a named point if it has them, among pickups that it scatters.
+extern "C" void fn_800BA818(CEnemy* self)
+{
+    if (self->busy) return;
+    if (self->phasingState) {
+        switch (self->statePhase) {
+        case 0:
+            if (self->phasingState == kPhasingInvisible) {
+                SfxLoop_Stop(&self->loopSounds[0]);
+                Sfx_Play3D("spiderAngler_glow_loop", self, 1.0f, 0.0f, &self->loopSounds[0]);
+                self->unk_948 = 1.0f;
+                if (self->teleportPoints) {
+                    TurnToward(self, *self->namedPoints[self->namedPoint]);
+                    self->CActor::pos = self->aim;
+                    fn_801E8C54(self, 0.0f);
+                }
+                if (fn_800D43A8(self, 6.0f) <= 4) fn_800D34A0(self);
+                self->ignoreInterface = 0;
+                self->ignoreActor = 0;
+                self->ignoredActor = 0;
+                CActor_StartAnimation(self, 0x100, 0, 0, 0);
+                fn_800B6808(self, 1);
+            }
+            break;
+        case 1:
+            if (self->targetDistSq < self->alertDistSq) {
+                if (self->phasingState == kPhasingInvisible) {
+                    SfxLoop_Stop(&self->loopSounds[0]);
+                    Vec3f p;
+                    Vec3f& at = p;
+                    p = self->CActor::pos;
+                    at.y += 0.8f;
+                    fn_800B6A34(self, 0);
+                    ParticleEffect_Spawn("NMAnglerFadeIn", &p, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+                    CEnemy_SetState(self, kStateSpecialAttack);
+                } else {
+                    CEnemy_SetState(self, kStateApproach);
+                }
+            }
+            break;
+        case 2:
+            break;
+        }
+    } else {
+        switch (self->statePhase) {
+        case 0:
+            CActor_StartAnimation(self, 0x100, 0, 0, 0);
+            fn_800B6808(self, 1);
+            break;
+        case 1:
+            if (self->targetDistSq < self->alertDistSq) CEnemy_SetState(self, kStateAlert);
+            break;
+        case 2:
+            break;
+        }
+    }
+}
+
+// Spider: becomes visible and waits for the avatar.
+extern "C" void fn_800BAA84(CEnemy* self)
+{
+    if (self->busy) return;
+    switch (self->statePhase) {
+    case 0:
+        fn_800B6A34(self, 0);
+        CActor_StartAnimation(self, 0x100, 0, 0, 0);
+        fn_800B6808(self, 1);
+        break;
+    case 1:
+        if (self->targetDistSq < self->alertDistSq) CEnemy_SetState(self, kStateAlert);
+        break;
+    case 2:
+        break;
+    }
+}
+
+// Octopus: stops flying, then stands or wanders and turns back at walls and edges.
+extern "C" void fn_800BAB20(CEnemy* self)
+{
+    if (self->busy) return;
+    switch (self->statePhase) {
+    case 0:
+        self->unk_7E4 = 0;
+        ts_SetVarInt(self->ts, TS_THREAD_ANIM, "doWander", ToBool(self->wander));
+        if (self->wander) fn_800D6B70(self);
+        self->vel = Vec3f(0.0f, 0.0f, 0.0f);
+        self->gravity = -9.0f;
+        fn_800B5FAC(self);
+        SfxLoop_Stop(&self->loopSounds[0]);
+        SfxLoop_Stop(&self->loopSounds[1]);
+        if (self->effects[0]) {
+            ParticleEmitter_Kill((void*)self->effects[0]);
+            self->effects[0] = 0;
+        }
+        fn_800D7AF4(self, 0.9f, 1.0f, 0.9f, 0.3f);
+        CActor_StartAnimation(self, 0x100, 1, 0, 0);
+        fn_800B6808(self, 1);
+        break;
+    case 1:
+        if (self->targetDistSq < self->alertDistSq) CEnemy_SetState(self, kStateAlert);
+        else if (CurrentAnim(self) == 0x101) fn_800B6808(self, 3);
+        break;
+    case 3:     // walks
+        if (self->targetDistSq < self->alertDistSq) {
+            CEnemy_SetState(self, kStateAlert);
+        } else if (CurrentAnim(self) == 0x102) {
+            fn_800B6808(self, 0);
+        } else if (fn_800D5BC8(self, self->settingSpeed)) {
+            self->moveOn = 0;
+            CMover_MoveForward(self, 0.0f);
+            fn_800B6808(self, 0);
+            CActor_StartAnimation(self, 0xE00, 1, 0, 0);
+            self->busy = 1;
+            self->busySince = gTime.prevTime;
+        }
+        break;
+    }
+}
+
+// Shaman: strolls about with random turns until it finds a dying partner of its group or the avatar comes near.
+// A stationary one stays and attacks from its place.
+extern "C" void fn_800BAD50(CEnemy* self)
+{
+    if (self->busy) return;
+    switch (self->statePhase) {
+    case 0:
+        if (self->isStationary) self->wantedSpeed = 0.0f;
+        else self->wantedSpeed = 1.5f;
+        self->wantedYaw = RANDOM(-1.0f, 1.0f);
+        self->unk_A34 = 0.1f;
+        self->unk_A28 = 0;
+        CActor_StartAnimation(self, 0x100, 1, 0, 0);
+        fn_800B6808(self, 1);
+        break;
+    case 1: {
+        if (self->isStationary) self->wantedSpeed = 0.0f;
+        else self->wantedSpeed = 1.5f;
+        self->wantedYaw = RANDOM(-1.0f, 1.0f);
+        self->unk_A34 = 0.1f;
+        self->unk_A28 = 0;
+        CEnemy* partner;
+        if (self->group) partner = (CEnemy*)fn_800DA5B8(self->group, self, kStateDying);
+        else partner = 0;
+        if (self->isStationary) {
+            if (partner && partner->statePhase == 5) {
+                self->partner = partner;
+                CEnemy_SetState(self, kStateHelpPartner);
+            }
+            if (self->targetDistSq < self->attackRangeSq && self->goal.y - self->CActor::pos.y <= 5.0f)
+                CEnemy_SetState(self, kStateAttack);
+        } else {
+            if (self->targetDistSq < 25.0f) {
+                CEnemy_SetState(self, kStateBackAway);
+            } else if (partner && partner->statePhase == 5) {
+                self->partner = partner;
+                CEnemy_SetState(self, kStateHelpPartner);
+            } else if (self->targetDistSq < 100.0f) {
+                CEnemy_SetState(self, kStateApproach);
+            }
+        }
+        break;
+    }
+    case 2:
+        break;
+    }
+}
+
+// Puffer: lies in wait and leaps up when the avatar comes near. It ignores an avatar in most disguises.
+extern "C" void fn_800BAF70(CEnemy* self)
+{
+    Vec3f v(0.0f, 0.0f, 0.0f);
+    self->moveOn = 0;
+    CMover_MoveForward(self, 0.0f);
+    if (self->busy) {
+        if (self->statePhase == 3) {
+            v.Set(0.0f, Y(self->vel) - gTime.dt * 30.0f, 0.0f);
+            self->vel = v;
+        }
+        return;
+    }
+    switch (self->statePhase) {
+    case 0: {
+        self->vel = v;
+        AvatarInventory* inventory = ((CAvatar*)self->target)->inventory;
+        if (HasGuise(inventory) && inventory->guise != AVATAR_ITEM_LOK && inventory->guise != AVATAR_ITEM_JIBOLBA &&
+            inventory->guise != AVATAR_ITEM_DEAD_JUJU)
+            return;
+        if (self->targetDistSq < self->alertDistSq) {
+            if (CurrentAnim(self) == 0x900) {
+                CActor_StartAnimation(self, 0xA00, 0, 0, 0);
+                self->busy = 1;
+                self->busySince = gTime.prevTime;
+                fn_800B6808(self, 1);
+            } else {
+                CEnemy_SetState(self, kStateAlert);
+            }
+        }
+        break;
+    }
+    case 1:     // leaps
+        fn_800D7AF4(self, 1.0f, 1.0f, 1.0f, -100.0f);
+        self->onGround = 0;
+        self->ts->scriptFlags &= ~0x10000000;
+        SetY(v, 16.0f);
+        self->vel = v;
+        self->busy = 1;
+        self->busySince = gTime.prevTime;
+        fn_800B6808(self, 3);
+        break;
+    case 3:
+        self->vel = v;
+        self->busyUntil = gTime.time + 1.0f;
+        fn_800B6808(self, 5);
+        break;
+    case 5:
+        if (self->busyUntil < gTime.time) CEnemy_SetState(self, kStateAlert);
+        break;
+    }
+}

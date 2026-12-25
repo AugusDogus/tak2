@@ -1,0 +1,133 @@
+// Script natives of the pickups: creating, launching, hiding and removing them.
+#define OWNS_800134DC
+#include "game/functions.h"
+#include "game/actor.h"
+#include "game/entity.h"
+#include "game/pickups.h"
+#include "game/script.h"
+
+extern "C" {
+extern S32 lbl_80405F88;            // random seed
+
+// Launches a feather, of a kind that depends on the health of the first player, from the point where a weapon hit the actor.
+// The argument is the record of the hit. The feather starts one unit from the point towards the actor of the record and
+// disappears after 10 seconds.
+void Pickup__SpawnFeatherFromWeaponHit(ts_Actor* ts, int thread) {
+    CSimple* self = (CSimple*)ts->actorInfo.actor;
+    int hit = ts_PopInt(ts, thread);
+    Vec3f dir, start, point, unused3, unused4;
+    int unused0, unused1, unused2;
+    CActor* actor;
+    Simple__GetWeaponHitInfo(hit, &unused0, &unused1, &actor, &point, &unused3, &unused4, &unused2);
+    dir = actor->pos - point;
+    dir.Normalize();
+    Vec3f& vel = dir;
+    start = point + vel;
+    vel = vel + vel;
+    vel.y = 5.0f;
+    dir.x = RandRange(&lbl_80405F88, -1.0f, 1.0f);
+    vel.z = RandRange(&lbl_80405F88, -1.0f, 1.0f);
+    fn_8009BF00(&start, &vel, self->visibilitySet, -1, 10.0f);
+}
+
+// Replaces the emitter of the pickup by the named one.
+void Pickup__OverrideEmitter(ts_Actor* ts, int thread) {
+    CActor* self = ts->actorInfo.actor;
+    int owned;
+    char* name = ts_PopString(ts, thread, &owned);
+    fn_8009BD6C(self, name);
+    if (owned && name) delete[] name;
+}
+
+// Arguments: x, y, z, type name, whether the actor of the script is told about it (CPickup::holder), whether it is
+// stationary, life in seconds or 0. Pushes the pickup.
+void Pickup__Create(ts_Actor* ts, int thread) {
+    Vec3f point;
+    Vec3f& pos = point;
+    pos.x = ts_PopFloat(ts, thread);
+    pos.y = ts_PopFloat(ts, thread);
+    pos.z = ts_PopFloat(ts, thread);
+    int owned;
+    char* name = ts_PopString(ts, thread, &owned);
+    int held = ts_PopInt(ts, thread);
+    int stationary = ts_PopInt(ts, thread);
+    float life = ts_PopFloat(ts, thread);
+    CPickup* pickup = new CPickup(name, pos);
+    if (pickup) {
+        fn_8009A874(pickup, stationary ? 1 : 0);
+        pickup->Simple_v46();
+        Flags layers(0x04000012);
+        pickup->collisionLayers = kLayer1FBFFFFF.Plus(kLayer00400000).Only(layers);
+        CSimple_UpdateCollisionMask(pickup);
+        if (held) pickup->holder = ts->actorInfo.actor;
+        if (life > 0.0f) fn_8009C0C4(pickup, life);
+    }
+    if (owned && name) delete[] name;
+    ts_PushInt(ts, thread, (int)pickup);
+}
+
+void Pickup__SetMagnetDelay(ts_Actor* ts, int thread) {
+    CPickup* pickup = (CPickup*)ts_PopActor(ts, thread, 1);
+    float delay = ts_PopFloat(ts, thread);
+    if (pickup) pickup->respawn = delay;
+}
+
+void Pickup__Destroy(ts_Actor* ts, int thread) {
+    CActor* pickup = ts_PopActor(ts, thread, 1);
+    if (pickup) {
+        fn_8009B680(pickup);
+        CActor_MarkForDeath(pickup, 0.0f);
+    }
+}
+
+void Pickup__DisableBlowUp(ts_Actor* ts, int thread) {
+    CPickup* self = (CPickup*)ts->actorInfo.actor;
+    if (self) self->breakable = 0;
+}
+
+// Without effect: fn_8009B6CC is empty.
+void Pickup__SpawnedByJar(ts_Actor* ts, int thread) {
+    CActor* pickup = ts_PopActor(ts, thread, 1);
+    if (pickup) fn_8009B6CC(pickup);
+}
+
+void Pickup__Enable(ts_Actor* ts, int thread) {
+    CActor* pickup = ts_PopActor(ts, thread, 0);
+    if (pickup) fn_8009BE7C(pickup);
+}
+
+// Arguments: pickup, alpha that it is still drawn with, 0 to hide it completely.
+void Pickup__Disable(ts_Actor* ts, int thread) {
+    CActor* pickup = ts_PopActor(ts, thread, 0);
+    float alpha = ts_PopFloat(ts, thread);
+    if (pickup) fn_8009BDE0(pickup, alpha);
+}
+
+// Arguments: pickup, whether it stays in place, gravity for one that does not.
+void Pickup__SetStationary(ts_Actor* ts, int thread) {
+    int stationary = 1;
+    CPickup* pickup = (CPickup*)ts_PopActor(ts, thread, 1);
+    if (!ts_PopInt(ts, thread)) stationary = 0;
+    float gravity = ts_PopFloat(ts, thread);
+    if (pickup) {
+        fn_8009A874(pickup, stationary);
+        if (!stationary) pickup->gravity = gravity;
+    }
+}
+
+// Arguments: pickup, seconds.
+void Pickup__SetDeathTimer(ts_Actor* ts, int thread) {
+    CActor* pickup = ts_PopActor(ts, thread, 1);
+    float life = ts_PopFloat(ts, thread);
+    if (pickup) fn_8009C0C4(pickup, life);
+}
+
+// Makes the pickup of this name come back at once if it waits for that.
+void Pickup__ForceRespawnNextFrame(ts_Actor* ts, int thread) {
+    int owned;
+    char* name = ts_PopString(ts, thread, &owned);
+    CPickup* pickup = (CPickup*)fn_801D5A28(name);
+    if (pickup && pickup->respawnLeft > 0.0f) pickup->respawnLeft = 0.001f;
+    if (owned && name) delete[] name;
+}
+}

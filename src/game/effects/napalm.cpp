@@ -1,0 +1,471 @@
+// Napalm blobs: drops that fly, stick where they land, join each other, wobble and burn, and their manager.
+#define OWNS_80080204
+#include "game/functions.h"
+#include "game/camera.h"
+#include "game/effect.h"
+#include "game/engine.h"
+#include "game/events.h"
+#include "game/files.h"
+#include "game/model.h"
+#include "game/pool.h"
+#include "game/query.h"
+#include "game/sound.h"
+
+// NapalmBlob::kind
+enum {
+    kNapalmFuel = 0,        // an explosion lights it
+    kNapalmPuddle = 1       // counts for fn_80083270
+};
+
+enum { kMaxStuckBlobs = 90 };
+enum { kBlastToAll = EVENT_TO_LEVEL | EVENT_TO_ACTORS | EVENT_TO_AVATARS | EVENT_BLAST };
+
+extern "C" {
+extern ModelRef lbl_80404F80;           // the model of a blob
+extern GP(Aabb) lbl_80404F90;           // its box
+extern GP(Vec3f) lbl_80404F94;          // its center
+extern GP(char) lbl_80404F98[2];        // effect of a blob that lands, by kind
+extern GP(char) lbl_80404FA0[2];        // effect of a blob that is touched or absorbed, by kind
+
+int SpawnEffect(const char* name, const Vec3f* pos, const Vec3f* up, int, int, float, float, int, float, float, int, int, int, int)
+    asm("ParticleEffect_Spawn");
+int CreateEmitter(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter_Create");
+int KillEmitter(U32 emitter) asm("ParticleEmitter_Kill");
+int SetEmitterTime(U32 emitter, float time) asm("fn_80294D88");
+int SetVoicePosition(SfxPlayer* player, VoiceHandle* voice, const Vec3f* pos) asm("fn_8026410C");
+void ShakeCamera(float, float, float, float near, float far, CCameraMgr* camera, Vec3f pos) asm("fn_80215348");
+void Broadcast(CEventDispatcher* events, int id, void* data, CActor* sender) asm("fn_801CA8D4");
+void RegisterHandler(CEventDispatcher* events, EventHandler* handler, int groups) asm("CEventDispatcher_Register");
+ModelRef* LoadModel(LoadContext* context, const char* name, int, int) asm("fn_801CB364");
+int LoadSoundGroup(CSoundMgr* sounds, const char* name, int voices, int policy) asm("fn_8025C378");
+int FreeSoundGroup(CSoundMgr* sounds, const char* name) asm("fn_8025CD2C");
+void* CreateSfxPlayer(CSoundMgr* sounds, const char* name, const char* group) asm("fn_8025D1F4");
+int DestroySfxPlayer(CSoundMgr* sounds, void* player, int) asm("Audio__DestroySfxPlayer");
+
+void fn_80081634(NapalmBlob* self, int flags);
+int fn_800816B0(NapalmBlob* self, float dt);
+void fn_80082594(NapalmBlob* self, float time);
+void fn_800826A8(NapalmBlob* self, float angle);
+void fn_8008276C(NapalmBlob* self, float dt);
+int fn_80082848(NapalmBlob* self, float dt);
+int fn_80082908(NapalmBlob* self, float dt);
+void fn_8008308C(NapalmManager* self);
+void fn_8008338C(NapalmManager* self);
+}
+
+// NapalmBlob does not declare its destructor, so the functions of its list and pool that destroy blobs are given here.
+template <> inline void NodePool<NapalmBlob>::Free(NapalmBlob* blob)
+{
+    if (blob) {
+        fn_80081634(blob, 2);
+        Link(blob)->next = Link(head);
+        head = blob;
+    }
+}
+template <> inline void List<NapalmBlob>::Delete(NapalmBlob* blob)
+{
+    if (head == blob) head = blob->next;
+    else blob->prev->next = blob->next;
+    if (tail == blob) tail = blob->prev;
+    else blob->next->prev = blob->prev;
+    if (owns) {
+        if (blob) fn_80081634(blob, 3);
+    } else {
+        blob->prev = 0;
+        blob->next = 0;
+    }
+    count--;
+}
+
+static inline GP(char)& SplashEffect(int kind) { return lbl_80404FA0[kind]; }
+// The sum goes through the accessors: written with the members, the loops of fn_8008338C come out differently.
+static inline float Total(const Vec3f& v) { return X(v) + Y(v) + Z(v); }
+static inline void NormalizeXyz(Vec3f& v)
+{
+    float length = sqrtf(Total((v * v).Ref()));
+    if (!IsZero(length, 1.0f)) v *= 1.0f / length;
+}
+static inline int Same(const Vec3f& a, const Vec3f& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
+
+// Destructor of NapalmBlob.
+extern "C" void fn_80081634(NapalmBlob* self, int flags)
+{
+    if (self->emitter) KillEmitter(self->emitter);
+    if (self->flags & kNapalmHasInstance) {
+        SceneMgr__DetachInstance(&self->instance, 0);
+        self->flags &= ~kNapalmHasInstance;
+    }
+    RenderInstance__ReleaseRuntimeData(&self->instance);
+    if (flags & 1) delete (char*)self;
+}
+
+// CQueryLine, but the ray sets its limits between the flags. The code of fn_800816B0 needs that order.
+struct BlobRay : CollisionShape {
+    Vec3f start, dir;
+    U32 flags;
+    F32 t0, t1, t;
+    GP(CollisionPair) hit;
+    S32 active;
+
+    BlobRay()
+    {
+        type = kShapeRay;
+        ZeroVec(start);
+        dir.Set(1.0f, 0.0f, 0.0f);
+        active = 0;
+        U32 f = RayShape::Mix(0, kRayHitBoth, kRaySideMask);
+        f = RayShape::Mix(f, kRaySegment, kRayRangeMask);
+        t0 = 0.0f;
+        t1 = 1.0f;
+        f = RayShape::Mix(f, kRayAll, kRayModeMask);
+        flags = f;
+    }
+};
+SIZE_CHECK(BlobRay, sizeof(RayShape));
+struct BlobLineQuery : CQuery {
+    BlobRay ray;
+
+    BlobLineQuery(const TypeId& id = kClass_64000000[0]) : CQuery(id)
+    {
+        selectShape = 0;
+        SetShape(&ray);
+    }
+    ~BlobLineQuery();
+    virtual int StageEntity_v00(StageVolume* out);
+    RayShape& GetRay() { return *(RayShape*)(CollisionShape*)&ray; }
+};
+SIZE_CHECK(BlobLineQuery, sizeof(CQueryLine));
+
+static inline int Cast(BlobLineQuery& query, RayHit& hit) { return hit.Fill(query.GetRay(), gCollision->Find(&query)); }
+
+// One frame of a blob, 0 when it is used up. A flying blob falls and sticks to the first surface on its way.
+extern "C" int fn_800816B0(NapalmBlob* self, float dt)
+{
+    if (!fn_80082908(self, dt)) return 0;
+    if (!fn_80082848(self, dt)) return 0;
+    fn_8008276C(self, dt);
+    Segment way;
+    Vec3f gravity(0.0f, self->settings->fGravity, 0.0f);
+    if (!(self->flags & kNapalmStuck)) {
+        if (self->flyTime != 0.0f) {
+            Approach(self->flyTime, 0.0f, dt);
+            if (self->flyTime == 0.0f) return 0;
+        }
+        way.a = self->pos;
+        self->vel += gravity * dt;
+        self->pos += self->vel * dt;
+        way.b = self->pos;
+        BlobLineQuery query;
+        query.GetRay().SetSegment(way.a, way.b);
+        query.GetRay().SetMode(kRayNearest);
+        RayHit hit;
+        gCollision->pool.Rewind();
+        query.excludeMask = kLayer00000001.Plus(kLayer01000000).Plus(kLayer02000000).Plus(kLayer00000020);
+        if (Cast(query, hit)) {
+            self->pos = hit.pos;
+            fn_800826A8(self, -lbl_80406F68);
+            self->sizeSpeed = -1.0f / self->settings->fShrinkTime;
+            SpawnEffect(lbl_80404F98[self->kind], &self->pos, &hit.normal, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+            SfxPlayer* player = (SfxPlayer*)(void*)self->mgr->sfx;
+            if (player) {
+                VoiceHandle* voice = player->CreateVoiceForSound("glop");
+                SetVoicePosition(player, voice, &self->pos);
+                fn_802648D4(player, voice, 1.0f);
+                SfxPlayer__StartVoice(player, voice);
+                if (voice) VoiceHandle__Destroy(voice, 3);
+            }
+            ZeroVec(self->vel);
+            fn_80082594(self, 2.0f);
+            self->flags |= kNapalmStuck;
+            self->normal = hit.normal;
+            // On an actor it starts to shrink at once.
+            if (hit.actor) self->lifetime = 0.001f;
+            else self->lifetime = self->settings->fLifetime;
+        }
+    }
+    self->instance.center = self->pos;
+    self->instance.box.hi = self->pos + lbl_80404F90->hi * self->size;
+    self->instance.box.lo = self->pos + lbl_80404F90->lo * self->size;
+    fn_8020EC80(&self->rot, &self->normal, 2, 1, 1);
+    Vec3f scale = self->scale * self->size;
+    self->instance.mtx.SetScale(scale.x, scale.y, scale.z);
+    self->instance.mtx.Mul(self->instance.mtx, self->rot);
+    self->instance.mtx.SetPos(self->pos);
+    return 1;
+}
+
+// Lights the blob: it smokes and explodes after `time` seconds. A blob that cannot burn (unk_CC is 0) gives off steam instead.
+extern "C" void fn_80082594(NapalmBlob* self, float time)
+{
+    if (self->unk_CC) {
+        if (self->fuse == 0.0f) {
+            self->fuse = time;
+            U32 smoke = CreateEmitter("Zipline_Smoke", &self->pos, 0, 0, 0, 0, 1, 0, -1);
+            Emitter__SetScale(smoke, 0x14, self->size);
+            if (smoke) SetEmitterTime(smoke, time);
+            self->sizeSpeed = 0.0f;
+            self->lifetime = 0.0f;
+        }
+    } else if (!self->emitter) {
+        self->emitter = CreateEmitter("SteamWisp", &self->pos, &self->vel, 0, 0, 0, 0, 0, -1);
+        if (self->emitter) Emitter__SetScale(self->emitter, 10, self->size);
+    }
+}
+
+// Makes the blob wobble, larger ones less, unless it wobbles more already.
+extern "C" void fn_800826A8(NapalmBlob* self, float angle)
+{
+    float amplitude = 0.35f;
+    if (self->size > 1.0f && self->size < 3.0f) amplitude = (1.0f - self->size) * 0.075f + amplitude;
+    else amplitude = 0.2f;
+    if (amplitude < self->pulse) return;
+    self->pulse = amplitude;
+    self->pulseAngle = angle;
+    float base = 0.6f;
+    self->pulseBase = base;
+    if (self->size > 1.0f && self->size < 3.0f) self->pulseBase = (1.0f - self->size) * 0.1f + base;
+    else self->pulseBase = 0.4f;
+}
+
+// The wobble, once a second and weaker by 0.2 each second: height and width change against each other, the volume stays.
+extern "C" void fn_8008276C(NapalmBlob* self, float dt)
+{
+    Approach(self->pulse, 0.0f, dt * 0.2f);
+    if (self->pulse != 0.0f) {
+        Vec3f* scale = &self->scale;
+        self->pulseAngle = lbl_80406F6C * dt + self->pulseAngle;
+        float height = self->pulse * sinf(self->pulseAngle) + self->pulseBase;
+        scale->z = height;
+        float width = sqrtf(1.0f / height);
+        self->scale.x = width;
+        scale->y = width;
+    }
+}
+
+// Shrinks the blob after its lifetime; 0 when nothing is left. A blob that still flies then disappears at once.
+extern "C" int fn_80082848(NapalmBlob* self, float dt)
+{
+    if (self->sizeSpeed != 0.0f) {
+        if (self->lifetime != 0.0f) {
+            Approach(self->lifetime, 0.0f, dt);
+            if (self->lifetime != 0.0f) goto alive;
+        }
+        if (!(self->flags & kNapalmStuck)) return 0;
+        self->size = self->sizeSpeed * dt + self->size;
+        if (self->size <= 0.0f) return 0;
+    }
+alive:
+    return 1;
+}
+
+// Burns the fuse. At its end the blob explodes: effect, blast, camera shake and sound by its size. Returns 0 then.
+extern "C" int fn_80082908(NapalmBlob* self, float dt)
+{
+    if (self->fuse > 0.0f) {
+        float left = self->fuse - dt;
+        self->fuse = left;
+        if (!(left > 0.0f)) {
+            Vec3f* pos = &self->pos;
+            SpawnEffect("FireAcornHit", pos, &self->normal, 0, 0, 0.0f, self->size, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+            BlastEvent blast;
+            blast.kind = 3;
+            blast.pos = *pos;
+            float size = self->size;
+            blast.innerRadius = size;
+            blast.radius = size + size;
+            blast.power = 0.2f;
+            blast.knockUp = 1;
+            Broadcast(&gEvents, kBlastToAll, &blast, 0);
+            ShakeCamera(self->size, self->size * 0.25f, 20.0f, 5.0f, 15.0f, gCameraMgr, *pos);
+            if (self->size > 0.9f) Sfx_Play3DAtPos("large_explode", pos, 0);
+            else Sfx_Play3DAtPos("napalm_ignite", pos, 0);
+            return 0;
+        }
+    }
+    return 1;
+}
+
+NapalmManager::NapalmManager() : blobs(16, 16)
+{
+    RegisterHandler(&gEvents, this, EVENT_TO_LEVEL | EVENT_TO_ACTORS);
+    ready = 0;
+    ModelRef* model = LoadModel(&gDataPath, "replace\\napalmblob.dbl", 0, 0);
+    if (model) {
+        lbl_80404F80 = *model;
+        Model* first = lbl_80404F80.model ? lbl_80404F80.model : lbl_80404F80.lods->models[0];
+        lbl_80404F90 = &first->box;
+        lbl_80404F94 = &first->center;
+        ready = 1;
+    }
+    LoadSoundGroup(gSound, "Napalm", 8, kReclaimQuietest);
+    sfx = CreateSfxPlayer(gSound, "napalm", "Napalm");
+    ((Sound3DParams*)fn_802640DC(sfx))->range = 20.0f;
+}
+
+NapalmManager::~NapalmManager()
+{
+    DestroySfxPlayer(gSound, sfx, 0);
+    sfx = 0;
+    FreeSoundGroup(gSound, "Napalm");
+}
+
+// Moves all blobs by the frame time, joins those that touch and limits their number.
+extern "C" void fn_80082F7C(NapalmManager* self)
+{
+    float dt = gTime.dt;
+    if (Abs(dt) < 1e-7f) return;
+    for (NapalmBlob* next = self->blobs.head; next;) {
+        NapalmBlob* blob = next;
+        next = next->next;
+        if (!fn_800816B0(blob, dt)) self->blobs.Free(blob);
+    }
+    fn_8008338C(self);
+    fn_8008308C(self);
+}
+
+// With more than kMaxStuckBlobs waiting blobs, the one with the shortest rest of its lifetime starts to shrink.
+extern "C" void fn_8008308C(NapalmManager* self)
+{
+    float least = 10000.0f;
+    NapalmBlob* oldest = 0;
+    int count = 0;
+    for (NapalmBlob* next = self->blobs.head; next;) {
+        NapalmBlob* blob = next;
+        next = next->next;
+        float left = blob->lifetime;
+        if (left > 0.0f) {
+            count++;
+            if (left < least) {
+                least = left;
+                oldest = blob;
+            }
+        }
+    }
+    if (count > kMaxStuckBlobs && oldest) {
+        oldest->lifetime = 0.0f;
+        oldest->sizeSpeed = -1.0f;
+    }
+}
+
+// Something steps at a point: the blobs there wobble, splash and slosh.
+extern "C" void fn_80083114(NapalmManager* self, const Vec3f* point)
+{
+    for (NapalmBlob* next = self->blobs.head; next;) {
+        NapalmBlob* blob = next;
+        next = next->next;
+        if (blob->flags & kNapalmStuck) {
+            Vec3f d = blob->pos - *point;
+            float reach = blob->size * 0.2f;
+            if ((d * d).Ref().Sum() < reach * reach) {
+                fn_800826A8(blob, -lbl_80406F68);
+                GP(char)* effects = lbl_80404FA0;
+                SpawnEffect(effects[blob->kind], &blob->pos, &blob->normal, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+                Sfx_Play3DAtPos("slosh_steps", &blob->pos, 0);
+            }
+        }
+    }
+}
+
+// Is the point in a puddle, a stuck blob of kind 1?
+extern "C" int fn_80083270(NapalmManager* self, const Vec3f* point)
+{
+    for (NapalmBlob* next = self->blobs.head; next;) {
+        NapalmBlob* blob = next;
+        next = next->next;
+        if ((blob->flags & kNapalmStuck) && blob->kind == kNapalmPuddle) {
+            Vec3f d = blob->pos - *point;
+            float radius = blob->size * 0.1f;
+            if (d.Length() < blob->size * 0.25f + radius) return 1;
+        }
+    }
+    return 0;
+}
+
+// Stuck blobs of one kind on the same plane that touch: the larger one takes in the smaller one if they overlap, otherwise they are
+// pushed along the line between them. A blob meets at most one other in a frame.
+extern "C" void fn_8008338C(NapalmManager* self)
+{
+    for (NapalmBlob* next = self->blobs.head; next;) {
+        NapalmBlob* blob = next;
+        next = next->next;
+        blob->flags &= ~kNapalmTouched;
+    }
+    for (NapalmBlob* nextA = self->blobs.head; nextA;) {
+        NapalmBlob* a = nextA;
+        nextA = nextA->next;
+        for (NapalmBlob* nextB = self->blobs.head; nextB;) {
+            NapalmBlob* b = nextB;
+            nextB = nextB->next;
+            if (a != b && (a->flags & kNapalmStuck) && (b->flags & kNapalmStuck) && !(a->flags & kNapalmTouched) &&
+                !(b->flags & kNapalmTouched) && a->kind == b->kind && Same(a->normal, b->normal)) {
+                Vec3f sideA = a->pos;
+                Vec3f sideB = b->pos;
+                Vec3f d = sideB - sideA;
+                float distanceSq = Total((d * d).Ref());
+                Vec3f n = d;
+                NormalizeXyz(n);
+                float radiusA = a->size * 0.1f;
+                float radiusB = b->size * 0.1f;
+                int overlap = distanceSq <= radiusA * radiusA + radiusB * radiusB;
+                sideA += n * radiusA;
+                sideB -= n * radiusB;
+                d = sideB - sideA;
+                float gapSq = Total((d * d).Ref());
+                if (!overlap && gapSq >= 1e-4f) continue;
+                a->flags |= kNapalmTouched;
+                b->flags |= kNapalmTouched;
+                if (!overlap && distanceSq > 2.5e-5f) {
+                    float sizeA = a->size * 0.1f, sizeB = b->size * 0.1f;
+                    float weightA, weightB;
+                    if (sizeA > sizeB) {
+                        weightA = (sizeA - sizeB) / (sizeA + sizeB);
+                        weightB = 1.0f - weightA;
+                    } else {
+                        weightB = (sizeB - sizeA) / (sizeA + sizeB);
+                        weightA = 1.0f - weightB;
+                    }
+                    a->vel += n * (weightA * 0.0025f);
+                    b->vel += -(n * (weightB * 0.0025f));
+                } else {
+                    float sizeA = a->size, sizeB = b->size;
+                    a->vel.Zero();
+                    b->vel.Zero();
+                    float lifetime;
+                    if (a->lifetime < b->lifetime) lifetime = a->lifetime;
+                    else lifetime = b->lifetime;
+                    if (sizeA > sizeB) {
+                        a->Grow(sizeB);
+                        fn_800826A8(a, 0.0f);
+                        a->lifetime = lifetime;
+                        SpawnEffect(SplashEffect(b->kind), &b->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+                        self->blobs.Free(b);
+                    } else {
+                        b->Grow(sizeA);
+                        fn_800826A8(b, 0.0f);
+                        b->lifetime = lifetime;
+                        SpawnEffect(SplashEffect(a->kind), &a->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+                        self->blobs.Free(a);
+                        break;
+                    }
+                }
+            }
+        }
+    }
+}
+
+// An explosion lights the blobs of kind 0 in its radius that do not burn yet.
+void NapalmManager::HandleEvent(int id, void* data, CActor* sender)
+{
+    if (id != kBlastToAll) return;
+    BlastEvent* blast = (BlastEvent*)data;
+    float radiusSq = blast->radius * blast->radius;
+    for (NapalmBlob* blob = blobs.head; blob; blob = blob->next) {
+        int lit = blob->kind == kNapalmFuel;
+        if (blob->fuse > 0.0f) lit = 0;
+        else {
+            Vec3f d = blast->pos - blob->pos;
+            if (!(LenSq(d) <= radiusSq)) lit = 0;
+        }
+        if (lit) fn_80082594(blob, 0.25f);
+    }
+}
