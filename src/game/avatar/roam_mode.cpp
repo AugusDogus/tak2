@@ -259,12 +259,11 @@ void AvatarModeRoam::StartCarry()
     SetNextState(this, &carry);
 }
 
-// A function that retail's linker dropped, only its constant 0 is left. Nothing starts the web state any more, so it can have
-// been the one that did; the code is a guess after its two neighbours.
+// Not in the game: its linker dropped the function, only its constant 0 is left. The code is a guess after its two neighbours:
+// nothing starts the web state any more, so it can have been the one that did.
 extern "C" void AvatarModeRoam__Dropped(AvatarModeRoam* self)
 {
     HintTable__Show(&gGame->hints, 0, 0.0f, 0);
-    AvatarInventory__EmptyHand(self->avatar->inventory, 0);
     SetNextState(self, &self->web);
 }
 

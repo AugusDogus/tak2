@@ -162,7 +162,8 @@ static inline void AlignToPartner(AvatarInteractState* self)
     self->avatar->angVel.Zero();
 }
 
-static inline void SetLook(CAvatar* avatar, float a, float b)
+// The meaning of the two is unknown: they are only saved and loaded.
+static inline void Set64E8(CAvatar* avatar, float a, float b)
 {
     avatar->unk_64E8.x = a;
     avatar->unk_64E8.y = b;
@@ -219,7 +220,7 @@ void AvatarInteractState::Begin()
         animation = 0x500;
         break;
     case AVATAR_INTERACT_TURN_DEVICE:
-        SetLook(avatar, 43.9f, 91.6f);
+        Set64E8(avatar, 43.9f, 91.6f);
         avatar->unk_64F0.Set(53.4f, 11.4f, -122.2f);
         Play(this, 0x1000);
         break;

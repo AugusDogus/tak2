@@ -290,8 +290,8 @@ public:
     GP(CActor) usedDevice;              // 0x64DC, CDevice that was found for an action
     GP(CActor) unk_64E0;
     char unk_64E4[0x4];
-    Vec2f unk_64E8;
-    Vec3f unk_64F0;
+    Vec2f unk_64E8;                     // 0x64E8, set when the avatar starts to turn a device, only saved and loaded
+    Vec3f unk_64F0;                     // 0x64F0, the same
     Vec3f carriedPos;                   // 0x64FC
     S32 hasFeatherColor;                // 0x6508, UnlockableFeatherColor
     S32 hasStrongerMagnet;              // 0x650C, UnlockableStrongerMagnet
