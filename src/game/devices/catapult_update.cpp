@@ -52,8 +52,6 @@ extern const F32 kPi asm("lbl_80406F68");    // the code needs it const, math/ge
 extern S32 lbl_80405BA8;                // not zero: it is set
 extern S32 lbl_80407084;                // result of Protagonist_v31 for a contact that is ignored: 0
 
-int SpawnEffect(const char* name, const Vec3f* pos, const Vec3f* up, int, int, float, float, int, float, float, int, int, int, int)
-    asm("ParticleEffect__Spawn");
 
 void CCatapult__ClearGround(CCatapult* self);
 void CCatapult__AddGroundWheel(CCatapult* self, CActor* actor);
@@ -789,7 +787,7 @@ void CCatapult__SpawnPieces(CCatapult* self, float minFade, float maxFade, float
     Vec3f offset, away;
     Mat33 pieceRot;
     RandomSource random(-1);
-    SpawnEffect(effect, &pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+    ParticleEffect__Spawn(effect, &pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
     self->sounds->PlaySoundNoOffset("catapult_destroy");
     for (BreakPiece* piece = self->pieces; piece; piece = piece->next) {
         float fade = random.Range(minFade, maxFade);

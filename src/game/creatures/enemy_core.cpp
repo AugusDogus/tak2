@@ -120,7 +120,6 @@ int SpawnEffect(const char* name, const Vec3f* pos, const Vec3f* dir, const F32*
 U32 CreateEmitter(const char* name, const Vec3f* pos, int, const Vec3f* vel, int, int, int, int, int) asm("ParticleEmitter__Create");
 int KillEmitter(U32 emitter) asm("ParticleEmitter__Kill");
 int PlaySoundOn(const char* name, CActor* actor, int) asm("Sfx__Play3DDefault");
-int PlaySoundAt(const char* name, const Vec3f* pos, int) asm("Sfx__Play3DAtPos");
 CAvatar* NearestAvatar(Vec3f pos) asm("FindNearestAvatar");
 PathManager* GetPathManager() asm("GetPathMgr");
 Path* FindPath(PathManager* paths, const char* name, int groups) asm("PathManager__FindPath");
@@ -466,7 +465,7 @@ void CEnemy::HandleEvent(int id, void* data, CActor* from)
             SetZ(mouth, 0.2f);
             mouth = mouth * Rot();
             mouth += CActor__GetBonePos(this, head);
-            PlaySoundAt("spider_reload", &mouth, 0);
+            Sfx__Play3DAtPos("spider_reload", &mouth, 0);
             Vec3f up;
             ZeroVec(up);
             SetY(up, 3.0f);
@@ -492,7 +491,7 @@ void CEnemy::HandleEvent(int id, void* data, CActor* from)
     }
     case 0xC8:          // smashed by a gate
         IgnoreActor(this, sender);
-        PlaySoundAt("bamboo_gate_smash", &this->CActor::pos, 0);
+        Sfx__Play3DAtPos("bamboo_gate_smash", &this->CActor::pos, 0);
         SpawnEffect("BarrelExp", box.pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
         hit.by = 0;
         if (kind == ENEMY_SHAMAN) CEnemy__SetState(this, 0x11);

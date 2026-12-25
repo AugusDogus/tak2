@@ -28,8 +28,6 @@ extern char lbl_8036ADD0[];     // vtables of AvatarSurfaceRecord
 extern char lbl_8036AD50[];
 
 // Reads the rest of the line of the table file.
-int ReadValue(SurfacePairTable* table, char* buf, int size) asm("TableSet__ReadToken");
-void WriteText(SurfacePairTable* table, const char* text, int length) asm("TableFile__WriteToken");
 const char* GetColumnName(SurfacePairTable* table, int column) asm("AvatarSurfaceTable__GetColumnName");
 
 // Constructor.
@@ -92,57 +90,57 @@ int AvatarSurfaceRecord::ReadProperty(const char* name, int pair)
     F32 staticCOF, dynamicCOF, turnRate, turnTime, turnDamping, speed, speedTime, escape, thrust;
     S32 footEffect, fallEffect;
     if (strcasecmp(name, "staticCOF") == 0) {
-        if (ReadValue(table, text, sizeof(text)) > 0 && sscanf(text, "%f", &staticCOF) == 1) {
+        if (TableSet__ReadToken(table, text, sizeof(text)) > 0 && sscanf(text, "%f", &staticCOF) == 1) {
             properties[pair].staticCOF = staticCOF;
             return 1;
         }
     } else if (strcasecmp(name, "dynamicCOF") == 0) {
-        if (ReadValue(table, text, sizeof(text)) > 0 && sscanf(text, "%f", &dynamicCOF) == 1) {
+        if (TableSet__ReadToken(table, text, sizeof(text)) > 0 && sscanf(text, "%f", &dynamicCOF) == 1) {
             properties[pair].dynamicCOF = dynamicCOF;
             return 1;
         }
     } else if (strcasecmp(name, "maxTurnRate") == 0) {
-        if (ReadValue(table, text, sizeof(text)) > 0 && sscanf(text, "%f", &turnRate) == 1) {
+        if (TableSet__ReadToken(table, text, sizeof(text)) > 0 && sscanf(text, "%f", &turnRate) == 1) {
             properties[pair].maxTurnRate = turnRate;
             return 1;
         }
     } else if (strcasecmp(name, "turnTimeConstant") == 0) {
-        if (ReadValue(table, text, sizeof(text)) > 0 && sscanf(text, "%f", &turnTime) == 1) {
+        if (TableSet__ReadToken(table, text, sizeof(text)) > 0 && sscanf(text, "%f", &turnTime) == 1) {
             properties[pair].turnTimeConstant = turnTime;
             return 1;
         }
     } else if (strcasecmp(name, "turnDampingFactor") == 0) {
-        if (ReadValue(table, text, sizeof(text)) > 0 && sscanf(text, "%f", &turnDamping) == 1) {
+        if (TableSet__ReadToken(table, text, sizeof(text)) > 0 && sscanf(text, "%f", &turnDamping) == 1) {
             properties[pair].turnDampingFactor = turnDamping;
             return 1;
         }
     } else if (strcasecmp(name, "maxSpeed") == 0) {
-        if (ReadValue(table, text, sizeof(text)) > 0 && sscanf(text, "%f", &speed) == 1) {
+        if (TableSet__ReadToken(table, text, sizeof(text)) > 0 && sscanf(text, "%f", &speed) == 1) {
             properties[pair].maxSpeed = speed;
             return 1;
         }
     } else if (strcasecmp(name, "speedTimeConstant") == 0) {
-        if (ReadValue(table, text, sizeof(text)) > 0 && sscanf(text, "%f", &speedTime) == 1) {
+        if (TableSet__ReadToken(table, text, sizeof(text)) > 0 && sscanf(text, "%f", &speedTime) == 1) {
             properties[pair].speedTimeConstant = speedTime;
             return 1;
         }
     } else if (strcasecmp(name, "escapeVelocity") == 0) {
-        if (ReadValue(table, text, sizeof(text)) > 0 && sscanf(text, "%f", &escape) == 1) {
+        if (TableSet__ReadToken(table, text, sizeof(text)) > 0 && sscanf(text, "%f", &escape) == 1) {
             properties[pair].escapeVelocity = escape;
             return 1;
         }
     } else if (strcasecmp(name, "initialJumpThrust") == 0) {
-        if (ReadValue(table, text, sizeof(text)) > 0 && sscanf(text, "%f", &thrust) == 1) {
+        if (TableSet__ReadToken(table, text, sizeof(text)) > 0 && sscanf(text, "%f", &thrust) == 1) {
             properties[pair].initialJumpThrust = thrust;
             return 1;
         }
     } else if (strcasecmp(name, "footEffectID") == 0) {
-        if (ReadValue(table, text, sizeof(text)) > 0 && sscanf(text, "%d", &footEffect) == 1) {
+        if (TableSet__ReadToken(table, text, sizeof(text)) > 0 && sscanf(text, "%d", &footEffect) == 1) {
             properties[pair].footEffectID = footEffect;
             return 1;
         }
     } else if (strcasecmp(name, "fallEffectID") == 0) {
-        if (ReadValue(table, text, sizeof(text)) > 0 && sscanf(text, "%d", &fallEffect) == 1) {
+        if (TableSet__ReadToken(table, text, sizeof(text)) > 0 && sscanf(text, "%d", &fallEffect) == 1) {
             properties[pair].fallEffectID = fallEffect;
             return 1;
         }
@@ -154,27 +152,27 @@ void AvatarSurfaceRecord::WriteProperties(int pair)
 {
     char text[80];
     sprintf(text, "staticCOF %f", properties[pair].staticCOF);
-    WriteText(table, text, strlen(text));
+    TableFile__WriteToken(table, text, strlen(text));
     sprintf(text, "dynamicCOF %f", properties[pair].dynamicCOF);
-    WriteText(table, text, strlen(text));
+    TableFile__WriteToken(table, text, strlen(text));
     sprintf(text, "maxTurnRate %f", properties[pair].maxTurnRate);
-    WriteText(table, text, strlen(text));
+    TableFile__WriteToken(table, text, strlen(text));
     sprintf(text, "turnTimeConstant %f", properties[pair].turnTimeConstant);
-    WriteText(table, text, strlen(text));
+    TableFile__WriteToken(table, text, strlen(text));
     sprintf(text, "turnDampingFactor %f", properties[pair].turnDampingFactor);
-    WriteText(table, text, strlen(text));
+    TableFile__WriteToken(table, text, strlen(text));
     sprintf(text, "maxSpeed %f", properties[pair].maxSpeed);
-    WriteText(table, text, strlen(text));
+    TableFile__WriteToken(table, text, strlen(text));
     sprintf(text, "speedTimeConstant %f", properties[pair].speedTimeConstant);
-    WriteText(table, text, strlen(text));
+    TableFile__WriteToken(table, text, strlen(text));
     sprintf(text, "escapeVelocity %f", properties[pair].escapeVelocity);
-    WriteText(table, text, strlen(text));
+    TableFile__WriteToken(table, text, strlen(text));
     sprintf(text, "initialJumpThrust %f", properties[pair].initialJumpThrust);
-    WriteText(table, text, strlen(text));
+    TableFile__WriteToken(table, text, strlen(text));
     sprintf(text, "footEffectID %d", properties[pair].footEffectID);
-    WriteText(table, text, strlen(text));
+    TableFile__WriteToken(table, text, strlen(text));
     sprintf(text, "fallEffectID %d", properties[pair].fallEffectID);
-    WriteText(table, text, strlen(text));
+    TableFile__WriteToken(table, text, strlen(text));
 }
 
 void AvatarSurfaceRecord::FreeCells()

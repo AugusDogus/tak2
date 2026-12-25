@@ -13,17 +13,12 @@ extern "C" {
 void CWorld__DuckVolume(CWorld* self, float music, float sfx, int duckMusic, int duckSfx);
 
 // The names are pointers here.
-int AddSoundAlias(CSoundMgr* sound, const char* alias, char* group) asm("Audio__CreateSoundGroupAlias");
-int AddSoundGroup(CSoundMgr* sound, const char* name, int voices, int reclaim) asm("Audio__CreateSoundGroup3D");
 Sfx3DPlayer* CreateSfx3DPlayer(CSoundMgr* sound, const char* name, const char* group) asm("Audio__CreateSfx3DPlayer");
 int RemoveSoundGroup(CSoundMgr* sound, const char* name) asm("Audio__DestroySoundGroup");
-char* GetSfx3DGroupName() asm("Sfx__Get3DGroupName");
 Sound3DParams* GetSound3DParams(Sfx3DPlayer* player) asm("Sfx3DPlayer__GetParams");
 int DestroySfxPlayer(CSoundMgr* sound, void* player, int) asm("Audio__DestroySfxPlayer");
 int PushListener(CSoundMgr* sound, CCameraMgr* view) asm("Audio__PushLevelScope");
 int PopAllListeners(CSoundMgr* sound) asm("Audio__PopAllLevelScopes");
-PersistentEntry* FindNextValue(PersistentData* data, const char* name, const char* key, int level, int value, int match,
-                               PersistentEntry* after) asm("PersistentData__FindNext");
 }
 
 // Opens the sound bank of the level, <first letter>\<name>, and one listener for each player.
@@ -34,8 +29,8 @@ extern "C" int CWorld__InitSound(CWorld* self) {
     strcpy(name, gLevels[self->setup->level].name);
     if (strcasecmp(name, "none")) sprintf(path, "%1.1s\\%s", name, name);
     Sfx__Init3D(path, 25, 16);
-    AddSoundAlias(gSound, "EnvironmentalAI", GetSfx3DGroupName());
-    AddSoundGroup(gSound, "Plants", 4, 3);
+    Audio__CreateSoundGroupAlias(gSound, "EnvironmentalAI", Sfx__Get3DGroupName());
+    Audio__CreateSoundGroup3D(gSound, "Plants", 4, 3);
     Sfx3DPlayer* plants = CreateSfx3DPlayer(gSound, "plants", "Plants");
     self->environmentSounds = (SfxEnvPlayer*)plants;
     GetSound3DParams(plants)->range = 40.0f;
@@ -187,7 +182,7 @@ extern "C" int CWorld__PlayVoiceOver(CWorld* self, const char* name, unsigned fl
 // Sets the play count of all voice-overs with this scope back to 0.
 extern "C" void CWorld__ResetVoiceOverCounts(CWorld* self, int scope) {
     for (PersistentEntry* entry = (PersistentEntry*)PersistentData__FindFirst(&gGame->persistentData, "voiceover", "", -1, 0, MATCH_NAME); entry;
-         entry = FindNextValue(&gGame->persistentData, "voiceover", "", -1, 0, MATCH_NAME, entry)) {
+         entry = PersistentData__FindNext(&gGame->persistentData, "voiceover", "", -1, 0, MATCH_NAME, entry)) {
         int value = entry->value & VOICE_SCOPE_MASK;
         if (value == scope) entry->value = value;
     }

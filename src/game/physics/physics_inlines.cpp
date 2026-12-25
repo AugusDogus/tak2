@@ -21,17 +21,11 @@ void DynamicBoneChain__ClearForces(DynamicBoneChain* self);
 void DynamicBoneChain__CollideAllWithBoxes(DynamicBoneChain* self, Colliders* colliders);
 
 // Each entry has a default and a range; the last argument is the event sent on a change, -1 for none.
-void BindInt(TuningTable* table, S32* value, const char* name, int initial, int min, int max, int event) asm("DataVarInt");
-void BindBool(TuningTable* table, S32* value, const char* name, int initial, int event) asm("DataVarBool");
 void BindFloat(TuningTable* table, F32* value, const char* name, float initial, float min, float max, int event)
     asm("CTuningSet__BindFloat");
-void BindString(TuningTable* table, char* value, const char* name, const char* initial, int size, int event)
-    asm("TuningTable__AddString");
 void BindVector(TuningTable* table, Vec3f* value, const char* name, float x, float y, float z, float minX, float minY, float minZ,
                 float maxX, float maxY, float maxZ, int event) asm("TuningTable__AddVector");
 // The file has the mass, the value is 1 / mass.
-void BindMass(TuningTable* table, F32* invMass, const char* name, float initial, float min, float max, int event)
-    asm("DynamicBoneChainParams__RegisterRealVariable");
 void TuningTable_dtor(TuningTable* self, int flags) asm("TuningTable__Destroy");
 }
 
@@ -179,8 +173,8 @@ extern "C" void DynamicBoneChainParams__Destroy(DynamicBoneChainParams* self, in
     BindFloat(this, &(o)->iterationRate, "IterationRate", 300.0f, 0.0f, 3000.0f, -1);                                        \
     BindFloat(this, &(o)->globalDamping, "GlobalDamping", 0.97f, 0.0f, 1.0f, -1);                                            \
     BindVector(this, &(o)->gravity, "Gravity", 0.0f, -9.81f, 0.0f, -50.0f, -50.0f, -50.0f, 50.0f, 50.0f, 50.0f, -1);         \
-    BindBool(this, &(o)->interactiveBox, "InteractiveBox", 0, -1);                                                           \
-    BindString(this, (o)->boxParent, "BoxParent", "", 16, -1);                                                               \
+    DataVarBool(this, &(o)->interactiveBox, "InteractiveBox", 0, -1);                                                           \
+    TuningTable__AddString(this, (o)->boxParent, "BoxParent", "", 16, -1);                                                               \
     BindVector(this, &(o)->boxLocation, "BoxLocation", 0.0f, 0.0f, 0.0f, -0.5f, -0.5f, -0.5f, 0.5f, 0.5f, 0.5f, -1);         \
     BindVector(this, &(o)->boxOrientation, "BoxOrientation", 0.0f, 0.0f, 0.0f, -1.58f, -1.58f, -1.58f, 1.58f, 1.58f, 1.58f, -1); \
     BindVector(this, &(o)->boxSize, "BoxSize", 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.5f, 0.5f, 0.5f, -1);                    \
@@ -195,10 +189,10 @@ void DynamicBoneChainParams::Register()
         char name[100];
         for (int i = 0; i < chain->count; i++) {
             sprintf(name, "ControlMask%d", i);
-            if (chain->nodes[i].controlMask == 0) BindInt(this, &chain->nodes[i].controlMask, name, kChainGravity, 0, 31, -1);
-            else BindInt(this, &chain->nodes[i].controlMask, name, chain->nodes[i].controlMask, 0, 31, -1);
+            if (chain->nodes[i].controlMask == 0) DataVarInt(this, &chain->nodes[i].controlMask, name, kChainGravity, 0, 31, -1);
+            else DataVarInt(this, &chain->nodes[i].controlMask, name, chain->nodes[i].controlMask, 0, 31, -1);
             sprintf(name, "Mass%d", i);
-            BindMass(this, &chain->nodes[i].invMass, name, 1.0f, 0.0f, 100.0f, -1);
+            DynamicBoneChainParams__RegisterRealVariable(this, &chain->nodes[i].invMass, name, 1.0f, 0.0f, 100.0f, -1);
             sprintf(name, "NaturalFrequency%d", i);
             BindFloat(this, &chain->nodes[i].naturalFrequency, name, 6.0f, 0.0f, 50.0f, -1);
             sprintf(name, "DampingFactor%d", i);

@@ -53,7 +53,6 @@ extern const F32 kTwoPi asm("lbl_80406F6C");    // const, unlike in math/geom.h,
 void TurnToward(CEnemy* self, Vec3f point) asm("CEnemy__TurnToward");
 int IsWayBlocked(CEnemy* self, Vec3f to) asm("CActor__IsWayBlocked");
 unsigned GetFrame(const AnimPlayer* player) asm("AnimPlayer__GetFrame");
-int IsActionPressed(ControllerMap* map, int action, int raw) asm("ControllerMap__IsPressed");
 int IsActionDown(ControllerMap* map, int action, int raw) asm("ControllerMap__IsHeld");
 
 void SpiderAngler__UpdateSpecial(CEnemy* self);
@@ -475,7 +474,7 @@ void Angler__UpdateSwallow(CEnemy* self)
             }
         }
         // respawnTime is when the hits are forgotten, gunkHits counts them.
-        if (IsActionPressed(controls, 1, 1)) {
+        if (ControllerMap__IsPressed(controls, 1, 1)) {
             Vec3f pos = self->CActor::pos;
             pos.y += 0.7f;
             ParticleEffect__Spawn("NMAnglerInsideHit", &pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);

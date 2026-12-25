@@ -46,13 +46,9 @@ void VIFlush();
 void VIWaitForRetrace();
 int DVDGetDriveStatus();
 
-Font* DefaultFont() asm("DefaultFont__Get");
 void SetGameTitle(const char* title) asm("File__SetGameName");
 void SetClearColor(Color color) asm("Gfx__SetClearColor");
 void* LoadDatabase(const char* name, int, int) asm("dblLoad");
-int LoadModel(LoadContext* context, const char* name, const char* directory, int) asm("LoadModelDBL");
-void LoadVoiceOverList(VoiceOverDB* db, const char* name) asm("VoiceOverDB__Load");
-int PlayMovies(void* queue, char* (*errorText)(unsigned int)) asm("FmvQueue__Open");
 // The caller sets no argument for the volume: it is still in f1 from Audio__GetMasterSfxVolume.
 int SetDialogVolumeToSfx(void* sound) asm("Audio__SetMasterDialogVolume");
 
@@ -109,7 +105,7 @@ int CGameMgr::Init()
     Database__FinalizeRegistration();
     CGameMgr__RegisterBuiltInFile(this, "jjgcn.ico", lbl_80397FE0, 0x1460);
     DefaultFont__Load("fonts\\karavan");
-    Database__SetPersistent(DefaultFont()->textures, 1);
+    Database__SetPersistent(DefaultFont__Get()->textures, 1);
     Database__FinalizeRegistration();
     gGfxContext->keepMaterials = 1;
     if (!lbl_80404EE4 && !lbl_80404EE8) {
@@ -211,7 +207,7 @@ void CGameMgr::SetMode(int mode)
         FmvQueue__AddMovie(movies, "avlogo", 1);
         FmvQueue__AddMovie(movies, "BinkLogo", 1);
         DefaultFont__Load("fonts\\karavan");
-        PlayMovies(movies, GetDiscErrorText);
+        FmvQueue__Open(movies, GetDiscErrorText);
         while (!done && FmvQueue__PlayNext(movies, &done)) {}
         FmvQueue__Close(movies);
         if (movies) FmvQueue__Destroy(movies, 3);
@@ -234,7 +230,7 @@ void CGameMgr::SetMode(int mode)
             if (lbl_803C64B4.level == LEVEL_TAK2_INTRO) FmvQueue__AddMovie(movies, gLevels[lbl_803C64B4.level].name, 1);
             else FmvQueue__AddMovie(movies, gLevels[lbl_803C64B4.level].name, 0);
             CPersistentData__SetInt(&gGame->persistentData, gLevels[lbl_803C64B4.level].name, 1);
-            PlayMovies(movies, GetDiscErrorText);
+            FmvQueue__Open(movies, GetDiscErrorText);
             while (!done && FmvQueue__PlayNext(movies, &done)) {}
             FmvQueue__Close(movies);
             if (movies) FmvQueue__Destroy(movies, 3);
@@ -306,23 +302,23 @@ void CGameMgr__LoadPermanentData(CGameMgr* self)
     CGameMgr__LoadPersistentDatabase(self, "fluff\\Loading.dbl");
     CGameMgr__LoadPersistentDatabase(self, "fluff\\inventoryicons_gcn.dbl");
     CGameMgr__LoadPersistentDatabase(self, "Flares\\flares.dbl");
-    LoadModel(&gDataPath, "RFoot", "MiscObj\\", 1);
-    LoadModel(&gDataPath, "LFoot", "MiscObj\\", 1);
-    LoadModel(&gDataPath, "Shadow", "MiscObj\\", 1);
-    LoadModel(&gDataPath, "SqarShad", "MiscObj\\", 1);
-    LoadModel(&gDataPath, "SpawnFeather", 0, 1);
-    LoadModel(&gDataPath, "BlueFeather", 0, 1);
-    LoadModel(&gDataPath, "PurpleFeather", 0, 1);
-    LoadModel(&gDataPath, "YellowFeather", 0, 1);
-    LoadModel(&gDataPath, "Cube", 0, 1);
-    LoadModel(&gDataPath, "tiki", 0, 1);
-    LoadModel(&gDataPath, "dreammana", 0, 1);
-    LoadModel(&gDataPath, "acorn", "Weapons\\", 1);
-    LoadModel(&gDataPath, "null", "Weapons\\", 1);
-    LoadModel(&gDataPath, "dart", "Weapons\\", 1);
-    LoadModel(&gDataPath, "bolas", "Weapons\\", 1);
-    LoadModel(&gDataPath, "catapultstone", "Weapons\\", 1);
-    LoadModel(&gDataPath, "pirahna", "Weapons\\", 1);
+    LoadModelDBL(&gDataPath, "RFoot", "MiscObj\\", 1);
+    LoadModelDBL(&gDataPath, "LFoot", "MiscObj\\", 1);
+    LoadModelDBL(&gDataPath, "Shadow", "MiscObj\\", 1);
+    LoadModelDBL(&gDataPath, "SqarShad", "MiscObj\\", 1);
+    LoadModelDBL(&gDataPath, "SpawnFeather", 0, 1);
+    LoadModelDBL(&gDataPath, "BlueFeather", 0, 1);
+    LoadModelDBL(&gDataPath, "PurpleFeather", 0, 1);
+    LoadModelDBL(&gDataPath, "YellowFeather", 0, 1);
+    LoadModelDBL(&gDataPath, "Cube", 0, 1);
+    LoadModelDBL(&gDataPath, "tiki", 0, 1);
+    LoadModelDBL(&gDataPath, "dreammana", 0, 1);
+    LoadModelDBL(&gDataPath, "acorn", "Weapons\\", 1);
+    LoadModelDBL(&gDataPath, "null", "Weapons\\", 1);
+    LoadModelDBL(&gDataPath, "dart", "Weapons\\", 1);
+    LoadModelDBL(&gDataPath, "bolas", "Weapons\\", 1);
+    LoadModelDBL(&gDataPath, "catapultstone", "Weapons\\", 1);
+    LoadModelDBL(&gDataPath, "pirahna", "Weapons\\", 1);
     CGameMgr__LoadPersistentAiScript(self, "environ\\stink\\stink.adb");
     CGameMgr__LoadPersistentAiScript(self, "environ\\bees\\bees.adb");
     CGameMgr__LoadAvatarData(self);
@@ -330,7 +326,7 @@ void CGameMgr__LoadPermanentData(CGameMgr* self)
     fn_802BEF44();
     Database__FinalizeRegistration();
     gGfxContext->keepMaterials = 0;
-    LoadVoiceOverList(&gVoiceOver, "VoiceOvr/VoiceOverDB.tup");
+    VoiceOverDB__Load(&gVoiceOver, "VoiceOvr/VoiceOverDB.tup");
     self->unk_0150 = one;
 }
 

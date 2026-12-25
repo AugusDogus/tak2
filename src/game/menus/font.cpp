@@ -5,7 +5,6 @@
 #include "game/text.h"
 
 extern "C" {
-File* File_Construct(File* file) asm("File__Construct");
 int File_OpenNamed(File* file, const char* name, int mode, int) asm("File__Open_801BF63C");
 char* TextureSet_GetTexture(char* set, int i) asm("TextureSet__GetTexture");
 unsigned Texture_GetWidth(char* texture) asm("TexBind__GetWidth");
@@ -60,7 +59,7 @@ Font* DefaultFont__Get() { return &lbl_803DC248; }
 int Font::Load(const char* name) {
     Release();
     File stream;
-    File_Construct(&stream);
+    File__Construct(&stream);
     if (!File_OpenNamed(&stream, CMenuItem__Printf("%s.fnt", name), File::kRead, 0)) {
         File__Close(&stream, 2);
         return 0;

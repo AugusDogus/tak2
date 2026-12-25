@@ -33,15 +33,12 @@ void AvatarModeRoam__StartFootFire(AvatarModeRoam* self);
 void AvatarModeRoam__StopFootFire(AvatarModeRoam* self);
 
 void SetScriptInt(CAvatar* avatar, const char* name, int value, int thread) asm("CActor__SetAnimScriptVarInt");
-void SetScriptFloat(CAvatar* avatar, const char* name, float value, int thread) asm("AvatarSetScriptVarFloat");
 int GetScriptInt(CAvatar* avatar, const char* name, int thread) asm("AvatarGetScriptVarInt");
 void PushResult(CAvatar* avatar, int value, int thread) asm("AvatarPushInt");
-void CopyTrampolineState(TrampolineStateCopy* to, const AvatarRoamTrampoline* from) asm("AvatarRoamTrampoline__CopyConstruct");
 void SendEvent(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
 int FindContact(CAvatar* avatar, CActor* other, Contact** contact, int test, F32* t) asm("CAvatar__NeedsPushOut");
 void SetGround(AvatarModeRoam* self, CActor* ground) asm("AvatarModeRoam__SetGround");
 int StopEffect(U32 handle) asm("Attacher__FreeById");
-void EnableEffect(char* handle, int on) asm("Attacher__SetEnabled");
 int AnimationFrame(AnimPlayer* player) asm("AnimPlayer__GetFrame");
 int AttachEmitter(const char* emitter, CAvatar* avatar, char* bone, float a, float b) asm("Attacher__AttachEmitterToBone");
 int SayLine(CAvatar* avatar, const char* line, float volume) asm("CAvatar__Say");
@@ -112,7 +109,7 @@ extern "C" {
 // juju that the movement costs.
 void AvatarModeRoam__EndStep(AvatarModeRoam* self, float dt)
 {
-    SetScriptFloat(self->avatar, "previousLongitudinalSpeed", self->unk_2854, 0);
+    AvatarSetScriptVarFloat(self->avatar, "previousLongitudinalSpeed", self->unk_2854, 0);
     self->unk_2854 = (self->avatar->rot * self->push).Ref().z;
     if (!(self->unk_2854 >= 0.0f)) self->unk_2854 = 0.0f;
     self->avatar->isOnGround->Set(&self->onGround);
@@ -121,10 +118,10 @@ void AvatarModeRoam__EndStep(AvatarModeRoam* self, float dt)
     self->avatar->control->Get(&control);
     SetScriptInt(self->avatar, "onGround", IsSet(self->onGround), 0);
     SetScriptInt(self->avatar, "underControl", IsSet(control), 0);
-    SetScriptFloat(self->avatar, "turnRate", self->avatar->angVel.y, 0);
-    SetScriptFloat(self->avatar, "longitudinalSpeed", self->unk_2854, 0);
-    SetScriptFloat(self->avatar, "verticalSpeed", self->avatar->vel.y, 0);
-    SetScriptFloat(self->avatar, "previousVerticalSpeed", self->avatar->stepVel.y, 0);
+    AvatarSetScriptVarFloat(self->avatar, "turnRate", self->avatar->angVel.y, 0);
+    AvatarSetScriptVarFloat(self->avatar, "longitudinalSpeed", self->unk_2854, 0);
+    AvatarSetScriptVarFloat(self->avatar, "verticalSpeed", self->avatar->vel.y, 0);
+    AvatarSetScriptVarFloat(self->avatar, "previousVerticalSpeed", self->avatar->stepVel.y, 0);
     SetScriptInt(self->avatar, "jujuOn", Both(AvatarInventory__WantsPower(self->avatar->inventory),
         HasJuju(self->avatar, self->avatar->tuning.jujuMoveCostPerSecond)), 0);
     if (self->onGround && !self->wasOnGround && !(self->avatar->stepVel.y >= self->tuning.form->HardFallSpeed)) {
@@ -138,7 +135,7 @@ void AvatarModeRoam__EndStep(AvatarModeRoam* self, float dt)
             if (self->avatar->tripFlags & TRIP_TRAMPOLINE) {
                 char* camera = CameraList__Find(&self->avatar->camera->stack, kFollowCam);
                 TrampolineStateCopy state;
-                CopyTrampolineState(&state, &((AvatarModeRoam*)self->avatar->modes[AVATAR_MODE_ROAM])->trampoline);
+                AvatarRoamTrampoline__CopyConstruct(&state, &((AvatarModeRoam*)self->avatar->modes[AVATAR_MODE_ROAM])->trampoline);
                 FollowCamera__SetHeight(camera, 0, state.savedCameraDistance);
             }
             self->avatar->tripFlags &= ~TRIP_TRAMPOLINE;
@@ -553,8 +550,8 @@ void AvatarModeRoam__UpdateHarmfulSurface(AvatarModeRoam* self)
                             seconds = 1.0f;
                         }
                         CAvatar__AdjustHealth(self->avatar, -1.0f / seconds * gTime.dt);
-                        if (self->avatar->hotFootEffects[0]) EnableEffect(self->avatar->hotFootEffects[0], 1);
-                        if (self->avatar->hotFootEffects[1]) EnableEffect(self->avatar->hotFootEffects[1], 1);
+                        if (self->avatar->hotFootEffects[0]) Attacher__SetEnabled(self->avatar->hotFootEffects[0], 1);
+                        if (self->avatar->hotFootEffects[1]) Attacher__SetEnabled(self->avatar->hotFootEffects[1], 1);
                     }
                 }
             } else if (self->unk_296C == (S32)gWorld->surfaceLava) {
@@ -578,8 +575,8 @@ void AvatarModeRoam__UpdateHarmfulSurface(AvatarModeRoam* self)
 out:
     if (self->unk_296C != previous) {
         if (previous == (S32)gWorld->surfaceHot) {
-            if (self->avatar->hotFootEffects[0]) EnableEffect(self->avatar->hotFootEffects[0], 0);
-            if (self->avatar->hotFootEffects[1]) EnableEffect(self->avatar->hotFootEffects[1], 0);
+            if (self->avatar->hotFootEffects[0]) Attacher__SetEnabled(self->avatar->hotFootEffects[0], 0);
+            if (self->avatar->hotFootEffects[1]) Attacher__SetEnabled(self->avatar->hotFootEffects[1], 0);
         } else if (previous == (S32)gWorld->surfaceLava) {
             AvatarModeRoam__StopFootFire(self);
         }

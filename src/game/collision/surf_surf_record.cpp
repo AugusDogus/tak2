@@ -31,9 +31,6 @@ extern char lbl_80379610[];     // vtable of SurfacePairGrid
 extern GP(char) lbl_804055D4;   // directory of the .var files, "var/"
 
 // Reads the rest of the line of the table file.
-int ReadValue(SurfacePairTable* table, char* buf, int size) asm("TableSet__ReadToken");
-void WriteText(SurfacePairTable* table, const char* text, int length) asm("TableFile__WriteToken");
-int WriteTable(SurfacePairTable* table, const char* path) asm("TableSet__Save");
 char* GetRowName(SurfacePairTable* table, int row) asm("SurfacePairMap__GetRowName");
 char* GetColumnName(SurfacePairTable* table, int column) asm("SurfacePairMap__GetColumnName");
 int WriteData(void* file, const void* data, int size) asm("File__Write");
@@ -118,17 +115,17 @@ int SurfSurfRecord::ReadProperty(const char* name, int pair)
     float cor;
     float cog;
     if (!strcasecmp(name, "collisionType")) {
-        if (ReadValue(table, text, sizeof(text)) > 0 && sscanf(text, "%d", &type) == 1) {
+        if (TableSet__ReadToken(table, text, sizeof(text)) > 0 && sscanf(text, "%d", &type) == 1) {
             properties[pair].collisionType = type;
             return 1;
         }
     } else if (!strcasecmp(name, "cor")) {
-        if (ReadValue(table, text, sizeof(text)) > 0 && sscanf(text, "%f", &cor) == 1) {
+        if (TableSet__ReadToken(table, text, sizeof(text)) > 0 && sscanf(text, "%f", &cor) == 1) {
             properties[pair].cor = cor;
             return 1;
         }
     } else if (!strcasecmp(name, "cog")) {
-        if (ReadValue(table, text, sizeof(text)) > 0 && sscanf(text, "%f", &cog) == 1) {
+        if (TableSet__ReadToken(table, text, sizeof(text)) > 0 && sscanf(text, "%f", &cog) == 1) {
             properties[pair].cog = cog;
             return 1;
         }
@@ -140,11 +137,11 @@ void SurfSurfRecord::WriteProperties(int pair)
 {
     char text[80];
     sprintf(text, "collisionType %d", properties[pair].collisionType);
-    WriteText(table, text, strlen(text));
+    TableFile__WriteToken(table, text, strlen(text));
     sprintf(text, "cor %f", properties[pair].cor);
-    WriteText(table, text, strlen(text));
+    TableFile__WriteToken(table, text, strlen(text));
     sprintf(text, "cog %f", properties[pair].cog);
-    WriteText(table, text, strlen(text));
+    TableFile__WriteToken(table, text, strlen(text));
 }
 
 void SurfSurfRecord::FreeCells()
@@ -225,7 +222,7 @@ int SurfSurfRecord::Save(const char* name)
         }
     }
     strcat(path, ".tbd");
-    WriteTable(table, path);
+    TableSet__Save(table, path);
     return 1;
 }
 

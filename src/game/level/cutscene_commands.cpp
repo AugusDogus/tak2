@@ -189,8 +189,6 @@ extern char lbl_803E0370[];                 // motion blur and shake of the pict
 int KillEmitter(int id) asm("ParticleEmitter__Kill");
 int DeactivateEmitter(int id) asm("Emitter__Deactivate");
 int SpawnParticles(const char* name, const Vec3f* pos, int, int, int, int, int, int, int) asm("ParticleEmitter__Create");
-void SetEmitterMatrix(const Mtx44* m) asm("ParticleMgr__SetNextEmitterMatrix");  // for the emitters created next
-void SendEvent(CEventDispatcher* to, int id, void* data, CActor* sender, CActor* receiver) asm("CEventDispatcher__SendTo");
 float tanf(float);
 
 // The readers of the script. Those that return an int return 0 on an error.
@@ -362,7 +360,7 @@ void CutsceneCommand__Release(CutsceneCommand* self)
         }
         if ((self->flags & kCommandRestorePose) && self->actor->ts->skeleton) Bone__ResetHierarchyAndUpdate(CActor__GetBoneById(self->actor, 0));
         Instance__SetScriptPaused(self->actor->ts, 0, -1);
-        SendEvent(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_CUTSCENE_RELEASED, 0, 0, self->actor);
+        CEventDispatcher__SendTo(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_CUTSCENE_RELEASED, 0, 0, self->actor);
         if (self->flags & kCommandWasProtagonist) CProtagonist__EnableCollision(self->actor);
         CSimple* simple = (CSimple*)(CActor*)self->actor;
         if (IsType(simple, kClass_Simple)) {
@@ -630,7 +628,7 @@ int CutsceneCommand__ReadEmitter(CutsceneCommand* self)
 {
     if (!ReadToken(self, kTokenName)) return 0;
     self->world.SetIdentity();
-    SetEmitterMatrix(&self->world);
+    ParticleMgr__SetNextEmitterMatrix(&self->world);
     int emitter = SpawnParticles(self->tokenString, &self->pos, 0, 0, 0, 0, 0, 0, -1);
     self->emitter = emitter;
     if (!emitter) return 0;

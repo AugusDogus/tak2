@@ -18,7 +18,6 @@ extern F32 lbl_80406F8C;                // 180 / pi
 
 void AvatarBoardState__Reset(AvatarBoardState* self);
 
-int BindInt(CConsole* console, const char* group, const char* name, S32* value, int, int, int, int) asm("VarInt__CreateSigned");
 int PlaySound(const char* name, float volume, void** sound, float pitch) asm("Sfx__Play2D");
 Vec3f BoneStart(CActor* actor, int bone) asm("CActor__GetBoneStartModelPos");            // model space
 Vec3f BoneEnd(CActor* actor, int bone) asm("CActor__GetBoneEndModelPos");              // model space
@@ -109,17 +108,17 @@ void AvatarBoardState::Init()
     turboSpeedMultiplier = 0.2f;
     CConsole__BindFloat(1.0f, gConsole, "snow", "turboSpeedMultiplier", &turboSpeedMultiplier, 0, 0, -1, 0);
     adrenalineMaxScore = 20000;
-    BindInt(gConsole, "snow", "adrenalineMaxScore", &adrenalineMaxScore, 0, 0, -1, 0);
+    VarInt__CreateSigned(gConsole, "snow", "adrenalineMaxScore", &adrenalineMaxScore, 0, 0, -1, 0);
     adrenalineDrainPerSecond = 0.2f;
     CConsole__BindFloat(1.0f, gConsole, "snow", "adrenalineDrainPerSecond", &adrenalineDrainPerSecond, 0, 0, -1, 0);
     driftSpeed = 2.5f;
     CConsole__BindFloat(1.0f, gConsole, "snow", "driftSpeed", &driftSpeed, 0, 0, -1, 0);
     featherMultiplier2 = 8000;
-    BindInt(gConsole, "snow", "featherMultiplier2", &featherMultiplier2, 0, 0, -1, 0);
+    VarInt__CreateSigned(gConsole, "snow", "featherMultiplier2", &featherMultiplier2, 0, 0, -1, 0);
     featherMultiplier3 = 16000;
-    BindInt(gConsole, "snow", "featherMultiplier3", &featherMultiplier3, 0, 0, -1, 0);
+    VarInt__CreateSigned(gConsole, "snow", "featherMultiplier3", &featherMultiplier3, 0, 0, -1, 0);
     featherMultiplier4 = 32000;
-    BindInt(gConsole, "snow", "featherMultiplier4", &featherMultiplier4, 0, 0, -1, 0);
+    VarInt__CreateSigned(gConsole, "snow", "featherMultiplier4", &featherMultiplier4, 0, 0, -1, 0);
     CConsole__ExecVarFile(gConsole, "snow");
     CmdCon__RemoveContext(gConsole, "snow");
     AvatarBoardState_v29();

@@ -59,13 +59,9 @@ extern void* gShadows;                  // manager of the projected ground shado
 
 // Whether now is at or past the target when it started at from.
 int Reached(CSimple* self, float target, float from, float now) asm("HasReachedValue");
-CActor* StandsOn(CActor* self) asm("CProtagonist__GetParent");
-int SetStandsOn(CActor* self, CActor* other) asm("CProtagonist__AttachTo");
 Vec3f BoneStart(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
-Vec3f BoneEnd(CActor* actor, int bone) asm("CActor__GetBonePos");
 int ResolveSurface(CSurfaceTable* table, char* name, int fallback, int size) asm("EnumTable__ResolveName");
 int ResolveKineticSurface(CSurfaceTable* table, char* name, int fallback, int size) asm("SurfaceType__ResolveKineticName");
-void AdvanceScript(ts_Actor* ts, int thread, unsigned ticks) asm("ts_Advance");
 
 // The shadow is drawn from pos and rot. It fades out while the actor rises from fadeStart to fadeEnd above the ground.
 void* CreateShadow(void* mgr, void* model, const Vec3f* pos, const Mtx33* rot, float width, float depth, const F32* alpha, int, int,
@@ -207,7 +203,7 @@ void CSimple__AdvanceTransform(CSimple* self, float dt)
         }
         // Turns with what it stands on.
         if (!self->rotatingToY && self->support) {
-            CActor* support = StandsOn(self);
+            CActor* support = CProtagonist__GetParent(self);
             if (support == self->support) {
                 float yaw;
                 if (IsType(support, kClass_Simple)) yaw = ((CSimple*)support)->angles.y - self->supportYaw;
@@ -272,7 +268,7 @@ static inline void WakeUp(CSimple* self)
 // Wakes up when it stands on an actor that is awake.
 void CSimple::Simple_v50()
 {
-    CActor* support = StandsOn(this);
+    CActor* support = CProtagonist__GetParent(this);
     if (support) {
         if (!IsType(support, kClass_Simple)) WakeUp(this);
         else if (((CSimple*)support)->envActive) WakeUp(this);
@@ -450,7 +446,7 @@ void CSimple__SetCarrier(CSimple* self, CActor* carrier, U8 bone, float blend)
         float mine = Yaw(b);
         self->carrierYaw = WrapPi(mine - theirs);
         self->alignToCarrier = 0.0f;
-        SetStandsOn(self, carrier);
+        CProtagonist__AttachTo(self, carrier);
         if (self->shadow) FadeShadow(gShadows, self->shadow, 0.0f, 1.0f);
     } else {
         if (self->carrier && !IsType(self->carrier, kClass_Simple)) {
@@ -461,7 +457,7 @@ void CSimple__SetCarrier(CSimple* self, CActor* carrier, U8 bone, float blend)
             Self(self->angles).Set(x, y, z);
         }
         self->carrier = 0;
-        SetStandsOn(self, 0);
+        CProtagonist__AttachTo(self, 0);
         if (self->shadow) FadeShadow(gShadows, self->shadow, 1.0f, 0.5f);
     }
     CSimple__UpdateCollisionMask(self);
@@ -523,7 +519,7 @@ void CSimple::Actor_v14()
     }
     if (envActive) {
         if (ts->threads[TS_THREAD_AI])
-            AdvanceScript(ts, TS_THREAD_AI, (U16)(gTime.dt * (float)kScriptTicksPerSecond + 0.5f));
+            ts_Advance(ts, TS_THREAD_AI, (U16)(gTime.dt * (float)kScriptTicksPerSecond + 0.5f));
         touched = 0;
     }
 }
@@ -678,8 +674,8 @@ void CSimple::Actor_v12()
         Vec3f delta = carrierDelta * rot;
         Vec3f at;
         if (carrierBoneBlend == 0.0f) at = BoneStart(carrier, carrierBone);
-        else if (carrierBoneBlend == 1.0f) at = BoneEnd(carrier, carrierBone);
-        else at = BoneStart(carrier, carrierBone) + carrierBoneBlend * (BoneEnd(carrier, carrierBone) - BoneStart(carrier, carrierBone));
+        else if (carrierBoneBlend == 1.0f) at = CActor__GetBonePos(carrier, carrierBone);
+        else at = BoneStart(carrier, carrierBone) + carrierBoneBlend * (CActor__GetBonePos(carrier, carrierBone) - BoneStart(carrier, carrierBone));
         pos = at + delta;
         if (carrierOrientToBone) {
             PORT_TEMP0(Mtx44, bone);

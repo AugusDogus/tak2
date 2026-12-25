@@ -8,13 +8,7 @@
 
 extern "C" {
 void FleeInsidePaths(CMover* mover, CActor* from, float speed) asm("CMover__FleeActor_InsidePaths");
-void ReturnToPath(CMover* mover, float speed, int direction, int* backwards, int* done) asm("CMover__ReturnToPath");
-void MoveBackward(CMover* mover, float speed) asm("CMover__MoveBackward");
 int FindPits(CMover* mover, const Flags& ignoredLayers, float radius, float drop) asm("CMover__AvoidPit");
-int FindObstacles(CMover* mover, float length, float height) asm("CMover__AvoidObstacle");
-void Mount(CMover* rider, CMover* mount) asm("CMover__Mount");
-void Dismount(CMover* rider) asm("CMover__Dismount");
-void SetSeatOffset(CMover* mount, Vec3f* offset) asm("CMover__SetSeatOffset");
 float FindFreeHeading(CMover* mover, float heading, float length, float drop) asm("CMover__AdjustHeadingToAvoidObstacles");
 }
 
@@ -46,7 +40,7 @@ void Mover__ReturnToPath(ts_Actor* ts, int thread) {
     int done;
     int direction = ts_PopInt(ts, thread);
     float speed = ts_PopFloat(ts, thread);
-    ReturnToPath(Mover(ts), speed, direction, &backwards, &done);
+    CMover__ReturnToPath(Mover(ts), speed, direction, &backwards, &done);
     int result = 0;
     if (done) {
         result = 1;
@@ -62,7 +56,7 @@ void Mover__MoveForward(ts_Actor* ts, int thread) {
 
 void Mover__MoveBackward(ts_Actor* ts, int thread) {
     float speed = ts_PopFloat(ts, thread);
-    MoveBackward(Mover(ts), speed);
+    CMover__MoveBackward(Mover(ts), speed);
 }
 
 // Pushes a mask: bits 0 to 4 for the directions from -60 to 60 degrees that a wall, a drop, water or a surface that it
@@ -78,7 +72,7 @@ void Mover__AvoidPit(ts_Actor* ts, int thread) {
 void Mover__AvoidObstacle(ts_Actor* ts, int thread) {
     float height = ts_PopFloat(ts, thread);
     float length = ts_PopFloat(ts, thread);
-    ts_PushInt(ts, thread, FindObstacles(Mover(ts), length, height));
+    ts_PushInt(ts, thread, CMover__AvoidObstacle(Mover(ts), length, height));
 }
 
 // Is there a wall in a direction, nearer than the distance?
@@ -124,11 +118,11 @@ void Mover__GetJoystickYDir(ts_Actor* ts, int thread) {
 
 void Mover__Mount(ts_Actor* ts, int thread) {
     CMover* mover = Mover(ts);
-    Mount(mover, (CMover*)ts_PopActor(ts, thread, 1));
+    CMover__Mount(mover, (CMover*)ts_PopActor(ts, thread, 1));
 }
 
 void Mover__Dismount(ts_Actor* ts, int thread) {
-    Dismount(Mover(ts));
+    CMover__Dismount(Mover(ts));
 }
 
 void Mover__GetMount(ts_Actor* ts, int thread) {
@@ -141,7 +135,7 @@ void Mover__SetSeatOffset(ts_Actor* ts, int thread) {
     float y = ts_PopFloat(ts, thread);
     float z = ts_PopFloat(ts, thread);
     Vec3f offset(x, y, z);
-    SetSeatOffset(mount, &offset);
+    CMover__SetSeatOffset(mount, &offset);
 }
 
 void Mover__GetRider(ts_Actor* ts, int thread) {

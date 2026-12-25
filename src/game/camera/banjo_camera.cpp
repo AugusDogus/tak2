@@ -156,7 +156,6 @@ struct LineQuery : LineQueryTable {
 };
 SIZE_CHECK(LineQuery, 0x90);
 
-extern "C" void CastLine(CCollisionMgr* self, PooledListChunk* out, MarkPool* p, LineQuery* query) asm("CCollisionMgr__Cast");
 
 // PooledListChunk whose constructor sets the pool before the vtable, for BanjoCamera__ComputeWallPush.
 struct LineQueryResult {
@@ -182,7 +181,7 @@ template <class Maker> inline PooledListChunk* FindLine(CCollisionMgr* collision
     MarkPool* p = &collision->pool;
     PooledListChunk* n = Maker::NewResult(p);
     if (!n) return 0;
-    CastLine(collision, n, p, query);
+    CCollisionMgr__Cast(collision, n, p, query);
     if (!n->items) {
         PoolDelete(n);
         n = 0;

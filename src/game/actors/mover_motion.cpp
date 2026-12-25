@@ -38,7 +38,6 @@ extern char lbl_80344EA0[];             // vtable of PooledObject
 extern char lbl_803736A8[];             // vtable of ObbObbPair
 
 Vec3f GetBonePosition(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
-int GetPlaneAlong(Contact* contact, const Vec3f* axis, Vec3f* point, Vec3f* normal) asm("Contact__GetPlaneEx");
 
 Vec3f CMover__AvoidWalls(CMover* self, float dt);
 int CMover__RespondToSurface(CMover* self, Vec3f* point, Vec3f* normal);
@@ -591,7 +590,7 @@ int CMover::Protagonist_v31(CActor* other, Contact* contact, int arg)
     F32 back;
     F32 front;
     int found;
-    if (planeFitAlwaysVertical) found = GetPlaneAlong(contact, &lbl_803D6148, &point, &normal);
+    if (planeFitAlwaysVertical) found = Contact__GetPlaneEx(contact, &lbl_803D6148, &point, &normal);
     else found = Contact__GetPlane(contact, &point, &normal);
     if (found) {
         Contact__GetDepths(contact, &point, &normal, &back, &front);

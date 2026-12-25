@@ -33,12 +33,8 @@ int BindVectorVar(CConsole* console, const char* context, const char* name, Vec3
                   int changeEvent, EventHandler* listener) asm("VarVector__Create");
 int BindStringVar(CConsole* console, const char* context, const char* name, char* target, int size, int flags,
                   int changeEvent, EventHandler* listener) asm("VarString__Create");
-int BindIntVar(CConsole* console, const char* context, const char* name, S32* target, int hex, int flags,
-               int changeEvent, EventHandler* listener) asm("VarInt__CreateSigned");
 int BindBoolVar(CConsole* console, const char* context, const char* name, S32* target, int flags,
                 int changeEvent, EventHandler* listener) asm("VarBool__Create");
-int BindFloatVar(float scale, CConsole* console, const char* context, const char* name, F32* target, int inverse, int flags,
-                 int changeEvent, EventHandler* listener) asm("CConsole__BindFloat");
 
 void WaterSurface__ResetLayer(CWaterMgr* self, WaterLayerDef* layer);
 void WaterSurface__BindSettings(CWaterMgr* self, const char* context, WaterSurfaceDef* def);
@@ -60,9 +56,9 @@ static inline bool IsNegligible(float f) { return __builtin_fabsf(f) < 1e-7f; }
 // Bind a member of the settings to a variable of a context. Macros, since inline functions load gConsole too late.
 #define BIND_VECTOR(context, name, target) BindVectorVar(gConsole, context, name, target, 0, 0, -1, 0)
 #define BIND_STRING(context, name, target) BindStringVar(gConsole, context, name, target, sizeof(target) - 1, 0, -1, 0)
-#define BIND_INT(context, name, target) BindIntVar(gConsole, context, name, target, 0, 0, -1, 0)
+#define BIND_INT(context, name, target) VarInt__CreateSigned(gConsole, context, name, target, 0, 0, -1, 0)
 #define BIND_BOOL(context, name, target) BindBoolVar(gConsole, context, name, target, 0, -1, 0)
-#define BIND_FLOAT(context, name, target) BindFloatVar(1.0f, gConsole, context, name, target, 0, 0, -1, 0)
+#define BIND_FLOAT(context, name, target) CConsole__BindFloat(1.0f, gConsole, context, name, target, 0, 0, -1, 0)
 
 // Rotation by angles in degrees about z, then x, then y.
 static inline void SetEulerDegrees(Mtx44& m, const Vec3f& angles)

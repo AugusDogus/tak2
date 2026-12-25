@@ -100,7 +100,6 @@ const Vec3f* GeneralCamera_GetEye(GeneralCamera* camera) asm("GeneralCamera__Get
 const Vec3f* GeneralCamera_GetDir(GeneralCamera* camera) asm("GeneralCamera__GetDir");
 const Vec3f* GeneralCamera_GetUp(GeneralCamera* camera) asm("GeneralCamera__GetUp");
 void GeneralCamera_SetEye(GeneralCamera* camera, const Vec3f& eye) asm("GeneralCamera__SetEye");
-int GeneralCamera_SetDir(GeneralCamera* camera, const Vec3f& dir) asm("GeneralCamera__SetDir");
 void GeneralCamera_SetUp(GeneralCamera* camera, const Vec3f& up) asm("GeneralCamera__SetUp");
 void CSimple_TurnTo(CSimple* self, const Vec3f& point, float seconds, float delay) asm("CSimple__RotateToFaceTarget");
 Vec3f CActor_GetBonePosition(CActor* self, int bone) asm("CActor__GetBoneStartPos");
@@ -193,7 +192,7 @@ extern "C" void AvatarRoamFlea__Begin(AvatarRoamFlea* self)
     rot.SetRotY(yaw);
     Vec3f eye = self->avatar->CActor::pos + lbl_803C63DC * rot;
     GeneralCamera_SetEye(view, eye - self->unk_1B4 * 0.625f);
-    GeneralCamera_SetDir(view, self->unk_1B4);
+    GeneralCamera__SetDir(view, self->unk_1B4);
     GeneralCamera_SetUp(view, lbl_803D6148);
     self->reticle = ParticleEmitter_CreateMoving("Reticle", &self->aimPoint, 0, 0, 0, 0, 0, 0, -1);
     self->aimPoint = *GeneralCamera_GetEye(view) + *GeneralCamera_GetDir(view) * 4.0f;
@@ -567,7 +566,7 @@ extern "C" void AvatarRoamFlea__OnStick(AvatarRoamFlea* self, float x, float y)
     }
     dir.Set(sinf(self->shownYaw), sinf(self->shownPitch), cosf(self->shownYaw));
     GeneralCamera* view = AimCamera(self->avatar);
-    GeneralCamera_SetDir(view, dir);
+    GeneralCamera__SetDir(view, dir);
     if (self->step == FLEA_AIM) {
         self->mode->yawMode = 4;
         self->avatar->yaw = self->aimYaw;

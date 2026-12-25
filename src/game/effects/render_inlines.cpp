@@ -62,7 +62,6 @@ extern char lbl_8038B748[];         // vtable of the interface of the impact lis
 
 void BindFloat(TuningTable* table, F32* value, const char* name, float initial, float min, float max, int event)
     asm("CTuningSet__BindFloat");
-void BindInt(TuningTable* table, S32* value, const char* name, int initial, int min, int max, int event) asm("DataVarInt");
 void TuningTable_dtor(TuningTable* self, int flags) asm("TuningTable__Destroy");
 }
 
@@ -182,8 +181,8 @@ void SpriteEffectVars::Register()
 {
 #define NAME(field) SpriteEffectVars__LayerFieldName(field, i)
     for (int i = 0; i < 3; i++) {
-        BindInt(this, &values.layers[i].TextureIndex, NAME("TextureIndex"), 0, 1, 10, -1);
-        BindInt(this, &values.layers[i].Count, NAME("Count"), 0, 1, 10, -1);
+        DataVarInt(this, &values.layers[i].TextureIndex, NAME("TextureIndex"), 0, 1, 10, -1);
+        DataVarInt(this, &values.layers[i].Count, NAME("Count"), 0, 1, 10, -1);
         BindFloat(this, &values.layers[i].RandRadius, NAME("RandRadius"), 0.0f, 0.0f, 3.0f, -1);
         BindFloat(this, &values.layers[i].Duration, NAME("Duration"), 1.0f, 0.0f, 2.0f, -1);
         BindFloat(this, &values.layers[i].ScaleAttackTime, NAME("ScaleAttackTime"), 0.0f, 0.0f, 1.0f, -1);
@@ -197,7 +196,7 @@ void SpriteEffectVars::Register()
         BindFloat(this, &values.layers[i].SustainAlpha, NAME("SustainAlpha"), 1.0f, 0.0f, 1.0f, -1);
         BindFloat(this, &values.layers[i].FinalAlpha, NAME("FinalAlpha"), 1.0f, 0.0f, 1.0f, -1);
         BindFloat(this, &values.layers[i].VelAdj, NAME("VelAdj"), 0.0f, -1.0f, 1.0f, -1);
-        BindInt(this, &values.layers[i].AlphaBlendFunc, NAME("AlphaBlendFunc"), 1, 10, 1, -1);
+        DataVarInt(this, &values.layers[i].AlphaBlendFunc, NAME("AlphaBlendFunc"), 1, 10, 1, -1);
         BindFloat(this, &values.layers[i].InitialRotation, NAME("InitialRotation"), 0.0f, -180.0f, 180.0f, -1);
         BindFloat(this, &values.layers[i].InitialRotationRandomness, NAME("InitialRotationRandomness"), 180.0f, 0.0f, 180.0f, -1);
         BindFloat(this, &values.layers[i].RotationSpeed, NAME("RotationSpeed"), 0.0f, -720.0f, 720.0f, -1);

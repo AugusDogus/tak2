@@ -136,8 +136,6 @@ int OSSuspendThread(void*);
 int OSResumeThread(void*);
 void VIWaitForRetrace();
 TextureAnim* CreateTextureAnim(TextureAnim*, TextureSet*, TextureAnimFile*, int, int) asm("TextureAnim__Init");
-void SetTextureFrame(TextureAnim*, int) asm("TextureAnim__SetFrame");
-int FindBone(Skeleton*, GP(Bone)*, const char*) asm("Skeleton__FindBoneByName");
 int AnimationFrame(AnimPlayer*) asm("AnimPlayer__GetFrame");
 
 void LoadingScreen__DestroyTak(LoadingScreen* self);
@@ -193,7 +191,7 @@ void LoadingScreen__CreateTak(LoadingScreen*, void* database) {
     TextureAnimFile* anim = textures->anims.head;
     if (anim) {
         tak->textureAnim = CreateTextureAnim((TextureAnim*)::operator new(sizeof(TextureAnim)), textures, anim, 0, -1);
-        SetTextureFrame(tak->textureAnim, 15);
+        TextureAnim__SetFrame(tak->textureAnim, 15);
     }
     RenderInstance__AllocInstanceData(tak);
     tak->mixer = (AnimMixer*)AnimMixer__Create(1, (int)tak->skeleton);
@@ -525,11 +523,11 @@ void LoadingScreen__DrawFrame() {
             lbl_804063B0 += dt;
         }
         if (!lbl_80404F1C) {
-            FindBone(lbl_803C5544.skeleton, &lbl_80404F1C, "neck");
-            FindBone(lbl_803C5544.skeleton, &lbl_80404F20, "footleft");
-            FindBone(lbl_803C5544.skeleton, &lbl_80404F24, "footright");
-            FindBone(lbl_803C5544.skeleton, &lbl_80404F28, "handleft");
-            FindBone(lbl_803C5544.skeleton, &lbl_80404F2C, "handright");
+            Skeleton__FindBoneByName(lbl_803C5544.skeleton, &lbl_80404F1C, "neck");
+            Skeleton__FindBoneByName(lbl_803C5544.skeleton, &lbl_80404F20, "footleft");
+            Skeleton__FindBoneByName(lbl_803C5544.skeleton, &lbl_80404F24, "footright");
+            Skeleton__FindBoneByName(lbl_803C5544.skeleton, &lbl_80404F28, "handleft");
+            Skeleton__FindBoneByName(lbl_803C5544.skeleton, &lbl_80404F2C, "handright");
             Skeleton__FindBoneIdByName(lbl_803C5544.skeleton, &lbl_80404F30, "footleft");
             Skeleton__FindBoneIdByName(lbl_803C5544.skeleton, &lbl_80404F31, "footright");
         }

@@ -14,8 +14,6 @@
 
 extern "C" {
 extern S32 lbl_80405F88;                // state of the random numbers
-int SpawnEffect(const char* name, const Vec3f* pos, const Vec3f* up, int, int, float, float, int, float, float, int, int, int, int)
-    asm("ParticleEffect__Spawn");
 void ShakeCamera(float seconds, float amplitude, float speed, float near, float far, CCameraMgr* camera, Vec3f pos) asm("CCameraMgr__ShakeFrom");
 
 void Sheep__IsActorSheep(ts_Actor* ts, int thread) {
@@ -281,7 +279,7 @@ void Explode(ts_Actor* ts, int thread) {
     float innerRadius = ts_PopFloat(ts, thread);
     float radius = ts_PopFloat(ts, thread);
     float power = ts_PopFloat(ts, thread);
-    SpawnEffect(effect, p, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+    ParticleEffect__Spawn(effect, p, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
     BlastEvent blast;
     blast.pos = pos;
     blast.knockUp = 1;

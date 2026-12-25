@@ -12,9 +12,6 @@ extern char lbl_803663C8[];     // vtables of WheelParticleRecord
 extern char lbl_80366348[];
 
 // Reads the rest of the line of the table file.
-int ReadValue(SurfacePairTable* table, char* buf, int size) asm("TableSet__ReadToken");
-void WriteText(SurfacePairTable* table, const char* text, int length) asm("TableFile__WriteToken");
-int WriteTable(SurfacePairTable* table, const char* path) asm("TableSet__Save");
 char* GetRowName(SurfacePairTable* table, int row) asm("WheelSurfaceTable__GetRowName");
 char* GetColumnName(SurfacePairTable* table, int column) asm("WheelSurfaceTable__GetColumnName");
 
@@ -125,27 +122,27 @@ int WheelSurfaceRecord::ReadProperty(const char* name, int pair)
     char text[80];
     F32 latStatic, latDynamic, longStatic, longDynamic, damping;
     if (strcasecmp(name, "latStaticCOF") == 0) {
-        if (ReadValue(table, text, sizeof(text)) > 0 && sscanf(text, "%f", &latStatic) == 1) {
+        if (TableSet__ReadToken(table, text, sizeof(text)) > 0 && sscanf(text, "%f", &latStatic) == 1) {
             properties[pair].latStaticCOF = latStatic;
             return 1;
         }
     } else if (strcasecmp(name, "latDynamicCOF") == 0) {
-        if (ReadValue(table, text, sizeof(text)) > 0 && sscanf(text, "%f", &latDynamic) == 1) {
+        if (TableSet__ReadToken(table, text, sizeof(text)) > 0 && sscanf(text, "%f", &latDynamic) == 1) {
             properties[pair].latDynamicCOF = latDynamic;
             return 1;
         }
     } else if (strcasecmp(name, "longStaticCOF") == 0) {
-        if (ReadValue(table, text, sizeof(text)) > 0 && sscanf(text, "%f", &longStatic) == 1) {
+        if (TableSet__ReadToken(table, text, sizeof(text)) > 0 && sscanf(text, "%f", &longStatic) == 1) {
             properties[pair].longStaticCOF = longStatic;
             return 1;
         }
     } else if (strcasecmp(name, "longDynamicCOF") == 0) {
-        if (ReadValue(table, text, sizeof(text)) > 0 && sscanf(text, "%f", &longDynamic) == 1) {
+        if (TableSet__ReadToken(table, text, sizeof(text)) > 0 && sscanf(text, "%f", &longDynamic) == 1) {
             properties[pair].longDynamicCOF = longDynamic;
             return 1;
         }
     } else if (strcasecmp(name, "rollDamping") == 0) {
-        if (ReadValue(table, text, sizeof(text)) > 0 && sscanf(text, "%f", &damping) == 1) {
+        if (TableSet__ReadToken(table, text, sizeof(text)) > 0 && sscanf(text, "%f", &damping) == 1) {
             properties[pair].rollDamping = damping;
             return 1;
         }
@@ -157,15 +154,15 @@ void WheelSurfaceRecord::WriteProperties(int pair)
 {
     char text[80];
     sprintf(text, "latStaticCOF %f", properties[pair].latStaticCOF);
-    WriteText(table, text, strlen(text));
+    TableFile__WriteToken(table, text, strlen(text));
     sprintf(text, "latDynamicCOF %f", properties[pair].latDynamicCOF);
-    WriteText(table, text, strlen(text));
+    TableFile__WriteToken(table, text, strlen(text));
     sprintf(text, "longStaticCOF %f", properties[pair].longStaticCOF);
-    WriteText(table, text, strlen(text));
+    TableFile__WriteToken(table, text, strlen(text));
     sprintf(text, "longDynamicCOF %f", properties[pair].longDynamicCOF);
-    WriteText(table, text, strlen(text));
+    TableFile__WriteToken(table, text, strlen(text));
     sprintf(text, "rollDamping %f", properties[pair].rollDamping);
-    WriteText(table, text, strlen(text));
+    TableFile__WriteToken(table, text, strlen(text));
 }
 
 extern "C" void WheelSurfaceRecord__FreeCells(WheelSurfaceRecord* self)
@@ -214,7 +211,7 @@ int WheelSurfaceRecord::Save(const char* name)
         }
     }
     strcat(path, ".tbd");
-    WriteTable(table, path);
+    TableSet__Save(table, path);
     return 1;
 }
 
@@ -256,7 +253,7 @@ int WheelParticleRecord::ReadProperty(const char* name, int pair)
 {
     char text[80];
     U32 id;
-    if (!strcasecmp(name, "sideSprayID") && ReadValue(table, text, sizeof(text)) > 0 && sscanf(text, "%u", &id) == 1) {
+    if (!strcasecmp(name, "sideSprayID") && TableSet__ReadToken(table, text, sizeof(text)) > 0 && sscanf(text, "%u", &id) == 1) {
         sideSprayIDs[pair] = id;
         return 1;
     }
@@ -267,7 +264,7 @@ void WheelParticleRecord::WriteProperties(int pair)
 {
     char text[80];
     sprintf(text, "sideSprayID %u", sideSprayIDs[pair]);
-    WriteText(table, text, strlen(text));
+    TableFile__WriteToken(table, text, strlen(text));
 }
 
 extern "C" void WheelParticleRecord__FreeCells(WheelParticleRecord* self)
@@ -305,6 +302,6 @@ int WheelParticleRecord::Save(const char* name)
         }
     }
     strcat(path, ".tbd");
-    WriteTable(table, path);
+    TableSet__Save(table, path);
     return 1;
 }

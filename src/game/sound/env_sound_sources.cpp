@@ -13,7 +13,6 @@ extern char lbl_803823A8[];             // vtables of EnvSoundEmitter
 extern char lbl_80382368[];
 
 int SetVoicePosition(Sfx3DPlayer* player, VoiceHandle* voice, const Vec3f* pos) asm("Sfx3DPlayer__SetVoicePosition");
-int SetVoiceVelocity(Sfx3DPlayer* player, VoiceHandle* voice, const Vec3f* vel) asm("Sfx3DPlayer__SetVoiceVelocity");
 int SetVoicePanReduction(Sfx3DPlayer* player, VoiceHandle* voice, float offset) asm("Sfx3DPlayer__SetVoicePanReductionOffset");
 int SetVoiceInnerRadius(float offset, Sfx3DPlayer* player, VoiceHandle* voice) asm("Sfx3DPlayer__SetVoiceInnerRadiusOffset");
 int SetVoiceRange(float range, Sfx3DPlayer* player, VoiceHandle* voice) asm("Sfx3DPlayer__SetVoiceRange");
@@ -184,7 +183,7 @@ extern "C" void EnvSoundSource__Update(EnvSoundPoint* self, SoundDriver* driver,
     SfxPlayer__SetVoiceVolume(player, self->voice, self->spawn.volume);
     SfxPlayer__SetVoicePitch(player, self->voice, self->spawn.pitch);
     SetVoicePosition(player, self->voice, &self->spawn.pos);
-    SetVoiceVelocity(player, self->voice, &self->spawn.vel);
+    Sfx3DPlayer__SetVoiceVelocity(player, self->voice, &self->spawn.vel);
     SetVoicePanReduction(player, self->voice, self->spawn.panReductionOffset);
     SetVoiceInnerRadius(self->spawn.innerRadiusOffset, player, self->voice);
     SfxPlayer__StartVoice(player, self->voice);

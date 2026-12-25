@@ -12,7 +12,6 @@ extern "C" {
 extern S32 lbl_8040706C;        // 1, impotent
 extern S32 lbl_80407070;        // 2, juggernaut: cannot be pushed
 
-int MoveChildBox(CProtagonist* actor, const char* bone, Vec3f* offset) asm("CProtagonist__MoveBoneVolume");
 
 // A child OBB is a box that follows a bone; together they replace the single box around the actor. The list is made with
 // its capacity, then filled, then finished and enabled.
@@ -58,7 +57,7 @@ void Protagonist__MoveChildOBB(ts_Actor* ts, int thread)
     SetY(offset, ts_PopFloat(ts, thread));
     offset.x = ts_PopFloat(ts, thread);
     char* bone = ts_PopString(ts, thread, &owned);
-    MoveChildBox((CProtagonist*)ts->actorInfo.actor, bone, &offset);
+    CProtagonist__MoveBoneVolume((CProtagonist*)ts->actorInfo.actor, bone, &offset);
     if (owned && bone) delete[] bone;
 }
 

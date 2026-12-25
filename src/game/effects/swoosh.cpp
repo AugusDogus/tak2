@@ -55,8 +55,6 @@ float SwooshDef__EvalCurve(SwooshDef* def, int curve, float t);
 void SwooshDef__MixColor(SwooshDef* def, U8* color, float t);
 float Swoosh__RandomVary(float value, int variance);
 
-int FindSwoosh(const char* name, int* library, int* index) asm("ParticleMgr__FindSwoosh");
-int FindSwooshGenerator(const char* name, int* library, int* index) asm("ParticleMgr__FindSwooshGenerator");
 Vec3f GetBoneStart(void* actor, int bone) asm("CActor__GetBoneStartPos");
 void* memset_varargs(void*, int, ...) asm("memset");
 void SetTexture(void* model, int stage, short texture, int tevMode, int wrapS, int wrapT, int filter, int blend) asm("ProcModel__SetLayer");
@@ -209,7 +207,7 @@ extern "C" int SwooshStreak__CreateByName(const char* name, Vec3f* from, Vec3f* 
     int library;
     int index;
     int id;
-    if (FindSwoosh(name, &library, &index)) id = SwooshStreak__CreateFromDef(library, index, from, to, detail);
+    if (ParticleMgr__FindSwoosh(name, &library, &index)) id = SwooshStreak__CreateFromDef(library, index, from, to, detail);
     else id = 0;
     return id;
 }
@@ -236,7 +234,7 @@ extern "C" int SwooshStreak__CreateByNameOnBone(const char* name, CActor* actor,
 {
     int library;
     int index;
-    if (!FindSwoosh(name, &library, &index)) return 0;
+    if (!ParticleMgr__FindSwoosh(name, &library, &index)) return 0;
     SwooshStreak* s = SwooshStreak__Create(GetSwooshDef(library, index), library, detail, 0, 0, 0.0f, 0.0f, 0, 0.0f);
     if (!s) return 0;
     s->actor = actor;
@@ -265,7 +263,7 @@ extern "C" SwooshGenerator* SwooshGenerator__Create(const char* name, Vec3f* cen
 {
     int library;
     int index;
-    if (!FindSwooshGenerator(name, &library, &index)) return 0;
+    if (!ParticleMgr__FindSwooshGenerator(name, &library, &index)) return 0;
     SwooshGenerator* g = NewGenerator(lbl_803D7078.generators);
     if (!g) return 0;
     SwooshGenerator__Init(g, (SwooshGeneratorDef*)ParticleMgr__GetSwooshGeneratorDef(library, index), library, center, copyCenter);

@@ -26,7 +26,6 @@ const int kNoCard = 1;                      // result of MemoryCard::MountSlot
 
 extern "C" {
 extern S32 lbl_80404E08;                    // set by Tlaloc__FinalFightParams
-void ShowHudPicture(CAvatar* avatar, int player, int image, int count, const char* text, int rotated) asm("ItemDisplay__ShowPicture");
 }
 
 static inline int Level() { return gWorld->setup->level; }
@@ -54,7 +53,7 @@ void PauseMenu::UpdateResults() {
     if (resultsDone) return;
     ShowHealth(0);
     if (avatar->unk_6374 == 1) {
-        ShowHudPicture(avatar, avatar->playerIndex, 3, 0, 0, 0);
+        ItemDisplay__ShowPicture(avatar, avatar->playerIndex, 3, 0, 0, 0);
     } else {
         // The levels in which Tak is the dreamshaker, see Avatar__IsDreamShaker.
         int level = Level();
@@ -62,9 +61,9 @@ void PauseMenu::UpdateResults() {
             level == LEVEL_ST2RAA || level == LEVEL_ST2RWB || level == LEVEL_ST2RAB || level == LEVEL_ST2RWC ||
             level == LEVEL_ANMLPZZL || level == LEVEL_ST2RR3 || level == LEVEL_DRMFORT ||
             (level == LEVEL_FINAL && !lbl_80404E08))
-            ShowHudPicture(avatar, avatar->playerIndex, 1, 0, 0, 1);
+            ItemDisplay__ShowPicture(avatar, avatar->playerIndex, 1, 0, 0, 1);
         else
-            ShowHudPicture(avatar, avatar->playerIndex, 2, 0, 0, 1);
+            ItemDisplay__ShowPicture(avatar, avatar->playerIndex, 2, 0, 0, 1);
     }
     int level = Level();
     if (level == LEVEL_ST2RAA || level == LEVEL_ST2RAB || level == LEVEL_ANMLPZZL) ShowRiftPieces(avatar);

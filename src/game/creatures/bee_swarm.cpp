@@ -14,7 +14,6 @@ extern S32 lbl_80405F88;                // random seed
 
 unsigned SpawnParticle(const char* name, Vec3f* pos, Vec3f* vel, F32* speed, Vec3f*, void (*onFree)(CBeeSwarm*, unsigned), void* arg,
                        float, float) asm("Particle__SpawnOwned");
-int Particle_SetVelocity(unsigned id, const Vec3f* vel) asm("Particle__SetOwnedVelocity");
 
 Vec3f CBeeSwarm__RandomPointNear(CBeeSwarm* self, Vec3f center);
 void CBeeSwarm__OnParticleFreed(CBeeSwarm* self, unsigned particle);
@@ -183,7 +182,7 @@ void CBeeSwarm::Protagonist_v27(F32 dt)
             bee.position = bee.goal;
             bee.goal = CBeeSwarm__RandomPointNear(this, lastPosition);
         }
-        Particle_SetVelocity(ParticleId(bee), &bee.velocity);
+        Particle__SetOwnedVelocity(ParticleId(bee), &bee.velocity);
         Particle__SetOwnedWorldPosition(ParticleId(bee), &bee.position);
     }
 }

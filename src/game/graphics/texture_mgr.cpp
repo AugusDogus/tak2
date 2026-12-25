@@ -16,10 +16,7 @@ extern S32 lbl_80406090;                    // set once lbl_803DA4B4 exists
 extern Mtx44 lbl_803DA4B4;                  // result of TextureAnim__GetMatrix
 
 U16 AllocateTexture() asm("TexBind__Alloc");
-int CreateTextureLevel(U16 id, int level, const TextureDesc* desc, int allocate) asm("TexBind__Create");
-int SetTextureImage(int id, const TextureDesc* desc) asm("TexBind__SetImageData");
 int GetTextureImage(int id) asm("TexBind__GetImageData");
-void AddTextureFlags(int id, int flags) asm("TexBind__AddFlags");
 
 int TextureAnim__SetFrame(TextureAnim* self, U16 frame);
 void TextureAnim__Apply(TextureAnim* self);
@@ -112,7 +109,7 @@ void TextureAnim__Apply(TextureAnim* self)
     if (file) {
         int frame = self->frame;
         if (file->current != frame) {
-            SetTextureImage(file->target.id, &file->frames[frame]);
+            TexBind__SetImageData(file->target.id, &file->frames[frame]);
             self->file->current = self->frame;
         }
     }
@@ -251,7 +248,7 @@ short TextureMgr__GetScreenTexture(int unused, unsigned format)
     desc.width = width;
     desc.height = height;
     desc.format = lbl_803DAE68.screenFormat;
-    CreateTextureLevel(lbl_803DAE68.screenTexture, 0, &desc, 1);
+    TexBind__Create(lbl_803DAE68.screenTexture, 0, &desc, 1);
     return lbl_803DAE68.screenTexture;
 }
 
@@ -272,7 +269,7 @@ short TextureMgr__GetFramebufferTexture()
         desc.width = width;
         desc.height = height;
         desc.format = 2;
-        CreateTextureLevel(mgr->framebufferTexture, 0, &desc, 1);
+        TexBind__Create(mgr->framebufferTexture, 0, &desc, 1);
         result = mgr->framebufferTexture;
     } else {
         result = (short)current;
@@ -361,7 +358,7 @@ int TextureMgr__RegisterTextureSet(TextureAnimFile* file, DatabaseChunk* chunk, 
     TextureDesc* desc = file->frames;
     for (int i = 0; i < file->count; i++, desc++) TextureSet__RelocatePointers(desc, (char*)file);
     file->target.id = TextureSet__GetTexture(TextureMgr__GetCurrentSet(), file->target.index);
-    AddTextureFlags(file->target.id, 0x10);
+    TexBind__AddFlags(file->target.id, 0x10);
     file->current = 0xFFFF;
     chunk->flags &= ~kChunkDiscard;
     *out = file;
@@ -417,7 +414,7 @@ char* TextureSet__GetSprites(TextureSet* set)
 void TextureSet__SetPersistent(TextureSet* set)
 {
     set->persistent = 1;
-    for (int i = 0; i < set->count; i++) AddTextureFlags(set->ids[i], kTexBind_Persistent);
+    for (int i = 0; i < set->count; i++) TexBind__AddFlags(set->ids[i], kTexBind_Persistent);
 }
 
 // Frees a texture set with its textures and the animations that use it.
@@ -456,7 +453,7 @@ void fn_802B80C4(TextureAnimFile* file)
 U16 gfxTexCache__LoadTexture(TextureSet* set, int index, TextureDesc* desc, TextureSetFile* file, int unused)
 {
     U16 id = AllocateTexture();
-    if (!CreateTextureLevel(id, 0, desc, 0)) {
+    if (!TexBind__Create(id, 0, desc, 0)) {
         char text[100];
         sprintf(text, "*** Error loading texture \"%s\": gfxTexCache failed. Using bind %d\n", desc->name, lbl_804058D0);
         DebugPrintf(text);
@@ -467,7 +464,7 @@ U16 gfxTexCache__LoadTexture(TextureSet* set, int index, TextureDesc* desc, Text
     if (desc->format & 0x4000) TexBind__AddFlags(id, 8);
     if (desc->format & 0x40) TexBind__AddFlags(id, 0x10);
     int level = 1;
-    for (TextureDesc* mip = desc->mips; mip; mip = mip->mips) CreateTextureLevel(id, level++, mip, 0);
+    for (TextureDesc* mip = desc->mips; mip; mip = mip->mips) TexBind__Create(id, level++, mip, 0);
     return id;
 }
 

@@ -14,7 +14,6 @@ extern S32 lbl_80407040, lbl_80407044;
 
 Vec3f Contact__CollectPoints(Contact* contact, int max, Vec3f* points, S32* count);
 // The centre of touching triangle i; the first form returns 0 if there is no such triangle.
-int TriangleCenter(MeshFaces* faces, int i, Vec3f* out) asm("MeshFaces__GetFaceCenter");
 void GetTriangleCenter(Vec3f* out, MeshFaces* faces, int i) asm("MeshFaces__FaceCenter");      // returns *out by value
 }
 #define kObbRelative lbl_80407024       // 8
@@ -288,7 +287,7 @@ void Contact__GetSurfaces(Contact* contact, const Vec3f* point, const Vec3f* nor
         if (pair->kind == kPairObbMesh) faces = &((ObbMeshPair*)pair)->touching;
         if (!faces) return;
         Vec3f first;
-        if (!TriangleCenter(faces, 0, &first)) return;
+        if (!MeshFaces__GetFaceCenter(faces, 0, &first)) return;
         Vec3f d;
         Vec3f center;
         SetDifference(d, *point, first);

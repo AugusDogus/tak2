@@ -5,7 +5,6 @@
 #include "game/pool.h"
 
 extern "C" {
-void DebugDraw__Line(const Vec3f* a, const Vec3f* b, int color) asm("DebugDraw__Line_801BDA74");
 
 int MeshFaces__FindOrAddVertex(MeshFaces* self, const Vec3f* pos, const Vec3f* local);
 int MeshFaces__FindOrAddEdge(MeshFaces* self, int a, int b);
@@ -87,7 +86,7 @@ void MeshFaces__DebugDrawEdges(MeshFaces* self, int color)
     if (MeshFaces__BuildVertices(self) && MeshFaces__BuildEdges(self)) {
         for (int i = 0, n = self->edges->count; i < n; i++) {
             MeshEdge& edge = (*self->edges)[i];
-            DebugDraw__Line(&(*self->vertices)[edge.a].pos, &(*self->vertices)[edge.b].pos, color);
+            DebugDraw__Line_801BDA74(&(*self->vertices)[edge.a].pos, &(*self->vertices)[edge.b].pos, color);
         }
     }
 }

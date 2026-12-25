@@ -42,7 +42,6 @@ extern "C" {
 extern S32 lbl_80405F88;                // random seed
 extern F32 lbl_80406F8C;                // 180 / pi
 
-void SendToAll(CEventDispatcher* events, int id, void* data, CActor* sender) asm("CEventDispatcher__SendToAll");
 void SendEvent(CEventDispatcher* events, int id, void* data, CActor* sender, EventHandler* to) asm("CEventDispatcher__Send");
 void SendEventTo(CEventDispatcher* events, int id, void* data, CActor* sender, CActor* to) asm("CEventDispatcher__SendTo");
 int Inventory_Add(WeaponInventory* inventory, int type) asm("WeaponInventory__Add");
@@ -138,7 +137,7 @@ extern "C" void Merv__FireTripleShot(CAvatar* owner, Vec3f* pos, CActor* bomb)
     gather.range = 15.0f;
     gather.ignore = bomb;
     for (i = 0; i < 5; i++) gather.found[i] = 0;
-    SendToAll(&gEvents, 0x200D1, &gather, 0);
+    CEventDispatcher__SendToAll(&gEvents, 0x200D1, &gather, 0);
     WeaponInventory* inventory = &owner->weapons.inventory;
     if (bomb) {
         for (i = 0; i < 5; i++) {

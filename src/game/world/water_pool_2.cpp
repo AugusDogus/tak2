@@ -20,12 +20,8 @@ float SampleFloatMap(WaterPoolFloatMap* map, float x, float z) asm("Bilinear__Sa
 int AddWaterSurface(CWaterMgr* self, const WaterPoolDef* def, const char* name, int cellX, int cellZ) asm("Water__AddPoolSurface");
 void WaterPoolSurface_Update(WaterPoolSurface* self, float dt, CCameraMgr* camera) asm("WaterPoolSurface__Update");
 
-int BindByte(CConsole* self, const char* context, const char* name, U8* target, int hex, int flags, int isSigned,
-             int changeEvent, EventHandler* listener) asm("VarInt8__Create");
 int BindInt(CConsole* self, const char* context, const char* name, S32* target, int hex, int flags, int isSigned,
             int changeEvent, EventHandler* listener) asm("VarInt__Create");
-int BindUInt(CConsole* self, const char* context, const char* name, S32* target, int hex, int flags, int isSigned,
-             int changeEvent, EventHandler* listener) asm("VarInt32__Create");
 int BindBool(CConsole* self, const char* context, const char* name, S32* target, int flags, int changeEvent,
              EventHandler* listener) asm("VarBool__Create");
 int BindString(CConsole* self, const char* context, const char* name, char* target, int size, int flags, int changeEvent,
@@ -420,13 +416,13 @@ int Water__ExecutePoolScript(const char* directory, const char* name, WaterPoolD
 
 static inline CConsole* Console() { return gConsole; }
 // Values whose name is the name of the field
-#define BIND_BYTE(field) BindByte(Console(), section, #field, &def->field, 0, 0, 0, -1, 0)
+#define BIND_BYTE(field) VarInt8__Create(Console(), section, #field, &def->field, 0, 0, 0, -1, 0)
 #define BIND_BOOL(field) BindBool(Console(), section, #field, &def->field, 0, -1, 0)
 #define BIND_FLOAT(field) CConsole__BindFloat(1.0f, Console(), section, #field, &def->field, 0, 0, -1, 0)
 #define BIND_VECTOR(field) BindVector(Console(), section, #field, &def->field, 0, 0, -1, 0)
 // cell_<i>_<j>_<field>
 #define BIND_CELL(field) \
-    BindByte(Console(), section, Water__FormatCellKey("cell_", i, j, "_" #field), &def->cells[i][j].field, 0, 0, 0, -1, 0)
+    VarInt8__Create(Console(), section, Water__FormatCellKey("cell_", i, j, "_" #field), &def->cells[i][j].field, 0, 0, 0, -1, 0)
 // Layer<i>_<field>
 #define LAYER_NAME(field) Water__FormatLayerKey("Layer", i, "_" #field)
 #define BIND_LAYER_STRING(field) \
@@ -462,7 +458,7 @@ void WaterPoolDef__BindVariables(const char* section, WaterPoolDef* def)
     BIND_BOOL(useAniHF);
     BIND_BOOL(usePhysics);
     BIND_BOOL(isVisible);
-    BindUInt(Console(), section, "wakePointCount", &def->wakePointCount, 0, 0, 0, -1, 0);
+    VarInt32__Create(Console(), section, "wakePointCount", &def->wakePointCount, 0, 0, 0, -1, 0);
     BIND_FLOAT(wakeRadius);
     BIND_FLOAT(wakeHeight);
     BIND_FLOAT(wakeLifetime);
@@ -496,7 +492,7 @@ void WaterPoolDef__BindVariables(const char* section, WaterPoolDef* def)
     for (i = 0; i < 5; i++) {
         BindInt(Console(), section, LAYER_NAME(textureIndex), &def->layers[i].textureIndex, 0, 0, 0, -1, 0);
         BIND_LAYER_STRING(method);
-        BindByte(Console(), section, LAYER_NAME(pointsample), &def->layers[i].pointsample, 0, 0, 0, -1, 0);
+        VarInt8__Create(Console(), section, LAYER_NAME(pointsample), &def->layers[i].pointsample, 0, 0, 0, -1, 0);
         BIND_LAYER_STRING(blend);
         BIND_LAYER_STRING(mapType);
         BIND_LAYER_FLOAT(uWrap);

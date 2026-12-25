@@ -33,7 +33,6 @@ SIZE_CHECK(AvatarWaterPart, sizeof(WaterPoolFloater));
 #include "game/avatar_modes.h"
 
 extern "C" {
-void SetInventoryOwner(AvatarInventory* inventory, CAvatar* avatar) asm("AvatarInventory__SetAvatar");
 }
 
 // Also clears the handles of the spirit attack: that has to happen before the text item behind them is made.
@@ -69,7 +68,7 @@ CAvatar::CAvatar(AvatarInventory* items)
     thwarkBone = 0xff;
     bolasBone = 0xff;
     clawsBone = 0xff;
-    SetInventoryOwner(inventory, this);
+    AvatarInventory__SetAvatar(inventory, this);
     camera = 0;
     input = 0;
     forceAnimation = 1;

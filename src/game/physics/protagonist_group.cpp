@@ -16,15 +16,9 @@ extern "C" {
 extern char lbl_803811B0[], lbl_80381240[];     // vtables of ProtagonistGroup and ProtagonistNode
 
 ProtagonistNode* NewNode(ActorList* list, CActor* actor) asm("ActorList__Add");
-int RemoveActor(ActorList* list, CActor* actor) asm("ActorList__Remove");     // 0 if the actor is not in the list
-void MoveNode(ActorListNode* node, ActorList* to, ActorListNode* after) asm("ActorNode__MoveToList");
-ActorListNode* InitListNode(ActorListNode* node, CActor* actor, ActorList* list) asm("ActorNode__ctor");
-int IsEmpty(NodeChain* chain) asm("ProtagonistSubgroupList__IsEmpty");
 ProtagonistNode* First(NodeChain* chain) asm("ProtagonistSubgroupList__First");
 void OnNodeFreed(ProtagonistGroup* group, ProtagonistNode* node) asm("ProtagonistGroup__OnNodeFree");
-ProtagonistSubgroup* FindUsualSubgroup(ProtagonistGroup* group, NodeChain* nodes) asm("ProtagonistGroup__FindMostUsedSubgroup");
 ProtagonistSubgroup* FindSmallestSubgroup(ProtagonistGroup* group) asm("ProtagonistGroup__FindSmallestSubgroup");
-void FillSubgroup(ProtagonistGroup* group, NodeChain* nodes, ProtagonistSubgroup* subgroup) asm("ProtagonistGroup__FillSubgroup");
 
 int Attachment__SetParent(ProtagonistNode* self, CProtagonist* parent);
 void Attachment__CancelPending(ProtagonistNode* self);
@@ -53,7 +47,7 @@ struct NodeChain {
     void Add(ProtagonistNode* n)
     {
         if (n) {
-            if (IsEmpty(this)) {
+            if (ProtagonistSubgroupList__IsEmpty(this)) {
                 tail = n;
                 head = n;
                 n->next = 0;
@@ -97,7 +91,7 @@ static inline int CompareCenters(const RectXZ& a, const RectXZ& b, int axis)
 
 extern "C" ProtagonistNode* Attachment__Construct(ProtagonistNode* self, CActor* actor, ActorList* list)
 {
-    InitListNode(self, actor, list);
+    ActorNode__ctor(self, actor, list);
     self->prev = 0;
     OFF(char*, self, 0x18) = lbl_80381240;
     self->next = 0;
@@ -251,10 +245,10 @@ extern "C" void ProtagonistGroup__Remove(ProtagonistGroup* self, CProtagonist* a
 {
     actor->groupNode = 0;
     ProtagonistSubgroup* g = self->subgroups.head;
-    while (g && !RemoveActor(g, actor)) g = g->next;
+    while (g && !ActorList__Remove(g, actor)) g = g->next;
     if (g) return;
-    if (HasAny(actor->category.v, kLayer08000000.v)) RemoveActor(&self->avatars, actor);
-    else RemoveActor(&self->others, actor);
+    if (HasAny(actor->category.v, kLayer08000000.v)) ActorList__Remove(&self->avatars, actor);
+    else ActorList__Remove(&self->others, actor);
 }
 
 // Puts the pending attachments into effect. Those that form a ring are dropped: a ring is not reached from an actor
@@ -297,8 +291,8 @@ static inline int IsAlone(ProtagonistNode* n) { return n->links.parent == 0 && n
 static inline void LeaveSubgroup(ProtagonistGroup* self, ProtagonistNode* n)
 {
     if (n->subgroup) {
-        if (HasAny(ActorOf(n)->category.v, kLayer08000000.v)) MoveNode(n, &self->avatars, 0);
-        else MoveNode(n, &self->others, 0);
+        if (HasAny(ActorOf(n)->category.v, kLayer08000000.v)) ActorNode__MoveToList(n, &self->avatars, 0);
+        else ActorNode__MoveToList(n, &self->others, 0);
         n->subgroup = 0;
     }
 }
@@ -348,10 +342,10 @@ extern "C" void ProtagonistGroup__MakeSubgroups(ProtagonistGroup* self, float dt
         if (!ProtagonistGroup__CollectTouching(self, n, &roots, &nodes)) {
             LeaveSubgroup(self, n);
         } else {
-            ProtagonistSubgroup* subgroup = FindUsualSubgroup(self, &nodes);
+            ProtagonistSubgroup* subgroup = ProtagonistGroup__FindMostUsedSubgroup(self, &nodes);
             if (!subgroup) subgroup = ProtagonistGroup__AddSubgroup(self);
             if (!subgroup) subgroup = FindSmallestSubgroup(self);
-            FillSubgroup(self, &nodes, subgroup);
+            ProtagonistGroup__FillSubgroup(self, &nodes, subgroup);
         }
         ProtagonistGroup__RemoveEmptySubgroups(self);
     }

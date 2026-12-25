@@ -78,7 +78,6 @@ int Render__IsShadowInView(GroundShadowMgr* self, const Mtx44* view, GroundShado
 void GroundShadow__UpdateFixed(GroundShadow* shadow, float distSq);
 void GroundShadow__UpdateTurning(GroundShadow* shadow, float distSq);
 
-GroundShadowModel* LoadModel(LoadContext* files, const char* name, int, int) asm("LoadContext__LoadModel");
 }
 
 static inline float Max3(float a, float b, float c) { return Max(a, Max(b, c)); }
@@ -123,7 +122,7 @@ void Render__UpdateObjects(GroundShadowMgr* self, const Mtx44* view)
 // Loads a shadow model. Shadows that are made without a model use the last one loaded.
 GroundShadowModel* Render__CreateObjectFromDbl(GroundShadowMgr* self, LoadContext* files, const char* name)
 {
-    ModelRef* file = LoadModel(files, name, 0, 0);
+    ModelRef* file = LoadContext__LoadModel(files, name, 0, 0);
     if (!file) return 0;
     GroundShadowModel* model = (GroundShadowModel*)MemAlloc(sizeof(GroundShadowModel), 8);
     if (!model) return 0;

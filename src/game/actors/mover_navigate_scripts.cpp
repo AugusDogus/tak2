@@ -7,21 +7,8 @@
 
 extern "C" {
 int CreateNavigator(CMover* mover) asm("CMover__EnsureNavigator");      // unless it has one
-void NavigateToActor(MoverNavigator* nav, CActor* target, float speed, float turnSpeed, int moveAnim, int turnRightAnim,
-    int turnLeftAnim, int moveWhileTurning, float radius, int stopAtTarget, int keepDistance, int avoidObstacles,
-    int leadTarget) asm("MoverNavigator__InitToActor");
-void NavigateToPoint(MoverNavigator* nav, float x, float z, float speed, int moveAnim, float turnSpeed, int turnRightAnim,
-    int turnLeftAnim, int moveWhileTurning, float radius, int stopAtTarget, int keepDistance, int avoidObstacles,
-    int leadTarget) asm("MoverNavigator__InitToPoint");
-void UpdateIgnoreList(MoverNavigator* nav) asm("Mover__CompactStateList");
 int Navigate(MoverNavigator* nav) asm("MoverNavigator__Update");
-float ProbeLength(CMover* mover, float distance, float radius) asm("MoverNavigator__ProbeDistance");
-int IsHeadingClear(MoverNavigator* nav, float heading, float length, int bit) asm("MoverNavigator__ProbeDirection");
 int IsCliffAhead(MoverNavigator* nav) asm("MoverNavigator__IsCliffAhead");
-int StartBallisticPath(BallisticPath* path, Vec3f* from, Vec3f* to, Vec3f* vel, int mode, int rising,
-    float gravity) asm("MathUtil__StartBallisticPathTo");
-float JumpSpeed(float fromY, float toY, float gravity) asm("MathUtil__YVelocityToReachHeight");
-int SetStepUpHeight(CMover* mover, float height) asm("CMover__SetStepUpHeight");
 }
 
 static inline CMover* Mover(ts_Actor* ts) { return (CMover*)ts->actorInfo.actor; }
@@ -32,13 +19,13 @@ static inline void PopVec(ts_Actor* ts, int thread, Vec3f& v) {
 }
 static inline void SetTarget(MoverNavigator* nav, CActor* target) {
     nav->target = target;
-    UpdateIgnoreList(nav);
+    Mover__CompactStateList(nav);
 }
 // Mover__SetNavigateAuxIgnore needs this access for its code; SetAuxIgnore gives another order of registers.
 static inline CActor*& Slot(CActor** actors, int i) { return actors[i]; }
 static inline void SetAuxIgnore(MoverNavigator* nav, int i, CActor* actor) {
     nav->auxIgnore[i] = actor;
-    UpdateIgnoreList(nav);
+    Mover__CompactStateList(nav);
 }
 
 extern "C" {
@@ -62,10 +49,10 @@ void Mover__InitNavigate(ts_Actor* ts, int thread) {
     CMover* mover = Mover(ts);
     CreateNavigator(mover);
     if (target)
-        NavigateToActor(mover->navigator, target, speed, turnSpeed, moveAnim, turnRightAnim, turnLeftAnim, moveWhileTurning,
+        MoverNavigator__InitToActor(mover->navigator, target, speed, turnSpeed, moveAnim, turnRightAnim, turnLeftAnim, moveWhileTurning,
             radius, stopAtTarget, keepDistance, avoidObstacles, leadTarget);
     else
-        NavigateToPoint(mover->navigator, x, z, speed, moveAnim, turnSpeed, turnRightAnim, turnLeftAnim, moveWhileTurning,
+        MoverNavigator__InitToPoint(mover->navigator, x, z, speed, moveAnim, turnSpeed, turnRightAnim, turnLeftAnim, moveWhileTurning,
             radius, stopAtTarget, keepDistance, avoidObstacles, leadTarget);
 }
 
@@ -76,7 +63,7 @@ void Mover__SetNavigateAuxIgnore(ts_Actor* ts, int thread) {
     MoverNavigator* nav = Mover(ts)->navigator;
     if (nav) {
         Slot(nav->auxIgnore, i) = actor;
-        UpdateIgnoreList(nav);
+        Mover__CompactStateList(nav);
     }
 }
 
@@ -114,13 +101,13 @@ void Mover__IsPathClear(ts_Actor* ts, int thread) {
     CMover* mover = Mover(ts);
     CreateNavigator(mover);
     Vec3f* pos = &mover->CActor::pos;
-    float length = ProbeLength(mover, LenXZ(*pos - to), radius);
+    float length = MoverNavigator__ProbeDistance(mover, LenXZ(*pos - to), radius);
     SetTarget(mover->navigator, target);
     SetAuxIgnore(mover->navigator, 0, ignore);
     float dz = p->z - pos->z;
     float dx = to.x - pos->x;
     float heading = Atan2N(dx, dz);
-    int clear = IsHeadingClear(mover->navigator, heading, length, 0);
+    int clear = MoverNavigator__ProbeDirection(mover->navigator, heading, length, 0);
     SetTarget(mover->navigator, 0);
     mover->navigator->unk_C = 0;
     SetAuxIgnore(mover->navigator, 0, 0);
@@ -143,13 +130,13 @@ void Mover__BallisticToTarget(ts_Actor* ts, int thread) {
     Vec3f* vel = &mover->vel;
     vel->Set(0.0f, speedY, 0.0f);
     BallisticPath* path = &mover->ballistic;
-    StartBallisticPath(path, &mover->CActor::pos, &to, vel, 0, 0, mover->gravity);
+    MathUtil__StartBallisticPathTo(path, &mover->CActor::pos, &to, vel, 0, 0, mover->gravity);
     ts_PushFloat(ts, thread, path->duration);
 }
 
 void Mover__BallisticYVelocityToReachHeight(ts_Actor* ts, int thread) {
     float height = ts_PopFloat(ts, thread);
-    ts_PushFloat(ts, thread, JumpSpeed(0.0f, height, Mover(ts)->gravity));
+    ts_PushFloat(ts, thread, MathUtil__YVelocityToReachHeight(0.0f, height, Mover(ts)->gravity));
 }
 
 void Mover__IsBallisticOn(ts_Actor* ts, int thread) {
@@ -158,11 +145,11 @@ void Mover__IsBallisticOn(ts_Actor* ts, int thread) {
 
 void Mover__SetStepupHeight(ts_Actor* ts, int thread) {
     float height = ts_PopFloat(ts, thread);
-    SetStepUpHeight(Mover(ts), height);
+    CMover__SetStepUpHeight(Mover(ts), height);
 }
 
 void Mover__MoverSetStepupHeight(ts_Actor* ts, int thread) {
     CMover* mover = (CMover*)ts_PopActor(ts, thread, 0);
-    SetStepUpHeight(mover, ts_PopFloat(ts, thread));
+    CMover__SetStepUpHeight(mover, ts_PopFloat(ts, thread));
 }
 }

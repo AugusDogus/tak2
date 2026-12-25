@@ -25,8 +25,6 @@ void CAvatar__CallMode_v05(CAvatar* self);
 void CAvatar__FadePowerSound(CAvatar* self, int on);
 
 void SendEvent(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
-void SendEventToAll(CEventDispatcher* events, int id, void* data, void* sender) asm("CEventDispatcher__SendToAll");
-void SetLinkActors(LinkCamera* camera, CActor* target, CActor* other, int) asm("LinkCamera__SetTargets");
 void* FindEmitter(U32 id) asm("Attacher__GetEmitter");
 void ShowEmitter(U32 id, int show) asm("Attacher__SetEnabled");
 int SetSoundVolume(int sound, float volume) asm("Sound__SetHandleVolume");
@@ -281,7 +279,7 @@ void CAvatar__Kill(CAvatar* self, int notify)
         SfxLoop__Stop(&self->powerSound);
         self->powerSound = 0;
     }
-    if (notify) SendEventToAll(&gEvents, EVENT_TO_LEVEL | EVENT_TO_GAME | 0x39, &player, self);
+    if (notify) CEventDispatcher__SendToAll(&gEvents, EVENT_TO_LEVEL | EVENT_TO_GAME | 0x39, &player, self);
     CWorld__RespawnPlayer(CWorld__GetInstance(), self->playerIndex);
     if (self->safeUsed[0] == 1) {
         CmdCon__PrintNotify(gConsole, "Fall To Death - SpawnActive TRUE");
@@ -547,7 +545,7 @@ void CAvatar::Actor_v14()
             event.pos = pos;
             event.found = 0;
             SendEvent(&gEvents, EVENT_TO_ACTORS | 0x4, &event, this, 0);
-            SetLinkActors((LinkCamera*)CameraList__Find(&gCameraMgr->stack, kLinkCam), this, event.found, 0);
+            LinkCamera__SetTargets((LinkCamera*)CameraList__Find(&gCameraMgr->stack, kLinkCam), this, event.found, 0);
         }
         if (next != -1) SwitchCamera(gCameraMgr, next);
         cameraRequest = 0;

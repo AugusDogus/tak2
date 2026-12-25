@@ -71,13 +71,12 @@ const float kArrowDistance = 70.0f;         // pixels from the chosen ingredient
 // TextItem::SetTextStyle with the fifth argument that the callers pass and the function does not use.
 struct StyledText : MenuItem {
     VS8(slot1) VS8(slot2)
-    virtual void SetTextStyle(float height, float spacing, float justify, float wrapWidth, float unused);
+    virtual void CTextItem__SetTextStyle(float height, float spacing, float justify, float wrapWidth, float unused);
 };
 
 extern "C" {
 extern AlchemyCard lbl_8039A5CC[kAlchemyCards];
 
-void SetTextStyle(TextItem* text, float height, float spacing, float justify, float wrapWidth, float unused) asm("CTextItem__SetTextStyle");
 
 void AlchemyCardMenu__FindCollectedCards(AlchemyCardMenu* self);
 }
@@ -237,7 +236,7 @@ void AlchemyCardMenu::LayoutEntry(MenuItem* icon, int image, float size, float x
     icon->SetScreenPos(x, y);
     icon->SetLayer(0x7003);
     label->SetScreenPos(x + labelX - 0.004f, y);
-    ((StyledText*)label)->SetTextStyle(height, spacing, 0.0f, 0.0f, 0.0f);
+    ((StyledText*)label)->CTextItem__SetTextStyle(height, spacing, 0.0f, 0.0f, 0.0f);
     label->SetPivot(0.5f, 0.5f);
     label->EnableShadow();
     label->SetJustify(justify);
@@ -413,7 +412,7 @@ void AlchemyCardMenu::Setup()
                 &neededCount0, neededHeight, neededSpacing, labelX, 0.5f);
 
     cardName.SetScreenPos(0.5f, neededY - 0.14f);
-    SetTextStyle(&cardName, 32.0f, -1.0f, 0.0f, 0.0f, 0.0f);
+    CTextItem__SetTextStyle(&cardName, 32.0f, -1.0f, 0.0f, 0.0f, 0.0f);
     cardName.SetPivot(0.5f, 0.5f);
     cardName.EnableShadow();
     cardName.SetLayer(0x7006);
@@ -422,7 +421,7 @@ void AlchemyCardMenu::Setup()
     SetText(&cardName, "Snowboard Air Time - One and Two Player");
     float descriptionY = 0.7f;
     cardDescription.SetScreenPos(0.5f, descriptionY);
-    SetTextStyle(&cardDescription, 25.0f, -2.0f, 0.0f, 0.0f, 0.0f);
+    CTextItem__SetTextStyle(&cardDescription, 25.0f, -2.0f, 0.0f, 0.0f, 0.0f);
     cardDescription.SetPivot(0.5f, 0.5f);
     cardDescription.EnableShadow();
     cardDescription.SetLayer(0x7008);
@@ -443,13 +442,13 @@ void AlchemyCardMenu::Setup()
     nextArrow.SetRotation(90.0f);
     nextArrow.SetLayer(0x7009);
     prevLabel.SetScreenPos(0.29f, cardArrowY);
-    SetTextStyle(&prevLabel, 25.0f, -2.0f, 0.0f, 0.0f, 0.0f);
+    CTextItem__SetTextStyle(&prevLabel, 25.0f, -2.0f, 0.0f, 0.0f, 0.0f);
     prevLabel.SetPivot(0.0f, 0.5f);
     prevLabel.EnableShadow();
     prevLabel.SetLayer(0x700A);
     SetText(&prevLabel, "Previous Card");
     nextLabel.SetScreenPos(0.71f, cardArrowY);
-    SetTextStyle(&nextLabel, 25.0f, -2.0f, 0.0f, 0.0f, 0.0f);
+    CTextItem__SetTextStyle(&nextLabel, 25.0f, -2.0f, 0.0f, 0.0f, 0.0f);
     nextLabel.SetPivot(1.0f, 0.5f);
     nextLabel.EnableShadow();
     nextLabel.SetLayer(0x700A);
@@ -462,7 +461,7 @@ void AlchemyCardMenu::Setup()
     selectIcon.SetScreenPos(edge, buttonY);
     selectIcon.SetLayer(0x700B);
     selectLabel.SetScreenPos(edge + gap, buttonY);
-    SetTextStyle(&selectLabel, 40.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+    CTextItem__SetTextStyle(&selectLabel, 40.0f, 0.0f, 0.0f, 0.0f, 0.0f);
     selectLabel.SetPivot(0.0f, 0.5f);
     selectLabel.EnableShadow();
     selectLabel.SetLayer(0x700B);
@@ -473,7 +472,7 @@ void AlchemyCardMenu::Setup()
     backIcon.SetScreenPos(one - edge, buttonY);
     backIcon.SetLayer(0x700B);
     backLabel.SetScreenPos(one - edge - gap, buttonY);
-    SetTextStyle(&backLabel, 40.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+    CTextItem__SetTextStyle(&backLabel, 40.0f, 0.0f, 0.0f, 0.0f, 0.0f);
     backLabel.SetPivot(one, 0.5f);
     backLabel.EnableShadow();
     backLabel.SetLayer(0x700B);
@@ -484,7 +483,7 @@ void AlchemyCardMenu::Setup()
     helpIcon.SetScreenPos(helpX, buttonY);
     helpIcon.SetLayer(0x700B);
     helpLabel.SetScreenPos(helpX + gap, buttonY);
-    SetTextStyle(&helpLabel, 40.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+    CTextItem__SetTextStyle(&helpLabel, 40.0f, 0.0f, 0.0f, 0.0f, 0.0f);
     helpLabel.SetPivot(0.0f, 0.5f);
     helpLabel.EnableShadow();
     helpLabel.SetLayer(0x700B);
@@ -528,7 +527,7 @@ void AlchemyCardMenu::Setup()
     rightArrow.SetRotation(90.0f);
 
     mixedText.SetScreenPos(0.5f, 0.55f);
-    SetTextStyle(&mixedText, 140.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+    CTextItem__SetTextStyle(&mixedText, 140.0f, 0.0f, 0.0f, 0.0f, 0.0f);
     mixedText.SetPivot(0.5f, 0.5f);
     mixedText.SetLayer(0x7004);
     mixedText.SetAlpha(0.5f);
@@ -545,7 +544,7 @@ void AlchemyCardMenu::Setup()
     messageBack.HideSelf();
     message.SetScreenPos(0.5f, 0.52f);
     message.SetPivot(0.5f, 0.5f);
-    SetTextStyle(&message, 25.0f, -2.0f, 0.0f, messageBack.GetWidth() * 0.9f, 25.0f);
+    CTextItem__SetTextStyle(&message, 25.0f, -2.0f, 0.0f, messageBack.GetWidth() * 0.9f, 25.0f);
     message.EnableShadow();
     message.SetLayer(0x700E);
     message.SetWrapWidth(GetScreenWidthF() * 0.46f);

@@ -32,11 +32,9 @@ extern const F32 kTwoPi asm("lbl_80406F6C");    // const, the compiler loads it 
 
 int StartInteraction(AvatarInteractState* state, int step) asm("AvatarInteractState__Start");
 int PutAwayHandItem(AvatarInventory* inventory, int) asm("AvatarInventory__EmptyHand");
-int AddItem(AvatarInventory* inventory, int item, int flags, float amount) asm("AvatarInventory__AddItem");
 void UseDevice(CDevice* device, CAvatar* avatar) asm("CDevice__Use");
 void SendEventToAll(CEventDispatcher* events, int id, int data, void* sender) asm("CEventDispatcher__SendToAll");
 int PlaySound(const char* name, float volume, void** handle, float) asm("Sfx__Play2D");
-int RegisterMethod(CAvatar* avatar, EventFunctor<AvatarModeRoam>* method, const char* name, int) asm("AvatarRegisterScriptMethod");
 
 void AvatarModeRoam__StartCostumeChange(AvatarModeRoam* self);
 }
@@ -106,10 +104,10 @@ AvatarModeRoam::AvatarModeRoam(CAvatar* avatar)
     AvatarRegisterScriptFunction(this->avatar, (void*)ScriptThunk_HitTripWire, "HitTripWire", this, 0);
     AvatarRegisterScriptFunction(this->avatar, (void*)ScriptThunk_SetZVel, "SetZVel", this, 0);
     AvatarRegisterScriptFunction(this->avatar, (void*)ScriptThunk_SetYVel, "SetYVel", this, 0);
-    RegisterMethod(this->avatar, onTrackFeet.Set(this, &AvatarModeRoam::TrackFeet), "TrackFeet", 0);
-    RegisterMethod(this->avatar, onGetProneOrientation.Set(this, &AvatarModeRoam::GetProneOrientation), "GetProneOrientation", 0);
-    RegisterMethod(this->avatar, onGetWallOrientation.Set(this, &AvatarModeRoam::GetWallOrientation), "GetWallOrientation", 0);
-    RegisterMethod(this->avatar, onOverrideZVel.Set(this, &AvatarModeRoam::OverrideZVel), "OverrideZVel", 0);
+    AvatarRegisterScriptMethod(this->avatar, onTrackFeet.Set(this, &AvatarModeRoam::TrackFeet), "TrackFeet", 0);
+    AvatarRegisterScriptMethod(this->avatar, onGetProneOrientation.Set(this, &AvatarModeRoam::GetProneOrientation), "GetProneOrientation", 0);
+    AvatarRegisterScriptMethod(this->avatar, onGetWallOrientation.Set(this, &AvatarModeRoam::GetWallOrientation), "GetWallOrientation", 0);
+    AvatarRegisterScriptMethod(this->avatar, onOverrideZVel.Set(this, &AvatarModeRoam::OverrideZVel), "OverrideZVel", 0);
 }
 
 AvatarModeRoam::~AvatarModeRoam()
@@ -288,7 +286,7 @@ void AvatarModeRoam__UseAnimalTotem(AvatarModeRoam* self)
     CAvatar* user = self->avatar;
     UseDevice(UsedDevice(user), user);
     CAvatar* owner = self->avatar;
-    AddItem(owner->inventory, UsedDevice(owner)->id, 0, 1.0f);
+    AvatarInventory__AddItem(owner->inventory, UsedDevice(owner)->id, 0, 1.0f);
     self->avatar->unk_228 = 1;
 }
 

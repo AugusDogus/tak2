@@ -32,7 +32,6 @@ SIZE_CHECK(SavedFloaterMove, 0x50);
 extern "C" {
 extern const S32 lbl_80407070;      // CProtagonist::pushHint: 2
 
-int FindNearestPath(void* manager, Vec3f* point, int group) asm("PathManager__FindNearestPath");
 void* PathMgr() asm("GetPathMgr");
 
 int CFloater__MoveToPosOnAxes(CFloater* self, Vec3f* to, float seconds, int axes);
@@ -412,7 +411,7 @@ int CFloater::Actor_v23(void* record, int save) {
             int group = PathManager__GetMaskOfPath(PathMgr(), (int)PathOf(*this));
             if (group) {
                 Vec3f p = CActor::pos;
-                Path* nearest = (Path*)FindNearestPath(PathMgr(), &p, group);
+                Path* nearest = (Path*)PathManager__FindNearestPath(PathMgr(), &p, group);
                 if (nearest != 0 && nearest != PathOf(*this)) PathFollower_v11(nearest);
             }
             size += PathFollower__SaveRestore((PathFollower*)this, (char*)record + size, save);

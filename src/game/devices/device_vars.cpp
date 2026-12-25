@@ -23,8 +23,6 @@ struct GameTimer {
 extern "C" {
 void BindFloat(TuningTable* table, F32* value, const char* name, float initial, float min, float max, int event)
     asm("CTuningSet__BindFloat");
-void BindInt(TuningTable* table, S32* value, const char* name, int initial, int min, int max, int event) asm("DataVarInt");
-void BindBool(TuningTable* table, S32* value, const char* name, int initial, int event) asm("DataVarBool");
 void BindVector(TuningTable* table, Vec3f* value, const char* name, float x, float y, float z, float minX, float minY, float minZ,
                 float maxX, float maxY, float maxZ, int event) asm("TuningTable__AddVector");
 void TuningTable_dtor(TuningTable* self, int flags) asm("TuningTable__Destroy");
@@ -141,7 +139,7 @@ void TrampolineVars::Register() {
 }
 
 void TrampolineTargetVars::Register() {
-    BindBool(this, &values.HasTarget, "HasTarget", 0, -1);
+    DataVarBool(this, &values.HasTarget, "HasTarget", 0, -1);
     BindVector(this, &values.Target, "Target", 0.0f, 0.0f, 0.0f, -1.0f, -1.0f, -1.0f, 1.0f, 1.0f, 1.0f, -1);
     BindFloat(this, &values.MinHeight, "MinHeight", 2.0f, 0.0f, 20.0f, -1);
     BindFloat(this, &values.MaxSpeed, "MaxSpeed", 10.0f, 0.0f, 50.0f, -1);
@@ -164,10 +162,10 @@ void RiverRunWoodyVars::Register() {
     BindFloat(this, &values.respawn_distance_from_avatar, "respawn_distance_from_avatar", 12.0f, 0.0f, 20.0f, -1);
     BindFloat(this, &values.to_tak_push_force, "to_tak_push_force", 10.0f, 0.0f, 40.0f, -1);
     BindFloat(this, &values.attack_distance, "attack_distance", 2.0f, 0.0f, 5.0f, -1);
-    BindInt(this, &values.chance_to_die_when_colliding, "chance_to_die_when_colliding", 0, 0, 100, -1);
+    DataVarInt(this, &values.chance_to_die_when_colliding, "chance_to_die_when_colliding", 0, 0, 100, -1);
     BindFloat(this, &values.tak_death_blossom_radius, "tak_death_blossom_radius", 2.0f, 0.0f, 10.0f, -1);
     BindFloat(this, &values.collision_box_y_scale, "collision_box_y_scale", 1.25f, 0.75f, 2.0f, -1);
-    BindInt(this, &values.chance_to_die_when_hit_by_tak, "chance_to_die_when_hit_by_tak", 90, 0, 100, -1);
+    DataVarInt(this, &values.chance_to_die_when_hit_by_tak, "chance_to_die_when_hit_by_tak", 90, 0, 100, -1);
 }
 
 const char* WheelSurfaceRecord::GetTypeName() { return "WhlSurf"; }

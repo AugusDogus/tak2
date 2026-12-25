@@ -56,8 +56,6 @@ int PlayLoop(const char* name, CActor* source, S32* handle) asm("Sfx__Play3DDefa
 int SetLoopVolume(S32 handle, float volume) asm("Sound__SetHandleVolume");
 int Say(AvatarVoice* voice, const char* line, int priority, float volume) asm("AvatarVoice__Say");
 FollowCamera* FindFollowCamera(CameraStack* stack, int type) asm("CameraList__Find");
-Vec3f* HangLoad(CZipline* zipline, const Vec3f* point, float mass) asm("CZipline__AttachLoad");
-Vec3f* MoveLoad(CZipline* zipline, float distance) asm("CZipline__MoveLoad");
 }
 
 static inline Vec3f Direction(const Vec3f& from, const Vec3f& to) { return to - from; }
@@ -236,7 +234,7 @@ int AvatarModeZipline__Grab(AvatarModeZipline* self, CZipline* zipline)
     if (!CZipline__CanGrab(zipline, &hands, 1.0f)) return 0;
     CAvatar* avatar = self->avatar;
     self->zipline = zipline;
-    avatar->pos = *HangLoad(zipline, &avatar->pos, 20.0f);
+    avatar->pos = *CZipline__AttachLoad(zipline, &avatar->pos, 20.0f);
     CProtagonist__AttachTo(self->avatar, self->zipline);
     float yaw = self->zipline->chain.yaw;
     self->flags |= ZIPLINE_FORWARD;
@@ -257,7 +255,7 @@ int AvatarModeZipline__Grab(AvatarModeZipline* self, CZipline* zipline)
 void AvatarModeZipline__MoveAlong(AvatarModeZipline* self, float distance)
 {
     if (!self->zipline) return;
-    self->grip = *MoveLoad(self->zipline, distance);
+    self->grip = *CZipline__MoveLoad(self->zipline, distance);
     float roll = self->zipline->chain.swingAngle;
     if (!(self->flags & ZIPLINE_FORWARD)) roll = -roll;
     self->avatar->rot.SetRotZ(roll);

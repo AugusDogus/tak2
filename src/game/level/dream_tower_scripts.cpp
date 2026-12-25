@@ -32,12 +32,9 @@ extern "C" {
 extern FloorRange lbl_80390D50[kNumWallPieces][2];  // the floor pieces that hold each wall piece
 int GetActorTypeId(const char* name) asm("ActorTypeIdFromName");
 CSimple* FindActorByName(const char* name) asm("CActorMgr__FindSimpleByName");
-CSimple* FindNearestActor(int* types, int count, CActor* from, CActor* except, int filter) asm("CActorMgr__FindNearestOfTypes");
 Path* FindPath(PathManager* mgr, const char* name, int group) asm("PathManager__FindPath");
 PathManager* GetPathManager() asm("GetPathMgr");
 // The strength swings from min to max with the sine of an angle; without a lifetime the wind stays.
-int CreateWind(Vec3f* dir, int flags, int effects, int type, float strength, float angle, float angleStep, float min, float max,
-               float damping, float lifetime) asm("GlobalWind__Spawn");
 }
 
 // Vertical segment through a point.
@@ -213,7 +210,7 @@ void DreamTower__TurnOnFallingEffect(ts_Actor* ts, int thread) {
     CAvatar* player = gWorld->GetPlayer(0);
     if (on) {
         Vec3f wind(0.0f, 20.0f, 0.0f);
-        CreateWind(&wind, 0, 0, 0, 0.7f, 0.0f, 3.0f, 0.5f, 1.5f, 0.0f, 0.0f);
+        GlobalWind__Spawn(&wind, 0, 0, 0, 0.7f, 0.0f, 3.0f, 0.5f, 1.5f, 0.0f, 0.0f);
         Vec3f* pos = &player->pos;
         float y = pos->y;
         CAvatar__SetUpdraft((char*)player, 0.0f, y - 10.0f, y + 10.0f, pos);
@@ -251,11 +248,11 @@ void DreamTower__BigDestruction(ts_Actor* ts, int thread) {
     int whole = ts_PopInt(ts, thread);
     CActor* self = ts->actorInfo.actor;
     int type = GetActorTypeId("drmtwrexploder");
-    CSimple* nearest = FindNearestActor(&type, 1, self, 0, 0);
+    CSimple* nearest = CActorMgr__FindNearestOfTypes(&type, 1, self, 0, 0);
     if (!nearest) return;
     InstanceInfo* info = nearest->ts->info;
     // The result for a wall piece is not used.
-    if (info->name[0] == 'W') FindNearestActor(&type, 1, self, nearest, 0);
+    if (info->name[0] == 'W') CActorMgr__FindNearestOfTypes(&type, 1, self, nearest, 0);
     Vec3f push(0.0f, 2.0f, 0.0f);
     int piece = atoi(info->name + 9) + 1;   // after "FLR_break"
     int i, j;

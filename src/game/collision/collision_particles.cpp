@@ -64,9 +64,6 @@ extern char lbl_8038B258[];     // vtables of CollPartRecord
 extern char lbl_8038B2D8[];
 
 // Reads the rest of the line of the table file.
-int ReadValue(SurfacePairTable* table, char* buf, int size) asm("TableSet__ReadToken");
-void WriteText(SurfacePairTable* table, const char* text, int length) asm("TableFile__WriteToken");
-int WriteTable(SurfacePairTable* table, const char* path) asm("TableSet__Save");
 char* GetRowName(SurfacePairTable* table, int row) asm("SurfacePairMap__GetRowName");
 char* GetColumnName(SurfacePairTable* table, int column) asm("SurfacePairMap__GetColumnName");
 }
@@ -149,7 +146,7 @@ int CollPartRecord::ReadProperty(const char* name, int pair)
 {
     char text[80];
     U32 id;
-    if (!strcasecmp(name, "effectID") && ReadValue(table, text, sizeof(text)) > 0 && sscanf(text, "%u", &id) == 1) {
+    if (!strcasecmp(name, "effectID") && TableSet__ReadToken(table, text, sizeof(text)) > 0 && sscanf(text, "%u", &id) == 1) {
         effectIDs[pair] = id;
         return 1;
     }
@@ -160,7 +157,7 @@ void CollPartRecord::WriteProperties(int pair)
 {
     char text[80];
     sprintf(text, "effectID %u", effectIDs[pair]);
-    WriteText(table, text, strlen(text));
+    TableFile__WriteToken(table, text, strlen(text));
 }
 
 void CollPartRecord::FreeCells()
@@ -229,6 +226,6 @@ int CollPartRecord::Save(const char* name)
         }
     }
     strcat(path, ".tbd");
-    WriteTable(table, path);
+    TableSet__Save(table, path);
     return 1;
 }

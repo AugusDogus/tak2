@@ -64,7 +64,6 @@ void CEnemy__UpdateSwing(CEnemy* self, float maxPitch, float maxRoll);
 
 U32 CreateEmitter(const char* name, Vec3f* pos, int, int, int, int, int, int, int) asm("ParticleEmitter__Create");
 void KillEmitter(U32 emitter) asm("ParticleEmitter__Kill");
-SwooshGenerator* CreateSwooshes(const char* name, Vec3f* center, int) asm("SwooshGenerator__Create");
 }
 
 #define SWING(self) OFF(EnemySwing, self, 0x8F4)
@@ -630,7 +629,7 @@ extern "C" void CEnemy__StateBolaBound(CEnemy* self)
         case ENEMY_STALKER: CActor__StartAnimation(self, 0xE00, 0, 0, 0); break;
         case ENEMY_IMP: CActor__StartAnimation(self, 0x1100, 0, 0, 0); break;
         }
-        OFF(SwooshGenerator*, self, 0x94C) = CreateSwooshes("BolaBind", &self->CActor::pos, 1);
+        OFF(SwooshGenerator*, self, 0x94C) = SwooshGenerator__Create("BolaBind", &self->CActor::pos, 1);
         Clock* clock = &gTime;
         self->busyUntil = clock->prevTime + 4.0f;
         self->unk_948 = (self->busyUntil - clock->prevTime) * 0.33333334f + clock->prevTime;

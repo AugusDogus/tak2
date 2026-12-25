@@ -45,10 +45,8 @@ extern S32 lbl_80405F94, lbl_80405F98, lbl_80405F9C, lbl_80405FA0;
 ModelRef* LoadModel(LoadContext* files, const char* name, const char* path, int) asm("LoadModelDBL");
 Instance* FindInstance(LoadContext* files, const char* name, int, int) asm("LoadContext__FindInstanceByName");
 Vec3f* FindPoint(LoadContext* files, const char* name, int) asm("NamedPoint__FindByName");
-CSimple* FindActor(const char* name) asm("CActorMgr__FindSimpleByName");
 TextureAnim* CreateTextureAnim(TextureSet* set) asm("TextureAnim__CreateForSet");
 void RefreshUvFlag(TextureAnim* anim) asm("TextureAnim__RefreshUvFlag");
-void SetVarString(ts_Actor* ts, int thread, const char* name, const char* value) asm("Script__SetStringVariable");
 
 void CSimple__SetModelName(CSimple* self, const char* name);
 int CSimple__ReadTarget(CSimple* self);
@@ -601,12 +599,12 @@ void CSimple__ReadAIParameters(CSimple* self)
         sprintf(oldKey, "parameter%d_value", i);
         char* value = READ_STRING(key, oldKey);
         if (!value || !*value) {
-            if (strcasecmp(type, "string") == 0) SetVarString(self->ts, TS_THREAD_AI, name, "");
+            if (strcasecmp(type, "string") == 0) Script__SetStringVariable(self->ts, TS_THREAD_AI, name, "");
             else ts_SetVarInt(self->ts, TS_THREAD_AI, name, 0);
             continue;
         }
         if (strcasecmp(type, "env") == 0) {
-            int actor = (int)FindActor(value);
+            int actor = (int)CActorMgr__FindSimpleByName(value);
             ts_SetVarInt(self->ts, TS_THREAD_AI, name, actor);
         } else if (strcasecmp(type, "instance") == 0) {
             int instance = (int)FindInstance(&gDataPath, value, 0, 0);
@@ -639,7 +637,7 @@ void CSimple__ReadAIParameters(CSimple* self)
         } else if (strcasecmp(type, "int") == 0) {
             ts_SetVarInt(self->ts, TS_THREAD_AI, name, atoi(value));
         } else if (strcasecmp(type, "string") == 0) {
-            SetVarString(self->ts, TS_THREAD_AI, name, value);
+            Script__SetStringVariable(self->ts, TS_THREAD_AI, name, value);
         }
     }
 }

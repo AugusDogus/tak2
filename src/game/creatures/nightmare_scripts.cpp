@@ -16,8 +16,6 @@ extern "C" {
 extern S32 lbl_80405F88;            // state of the random numbers
 
 void ShakeCamera(float amplitude, float speed, float time, float near, float far, CCameraMgr* camera, Vec3f pos) asm("CCameraMgr__ShakeFrom");
-int SpawnEffect(const char* name, const Vec3f* pos, const Vec3f* up, int, int, float, float, int, float, float, int, int, int, int)
-    asm("ParticleEffect__Spawn");
 // The matrix with z along dir and y as near to up as possible (for 2, 1, 1).
 Mtx33 FacingMatrix(const Vec3f* dir, int row, int secondRow, int upAxis) asm("Matrix3__FromDirection");
 void SendBlast(CEventDispatcher* events, int id, BlastEvent* blast, CActor* sender, CActor* to) asm("CEventDispatcher__SendTo");
@@ -115,7 +113,7 @@ void Nightmare__SrlacTenticleGroundPound(ts_Actor* ts, int thread) {
     Vec3f* p = &pos;
     p->y = tentacle->pos.y + above;
     ShakeCamera(0.75f, 0.2f, 20.0f, 3.0f, 15.0f, gCameraMgr, pos);
-    SpawnEffect("AxeSwing", p, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+    ParticleEffect__Spawn("AxeSwing", p, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
     if (LenXZ(d) < 3.5f && avatarPos->y - p->y < above) {
         BlastEvent blast;
         blast.pos = pos;

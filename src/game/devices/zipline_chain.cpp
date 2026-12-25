@@ -19,8 +19,6 @@ extern F32 lbl_804050C0;                // -0.5, damping across the swing
 extern Vec3f lbl_803BF758, lbl_803BF764, lbl_803BF770;
 extern S32 lbl_80405B98, lbl_80405B9C, lbl_80405BA0;
 
-int SetChainName(BoneChain* self, const char* name) asm("BoneChain__SetName");
-int FindBoneByName(Skeleton* skeleton, GP(Bone)* bone, const char* name) asm("Skeleton__FindBoneByName");
 U32 CreateEmitter(const char* name, Vec3f* pos, int, int, int, int, int, int, int) asm("ParticleEmitter__Create");
 int KillEmitter(U32 emitter) asm("ParticleEmitter__Kill");
 // Ordinary calls: the compiler reorders those to the functions it knows.
@@ -100,7 +98,7 @@ int ZiplineChain__Init(ZiplineChain* self, Instance* model, const char* name, co
 {
     char boneName[0x18];
     PORT_TEMP0(GP(Bone), bone);
-    if (!SetChainName(self, name)) return self->ClearBones();
+    if (!BoneChain__SetName(self, name)) return self->ClearBones();
     // The number has to fit into the 16 characters of a bone name.
     S32 limit = 1;
     S32 digits = 16 - strlen(name);
@@ -118,13 +116,13 @@ int ZiplineChain__Init(ZiplineChain* self, Instance* model, const char* name, co
     S32 n = 1;
     while (n < limit) {
         sprintf(boneName, "%s%d", name, n);
-        if (!FindBoneByName(skeleton, &bone, boneName)) break;
+        if (!Skeleton__FindBoneByName(skeleton, &bone, boneName)) break;
         n++;
     }
     if (!self->AllocateBones(n)) return self->ClearBones();
     for (S32 i = 1; i < n; i++) {
         sprintf(boneName, "%s%d", name, i);
-        FindBoneByName(skeleton, &bone, boneName);
+        Skeleton__FindBoneByName(skeleton, &bone, boneName);
         if (!self->SetBone(i, bone)) return self->ClearBones();
     }
     if (!world) world = &model->mtx;

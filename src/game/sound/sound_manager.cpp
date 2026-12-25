@@ -40,26 +40,11 @@ extern "C" {
 extern const char lbl_803821D0[];    // vtable of DialogStreamQueue
 
 // Constructors and a few functions with their real types.
-SoundDriver* CreateSoundDriver(int arg, const char* path) asm("SoundDriver__Create");
 int LoadBankFromImage(SoundDriver* driver, SoundBankFile* file, DatabaseChunk* chunk, SoundBank** bank) asm("SoundDriver__LoadBankFromImage");
-VoiceReclaim* GetVoiceReclaim(int policy) asm("VoiceReclaim__Get");
-SoundGroup2D* SoundGroup2D_Construct(void* self, const char* name, SoundDriver* driver, int maxChannels, VoiceReclaim* reclaim) asm("SoundGroup2D__Construct");
-SoundGroup3D* SoundGroup3D_Construct(void* self, const char* name, SoundDriver* driver, int maxChannels, VoiceReclaim* reclaim) asm("SoundGroup3D__Construct");
-SoundGroupAlias* SoundGroupAlias_Construct(void* self, const char* name, SoundGroup* group) asm("SoundGroupAlias__Construct");
-const char* SoundGroupAlias_GetName(SoundGroupAlias* self) asm("SoundGroupAlias__GetName");
-SoundGroup* SoundGroupAlias_GetGroup(SoundGroupAlias* self) asm("SoundGroupAlias__GetGroup");
-const char* SoundGroup_GetName(SoundGroup* self) asm("SoundGroup__GetName");
-int SoundGroup_GetMaxChannels(SoundGroup* self) asm("SoundGroup__GetMaxChannels");
-void SoundGroup_Pause(SoundGroup* self) asm("SoundGroup__Pause");
-void SoundGroup_Resume(SoundGroup* self) asm("SoundGroup__Resume");
-void SoundGroup_Update(SoundGroup* self) asm("SoundGroup__Update");
 Sfx2DPlayer* Sfx2DPlayer_Construct(void* self, const char* name, SoundDriver* driver, SoundGroup* group) asm("Sfx2DPlayer__Construct");
 Sfx3DPlayer* Sfx3DPlayer_Construct(void* self, const char* name, SoundDriver* driver, SoundGroup* group) asm("Sfx3DPlayer__Construct");
 ActorSfxPlayer* ActorSfxPlayer_Construct(void* self, const char* name, SoundDriver* driver, SoundGroup* group) asm("ActorSfxPlayer__Construct");
 SfxEnvPlayer* SfxEnvPlayer_Construct(void* self, const char* name, SoundDriver* driver, SoundGroup* group) asm("SfxEnvPlayer__Construct");
-int SfxPlayer_IsFinishing(SfxPlayer* self) asm("SfxPlayer__IsFinishing");
-int SfxPlayer_IsDone(SfxPlayer* self) asm("SfxPlayer__IsDone");
-const char* SfxPlayer_GetName(SfxPlayer* self) asm("SfxPlayer__GetName");
 // The driver ignores the argument that the declaration in functions.h has; this call does not pass one.
 void CreateVoiceHandlePool() asm("VoiceHandle__CreatePool");
 
@@ -103,7 +88,7 @@ CSoundMgr::~CSoundMgr() { Audio__Shutdown(this); }
 extern "C" {
 // Creates the driver; 0 if that fails. arg goes to SoundDriver::Initialize.
 int Audio__InitializeDriver(CSoundMgr* self, int arg) {
-    self->driver = CreateSoundDriver(arg, self->path);
+    self->driver = SoundDriver__Create(arg, self->path);
     if (self->driver == 0) return 0;
     CreateVoiceHandlePool();
     self->music.Initialize(self->driver);
@@ -125,14 +110,14 @@ void Audio__Pause(CSoundMgr* self, int withMusic) {
     self->paused = 1;
     if (withMusic) StreamQueue__SetPaused(&self->music, 1);
     StreamQueue__SetPaused(&self->dialog, 1);
-    for (int i = 0; i < self->groups.Count(); i++) SoundGroup_Pause(self->groups.At(i));
+    for (int i = 0; i < self->groups.Count(); i++) SoundGroup__Pause(self->groups.At(i));
 }
 
 // Undoes Audio__Pause.
 void Audio__Resume(CSoundMgr* self, int withMusic) {
     if (self->paused) {
         self->paused = 0;
-        for (int i = 0; i < self->groups.Count(); i++) SoundGroup_Resume(self->groups.At(i));
+        for (int i = 0; i < self->groups.Count(); i++) SoundGroup__Resume(self->groups.At(i));
         StreamQueue__SetPaused(&self->dialog, 0);
         if (withMusic) StreamQueue__SetPaused(&self->music, 0);
     }
@@ -148,7 +133,7 @@ void Audio__StopAll(CSoundMgr* self, int keepGroups) {
     SfxPlayer* next;
     for (SfxPlayer* player = self->players.head; player; player = next) {
         next = player->next;
-        if (SfxPlayer_IsFinishing(player) || SfxPlayer_IsDone(player)) self->players.Delete(player);
+        if (SfxPlayer__IsFinishing(player) || SfxPlayer__IsDone(player)) self->players.Delete(player);
         else SfxPlayer__StopAllVoices(player);
     }
     if (!keepGroups) {
@@ -238,7 +223,7 @@ int Audio__CreateSoundGroup2D(CSoundMgr* self, const char* name, int maxChannels
     if (Audio__FindSoundGroup(self, name)) return 1;
     SoundGroup2D* node = self->pool2D.Alloc();
     if (!node) return 0;
-    SoundGroup* group = SoundGroup2D_Construct(node, name, self->driver, maxChannels, GetVoiceReclaim(reclaim));
+    SoundGroup* group = SoundGroup2D__Construct(node, name, self->driver, maxChannels, VoiceReclaim__Get(reclaim));
     self->groups.Add(group);
     DebugPrintf("2D Group %s created using %d channels. %d of %d channels used. %s\n", name, maxChannels, Audio__GetAllocatedChannels(self),
                 Audio__GetMaxChannels(self),
@@ -251,7 +236,7 @@ int Audio__CreateSoundGroup3D(CSoundMgr* self, const char* name, int maxChannels
     if (Audio__FindSoundGroup(self, name)) return 1;
     SoundGroup3D* node = self->pool3D.Alloc();
     if (!node) return 0;
-    SoundGroup* group = SoundGroup3D_Construct(node, name, self->driver, maxChannels, GetVoiceReclaim(reclaim));
+    SoundGroup* group = SoundGroup3D__Construct(node, name, self->driver, maxChannels, VoiceReclaim__Get(reclaim));
     self->groups.Add(group);
     DebugPrintf("3D Group %s created using %d channels. %d of %d channels used. %s\n", name, maxChannels, Audio__GetAllocatedChannels(self),
                 Audio__GetMaxChannels(self),
@@ -265,7 +250,7 @@ int Audio__CreateSoundGroupAlias(CSoundMgr* self, const char* name, const char* 
     SoundGroup* group = Audio__FindSoundGroup(self, groupName);
     SoundGroupAlias* node;
     if (!group || !(node = self->aliasPool.Alloc())) return 0;
-    SoundGroupAlias* alias = SoundGroupAlias_Construct(node, name, group);
+    SoundGroupAlias* alias = SoundGroupAlias__Construct(node, name, group);
     self->aliases.Add(alias);
     return 1;
 }
@@ -274,14 +259,14 @@ int Audio__CreateSoundGroupAlias(CSoundMgr* self, const char* name, const char* 
 int Audio__DestroySoundGroup(CSoundMgr* self, const char* name) {
     int i;
     for (i = 0; i < self->aliases.Count(); i++) {
-        if (!strcasecmp(SoundGroupAlias_GetName(self->aliases.At(i)), name)) {
+        if (!strcasecmp(SoundGroupAlias__GetName(self->aliases.At(i)), name)) {
             self->aliasPool.Free(self->aliases.At(i));
             self->aliases.Delete(i);
             return 1;
         }
     }
     for (i = 0; i < self->groups.Count(); i++) {
-        if (!strcasecmp(SoundGroup_GetName(self->groups.At(i)), name)) {
+        if (!strcasecmp(SoundGroup__GetName(self->groups.At(i)), name)) {
             Audio__RecycleSoundGroup(self, self->groups.At(i));
             self->groups.Delete(i);
             return 1;
@@ -300,7 +285,7 @@ int Audio__GetMaxChannels(CSoundMgr* self) {
 // The number of channels that all groups together may use.
 int Audio__GetAllocatedChannels(CSoundMgr* self) {
     int sum = 0;
-    for (int i = 0; i < self->groups.Count(); i++) sum += SoundGroup_GetMaxChannels(self->groups.At(i));
+    for (int i = 0; i < self->groups.Count(); i++) sum += SoundGroup__GetMaxChannels(self->groups.At(i));
     return sum;
 }
 
@@ -349,7 +334,7 @@ SfxPlayer* Audio__CreateSfxEnvPlayer(CSoundMgr* self, const char* name, const ch
 // The player with this name, or 0.
 SfxPlayer* Audio__FindSfxPlayer(CSoundMgr* self, const char* name) {
     for (SfxPlayer* player = self->players.head; player; player = player->next) {
-        if (!strcasecmp(SfxPlayer_GetName(player), name)) return player;
+        if (!strcasecmp(SfxPlayer__GetName(player), name)) return player;
     }
     return 0;
 }
@@ -372,10 +357,10 @@ void Audio__Update(CSoundMgr* self) {
         for (SfxPlayer* player = self->players.head; player; player = next) {
             next = player->next;
             player->Update();
-            if (SfxPlayer_IsDone(player)) self->players.Delete(player);
+            if (SfxPlayer__IsDone(player)) self->players.Delete(player);
         }
         int count = self->groups.Count();
-        for (int i = 0; i < count; i++) SoundGroup_Update(self->groups.Get(i));
+        for (int i = 0; i < count; i++) SoundGroup__Update(self->groups.Get(i));
     }
 }
 
@@ -391,10 +376,10 @@ void Audio__ResumeAfterMovie(CSoundMgr* self) {
 SoundGroup* Audio__FindSoundGroup(CSoundMgr* self, const char* name) {
     int i;
     for (i = 0; i < self->groups.Count(); i++) {
-        if (!strcasecmp(SoundGroup_GetName(self->groups.Get(i)), name)) return self->groups.Get(i);
+        if (!strcasecmp(SoundGroup__GetName(self->groups.Get(i)), name)) return self->groups.Get(i);
     }
     for (i = 0; i < self->aliases.Count(); i++) {
-        if (!strcasecmp(SoundGroupAlias_GetName(self->aliases.Get(i)), name)) return SoundGroupAlias_GetGroup(self->aliases.Get(i));
+        if (!strcasecmp(SoundGroupAlias__GetName(self->aliases.Get(i)), name)) return SoundGroupAlias__GetGroup(self->aliases.Get(i));
     }
     return 0;
 }
@@ -402,7 +387,7 @@ SoundGroup* Audio__FindSoundGroup(CSoundMgr* self, const char* name) {
 // The alias with this name, or 0.
 SoundGroupAlias* Audio__FindSoundGroupAlias(CSoundMgr* self, const char* name) {
     for (int i = 0; i < self->aliases.Count(); i++) {
-        if (strcasecmp(SoundGroupAlias_GetName(self->aliases.At(i)), name) == 0) return self->aliases.At(i);
+        if (strcasecmp(SoundGroupAlias__GetName(self->aliases.At(i)), name) == 0) return self->aliases.At(i);
     }
     return 0;
 }

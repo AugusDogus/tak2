@@ -27,7 +27,6 @@ extern S32 overlayUvIsSet asm("lbl_80405B4C");
 GeneralCamera* FindGeneralCamera(CameraStack* stack, int type) asm("CameraList__Find");
 void SetCameraEye(GeneralCamera* camera, const Vec3f& eye) asm("GeneralCamera__SetEye");
 void SetCameraUp(GeneralCamera* camera, const Vec3f& up) asm("GeneralCamera__SetUp");
-void SetCameraDirection(GeneralCamera* camera, const Vec3f& direction) asm("GeneralCamera__SetDir");
 const Vec3f& GetCameraEye(GeneralCamera* camera) asm("GeneralCamera__GetEye");
 const Vec3f& GetCameraUp(GeneralCamera* camera) asm("GeneralCamera__GetUp");
 CWorld* GetWorld() asm("CWorld__GetInstance");
@@ -105,7 +104,7 @@ void AvatarRoam_345088::Begin()
         float heading = Atan2(-view->rot.m[6], -view->rot.m[8]);
         direction.Set(sinf(heading), 0.0f, cosf(heading));
     }
-    SetCameraDirection(camera, direction);
+    GeneralCamera__SetDir(camera, direction);
     zoom = 25.0f;
     savedFov = SetFieldOfView(GetWorld(), zoom);
     restYaw = Yaw(direction);
@@ -179,7 +178,7 @@ void AvatarRoamTelescope__OnStick(AvatarRoam_345088* self, float x, float y)
 
     Vec3f direction;
     direction.Set(sinf(self->yaw), sinf(self->pitch), cosf(self->yaw));
-    SetCameraDirection(FindGeneralCamera(&self->avatar->camera->stack, kGeneralCam), direction);
+    GeneralCamera__SetDir(FindGeneralCamera(&self->avatar->camera->stack, kGeneralCam), direction);
 
     self->zoom -= zoomY;
     self->zoom = Max(self->zoom, 5.0f);

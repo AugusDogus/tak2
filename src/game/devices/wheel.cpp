@@ -15,7 +15,6 @@ enum {
 
 extern "C" {
 int SpawnParticles(const char* name, const Vec3f* pos, const Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
-int IsEmitting(U32 emitter) asm("Emitter__IsActive");
 int StartEmitter(U32 emitter) asm("Emitter__Activate");
 int StopEmitter(U32 emitter) asm("Emitter__Deactivate");
 int KillEmitter(U32 emitter) asm("ParticleEmitter__Kill");
@@ -81,12 +80,12 @@ void Wheel__CreateDustEmitter(Wheel* self, const char* name)
 
 void Wheel__StartDust(Wheel* self)
 {
-    if (self->unk_234 && !IsEmitting(self->unk_234)) StartEmitter(self->unk_234);
+    if (self->unk_234 && !Emitter__IsActive(self->unk_234)) StartEmitter(self->unk_234);
 }
 
 void Wheel__StopDust(Wheel* self)
 {
-    if (self->unk_234 && IsEmitting(self->unk_234)) StopEmitter(self->unk_234);
+    if (self->unk_234 && Emitter__IsActive(self->unk_234)) StopEmitter(self->unk_234);
 }
 
 void Wheel__CreateGrassEmitter(Wheel* self, const char* name)
@@ -96,12 +95,12 @@ void Wheel__CreateGrassEmitter(Wheel* self, const char* name)
 
 void Wheel__StartGrass(Wheel* self)
 {
-    if (self->unk_238 && !IsEmitting(self->unk_238)) StartEmitter(self->unk_238);
+    if (self->unk_238 && !Emitter__IsActive(self->unk_238)) StartEmitter(self->unk_238);
 }
 
 void Wheel__StopGrass(Wheel* self)
 {
-    if (self->unk_238 && IsEmitting(self->unk_238)) StopEmitter(self->unk_238);
+    if (self->unk_238 && Emitter__IsActive(self->unk_238)) StopEmitter(self->unk_238);
 }
 
 // Casts the suspension axis from its top to its lowest point and keeps the nearest hit, or that lowest point. Returns whether

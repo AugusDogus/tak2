@@ -31,7 +31,6 @@ int BindBool(CConsole* console, const char* section, const char* name, S32* valu
 int BindString(CConsole* console, const char* section, const char* name, char* value, int size, int, int, int) asm("VarString__Create");
 int BindVector(CConsole* console, const char* section, const char* name, Vec3f* value, int, int, int, int) asm("VarVector__Create");
 int SetVoicePosition(SfxPlayer* player, VoiceHandle* voice, const Vec3f* pos) asm("Sfx3DPlayer__SetVoicePosition");
-int AdvanceMixer(AnimMixer* mixer, S16 ticks, int) asm("AnimMixer__Update");
 
 void CPlant__ApplyParams(CPlant* self);
 void AABB__IncludeTransformedPoint(const Mtx33* m, Vec3f* lo, Vec3f* hi, float x, float y, float z);
@@ -349,7 +348,7 @@ void CPlant::Actor_v12()
             BoneChainSet__SetTimeScale(chains, gTime.dt);
             if (WindMgr__CollectActive(0, 0x10)) WindMgr__TransformForces(0, 0);
         }
-        if (ts->mixer) AdvanceMixer(ts->mixer, (S16)(gTime.dt * 300.0f), 1);
+        if (ts->mixer) AnimMixer__Update(ts->mixer, (S16)(gTime.dt * 300.0f), 1);
         ts->UpdateBounds();
         settling = 0;
         return;
@@ -428,7 +427,7 @@ void CPlant::Actor_v12()
                 }
             }
         }
-        AdvanceMixer(ts->mixer, (S16)(gTime.dt * 300.0f), 1);
+        AnimMixer__Update(ts->mixer, (S16)(gTime.dt * 300.0f), 1);
     }
     Actor_v11(0);
 }

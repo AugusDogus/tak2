@@ -63,24 +63,16 @@ extern const U32 lbl_80405708;              // event groups that are told about 
 
 void* CreateShadow(void* shadows, void* texture, Vec3f* pos, Mtx33* rot, int, int, int, float radius, float, float, float, float, float)
     asm("Render__CreateFixedShadow");
-int SetShadowFadeStart(char* shadows, void* shadow, float part) asm("Render__SetShadowFadeStart");
 int ReleaseShadow(char* shadows, GP(void)* shadow) asm("Render__DeleteShadow");
-int ShowShadow(char* shadows, void* shadow) asm("Render__ShowShadow");
 int HideShadow(char* shadows, void* shadow) asm("Render__HideShadow");
 int StopVoice(void* player, S32* voice) asm("SfxPlayer__StopVoice");
-int SelectWeapon(WeaponInventory* weapons, int type) asm("WeaponInventory__Select");
 int AddWeapon(WeaponInventory* weapons, int type) asm("WeaponInventory__Add");
-void* LoadFile(LoadContext* context, const char* name, int, int) asm("LoadContext__LoadModel");
 Vec3f BonePosition(CActor* actor, int bone) asm("CActor__GetBoneStartModelPos");
-int FindBone(Skeleton* skeleton, GP(Bone)* bone, const char* name) asm("Skeleton__FindBoneByName");
 Mtx44* BoneMatrix(Bone* bone) asm("Bone__GetDef");
 void* ConstructCannon(void* cannon, const char* bone, Skeleton* skeleton) asm("ControlSurface__ctor");
-int LoadTrackTexture(TireTrackMgr* tracks, const char* name, float) asm("TireTrackMgr__AddSet");
-void ForgetActor(Wheel* wheel, CActor* actor) asm("Wheel__ForgetActor");
 void SetEnemyState(CEnemy* enemy, const char* state, int, int, float) asm("Enemy_SetStateByName");
 void SendEvent(CEventDispatcher* events, int id, int data, CActor* sender, int to) asm("CEventDispatcher__Send");
 void RegisterReceiver(CEventDispatcher* events, EventHandler* handler, int groups) asm("CEventDispatcher__Register");
-void ShowTensionMeter(int player) asm("CatapultBar__Create");
 void HideTensionMeter(int player) asm("CatapultBar__Destroy");
 InputDevice* PlayerPad(CAvatar* player) asm("CAvatar__GetControllerMap");
 float asinf(float);
@@ -198,7 +190,7 @@ static inline void ClearControls(CCatapult* self)
 }
 static inline void LoadTread(const char* texture)
 {
-    if (texture && texture[0]) LoadTrackTexture(gTracks, texture, 0.5f);
+    if (texture && texture[0]) TireTrackMgr__AddSet(gTracks, texture, 0.5f);
 }
 
 static inline void SetBox(ObbShape& shape, const Aabb& box)
@@ -272,7 +264,7 @@ CCatapult::CCatapult(int unused, const char* prefix, InputDevice* pad, void* sha
         for (int s = 0; s < 2; s++) SetBody(axles[a].side[s].wheel, this);
     CCatapult__Setup(this, unused, prefix, pad, position, heading, registry);
     shadow = CreateShadow(shadowMgr, shadowTexture, &this->CActor::pos, &rot, 0, 0, 0, tuning.shadowRadius, 1.0f, 10.0f, 25.0f, 0.5f, 0.05f);
-    SetShadowFadeStart(gShadows, shadow, 0.8f);
+    Render__SetShadowFadeStart(gShadows, shadow, 0.8f);
     RegisterReceiver(&gEvents, Events(*this), EVENT_TO_ACTORS);
     tension = 1.0f;
 }
@@ -327,15 +319,15 @@ void CCatapult__Setup(CCatapult* self, int unused, const char* prefix, InputDevi
     self->platform = 0;
     self->fireBackwards = 0;
     self->category |= kLayer01000000.Plus(kLayer02000000);
-    CProtagonist__Init(self, LoadFile(&gDataPath, "replace\\catapult.dbl", 0, 0));
+    CProtagonist__Init(self, LoadContext__LoadModel(&gDataPath, "replace\\catapult.dbl", 0, 0));
     CActor__LoadMotionFrom(self, "environ\\catapult", "catapult.mdb", "catapult.sdb", 0xffff, 0, 0xffff);
     if (weapons) {
         self->weapons.registry = weapons;
         AddWeapon(&self->weapons, kCatapultStone);
         AddWeapon(&self->weapons, kChaosStone);
         AddWeapon(&self->weapons, kChaosStoneBackwards);
-        if (IsLevel(gWorld, LEVEL_D_PULT)) SelectWeapon(&self->weapons, kChaosStone);
-        else SelectWeapon(&self->weapons, kCatapultStone);
+        if (IsLevel(gWorld, LEVEL_D_PULT)) WeaponInventory__Select(&self->weapons, kChaosStone);
+        else WeaponInventory__Select(&self->weapons, kCatapultStone);
     }
     CActor__StartAnimation(self, kAnimIdle, 1, 1, 0);
     self->shotPart = 1;
@@ -364,10 +356,10 @@ void CCatapult__Setup(CCatapult* self, int unused, const char* prefix, InputDevi
     self->startRotation.Assign(self->rot);
 
     Skeleton* skeleton = self->ts->skeleton;
-    FindBone(skeleton, &self->axles[0].side[0].bone, "frwhlL");
-    FindBone(skeleton, &self->axles[0].side[1].bone, "frwhlR");
-    FindBone(skeleton, &self->axles[1].side[0].bone, "bkwhlL");
-    FindBone(skeleton, &self->axles[1].side[1].bone, "bkwhlR");
+    Skeleton__FindBoneByName(skeleton, &self->axles[0].side[0].bone, "frwhlL");
+    Skeleton__FindBoneByName(skeleton, &self->axles[0].side[1].bone, "frwhlR");
+    Skeleton__FindBoneByName(skeleton, &self->axles[1].side[0].bone, "bkwhlL");
+    Skeleton__FindBoneByName(skeleton, &self->axles[1].side[1].bone, "bkwhlR");
     self->cannon = ConstructCannon(operator new(0x44), "cannon", skeleton);
     self->tilt = 0.0f;
     self->tiltSpeed = 1.0f;
@@ -516,7 +508,7 @@ void CCatapult::HandleEvent(int id, void* data, CActor* sender)
         if (wakeTime > 0.0f) wakeTime = 0.01f;
         health = 1.0f;
         Actor_v11(0);
-        if (shadow) ShowShadow(gShadows, shadow);
+        if (shadow) Render__ShowShadow(gShadows, shadow);
         CCatapult__ShowWeapon(this);
         break;
     case kEventMakeInvulnerable:
@@ -554,7 +546,7 @@ void CCatapult::HandleEvent(int id, void* data, CActor* sender)
         break;
     case EVENT_ACTOR_REMOVED:
         for (int a = 0; a <= 1; a++)
-            for (int s = 0; s <= 1; s++) ForgetActor(&axles[a].side[s].wheel, sender);
+            for (int s = 0; s <= 1; s++) Wheel__ForgetActor(&axles[a].side[s].wheel, sender);
         if (sender == platform) platform = 0;
         if (sender == rider) rider = 0;
         break;
@@ -648,7 +640,7 @@ void CCatapult__SetDriver(CCatapult* self, unsigned avatar)
     self->hasPad = self->pad != 0;
     driver = self->avatarIndex;
     if (driver <= 1) {
-        if (gWorld->GetLevel() != LEVEL_D_PULT) ShowTensionMeter(Player(gWorld, driver)->playerIndex);
+        if (gWorld->GetLevel() != LEVEL_D_PULT) CatapultBar__Create(Player(gWorld, driver)->playerIndex);
         CActor__StartAnimation(self, kAnimMounted, 0, 0, 0);
     }
 }

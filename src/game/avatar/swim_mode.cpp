@@ -78,9 +78,7 @@ float asinf(float);
 
 int WaterMgr_CastSegment(CWaterMgr* water, const Segment* segment, WaterHit* hit, Vec3f* flow) asm("Water__CastSegment");
 // Returns the number of the pool, or WATER_NONE.
-int WaterMgr_FindPool(CWaterMgr* water, const Segment* segment, WaterHit* hit) asm("Water__CastSegmentGetPool");
 int SplashMgr_CastSegment(CSplashMgr* pools, const Segment* segment, WaterHit* hit, Vec3f* flow) asm("Water__CastSegmentPools");
-int SplashMgr_StartRing(CSplashMgr* pools, int pool, Vec3f pos) asm("Water__StartRing");
 void RegisterFloat(AvatarTuning* file, F32* value, const char* name, float start, float min, float max, int flag)
     asm("AvatarConfig__RegisterFloatSetting");
 
@@ -235,20 +233,20 @@ AvatarState* AvatarModeSwim::Begin()
             Sfx__Play3DAtPos("g_entr_wtr", &hit, 0);
             if (pool != WATER_NO_POOL) {
                 Water__SpawnSplash(gSplashes, WATER_EFFECT_SPLASH, pool, &hit, &avatar->vel);
-                SplashMgr_StartRing(gSplashes, pool, hit);
+                Water__StartRing(gSplashes, pool, hit);
             } else {
                 Water__SpawnSplash(gSplashes, WATER_EFFECT_SPLASH, WATER_NO_POOL, &hit, &avatar->vel);
-                SplashMgr_StartRing(gSplashes, WATER_NO_POOL, hit);
+                Water__StartRing(gSplashes, WATER_NO_POOL, hit);
             }
         } else {
             ParticleEffect__Spawn("Jump_out", &hit, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
             Sfx__Play3DAtPos("water_enter", &hit, 0);
             if (pool != WATER_NO_POOL) {
                 Water__SpawnSplash(gSplashes, WATER_EFFECT_SOFT, pool, &hit, &avatar->vel);
-                SplashMgr_StartRing(gSplashes, pool, hit);
+                Water__StartRing(gSplashes, pool, hit);
             } else {
                 Water__SpawnSplash(gSplashes, WATER_EFFECT_SOFT, WATER_NO_POOL, &hit, &avatar->vel);
-                SplashMgr_StartRing(gSplashes, WATER_NO_POOL, hit);
+                Water__StartRing(gSplashes, WATER_NO_POOL, hit);
             }
         }
     }
@@ -477,7 +475,7 @@ int Water__FindSurfaceNear(Vec3f* pos, F32* height, S32* pool, Vec3f* flow, floa
     if (WaterMgr_CastSegment(gWater, &segment, &hit, flow) ||
         (*pool = SplashMgr_CastSegment(gSplashes, &segment, &hit, flow)) != WATER_NONE)
         found = 1;
-    *pool = WaterMgr_FindPool(gWater, &segment, &hit);
+    *pool = Water__CastSegmentGetPool(gWater, &segment, &hit);
     if (found) *height = Y(hit.pos);
     segment.b.y = ceiling;
     segment.a.y -= 0.02f;

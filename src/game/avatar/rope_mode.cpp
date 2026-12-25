@@ -27,7 +27,6 @@ void RegisterFloat(AvatarTuning* tuning, F32* value, const char* name, float ini
     asm("AvatarConfig__RegisterFloatSetting");
 void RegisterVector(AvatarTuning* tuning, Vec3f* value, const char* name, int, float x, float y, float z, float minX, float minY,
     float minZ, float maxX, float maxY, float maxZ) asm("TunableVec3");
-Camera* FindCamera(CameraStack* stack, int type) asm("CameraList__Find");
 Vec3f HandWeaponPosition(AvatarWeapons* weapons) asm("AvatarWeapons__GetWeaponPos");
 int PlaySound(const char* name, Vec3f* pos, Vec3f* vel, S32* handle) asm("Sound__Play3D");
 int PlaySoundAt(const char* name, CActor* actor, S32* handle) asm("Sfx__Play3DDefault");
@@ -185,7 +184,7 @@ AvatarState* AvatarModeRope::Begin()
 {
     CCameraMgr* view = avatar->camera;
     if (view->stack.CurrentId() == kFollowCam) {
-        FollowCamera* camera = (FollowCamera*)FindCamera(&view->stack, kFollowCam);
+        FollowCamera* camera = (FollowCamera*)CameraList__Find(&view->stack, kFollowCam);
         savedCameraDistance = camera->defaultDistance;
         savedCameraHeight = camera->defaultHeight;
         FollowCamera__SetDistance(camera, 0, -3.5f, 1.0f);
@@ -235,7 +234,7 @@ static inline void RestoreCamera(void* viewOrCamera, AvatarModeRope* self)
     CameraStack* stack;
     switch (((CCameraMgr*)viewOrCamera)->stack.CurrentId()) {
     case kUserCam:
-        if (((UserCamera*)FindCamera(&((CCameraMgr*)viewOrCamera)->stack, kUserCam))->mode != kUserCamReverse) return;
+        if (((UserCamera*)CameraList__Find(&((CCameraMgr*)viewOrCamera)->stack, kUserCam))->mode != kUserCamReverse) return;
         stack = &((CCameraMgr*)viewOrCamera)->stack;
         break;
     case kFollowCam:
@@ -244,7 +243,7 @@ static inline void RestoreCamera(void* viewOrCamera, AvatarModeRope* self)
     default:
         return;
     }
-    viewOrCamera = FindCamera(stack, kFollowCam);
+    viewOrCamera = CameraList__Find(stack, kFollowCam);
     FollowCamera__SetDistance(viewOrCamera, 0, self->savedCameraDistance, 1.0f);
     FollowCamera__SetHeight(viewOrCamera, 0, self->savedCameraHeight);
 }

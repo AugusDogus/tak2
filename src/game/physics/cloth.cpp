@@ -76,8 +76,6 @@ typedef Vec3f* (SecondaryModel::*VertexGetter)(int);
 extern "C" {
 // A texture that is shown in place of another one while the first function says so.
 unsigned short IsTextureReplaced() asm("TextureMgr__IsReplaceOn");
-unsigned short ReplacedTexture() asm("TextureMgr__GetReplaceFrom");
-unsigned short ReplacementTexture() asm("TextureMgr__GetReplaceTo");
 void AddStrip(ProcModel* model, U16* indices, unsigned short count) asm("ProcModel__AddStrip");
 
 void SecondaryModel__SetRestPose(SecondaryModel* self);
@@ -130,7 +128,7 @@ extern "C" SecondaryModel* SecondaryModel__Construct(SecondaryModel* self, Cloth
             MaterialStage* stage = &material->stages[j];
             short texture = stage->texture;
             if (IsTextureReplaced()) {
-                if ((S16)stage->texture == ReplacedTexture()) texture = ReplacementTexture();
+                if ((S16)stage->texture == TextureMgr__GetReplaceFrom()) texture = TextureMgr__GetReplaceTo();
             }
             ProcModel__SetLayer(&self->strips[i], j, texture, stage->tevMode, stage->wrapS, stage->wrapT, stage->filter, stage->blendMode);
         }

@@ -90,7 +90,6 @@ int FindActorType(const char* name) asm("ActorTypeIdFromName");
 void SendEvent(CEventDispatcher* events, int id, void* data, CActor* sender, EventHandler* to) asm("CEventDispatcher__Send");
 Vec3f BoneWorldPosition(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
 int SplashMgr_CastSegment(CSplashMgr* pools, const Segment* segment, void* hit, Vec3f* flow) asm("Water__CastSegmentPools");
-void CopyTrampolineState(TrampolineStateCopy* to, const AvatarRoamTrampoline* from) asm("AvatarRoamTrampoline__CopyConstruct");
 
 void Animal__UpdateHeadControl(CSimple* self);
 }
@@ -625,7 +624,7 @@ void Bear__SetTrampolineDelayTimes(ts_Actor* ts, int thread)
     CAvatar* avatar = 0;
     if (world->numPlayers) avatar = world->players[0];
     TrampolineStateCopy state;
-    CopyTrampolineState(&state, &((AvatarModeRoam*)(AvatarMode*)avatar->modes[AVATAR_MODE_ROAM])->trampoline);
+    AvatarRoamTrampoline__CopyConstruct(&state, &((AvatarModeRoam*)(AvatarMode*)avatar->modes[AVATAR_MODE_ROAM])->trampoline);
     float first, second, third;
     switch (state.bounce) {
     case 2: first = 3.0f; second = 3.2f; third = 2.5f; break;

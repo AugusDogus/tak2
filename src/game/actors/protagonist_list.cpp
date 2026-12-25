@@ -17,7 +17,6 @@ enum {
 extern "C" {
 extern char lbl_80344EA0[];             // vtable of PooledObject
 extern char lbl_8037FE78[];             // vtable of Contact
-Contact* FindContact(CStageEntity* a, CStageEntity* b, MarkPool* pool) asm("CStageEntity__TestContact");
 
 unsigned ProtagonistList__ResolveStaticContacts(ProtagonistList* self, CProtagonist* actor, GP(PooledListChunk)* out);
 void ProtagonistList__ReportContacts(ProtagonistList* self, CProtagonist* actor, PooledListChunk* contacts);
@@ -227,7 +226,7 @@ extern "C" unsigned ProtagonistList__ResolveStaticContacts(ProtagonistList*, CPr
     int i = 0;
     do {
         result &= ~kResolvedAgain;
-        Contact* found = FindContact(actor, Statics(), &gCollision->pool);
+        Contact* found = CStageEntity__TestContact(actor, Statics(), &gCollision->pool);
         TouchList* touches;
         if (found && (touches = Touches(found))->head) {
             Contact* c;
@@ -253,7 +252,7 @@ extern "C" unsigned ProtagonistList__ResolveStaticContacts(ProtagonistList*, CPr
                 (*out)->Add(c, 1);
             } while (c != found);
         }
-        found = FindContact(actor, Terrain(), &gCollision->pool);
+        found = CStageEntity__TestContact(actor, Terrain(), &gCollision->pool);
         if (found) {
             mark.Set(&gCollision->pool);
             result |= actor->Protagonist_v31(Terrain(), found, 0);

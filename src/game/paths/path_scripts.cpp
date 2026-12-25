@@ -8,7 +8,6 @@ extern "C" {
 PathManager* GetPathManager() asm("GetPathMgr");
 int GetGroupMask(PathManager* paths, const char* group) asm("PathManager__GetGroupMask");
 Path* FindPath(PathManager* paths, const char* name, int groupMask) asm("PathManager__FindPath");
-Path* FindNearestPath(PathManager* paths, Vec3f* pos, int groupMask) asm("PathManager__FindNearestPath");
 }
 
 extern "C" {
@@ -41,7 +40,7 @@ void GetNearestPath(ts_Actor* ts, int thread) {
     char* group = ts_PopString(ts, thread, &owned);
     Vec3f pos(x, y, z);
     PathManager* paths = GetPathManager();
-    ts_PushInt(ts, thread, (int)FindNearestPath(paths, &pos, GetGroupMask(GetPathManager(), group)));
+    ts_PushInt(ts, thread, (int)PathManager__FindNearestPath(paths, &pos, GetGroupMask(GetPathManager(), group)));
     if (owned && group) delete[] group;
 }
 

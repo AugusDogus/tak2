@@ -41,11 +41,6 @@ const float kNoPeakHeight = 3.39e38f;
 
 extern "C" {
 void JumpWithHeight(CAvatar* avatar, const Vec3f& to, float height) asm("CAvatar__JumpToAboveBoth");
-void JumpWithSpeed(CAvatar* avatar, const Vec3f& to, float speed) asm("CAvatar__JumpToWithSpeed");
-int HasJumpTarget(CSimple* actor) asm("CSimple__HasTarget");
-void SetFollowHeight(FollowCamera* camera, int mode, float height) asm("FollowCamera__SetHeight");
-float LaunchSpeed(float from, float to, float gravity) asm("MathUtil__YVelocityToReachHeight");
-void ReturnToStandard(AvatarModeRoam* mode) asm("AvatarModeRoam__StartStandard");
 }
 
 static inline CSimple* Simple(CActor* actor) { return (CSimple*)actor; }
@@ -106,7 +101,7 @@ void AvatarRoamTrampoline::EndStep(F32 dt)
     case STEP_SLIDE: {
         if (avatar->ts->threads[TS_THREAD_ANIM]->label != SCRIPT_SLIDE) {
             step = STEP_NONE;
-            ReturnToStandard(mode);
+            AvatarModeRoam__StartStandard(mode);
             break;
         }
         CQueryXZ query;
@@ -142,11 +137,11 @@ void AvatarRoamTrampoline::EndStep(F32 dt)
             }
             if (target && target->hasTarget) {
                 bool hasPeak = false;
-                if (HasJumpTarget(target)) hasPeak = target->targetPeakHeight != kNoPeakHeight;
+                if (CSimple__HasTarget(target)) hasPeak = target->targetPeakHeight != kNoPeakHeight;
                 if (hasPeak)
                     JumpWithHeight(avatar, target->targetPos, target->targetPeakHeight);
                 else
-                    JumpWithSpeed(avatar, target->targetPos, target->targetYVel);
+                    CAvatar__JumpToWithSpeed(avatar, target->targetPos, target->targetYVel);
             } else {
                 // No target: 10 units forward.
                 Vec3f to(0.0f, 0.0f, 10.0f);
@@ -163,11 +158,11 @@ void AvatarRoamTrampoline::EndStep(F32 dt)
         case STEP_BOUNCE: {
             FollowCamera* camera = (FollowCamera*)CameraList__Find(&avatar->camera->stack, kFollowCam);
             savedCameraDistance = camera->defaultHeight;    // a height, in spite of the name
-            SetFollowHeight(camera, 0, 5.0f);
+            FollowCamera__SetHeight(camera, 0, 5.0f);
             float height = JumpHeight(this);
             Vec3f& vel = avatar->vel;
-            vel.Set(0.0f, LaunchSpeed(0.0f, height - (avatar->CActor::pos.y - pad->pos.y), -avatar->tuning.Gravity), 0.0f);
-            ReturnToStandard(mode);
+            vel.Set(0.0f, MathUtil__YVelocityToReachHeight(0.0f, height - (avatar->CActor::pos.y - pad->pos.y), -avatar->tuning.Gravity), 0.0f);
+            AvatarModeRoam__StartStandard(mode);
             avatar->tripFlags |= 2;
             step = STEP_NONE;
             break;

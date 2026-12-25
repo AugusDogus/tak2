@@ -34,10 +34,7 @@ int KillEmitter(U32 emitter) asm("ParticleEmitter__Kill");
 int SetEmitterTime(U32 emitter, float time) asm("Emitter__SetLife");
 int SetVoicePosition(SfxPlayer* player, VoiceHandle* voice, const Vec3f* pos) asm("Sfx3DPlayer__SetVoicePosition");
 void ShakeCamera(float, float, float, float near, float far, CCameraMgr* camera, Vec3f pos) asm("CCameraMgr__ShakeFrom");
-void Broadcast(CEventDispatcher* events, int id, void* data, CActor* sender) asm("CEventDispatcher__SendToAll");
 void RegisterHandler(CEventDispatcher* events, EventHandler* handler, int groups) asm("CEventDispatcher__Register");
-ModelRef* LoadModel(LoadContext* context, const char* name, int, int) asm("LoadContext__LoadModel");
-int LoadSoundGroup(CSoundMgr* sounds, const char* name, int voices, int policy) asm("Audio__CreateSoundGroup3D");
 int FreeSoundGroup(CSoundMgr* sounds, const char* name) asm("Audio__DestroySoundGroup");
 void* CreateSfxPlayer(CSoundMgr* sounds, const char* name, const char* group) asm("Audio__CreateSfx3DPlayer");
 int DestroySfxPlayer(CSoundMgr* sounds, void* player, int) asm("Audio__DestroySfxPlayer");
@@ -275,7 +272,7 @@ extern "C" int NapalmBlob__UpdateFuse(NapalmBlob* self, float dt)
             blast.radius = size + size;
             blast.power = 0.2f;
             blast.knockUp = 1;
-            Broadcast(&gEvents, kBlastToAll, &blast, 0);
+            CEventDispatcher__SendToAll(&gEvents, kBlastToAll, &blast, 0);
             ShakeCamera(self->size, self->size * 0.25f, 20.0f, 5.0f, 15.0f, gCameraMgr, *pos);
             if (self->size > 0.9f) Sfx__Play3DAtPos("large_explode", pos, 0);
             else Sfx__Play3DAtPos("napalm_ignite", pos, 0);
@@ -289,7 +286,7 @@ NapalmManager::NapalmManager() : blobs(16, 16)
 {
     RegisterHandler(&gEvents, this, EVENT_TO_LEVEL | EVENT_TO_ACTORS);
     ready = 0;
-    ModelRef* model = LoadModel(&gDataPath, "replace\\napalmblob.dbl", 0, 0);
+    ModelRef* model = LoadContext__LoadModel(&gDataPath, "replace\\napalmblob.dbl", 0, 0);
     if (model) {
         lbl_80404F80 = *model;
         Model* first = lbl_80404F80.model ? lbl_80404F80.model : lbl_80404F80.lods->models[0];
@@ -297,7 +294,7 @@ NapalmManager::NapalmManager() : blobs(16, 16)
         lbl_80404F94 = &first->center;
         ready = 1;
     }
-    LoadSoundGroup(gSound, "Napalm", 8, kReclaimQuietest);
+    Audio__CreateSoundGroup3D(gSound, "Napalm", 8, kReclaimQuietest);
     sfx = CreateSfxPlayer(gSound, "napalm", "Napalm");
     ((Sound3DParams*)Sfx3DPlayer__GetParams(sfx))->range = 20.0f;
 }

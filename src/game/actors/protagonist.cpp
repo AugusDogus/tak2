@@ -12,9 +12,6 @@
 
 extern "C" {
 float fabsf(float);
-int GetBoneIndex(CActor* self, const char* bone, U8* index) asm("CActor__GetBoneMatrix");
-void Attacher__FreeAllForOwner_actor(CActor* owner) asm("Attacher__FreeAllForOwner");
-void SetChainColliders(CActor* self, Colliders* colliders) asm("CActor__SetChainUpdateMode");
 void EnterProtagonists(CActorMgr* mgr, CProtagonist* actor) asm("Cast__ToProtagonist");
 void LeaveProtagonists(CActorMgr* mgr, CProtagonist* actor) asm("Cast__ToNonProtagonist");
 
@@ -103,7 +100,7 @@ static inline void RemoveEntity(SpatialTree* tree, CStageEntity* entity)
 CProtagonist::~CProtagonist()
 {
     if (gCollision) RemoveEntity(gCollision->entities, this);
-    Attacher__FreeAllForOwner_actor(this);
+    Attacher__FreeAllForOwner(this);
     if (volumes) CollisionVolumeSet__Destroy(volumes, 3);
     if (volumeBones) MemFree(volumeBones);
     if (volumeCenters) MemFree(volumeCenters);
@@ -237,7 +234,7 @@ void CProtagonist::Protagonist_v24(int force)
         query.Ignore(this);
         colliders.Collect(gCollision->Find(&query));
     }
-    SetChainColliders(this, &colliders);
+    CActor__SetChainUpdateMode(this, &colliders);
     Profiler__Stop(0x1B);
     CActor::Actor_v13(force, 0);
     if (Protagonist_v36()) CProtagonist__UpdateVolumes(this);
@@ -261,7 +258,7 @@ extern "C" int CProtagonist__AddBoneVolumeByName(CProtagonist* self, const char*
 {
     U8 index;
     int added;
-    if (GetBoneIndex(self, bone, &index)) added = CProtagonist__AddBoneVolume(self, (Bone*)CActor__GetBoneById(self, index), 0);
+    if (CActor__GetBoneMatrix(self, bone, &index)) added = CProtagonist__AddBoneVolume(self, (Bone*)CActor__GetBoneById(self, index), 0);
     else added = 0;
     return added;
 }
@@ -328,7 +325,7 @@ extern "C" int CProtagonist__ScaleBoneVolume(CProtagonist* self, const char* bon
 {
     if (!self->volumes) return 0;
     U8 index;
-    if (!GetBoneIndex(self, boneName, &index)) return 0;
+    if (!CActor__GetBoneMatrix(self, boneName, &index)) return 0;
     void* bone = CActor__GetBoneById(self, index);
     unsigned i;
     for (i = 0; i < (U32)self->volumes->count; i++)
@@ -346,7 +343,7 @@ extern "C" int CProtagonist__MoveBoneVolume(CProtagonist* self, const char* bone
 {
     if (!self->volumes) return 0;
     U8 index;
-    if (!GetBoneIndex(self, boneName, &index)) return 0;
+    if (!CActor__GetBoneMatrix(self, boneName, &index)) return 0;
     void* bone = CActor__GetBoneById(self, index);
     unsigned i;
     for (i = 0; i < (U32)self->volumes->count; i++)

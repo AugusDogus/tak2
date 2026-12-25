@@ -9,7 +9,6 @@ extern "C" {
 extern char gAttrReader[];              // reader of the level settings
 
 PathManager* PathMgr() asm("GetPathMgr");
-void PrintNotify(CConsole* console, const char* format, ...) asm("CmdCon__PrintNotify");
 }
 
 // What the reader returns when an actor has no settings.
@@ -99,7 +98,7 @@ void PathFollower::PathFollower_v02(const char* name, F32 initSpeed, F32 targetS
         if (orFirstPath) path = PathMgr()->circuit;
     }
     if (path == 0) {
-        PrintNotify(gConsole, "Could not find path \"%s\"\n", name);
+        CmdCon__PrintNotify(gConsole, "Could not find path \"%s\"\n", name);
         return;
     }
 settings:

@@ -24,8 +24,6 @@ extern const U32 lbl_80407084, lbl_80407088, lbl_8040708C, lbl_80407090;
 extern char lbl_80344EA0[], lbl_8037FE78[];     // vtables of PooledObject and Contact
 
 // Tests two entities; the contact lives in the pool, 0 if they do not touch.
-Contact* TestEntities(CStageEntity* a, CStageEntity* b, MarkPool* pool) asm("CStageEntity__TestContact");
-void MoveNode(ActorListNode* node, ActorList* to, ActorListNode* after) asm("ActorNode__MoveToList");
 
 int ProtagonistSubgroup__ResolveContacts(ProtagonistSubgroup* self, GP(PooledListChunk)* out);
 unsigned ProtagonistSubgroup__CollideWithSettled(ProtagonistSubgroup* self, GP(PooledListChunk)* out, CProtagonist* actor, ActorList* others, ActorListNode* node);
@@ -145,7 +143,7 @@ int ProtagonistSubgroup__ResolveContacts(ProtagonistSubgroup* self, GP(PooledLis
                 n = n->next;
             } else {
                 ActorListNode* next = n->next;
-                MoveNode(n, &done, 0);
+                ActorNode__MoveToList(n, &done, 0);
                 n = next;
             }
         }
@@ -157,10 +155,10 @@ int ProtagonistSubgroup__ResolveContacts(ProtagonistSubgroup* self, GP(PooledLis
             if (result & kResultTooLate) return 2;
             result |= ProtagonistSubgroup__CollideAndCollectMoved(self, out, actor, &parked, 0, &moved);
             if (result & kResultTooLate) return 2;
-            MoveNode(n, &moving, 0);
+            ActorNode__MoveToList(n, &moving, 0);
         }
         if (!moving.head) break;
-        for (n = done.head; n; n = done.head) MoveNode(n, &parked, 0);
+        for (n = done.head; n; n = done.head) ActorNode__MoveToList(n, &parked, 0);
     }
     if (pass > 4) {
         n = 0;
@@ -169,9 +167,9 @@ int ProtagonistSubgroup__ResolveContacts(ProtagonistSubgroup* self, GP(PooledLis
             if (result & kResultTooLate) return 2;
         }
     }
-    while ((n = done.head) != 0) MoveNode(n, &settled, 0);
-    while ((n = moving.head) != 0) MoveNode(n, &settled, 0);
-    while ((n = parked.head) != 0) MoveNode(n, &settled, 0);
+    while ((n = done.head) != 0) ActorNode__MoveToList(n, &settled, 0);
+    while ((n = moving.head) != 0) ActorNode__MoveToList(n, &settled, 0);
+    while ((n = parked.head) != 0) ActorNode__MoveToList(n, &settled, 0);
     n = 0;
     while ((n = impotent.Next(n)) != 0) {
         CProtagonist* actor = ActorOf(n);
@@ -286,7 +284,7 @@ unsigned ProtagonistSubgroup__CollideWithSettled(ProtagonistSubgroup* self, GP(P
     Contact* contact;
     while ((node = others->Next(node)) != 0) {
         CProtagonist* other = ActorOf(node);
-        contact = TestEntities(actor, other, &gCollision->pool);
+        contact = CStageEntity__TestContact(actor, other, &gCollision->pool);
         if (contact) {
             mark.Set(&gCollision->pool);
             unsigned mine = actor->Protagonist_v31(other, contact, 0);
@@ -302,7 +300,7 @@ unsigned ProtagonistSubgroup__CollideWithSettled(ProtagonistSubgroup* self, GP(P
             (*out)->Add(contact, 1);
         }
     }
-    contact = TestEntities(actor, &gCollision->statics, &gCollision->pool);
+    contact = CStageEntity__TestContact(actor, &gCollision->statics, &gCollision->pool);
     TouchList* touches;
     if (contact && (touches = Touches(contact))->head) {
         Contact* part;
@@ -328,7 +326,7 @@ unsigned ProtagonistSubgroup__CollideWithSettled(ProtagonistSubgroup* self, GP(P
             (*out)->Add(part, 1);
         } while (part != contact);
     }
-    contact = TestEntities(actor, &gCollision->terrain, &gCollision->pool);
+    contact = CStageEntity__TestContact(actor, &gCollision->terrain, &gCollision->pool);
     if (contact) {
         mark.Set(&gCollision->pool);
         result |= actor->Protagonist_v31((CActor*)(CStageEntity*)&gCollision->terrain, contact, 0);
@@ -352,7 +350,7 @@ unsigned ProtagonistSubgroup__CollideWithMoved(ProtagonistSubgroup* self, GP(Poo
     unsigned result = kResultNone;
     while ((node = others->Next(node)) != 0) {
         CProtagonist* other = ActorOf(node);
-        Contact* contact = TestEntities(actor, other, &gCollision->pool);
+        Contact* contact = CStageEntity__TestContact(actor, other, &gCollision->pool);
         if (contact) {
             mark.Set(&gCollision->pool);
             U32 mine;
@@ -385,7 +383,7 @@ unsigned ProtagonistSubgroup__CollideAndCollectMoved(ProtagonistSubgroup* self, 
     while (node) {
         CProtagonist* other = ActorOf(node);
         ActorListNode* next = node->next;
-        Contact* contact = TestEntities(actor, other, &gCollision->pool);
+        Contact* contact = CStageEntity__TestContact(actor, other, &gCollision->pool);
         if (contact) {
             mark.Set(&gCollision->pool);
             U32 mine;
@@ -398,7 +396,7 @@ unsigned ProtagonistSubgroup__CollideAndCollectMoved(ProtagonistSubgroup* self, 
             mark.Release();
             unsigned r = theirs;
             unsigned movedBit = kResultMoved;
-            if (r & movedBit) MoveNode(node, moved, 0);
+            if (r & movedBit) ActorNode__MoveToList(node, moved, 0);
             result |= mine | (theirs & ~movedBit);
             if (result & kResultTooLate) {
                 mark.Release();
@@ -419,7 +417,7 @@ unsigned ProtagonistSubgroup__CollideImpotent(ProtagonistSubgroup* self, GP(Pool
     PoolMark mark;
     while ((node = others->Next(node)) != 0) {
         CProtagonist* other = ActorOf(node);
-        Contact* contact = TestEntities(actor, other, &gCollision->pool);
+        Contact* contact = CStageEntity__TestContact(actor, other, &gCollision->pool);
         if (contact) {
             mark.Set(&gCollision->pool);
             unsigned r = actor->Protagonist_v31(other, contact, 0);

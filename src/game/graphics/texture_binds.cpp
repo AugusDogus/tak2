@@ -57,12 +57,8 @@ int GXGetTexBufferSize(unsigned short width, unsigned short height, int format, 
 
 // The texture that the TextureMgr replaces by another.
 int IsTextureReplaced() asm("TextureMgr__IsReplaceOn");
-unsigned short ReplacedTexture() asm("TextureMgr__GetReplaceFrom");
 unsigned short ReplacementTexture() asm("TextureMgr__GetReplaceTo");
-char* ReplaceName() asm("TextureMgr__GetReplaceName");
-int IsReplaceSearchOn() asm("TextureMgr__IsReplaceSearching");
 void SetReplacedTexture(unsigned short id) asm("TextureMgr__StartReplace");
-void SetTextureStage(int stage, int slot, int value) asm("TextureStageState__Store");
 
 TexBindBlock* TexBind__FindBlock(TexBindTable* table, int id);
 void TexBind__Release(int id, int force);
@@ -87,7 +83,7 @@ static inline TexBind* GetTexBind(int id)
     TexBindTable* table = gGfxState244;
     if (IsTextureReplaced()) {
         ReplacementTexture();
-        if (id == ReplacedTexture()) id = ReplacementTexture();
+        if (id == TextureMgr__GetReplaceFrom()) id = ReplacementTexture();
     }
     return FindTexBind(table, id);
 }
@@ -358,7 +354,7 @@ int TexBind__Create(unsigned short id, int skip, TextureDesc* desc, int copy)
     }
     TexBind__SetFilter(id, bind->filter, 1);
     bind->state |= kTexBind_Dirty;
-    if (IsReplaceSearchOn() && strstr(desc->name, ReplaceName())) SetReplacedTexture(id);
+    if (TextureMgr__IsReplaceSearching() && strstr(desc->name, TextureMgr__GetReplaceName())) SetReplacedTexture(id);
     return 1;
 }
 
@@ -591,7 +587,7 @@ void TexBind__CopyFramebuffer()
     unsigned short id = lbl_804060BC;
     if (IsTextureReplaced()) {
         ReplacementTexture();
-        if (id == ReplacedTexture()) id = ReplacementTexture();
+        if (id == TextureMgr__GetReplaceFrom()) id = ReplacementTexture();
     }
     TexBind* bind = FindTexBind(table, id);
     GXSetTexCopySrc(0, 0, bind->width, bind->height);
@@ -727,38 +723,38 @@ void TextureStageState__SetCurrent(int stage)
 // The setters that TextureStageState__Change calls, one for each TextureStageSlot. They only store the value.
 void TextureStageState__SetEnabled(int stage, int enabled)
 {
-    SetTextureStage(stage, kTextureStage_Enabled, enabled);
+    TextureStageState__Store(stage, kTextureStage_Enabled, enabled);
 }
 
 void TextureStageState__SetTexture(int stage, int texture)
 {
     TextureStageState__Get(stage, kTextureStage_Enabled);      // the result is not used
-    SetTextureStage(stage, kTextureStage_Texture, texture);
+    TextureStageState__Store(stage, kTextureStage_Texture, texture);
 }
 
 void TextureStageState__SetTevMode(int stage, int mode)
 {
-    SetTextureStage(stage, kTextureStage_TevMode, mode);
+    TextureStageState__Store(stage, kTextureStage_TevMode, mode);
 }
 
 void TextureStageState__SetWrapS(int stage, int wrap)
 {
-    SetTextureStage(stage, kTextureStage_WrapS, wrap);
+    TextureStageState__Store(stage, kTextureStage_WrapS, wrap);
 }
 
 void TextureStageState__SetWrapT(int stage, int wrap)
 {
-    SetTextureStage(stage, kTextureStage_WrapT, wrap);
+    TextureStageState__Store(stage, kTextureStage_WrapT, wrap);
 }
 
 void TextureStageState__SetFilter(int stage, int filter)
 {
-    SetTextureStage(stage, kTextureStage_Filter, filter);
+    TextureStageState__Store(stage, kTextureStage_Filter, filter);
 }
 
 // Slot 6, whose meaning is not known.
 void TextureStageState__SetSlot6(int stage, int value)
 {
-    SetTextureStage(stage, 6, value);
+    TextureStageState__Store(stage, 6, value);
 }
 }

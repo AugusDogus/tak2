@@ -39,13 +39,8 @@ extern char lbl_803E0300[];             // second record of the surface pairs
 int CreateScene(CCameraMgr* camera, int type, int texture) asm("SceneMgr__CreateScene");
 void SetupBanjoCamera(TakBanjoCamera* camera, CActor* target, float height, float radius, float leadDistance) asm("TakBanjoCamera__SetTarget");
 TitleScreen* CurrentMenuPage() asm("MenuPage__GetFirst");
-void SetupCameraLOD(CameraLOD* lod, CCameraMgr* camera, const char* settings) asm("CameraLOD__Initialize");
-void SetLODCamera(CameraLOD* lod, int index, CCameraMgr* camera) asm("CameraLOD__SetCamera");
-void SetupMeshLOD(MeshLOD* lod, int numViews, const char* settings) asm("MeshLOD__Initialize");
 void SetMeshLODView(MeshLOD* lod, int index, CCameraMgr* camera) asm("MeshLOD__SetView");
-int AddTireTrackSet(TireTrackMgr* tracks, const char* database, float scale) asm("TireTrackMgr__AddSet");
 int LoadLightGlowTextures(LightGlowSet* glows, const char* database) asm("LightGlowSet__LoadTextures");
-int CreateLightGlows(LightGlowSet* glows, DatabaseFile* database, int) asm("LightGlowSet__Load");
 int LoadLensFlareTextures(LensFlare* flare, const char* database) asm("LensFlare__LoadTextures");
 S32 LoadProjectedTexture(void* shadows, LoadContext* context, const char* name) asm("Render__CreateObjectFromDbl");
 void SetParticleRayCast(int (*cast)(const Vec3f*, const Vec3f*, Vec3f*, Vec3f*, int*, int, int)) asm("ParticleMgr__SetCollideCallback");
@@ -53,8 +48,6 @@ PathManager* PathMgr() asm("GetPathMgr");
 int SetEmitterPath(int emitter, int path) asm("Emitter__SetPath");
 int CreateEmitter(const char* effect, Vec3f* pos, Vec3f* vel, int, int, int, int active, int group, int) asm("ParticleEmitter__Create");
 void SetControllerDevice(char* map, InputDevice* device) asm("ControllerMap__SetDevice");
-ModelRef* LoadActorModel(LoadContext* context, const char* name, int, int) asm("LoadContext__LoadModel");
-AvatarInput* AvatarInput_ctor(AvatarInput* input) asm("AvatarInput__ctor");
 void SetupAvatarInput(AvatarInput* input, char* map, int enabled, int owned) asm("AvatarInput__Init");
 int SetupAvatar(CAvatar* avatar, const char* model, const char* directory, ModelRef* ref, int isPlayer, AvatarInput* input, int index,
                 WeaponRegistry* weapons, CCameraMgr* camera) asm("CAvatar__Init");
@@ -250,9 +243,9 @@ int CWorld__InitCameras(CWorld* self) {
         PlayerCamera(i)->SetMode(self->cameraMode);
         CAvatar__EnableControl(self->players[i], 1);
     }
-    SetupCameraLOD(&self->actorLod, gCameraMgr, "ActorLOD");
-    if (self->setup->numViews == 2) SetLODCamera(&self->actorLod, 1, &gCameraMgr[1]);
-    SetupMeshLOD(&lbl_803D61C4, self->setup->numViews, "MeshLOD");
+    CameraLOD__Initialize(&self->actorLod, gCameraMgr, "ActorLOD");
+    if (self->setup->numViews == 2) CameraLOD__SetCamera(&self->actorLod, 1, &gCameraMgr[1]);
+    MeshLOD__Initialize(&lbl_803D61C4, self->setup->numViews, "MeshLOD");
     SetMeshLODView(&lbl_803D61C4, 0, gCameraMgr);
     if (self->setup->numViews == 2) SetMeshLODView(&lbl_803D61C4, 1, &gCameraMgr[1]);
     return 1;
@@ -285,12 +278,12 @@ int CWorld__LoadEffects(CWorld* self) {
         TireTrackMgr__SetMaxPieces(gTracks, 30);
         TireTrackMgr* tracks = gTracks;
         tracks->unk_24 = 40.0f;
-        AddTireTrackSet(tracks, "miscobj\\snowtrak.dbl", 1.0f);
+        TireTrackMgr__AddSet(tracks, "miscobj\\snowtrak.dbl", 1.0f);
     }
     LoadLightGlowTextures(&self->lightGlows, "Flares\\flares.dbl");
     CWorld__GetLevelPath(self, path);
     strcat(path, CWorld__GetLevelDir(self));
-    CreateLightGlows(&self->lightGlows, gDataPath.database, 0);
+    LightGlowSet__Load(&self->lightGlows, gDataPath.database, 0);
     LevelObjectList__Add(&self->levelObjects, &self->lightGlows);
     const char* name = gLevels[self->setup->level].name;
     if (strcasecmp(name, "none")) {
@@ -430,10 +423,10 @@ int CWorld__CreatePlayer(CWorld* self, int character, int isPlayer) {
     strcat(model, name);
     ModelRef ref;
     if (strcasecmp(model, "dave") == 0) ref = *(ModelRef*)CGameMgr__GetGuiseModel((char*)gGame);
-    else ref = *LoadActorModel(&gDataPath, model, 0, 0);
+    else ref = *LoadContext__LoadModel(&gDataPath, model, 0, 0);
     self->playerModels[self->numPlayerModels] = (LoadedModel*)new ModelRef;
     *(ModelRef*)self->playerModels[self->numPlayerModels] = ref;
-    AvatarInput* input = AvatarInput_ctor(new AvatarInput);
+    AvatarInput* input = AvatarInput__ctor(new AvatarInput);
     SetupAvatarInput(input, ControllerMap__Get(self->numPlayers), 1, 1);
     self->players[self->numPlayers] = new CAvatar(&lbl_803C57EC[self->numPlayers]);
     SetupAvatar(self->players[self->numPlayers], model, directory, &ref, isPlayer, input, self->numPlayers, &self->weapons,

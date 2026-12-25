@@ -7,7 +7,6 @@
 extern "C" {
 void CallMethod(MenuTarget* target, MenuMethod method) asm("CallMethod_802C77CC");
 void CallMethodWithArg(MenuTarget* target, MenuArgMethod method, int arg) asm("CallMethodWithArg_802C7780");
-int StrGreater(const char* a, const char* b) asm("EzString__StrGreater");
 int StrCompare(const char* a, const char* b) asm("EzString__StrCompare");
 }
 
@@ -170,7 +169,7 @@ void BaseMenu::SortByColumn(int i) {
     while (a && b) {
         const char* textA = a->GetColumnText(i);
         const char* textB = b->GetColumnText(i);
-        if (StrGreater(textA, textB)) {
+        if (EzString__StrGreater(textA, textB)) {
             b->InsertAfter(a);
             if (b->GetPrev()) {
                 a = (BaseMenu*)b->GetPrev();

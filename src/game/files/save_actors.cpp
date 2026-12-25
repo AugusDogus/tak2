@@ -29,8 +29,6 @@ enum {
 enum { SAVE_GAME_ANY = SAVE_GAME_RESPAWN | SAVE_GAME_STATE | SAVE_GAME_NO_STATE };
 
 extern "C" {
-int GetScriptSource(ts_Actor* ts, int thread) asm("AnimScript__GetThreadSource");
-int HasScripts(ts_Actor* ts) asm("AnimScript__HasThreads");
 int StartScript(ts_Actor* ts, int thread, int source, int type, int arg) asm("AnimScript__LoadThread");
 Flags GetTypeLayers(const char* type) asm("ActorTypeCategoryFromName");
 
@@ -108,7 +106,7 @@ extern "C" int SaveGame__GetActorsSize(SaveGame* self)
         U32 kind = SaveGame__GetActorSaveKind(actor);
         switch (kind) {
         case SAVED_PICKUP:
-            if (HasScripts(actor->ts)) {
+            if (AnimScript__HasThreads(actor->ts)) {
                 if (SaveGame__SavesActorState(self, actor)) {
                     size += actor->Actor_v22();
                     if (IsType(actor, kClass_Simple) && (actor->saveKey & SAVE_GAME_RESPAWN) && EnvironmentCount(self))
@@ -146,7 +144,7 @@ extern "C" void SaveGame__SaveActors(SaveGame* self, SavedPickup* pickups, Saved
         switch (kind) {
         case SAVED_PICKUP: {
             CPickup* pickup = (CPickup*)actor;
-            if (HasScripts(actor->ts)) {
+            if (AnimScript__HasThreads(actor->ts)) {
                 end = SaveGame__SerializeActor(self, end, actor, actors, kind, 1);
                 numActors++;
                 actors->type = pickup->kind;
@@ -197,7 +195,7 @@ extern "C" char* SaveGame__SerializeActor(SaveGame* self, char* data, CActor* ac
         saved->link = -1;
         saved->unk_34 = 0;
         saved->unk_36 = 0;
-        for (int i = 0; i <= 3; i++) saved->anims[i] = GetScriptSource(actor->ts, i);
+        for (int i = 0; i <= 3; i++) saved->anims[i] = AnimScript__GetThreadSource(actor->ts, i);
         saved->kind = kind;
         saved->dataSize = 0;
         saved->flags = 0;
@@ -259,7 +257,7 @@ extern "C" void SaveGame__RestoreActors(SaveGame* self, SavedPickup* pickups, Sa
         if (actor->saveKey & savedMask) {
             switch (kind) {
             case SAVED_PICKUP:
-                if (HasScripts(actor->ts)) {
+                if (AnimScript__HasThreads(actor->ts)) {
                     SavedActor* saved = SaveGame__FindSavedActor(self, self->record->numActors, actors, actor);
                     if (saved) {
                         if (!(saved->flags & SAVED_RESTORED)) {

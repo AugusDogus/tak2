@@ -15,9 +15,7 @@ int GetQuadInfo(EffectHandle* quad, U32* flags, Vec3f** pos, Vec2f** texCoord,
                 Color** colors) asm("EffectHandle__GetInfo");
 int ShowQuad(EffectHandle* quad) asm("EffectHandle__ClearFrontPriority");
 int HideQuad(EffectHandle* quad) asm("EffectHandle__SetFrontPriority");
-int ReleaseQuad(EffectHandle* quad) asm("EffectHandle__Release");
 int SelectTextures(void* textures) asm("EffectHandle__SelectTextureSet");
-Font* GetDefaultFont() asm("DefaultFont__Get");
 }
 
 // The bits of a float: a cheap test for zero and sign, and an ordered compare of positive values.
@@ -65,7 +63,7 @@ void TextItem::Reset()
 {
     MenuItem::Reset();
     ClearText();
-    SetFont(GetDefaultFont(), 0.0f, 0.0f);
+    SetFont(DefaultFont__Get(), 0.0f, 0.0f);
     SetShadowAlpha(128);
     SetLineHeight(0.0f);
     SetSpacing(0.0f);
@@ -82,7 +80,7 @@ void TextItem::Reset()
 void TextItem::SetFont(Font* newFont, float height, float letterSpacing)
 {
     font = newFont;
-    if (!newFont) font = GetDefaultFont();
+    if (!newFont) font = DefaultFont__Get();
     SetLineHeight(height);
     SetSpacing(letterSpacing);
 }
@@ -424,7 +422,7 @@ void TextItem::Layout(int measure, TextBounds* bounds)
         EffectHandle* quad = quads[i].quad;
         if (!quad) {
             if (shadows[i]) {
-                ReleaseQuad(shadows[i]);
+                EffectHandle__Release(shadows[i]);
                 shadows[i] = 0;
             }
             continue;
@@ -436,7 +434,7 @@ void TextItem::Layout(int measure, TextBounds* bounds)
         GetQuadInfo(quad, &flags, &quadPos, &quadTexCoord, &quadColors);
         if (flags & kQuadHidden) {
             if (shadows[i]) {
-                ReleaseQuad(shadows[i]);
+                EffectHandle__Release(shadows[i]);
                 shadows[i] = 0;
             }
             continue;
@@ -534,7 +532,7 @@ void TextItem::ReserveGlyphs(int n)
     } else {
         memcpy(resized, glyphs, n * sizeof(TextGlyph));
         for (int i = n; i < glyphCount; i++)
-            if (glyphs[i].quad) ReleaseQuad(glyphs[i].quad);
+            if (glyphs[i].quad) EffectHandle__Release(glyphs[i].quad);
     }
     if (glyphs) delete[] (char*)glyphs;
     glyphs = resized;
@@ -546,7 +544,7 @@ void TextItem::DeleteGlyphs()
 {
     if (glyphs) {
         for (int i = 0; i < glyphCount; i++) {
-            if (glyphs[i].quad) ReleaseQuad(glyphs[i].quad);
+            if (glyphs[i].quad) EffectHandle__Release(glyphs[i].quad);
         }
         if (glyphs) delete[] glyphs;
         glyphs = 0;
@@ -568,7 +566,7 @@ void TextItem::ReserveGlyphShadows(int n)
     } else {
         memcpy(resized, glyphShadows, n * sizeof(EffectHandle*));
         for (int i = n; i < glyphShadowCount; i++) {
-            if (glyphShadows[i]) ReleaseQuad(glyphShadows[i]);
+            if (glyphShadows[i]) EffectHandle__Release(glyphShadows[i]);
         }
     }
     if (glyphShadows) delete[] glyphShadows;
@@ -581,7 +579,7 @@ void TextItem::DeleteShadowSprites()
 {
     if (!glyphShadows) return;
     for (int i = 0; i < glyphShadowCount; i++) {
-        if (glyphShadows[i]) ReleaseQuad(glyphShadows[i]);
+        if (glyphShadows[i]) EffectHandle__Release(glyphShadows[i]);
         glyphShadows[0] = 0;   // the original clears the first entry every time, not entry i
     }
     if (glyphShadows) delete[] glyphShadows;

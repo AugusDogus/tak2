@@ -20,9 +20,6 @@ extern Color lbl_804058C4;                  // material colour of the debug line
 
 void DCFlushRange(void* data, unsigned size);
 void DCFlushRangeNoSync(void* data, unsigned size);
-void GXSetArray_stride(int array, void* data, int stride) asm("GXSetArray");
-void BindWrap(int texture, int wrapS, int wrapT, int force) asm("TexBind__SetWrap");
-void BindFilter(int texture, int filter, int force) asm("TexBind__SetFilter");
 void CopyToDisplay(int flags, Color* clearColor, Vec4f* viewport) asm("Gfx__Clear");
 
 float View__GetDisplayAspect(View* self);
@@ -251,11 +248,11 @@ void Model__DrawBatches(Model* model, Mtx44* mtx, void* colors, Skeleton* skelet
         }
         DCFlushRangeNoSync(positions, skeleton->boneCount * sizeof(GXMtx));
         DCFlushRange(normals, skeleton->boneCount * sizeof(GXNormalMtx));
-        GXSetArray_stride(kGXPositionMatrices, positions, sizeof(GXMtx));
-        GXSetArray_stride(kGXNormalMatrices, normals, sizeof(GXNormalMtx));
+        GXSetArray(kGXPositionMatrices, positions, sizeof(GXMtx));
+        GXSetArray(kGXNormalMatrices, normals, sizeof(GXNormalMtx));
         if (flags & kModelEnvironmentMap) {
             DCFlushRange(environment, skeleton->boneCount * sizeof(GXMtx));
-            GXSetArray_stride(kGXTextureMatrices, environment, sizeof(GXMtx));
+            GXSetArray(kGXTextureMatrices, environment, sizeof(GXMtx));
         }
     } else {
         MatrixStack__Select(kMatrixStack_Model);
@@ -267,20 +264,20 @@ void Model__DrawBatches(Model* model, Mtx44* mtx, void* colors, Skeleton* skelet
             GXMtx* environment = (GXMtx*)FrameAlloc(lbl_8040586C, 0x40);
             Matrix__ToGXMtxThunk(&env, environment);
             DCFlushRange(environment, sizeof(GXMtx));
-            GXSetArray_stride(kGXTextureMatrices, environment, sizeof(GXMtx));
+            GXSetArray(kGXTextureMatrices, environment, sizeof(GXMtx));
         }
     }
-    GXSetArray_stride(kGXPosition, model->positions, 12);
-    GXSetArray_stride(kGXNormal, model->normals, 3);
-    GXSetArray_stride(kGXTexCoord0, model->texCoords, 8);
-    GXSetArray_stride(kGXTexCoord0 + 1, model->texCoords, 8);
-    GXSetArray_stride(kGXTexCoord0 + 2, model->texCoords, 8);
-    GXSetArray_stride(kGXTexCoord0 + 3, model->texCoords, 8);
-    GXSetArray_stride(kGXTexCoord0 + 4, model->texCoords, 8);
-    GXSetArray_stride(kGXTexCoord0 + 5, model->texCoords, 8);
-    GXSetArray_stride(kGXTexCoord0 + 6, model->texCoords, 8);
-    GXSetArray_stride(kGXTexCoord0 + 7, model->texCoords, 8);
-    GXSetArray_stride(kGXColor0, colors, flags & kModelColors32 ? 4 : 2);
+    GXSetArray(kGXPosition, model->positions, 12);
+    GXSetArray(kGXNormal, model->normals, 3);
+    GXSetArray(kGXTexCoord0, model->texCoords, 8);
+    GXSetArray(kGXTexCoord0 + 1, model->texCoords, 8);
+    GXSetArray(kGXTexCoord0 + 2, model->texCoords, 8);
+    GXSetArray(kGXTexCoord0 + 3, model->texCoords, 8);
+    GXSetArray(kGXTexCoord0 + 4, model->texCoords, 8);
+    GXSetArray(kGXTexCoord0 + 5, model->texCoords, 8);
+    GXSetArray(kGXTexCoord0 + 6, model->texCoords, 8);
+    GXSetArray(kGXTexCoord0 + 7, model->texCoords, 8);
+    GXSetArray(kGXColor0, colors, flags & kModelColors32 ? 4 : 2);
     GXFlush();
     int noDepthWrite = RenderState__Get(kRenderState_DepthWrite) == 0;
     for (ModelBatch* batch = model->batches; batch; batch = batch->next) {
@@ -295,8 +292,8 @@ void Model__DrawBatches(Model* model, Mtx44* mtx, void* colors, Skeleton* skelet
         RenderState__Change(kRenderState_AlphaRef, stage->flags & 0x40 ? 0x60 : 0);
         int unit = 0;
         for (int i = 0; i < count; i++, stage++) {
-            BindWrap(stage->texture, stage->wrapS, stage->wrapT, 0);
-            BindFilter(stage->texture, stage->filter, 0);
+            TexBind__SetWrap(stage->texture, stage->wrapS, stage->wrapT, 0);
+            TexBind__SetFilter(stage->texture, stage->filter, 0);
             unit = TexBind__Bind(stage->texture, unit, i);
         }
         gGfxContext->Load(batch->tev);
@@ -313,8 +310,8 @@ void Model__DrawShadowBatches(Model* model, Mtx44* mtx)
 {
     MatrixStack__Select(kMatrixStack_Model);
     MatrixStack__Load(mtx);
-    GXSetArray_stride(kGXPosition, model->positions, 12);
-    GXSetArray_stride(kGXTexCoord0, model->texCoords, 8);
+    GXSetArray(kGXPosition, model->positions, 12);
+    GXSetArray(kGXTexCoord0, model->texCoords, 8);
     GXFlush();
     for (ModelBatch* batch = model->batches; batch; batch = batch->next) {
         if (batch->flags & kBatchShadow) {

@@ -16,14 +16,11 @@ enum {
 };
 
 extern "C" {
-void SetInputMap(CAvatar* avatar, AvatarInputMap* inputs) asm("CAvatar__SetInputMap");
 void SetScriptVar(CAvatar* avatar, const char* name, int value, int thread) asm("CActor__SetAnimScriptVarInt");
-int FindBone(CAvatar* avatar, const char* name, U8* bone) asm("CActor__GetBoneMatrix");
 void ShowHint(HintTable* hints, int hint, float seconds, int locked) asm("CGameMgr__ShowHint");
 void SetRoamForm(AvatarRoamTuning* tuning, AvatarRoamForm* form) asm("AvatarRoamTuning__SetForm");
 void SetAirTuning(AvatarRoamTuning* tuning, AvatarAirTuning* air) asm("AvatarRoamTuning__SetAir");
 void BeginRoamStep(AvatarModeRoam* mode) asm("AvatarModeRoam__BeginStep");
-void AfterRoamSteps(AvatarModeRoam* mode) asm("AvatarModeRoam__AfterSteps");
 void SetItemPath(AvatarItemUse* item, const char* path) asm("AvatarItemUse__Begin");
 void UpdateItem(AvatarItemUse* item, float rate) asm("AvatarItemUse__AfterSteps");
 void EndItem(AvatarItemUse* item) asm("AvatarItemUse__End");
@@ -94,8 +91,8 @@ void AvatarRoamBoar::Begin()
     CAvatar* a = avatar;
     footBones[1] = a->rightFootBone;
     footBones[0] = a->leftFootBone;
-    FindBone(a, "footLeft", &a->leftFootBone);
-    FindBone(avatar, "footRight", &avatar->rightFootBone);
+    CActor__GetBoneMatrix(a, "footLeft", &a->leftFootBone);
+    CActor__GetBoneMatrix(avatar, "footRight", &avatar->rightFootBone);
     AvatarModeRoam* m = mode;
     CAvatar* b = avatar;
     footBones[2] = m->toesLeftBone;
@@ -106,7 +103,7 @@ void AvatarRoamBoar::Begin()
     m->toesRightBone = right;
     SetRoamForm(&mode->tuning, &mode->tuning.Boar);
     SetAirTuning(&mode->tuning, &mode->tuning.StandardAir);
-    SetInputMap(avatar, &inputs);
+    CAvatar__SetInputMap(avatar, &inputs);
     SetScriptVar(avatar, "underControl", 1, 0);
     CAvatar__StartAnimation(avatar, SCRIPT_STAND, 1, 1, 0, 1);
     LazyValueBase* control = avatar->control;
@@ -119,7 +116,7 @@ void AvatarRoamBoar::BeginStep(F32 dt) { BeginRoamStep(mode); }
 
 void AvatarRoamBoar::AfterSteps()
 {
-    AfterRoamSteps(mode);
+    AvatarModeRoam__AfterSteps(mode);
     UpdateItem(&item, 1.0f);
     fn_8015ADD0(this);
 }

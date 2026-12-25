@@ -271,9 +271,6 @@ void SetFade(Scene*, Vec4f color, int flags) asm("Scene__SetFadeColor");
 void SetCameraEye(GeneralCamera*, const Vec3f&) asm("GeneralCamera__SetEye");
 void SetCameraLook(GeneralCamera*, const Vec3f&) asm("GeneralCamera__SetLook");
 void SetCameraUp(GeneralCamera*, const Vec3f&) asm("GeneralCamera__SetUp");
-int SetCameraDir(GeneralCamera*, const Vec3f&) asm("GeneralCamera__SetDir");
-float EvaluateCurve(KeyCurveReader*, const char* name, float t) asm("KeyCurveReader__Evaluate");
-int GetBoneMatrix(CActor*, int bone, Mtx44* out) asm("CActor__GetBoneModelMatrix");
 int PlaySoundAt(const char* name, const Vec3f* pos, int, int) asm("Sound__Play3D");
 CSimple* CreateActor(const char* type, const char* model, const char* path, const char* script, const Vec3f* pos, int visibilitySet,
                      float yaw) asm("Simple__CreateFromType");
@@ -627,7 +624,7 @@ int CutsceneCommand__UpdateCamera(CutsceneCommand* self, float t)
             SetCameraLook(self->camera, target->pos);
         } else {
             SetCameraUp(self->camera, self->world.Up());
-            SetCameraDir(self->camera, self->world.Fwd());
+            GeneralCamera__SetDir(self->camera, self->world.Fwd());
         }
     }
     return 1;
@@ -1305,7 +1302,7 @@ void CutsceneCommand__EvaluateTracks(CutsceneCommand* self, float t)
 {
     for (int i = 0; i < self->numTracks; i++) {
         CutsceneTrack* track = &self->tracks[i];
-        float v = EvaluateCurve(&track->reader, lbl_80390E60[track->channel], t);
+        float v = KeyCurveReader__Evaluate(&track->reader, lbl_80390E60[track->channel], t);
         switch (self->tracks[i].channel) {
         case kChannel_TranslateX: self->pos.x = v; break;
         case kChannel_TranslateY: SetY(self->pos, v); break;
@@ -1328,7 +1325,7 @@ void CutsceneCommand__EvaluateTracks(CutsceneCommand* self, float t)
     }
     if (self->type == kCommand_Actor && self->linkParent) {
         Mtx44 bone;
-        GetBoneMatrix(self->linkParent->actor, self->linkBone, &bone);
+        CActor__GetBoneModelMatrix(self->linkParent->actor, self->linkBone, &bone);
         Vec3f pos = bone.Transform(self->linkOffset);
         self->pos = self->linkParent->actor->ts->mtx.Transform(pos);
     }

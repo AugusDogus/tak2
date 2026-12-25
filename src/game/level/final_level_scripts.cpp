@@ -73,12 +73,9 @@ extern S32 lbl_80404E08;                // the final fight runs, set by Tlaloc__
 extern S32 lbl_80405F88;                // random seed
 extern const F32 kTwoPi asm("lbl_80406F6C");    // must be const, unlike in math/geom.h
 
-CSimple* CreateActor(const char* type, const char* model, const char*, const char* script, const Vec3f* pos, int visibilitySet, float yaw)
-    asm("Simple__CreateFromType");
 CMissile* FireMissile(WeaponDef* def, const Mtx33* rot, const Vec3f* pos, const Vec3f* velocity, const Vec3f* spin, CActor* owner,
                       Weapon* weapon, int, CActor* target) asm("ProjectileWeaponDef__FireMissile");
 Weapon* CFighter_GetWeapon(CActor* fighter, int weapon) asm("CFighter__SelectWeapon");
-int PlaySound3D(const char* name, CActor* actor, float volume, float, int) asm("Sfx__Play3D");
 void SetScriptPointer(ts_Actor* ts, int thread, const char* name, void* value) asm("ts_SetVarInt");
 }
 
@@ -295,13 +292,13 @@ void Eagle__Create() {
         start = aim + side * 20.0f + up * 6.0f / 2.0f;
         end = aim + -side * 15.0f;
     }
-    CFloater* eagle = (CFloater*)CreateActor("SpiritEagle", "SpiritEagle", "", "environ\\spiriteagle\\spiriteagle.adb", &start, -1, 0.0f);
+    CFloater* eagle = (CFloater*)Simple__CreateFromType("SpiritEagle", "SpiritEagle", "", "environ\\spiriteagle\\spiriteagle.adb", &start, -1, 0.0f);
     CSimple__SetAlpha(eagle, 0.0f);
     CSimple__AlphaToTarget(eagle, 0.7f, 1.5f, 0);
     eagle->excludeMask.v = kLayerAll.v;
     CSimple__RotateToFaceTarget(eagle, &aim, 0.0f, 0.0f);
     CSimple__RunAIScript(eagle);
-    PlaySound3D("eagle_screach", eagle, 1.0f, 0.0f, 0);
+    Sfx__Play3D("eagle_screach", eagle, 1.0f, 0.0f, 0);
     if (target) CEventDispatcher__SendTo(&gEvents, EVENT_TO_ACTORS | EVENT_EAGLE_ATTACK, 0, eagle, target);
     // The path goes through points 0, 3 and 6; the others are the handles of the curves between them.
     Vec3f path[7];

@@ -39,7 +39,6 @@ extern Vec3f lbl_803D613C;              // zero
 
 int BindNumberedBones(BoneChain* chain, Instance* model, const char* name, const Mtx44* world) asm("BoneChain__BindNumberedBones");
 void AdvanceScript(ts_Actor* ts, int thread, U16 ticks) asm("ts_Advance");
-float FindNearestPoint(BoneChain* chain, const Vec3f* point, Vec3f* nearest, S32* link, F32* fraction) asm("BoneChain__FindNearestPoint");
 int BendChainTo(DynamicBoneChain* chain, const Vec3f* point, int startLink, int steps) asm("DynamicBoneChain__BendToPoint");
 
 void CRope__UpdateBox(CRope* self);
@@ -204,7 +203,7 @@ void CRope__UpdateBox(CRope* self)
 int CRope__FindLinkNear(CRope* self, const Vec3f* point, Vec3f* nearest, F32* fraction, float radius)
 {
     S32 link;
-    float distSq = FindNearestPoint(&self->chain, point, nearest, &link, fraction);
+    float distSq = BoneChain__FindNearestPoint(&self->chain, point, nearest, &link, fraction);
     if (distSq > radius * radius) return 0;
     return link;
 }

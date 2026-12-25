@@ -23,8 +23,6 @@ int SoundBank__GetSampleCount(SoundBank* bank);
 SoundSample* SoundBank__GetSample(SoundBank* bank, int i);
 SoundDef* SoundBank__FindSound(SoundBank* bank, const char* name);
 void Dba__BuildPath(const char* name, const char* directory, char* out);
-int SoundSample_Pause(SoundSample* sample) asm("SoundSample__PauseChannels");
-int SoundSample_Resume(SoundSample* sample) asm("SoundSample__ResumeChannels");
 }
 
 // Constructor.
@@ -192,7 +190,7 @@ void SoundDriver::PauseChannels()
         SoundBank* bank = banks.At(i);
         for (int j = 0; j < SoundBank__GetSampleCount(bank); j++) {
             SoundSample* sample = SoundBank__GetSample(bank, j);
-            if (sample) SoundSample_Pause(sample);
+            if (sample) SoundSample__PauseChannels(sample);
         }
     }
 }
@@ -203,7 +201,7 @@ void SoundDriver::ResumeChannels()
         SoundBank* bank = banks.At(i);
         for (int j = 0; j < SoundBank__GetSampleCount(bank); j++) {
             SoundSample* sample = SoundBank__GetSample(bank, j);
-            if (sample) SoundSample_Resume(sample);
+            if (sample) SoundSample__ResumeChannels(sample);
         }
     }
 }

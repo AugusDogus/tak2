@@ -56,7 +56,6 @@ struct GuardianRecord {
 
 extern "C" {
 void SetCameraOffset(char* camera, const Vec3f& offset) asm("AttachedCamera__SetOffset");
-void UpdateWeapons(AvatarWeapons* weapons) asm("AvatarWeapons__Launch");
 char* CreateEmitter(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
 int PlayFollowingSound(const char* name, CActor* actor, void* handle) asm("Sfx__Play3DDefault");
 int IsPlaying(char* sound) asm("Sound__IsHandlePlaying");
@@ -155,7 +154,7 @@ void AvatarRoamGuardian::EndStep(F32 dt)
         SetShotDirection(&avatar->weapons, avatar->rot.Fwd());
         avatar->weapons.hasTarget = 0;
         AvatarWeapons__Show(&avatar->weapons, 0);
-        UpdateWeapons(&avatar->weapons);
+        AvatarWeapons__Launch(&avatar->weapons);
         AvatarRoamGuardian__DropFireball(this);
     }
     if (coolingDown) {

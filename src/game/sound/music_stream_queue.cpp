@@ -12,8 +12,6 @@ extern void* lbl_80382210[];      // vtable of MusicStreamQueue
 StreamQueue* StreamQueue__Construct(StreamQueue* self);
 void MusicStreamQueue__CopyTracks(MusicStreamQueue* self);
 void MusicStreamQueue__ClearTracks(MusicStreamQueue* self);
-int StreamQueue_AddStream(StreamQueue* self, float fadeIn, const char* name, int looped, float reverb,
-                          StreamCallback onStart, StreamCallback onStop, void* user, int kind) asm("StreamQueue__AddRequest");
 }
 
 // Constructor.
@@ -46,7 +44,7 @@ void MusicStreamQueue::Shutdown()
 
 void MusicStreamQueue::Queue(const char* name, int looped, float fadeIn, float reverb)
 {
-    StreamQueue_AddStream(this, fadeIn, name, looped, reverb, 0, 0, 0, kStreamDvd);
+    StreamQueue__AddRequest(this, fadeIn, name, looped, reverb, 0, 0, 0, kStreamDvd);
 }
 
 // Copies the track definitions of the driver, those that have parts.

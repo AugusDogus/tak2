@@ -36,7 +36,6 @@ static inline float Heading(const Vec3f& from, const Vec3f& to) { return Atan2(t
 extern "C" {
 // The handle of the started sound goes to *handle. Without one the sound is not tracked.
 int PlaySfx2D(const char* name, float volume, S32* handle, float pitch) asm("Sfx__Play2D");
-int PlaySfx3D(const char* name, CActor* source, float volume, float pitch, S32* handle) asm("Sfx__Play3D");
 
 // Pushes 1 if the popped pointer is an actor that still exists and is no pickup that has been taken.
 void CheckActorValid(ts_Actor* ts, int thread) {
@@ -92,7 +91,7 @@ void Sound__Play3DSfx(ts_Actor* ts, int thread) {
     CActor* self = ts->actorInfo.actor;
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
-    PlaySfx3D(name, self, ts_PopFloat(ts, thread), 0.0f, 0);
+    Sfx__Play3D(name, self, ts_PopFloat(ts, thread), 0.0f, 0);
     if (owned && name) delete[] name;
 }
 
@@ -108,7 +107,7 @@ void Sound__Play3DSfxExclusive(ts_Actor* ts, int thread) {
         ts_PushInt(ts, thread, current);
     } else {
         S32 handle = playing;
-        PlaySfx3D(name, self, volume, 0.0f, &handle);
+        Sfx__Play3D(name, self, volume, 0.0f, &handle);
         ts_PushInt(ts, thread, handle);
     }
     if (owned && name) delete[] name;
@@ -121,7 +120,7 @@ void Sound__Play3DSfxLoop(ts_Actor* ts, int thread) {
     char* name = ts_PopString(ts, thread, &owned);
     float volume = ts_PopFloat(ts, thread);
     S32 handle = 0;
-    PlaySfx3D(name, self, volume, 0.0f, &handle);
+    Sfx__Play3D(name, self, volume, 0.0f, &handle);
     ts_PushInt(ts, thread, handle);
     if (owned && name) delete[] name;
 }

@@ -37,9 +37,7 @@ extern F32 lbl_80406F8C;                // 180 / pi
 extern S32 lbl_80407070;                // CProtagonist::pushHint: 2, cannot be pushed
 extern S32 lbl_80407084;                // result of Protagonist_v31: 0, no reaction
 
-void SetInputMap(CAvatar* avatar, AvatarInputMap* inputs) asm("CAvatar__SetInputMap");
 void SetScriptVar(CAvatar* avatar, const char* name, int value, int thread) asm("CActor__SetAnimScriptVarInt");
-int FindBone(CAvatar* avatar, const char* name, U8* bone) asm("CActor__GetBoneMatrix");
 int FindNearby(CAvatar* avatar, const TypeId* type, int kind, GP(CActor)* found, float range, float angle, int attach, float height)
     asm("CAvatar__FindTarget");
 int IsHeld(AvatarInput* input, int button) asm("AvatarInput__IsHeld");
@@ -49,7 +47,6 @@ void SetRoamForm(AvatarRoamTuning* tuning, AvatarRoamForm* form) asm("AvatarRoam
 void SetAirTuning(AvatarRoamTuning* tuning, AvatarAirTuning* air) asm("AvatarRoamTuning__SetAir");
 float SurfaceSpeed(AvatarRoamTuning* tuning, int surface, int onGround) asm("AvatarRoamTuning__GetMaxSpeed");
 void BeginRoamStep(AvatarModeRoam* mode) asm("AvatarModeRoam__BeginStep");
-void AfterRoamSteps(AvatarModeRoam* mode) asm("AvatarModeRoam__AfterSteps");
 void EndRoamStep(AvatarModeRoam* mode) asm("AvatarModeRoam__EndStep");
 void SetItemPath(AvatarItemUse* item, const char* path) asm("AvatarItemUse__Begin");
 void UpdateItem(AvatarItemUse* item, float rate) asm("AvatarItemUse__AfterSteps");
@@ -58,7 +55,6 @@ PathManager* GetPathManager() asm("GetPathMgr");
 int FindPathGroup(PathManager* paths, const char* name) asm("PathManager__GetGroupMask");
 int HasPathGroup(PathManager* paths, const char* name) asm("PathManager__FindFirstPath");
 Path* FindNearestPath(PathManager* paths, Vec3f* pos, int group) asm("PathManager__FindNearestPath");
-void SetMeasureHeight(Path* path, int on) asm("Path__SetMeasureHeight");
 void Steer(AvatarRoamState* state, float x, float y, float speed) asm("AvatarRoamState__SteerFromStick");
 
 void AvatarRoamBear__FindPushTarget(AvatarRoamBear* self);
@@ -182,8 +178,8 @@ void AvatarRoamBear::Begin()
     CAvatar* a = avatar;
     footBones[1] = a->rightFootBone;
     footBones[0] = a->leftFootBone;
-    FindBone(a, "footLeft", &a->leftFootBone);
-    FindBone(avatar, "footRight", &avatar->rightFootBone);
+    CActor__GetBoneMatrix(a, "footLeft", &a->leftFootBone);
+    CActor__GetBoneMatrix(avatar, "footRight", &avatar->rightFootBone);
     AvatarModeRoam* m = mode;
     CAvatar* b = avatar;
     footBones[2] = m->toesLeftBone;
@@ -195,7 +191,7 @@ void AvatarRoamBear::Begin()
     SetAirTuning(&mode->tuning, &mode->tuning.bearAir);
     AvatarInputMap* map = &inputs;
     map->handlers[INPUT_A][PRESSED] = &on_130;
-    SetInputMap(avatar, map);
+    CAvatar__SetInputMap(avatar, map);
     SetScriptVar(avatar, "underControl", 1, 0);
     CAvatar__StartAnimation(avatar, SCRIPT_STAND, 1, 1, 0, 1);
     {
@@ -248,7 +244,7 @@ void AvatarRoamBear::EndStep(F32 dt)
 // walks. unk_1A4 (pushes a tree over) and unk_1A8 (shakes a tree) end with the animation.
 void AvatarRoamBear::AfterSteps()
 {
-    AfterRoamSteps(mode);
+    AvatarModeRoam__AfterSteps(mode);
     UpdateItem(&item, 1.0f);
     if (avatar->inventory->guise == AVATAR_ITEM_BEAR) {
         AvatarRoamBear__FindPushTarget(this);
@@ -298,7 +294,7 @@ void AvatarRoamBear__Stick(AvatarRoamBear* self, float x, float y)
                 path = FindNearestPath(paths, &pos, FindPathGroup(GetPathManager(), "bear"));
             }
             if (path) {
-                SetMeasureHeight(path, 1);
+                Path__SetMeasureHeight(path, 1);
                 float distance = path->GetNearestDistance(self->avatar->CActor::pos);
                 Vec3f at = path->EvaluateAtDistance(distance);
                 Vec3f along = path->GetTangentAtDistance(distance);

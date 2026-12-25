@@ -11,8 +11,6 @@ extern "C" {
 extern S32 lbl_803A96D8[16];            // one number per frame, the newest first; nothing but zeros is stored
 
 TextureSet* FindTextures(int type, const char* name, void* textures, int) asm("dblFindSection");
-int TextureWidth(U16 id) asm("TexBind__GetWidth");
-int TextureHeight(U16 id) asm("TexBind__GetHeight");
 }
 
 const int kTextureRotated = 8;          // flag of a texture that is stored turned by 90 degrees
@@ -360,11 +358,11 @@ void MenuItem::SetTexture(void* textures, U32 image, int, int, int)
     if (!set->paletteCount) {
         U16 id = TextureSet__GetTexture(set, image);
         if (TexBind__TestFlags(id, kTextureRotated)) {
-            props.imageWidth = TextureHeight(id);
-            props.imageHeight = TextureWidth(id);
+            props.imageWidth = TexBind__GetHeight(id);
+            props.imageHeight = TexBind__GetWidth(id);
         } else {
-            props.imageWidth = TextureWidth(id);
-            props.imageHeight = TextureHeight(id);
+            props.imageWidth = TexBind__GetWidth(id);
+            props.imageHeight = TexBind__GetHeight(id);
         }
         return;
     }

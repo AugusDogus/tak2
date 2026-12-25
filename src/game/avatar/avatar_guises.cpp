@@ -24,7 +24,6 @@ extern const GuiseInfo lbl_80376308[GUISE_COUNT];
 void AvatarGuises__MakePath(char* out, const char* directory, const char* name);
 void AvatarGuises__Load(AvatarGuises* self, int guise);
 
-ModelRef* LoadModel(LoadContext* files, const char* path, int, int) asm("LoadContext__LoadModel");
 int SetModelName(ModelRef* model, const char* path) asm("ModelRef__Register");
 int LoadMotion(LoadContext* files, ts_Actor* ts, const char* motion, const char* motion2, int, const char* motion3, int)
     asm("LoadContext__LoadActorMotion");
@@ -150,7 +149,7 @@ void AvatarGuises__Load(AvatarGuises* self, int guise)
     strcat(path, ".dbl");
     ModelRef* file = (ModelRef*)Model__FindLoaded(path);
     if (!file) {
-        file = LoadModel(&gDataPath, path, 0, 0);
+        file = LoadContext__LoadModel(&gDataPath, path, 0, 0);
         if (!file) {
             LoadContext__SetBasePath(&gDataPath, oldPath);
             return;

@@ -20,12 +20,8 @@ int ActivateEmitter(int emitter) asm("Emitter__Activate");
 int DeactivateEmitter(int emitter) asm("Emitter__Deactivate");
 int KillEmitter(int emitter) asm("ParticleEmitter__Kill");
 int KillParticle(int particle, int keepCallback) asm("Particle__KillOwned");
-int SetEmitterVelocity(int emitter, const Vec3f* vel) asm("Emitter__SetEjectVelocity");
-int FindBone(Skeleton* skeleton, GP(Bone)* bone, const char* name) asm("Skeleton__FindBoneByName");
 int CreateSwoosh(CActor* actor, int bone, S32* color, float alpha, float life, float density, float range, float insetStart,
     float insetEnd, int additive) asm("SwooshStreak__CreateOnBone");
-int CreateSwooshOnBone(const char* name, CActor* actor, int bone, float insetStart, float insetEnd, float density) asm("SwooshStreak__CreateByNameOnBone");
-int CreateSwooshBetween(const char* name, const Vec3f* from, const Vec3f* to, float density) asm("SwooshStreak__CreateByName");
 int KillSwoosh(int swoosh) asm("SwooshStreak__Free");
 }
 
@@ -395,7 +391,7 @@ int Actor__SetParticleEmitterEjectVel(ts_Actor* ts, int thread)
     float y = ts_PopFloat(ts, thread);
     float z = ts_PopFloat(ts, thread);
     Vec3f vel(x, y, z);
-    return SetEmitterVelocity(emitter, &vel);
+    return Emitter__SetEjectVelocity(emitter, &vel);
 }
 
 // Creates an emitter that follows the position and the velocity of the actor.
@@ -438,7 +434,7 @@ void Actor__SetBoneScale(ts_Actor* ts, int thread)
     float scale = ts_PopFloat(ts, thread);
     char* name = ts_PopString(ts, thread, &owned);
     CActor* actor = ts_PopActor(ts, thread, 0);
-    FindBone(actor->ts->skeleton, &bone, name);
+    Skeleton__FindBoneByName(actor->ts->skeleton, &bone, name);
     Bone__SetScale(bone, scale);
     FreeString(name, owned);
 }
@@ -545,12 +541,12 @@ void Actor__CreateSwooshFromRecord(ts_Actor* ts, int thread)
     CActor* actor = Self(ts);
     GP(Bone) bone;
     int swoosh;
-    FindBone(actor->ts->skeleton, &bone, boneName);
+    Skeleton__FindBoneByName(actor->ts->skeleton, &bone, boneName);
     if (bone) {
         float half = portion * 0.5f;
-        swoosh = CreateSwooshOnBone(record, actor, bone->b.id, 0.5f - half, half + 0.5f, density);
+        swoosh = SwooshStreak__CreateByNameOnBone(record, actor, bone->b.id, 0.5f - half, half + 0.5f, density);
     } else {
-        swoosh = CreateSwooshBetween(record, &actor->ts->box.hi, &actor->ts->box.lo, density);
+        swoosh = SwooshStreak__CreateByName(record, &actor->ts->box.hi, &actor->ts->box.lo, density);
     }
     ts_PushInt(ts, thread, swoosh);
     if (owned) {

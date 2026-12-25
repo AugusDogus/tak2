@@ -21,7 +21,6 @@ extern S8 lbl_803A1360[4][6];           // guitar chords: pitch of each string
 extern GP(char) lbl_803A1378[6];        // sounds of the strings, "guitar_6thE" to "guitar_1stE"
 extern GP(char) lbl_803A1390[];         // values of the setting zipline_pitch: "Random", then the strings; ends with ""
 
-void AdvanceScript(ts_Actor* ts, int thread, U16 ticks) asm("ts_Advance");
 
 int ZiplineChain__Init(ZiplineChain* self, Instance* model, const char* name, const Mtx44* world);
 void ZiplineChain__Hang(ZiplineChain* self, const Vec3f* from, const Vec3f* to);
@@ -223,7 +222,7 @@ void CZipline__Release(CZipline* self)
 // Runs the AI script and offers the rope to every avatar whose box touches it.
 void CZipline::Actor_v14()
 {
-    if (ts->threads[TS_THREAD_AI]) AdvanceScript(ts, TS_THREAD_AI, (U16)(gTime.dt * (float)kScriptTicksPerSecond));
+    if (ts->threads[TS_THREAD_AI]) ts_Advance(ts, TS_THREAD_AI, (U16)(gTime.dt * (float)kScriptTicksPerSecond));
     if (ts->flags & kInstanceHidden) return;
     for (int i = 0; i < NumPlayers(gWorld); i++) {
         CAvatar* avatar = gWorld->GetPlayer(i);

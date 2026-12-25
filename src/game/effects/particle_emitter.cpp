@@ -32,7 +32,6 @@ int Emitter__IsLocked(unsigned id);
 int Emitter__SetEmitRate(unsigned id, float interval, int keepBase);
 void Emitter__ResetEmissionState(Emitter* e);
 int ParticleEmitter__Kill(unsigned id);
-int FindEmitterDef(const char* name, S32* library, S32* index) asm("ParticleMgr__FindEmitter");
 void SpawnParticles(int library, int effect, const Vec3f* pos, const Vec3f* dir, const F32* speed, const Vec3f* vel, float age,
                     float size, float alpha, int sizeVar, int flags, float color, int view, ParticlePlanes* planes, Path* path,
                     Emitter* box) asm("ParticleMgr__QueueSpawnRequest");
@@ -156,7 +155,7 @@ extern "C" int ParticleEmitter__Create(const char* name, Vec3f* anchor, Vec3f* v
     S32 library;
     S32 index;
     int id;
-    if (FindEmitterDef(name, &library, &index)) id = Emitter__CreateFromDef(library, index, anchor, vel, aim, liveDir, axis, ownPos, group, view);
+    if (ParticleMgr__FindEmitter(name, &library, &index)) id = Emitter__CreateFromDef(library, index, anchor, vel, aim, liveDir, axis, ownPos, group, view);
     else id = 0;
     return id;
 }

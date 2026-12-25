@@ -6,7 +6,6 @@
 #include "game/path.h"
 #include "game/script.h"
 
-extern "C" void SetStationary(CFloater* floater, int stationary) asm("CFloater__SetStationary");
 
 static inline CFloater* Floater(ts_Actor* ts) { return (CFloater*)ts->actorInfo.actor; }
 static inline CFloater* PopFloater(ts_Actor* ts, int thread) { return (CFloater*)ts_PopActor(ts, thread, 0); }
@@ -93,7 +92,7 @@ void Floater__SetFaceDirectionForward(ts_Actor* ts, int thread) {
 
 void Floater__SetStationary(ts_Actor* ts, int thread) {
     int stationary = ts_PopInt(ts, thread) != 0;
-    SetStationary(Floater(ts), stationary);
+    CFloater__SetStationary(Floater(ts), stationary);
 }
 
 void Floater__SetAngularVelocity(ts_Actor* ts, int thread) {

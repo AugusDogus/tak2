@@ -13,12 +13,6 @@ extern const char soundGroup3DVtable[] asm("_vt.12SoundGroup3D");
 
 // The voice functions with their real types.
 Voice2D* Voice2D_Construct(void* self, SfxPlayer* player, SoundDef* def) asm("Voice2D__Construct");
-Voice3D* Voice3D_Construct(void* self, SfxPlayer* player, SoundDef* def) asm("Voice3D__Construct");
-SfxPlayer* Voice_GetPlayer(Voice* self) asm("Voice__GetPlayer");
-SoundDef* Voice_GetDef(Voice* self) asm("Voice__GetDef");
-void Voice_SetChannel(Voice* self, SoundChannel* channel) asm("Voice__SetChannel");
-VoiceHandle* VoiceHandle_Construct(void* self, Voice* voice) asm("VoiceHandle__Construct");
-SoundSample* SoundDef_GetSample(SoundDef* def) asm("SoundDef__GetSample");
 SoundChannel* CreateChannel(SoundSample* sample, const char* name) asm("SoundChannel__Create");   // the name is not used
 
 void Voice__Reclaim(Voice* self, int now);
@@ -50,7 +44,7 @@ static inline Voice* ConstructVoice(Voice2D* voice, SfxPlayer* player, SoundDef*
 static inline Voice* ConstructVoice(Voice3D* voice, SfxPlayer* player, SoundDef* def)
 {
     if (!voice) return 0;
-    return Voice3D_Construct(voice, player, def);
+    return Voice3D__Construct(voice, player, def);
 }
 
 // Constructor of SoundGroupAlias.
@@ -102,7 +96,7 @@ extern "C" Voice* SoundGroup__CreateVoice(SoundGroup* self, SfxPlayer* player, S
 {
     Voice* voice = self->NewVoice(player, def);
     if (!voice) return 0;
-    VoiceHandle* handle = VoiceHandle_Construct(VoiceHandle__Alloc(sizeof(VoiceHandle)), voice);
+    VoiceHandle* handle = VoiceHandle__Construct(VoiceHandle__Alloc(sizeof(VoiceHandle)), voice);
     SfxPlayer__GetName(player);   // the name of the player, not used
     if (!handle) {
         SoundGroup__ReleaseVoice(self, voice);
@@ -118,8 +112,8 @@ extern "C" int SoundGroup__StartVoice(SoundGroup* self, Voice* voice)
 {
     if (!voice) return 0;
     if (Voice__HasChannel(voice)) return 1;
-    const char* name = Voice_GetDef(voice)->name;
-    SoundSample* sample = SoundDef_GetSample(Voice_GetDef(voice));
+    const char* name = Voice__GetDef(voice)->name;
+    SoundSample* sample = SoundDef__GetSample(Voice__GetDef(voice));
     if (sample) {
         SoundChannel* channel = 0;
         if (voice->Start()) {
@@ -128,7 +122,7 @@ extern "C" int SoundGroup__StartVoice(SoundGroup* self, Voice* voice)
                 || (self->reclaimCount++, SoundGroup__ReclaimVoice(self, voice))) {
                 if (!channel) channel = CreateChannel(sample, name);
                 if (channel) {
-                    Voice_SetChannel(voice, channel);
+                    Voice__SetChannel(voice, channel);
                     return 1;
                 }
             }
@@ -195,7 +189,7 @@ extern "C" Voice* SoundGroup__NextVoiceForPlayer(SoundGroup* self, SfxPlayer* pl
     if (!voice) voice = self->voices.head;
     else voice = voice->next;
     while (voice && player) {
-        if (player == Voice_GetPlayer(voice)) break;
+        if (player == Voice__GetPlayer(voice)) break;
         voice = voice->next;
     }
     return voice;

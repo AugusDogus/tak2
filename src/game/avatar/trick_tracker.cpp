@@ -130,9 +130,7 @@ int AvatarTrickTracker__UpdateTricks(AvatarTrickTracker* self, TrickResult* out,
 
 int IsHeld(AvatarInput* input, int button) asm("AvatarInput__IsHeld");
 int IsPressed(AvatarInput* input, int button) asm("AvatarInput__IsPressed");
-int IsReleased(AvatarInput* input, int button) asm("AvatarInput__IsReleased");
 void GetStick(AvatarInput* input, F32* x, F32* y) asm("AvatarInput__GetStick");
-int CountScore(AvatarTrickTracker* self, int landed, int final, TrickResult* out) asm("AvatarTrickTracker__ScoreCombo");
 // The compiler would expand memset.
 void* ClearMemory(void* p, int value, U32 size) asm("memset");
 }
@@ -529,7 +527,7 @@ void AvatarTrickTracker__UpdateHistory(AvatarTrickTracker* self, AvatarInput* in
     for (int i = 0; lbl_803A36BC[i] != NO_BUTTON; i++) {
         int button = lbl_803A36BC[i];
         if (IsPressed(input, button)) AddPress(self, button);
-        if (IsReleased(input, button)) AddRelease(self, button);
+        if (AvatarInput__IsReleased(input, button)) AddRelease(self, button);
     }
 }
 
@@ -635,7 +633,7 @@ void AvatarTrickTracker__UpdateInAir(AvatarTrickTracker* self, float dt, TrickRe
     memset(out, 0, sizeof(TrickResult));
     if (self->enabled) {
         if (self->state == RAIL_RIDING || (Current(self) && Current(self)->kind != TRICK_RAIL) || self->holds)
-            CountScore(self, 1, 0, out);
+            AvatarTrickTracker__ScoreCombo(self, 1, 0, out);
         AvatarTrickTracker__UpdateTricks(self, out, dt, input, Tricks(self), TRICKS_IN_AIR);
     }
     for (int i = 0; i < 3; i++) {
@@ -655,7 +653,7 @@ void AvatarTrickTracker__UpdateOnGround(AvatarTrickTracker* self, float dt, Tric
     memset(out, 0, sizeof(TrickResult));
     if (self->enabled) {
         if (Current(self)) {
-            if (self->state == RAIL_RIDING || Current(self)->kind != TRICK_RAIL) CountScore(self, 1, 0, out);
+            if (self->state == RAIL_RIDING || Current(self)->kind != TRICK_RAIL) AvatarTrickTracker__ScoreCombo(self, 1, 0, out);
             if (Current(self) && Current(self)->kind == TRICK_RAIL) onRail = 1;
         }
         if ((!self->holds && Abs(self->unk_14.x) <= 90.0f && Abs(self->unk_14.y) <= 90.0f && Abs(self->unk_14.z) <= 90.0f) || onRail)
@@ -699,7 +697,7 @@ void AvatarTrickTracker__Land(AvatarTrickTracker* self, float dt, TrickResult* o
     int landed = Dot(*boardUp, *normal) >= cosf(lbl_80406F88 * 90.0f);
     if (crash) landed = 0;
     lbl_80405194 = landed;
-    if (self->holds) out->score = CountScore(self, landed, 1, out);
+    if (self->holds) out->score = AvatarTrickTracker__ScoreCombo(self, landed, 1, out);
     if (landed) {
         if (out->score > 0) out->flags |= kTrickLanded;
     } else {

@@ -80,10 +80,8 @@ Path* FindPath(PathManager* paths, const char* name, int groupMask) asm("PathMan
 Vec3f* FindPoint(LoadContext* files, const char* name, int) asm("NamedPoint__FindByName");
 Instance* FindInstance(LoadContext* files, const char* name, const char* kind, int searchActors) asm("LoadContext__FindInstanceByName");
 float KnotDistance(Path* path, int knot) asm("SplinePath__GetSegmentStart");    // distance along the path
-CActor* FindActorBySaveKey(U32 key) asm("CActorMgr__FindBySaveKey");
 void SetCameraEye(GeneralCamera* camera, const Vec3f& eye) asm("GeneralCamera__SetEye");
 void SetCameraLook(GeneralCamera* camera, const Vec3f& look) asm("GeneralCamera__SetLook");
-int ShapesTouch(void* pair) asm("ObbObbPair__Test");
 void RegisterHandler(CEventDispatcher* events, EventHandler& handler, int groups) asm("CEventDispatcher__Register");
 void SendToHandler(CEventDispatcher* events, int id, const void* data, CActor* sender, EventHandler& to) asm("CEventDispatcher__Send");
 void SendToActor(CEventDispatcher* events, int id, const void* data, CActor* sender, CActor* to) asm("CEventDispatcher__SendTo");
@@ -124,7 +122,7 @@ struct BoxPair : BoxPairShapes {
     Vec3f points[48];                   // 0x178
     char unk_3B8[0x28];
     BoxPair(ObbShape* x, ObbShape* y) : BoxPairShapes(0, kPairObbObb, x, y) { done = 0; }
-    int Test() { return ShapesTouch(this); }
+    int Test() { return ObbObbPair__Test(this); }
 };
 SIZE_CHECK(BoxPair, sizeof(ObbObbPair));
 
@@ -772,7 +770,7 @@ int CTriggerBox::Actor_v23(void* record, int save)
         occupied = r->occupied;
         touchedNow = r->touchedNow;
         checkpointOnce = r->checkpointOnce;
-        if (r->toucherKey) toucher = FindActorBySaveKey(r->toucherKey);
+        if (r->toucherKey) toucher = CActorMgr__FindBySaveKey(r->toucherKey);
     }
     CFloater::Actor_v23((char*)record + CTriggerBox__RecordSize(this), save);
     return CTriggerBox::Actor_v22();

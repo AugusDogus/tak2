@@ -24,8 +24,6 @@ void CWorld__StartMusic(CWorld* self, int restart);
 void DebugOverlay__SetLine(int line, const char* text);
 
 // Like CCollisionMgr::Cast, but only with the actors of a list and the static world.
-void CastAtActors(CCollisionMgr* collision, PooledListChunk* out, MarkPool* pool, CStageEntity* query, ActorList* actors,
-                  ActorListNode* first) asm("CCollisionMgr__CastList");
 // Draws a cross and the normal at a point; the colours are for the front, the back and the cross.
 void DrawPoint(const Vec3f* pos, const Vec3f* normal, int front, int back, int cross, float size) asm("DebugDraw__SurfacePoint");
 // Position and heading at the door that the entry names.
@@ -175,7 +173,7 @@ static inline PooledListChunk* FindActors(CCollisionMgr* collision, CStageEntity
     MarkPool* pool = &collision->pool;
     PooledListChunk* result = CCollisionMgr::NewResult(pool);
     if (!result) return 0;
-    CastAtActors(collision, result, pool, query, actors, actors->head);
+    CCollisionMgr__CastList(collision, result, pool, query, actors, actors->head);
     if (!result->items) {
         PoolDelete(result);
         result = 0;

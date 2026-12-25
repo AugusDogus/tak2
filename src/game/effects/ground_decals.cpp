@@ -21,7 +21,6 @@ void GroundDecalSet__ReleaseDecal(GroundDecalSet* self, GroundDecal* decal);
 float GroundDecalSet__FindGround(GroundDecalSet* self, const Vec3f* pos, Vec3f* normal);
 ModelRef* GroundDecalMgr__GetModel(GroundDecalMgr* self, int index);
 
-ModelRef* LoadModel(LoadContext* files, const char* name, int, int) asm("LoadContext__LoadModel");
 GroundDecalSet* ConstructSet(void* place, GroundDecalMgr* mgr) asm("GroundDecalSet__Construct");
 }
 
@@ -225,7 +224,7 @@ struct ModelEntry : ModelRef {
 // Returns the index for GroundDecalSet::model. A model that is not found gives 0, which is also the index of the first one.
 extern "C" int GroundDecalMgr__LoadDecalModel(GroundDecalMgr* self, LoadContext* files, const char* name)
 {
-    ModelEntry* file = (ModelEntry*)LoadModel(files, name, 0, 0);
+    ModelEntry* file = (ModelEntry*)LoadContext__LoadModel(files, name, 0, 0);
     if (!file) return 0;
     ModelEntry model = *file;
     Array<ModelEntry>& models = (Array<ModelEntry>&)self->models;

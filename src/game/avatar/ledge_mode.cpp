@@ -27,8 +27,6 @@ int AvatarLedgeState__TryGrab(AvatarLedgeState* self);
 void AvatarLedgeState__LetGo(AvatarLedgeState* self);
 
 void ApplyDeadZone(AvatarInput* input, F32* x, F32* y) asm("AvatarInput__GetStick");
-float StickMagnitude(float x, float y) asm("Avatar__GetInputLength");
-int RoamStateId(AvatarMode* roam) asm("AvatarModeRoam__GetStateId");   // AvatarRoamStateId
 CActor* NoCollideActor(CAvatar* avatar) asm("CAvatar__GetNoCollideActor");
 }
 
@@ -59,7 +57,7 @@ void AvatarLedgeState__HandleStick(AvatarLedgeState* self, float stickX, float s
     else
         yaw = 0.0f;
     ApplyDeadZone(self->avatar->input, &x, &y);
-    float magnitude = StickMagnitude(x, y);
+    float magnitude = Avatar__GetInputLength(x, y);
     float forward = magnitude * cosf(Avatar__GetInputAngleRadians(x, y) + yaw - self->avatar->yaw);
     if (forward < -0.5f) AvatarLedgeState__LetGo(self);
 }
@@ -93,7 +91,7 @@ int AvatarModeLedge::WantsControl()
     if (dying) return 0;
     CAvatar* a = avatar;
     int label = AnimationLabel(a);
-    if (a->mode == AVATAR_MODE_ROAM && RoamStateId(a->modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_SHEEP) return 0;
+    if (a->mode == AVATAR_MODE_ROAM && AvatarModeRoam__GetStateId(a->modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_SHEEP) return 0;
     switch (label) {
     case kAnimHang:
         AvatarLedgeState__TryGrab(&hang);

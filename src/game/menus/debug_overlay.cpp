@@ -40,7 +40,6 @@ extern S32 lbl_803D6C30[];           // count the triangles of the shadows
 extern U32 lbl_80404F54;            // polygons since the last full second
 extern U32 lbl_80404F58;            // polygons of the second before
 extern U32 lbl_80404F5C;            // time of the last full second, in milliseconds
-const char* GetCameraName(int type) asm("CameraModeName");
 void GetHeapUse(S32* freeBytes, S32* freeHandles, S32* usedBytes, S32* usedHandles) asm("MainHeap__GetStats");
 int GetHeapHighWater(int, S32* bytes) asm("MainHeap__GetLowWaterMark");
 }
@@ -131,7 +130,7 @@ void DebugOverlay::Draw() {
         float radians = WrapPi(Rad(degrees));
         velocityText.SetText(CMenuItem__Printf("TakVel: X=%.2f Y=%.2f Z=%.2f Heading=%3.0f", vel.x, vel.y, vel.z, degrees));
     }
-    if (showAll || showCamera) cameraText.SetText(CMenuItem__Printf("%s", GetCameraName(gCameraMgr->stack.CurrentId())));
+    if (showAll || showCamera) cameraText.SetText(CMenuItem__Printf("%s", CameraModeName(gCameraMgr->stack.CurrentId())));
     if (showAll) {
         U32 polygons = lbl_803D6B0C.polygons;
         int strips = lbl_803D6B0C.strips;

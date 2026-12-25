@@ -24,8 +24,6 @@ void AvatarConfig__RegisterStringSetting(AvatarTuning* self, char* target, const
 
 int AddFloat(CConsole* console, const char* context, const char* name, F32* target, int, int, int changeEvent, EventHandler* listener,
     float value, float min, float max) asm("VarRealUnit__CreateWithUnit");
-int AddInt(CConsole* console, const char* context, const char* name, S32* target, int, int, int changeEvent, EventHandler* listener)
-    asm("VarInt__CreateSigned");
 int AddString(CConsole* console, const char* context, const char* name, char* target, int size, int, int changeEvent,
     EventHandler* listener) asm("VarString__Create");
 int AddVector(CConsole* console, const char* context, const char* name, Vec3f* target, int, int, int changeEvent, EventHandler* listener,
@@ -160,7 +158,7 @@ void AvatarConfig__RegisterFloatSetting(AvatarTuning* self, F32* target, const c
 void AvatarConfig__RegisterIntSetting(AvatarTuning* self, S32* target, const char* name, int value, int min, int max, int notify)
 {
     *target = value;
-    if (self->fileName) AddInt(gConsole, self->fileName, name, target, 0, 0, notify ? kSettingChanged : -1, 0);
+    if (self->fileName) VarInt__CreateSigned(gConsole, self->fileName, name, target, 0, 0, notify ? kSettingChanged : -1, 0);
 }
 
 void AvatarConfig__RegisterStringSetting(AvatarTuning* self, char* target, const char* name, const char* value, int size, int notify)

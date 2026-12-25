@@ -26,7 +26,6 @@ void BoneChainSet__AnimGroupCallback(BoneChainSet* self, Skeleton* skeleton, int
 void BoneChainSet__OnBoneUpdated(BoneChainSet* self, int group, AnimPlayer* player);
 int BoneChain__CreateFromModel(ModelBoneChain* self, ts_Actor* ts, const char* name);
 U8 BoneChain__GetBoneGroup(ModelBoneChain* self);
-int BoneGroupOf(ModelBoneChain* chain) asm("BoneChain__GetBoneGroup");
 void BoneChain__UpdateForBone(ModelBoneChain* self, AnimPlayer* player);
 }
 
@@ -167,7 +166,7 @@ void BoneChainSet__OnBoneUpdated(BoneChainSet* self, int group, AnimPlayer* play
     ModelBoneChain* chain = self->first;
     if (!chain) return;
     do {
-        if (group == BoneGroupOf(chain)) {
+        if (group == BoneChain__GetBoneGroup(chain)) {
             BoneChain__UpdateForBone(chain, player);
             break;
         }

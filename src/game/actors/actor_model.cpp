@@ -52,9 +52,7 @@ extern Mtx44 lbl_803D5F38;              // identity
 void DrawLine(const Vec3f& from, const Vec3f& to, int color) asm("DebugDraw__Line_801BDA74");
 void DrawBox(const Vec3f& lo, const Vec3f& hi, const Mtx44& mtx, int color) asm("DebugDraw__BoxTransformed");
 void SetChainUpdateMode(BoneChainSet* chains, int mode) asm("BoneChainSet__SetUpdateMode");
-void GetSecondaryModelBounds(SecondaryModelSet* models, Vec3f* lo, Vec3f* hi, int grow) asm("SecondaryModelSet__GetBounds");
 void AdvanceScript(ts_Actor* ts, int thread, U16 ticks) asm("ts_Advance");
-ModelRef* LoadModel(LoadContext* files, const char* name, int, int) asm("LoadContext__LoadModel");
 void RegisterModel(ModelRef* model, const char* name) asm("ModelRef__Register");
 
 Bone* CActor__GetBoneById(CActor* self, int bone);
@@ -467,7 +465,7 @@ int CActor__GetChainBounds(CActor* self, Vec3f* lo, Vec3f* hi)
     if (!(self->chains && self->ts->info->drawnFrame == lbl_803D6A94[0]) && !(self->secondaryModels && self->secondaryModels->simulated))
         return 0;
     if (self->chains) BoneChainSet__GetBounds(self->chains, lo, hi, 0);
-    if (self->secondaryModels) GetSecondaryModelBounds(self->secondaryModels, lo, hi, self->chains != 0);
+    if (self->secondaryModels) SecondaryModelSet__GetBounds(self->secondaryModels, lo, hi, self->chains != 0);
     return 1;
 }
 
@@ -585,7 +583,7 @@ void CActor__LoadModelSlot(CActor* self, ts_Actor* ts, int slot, char* name)
 {
     ModelRef* model = (ModelRef*)Model__FindLoaded(name);
     if (!model) {
-        model = LoadModel(&gDataPath, name, 0, 0);
+        model = LoadContext__LoadModel(&gDataPath, name, 0, 0);
         if (!model) return;
         RegisterModel(model, name);
     }

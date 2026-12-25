@@ -23,7 +23,6 @@ U32 CreateEmitter(const char* name, Vec3f* pos, int, int, int, int, int, int, in
 int KillEmitter(U32 emitter) asm("ParticleEmitter__Kill");
 int StartEmitter(U32 emitter) asm("Emitter__Activate");
 int StopEmitter(U32 emitter) asm("Emitter__Deactivate");
-int IsEmitterActive(U32 emitter) asm("Emitter__IsActive");
 
 void CVolTrigger__AvatarInside(CVolTrigger* self, CAvatar* avatar);
 void CVolTrigger__AvatarLeft(CVolTrigger* self, CAvatar* avatar);
@@ -48,8 +47,8 @@ template <class T> static inline ObbShape* Box(T* actor) { return (ObbShape*)act
 static inline float BoxTop(CVolTrigger* self) { float y = Box(self)->pos->y; return y + Box(self)->box.hi.y; }
 static inline float BoxBottom(CVolTrigger* self) { float y = Box(self)->pos->y; return y + Box(self)->box.lo.y; }
 
-static inline void EmitterOn(U32& emitter) { if (emitter && !IsEmitterActive(emitter)) StartEmitter(emitter); }
-static inline void EmitterOff(U32& emitter) { if (emitter && IsEmitterActive(emitter)) StopEmitter(emitter); }
+static inline void EmitterOn(U32& emitter) { if (emitter && !Emitter__IsActive(emitter)) StartEmitter(emitter); }
+static inline void EmitterOff(U32& emitter) { if (emitter && Emitter__IsActive(emitter)) StopEmitter(emitter); }
 
 // ObbObbPair with an inline destructor, for a test on the stack.
 struct LocalPooled {

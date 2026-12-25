@@ -6,7 +6,6 @@
 typedef SurfaceRecordOf<AvatarSurface> AvatarSurfaceRecord;
 
 extern "C" {
-int WriteTable(SurfacePairTable* table, const char* path) asm("TableSet__Save");
 
 // Slot 1: sets the properties of a pair of surface types.
 void AvaSurf__SetPairProperties(AvatarSurfaceRecord* self, int row, int column, const AvatarSurface* v)
@@ -42,7 +41,7 @@ int AvaSurf__Save(AvatarSurfaceRecord* self, const char* name)
         }
     }
     strcat(path, ".tbd");
-    WriteTable(self->table, path);
+    TableSet__Save(self->table, path);
     return 1;
 }
 }

@@ -59,8 +59,6 @@ extern BoxEdge boxEdges[12] asm("lbl_803A8104");
 extern char groundProbeVtable[] asm("_vt.17AvatarGroundProbe");
 extern char groundVolumeVtable[] asm("_vt.18AvatarGroundVolume");
 
-void DrawDebugLine(const Vec3f* from, const Vec3f* to, int color) asm("DebugDraw__Line_801BDA74");
-void GetObbContact(CollisionPair* pair, Vec3f* pos, Vec3f* normal) asm("ObbObbPair__GetContact");
 
 int AvatarModeRoam__GetOwnSaveSize(AvatarModeRoam* self);
 int AvatarModeRoam__GetStateId(AvatarModeRoam* self);
@@ -105,7 +103,7 @@ void AvatarModeRoam__DrawDebug(AvatarModeRoam* self)
     { float x = t->minExtents->halfWidth, y = t->minExtents->top, z = t->minExtents->front; c[7].Set(x, y, z); }
     int i;
     for (i = 0; i < 8; i++) c[i] = c[i] * self->avatar->rot + self->avatar->CActor::pos;
-    for (unsigned e = 0; e < 12; e++) DrawDebugLine(&c[boxEdges[e].a], &c[boxEdges[e].b], 5);
+    for (unsigned e = 0; e < 12; e++) DebugDraw__Line_801BDA74(&c[boxEdges[e].a], &c[boxEdges[e].b], 5);
 
     Vec3f low[2];                       // the last point and this one
     Vec3f high[2];
@@ -118,9 +116,9 @@ void AvatarModeRoam__DrawDebug(AvatarModeRoam* self)
     for (unsigned k = 0; k < NumSamples(self->tuning); k++) {
         high[1].x = low[1].x = X(self->avatar->CActor::pos) + self->tuning.form->SurfaceSampleRadius * SampleX(self, k);
         high[1].z = low[1].z = Z(self->avatar->CActor::pos) + self->tuning.form->SurfaceSampleRadius * SampleZ(self, k);
-        DrawDebugLine(&low[0], &low[1], 2);
-        DrawDebugLine(&high[0], &high[1], 2);
-        DrawDebugLine(&low[1], &high[1], 2);
+        DebugDraw__Line_801BDA74(&low[0], &low[1], 2);
+        DebugDraw__Line_801BDA74(&high[0], &high[1], 2);
+        DebugDraw__Line_801BDA74(&low[1], &high[1], 2);
         low[0] = low[1];
         high[0] = high[1];
     }
@@ -339,7 +337,7 @@ int AvatarGroundProbe::CollisionInterface_v01(CollisionPair* pair)
     if (pair->kind == kPairObbObb) {
         Vec3f contact;
         Vec3f normal;
-        GetObbContact(pair, &contact, &normal);
+        ObbObbPair__GetContact(pair, &contact, &normal);
         AvatarGroundVolume* v = &volume;
         if (OFF(GP(ObbShape), pair, 0x1C) == v->body) Negate(normal);
         if (normal.y > COS_35) {

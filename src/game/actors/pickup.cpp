@@ -94,7 +94,6 @@ int FindActorType(const char* name) asm("ActorTypeIdFromName");
 U32 CreateEmitter(const char* name, const Vec3f* pos, const Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
 void SendToHandler(CEventDispatcher* events, int id, void* data, CActor* sender, EventHandler* to) asm("CEventDispatcher__Send");
 void SendToActor(CEventDispatcher* events, int id, void* data, CActor* sender, CActor* to) asm("CEventDispatcher__SendTo");
-void SendToAll(CEventDispatcher* events, int id, void* data, CActor* sender) asm("CEventDispatcher__SendToAll");
 void ShakeCamera(float, float, float, float near, float far, CCameraMgr* camera, Vec3f pos) asm("CCameraMgr__ShakeFrom");
 Model** FindModel(LoadContext* files, const char* name, int, int) asm("LoadContext__LoadModel");
 CSimple* Simple__CreateFromType(const char* type, const char* model, const char* modelPath, const char* script, const Vec3f& pos, float yaw,
@@ -701,7 +700,7 @@ void CPickup__BlowUp(CPickup* self, int quiet)
             blast.power = def->damage;
             blast.knockUp = 1;
             if (!quiet) {
-                SendToAll(&gEvents, kEventBlast, &blast, self);
+                CEventDispatcher__SendToAll(&gEvents, kEventBlast, &blast, self);
                 ShakeCamera(0.5f, 0.25f, 20.0f, 5.0f, 15.0f, gCameraMgr, self->CActor::pos);
             }
         }

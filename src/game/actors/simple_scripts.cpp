@@ -18,19 +18,11 @@ extern S32 gShadows;
 extern char gAttrReader[];              // reader of the level settings
 extern char lbl_80404DF8[4];            // ""
 
-int FindBone(CActor* actor, const char* name, U8* bone) asm("CActor__GetBoneMatrix");
 void ShowBone(CActor* actor, int bone, int show) asm("CActor__ShowBone");
 Vec3f BoneWorldPosition(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
 void PushString(ts_Actor* ts, int thread, const char* text, int temporary, int heap) asm("ScriptPushPointer");
 // The parts of the event data that a hit script gets as its message; those with a null pointer are left out.
-void GetWeaponHit(int message, Weapon** weapon, S32** response, CActor** target, Vec3f* pos, Vec3f* normal, Vec3f* unk_10,
-    S32* unk_14) asm("Simple__GetWeaponHitInfo");
-void GetPickupHit(int message, CPickup** pickup, Vec3f* pos, Vec3f* vel, S32** response) asm("Pickup__GetHitResponseData");
-CActor* FindNearestActor(S32* types, int count, CActor* from, CActor* exclude, int conditions) asm("CActorMgr__FindNearestOfTypes");
 int FindActorType(const char* name) asm("ActorTypeIdFromName");
-void SetSettings(void* reader, int arg0, int arg1) asm("fn_801E1DF8");
-char* ReadString(void* reader, const char* key, int unused) asm("Attr__ReadString");
-int ReadInt(void* reader, const char* key, int unused) asm("Attr__ReadInt");
 }
 
 static inline void PushVec(ts_Actor* ts, int thread, const Vec3f& v) {
@@ -56,7 +48,7 @@ void Actor__HideBone(ts_Actor* ts, int thread) {
     char* name = ts_PopString(ts, thread, &owned);
     int hide = ts_PopInt(ts, thread) == 1;
     U8 bone;
-    FindBone(actor, name, &bone);
+    CActor__GetBoneMatrix(actor, name, &bone);
     ShowBone(actor, bone, !hide);
     if (owned && name) delete[] name;
 }
@@ -74,7 +66,7 @@ void Actor__WeaponHitType(ts_Actor* ts, int thread) {
     int reaction = 0;
     if (IsType(actor, kClass_Avatar)) {
         Weapon* weapon;
-        GetWeaponHit(message, &weapon, 0, 0, 0, 0, 0, 0);
+        Simple__GetWeaponHitInfo(message, &weapon, 0, 0, 0, 0, 0, 0);
         switch ((U32)weapon->def->type) {
         // The original lists more types that do the same as the default; some of these are guesses.
         case 0x1E: case 0x1F:
@@ -184,7 +176,7 @@ void Simple__GetWeaponHitMessageInfo(ts_Actor* ts, int thread) {
     S32* response;
     CActor* target;
     S32 unk_14;
-    GetWeaponHit(message, &weapon, &response, &target, &pos, &normal, &unk_10, &unk_14);
+    Simple__GetWeaponHitInfo(message, &weapon, &response, &target, &pos, &normal, &unk_10, &unk_14);
     ts_PushInt(ts, thread, (int)weapon);
     ts_PushInt(ts, thread, weapon->def->type);
     Vec3f* p = &pos;
@@ -201,20 +193,20 @@ void Simple__SetWeaponHitResponse(ts_Actor* ts, int thread) {
     int message = ts_PopInt(ts, thread);
     int value = ts_PopInt(ts, thread);
     S32* response = 0;
-    GetWeaponHit(message, 0, &response, 0, 0, 0, 0, 0);
+    Simple__GetWeaponHitInfo(message, 0, &response, 0, 0, 0, 0, 0);
     if (response) *response = value;
 }
 
 // Pushes the type of the weapon.
 void Simple__GetWeaponHitID(ts_Actor* ts, int thread) {
     Weapon* weapon;
-    GetWeaponHit(ts_PopInt(ts, thread), &weapon, 0, 0, 0, 0, 0, 0);
+    Simple__GetWeaponHitInfo(ts_PopInt(ts, thread), &weapon, 0, 0, 0, 0, 0, 0);
     ts_PushInt(ts, thread, weapon->def->type);
 }
 
 void Simple__GetWeaponDamage(ts_Actor* ts, int thread) {
     Weapon* weapon;
-    GetWeaponHit(ts_PopInt(ts, thread), &weapon, 0, 0, 0, 0, 0, 0);
+    Simple__GetWeaponHitInfo(ts_PopInt(ts, thread), &weapon, 0, 0, 0, 0, 0, 0);
     ts_PushFloat(ts, thread, weapon->GetDamage());
 }
 
@@ -225,7 +217,7 @@ void Simple__GetPickupHitMessageInfo(ts_Actor* ts, int thread) {
     CPickup* pickup = 0;
     S32* response;
     Vec3f* p = &pos;
-    GetPickupHit(message, &pickup, p, &vel, &response);
+    Pickup__GetHitResponseData(message, &pickup, p, &vel, &response);
     ts_PushInt(ts, thread, (int)pickup);
     ts_PushFloat(ts, thread, p->x);
     ts_PushFloat(ts, thread, p->y);
@@ -241,7 +233,7 @@ void Simple__GetPickupHitType(ts_Actor* ts, int thread) {
     Vec3f pos, vel;
     CPickup* pickup = 0;
     S32* response;
-    GetPickupHit(message, &pickup, &pos, &vel, &response);
+    Pickup__GetHitResponseData(message, &pickup, &pos, &vel, &response);
     ts_PushInt(ts, thread, pickup->kind);
 }
 
@@ -253,7 +245,7 @@ void Simple__SetPickupHitResponse(ts_Actor* ts, int thread) {
     Vec3f pos, vel;
     CPickup* pickup = 0;
     S32* response;
-    GetPickupHit(message, &pickup, &pos, &vel, &response);
+    Pickup__GetHitResponseData(message, &pickup, &pos, &vel, &response);
     *response = taken;
 }
 }
@@ -261,7 +253,7 @@ void Simple__SetPickupHitResponse(ts_Actor* ts, int thread) {
 // The next six natives read one value from the level settings of the actor. Their arguments are the names of a section
 // and a key, but the reader ignores both and gives the value at its position.
 static inline void OpenSettings(ts_Actor* ts, const char* section) {
-    SetSettings(gAttrReader, ((CSimple*)ts->actorInfo.actor)->readerArg0, 0);
+    fn_801E1DF8(gAttrReader, ((CSimple*)ts->actorInfo.actor)->readerArg0, 0);
     fn_801E1DFC(gAttrReader);
     AttribReader_BeginSection(gAttrReader, section);
 }
@@ -272,7 +264,7 @@ void Simple__GetComboBoxSelection(ts_Actor* ts, int thread) {
     char* section = ts_PopString(ts, thread, &owned);
     char* key = ts_PopString(ts, thread, &owned);
     OpenSettings(ts, section);
-    char* text = ReadString(gAttrReader, key, 0);
+    char* text = Attr__ReadString(gAttrReader, key, 0);
     int value;
     if (text) value = atoi(text);
     else value = 0;
@@ -288,7 +280,7 @@ void Simple__GetCheckBoxSelection(ts_Actor* ts, int thread) {
     char* section = ts_PopString(ts, thread, &owned);
     char* key = ts_PopString(ts, thread, &owned);
     OpenSettings(ts, section);
-    char* text = ReadString(gAttrReader, key, 0);
+    char* text = Attr__ReadString(gAttrReader, key, 0);
     int value;
     if (text) value = strcasecmp(text, "True") == 0;
     else value = 0;
@@ -305,7 +297,7 @@ void Simple__GetFloatSelection(ts_Actor* ts, int thread) {
     char* section = ts_PopString(ts, thread, &ownsSection);
     char* key = ts_PopString(ts, thread, &ownsKey);
     OpenSettings(ts, section);
-    char* text = ReadString(gAttrReader, key, 0);
+    char* text = Attr__ReadString(gAttrReader, key, 0);
     if (text) sscanf(text, "%f", &value);
     if (ownsSection && section) delete[] section;
     if (ownsKey && key) delete[] key;
@@ -318,7 +310,7 @@ void Simple__GetStringAttribute(ts_Actor* ts, int thread) {
     char* section = ts_PopString(ts, thread, &ownsSection);
     char* key = ts_PopString(ts, thread, &ownsKey);
     OpenSettings(ts, section);
-    char* text = ReadString(gAttrReader, key, 0);
+    char* text = Attr__ReadString(gAttrReader, key, 0);
     if (ownsSection && section) delete[] section;
     if (ownsKey && key) delete[] key;
     if (!text) {
@@ -337,7 +329,7 @@ void Simple__GetIntSelection(ts_Actor* ts, int thread) {
     char* section = ts_PopString(ts, thread, &ownsSection);
     char* key = ts_PopString(ts, thread, &ownsKey);
     OpenSettings(ts, section);
-    int value = ReadInt(gAttrReader, key, 0);
+    int value = Attr__ReadInt(gAttrReader, key, 0);
     if (ownsSection && section) delete[] section;
     if (ownsKey && key) delete[] key;
     ts_PushInt(ts, thread, value);
@@ -349,7 +341,7 @@ void Simple__GetRadioSelection(ts_Actor* ts, int thread) {
     char* key = ts_PopString(ts, thread, &owned);
     char* section = ts_PopString(ts, thread, &owned);
     OpenSettings(ts, section);
-    char* text = ReadString(gAttrReader, key, 0);
+    char* text = Attr__ReadString(gAttrReader, key, 0);
     int value;
     if (text) value = atoi(text);
     else value = 0;
@@ -366,7 +358,7 @@ void Simple__GetBonePosition(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
     U8 bone;
-    FindBone(self, name, &bone);
+    CActor__GetBoneMatrix(self, name, &bone);
     Vec3f pos = BoneWorldPosition(self, bone);
     ts_PushFloat(ts, thread, pos.x);
     ts_PushFloat(ts, thread, pos.y);
@@ -488,7 +480,7 @@ void GetNearestEnvActorByName(ts_Actor* ts, int thread) {
     CActor* exclude = ts_PopActor(ts, thread, 1);
     CActor* self = ts->actorInfo.actor;
     S32 type = FindActorType(name);
-    CActor* nearest = FindNearestActor(&type, 1, self, exclude, 1);
+    CActor* nearest = CActorMgr__FindNearestOfTypes(&type, 1, self, exclude, 1);
     if (owned && name) delete[] name;
     ts_PushInt(ts, thread, (int)nearest);
 }
@@ -499,7 +491,7 @@ void GetNearestEnvActorByNameNoConditions(ts_Actor* ts, int thread) {
     CActor* exclude = ts_PopActor(ts, thread, 0);
     CActor* self = ts->actorInfo.actor;
     S32 type = FindActorType(name);
-    CActor* nearest = FindNearestActor(&type, 1, self, exclude, 0);
+    CActor* nearest = CActorMgr__FindNearestOfTypes(&type, 1, self, exclude, 0);
     if (owned && name) delete[] name;
     ts_PushInt(ts, thread, (int)nearest);
 }

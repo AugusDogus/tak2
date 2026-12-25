@@ -55,16 +55,9 @@ void GlowSprite__Create(S32* sprite, int texture, unsigned flags);
 void GlowSprite__Release(S32* sprite);
 void GlowSprite__Show(S32* sprite, float x, float y, float size, float aspect, float angle, Color* color);
 
-int CreateQuad(int texture, int group, int priority, int flags, Vec3f* pos, Vec2f* texCoord, Color* color, int) asm("EffectHandle__Create");
-int ChangeQuad(int id, int group, int priority, int flags, Vec3f* pos, Vec2f* texCoord, Color* colors) asm("EffectHandle__Update");
 int ReleaseQuad(int id) asm("EffectHandle__Release");
-int ShowQuad(int id) asm("EffectHandle__ClearFrontPriority");
-int HideQuad(int id) asm("EffectHandle__SetFrontPriority");
-void ReleaseQuadGroup(int group) asm("EffectHandle__ReleaseGroup");
 DatabaseTable* FindTable(int type, const char* name, DatabaseFile* database, int) asm("dblFindSection");
 LightGlowRecord* GetRecord(DatabaseTable* table, int index) asm("dblGetItem");
-Vec3f GlowPosition(LightGlowSet* self, MovingLightGlow* glow) asm("LightGlowSet__GetGlowPosition");
-Vec3f GlowDirection(LightGlowSet* self, MovingLightGlow* glow) asm("LightGlowSet__GetGlowDirection");
 }
 
 // MovingLightGlow does not declare its destructor, which releases the sprite.
@@ -122,7 +115,7 @@ SIZE_CHECK(GlowSprites, 0x28);
 extern "C" void LightGlowSet__Destroy(LightGlowSet* self, int flags)
 {
     OFF(char*, self, 8) = lbl_8038B200;
-    if (self->textureSet) ReleaseQuadGroup(kGlowGroup);
+    if (self->textureSet) EffectHandle__ReleaseGroup(kGlowGroup);
     if (self->unk_10) MemFree(self->unk_10);
     if (self->glows) {
         delete[] self->glows;
@@ -212,10 +205,10 @@ void LightGlowSet::Draw(const Mtx44& view)
         U32 used = 0;
         for (U32 i = 0; i < count && used < kMaxShownGlows; i++)
             LightGlowSet__DrawGlow(this, &viewProjection, &camera, &forward, &used, &eye, &glows[i]);
-        for (U32 j = used; j < kMaxShownGlows; j++) HideQuad(sprites[j]);
+        for (U32 j = used; j < kMaxShownGlows; j++) EffectHandle__SetFrontPriority(sprites[j]);
     }
     for (MovingLightGlow* glow = moving.head; glow; glow = glow->next) {
-        if (!LightGlowSet__DrawMovingGlow(this, &viewProjection, &camera, &forward, &eye, glow)) HideQuad(glow->sprite);
+        if (!LightGlowSet__DrawMovingGlow(this, &viewProjection, &camera, &forward, &eye, glow)) EffectHandle__SetFrontPriority(glow->sprite);
     }
 }
 
@@ -280,13 +273,13 @@ extern "C" int LightGlowSet__DrawMovingGlow(LightGlowSet* self, const Mtx44* vie
 {
     if (glow->driver) ((GlowDriver*)glow->driver)->Update();
     if (glow->hidden) return 0;
-    Vec3f pos = GlowPosition(self, glow);
+    Vec3f pos = LightGlowSet__GetGlowPosition(self, glow);
     Vec2f screen;
     float distance;
     if (!Project(pos, *viewProjection, screen, distance)) return 0;
     float size = glow->size;
     if (glow->axis) {
-        float facing = Dot(GlowDirection(self, glow), *forward);
+        float facing = Dot(LightGlowSet__GetGlowDirection(self, glow), *forward);
         if (facing > 0.0f) return 0;
         size *= -facing;
     }
@@ -337,8 +330,8 @@ extern "C" void GlowSprite__Create(S32* sprite, int texture, unsigned flags)
         quad.texCoords[i] = lbl_803E0330[i];
     }
     int quadFlags = flags & kLightGlow_Additive ? kQuadAdditive | kQuadOneColor : kQuadTint | kQuadOneColor;
-    *sprite = CreateQuad(texture, kGlowGroup, kGlowPriority, quadFlags, quad.corners, quad.texCoords, &color, -1);
-    HideQuad(*sprite);
+    *sprite = EffectHandle__Create(texture, kGlowGroup, kGlowPriority, quadFlags, quad.corners, quad.texCoords, &color, -1);
+    EffectHandle__SetFrontPriority(*sprite);
 }
 
 extern "C" void GlowSprite__Release(S32* sprite)
@@ -353,7 +346,7 @@ extern "C" void GlowSprite__Release(S32* sprite)
 // (radians) about its middle; the quad is not.
 extern "C" void GlowSprite__Show(S32* sprite, float x, float y, float size, float aspect, float angle, Color* color)
 {
-    ShowQuad(*sprite);
+    EffectHandle__ClearFrontPriority(*sprite);
     Vec3f corners[4];
     Vec2f half;
     half.x = size * 0.5f;
@@ -382,5 +375,5 @@ extern "C" void GlowSprite__Show(S32* sprite, float x, float y, float size, floa
     colors[1] = *color;
     colors[2] = *color;
     colors[3] = *color;
-    ChangeQuad(*sprite, kGlowGroup, kGlowPriority, kQuadOneColor, corners, angle != 0.0f ? texCoords : 0, colors);
+    EffectHandle__Update(*sprite, kGlowGroup, kGlowPriority, kQuadOneColor, corners, angle != 0.0f ? texCoords : 0, colors);
 }

@@ -8,13 +8,7 @@
 #include "game/weapons.h"
 
 extern "C" {
-void RopeLaunch_mode(AvatarModeRope* mode) asm("RopeLaunch");
-void RopeSwingState_mode(AvatarModeRope* mode) asm("RopeSwingState");
-void MoveSheepToTarget_state(AvatarRoamSheep* state) asm("MoveSheepToTarget");
-void MoveSheepFromTarget_state(AvatarRoamSheep* state) asm("MoveSheepFromTarget");
-void SheepIsOn_state(AvatarRoamSheep* state) asm("SheepIsOn");
 void SheepIsOff_state(AvatarRoamSheep* state) asm("SheepIsOff");
-void SheepWearShrinkDave_state(AvatarRoamSheep* state) asm("SheepWearShrinkDave");
 
 MeleeWeaponDef* MeleeWeapon__GetDef(MeleeWeapon* self);
 }
@@ -41,8 +35,8 @@ void AvatarModeRope::AvatarMode_v04() {}
 void AvatarModeRope::AvatarMode_v05() {}
 
 // Script callbacks, registered with the mode or state that they call.
-extern "C" void ScriptThunk_RopeLaunch(ts_Actor* ts, int thread, AvatarModeRope* mode) { RopeLaunch_mode(mode); }
-extern "C" void ScriptThunk_RopeSwingState(ts_Actor* ts, int thread, AvatarModeRope* mode) { RopeSwingState_mode(mode); }
+extern "C" void ScriptThunk_RopeLaunch(ts_Actor* ts, int thread, AvatarModeRope* mode) { RopeLaunch(mode); }
+extern "C" void ScriptThunk_RopeSwingState(ts_Actor* ts, int thread, AvatarModeRope* mode) { RopeSwingState(mode); }
 
 void AvatarRoamState::AvatarState_v12() {}
 void AvatarRoamState::AvatarState_v13() {}
@@ -65,11 +59,11 @@ void CPickup::Actor_v11(int hide)
     CSimple__UpdateCollisionMask(this);
 }
 
-extern "C" void ScriptThunk_MoveSheepToTarget(ts_Actor* ts, int thread, AvatarRoamSheep* state) { MoveSheepToTarget_state(state); }
-extern "C" void ScriptThunk_MoveSheepFromTarget(ts_Actor* ts, int thread, AvatarRoamSheep* state) { MoveSheepFromTarget_state(state); }
-extern "C" void ScriptThunk_SheepIsOn(ts_Actor* ts, int thread, AvatarRoamSheep* state) { SheepIsOn_state(state); }
+extern "C" void ScriptThunk_MoveSheepToTarget(ts_Actor* ts, int thread, AvatarRoamSheep* state) { MoveSheepToTarget(state); }
+extern "C" void ScriptThunk_MoveSheepFromTarget(ts_Actor* ts, int thread, AvatarRoamSheep* state) { MoveSheepFromTarget(state); }
+extern "C" void ScriptThunk_SheepIsOn(ts_Actor* ts, int thread, AvatarRoamSheep* state) { SheepIsOn(state); }
 extern "C" void ScriptThunk_SheepIsOff(ts_Actor* ts, int thread, AvatarRoamSheep* state) { SheepIsOff_state(state); }
-extern "C" void ScriptThunk_SheepWearShrinkDave(ts_Actor* ts, int thread, AvatarRoamSheep* state) { SheepWearShrinkDave_state(state); }
+extern "C" void ScriptThunk_SheepWearShrinkDave(ts_Actor* ts, int thread, AvatarRoamSheep* state) { SheepWearShrinkDave(state); }
 
 // Input handlers: button 4 of the input map was pressed, or released. The highest flag says that it is down.
 extern "C" void AvatarRoamWeb__ButtonPressed(AvatarRoamWeb* self) { self->flags |= 0x80000000; }

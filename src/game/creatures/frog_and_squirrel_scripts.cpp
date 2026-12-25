@@ -36,7 +36,6 @@ Vec3f GetBonePos(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
 extern char CStageEntity__vtable[];
 extern char CQuery__vtable[];
 extern char lbl_80384B20[];         // vtable of CQueryXZ
-int GetRopeAttachment(CRope* rope, S32* node, Vec3f* pos, S32* state) asm("CRope__GetAttachment");
 }
 
 // CQueryXZ written out for Frog__ReactToHit, which only matches when the class id is copied member by member (Id16).
@@ -535,7 +534,7 @@ void VineAttach__CheckForAttachedRope(ts_Actor* ts, int thread)
         if (IsType(rope, kClass_Rope)) {
             S32 node, state;
             Vec3f end;
-            if (GetRopeAttachment(rope, &node, &end, &state)) {
+            if (CRope__GetAttachment(rope, &node, &end, &state)) {
                 Vec3f d = end - pos;
                 if (LenSq(d) < 0.1f * 0.1f) {
                     if (other) CRope__AttachTo(rope, &self->pos);

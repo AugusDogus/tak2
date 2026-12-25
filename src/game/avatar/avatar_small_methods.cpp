@@ -10,36 +10,23 @@ typedef SurfaceRecordOf<AvatarSurface> AvatarSurfaceRecord;
 
 // Script functions, with the type of the object they are registered with.
 extern "C" {
-void JumpLaunch_mode(AvatarModeRoam* mode) asm("JumpLaunch");
-void MidAirDashLaunch_mode(AvatarModeRoam* mode) asm("MidAirDashLaunch");
-void VariableHeightJump_mode(AvatarModeRoam* mode, int thread) asm("VariableHeightJump");
 void Footprint_mode(AvatarModeRoam* mode) asm("Footprint");
-void RollParticle_mode(AvatarModeRoam* mode) asm("RollParticle");
-void SlideParticle_mode(AvatarModeRoam* mode) asm("SlideParticle");
-void LandParticle_mode(AvatarModeRoam* mode) asm("LandParticle");
-void TestFootprint_mode(AvatarModeRoam* mode) asm("TestFootprint");
-void HitTripWire_mode(AvatarModeRoam* mode) asm("HitTripWire");
-void SetZVel_mode(AvatarModeRoam* mode) asm("SetZVel");
-void SetYVel_mode(AvatarModeRoam* mode) asm("SetYVel");
-void LedgeGravity_state(AvatarLedgeState* state) asm("LedgeGravity");
-void SetLedgeCriteriaGround_state(AvatarLedgeState* state) asm("SetLedgeCriteriaGround");
-void BoardJumpLaunch_state(AvatarBoardState* state) asm("BoardJumpLaunch");
 }
 
 // ---- On foot ----
 
 extern "C" {
-void ScriptThunk_JumpLaunch(ts_Actor* ts, int thread, AvatarModeRoam* mode) { JumpLaunch_mode(mode); }
-void ScriptThunk_MidAirDashLaunch(ts_Actor* ts, int thread, AvatarModeRoam* mode) { MidAirDashLaunch_mode(mode); }
-void ScriptThunk_VariableHeightJump(ts_Actor* ts, int thread, AvatarModeRoam* mode) { VariableHeightJump_mode(mode, thread); }
+void ScriptThunk_JumpLaunch(ts_Actor* ts, int thread, AvatarModeRoam* mode) { JumpLaunch(mode); }
+void ScriptThunk_MidAirDashLaunch(ts_Actor* ts, int thread, AvatarModeRoam* mode) { MidAirDashLaunch(mode); }
+void ScriptThunk_VariableHeightJump(ts_Actor* ts, int thread, AvatarModeRoam* mode) { VariableHeightJump(mode, thread); }
 void ScriptThunk_Footprint(ts_Actor* ts, int thread, AvatarModeRoam* mode) { Footprint_mode(mode); }
-void ScriptThunk_RollParticle(ts_Actor* ts, int thread, AvatarModeRoam* mode) { RollParticle_mode(mode); }
-void ScriptThunk_SlideParticle(ts_Actor* ts, int thread, AvatarModeRoam* mode) { SlideParticle_mode(mode); }
-void ScriptThunk_LandParticle(ts_Actor* ts, int thread, AvatarModeRoam* mode) { LandParticle_mode(mode); }
-void ScriptThunk_TestFootprint(ts_Actor* ts, int thread, AvatarModeRoam* mode) { TestFootprint_mode(mode); }
-void ScriptThunk_HitTripWire(ts_Actor* ts, int thread, AvatarModeRoam* mode) { HitTripWire_mode(mode); }
-void ScriptThunk_SetZVel(ts_Actor* ts, int thread, AvatarModeRoam* mode) { SetZVel_mode(mode); }
-void ScriptThunk_SetYVel(ts_Actor* ts, int thread, AvatarModeRoam* mode) { SetYVel_mode(mode); }
+void ScriptThunk_RollParticle(ts_Actor* ts, int thread, AvatarModeRoam* mode) { RollParticle(mode); }
+void ScriptThunk_SlideParticle(ts_Actor* ts, int thread, AvatarModeRoam* mode) { SlideParticle(mode); }
+void ScriptThunk_LandParticle(ts_Actor* ts, int thread, AvatarModeRoam* mode) { LandParticle(mode); }
+void ScriptThunk_TestFootprint(ts_Actor* ts, int thread, AvatarModeRoam* mode) { TestFootprint(mode); }
+void ScriptThunk_HitTripWire(ts_Actor* ts, int thread, AvatarModeRoam* mode) { HitTripWire(mode); }
+void ScriptThunk_SetZVel(ts_Actor* ts, int thread, AvatarModeRoam* mode) { SetZVel(mode); }
+void ScriptThunk_SetYVel(ts_Actor* ts, int thread, AvatarModeRoam* mode) { SetYVel(mode); }
 }
 
 // ---- In an updraft ----
@@ -104,8 +91,8 @@ void AvatarModeFloat::AvatarModeFloat_v18() {}
 // ---- On a ledge ----
 
 extern "C" {
-void ScriptThunk_LedgeGravity(ts_Actor* ts, int thread, AvatarLedgeState* state) { LedgeGravity_state(state); }
-void ScriptThunk_SetLedgeCriteriaGround(ts_Actor* ts, int thread, AvatarLedgeState* state) { SetLedgeCriteriaGround_state(state); }
+void ScriptThunk_LedgeGravity(ts_Actor* ts, int thread, AvatarLedgeState* state) { LedgeGravity(state); }
+void ScriptThunk_SetLedgeCriteriaGround(ts_Actor* ts, int thread, AvatarLedgeState* state) { SetLedgeCriteriaGround(state); }
 }
 
 void AvatarModeLedge::TuningChanged() {}
@@ -122,7 +109,7 @@ extern "C" int AvaSurf__GetVersion(AvatarSurfaceRecord* self) { return 1; }
 
 // ---- On the snowboard ----
 
-extern "C" void ScriptThunk_BoardJumpLaunch(ts_Actor* ts, int thread, AvatarBoardState* state) { BoardJumpLaunch_state(state); }
+extern "C" void ScriptThunk_BoardJumpLaunch(ts_Actor* ts, int thread, AvatarBoardState* state) { BoardJumpLaunch(state); }
 
 void AvatarModeBoard::TuningChanged() {}
 AvatarState* AvatarModeBoard::Continue() { return state; }

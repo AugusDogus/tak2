@@ -116,8 +116,6 @@ extern S32 lbl_803D6C44[];              // the screen has been cleared already
 void AddSceneNode(SceneNode* parent, SceneNode* node) asm("SceneNode__AddChild");
 SceneNode* FindSceneNode(SceneNode* root, Instance* instance) asm("SceneNode__FindChild");
 void CopyTextureTarget() asm("TexBind__CopyFramebuffer");
-void SetRenderTarget(U16 texture, int) asm("TexBind__BeginRenderTarget");
-void DrawBucket(Scene* scene, int bucket, Frustum* frustum, Instance* skip) asm("Scene__RenderBucketCulled");
 
 void SceneMgr__LayoutBuckets();
 void SceneMgr__InitSceneBuckets(U32 handle);
@@ -359,7 +357,7 @@ void SceneMgr__RenderAll() {
     Scene* scene;
     for (scene = lbl_803D6A08.used.head; scene; scene = scene->next) {
         if (scene->type == kSceneTexture) {
-            SetRenderTarget(scene->texture, 0);
+            TexBind__BeginRenderTarget(scene->texture, 0);
             Scene__Render(scene, 0);
             CopyTextureTarget();
         }
@@ -371,7 +369,7 @@ void SceneMgr__RenderAll() {
 
 // Draws the instances of all buckets again, only those in the frustum (0: all) and not `skip`.
 void SceneMgr__RenderAllBucketsCulled(Scene* scene, Frustum* frustum, Instance* skip) {
-    for (int i = 0; i < kBucketCount; i++) DrawBucket(scene, i, frustum, skip);
+    for (int i = 0; i < kBucketCount; i++) Scene__RenderBucketCulled(scene, i, frustum, skip);
 }
 
 // The scene of a handle, 0 if it does not exist any more.

@@ -6,16 +6,11 @@
 
 extern "C" {
 void AddRecord(SurfacePairTable* table, SurfaceRecord* record) asm("TableSet__AddRecord");
-int SetTypes(WheelSurfaceTable* table, NameTable* rows, NameTable* columns) asm("WheelSurfaceTable__SetTypes");
 void AllocateRecords(SurfacePairTable* table) asm("TableSet__NotifyBeginLoad");
-int ReadTable(SurfacePairTable* table, const char* path) asm("TableSet__ReadFile");
 // Finds the type called `name`. If there is none it returns `type`, or the first kinetic type, and puts the name of that into `name`.
 int ResolveSurface(CSurfaceTable* types, char* name, int type, int size) asm("SurfaceType__ResolveKineticName");
 int ResolveName(NameTable* types, const char* name, int type, int size) asm("EnumTable__ResolveName");
 
-void OpenSection(CConsole* console, const char* section) asm("CmdCon__RemoveContext");
-void SetSectionFile(CConsole* console, const char* section, const char* file) asm("CmdCon__SetContextScriptPath");
-void ReadSection(CConsole* console, const char* section) asm("CConsole__ExecVarFile");
 int BindString(CConsole* console, const char* section, const char* name, char* value, int size, int, int, int) asm("VarString__Create");
 int BindVector(CConsole* console, const char* section, const char* name, Vec3f* value, int, int, int, int) asm("VarVector__Create");
 
@@ -33,9 +28,9 @@ CatapultTuning* CatapultTuning__ctor(CatapultTuning* self)
         NameList__Load((char*)lbl_80406430, "tables\\WhlType.tbl");
         AddRecord(lbl_80406434, lbl_80406438);
         AddRecord(lbl_80406434, lbl_8040643C);
-        SetTypes(lbl_80406434, lbl_80406430, gSurfaces);
+        WheelSurfaceTable__SetTypes(lbl_80406434, lbl_80406430, gSurfaces);
         AllocateRecords(lbl_80406434);
-        ReadTable(lbl_80406434, "tables\\WhlSurf.tbd");
+        TableSet__ReadFile(lbl_80406434, "tables\\WhlSurf.tbd");
         WheelSurfaceRecord__CopyNames(lbl_80406438);
         WheelParticleRecord__CopyNames(lbl_8040643C);
     }
@@ -131,8 +126,8 @@ void CatapultTuning__Load(CatapultTuning* self, const char* prefix)
     } else {
         strcpy(file, section);
     }
-    OpenSection(gConsole, section);
-    SetSectionFile(gConsole, section, file);
+    CmdCon__RemoveContext(gConsole, section);
+    CmdCon__SetContextScriptPath(gConsole, section, file);
     VarToggle__Create(gConsole, section, "Set", &self->set, -1, 0);
 #define BIND_FLOAT(name, field) CConsole__BindFloat(1.0f, gConsole, section, name, &self->field, 0, 0, -1, 0)
 #define BIND_VECTOR(name, field) BindVector(gConsole, section, name, &self->field, 0, 0, -1, 0)
@@ -195,7 +190,7 @@ void CatapultTuning__Load(CatapultTuning* self, const char* prefix)
 #undef BIND_FLOAT
 #undef BIND_VECTOR
 #undef BIND_STRING
-    ReadSection(gConsole, section);
+    CConsole__ExecVarFile(gConsole, section);
 }
 
 // Called after the settings are read.

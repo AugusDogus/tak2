@@ -7,9 +7,7 @@
 
 extern "C" {
 void RunAiThread(ts_Actor* ts) asm("AnimScript__RunActorThread");
-void SetVarString(ts_Actor* ts, int thread, const char* name, const char* value) asm("Script__SetStringVariable");
 float GetVarFloat(ts_Actor* ts, int thread, const char* name) asm("ScriptGetVariableFloat");
-int FindBone(CActor* actor, const char* name, U8* bone) asm("CActor__GetBoneMatrix");
 Vec3f BoneWorldPosition(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
 }
 
@@ -81,7 +79,7 @@ void Simple__AIScriptSetString(ts_Actor* ts, int thread) {
     char* name = ts_PopString(ts, thread, &nameOwned);
     char* value = ts_PopString(ts, thread, &valueOwned);
     actor->ts->threads[TS_THREAD_AI]->flags |= TS_STARTED;
-    SetVarString(actor->ts, TS_THREAD_AI, name, value);
+    Script__SetStringVariable(actor->ts, TS_THREAD_AI, name, value);
     actor->ts->threads[TS_THREAD_AI]->flags &= ~TS_STARTED;
     FreeString(name, nameOwned);
     FreeString(value, valueOwned);
@@ -204,7 +202,7 @@ void Actor__GetBonePosition(ts_Actor* ts, int thread) {
     char* name = ts_PopString(ts, thread, &owned);
     CActor* actor = ts_PopActor(ts, thread, 0);
     U8 bone;
-    FindBone(actor, name, &bone);
+    CActor__GetBoneMatrix(actor, name, &bone);
     Vec3f pos = BoneWorldPosition(actor, bone);
     ts_PushFloat(ts, thread, pos.x);
     ts_PushFloat(ts, thread, pos.y);

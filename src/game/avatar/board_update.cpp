@@ -49,16 +49,12 @@ void AvatarBoardState__ApplyTrickResult(AvatarBoardState* self, TrickResult* res
 void AvatarBoardState__RotateModel(AvatarBoardState* self, const Vec3f& angles);
 void AvatarBoardState__UpdateAnimation(AvatarBoardState* self, float dt);
 
-int FindPathGroup(char* paths, const char* name) asm("PathManager__GetGroupMask");
 char* PathMgr() asm("GetPathMgr");
 void SendEvent(CEventDispatcher*, int id, F32* data, void* sender, void* to) asm("CEventDispatcher__SendTo");
-void ContactSurfaces(Contact*, Vec3f* point, Vec3f* normal, U8* a, U8* b) asm("Contact__GetSurfaces");
 void DrawDebugLine(const Vec3f& a, const Vec3f& b, int color) asm("DebugDraw__Line_801BDA74");
 int SpawnEffect(const char* name, Vec3f* pos, Vec3f* dir, F32* speed, int, float, float, int, float, float, int, int, int, int)
     asm("ParticleEffect__Spawn");
 int SayLine(CAvatar*, const char* line, float chance) asm("CAvatar__Say");
-int FindBone(Skeleton*, Bone** out, const char* name) asm("Skeleton__FindBoneByName");
-int PlaySoundAt(const char* name, Vec3f* pos, Vec3f* dir, int, float volume, float pitch) asm("Sound__Play3DWithVolumePitch");
 
 extern F32 lbl_80406F8C;                // 180 / pi
 extern S32 lbl_80405F88;                // random seed
@@ -143,7 +139,7 @@ void AvatarBoardState::Touch(CActor* other, Contact* contact)
     U8 surfaceA;
     U8 surfaceB;
     Vec3f* out;                         // the vector being computed: slide direction, then local velocity
-    ContactSurfaces(contact, &point, &normal, &surfaceA, &surfaceB);
+    Contact__GetSurfaces(contact, &point, &normal, &surfaceA, &surfaceB);
     int id;
     // Compares the state, not the avatar, so it is always surfaceB.
     if ((void*)this == (void*)contact->b) id = surfaceA;
@@ -279,7 +275,7 @@ void AvatarBoardState::Think()
         flipped ^= 1;
     }
     if ((avatar->ts->threads[0]->label & 0xff00) == 0x1900) tracker.enabled = 1;
-    Path* path = (Path*)PathManager__FindPath(PathMgr(), "TheRightWay", FindPathGroup(PathMgr(), "TheRightWay"));
+    Path* path = (Path*)PathManager__FindPath(PathMgr(), "TheRightWay", PathManager__GetGroupMask(PathMgr(), "TheRightWay"));
     if (path) {
         float distance = path->GetNearestDistance(avatar->pos);
         Vec3f point = path->EvaluateAtDistance(distance);
@@ -614,7 +610,7 @@ void AvatarBoardState::EndStep(F32 dt)
                        RandRange(&lbl_80405F88, -1.0f, 1.0f),
                        RandRange(&lbl_80405F88, -1.0f, 1.0f));
     soundDirection.Normalize();
-    PlaySoundAt("Hawk_screech", &soundPos, &soundDirection, 0, 1.0f, 0.0f);
+    Sound__Play3DWithVolumePitch("Hawk_screech", &soundPos, &soundDirection, 0, 1.0f, 0.0f);
 }
 
 void AvatarBoardState::AfterSteps() {}
@@ -625,8 +621,8 @@ extern "C" void AvatarBoardState__RotateModel(AvatarBoardState* self, const Vec3
 {
     Bone* bone;
     Mtx44 r;
-    if (!FindBone(self->avatar->ts->skeleton, &bone, "main"))
-        FindBone(self->avatar->ts->skeleton, &bone, "jujujuniorsnowb");
+    if (!Skeleton__FindBoneByName(self->avatar->ts->skeleton, &bone, "main"))
+        Skeleton__FindBoneByName(self->avatar->ts->skeleton, &bone, "jujujuniorsnowb");
     Bone__SetNoRest(bone, 0);
     Vec3f pivot = bone->def->bind.Pos();
     Mtx44& m = bone->local;

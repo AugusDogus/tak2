@@ -851,8 +851,8 @@ void CExploder__ScatterFeathers(CExploder* self, int count)
     {                                                                                                                    \
         floater = CreateActor("River Floater", model, "", "", pos, -1, yaw);                                             \
         if (!floater) return;                                                                                            \
-        CRiverFloater__SetLifeTime(floater, self->riverFloaterLifespan);                                                                \
-        CRiverFloater__SetRiverId(floater, self->riverId);                                                                             \
+        CRiverFloater__SetLifeTime((CRiverFloater*)floater, self->riverFloaterLifespan);                                                                \
+        CRiverFloater__SetRiverId((CRiverFloater*)floater, self->riverId);                                                                             \
     }
 
 // Spawns the floater that riverFloaters[slot] asks for. The six models of a river have the numbers from `first` on.

@@ -49,15 +49,12 @@ CActor* CAvatar__GetNoCollideActor(CAvatar* self);
 void CAvatar__SetNoCollideActor(CAvatar* self, CActor* other);
 
 int CreateEmitter(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
-int FindTrackSet(TireTrackMgr* tracks, const char* name) asm("TireTrackMgr__FindSet");
-int LoadDecal(GroundDecalMgr* decals, LoadContext* files, const char* name) asm("GroundDecalMgr__LoadDecalModel");
 int ScaleVolume(CAvatar* self, const char* bone, const Vec3f& scale) asm("CProtagonist__ScaleBoneVolume");
 int MoveVolume(CAvatar* self, const char* bone, const Vec3f& offset) asm("CProtagonist__MoveBoneVolume");
 void AddWaterFloater(CSplashMgr* splashes, AvatarInterface* floater) asm("Water__AddWakeActor");
 Vec3f BonePosition(CActor* actor, int bone) asm("CActor__GetBoneStartModelPos");
 Vec3f BoneWorldPosition(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
 void SendEvent(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
-void SendEventToAll(CEventDispatcher* events, int id, void* data, void* sender) asm("CEventDispatcher__SendToAll");
 void GetPickupTouch(PickupTouch* touch, CPickup** pickup, Vec3f* pos, Vec3f* vel, S32** taken) asm("Pickup__GetHitResponseData");
 }
 
@@ -229,7 +226,7 @@ int CAvatar__Init(CAvatar* self, const char* character, char* directory, ModelRe
         self->snowSprayEmitter = CreateEmitter("SB_Snowboard_Spray", &self->pos, &self->vel, 0, 0, 0, 0, 0, -1);
         self->turboTrailEmitter = CreateEmitter("TurboTrail", &self->pos, &self->vel, 0, 0, 0, 0, 0, -1);
         if (gTracks) {
-            int set = FindTrackSet(gTracks, "miscobj\\snowtrak.dbl");
+            int set = TireTrackMgr__FindSet(gTracks, "miscobj\\snowtrak.dbl");
             if (set >= 0) {
                 self->snowTrack = (char*)TireTrackMgr__CreateTrack(gTracks, set);
                 if (self->snowTrack) ((TireTrack*)self->snowTrack)->SetWidth(0.25f);
@@ -325,8 +322,8 @@ int CAvatar__Init(CAvatar* self, const char* character, char* directory, ModelRe
     LoadContext* files = &gDataPath;
     GetPath(files, path);
     LoadContext__SetBasePath(files, "miscobj\\");
-    self->leftFootprint = LoadDecal(gWorldFx40, files, "lfoot");
-    self->rightFootprint = LoadDecal(gWorldFx40, files, "rfoot");
+    self->leftFootprint = GroundDecalMgr__LoadDecalModel(gWorldFx40, files, "lfoot");
+    self->rightFootprint = GroundDecalMgr__LoadDecalModel(gWorldFx40, files, "rfoot");
     self->footprints = (char*)GroundDecalMgr__CreateSet(gWorldFx40, 0, 0);
     ((GroundDecalSet*)self->footprints)->maxDecals = 10;
     ((GroundDecalSet*)self->footprints)->flags = 1;
@@ -460,10 +457,10 @@ void CAvatar__TakePickup(CAvatar* self, PickupTouch* touch, CActor* sender)
             done = 1;
             if (IsNear(self->headScaleRest, 2.0f)) {
                 self->headScaleRest = 1.5f;
-                SendEventToAll(&gEvents, EVENT_TO_LEVEL | EVENT_TO_ACTORS | 0x133, 0, self);
+                CEventDispatcher__SendToAll(&gEvents, EVENT_TO_LEVEL | EVENT_TO_ACTORS | 0x133, 0, self);
             } else if (IsNear(self->headScaleRest, 1.5f)) {
                 self->headScaleRest = 1.0f;
-                SendEventToAll(&gEvents, EVENT_TO_LEVEL | EVENT_TO_ACTORS | 0x133, 0, self);
+                CEventDispatcher__SendToAll(&gEvents, EVENT_TO_LEVEL | EVENT_TO_ACTORS | 0x133, 0, self);
             }
         }
     }

@@ -33,7 +33,6 @@ int FindGroupMask(PathManager* paths, const char* group) asm("PathManager__GetGr
 int GroupMaskOf(PathManager* paths, Path* path) asm("PathManager__GetMaskOfPath");
 Path* FindPath(PathManager* paths, const char* name, int groupMask) asm("PathManager__FindPath");
 Path* FindNearestPath(PathManager* paths, Vec3f pos, int groupMask) asm("PathManager__FindNearestPath");
-void SetMeasureHeight(PathManager* paths, int on, int groupMask) asm("PathManager__SetMeasureHeight");
 }
 
 // Below this a time or a rate counts as zero.
@@ -246,7 +245,7 @@ void FCB_SplineBased::FCB_Behavior_v01()
     buffer[0] = 'B';
     int groupB = FindGroupMask(paths, buffer);
     int group = FindGroupMask(paths, name);
-    SetMeasureHeight(paths, 1, groupA | groupB | group);
+    PathManager__SetMeasureHeight(paths, 1, groupA | groupB | group);
 }
 
 static inline float Sign(float v)

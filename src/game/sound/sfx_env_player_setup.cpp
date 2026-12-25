@@ -11,8 +11,6 @@ inline void* operator new(unsigned, void* p) { return p; }
 extern "C" {
 extern char lbl_80382290[];             // vtable of SfxEnvPlayer
 
-void* Sfx3DPlayer_Construct(void* self, const char* name, SoundDriver* driver, SoundGroup* group) asm("Sfx3DPlayer__Construct");
-void InitSourceLists(SfxEnvPlayer* self, EnvSourceLists* lists) asm("SfxEnvPlayer__InitSourceLists");
 
 AmbientMixer* AmbientMixer__Construct(AmbientMixer* self);
 void AmbientMixer__SetPlayer(AmbientMixer* self, SfxPlayer* player);
@@ -27,7 +25,7 @@ static inline double RangeOf(const EnvSoundDef* def) { return def->range; }
 // Constructor.
 SfxEnvPlayer* SfxEnvPlayer__Construct(SfxEnvPlayer* self, const char* name, SoundDriver* driver, SoundGroup* group)
 {
-    Sfx3DPlayer_Construct(self, name, driver, group);
+    Sfx3DPlayer__Construct(self, name, driver, group);
     OFF(void*, self, 0x3C) = lbl_80382290;
     AmbientMixer__Construct(&self->mixer);
     new (&self->points) List<EnvSoundPoint>;
@@ -41,7 +39,7 @@ SfxEnvPlayer* SfxEnvPlayer__Construct(SfxEnvPlayer* self, const char* name, Soun
     self->emitters = 0;
     self->reverbGain = 1.0f;
     self->nextEmitterId = 0;
-    for (int i = 0; i < 4; i++) InitSourceLists(self, &self->sources[i]);
+    for (int i = 0; i < 4; i++) SfxEnvPlayer__InitSourceLists(self, &self->sources[i]);
     self->nextUpdate = 0;
     self->paused = 0;
     self->skipUpdate = 1;

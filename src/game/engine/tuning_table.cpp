@@ -7,8 +7,6 @@ extern "C" {
 // Each creates a variable `name` in the context of that name. unit: 0 real, 1 its reciprocal, 2 degrees, 3 reciprocal of degrees.
 int BindFloat(CConsole* console, const char* context, const char* name, F32* target, int unit, int flags, int changeEvent,
               EventHandler* listener) asm("VarRealUnit__CreateWithUnit");
-int BindInt(CConsole* console, const char* context, const char* name, S32* target, int hex, int flags, int changeEvent,
-            EventHandler* listener) asm("VarInt__CreateSigned");
 int BindBool(CConsole* console, const char* context, const char* name, S32* target, int flags, int changeEvent,
              EventHandler* listener) asm("VarBool__Create");
 int BindString(CConsole* console, const char* context, const char* name, char* target, int size, int flags, int changeEvent,
@@ -104,7 +102,7 @@ void CTuningSet__BindFloat(TuningTable* self, F32* target, const char* name, flo
 void DataVarInt(TuningTable* self, S32* target, const char* name, int value, int min, int max, int changeEvent)
 {
     *target = value;
-    if (self->name) BindInt(gConsole, self->name, name, target, 0, 0, changeEvent, self);
+    if (self->name) VarInt__CreateSigned(gConsole, self->name, name, target, 0, 0, changeEvent, self);
 }
 
 void DataVarBool(TuningTable* self, S32* target, const char* name, int value, int changeEvent)

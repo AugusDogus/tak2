@@ -9,12 +9,10 @@
 #include "math/geom.h"
 
 extern "C" {
-void SetInputMap(CAvatar* avatar, AvatarInputMap* inputs) asm("CAvatar__SetInputMap");
 void SetScriptVar(CAvatar* avatar, const char* name, int value, int) asm("CActor__SetAnimScriptVarInt");
 void SetRoamForm(AvatarRoamTuning* tuning, AvatarRoamForm* form) asm("AvatarRoamTuning__SetForm");
 void SetAirTuning(AvatarRoamTuning* tuning, AvatarAirTuning* air) asm("AvatarRoamTuning__SetAir");
 void BeginRoamStep(AvatarModeRoam* mode) asm("AvatarModeRoam__BeginStep");
-void AfterRoamSteps(AvatarModeRoam* mode) asm("AvatarModeRoam__AfterSteps");
 void TouchRoam(AvatarModeRoam* mode, CActor* other, Contact* contact) asm("AvatarModeRoam__Touch");
 }
 
@@ -39,7 +37,7 @@ void AvatarRoamWallSplat::Begin()
 {
     SetScriptVar(avatar, "translationAllowed", 1, 0);
     SetScriptVar(avatar, "rotationAllowed", 1, 0);
-    SetInputMap(avatar, &inputs);
+    CAvatar__SetInputMap(avatar, &inputs);
     CAvatar__StartAnimation(avatar, 0x200, 0, 0, 0, 1);
     SetRoamForm(&mode->tuning, &mode->tuning.Splayed);
     SetAirTuning(&mode->tuning, &mode->tuning.StandardAir);
@@ -65,7 +63,7 @@ void AvatarRoamWallSplat::BeginStep(F32 dt)
     BeginRoamStep(mode);
 }
 
-void AvatarRoamWallSplat::AfterSteps() { AfterRoamSteps(mode); }
+void AvatarRoamWallSplat::AfterSteps() { AvatarModeRoam__AfterSteps(mode); }
 
 // Another wall, met in the air at more than 1 unit per second: turns the avatar to face it, with the touched point of the
 // body kept in place, 0.01 off the wall, and starts the wall animation. Pickups and ropes do not count.

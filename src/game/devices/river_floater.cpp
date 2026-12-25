@@ -8,7 +8,6 @@
 
 extern "C" {
 extern U32 lbl_80405708;            // event groups for the removal of an ignored actor
-CActor* NearestAvatar(Vec3f* pos) asm("FindNearestAvatar");
 }
 
 CRiverFloater::CRiverFloater() : body(this, &tuning)
@@ -33,7 +32,7 @@ int CRiverFloater::Simple_v45()
 {
     if (!CSimple::Simple_v45()) return 0;
     Vec3f from = pos;
-    CSimple* avatar = (CSimple*)NearestAvatar(&from);
+    CSimple* avatar = (CSimple*)FindNearestAvatar(&from);
     ActorInterface* target = avatar;
     ignoreInterface = target;
     if (target) {

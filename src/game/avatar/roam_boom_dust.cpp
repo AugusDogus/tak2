@@ -19,7 +19,6 @@ extern S32 randomSeed asm("lbl_80405F88");
 int CreateEmitter(const char* name, Vec3f* pos, int, int, int, int, int, int, int) asm("ParticleEmitter__Create");
 int KillEmitter(int emitter) asm("ParticleEmitter__Kill");
 int PlayLoop(const char* name, Vec3f* pos, int, S32* handle, float volume, float pitch) asm("Sound__Play3DWithVolumePitch");
-CActor* FindNearestSimple(S32* types, int count, Vec3f* pos, CActor* except) asm("CActorMgr__FindNearestOfTypesToPoint");
 
 CActor* AvatarRoamBoomDust__FindBarrel(CAvatar* avatar);
 void AvatarRoamBoomDust__SpawnPuff(AvatarRoamBoomDust* self, int force);
@@ -240,7 +239,7 @@ void AvatarRoamBoomDust__UpdatePuffs(AvatarRoamBoomDust* self, float dt)
                     CActor* pile;
                     {
                         Vec3f center = p;
-                        pile = FindNearestSimple(&type, 1, &center, 0);
+                        pile = CActorMgr__FindNearestOfTypesToPoint(&type, 1, &center, 0);
                     }
                     if (pile && (pile->ts->flags & kInstanceHidden) == 0) {
                         Vec3f d = p - pile->pos;

@@ -14,7 +14,6 @@ extern "C" {
 extern S32 lbl_80405760;                // movies lie in directories named by their first letter
 
 void* OpenPlayer(void* player, DiscErrorText errorText, float volume) asm("MoviePlayer__Open");
-int PlayMovie(void* player, const char* path, S32* failed, SkipTest skip, void* context) asm("MoviePlayer__Play");
 
 int FmvQueue__SkipCallback(void* queue);
 int FmvQueue__IsSkipPressed(FmvQueue* self);
@@ -104,8 +103,8 @@ extern "C" int FmvQueue__PlayNext(FmvQueue* self, S32* failed)
     FmvEntry* movie = movies.head;
     if (!movie) return 0;
     movies.Remove(movie);
-    if (movie->flags) PlayMovie(self->player, movie->path, failed, FmvQueue__SkipCallback, self);
-    else PlayMovie(self->player, movie->path, failed, 0, 0);
+    if (movie->flags) MoviePlayer__Play(self->player, movie->path, failed, FmvQueue__SkipCallback, self);
+    else MoviePlayer__Play(self->player, movie->path, failed, 0, 0);
     delete movie;
     return self->movies.head ? 1 : 0;
 }
@@ -118,8 +117,8 @@ extern "C" int FmvQueue__PlayNextIdle(FmvQueue* self, S32* failed)
     FmvEntry* movie = movies.head;
     if (!movie) return 0;
     movies.Remove(movie);
-    if (movie->flags) PlayMovie(self->player, movie->path, failed, FmvQueue__SkipCallbackIdle, self);
-    else PlayMovie(self->player, movie->path, failed, 0, 0);
+    if (movie->flags) MoviePlayer__Play(self->player, movie->path, failed, FmvQueue__SkipCallbackIdle, self);
+    else MoviePlayer__Play(self->player, movie->path, failed, 0, 0);
     delete movie;
     return self->movies.head ? 1 : 0;
 }

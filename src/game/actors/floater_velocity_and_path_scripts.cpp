@@ -10,9 +10,6 @@ extern "C" {
 PathManager* GetPathManager() asm("GetPathMgr");
 Path* FindPath(PathManager* paths, const char* name, int groupMask) asm("PathManager__FindPath");
 // Moves on the axes of the mask (1 x, 2 y, 4 z); seconds 0: takes the time that CFloater::moveSpeed needs.
-int MoveOnAxes(CFloater* floater, Vec3f* to, float seconds, int axes) asm("CFloater__MoveToPosOnAxes");
-void MoveSmoothly(CFloater* floater, Vec3f* to, Vec3f* startVel, Vec3f* endVel, float seconds) asm("CFloater__MoveToPosOnCurve");
-void SetMovingToPos(CFloater* floater, int moving) asm("CFloater__SetMovingToPos");
 }
 
 // The actor that the script runs on.
@@ -129,7 +126,7 @@ void Floater__MoveToYPos(ts_Actor* ts, int thread) {
     Vec3f to;
     CFloater* self = Self(ts);
     to.y = ts_PopFloat(ts, thread);
-    MoveOnAxes(self, &to, 0.0f, 2);
+    CFloater__MoveToPosOnAxes(self, &to, 0.0f, 2);
 }
 
 // Pops the point, the seconds, and 1 to start at rest or 0 to start with the velocity it has. The move ends at rest.
@@ -150,7 +147,7 @@ void Floater__MoveToSmoothSeconds(ts_Actor* ts, int thread) {
     endVel.x = 0.0f;
     endVel.y = 0.0f;
     endVel.z = 0.0f;
-    MoveSmoothly(self, &to, &startVel, &endVel, seconds);
+    CFloater__MoveToPosOnCurve(self, &to, &startVel, &endVel, seconds);
 }
 
 // As Floater__MoveToSmoothSeconds, but pops the velocity at the end after the point.
@@ -170,7 +167,7 @@ void Floater__MoveToSmoothSecondsTargetVel(ts_Actor* ts, int thread) {
     } else {
         startVel = self->vel;
     }
-    MoveSmoothly(self, &to, &startVel, &endVel, seconds);
+    CFloater__MoveToPosOnCurve(self, &to, &startVel, &endVel, seconds);
 }
 
 // Moves to a point with the speed of Floater__SetSpeed.
@@ -194,7 +191,7 @@ void Floater__MovingToPos(ts_Actor* ts, int thread) {
 
 // Also stops the floater on the axes of the move.
 void Floater__ClearMoveToPos(ts_Actor* ts, int thread) {
-    SetMovingToPos(Self(ts), 0);
+    CFloater__SetMovingToPos(Self(ts), 0);
 }
 
 // Despite its name it pushes the place on the path as a fraction: 0 at the start, 1 at the end.

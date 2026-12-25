@@ -52,7 +52,6 @@ extern F32 lbl_8040506C;                // moves to 0 by 1 per second
 extern F32 lbl_80404F6C;                // phase of the field of view under water
 extern DatabaseTable* lbl_804057B4;     // paths of the level
 
-int HasAnyInput(InputDevice* device) asm("Controller__HasAnyInput");
 int FmvQueue_Update(FmvQueue* movies, S32* done) asm("FmvQueue__PlayNextIdle");
 void UpdateLevelObjects(List<LevelObject>* objects, CCameraMgr* camera) asm("LevelObjectList__UpdateAll");
 void UpdateProjectedShadows(void* shadows, CCameraMgr* camera) asm("Render__UpdateObjects");
@@ -121,7 +120,7 @@ int CWorld::Update() {
     // The title screen plays a movie after 30 seconds without input.
     if (setup->state == SETUP_TITLE) {
         int input = 0;
-        if (gInput->HasDevice(0)) input = HasAnyInput(gInput->GetPlayerDevice(0));
+        if (gInput->HasDevice(0)) input = Controller__HasAnyInput(gInput->GetPlayerDevice(0));
         float seconds = gTime.dt;
         if (!input && !gGame->moviePlaying) gGame->idleTime += seconds;
         else gGame->idleTime = 0.0f;

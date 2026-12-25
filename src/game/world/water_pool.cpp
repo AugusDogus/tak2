@@ -12,7 +12,6 @@ extern S32 lbl_80405980;                // changes between 0 and 1 with every up
 extern char lbl_803E3BFC[];             // tables of the noise
 extern char lbl_803736A8[], lbl_80344EA0[];     // vtables of ObbObbPair and PooledObject
 
-int TestBoxPair(void* pair) asm("ObbObbPair__Test");
 void WaterRipple__dtor(WaterRipple* self, int flags);
 void WaterRipple__SetPool(WaterRipple* self, WaterPool* pool);
 }
@@ -190,7 +189,7 @@ void WaterPool__UpdateFloaters(WaterPool* self)
         Vec3f pos = floater->GetPos();
         int inside = ((TestObb*)&self->prevVolume)->Contains(pos);
         LocalObbPair pair(ShapeOf(self->prevVolume), (ObbShape*)floater->GetShape());
-        int touches = TestBoxPair(&pair);
+        int touches = ObbObbPair__Test(&pair);
         if (!inside && !touches) continue;
         {
             Vec3f vel = floater->GetVel();

@@ -62,9 +62,7 @@ void SendEventToAll(CEventDispatcher* events, int id, int data, void* sender) as
 int CreateEmitter(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
 int ActivateEmitter(int emitter) asm("Emitter__Activate");
 int DeactivateEmitter(int emitter) asm("Emitter__Deactivate");
-CollisionInterface* ShapeAgainst(CActor* actor, CStageEntity* other) asm("CActor__GetShape");
 int TestContact(CAvatar* avatar, CActor* other, Contact** contact, int test, F32* distance) asm("CAvatar__NeedsPushOut");
-void GetSurfaces(Contact* contact, Vec3f* point, Vec3f* normal, U8* a, U8* b) asm("Contact__GetSurfaces");
 void Crash(AvatarModeFloat* mode, int surface, const Vec3f* point, const Vec3f& normal) asm("AvatarModeFloat__Crash");
 }
 
@@ -606,12 +604,12 @@ int AvatarFloatKayakState::AvatarState_v16(CActor* other, Contact* contact, int 
     U8 surfaceA, surfaceB;
     F32 back, front;
     if (!Contact__GetPlane(c, &point, &normal)) return kContactPush;
-    GetSurfaces(c, &point, &normal, &surfaceA, &surfaceB);
+    Contact__GetSurfaces(c, &point, &normal, &surfaceA, &surfaceB);
     Contact__GetDepths(c, &point, &normal, &back, &front);
     return AvatarModeFloat__TouchSurface(mode, surfaceB, &point, &normal, back + front);
 }
 
-CollisionInterface* AvatarFloatKayakState::AvatarState_v14(CStageEntity* other) { return ShapeAgainst(avatar, other); }
+CollisionInterface* AvatarFloatKayakState::AvatarState_v14(CStageEntity* other) { return CActor__GetShape(avatar, other); }
 
 // Crashes into the other entity, with the normal turned towards the avatar.
 void AvatarFloatKayakState::Touch(CActor* other, Contact* contact)
@@ -619,7 +617,7 @@ void AvatarFloatKayakState::Touch(CActor* other, Contact* contact)
     Vec3f point, normal;
     U8 surfaceA, surfaceB;
     if (!Contact__GetPlane(contact, &point, &normal)) return;
-    GetSurfaces(contact, &point, &normal, &surfaceA, &surfaceB);
+    Contact__GetSurfaces(contact, &point, &normal, &surfaceA, &surfaceB);
     if (other == contact->b) Crash(mode, surfaceB, &point, normal);
     else Crash(mode, surfaceA, &point, -normal);
 }

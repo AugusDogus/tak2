@@ -68,7 +68,6 @@ SIZE_CHECK(ItemWheelEntry, 0xC);
 extern "C" {
 int FindNearby(CAvatar* avatar, const TypeId* type, int kind, CActor** found, float range, float angle, int attach, float height)
     asm("CAvatar__FindTarget");
-int FindMount(CAvatar* avatar, Vec3f* pos) asm("CAvatar__FindCreatureToRide");
 void ShowHint(HintTable* hints, int hint, float seconds, int locked) asm("CGameMgr__ShowHint");
 int CurrentScript(ts_Actor* ts, int thread) asm("ts_GetCurrentScript");
 void SetScriptInt(CAvatar* avatar, const char* name, int value, int thread) asm("CActor__SetAnimScriptVarInt");
@@ -77,7 +76,6 @@ float GetScriptFloat(CAvatar* avatar, const char* name, int thread) asm("AvatarG
 int HasControl(CAvatar* avatar) asm("CAvatar__IsControlEnabled");
 int WasPressed(AvatarInput* input, int button) asm("AvatarInput__IsPressed");
 int TestFlags(CAvatar* avatar, int flags) asm("CAvatar__HasFlags");       // CAvatar::unk_218
-int SelectNextItem(AvatarInventory* inventory, int direction) asm("AvatarInventory__TurnWheel");
 
 void AvatarRoamStandard__MidAirDash(AvatarRoamStandard* self);
 void AvatarRoamStandard__Jump(AvatarRoamStandard* self, int alternative);
@@ -141,7 +139,7 @@ void AvatarRoamStandard__BindInputs(AvatarRoamStandard* self)
     if (self->avatar->held == 0) Bind(self->inputs, INPUT_L_X, &self->on_2B0, &self->on_2C0, &self->on_2D0);
     else Bind(self->inputs, INPUT_L_X, 0, 0, 0);
 
-    if (HandsFree(self->avatar->inventory) && FindMount(self->avatar, &self->goal) && self->mode->onGround) {
+    if (HandsFree(self->avatar->inventory) && CAvatar__FindCreatureToRide(self->avatar, &self->goal) && self->mode->onGround) {
         Bind(self->inputs, INPUT_X, PRESSED, &self->on_120);
     } else if (self->avatar->useEvent) {
         Bind(self->inputs, INPUT_X, PRESSED, &self->mode->on_118);
@@ -445,7 +443,7 @@ void AvatarRoamStandard__StopItemEffect(AvatarRoamStandard* self)
 // Selects the next item of the wheel and ends the effect of the last one.
 void AvatarRoamStandard__SelectNextItem(AvatarRoamStandard* self)
 {
-    if (SelectNextItem(self->avatar->inventory, 1)) {
+    if (AvatarInventory__TurnWheel(self->avatar->inventory, 1)) {
         fn_8012BF34(self);
         AvatarRoamStandard__StopItemEffect(self);
     }
@@ -454,7 +452,7 @@ void AvatarRoamStandard__SelectNextItem(AvatarRoamStandard* self)
 // Selects the previous item of the wheel.
 void AvatarRoamStandard__SelectPreviousItem(AvatarRoamStandard* self)
 {
-    if (SelectNextItem(self->avatar->inventory, -1)) {
+    if (AvatarInventory__TurnWheel(self->avatar->inventory, -1)) {
         fn_8012BF34(self);
         AvatarRoamStandard__StopItemEffect(self);
     }

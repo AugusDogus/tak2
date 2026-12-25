@@ -86,9 +86,6 @@ extern S32 lbl_80404E94;            // the card was just formatted: the menus ca
 void PauseMenu__ResultCallback(int id, void* menu);
 void PauseMenu__SetupWarpDialog(PauseMenu* menu, PersistentEntry* here);
 void GoToWarp(PersistentData* data, int level, const char* key, int value) asm("PersistentData__WarpTo");
-const char* GetWarpName(PersistentData* data, PersistentEntry* warp, int isHere) asm("PersistentData__GetWarpTitle");
-PersistentEntry* FindEntry(PersistentData* data, const char* name, const char* key, int level, int value, int match) asm("PersistentData__FindFirst");
-PersistentEntry* FindNextEntry(PersistentData* data, const char* name, const char* key, int level, int value, int match, PersistentEntry* after) asm("PersistentData__FindNext");
 }
 
 // The word behind MenuList::SetCallbackArg tells what the message box is open for; the callback does not get it.
@@ -745,14 +742,14 @@ extern "C" void PauseMenu__SetupWarpDialog(PauseMenu* menu, PersistentEntry* her
     PersistentEntry* destination = 0;
     if (menu->warpCount) destination = ((PersistentEntry**)menu->warps)[menu->warpIndex];
     char text[200];                 // not used
-    const char* hereName = GetWarpName(&gGame->persistentData, here, 1);
-    sprintf(text, "You are here:\n%s\nWarp destination:\n%s\n ", hereName, GetWarpName(&gGame->persistentData, destination, 0));
+    const char* hereName = PersistentData__GetWarpTitle(&gGame->persistentData, here, 1);
+    sprintf(text, "You are here:\n%s\nWarp destination:\n%s\n ", hereName, PersistentData__GetWarpTitle(&gGame->persistentData, destination, 0));
     menu->warpDialog.texts[0].SetOffset(0.0f, -50.0f);
     menu->warpDialog.SetText(0, "You are here:");
     menu->warpDialog.SetTextStyle(0, 30.0f, -4.0f);
     menu->warpDialog.SetTextColor(0, 1.0f, 1.0f, 1.0f, 1.0f);
     menu->warpDialog.texts[1].SetOffset(0.0f, -20.0f);
-    menu->warpDialog.SetText(1, GetWarpName(&gGame->persistentData, here, 1));
+    menu->warpDialog.SetText(1, PersistentData__GetWarpTitle(&gGame->persistentData, here, 1));
     menu->warpDialog.SetTextStyle(1, 30.0f, -4.0f);
     menu->warpDialog.SetTextColor(1, 1.0f, 0.75f, 0.3f, 1.0f);
     menu->warpDialog.texts[2].SetOffset(0.0f, 10.0f);
@@ -760,7 +757,7 @@ extern "C" void PauseMenu__SetupWarpDialog(PauseMenu* menu, PersistentEntry* her
     menu->warpDialog.SetTextStyle(2, 30.0f, -4.0f);
     menu->warpDialog.SetTextColor(2, 1.0f, 1.0f, 1.0f, 1.0f);
     menu->warpDialog.texts[3].SetOffset(0.0f, 40.0f);
-    menu->warpDialog.SetText(3, GetWarpName(&gGame->persistentData, destination, 0));
+    menu->warpDialog.SetText(3, PersistentData__GetWarpTitle(&gGame->persistentData, destination, 0));
     menu->warpDialog.SetTextStyle(3, 30.0f, -4.0f);
     menu->warpDialog.SetTextColor(3, 1.0f, 0.75f, 0.3f, 1.0f);
     if (menu->warpCount > 1) menu->warpDialog.buttons[0].SetHint("Next", gWorld->hud->textures, kGadgetStick, kGadgetStick);
@@ -786,10 +783,10 @@ extern "C" void PauseMenu__SetupWarpDialog(PauseMenu* menu, PersistentEntry* her
 // and stops the game.
 extern "C" void PauseMenu__OpenWarpDialog(PauseMenu* menu, CActor* shrine) {
     menu->warpHere = 0;
-    if (shrine) menu->warpHere = (S32)FindEntry(&gGame->persistentData, "warp", shrine->ts->info->name, gWorld->setup->level, 0, MATCH_NAME | MATCH_KEY | MATCH_LEVEL);
+    if (shrine) menu->warpHere = (S32)PersistentData__FindFirst(&gGame->persistentData, "warp", shrine->ts->info->name, gWorld->setup->level, 0, MATCH_NAME | MATCH_KEY | MATCH_LEVEL);
     menu->warpCount = 0;
     PersistentEntry* e;
-    for (e = FindEntry(&gGame->persistentData, "warp", "", 0, 0, MATCH_NAME); e; e = FindNextEntry(&gGame->persistentData, "warp", "", 0, 0, MATCH_NAME, e)) {
+    for (e = PersistentData__FindFirst(&gGame->persistentData, "warp", "", 0, 0, MATCH_NAME); e; e = PersistentData__FindNext(&gGame->persistentData, "warp", "", 0, 0, MATCH_NAME, e)) {
         if (e != (PersistentEntry*)menu->warpHere && (e->value & kWarpUnlocked)) menu->warpCount++;
     }
     if (menu->warpCount) {
@@ -797,7 +794,7 @@ extern "C" void PauseMenu__OpenWarpDialog(PauseMenu* menu, CActor* shrine) {
         if (!menu->warps) return;
         menu->warpCount = 0;
         menu->warpIndex = 0;
-        for (e = FindEntry(&gGame->persistentData, "warp", "", 0, 0, MATCH_NAME); e; e = FindNextEntry(&gGame->persistentData, "warp", "", 0, 0, MATCH_NAME, e)) {
+        for (e = PersistentData__FindFirst(&gGame->persistentData, "warp", "", 0, 0, MATCH_NAME); e; e = PersistentData__FindNext(&gGame->persistentData, "warp", "", 0, 0, MATCH_NAME, e)) {
             if (e != (PersistentEntry*)menu->warpHere && (e->value & kWarpUnlocked)) {
                 if (e == (PersistentEntry*)gGame->persistentData.unk_0004) menu->warpIndex = menu->warpCount;
                 menu->warps[menu->warpCount++] = e;

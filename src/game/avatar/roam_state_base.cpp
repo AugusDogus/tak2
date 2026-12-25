@@ -12,8 +12,6 @@
 
 extern "C" {
 CActor* GetGroundActor(CAvatar* avatar) asm("CAvatar__GetNoCollideActor");
-CollisionInterface* GetShapeTree(AvatarModeRoam* mode, CStageEntity* other) asm("AvatarModeRoam__GetCollision");
-int FilterContact(AvatarModeRoam* mode, CActor* other, Contact* contact, int arg) asm("AvatarModeRoam__ResolveContact");
 void TouchActor(AvatarModeRoam* mode, CActor* other) asm("AvatarModeRoam__Touch");
 void StepMode(AvatarModeRoam* mode, float dt) asm("AvatarModeRoam__Step");
 
@@ -46,8 +44,8 @@ void AvatarRoamState::BeginStep(F32 dt) { AvatarModeRoam__BeginStep((char*)(Avat
 void AvatarRoamState::Step(F32 dt) { StepMode(mode, dt); }
 void AvatarRoamState::EndStep(F32 dt) { AvatarModeRoam__EndStep(mode, dt); }
 void AvatarRoamState::AfterSteps() { AvatarModeRoam__AfterSteps(mode); }
-CollisionInterface* AvatarRoamState::AvatarState_v14(CStageEntity* other) { return GetShapeTree(mode, other); }
-int AvatarRoamState::AvatarState_v16(CActor* other, Contact* contact, int arg) { return FilterContact(mode, other, contact, arg); }
+CollisionInterface* AvatarRoamState::AvatarState_v14(CStageEntity* other) { return AvatarModeRoam__GetCollision(mode, other); }
+int AvatarRoamState::AvatarState_v16(CActor* other, Contact* contact, int arg) { return AvatarModeRoam__ResolveContact(mode, other, contact, arg); }
 void AvatarRoamState::Touch(CActor* other, Contact* contact) { TouchActor(mode, other); }
 
 // The shape of the actor that the avatar stands on, or 0.

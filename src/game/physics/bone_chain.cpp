@@ -19,8 +19,6 @@ void BoneChain__MeasureBone(BoneChain* self, Model* model, BoneDef* bone, int wi
 void BoneChain__ClampJointAngles(BoneChain* self, BoneDef* bone, Vec3f* extent);
 float BoneChain__FindNearestPoint(BoneChain* self, const Vec3f* point, Vec3f* nearest, S32* link, F32* fraction);
 
-int DecomposeMatrix(const Mtx44* m, Mtx33* rot, Vec3f* pos, F32* scaleX, F32* scaleY, F32* scaleZ, F32* shearXY, F32* shearXZ,
-                    F32* shearYZ) asm("Matrix__Decompose");
 const Mtx44* Bone_World(Bone* bone) asm("Bone__GetWorldMatrix");
 }
 
@@ -270,7 +268,7 @@ extern "C" int BoneChain__GetRootFrame(BoneChain* self, F32* scale, Mtx44* unsca
     PORT_TEMP0(F32, shearXY); PORT_TEMP0(F32, shearXZ); PORT_TEMP0(F32, shearYZ);
     Bone* bone = self->links[0].bone;
     place = Product(bone->def->bind, *Bone_World(bone)) * *self->world;
-    DecomposeMatrix(&place, rot, &pos, &scaleX, &scaleY, &scaleZ, &shearXY, &shearXZ, &shearYZ);
+    Matrix__Decompose(&place, rot, &pos, &scaleX, &scaleY, &scaleZ, &shearXY, &shearXZ, &shearYZ);
     if (IsZero(scaleX, 1.0f) || IsZero(scaleY, 1.0f) || IsZero(scaleZ, 1.0f)) return 0;
     Mat33 unscale;
     float x = 1.0f / Abs(scaleX);
