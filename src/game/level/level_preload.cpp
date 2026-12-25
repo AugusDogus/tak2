@@ -619,3 +619,4 @@ extern "C" void CWorld__PreloadLevel(CWorld* self) {
 }
 
 #undef LoadModel
+#undef LoadFile

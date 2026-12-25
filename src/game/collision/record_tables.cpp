@@ -2,9 +2,13 @@
 // same functions for three types of cells: tyre friction, tyre spray and the movement of the avatar.
 #include "game/functions.h"
 #include "game/collision.h"
-#include "game/record_table.h"
 #include "game/surface_pairs.h"
 #include "game/vehicle.h"
+
+#ifdef WHOLE_UNIT
+#include "game/inline/record_table.h"       // the vtables of the records make the copies of the members
+#else
+#include "game/record_table.h"
 
 typedef RecordTable<WheelSurface> WheelFrictionGrid;
 typedef RecordTable<WheelParticleCell> WheelSprayGrid;
@@ -85,3 +89,4 @@ int AvatarSurfaceGrid__Save(AvatarSurfaceGrid* self, char* name) { return SaveTa
 void AvatarSurfaceGrid__AppendName(AvatarSurfaceGrid* self, const char* name, GP(GP(char))* names, S32* count) { AppendTo(name, names, count); }
 int AvatarSurfaceGrid__AddName(AvatarSurfaceGrid* self, const char* name, int isRow) { return AddRowOrColumn(self, name, isRow); }
 }
+#endif

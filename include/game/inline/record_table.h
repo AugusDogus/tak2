@@ -97,31 +97,32 @@ template <class T> int RecordTable<T>::LoadFile(char* name)
     if (!file) {
         columnCount = 0;
         rowCount = 0;
-    } else {
-        S32 version;
-        S32 size;
-        int i;
-        File__Read(file, &version, 4);
-        File__Read(file, &rowCount, 4);
-        File__Read(file, &columnCount, 4);
-        rowNames = new char*[rowCount];
-        columnNames = new char*[columnCount];
-        for (i = 0; i < rowCount; i++) {
-            File__Read(file, &size, 4);
-            rowNames[i] = new char[size];
-            File__Read(file, rowNames[i], size);
-        }
-        for (i = 0; i < columnCount; i++) {
-            File__Read(file, &size, 4);
-            columnNames[i] = new char[size];
-            File__Read(file, columnNames[i], size);
-        }
-        cells = new T[rowCount * columnCount];
-        File__Read(file, &size, 4);
-        for (i = 0; i < rowCount; i++)
-            for (int j = 0; j < columnCount; j++) Read(file, &cells[i * columnCount + j], size, version);
-        if (file) File__Close(file, 3);
+        Refresh();
+        return 1;
     }
+    S32 version;
+    S32 size;
+    int i;
+    File__Read(file, &version, 4);
+    File__Read(file, &rowCount, 4);
+    File__Read(file, &columnCount, 4);
+    rowNames = new char*[rowCount];
+    columnNames = new char*[columnCount];
+    for (i = 0; i < rowCount; i++) {
+        File__Read(file, &size, 4);
+        rowNames[i] = new char[size];
+        File__Read(file, rowNames[i], size);
+    }
+    for (i = 0; i < columnCount; i++) {
+        File__Read(file, &size, 4);
+        columnNames[i] = new char[size];
+        File__Read(file, columnNames[i], size);
+    }
+    cells = new T[rowCount * columnCount];
+    File__Read(file, &size, 4);
+    for (i = 0; i < rowCount; i++)
+        for (int j = 0; j < columnCount; j++) Read(file, &cells[i * columnCount + j], size, version);
+    if (file) File__Close(file, 3);
     Refresh();
     return 1;
 }
