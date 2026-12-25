@@ -69,7 +69,7 @@ static inline void SetYawRate(AvatarModeRoam* mode, int yawMode, float rate) { m
 static inline void NoSpeed(AvatarModeRoam* mode) { mode->speedMode = AVATAR_SPEED_FORWARD; mode->goalSpeed = 0.0f; }
 
 // Hands the heading and the speed for this step to the mode.
-void AvatarRoamGoTo::BeginStep(F32 dt)
+void AvatarRoamGoTo::BeginStep()
 {
     F32 yaw, speed;
     if (AvatarRoamGoTo__ComputeSteering(this, &yaw, &speed)) {

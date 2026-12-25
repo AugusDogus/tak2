@@ -36,7 +36,7 @@ public:
     virtual const char* GetTypeName();                                  // slot 4, 0x800A7054
     virtual void HandleEvent(int id, void* data, CActor* sender);       // EventHandler slot 1, 0x800A7060
     virtual ~CTeeter();                                                 // slot 6, 0x80184200
-    virtual void BeginStep(F32 dt);                               // slot 25, 0x800A621C
+    virtual void BeginStep();                               // slot 25, 0x800A621C
     virtual void Move(F32 dt);                               // slot 26, 0x800A6748
     virtual int Setup();                                           // slot 45, 0x800A5EC8
     virtual void ProtagonistOn(CActor* who);                            // slot 47, 0x800A63DC

@@ -5,7 +5,6 @@
 #include "game/menu.h"
 #include "game/script.h"
 #include "game/text.h"
-#include "game/vtab.h"
 #include "game/world.h"
 
 // The pictures of the mini games, by level from LEVEL_D_PHNX.
@@ -15,13 +14,6 @@ static const char* gameTextureNames[18] = {
 };
 
 static inline TextItem* Text(MenuItem* item) { return (TextItem*)item; }
-
-// TextItem::SetTextStyle with the fifth argument that the callers pass and the function does not use.
-struct StyledText : MenuItem {
-    VS8(slot1) VS8(slot2)
-    virtual void SetTextStyle(float height, float spacing, float justify, float wrapWidth, float unused);
-};
-static inline StyledText* Styled(MenuItem* item) { return (StyledText*)item; }
 
 extern "C" {
 // Pushes the name of the picture of an entry in the list of mini games.
@@ -403,7 +395,7 @@ void DinkyTemple__InitializeText() {
     gGame->dinkyTemple->gameName = new TextItem;
     gGame->dinkyTemple->gameName->SetShadow(1, 0xFF, 2, 2);
     gGame->dinkyTemple->gameName->SetColorRGBA8(0xFF, 0xFF, 0xFF, 0xFF);
-    Styled(gGame->dinkyTemple->gameName)->SetTextStyle(40.0f, -2.0f, 0.5f, 0.0f, 0.0f);
+    Text(gGame->dinkyTemple->gameName)->SetTextStyle(40.0f, -2.0f, 0.5f, 0.0f, 0.0f);
     gGame->dinkyTemple->gameName->SetPivot(0.5f, 0.5f);
     gGame->dinkyTemple->gameName->SetPos(320.0f, 240.0f);
     gGame->dinkyTemple->gameName->Hide();
@@ -411,7 +403,7 @@ void DinkyTemple__InitializeText() {
     gGame->dinkyTemple->lockedTexts[0] = new TextItem;
     gGame->dinkyTemple->lockedTexts[0]->SetShadow(1, 0xFF, 2, 2);
     gGame->dinkyTemple->lockedTexts[0]->SetColorRGBA8(0xFF, 0xFF, 0xFF, 0xFF);
-    Styled(gGame->dinkyTemple->lockedTexts[0])->SetTextStyle(32.0f, -2.0f, 0.5f, 0.0f, 0.0f);
+    Text(gGame->dinkyTemple->lockedTexts[0])->SetTextStyle(32.0f, -2.0f, 0.5f, 0.0f, 0.0f);
     gGame->dinkyTemple->lockedTexts[0]->SetPivot(0.5f, 0.5f);
     gGame->dinkyTemple->lockedTexts[0]->SetPos(160.0f, 325.0f);
     Text(gGame->dinkyTemple->lockedTexts[0])->SetText("Player Picked");
@@ -420,7 +412,7 @@ void DinkyTemple__InitializeText() {
     gGame->dinkyTemple->lockedTexts[1] = new TextItem;
     gGame->dinkyTemple->lockedTexts[1]->SetShadow(1, 0xFF, 2, 2);
     gGame->dinkyTemple->lockedTexts[1]->SetColorRGBA8(0xFF, 0xFF, 0xFF, 0xFF);
-    Styled(gGame->dinkyTemple->lockedTexts[1])->SetTextStyle(32.0f, -2.0f, 0.5f, 0.0f, 0.0f);
+    Text(gGame->dinkyTemple->lockedTexts[1])->SetTextStyle(32.0f, -2.0f, 0.5f, 0.0f, 0.0f);
     gGame->dinkyTemple->lockedTexts[1]->SetPivot(0.5f, 0.5f);
     gGame->dinkyTemple->lockedTexts[1]->SetPos(480.0f, 325.0f);
     Text(gGame->dinkyTemple->lockedTexts[1])->SetText("Player Picked");
@@ -429,7 +421,7 @@ void DinkyTemple__InitializeText() {
     gGame->dinkyTemple->modeTexts[0] = new TextItem;
     gGame->dinkyTemple->modeTexts[0]->SetShadow(1, 0xFF, 2, 2);
     gGame->dinkyTemple->modeTexts[0]->SetColorRGBA8(0xFF, 0xFF, 0xFF, 0xFF);
-    Styled(gGame->dinkyTemple->modeTexts[0])->SetTextStyle(32.0f, -2.0f, 0.5f, 0.0f, 0.0f);
+    Text(gGame->dinkyTemple->modeTexts[0])->SetTextStyle(32.0f, -2.0f, 0.5f, 0.0f, 0.0f);
     gGame->dinkyTemple->modeTexts[0]->SetPivot(0.5f, 0.5f);
     gGame->dinkyTemple->modeTexts[0]->SetPos(480.0f, 200.0f);
     Text(gGame->dinkyTemple->modeTexts[0])->SetText("Free Play");
@@ -438,7 +430,7 @@ void DinkyTemple__InitializeText() {
     gGame->dinkyTemple->modeTexts[1] = new TextItem;
     gGame->dinkyTemple->modeTexts[1]->SetShadow(1, 0xFF, 2, 2);
     gGame->dinkyTemple->modeTexts[1]->SetColorRGBA8(0xFF, 0xFF, 0xFF, 0xFF);
-    Styled(gGame->dinkyTemple->modeTexts[1])->SetTextStyle(32.0f, -2.0f, 0.5f, 0.0f, 0.0f);
+    Text(gGame->dinkyTemple->modeTexts[1])->SetTextStyle(32.0f, -2.0f, 0.5f, 0.0f, 0.0f);
     gGame->dinkyTemple->modeTexts[1]->SetPivot(0.5f, 0.5f);
     gGame->dinkyTemple->modeTexts[1]->SetPos(160.0f, 200.0f);
     Text(gGame->dinkyTemple->modeTexts[1])->SetText("Dinky Challenge");
@@ -456,7 +448,7 @@ void DinkyTemple__InitializeText() {
     gGame->dinkyTemple->exitText = new TextItem;
     gGame->dinkyTemple->exitText->SetShadow(1, 0xFF, 2, 2);
     gGame->dinkyTemple->exitText->SetColorRGBA8(0xFF, 0xFF, 0xFF, 0xFF);
-    Styled(gGame->dinkyTemple->exitText)->SetTextStyle(24.0f, -2.0f, 0.0f, 0.0f, 0.0f);
+    Text(gGame->dinkyTemple->exitText)->SetTextStyle(24.0f, -2.0f, 0.0f, 0.0f, 0.0f);
     gGame->dinkyTemple->exitText->SetPivot(0.0f, 0.0f);
     gGame->dinkyTemple->exitText->SetPos(450.0f, 40.0f);
     Text(gGame->dinkyTemple->exitText)->SetText("Exit Dinky Temple");
@@ -474,7 +466,7 @@ void DinkyTemple__InitializeText() {
     gGame->dinkyTemple->nextText = new TextItem;
     gGame->dinkyTemple->nextText->SetShadow(1, 0xFF, 2, 2);
     gGame->dinkyTemple->nextText->SetColorRGBA8(0xFF, 0xFF, 0xFF, 0xFF);
-    Styled(gGame->dinkyTemple->nextText)->SetTextStyle(24.0f, -2.0f, 0.0f, 0.0f, 0.0f);
+    Text(gGame->dinkyTemple->nextText)->SetTextStyle(24.0f, -2.0f, 0.0f, 0.0f, 0.0f);
     gGame->dinkyTemple->nextText->SetPivot(0.0f, 0.0f);
     gGame->dinkyTemple->nextText->SetPos(450.0f, 75.0f);
     Text(gGame->dinkyTemple->nextText)->SetText("Next Option");
@@ -492,7 +484,7 @@ void DinkyTemple__InitializeText() {
     gGame->dinkyTemple->helpText = new TextItem;
     gGame->dinkyTemple->helpText->SetShadow(1, 0xFF, 2, 2);
     gGame->dinkyTemple->helpText->SetColorRGBA8(0xFF, 0xFF, 0xFF, 0xFF);
-    Styled(gGame->dinkyTemple->helpText)->SetTextStyle(24.0f, -2.0f, 0.0f, 0.0f, 0.0f);
+    Text(gGame->dinkyTemple->helpText)->SetTextStyle(24.0f, -2.0f, 0.0f, 0.0f, 0.0f);
     gGame->dinkyTemple->helpText->SetPivot(0.0f, 0.0f);
     gGame->dinkyTemple->helpText->SetPos(450.0f, 110.0f);
     Text(gGame->dinkyTemple->helpText)->SetText("Help");

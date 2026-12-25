@@ -212,9 +212,9 @@ void CMissile__HitTarget(CMissile* self, ActorInterface* target, Vec3f* point, V
 static inline Vec3f SetVec(Vec3f& d, const Vec3f& s) { d.Set(s.x, s.y, s.z); return d; }
 
 // Start of a step: the think function of the weapon, then the spin of the model. Angles are in degrees.
-void CMissile::BeginStep(F32 dt)
+void CMissile::BeginStep()
 {
-    CWeapon::BeginStep(dt);
+    CWeapon::BeginStep();
     impactPending = 0;
     if (def->onThink && !stopSpin) def->onThink(this, &nextPuffTime);
     if (def->flags & kWeaponSpin) {

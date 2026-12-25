@@ -139,7 +139,7 @@ public:
     virtual ~CFloater();                                                    // slot 6, 0x801E210C
     virtual int GetSaveSize();                                                // slot 22, 0x801E3F90
     virtual int SaveRestore(void* record, int save);                          // slot 23, 0x801E3FF8
-    virtual void BeginStep(F32 dt);                                   // slot 25, 0x801E3D9C
+    virtual void BeginStep();                                   // slot 25, 0x801E3D9C
     virtual void Move(F32 dt);                                   // slot 26, 0x801E3E30
     virtual int Setup();                                               // slot 45, 0x801E2198
     virtual int IsRotationDriven();                                               // slot 51, 0x801E3D34
@@ -273,7 +273,7 @@ public:
     virtual void PostUpdate();                                               // slot 16, 0x801E5EE8
     virtual int GetSaveSize();                                                // slot 22, 0x801F98C4
     virtual int SaveRestore(void* record, int save);                          // slot 23, 0x801F9900
-    virtual void BeginStep(F32 dt);                                   // slot 25, 0x801E4FF0
+    virtual void BeginStep();                                   // slot 25, 0x801E4FF0
     virtual void Move(F32 dt);                                   // slot 26, 0x801E580C
     virtual void EndStep(F32 dt);                                   // slot 27, 0x801E5BBC
     virtual int GetPushHint(CActor* other);                             // slot 29, 0x801E7FB4

@@ -223,10 +223,10 @@ void CExploder::PreUpdate()
     CMover::PreUpdate();
 }
 
-void CExploder::BeginStep(F32 dt)
+void CExploder::BeginStep()
 {
     CExploder__UpdateRespawn(this);
-    CMover__BeginStep(this);      // CMover::BeginStep, without its dt
+    CMover::BeginStep();
 }
 
 static inline bool IsCarried(CSimple* actor)

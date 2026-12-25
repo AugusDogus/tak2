@@ -185,7 +185,7 @@ void AvatarModeFloat__AfterBodyStep(AvatarModeFloat* self) {}
 // Adds a push that was set for 30 frames per second.
 
 // The spear of a woody pushes the float and hurts the avatar, unless a crash is still playing.
-void AvatarModeFloat::Hit(const Vec3f& pos, const Vec3f& dir, int kind, int a, int b, float up, float power)
+void AvatarModeFloat::Hit(const Vec3f& pos, const Vec3f& dir, float up, float power, int kind, int a, int b)
 {
     if (kind != kHitByWoody) return;
     if (ts_GetCurrentScript((ts_Actor*)avatar->ts, TS_THREAD_ANIM) == ANIM_CRASH) return;

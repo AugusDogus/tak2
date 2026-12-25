@@ -48,7 +48,7 @@ public:
     virtual ~CRiverRunWoody();                                          // slot 6, 0x800DF8B4
     virtual int GetSaveSize();                                            // slot 22, 0x80184510
     virtual int SaveRestore(void* record, int save);                      // slot 23, 0x80184518
-    virtual void BeginStep(F32 dt);                               // slot 25, 0x800DFA4C
+    virtual void BeginStep();                               // slot 25, 0x800DFA4C
     virtual void Move(F32 dt);                               // slot 26, 0x800DFAA8
     virtual void EndStep(F32 dt);                               // slot 27, 0x800DFBE4
     virtual int ResolveContact(CActor* other, Contact* contact, int arg);  // slot 31, 0x800E15B4
@@ -83,7 +83,7 @@ public:
 
     CRiverFloater();                                                    // 0x800DF2D0
     virtual ~CRiverFloater();                                           // slot 6, 0x800DF380
-    virtual void BeginStep(F32 dt);                               // slot 25, 0x800DF4BC
+    virtual void BeginStep();                               // slot 25, 0x800DF4BC
     virtual void Move(F32 dt);                               // slot 26, 0x800DF510
     virtual int Setup();                                           // slot 45, 0x800DF3C8
 };

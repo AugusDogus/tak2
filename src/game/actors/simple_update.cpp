@@ -490,7 +490,7 @@ void CSimple::PreUpdate()
 }
 
 // Remembers the values from which the step starts, and the place on what it stands on.
-void CSimple::BeginStep(F32 dt)
+void CSimple::BeginStep()
 {
     if (envActive) {
         oldRot.Assign(rot);

@@ -1,6 +1,5 @@
 // The roam mode of the avatar: debug lines, the saved game and the choice of the state by number, then the ground probe.
 #include "game/functions.h"
-#include "game/box.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
 #include "game/collision.h"

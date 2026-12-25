@@ -5,7 +5,6 @@
 #include "math/geom.h"
 #include "math/vec.h"
 #include "game/array.h"
-#include "game/box.h"
 #include "game/check.h"
 #include "game/entity.h"
 #include "game/files.h"
@@ -23,6 +22,25 @@ struct TerrainMesh;
 struct TerrainTriangle;
 struct Touch;
 struct TriangleHit;
+
+// ---- Corners and edges of a box ----
+
+// Corner of a box: which of the six floats of an Aabb are its x, y and z.
+struct BoxCorner {
+    S32 x, y, z;
+};
+SIZE_CHECK(BoxCorner, 0xC);
+
+// Two corners that an edge joins.
+struct BoxEdge {
+    S32 a, b;
+};
+SIZE_CHECK(BoxEdge, 0x8);
+
+extern "C" {
+extern BoxCorner kBoxCorners[8];
+extern BoxEdge kBoxEdges[12];
+}
 
 // Each of these arrays has one vtable in the game, in the unit collision, which includes game/inline/pooled_array.h.
 

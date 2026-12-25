@@ -76,7 +76,7 @@ public:
     virtual void OnMoved();                                               // slot 17, 0x801AFE8C: state from pos and rot
     virtual int GetSaveSize();                                                // slot 22, 0x801B21D4
     virtual int SaveRestore(void* record, int save);                          // slot 23, 0x801B2210
-    virtual void BeginStep(F32 dt);                                   // slot 25, 0x801AF0B8: keeps the start state
+    virtual void BeginStep();                                   // slot 25, 0x801AF0B8: keeps the start state
     virtual void Move(F32 dt);                                   // slot 26, 0x801AF16C: integrates
     virtual void EndStep(F32 dt);                                   // slot 27, 0x801AFC98: clears the forces
     virtual int ResolveContactForBoth(CActor* other, Contact* contact, U32* mine, U32* theirs);   // slot 30, 0x801B0F2C

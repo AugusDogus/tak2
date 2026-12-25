@@ -66,10 +66,10 @@ int CTeeter::Setup()
 
 // Start of a step: the torque of the riders over the moment of inertia of the board with them. A CSimple of any kind
 // weighs 4, others such as avatars 10.
-void CTeeter::BeginStep(F32 dt)
+void CTeeter::BeginStep()
 {
     if (!envActive) return;
-    CFloater::BeginStep(dt);
+    CFloater::BeginStep();
     if (lastHeading != angles.y) {
         lastHeading = angles.y;
         normal.Set(-sinf(lastHeading), 0.0f, -cosf(lastHeading));

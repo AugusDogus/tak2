@@ -293,7 +293,7 @@ void AvatarZiplineState::Begin()
 }
 
 // Lets go at an end of the rope, or when the player asked for it.
-void AvatarZiplineState::BeginStep(F32 dt)
+void AvatarZiplineState::BeginStep()
 {
     CZipline* zipline = mode->zipline;
     int animation = AnimationLabel(avatar);

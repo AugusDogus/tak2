@@ -167,7 +167,7 @@ void AvatarUpdraftFan::Begin()
 
 // Wanted speeds from the pitch. Where the updraft is weak gravity takes over; near its bottom the avatar climbs at least
 // with the speed of the cushion.
-void AvatarUpdraftFan::BeginStep(F32 dt)
+void AvatarUpdraftFan::BeginStep()
 {
     float pitch = mode->pitch;
     float p;

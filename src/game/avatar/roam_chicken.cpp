@@ -192,7 +192,7 @@ void AvatarRoamChicken::Begin()
 }
 
 // Sets the air resistance: that of gliding, or the lift times that of flapping.
-void AvatarRoamChicken::BeginStep(F32 dt)
+void AvatarRoamChicken::BeginStep()
 {
     if (flags & kGliding) mode->fallDrag = glideDrag;
     else mode->fallDrag = flapDrag * lift;

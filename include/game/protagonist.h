@@ -59,7 +59,7 @@ public:
     virtual int GetSaveSize();                                                // slot 22, 0x80252468
     virtual int SaveRestore(void* record, int save);                          // slot 23, 0x802524A4
     virtual void Animate(int force);                                // slot 24, animation, chains and volumes
-    virtual void BeginStep(F32 dt) {}                                   // slot 25, start of a step; the callers do not set dt
+    virtual void BeginStep() {}                                   // slot 25, start of a step
     virtual void Move(F32 dt) {}                                   // slot 26, moves
     virtual void EndStep(F32 dt) {}                                   // slot 27, end of a step
     virtual void GiveUpStep(F32 rest) {}                                 // slot 28, gives up the rest of the frame

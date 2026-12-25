@@ -49,7 +49,7 @@ void AvatarRoamTransform::Begin()
 }
 
 // Starts the animation, the effect and the sound when the guise has changed.
-void AvatarRoamTransform::BeginStep(F32 dt)
+void AvatarRoamTransform::BeginStep()
 {
     if (avatar->inventory->guise != step) {
         CAvatar__StartAnimation(avatar, ANIM_TRANSFORM, 1, 1, 0, 1);

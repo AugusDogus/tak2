@@ -76,7 +76,7 @@ static inline void SetForward(Vec3f& v, float speed)
 
 // The wanted velocity in body space: forward for a kick and a stroke, along diveDirection for a dive, nothing before MidDive.
 // oldStrokeWindow keeps the remaining stroke window for Step.
-void AvatarSwimSubmerged::BeginStep(F32 dt)
+void AvatarSwimSubmerged::BeginStep()
 {
     switch (command) {
     case SWIM_GLIDE:

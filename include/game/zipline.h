@@ -90,7 +90,7 @@ public:
     virtual void UpdateModel();                                           // slot 12, 0x80183E60
     virtual void PreUpdate();                                           // slot 14, 0x800AE5F8
     virtual void PostUpdate();                                           // slot 16, 0x800AE840
-    virtual void BeginStep(F32 dt);                               // slot 25, 0x800AE7B0
+    virtual void BeginStep();                               // slot 25, 0x800AE7B0
     virtual void Move(F32 dt);                               // slot 26, 0x800AE7E0
     virtual void EndStep(F32 dt);                               // slot 27, 0x800AE810
     virtual int Setup();                                           // slot 45, 0x800AD794

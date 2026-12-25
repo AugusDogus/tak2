@@ -94,7 +94,7 @@ void AvatarUpdraftChicken::Begin()
 
 // The climb is the speed times the strength of the updraft, less a part of the gravity where it is weak. The cushion at the
 // bottom keeps it from falling faster.
-void AvatarUpdraftChicken::BeginStep(F32 dt)
+void AvatarUpdraftChicken::BeginStep()
 {
     float climb = speed;
     if (climb > ChickenUpdraftMaxSpeed) climb = ChickenUpdraftMaxSpeed;

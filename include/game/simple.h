@@ -119,7 +119,7 @@ public:
     virtual void AdjustInstanceMatrix();                                               // slot 21, 0x80209328
     virtual int GetSaveSize();                                                // slot 22, 0x8020B700
     virtual int SaveRestore(void* record, int save);                          // slot 23, 0x8020B73C
-    virtual void BeginStep(F32 dt);                                   // slot 25, 0x802098AC
+    virtual void BeginStep();                                   // slot 25, 0x802098AC
     virtual void Move(F32 dt);                                   // slot 26, 0x80209A9C
     virtual void EndStep(F32 dt);                                   // slot 27, 0x80209B8C
     virtual void OnTouched(CActor* other, Contact* contact);          // slot 33, 0x8020B0E4

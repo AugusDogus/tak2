@@ -146,7 +146,7 @@ void AvatarRoamBear::Begin()
     AvatarRoamBear__ClearGroundNormals(this);
 }
 
-void AvatarRoamBear::BeginStep(F32 dt)
+void AvatarRoamBear::BeginStep()
 {
     AvatarModeRoam__BeginStep(mode);
     AvatarModeRoam* roam = mode;

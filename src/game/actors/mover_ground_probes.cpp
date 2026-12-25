@@ -1,6 +1,5 @@
 // Movement of a CMover along its heading, its height and pitch on the ground, and the rays that look for pits and obstacles.
 #include "game/functions.h"
-#include "game/box.h"
 #include "game/actor_mgr.h"
 #include "game/floater.h"
 #include "game/query.h"

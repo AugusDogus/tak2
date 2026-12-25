@@ -406,7 +406,7 @@ void CRope::PreUpdate()
         includeMask = kLayerNone;
 }
 
-void CRope::BeginStep(F32 dt)
+void CRope::BeginStep()
 {
     if (motion != kRopeResting) DynamicBoneChain__BeginStep(&chain);
 }

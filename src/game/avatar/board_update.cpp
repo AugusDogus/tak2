@@ -347,7 +347,7 @@ void AvatarBoardState::Think()
     }
 }
 
-void AvatarBoardState::BeginStep(F32 dt) {}
+void AvatarBoardState::BeginStep() {}
 
 // Sums of the debug display. They read through the getters of Vec3f, without which the long Step comes out differently.
 static inline Vec3f Plus(const Vec3f& a, const Vec3f& b) { return Vec3f(a.X() + b.X(), a.Y() + b.Y(), a.Z() + b.Z()); }

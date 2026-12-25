@@ -323,9 +323,9 @@ extern "C" void CFloater__SetStationary(CFloater* self, int stationary) {
     CSimple__UpdateCollisionMask(self);
 }
 
-void CFloater::BeginStep(F32 dt) {
+void CFloater::BeginStep() {
     if (envActive) {
-        CSimple::BeginStep(dt);
+        CSimple::BeginStep();
         oldPos = CActor::pos;
         oldVel = vel;
         FloaterMove* m = move;

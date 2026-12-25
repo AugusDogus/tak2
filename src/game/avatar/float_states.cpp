@@ -129,7 +129,7 @@ Vec3f FCB_GroundNormal::Evaluate(FlexibleCamera* camera, float dt)
 AvatarFloatState::AvatarFloatState(CAvatar* a, AvatarModeFloat* m) : AvatarState(a) { mode = m; }
 void AvatarFloatState::Begin() { CAvatar__SetInputMap(avatar, &inputs); }
 void AvatarFloatState::Think() { mode->ThinkStep(); }
-void AvatarFloatState::BeginStep(F32 dt) { mode->BeginStep(); }
+void AvatarFloatState::BeginStep() { mode->BeginStep(); }
 void AvatarFloatState::Step(F32 dt) { mode->Step(dt); }
 void AvatarFloatState::EndStep(F32 dt) { mode->EndStep(); }
 void AvatarFloatState::AfterSteps() { mode->AfterSteps(); }
@@ -491,9 +491,9 @@ void AvatarFloatKayakState__JujuAccelerate(AvatarFloatKayakState* self)
 extern "C" void AvatarFloatKayakState__Dropped2(AvatarFloatKayakState* self, char* out) { sprintf(out, "Coverage=%f", self->mode->body.submersion); }
 
 // Burns juju to speed the float up, as long as the avatar uses it and has enough.
-void AvatarFloatKayakState::BeginStep(F32 dt)
+void AvatarFloatKayakState::BeginStep()
 {
-    AvatarFloatState::BeginStep(dt);
+    AvatarFloatState::BeginStep();
     if (Abs(mode->tuning->ManaBurnRate) < 1e-07f) return;
     if (AvatarInventory__WantsPower(avatar->inventory) && AvatarInventory__PayJuju(avatar->inventory, 0, mode->tuning->ManaBurnRate)) {
         AvatarFloatKayakState__JujuAccelerate(this);

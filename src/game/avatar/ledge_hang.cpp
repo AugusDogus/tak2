@@ -52,7 +52,7 @@ void AvatarLedgeState::OnInit() {}
 void AvatarLedgeState::UnusedSlotB() {}
 void AvatarLedgeState::TuningChanged() {}
 void AvatarLedgeState::Think() { justGrabbed = 0; }
-void AvatarLedgeState::BeginStep(F32 dt) {}
+void AvatarLedgeState::BeginStep() {}
 
 // Moves with the actor that the ledge belongs to: the avatar is turned around it with its angular velocity and gets the velocity
 // of its place there. After the event LedgeGravity it falls with 2 percent damping of the horizontal velocity, until there is

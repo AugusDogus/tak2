@@ -177,7 +177,7 @@ AvatarState* AvatarModeMount::Continue()
 }
 
 // What the mode itself does in the three parts of a step: nothing.
-void AvatarModeMount__BeginStep(AvatarModeMount* self, F32 dt) {}
+void AvatarModeMount__BeginStep(AvatarModeMount* self) {}
 void AvatarModeMount__Step(AvatarModeMount* self, F32 dt) {}
 void AvatarModeMount__EndStep(AvatarModeMount* self, F32 dt) {}
 
@@ -294,7 +294,7 @@ void AvatarModeMount__SetStateId(AvatarModeMount* self, int state)
 }
 
 // Only the driver of a catapult is hurt, others are protected by their mount.
-void AvatarModeMount::Hit(const Vec3f& pos, const Vec3f& dir, int kind, int a, int b, float up, float power)
+void AvatarModeMount::Hit(const Vec3f& pos, const Vec3f& dir, float up, float power, int kind, int a, int b)
 {
     if (AvatarModeMount__IsCatapult(this) && avatar->healthState <= 2) {
         CAvatar__AdjustHealth(avatar, -power);
@@ -306,7 +306,7 @@ AvatarMountState::AvatarMountState(CAvatar* avatar, AvatarModeMount* mode) : Ava
 
 void AvatarMountState::Begin() { CAvatar__SetInputMap(avatar, &inputs); }
 void AvatarMountState::Think() {}
-void AvatarMountState::BeginStep(F32 dt) { AvatarModeMount__BeginStep(mode, dt); }
+void AvatarMountState::BeginStep() { AvatarModeMount__BeginStep(mode); }
 void AvatarMountState::Step(F32 dt) { AvatarModeMount__Step(mode, dt); }
 void AvatarMountState::EndStep(F32 dt) { AvatarModeMount__EndStep(mode, dt); }
 void AvatarMountState::AfterSteps() {}

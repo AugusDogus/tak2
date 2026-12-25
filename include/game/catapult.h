@@ -149,7 +149,7 @@ public:
     virtual void UpdateModel();                                           // slot 12, 0x800E69CC
     virtual void PreUpdate();                                           // slot 14, 0x800E3E6C
     virtual void PostUpdate();                                           // slot 16, 0x800E5700
-    virtual void BeginStep(F32 dt);                               // slot 25, 0x800E45F4
+    virtual void BeginStep();                               // slot 25, 0x800E45F4
     virtual void EndStep(F32 dt);                               // slot 27, 0x800E5578
     virtual int ResolveContact(CActor* other, Contact* contact, int arg);  // slot 31, 0x800E83B4
     virtual int HitByWeapon(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 a, F32 b,

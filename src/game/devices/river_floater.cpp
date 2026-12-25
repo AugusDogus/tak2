@@ -50,7 +50,7 @@ void CRiverFloater__SetLifeTime(CRiverFloater* self, float seconds) { self->life
 void CRiverFloater__SetCollides(CRiverFloater* self, int collides) { self->collides = collides; }
 }
 
-void CRiverFloater::BeginStep(F32 dt)
+void CRiverFloater::BeginStep()
 {
     body.Start();
     if (!started) {

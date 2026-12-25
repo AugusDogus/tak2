@@ -82,9 +82,9 @@ static inline void AddLocalForce(CWeapon* self, const Vec3f& f) { self->force +=
 static inline void AddLocalTorque(CWeapon* self, const Vec3f& t) { self->torque += self->axes * t; }
 
 // Start of a physics step: the gravity of the weapon definition and a damping of the rotation.
-void CWeapon::BeginStep(F32 dt)
+void CWeapon::BeginStep()
 {
-    CRigidBody::BeginStep(dt);
+    CRigidBody::BeginStep();
     WeaponDef* def = weapon->def;
     if (def && def->gravity != 0.0f) {
         Vec3f gravity(0.0f, def->gravity, 0.0f);

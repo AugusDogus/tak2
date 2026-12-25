@@ -172,9 +172,9 @@ void CMover::PreUpdate() {
     }
 }
 
-void CMover::BeginStep(F32 dt) {
+void CMover::BeginStep() {
     if (envActive) {
-        CFloater::BeginStep(dt);
+        CFloater::BeginStep();
         wallTouches = 0;
     }
 }

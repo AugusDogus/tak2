@@ -219,7 +219,7 @@ static inline bool HasAmount(AvatarInventory* inventory, int item, float amount)
 }
 
 // Limits the speed to 2, or to 3 while the avatar runs with juju power and has enough of it.
-void AvatarRoamSheep::BeginStep(F32 dt)
+void AvatarRoamSheep::BeginStep()
 {
     if (avatar->mode == AVATAR_MODE_ROAM) {
         if (AvatarInventory__WantsPower(avatar->inventory) && HasAmount(avatar->inventory, AVATAR_ITEM_JUJU, avatar->tuning.jujuMoveCostPerSecond)

@@ -56,7 +56,7 @@ void AvatarRoamWeb::Think()
     AvatarRoamWeb__UpdateJumpScale(this);
 }
 
-void AvatarRoamWeb::BeginStep(F32 dt)
+void AvatarRoamWeb::BeginStep()
 {
     FindWeb(this);
     AvatarRoamWeb__UpdateJumpScale(this);

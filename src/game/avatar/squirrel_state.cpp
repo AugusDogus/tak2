@@ -258,7 +258,7 @@ void AvatarRoamSquirrel::Begin()
     HintTable__Show(&gGame->hints, HINT_NONE, 0.0f, 0);
 }
 
-void AvatarRoamSquirrel::BeginStep(F32 dt)
+void AvatarRoamSquirrel::BeginStep()
 {
     mode->fallDrag = 0.0f;
     AvatarModeRoam__BeginStep(mode);

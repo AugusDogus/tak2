@@ -4,7 +4,6 @@
 #include "game/collision_mgr.h"
 #include "game/pool.h"
 #include "game/rigid_body.h"
-#include "game/vtab.h"
 
 // Deletes the touches that belong to the contact.
 inline Contact::~Contact()
@@ -22,13 +21,6 @@ inline Contact::~Contact()
 
 // The actor of a node of ProtagonistGroup.
 static inline CProtagonist* ActorOf(ActorListNode* node) { return (CProtagonist*)(CActor*)node->actor; }
-// CProtagonist::BeginStep as the groups call it: they do not set dt.
-struct SteppedActor {
-    char pad[0x30];
-    VS8(a) VS8(b) VS8(c) VS1(d)
-    virtual void BeginStep();
-};
-static inline void BeginStep(CProtagonist* actor) { ((SteppedActor*)actor)->BeginStep(); }
 
 static inline int HasAny(U32 bits, U32 mask)
 {

@@ -52,7 +52,7 @@ int CProtagonist::CreateInstance(ModelRef* model)
 
 void CProtagonist::Step(F32 dt)
 {
-    BeginStep(dt);
+    BeginStep();
     Move(dt);
     EndStep(dt);
 }

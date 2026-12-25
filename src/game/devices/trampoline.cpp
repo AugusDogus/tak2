@@ -280,7 +280,7 @@ extern "C" void CTrampoline__SolveDrivenSwing(CTrampoline* self, F32* decaying, 
 
 // Start of a step: chooses the kind of swing. Below the speed limit the swing is driven, and its amplitude is the
 // largest root of a^4 - (u^2 + h^2) a^2 + 2 w h a - w^2, which says that the sine and cosine of the phase fit together.
-void CTrampoline::BeginStep(F32 dt)
+void CTrampoline::BeginStep()
 {
     float scale = jumpScale, x = extension, speed = extensionSpeed;
     startExtension = x;

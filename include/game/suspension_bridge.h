@@ -97,7 +97,7 @@ public:
     virtual ~CSuspensionBridge();                                       // slot 6, 0x800A1DE4
     virtual void PreUpdate();                                           // slot 14, 0x800A5484
     virtual void PostUpdate();                                           // slot 16, 0x800A5B50
-    virtual void BeginStep(F32 dt);                               // slot 25, 0x800A5528
+    virtual void BeginStep();                               // slot 25, 0x800A5528
     virtual void Move(F32 dt);                               // slot 26, 0x800A55DC
     virtual void EndStep(F32 dt);                               // slot 27, 0x800A57CC
     virtual int Setup();                                           // slot 45, 0x800A1EB0

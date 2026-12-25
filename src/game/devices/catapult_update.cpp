@@ -170,9 +170,9 @@ static inline void ApplyForce(CCatapult* self, const Vec3f& f) { self->force += 
 static inline void ApplyTorque(CCatapult* self, const Vec3f& t) { self->torque += self->axes * t; }
 
 // Sums up the forces of a step. An automatic catapult stands still: it only turns, damped, and is held on the ground.
-void CCatapult::BeginStep(F32 dt)
+void CCatapult::BeginStep()
 {
-    CRigidBody::BeginStep(dt);
+    CRigidBody::BeginStep();
     if (automatic) {
         CQueryXZ query;
         query.includeMask = kLayerWorld;

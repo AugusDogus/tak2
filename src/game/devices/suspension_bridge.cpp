@@ -587,7 +587,7 @@ void CSuspensionBridge::PreUpdate()
 }
 
 // Start of a step: keeps the state and works out the goals for where the user is now.
-void CSuspensionBridge::BeginStep(F32 dt)
+void CSuspensionBridge::BeginStep()
 {
     if (moving) {
         for (int i = 0; i < 2; i++) {

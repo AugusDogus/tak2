@@ -197,7 +197,7 @@ void CZipline::PreUpdate()
 }
 
 // The rope is only simulated while something hangs on it or it still swings.
-void CZipline::BeginStep(F32 dt)
+void CZipline::BeginStep()
 {
     ZiplineChain* rope = &chain;
     if (rope->loaded) ZiplineChain__BeginStep(rope);

@@ -87,7 +87,7 @@ public:
     virtual ~CTrampoline();                                             // slot 6, 0x80183E6C
     virtual void PostUpdate();                                           // slot 16, 0x800A94DC
     virtual void AdjustInstanceMatrix();                                           // slot 21, 0x800A9514
-    virtual void BeginStep(F32 dt);                               // slot 25, 0x800A8A48
+    virtual void BeginStep();                               // slot 25, 0x800A8A48
     virtual void Move(F32 dt);                               // slot 26, 0x800A8C2C
     virtual void EndStep(F32 dt);                               // slot 27, 0x800A94A4
     virtual int Setup();                                           // slot 45, 0x800A7154

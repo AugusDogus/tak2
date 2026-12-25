@@ -40,7 +40,7 @@ void AvatarRoamWallSplat::Begin()
 
 void AvatarRoamWallSplat::End() { stuckToWall = 0; }
 
-void AvatarRoamWallSplat::BeginStep(F32 dt)
+void AvatarRoamWallSplat::BeginStep()
 {
     float zero = 0.0f;
     AvatarModeRoam* m = mode;

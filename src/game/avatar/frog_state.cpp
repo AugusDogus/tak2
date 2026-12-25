@@ -177,7 +177,7 @@ void AvatarRoamFrog::Begin()
     canDoubleJump = 0;
 }
 
-void AvatarRoamFrog::BeginStep(F32 dt) { AvatarModeRoam__BeginStep(mode); }
+void AvatarRoamFrog::BeginStep() { AvatarModeRoam__BeginStep(mode); }
 
 // The swing moves the avatar itself.
 void AvatarRoamFrog::Step(F32 dt)

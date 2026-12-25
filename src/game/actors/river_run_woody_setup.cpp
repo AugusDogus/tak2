@@ -47,7 +47,7 @@ int CRiverRunWoody::Setup()
     ScaleY(box.box.hi, tuning->collision_box_y_scale);
 }
 
-void CRiverRunWoody::BeginStep(F32 dt)
+void CRiverRunWoody::BeginStep()
 {
     if (onRiver) {
         body.Start();

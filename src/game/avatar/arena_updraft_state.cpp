@@ -226,7 +226,7 @@ void AvatarArenaUpdraft::Begin()
 
 // Wanted speeds. The climb from the curves is computed as in AvatarUpdraftFan but not used: the avatar sinks with 18
 // units per second in the Wanderlands and keeps its height elsewhere.
-void AvatarArenaUpdraft::BeginStep(F32 dt)
+void AvatarArenaUpdraft::BeginStep()
 {
     float pitch = mode->pitch;
     float p;

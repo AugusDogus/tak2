@@ -102,7 +102,7 @@ void AvatarUpdraftSquirrel::Begin()
     }
 }
 
-void AvatarUpdraftSquirrel::BeginStep(F32 dt)
+void AvatarUpdraftSquirrel::BeginStep()
 {
     AvatarModeUpdraft__BeginStep(mode);
     AvatarItemUse__BeginStep(&animalForm);

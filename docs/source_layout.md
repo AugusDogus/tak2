@@ -60,7 +60,7 @@ emits code or data. The layout of a class is checked where it is defined with `S
 | `game/menu.h`, `dinky_hud.h` | the menus of a level and the on-screen display; the display of the Dinky games |
 | `game/sound.h` | `CSoundMgr`, streams, voices, environment sounds, `AvatarVoice` |
 | `game/sound_occlusion.h` | the occlusion of sounds; apart from `sound.h` because of the order of two vtables |
-| `game/path.h`, `files.h`, `byte_order.h`, `box.h` | splines and paths; archives, level databases, partitions, level settings; byte swapping; corners and edges of a box |
+| `game/path.h`, `files.h`, `byte_order.h` | splines and paths; archives, level databases, partitions, level settings; byte swapping |
 | `game/world.h`, `game_mgr.h`, `engine.h` | `CWorld`; `CGameMgr`; `Clock`, input, `CEngine`, `AppState` |
 | `game/level.h`, `level_script.h`, `save.h`, `memory_card.h` | `LevelInfo`, hints, `CutscenePlayer`; `LevelScript`; persistent values and the save game; the memory card |
 | `game/cutscene.h`, `cutscene_tables.h` | the commands of a cutscene script; its words |
@@ -72,8 +72,6 @@ and `TextureAnim`; `clock.h` has `Clock::Tick`, which reads the render settings.
 
 `game/inline/*.h` hold the inline functions with strings, and those that only some units have: the compiler writes the strings of an inline function into
 every file that sees it. Include them in the units and where a file needs one, never in the headers above.
-
-`vtab.h` (dummy virtual slots) describes a class in private terms: do not use them in new code.
 
 Some headers are split because one class holds another by value: `CFighter` (`fighter.h`) holds a `WeaponInventory`, `CMissile` holds a
 `BallisticPath` (`floater.h`). To avoid cycles, `weapons.h` must not include `floater.h`, `actor.h` must not include `rigid_body.h`,

@@ -44,7 +44,7 @@ void ProtagonistList::Advance()
             if (t > end) t = end;
             float lo = start;
             float hi = t;
-            BeginStep(actor);
+            actor->BeginStep();
             SetStepping(actor, 1);
             float dt;
             for (;;) {

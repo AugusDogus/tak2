@@ -633,7 +633,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
             if (!blast->knockUp) up = 0.0f;
             Vec3f dir = blast->pos - *box.pos;
             if (!Normalize(dir)) dir = kUpVector;
-            CurrentMode()->Hit(blast->pos, dir, 0x44, -1, 0, up, power);
+            CurrentMode()->Hit(blast->pos, dir, up, power, 0x44, -1, 0);
         }
         break;
     }
@@ -655,7 +655,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
     }
     case 0xC1: {
         DIRECTION_TO(sender);
-        CurrentMode()->Hit(sender->pos, dir, -1, -1, 0, 0.0f, 0.1f);
+        CurrentMode()->Hit(sender->pos, dir, 0.0f, 0.1f, -1, -1, 0);
         break;
     }
     case 0xCF: {                        // the direction is not used
@@ -826,7 +826,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
         DIRECTION_TO(sender);
         float amount = *(F32*)data;
         CAvatar__AdjustHealth(this, amount);
-        CurrentMode()->Hit(sender->pos, dir, -1, -1, 0, 0.0f, amount);
+        CurrentMode()->Hit(sender->pos, dir, 0.0f, amount, -1, -1, 0);
         break;
     }
     case 0xF9:

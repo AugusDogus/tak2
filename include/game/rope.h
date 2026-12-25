@@ -81,7 +81,7 @@ public:
     virtual void UpdateModel();                                           // slot 12, 0x80201848
     virtual void PreUpdate();                                           // slot 14, 0x80200F6C
     virtual void PostUpdate();                                           // slot 16, 0x80201804
-    virtual void BeginStep(F32 dt);                               // slot 25, 0x80201694
+    virtual void BeginStep();                               // slot 25, 0x80201694
     virtual void Move(F32 dt);                               // slot 26, 0x802016C4
     virtual void EndStep(F32 dt);                               // slot 27, 0x80201770
     virtual void OnTouched(CActor* other, Contact* contact);      // slot 33, 0x80201914

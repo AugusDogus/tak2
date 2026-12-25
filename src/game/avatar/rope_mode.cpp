@@ -648,7 +648,7 @@ int AvatarModeRope__GetSwingState(AvatarModeRope* self)
 }
 
 // Damage while the avatar hangs on the rope. A deadly hit makes it jump off.
-void AvatarModeRope::Hit(const Vec3f& pos, const Vec3f& dir, int kind, int a, int b, float up, float power)
+void AvatarModeRope::Hit(const Vec3f& pos, const Vec3f& dir, float up, float power, int kind, int a, int b)
 {
     if (avatar->healthState > 2) return;
     switch (kind) {
@@ -794,7 +794,7 @@ void AvatarRopeState::Think() { AvatarRopeState__Swing(this); }
 static inline int CurrentAnimation(CAvatar* avatar) { return avatar->ts->threads[TS_THREAD_ANIM]->label; }
 
 // Starts the animation for what the avatar does on the rope.
-void AvatarRopeState::BeginStep(F32 dt)
+void AvatarRopeState::BeginStep()
 {
     AvatarModeRope__BeginStep(mode);
     CAvatar* a = avatar;

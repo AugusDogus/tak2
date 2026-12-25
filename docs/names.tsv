@@ -1495,7 +1495,7 @@ address	name	origin	evidence
 80083D00	CWeapon__ctor	descriptive	CRigidBody constructor, both vtables, Setup(0, 0, 0)
 80083D64	CWeapon__Setup	descriptive	slot 48: model, box, mass and inertia
 800842E0	CWeapon__Launch	descriptive	sets rotation, position, velocity and spin, then slots 17 and 20
-800843D8	BeginStep	descriptive	slot 25
+800843D8	CWeapon__BeginStep	descriptive	slot 25
 8008462C	Actor__PlaySound3D	descriptive	plays a named sound at the actor with a volume
 8008465C	CWeapon__GetRecordSize	descriptive	returns 16, the part of the save record that CWeapon adds
 80084664	CWeapon__GetSaveSize	descriptive	slot 22: own part plus the size of CRigidBody
@@ -10902,6 +10902,7 @@ address	name	origin	evidence
 803A3030	kRollEffects	descriptive	used by RollParticle
 803A3084	kLandEffects	descriptive	used by LandParticle
 803A30D8	kSlideEffects	descriptive	used by SlideParticle
+803A312C	kUnusedStepValues	descriptive	21 floats behind the tables by surface, no code uses it
 803A3180	gTrickMethod	descriptive	The trick "Method", a BoardTrick
 803A31F4	gTrickIndy	descriptive	The trick "Indy"
 803A3268	gTrickNoseGrab	descriptive	The trick "NoseGrab"

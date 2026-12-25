@@ -34,7 +34,7 @@ void ProtagonistSubgroup::Advance()
         if (t > end) t = end;
         for (n = head; n; n = n->next) {
             CProtagonist* actor = ActorOf(n);
-            BeginStep(actor);
+            actor->BeginStep();
             actor->stepping = 1;
         }
         float lo = start;

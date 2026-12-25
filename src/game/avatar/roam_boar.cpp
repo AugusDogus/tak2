@@ -87,7 +87,7 @@ void AvatarRoamBoar::Begin()
     ShowHint(&gGame->hints, 0, 0.0f, 0);
 }
 
-void AvatarRoamBoar::BeginStep(F32 dt) { AvatarModeRoam__BeginStep(mode); }
+void AvatarRoamBoar::BeginStep() { AvatarModeRoam__BeginStep(mode); }
 
 void AvatarRoamBoar::AfterSteps()
 {

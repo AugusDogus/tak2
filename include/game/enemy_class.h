@@ -158,7 +158,7 @@ public:
     virtual void PreUpdate();                                               // slot 14, 0x800B2ECC
     virtual int GetSaveSize();                                                // slot 22, 0x800D7280
     virtual int SaveRestore(void* record, int save);                          // slot 23, 0x800D72BC
-    virtual void BeginStep(F32 dt);                                   // slot 25, 0x800B3048
+    virtual void BeginStep();                                   // slot 25, 0x800B3048
     virtual void Move(F32 dt);                                   // slot 26, 0x800B3068
     virtual void EndStep(F32 dt);                                   // slot 27, 0x800B3088
     virtual int ResolveContact(CActor* other, Contact* contact, int arg);  // slot 31, 0x800B3178

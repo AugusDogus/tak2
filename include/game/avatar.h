@@ -331,7 +331,7 @@ public:
     virtual void AdjustInstanceMatrix();                                               // slot 21, 0x801133B8
     virtual int GetSaveSize();                                                // slot 22, 0x80117CD8
     virtual int SaveRestore(void* record, int save);                          // slot 23, 0x80117D68
-    virtual void BeginStep(F32 dt);                                   // slot 25, 0x801123F4
+    virtual void BeginStep();                                   // slot 25, 0x801123F4
     virtual void Move(F32 dt);                                   // slot 26, 0x80112500
     virtual void EndStep(F32 dt);                                   // slot 27, 0x801126A4
     virtual int GetPushHint(CActor* other);                             // slot 29, 0x80113EAC

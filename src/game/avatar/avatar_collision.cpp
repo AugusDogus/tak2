@@ -11,7 +11,6 @@
 #include "game/query_aabb.h"
 #include "game/script.h"
 #include "game/simple.h"
-#include "game/vtab.h"
 #include "game/missile.h"
 #include "game/weapons.h"
 #include "game/world.h"
@@ -35,13 +34,6 @@ struct AvatarNearbyShapes : Colliders {
                 items[count++] = t->b;
             }
     }
-};
-
-// AvatarMode with the arguments of Hit in their real order: the numbers before the kind.
-struct HitMode {
-    GP(CAvatar) avatar;
-    VS8(a) VS3(b)
-    virtual void Hit(const Vec3f& pos, const Vec3f& dir, float force, float damage, int kind, int a, int b);
 };
 
 extern "C" {
@@ -208,7 +200,7 @@ int CAvatar::Damage(CActor* by, int kind, Vec3f* point, Vec3f* normal, F32 damag
     if (!removed) CEventDispatcher__SendTo(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | 0x37, 0, this, by);
     CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | 0x37, 0, this, 0);
     if (invulnerableTime == 0.0f && mode != AVATAR_MODE_NONE)
-        ((HitMode*)(AvatarMode*)modes[mode])->Hit(*point, *normal, force, damage, kind, -1, (int)result);
+        modes[mode]->Hit(*point, *normal, force, damage, kind, -1, (int)result);
     return 1;
 }
 

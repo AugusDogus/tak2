@@ -1,6 +1,5 @@
 // Oriented boxes: setting one up, drawing it, and the test of two of them with its contact point and normal.
 #include "game/functions.h"
-#include "game/box.h"
 #include "game/collision.h"
 #include "game/pair_tests.h"
 

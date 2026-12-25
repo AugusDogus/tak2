@@ -23,7 +23,7 @@ public:
     virtual void UpdateModel();                                           // slot 12, 0x80182FC0
     virtual int GetSaveSize();                                            // slot 22, 0x80084664
     virtual int SaveRestore(void* record, int save);                      // slot 23, 0x800846A0
-    virtual void BeginStep(F32 dt);                               // slot 25, 0x800843D8
+    virtual void BeginStep();                               // slot 25, 0x800843D8
     virtual void Setup(ModelRef* model, const MissileBodyDef* body, Weapon* weapon);// slot 48, 0x80083D64
     virtual CActor* GetActor();                               // RigidBodyInterface slot 5, 0x80182FEC
     virtual int GetSurfaceType(const Vec3f& point, const Vec3f& dir, int part); // RigidBodyInterface slot 11, 0x80182FE4
@@ -133,7 +133,7 @@ public:
     virtual void PreUpdate();                                           // slot 14, 0x80079DB4
     virtual int GetSaveSize();                                            // slot 22, 0x8008020C
     virtual int SaveRestore(void* record, int save);                      // slot 23, 0x80080248
-    virtual void BeginStep(F32 dt);                               // slot 25, 0x80078BC4
+    virtual void BeginStep();                               // slot 25, 0x80078BC4
     virtual void EndStep(F32 dt);                               // slot 27, 0x8007911C
     virtual int ResolveContact(CActor* other, Contact* contact, int arg);  // slot 31, 0x8007A06C
     virtual void OnTouched(CActor* other, Contact* contact);      // slot 33, 0x80078600

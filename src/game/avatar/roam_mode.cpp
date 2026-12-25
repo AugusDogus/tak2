@@ -93,8 +93,8 @@ GP(const char) kSlideEffects[NUM_FOOT_EFFECTS] = {
     "Dive_grass", "Dive_dust_light", "Dive_dust_light", "Dive_dust_light", "Dive_dust_light", "Dive_dust_light", "LeafLand",
     "Dive_dust_light", "", "Dive_mushroom", "chicken_feather", "Dive_water", "Dive_dust_light", "Dive_dust_light"
 };
-// Not used by any code. The meaning is unknown: every three entries have the same value.
-F32 lbl_803A312C[21] = {
+// No code uses it. One number for each surface like the tables above; every three entries have the same value.
+F32 kUnusedStepValues[21] = {
     1.0f, 1.0f, 1.0f, 0.9f, 0.9f, 0.9f, 0.8f, 0.8f, 0.8f, 0.7f, 0.7f, 0.7f, 0.6f, 0.6f, 0.6f, 0.5f, 0.5f, 0.5f, 0.4f, 0.4f,
     0.4f
 };

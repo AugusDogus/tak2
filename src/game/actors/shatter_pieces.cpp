@@ -136,7 +136,7 @@ void CShatterPieces::Step(F32 dt)
 {
     age += gTime.dt;
     unk_35C = 0;
-    BeginStep(dt);
+    BeginStep();
     Move(dt);
     CCollisionMgr* world = gCollision;
     world->pool.Rewind();
@@ -152,9 +152,9 @@ void CShatterPieces::Step(F32 dt)
 static inline void AddLocalForce(CShatterPieces* self, const Vec3f& f) { self->force += ObbShape::Rows(f, self->axes); }
 
 // Adds the weight to the forces of the step, in the frame of the principal axes.
-void CShatterPieces::BeginStep(F32 dt)
+void CShatterPieces::BeginStep()
 {
-    CRigidBody::BeginStep(dt);
+    CRigidBody::BeginStep();
     AddLocalForce(this, ObbShape::Rows(gGravityDirection * (mass * gGravityStrength), rot));
 }
 

@@ -71,7 +71,7 @@ void CEnemy::PreUpdate()
     CEnemy__UpdatePhasing(this);
 }
 
-void CEnemy::BeginStep(F32 dt) { CMover::BeginStep(dt); }
+void CEnemy::BeginStep() { CMover::BeginStep(); }
 
 void CEnemy::Move(F32 dt) { CMover::Move(dt); }
 

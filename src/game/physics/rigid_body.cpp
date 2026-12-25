@@ -58,7 +58,7 @@ CRigidBody::CRigidBody(const TypeId& id) : CProtagonist(id)
     collision = this;
 }
 
-void CRigidBody::BeginStep(F32 dt) { startState = state; }
+void CRigidBody::BeginStep() { startState = state; }
 
 // Infinity or NaN.
 static inline bool IsBad(float f) { return (*(int*)&f & 0x7F800000) == 0x7F800000; }

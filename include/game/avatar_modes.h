@@ -112,7 +112,7 @@ public:
     virtual AvatarState* Continue() = 0;                                        // slot 9, Begin when the mode does not change
     virtual void Update(F32 dt) {}                                          // slot 10, every frame, for all modes
     // Slot 11. CAvatar::Damage passes speed and damage before kind.
-    virtual void Hit(const Vec3f& pos, const Vec3f& dir, int kind, int a, int b, float speed, float damage) {} // slot 11
+    virtual void Hit(const Vec3f& pos, const Vec3f& dir, float speed, float damage, int kind, int a, int b) {} // slot 11
     virtual int GetSaveSize() { return 0; }                                 // slot 12
     virtual int Save(void* data, int save) { return 0; }                    // slot 13, save 0: reads data
 };
@@ -133,7 +133,7 @@ public:
     virtual void Begin() {}                                                 // slot 5, installs the input map
     virtual void End() {}                                                   // slot 6
     virtual void Think() {}                                                 // slot 7, every frame, after the mode was chosen
-    virtual void BeginStep(F32 dt) {}                                       // slot 8, from slot 25 of the avatar, which passes no dt
+    virtual void BeginStep() {}                                       // slot 8, from slot 25 of the avatar
     virtual void Step(F32 dt) {}                                            // slot 9, from slot 26 of the avatar
     virtual void EndStep(F32 dt) {}                                         // slot 10, from slot 27 of the avatar
     virtual void AfterSteps() {}                                            // slot 11, from slot 16 of the avatar
@@ -199,7 +199,7 @@ public:
     AvatarZiplineState(CAvatar* avatar, AvatarModeZipline* mode); // 0x8015445C
     virtual void Init();                                                    // slot 0, 0x801544FC
     virtual void Begin();                                                   // slot 5, 0x80154514
-    virtual void BeginStep(F32 dt);                                         // slot 8, 0x801545C4
+    virtual void BeginStep();                                         // slot 8, 0x801545C4
     virtual void Step(F32 dt);                                              // slot 9, 0x80154674
     virtual void AfterSteps();                                              // slot 11, 0x80154698
     virtual void Touch(CActor* other, Contact* contact);                    // slot 18, 0x801546D8
@@ -273,7 +273,7 @@ public:
     virtual void Init();                                                    // slot 0, 0x80145AB4
     virtual void Begin();                                                   // slot 5, 0x80145AE4
     virtual void Think();                                                   // slot 7, 0x80145BB4
-    virtual void BeginStep(F32 dt);                                         // slot 8, 0x80145BD4
+    virtual void BeginStep();                                         // slot 8, 0x80145BD4
     virtual void Step(F32 dt);                                              // slot 9, 0x80145CE0
     virtual void EndStep(F32 dt);                                           // slot 10, 0x80145D04
     virtual void AfterSteps();                                              // slot 11, 0x80145D28
@@ -359,7 +359,7 @@ public:
     virtual void End();                                                     // slot 8, 0x80142D40
     virtual AvatarState* Continue();                                        // slot 9, 0x80142E6C
     virtual void Update(F32 dt);                                            // slot 10, 0x80142E74
-    virtual void Hit(const Vec3f& pos, const Vec3f& dir, int kind, int a, int b, float speed, float damage); // slot 11, 0x80145568
+    virtual void Hit(const Vec3f& pos, const Vec3f& dir, float speed, float damage, int kind, int a, int b); // slot 11, 0x80145568
     virtual int GetSaveSize();                                              // slot 12, 0x80145610
     virtual int Save(void* data, int save);                                 // slot 13, 0x80145630
 };
@@ -473,7 +473,7 @@ public:
     AvatarRoamState(CAvatar* avatar, AvatarModeRoam* mode); // 0x8013DBD8
     virtual void Begin();                                                   // slot 5, 0x8013DC5C
     virtual void Think();                                                   // slot 7, 0x8013DCBC
-    virtual void BeginStep(F32 dt);                                         // slot 8, 0x8013DCE0
+    virtual void BeginStep();                                         // slot 8, 0x8013DCE0
     virtual void Step(F32 dt);                                              // slot 9, 0x8013DD04
     virtual void EndStep(F32 dt);                                           // slot 10, 0x8013DD28
     virtual void AfterSteps();                                              // slot 11, 0x8013DD4C
@@ -685,7 +685,7 @@ public:
     virtual void Begin();                                                   // slot 5, 0x801411D4
     virtual void End();                                                     // slot 6, 0x801413B0
     virtual void Think();                                                   // slot 7, 0x80141508
-    virtual void BeginStep(F32 dt);                                         // slot 8, 0x80141AF8
+    virtual void BeginStep();                                         // slot 8, 0x80141AF8
     virtual void AfterSteps();                                              // slot 11, 0x80141BF0
     virtual ActorInterface* GetIgnoredInterface();                              // slot 19, 0x80141FFC
     virtual void HandleEvent(int id, void* data, CActor* sender);           // slot 21, 0x8014200C
@@ -846,7 +846,7 @@ public:
     virtual void Begin();                                                   // slot 5, 0x80151354
     virtual void End();                                                     // slot 6, 0x80151430
     virtual void Think();                                                   // slot 7, 0x80151460
-    virtual void BeginStep(F32 dt);                                         // slot 8, 0x801514A0
+    virtual void BeginStep();                                         // slot 8, 0x801514A0
     virtual void EndStep(F32 dt);                                           // slot 10, 0x80151518
     virtual void AfterSteps();                                              // slot 11, 0x801515A8
     virtual int GetSaveSize();                                              // slot 25, 0x801516A4
@@ -1025,7 +1025,7 @@ public:
     virtual void Init();                                                    // slot 0, 0x80109420
     virtual void Begin();                                                   // slot 5, 0x801094A8
     virtual void End();                                                     // slot 6, 0x801095A8
-    virtual void BeginStep(F32 dt);                                         // slot 8, 0x801097B4
+    virtual void BeginStep();                                         // slot 8, 0x801097B4
     virtual void EndStep(F32 dt);                                           // slot 10, 0x80109864
     virtual void AfterSteps();                                              // slot 11, 0x8010988C
     virtual void Touch(CActor* other, Contact* contact);                    // slot 18, 0x80109928
@@ -1055,7 +1055,7 @@ public:
     virtual void Init();                                                    // slot 0, 0x801294E4
     virtual void Begin();                                                   // slot 5, 0x801294F0
     virtual void End();                                                     // slot 6, 0x80129590
-    virtual void BeginStep(F32 dt);                                         // slot 8, 0x8012959C
+    virtual void BeginStep();                                         // slot 8, 0x8012959C
     virtual void AfterSteps();                                              // slot 11, 0x801295FC
     virtual void Touch(CActor* other, Contact* contact);                    // slot 18, 0x80129620
     virtual int GetSaveSize();                                              // slot 25, 0x80129B40
@@ -1081,7 +1081,7 @@ public:
     virtual void TuningChanged();                                           // slot 1, 0x8013E61C
     virtual void Begin();                                                   // slot 5, 0x8013E698
     virtual void End();                                                     // slot 6, 0x8013E824
-    virtual void BeginStep(F32 dt);                                         // slot 8, 0x8013E720
+    virtual void BeginStep();                                         // slot 8, 0x8013E720
     virtual void AfterSteps();                                              // slot 11, 0x8013E800
     virtual void FollowSupport();                                         // slot 13, 0x8013E828
     virtual int GetSaveSize();                                              // slot 25, 0x8013EA68
@@ -1134,7 +1134,7 @@ public:
     virtual void TuningChanged();                                           // slot 1, 0x801609F4
     virtual void Begin();                                                   // slot 5, 0x80160FEC
     virtual void End();                                                     // slot 6, 0x80161798
-    virtual void BeginStep(F32 dt);                                         // slot 8, 0x8016122C
+    virtual void BeginStep();                                         // slot 8, 0x8016122C
     virtual void AfterSteps();                                              // slot 11, 0x80161274
     virtual int GetSaveSize();                                              // slot 25, 0x80161C00
     virtual int Save(void* data, int save);                                 // slot 26, 0x80161C08
@@ -1163,7 +1163,7 @@ public:
     virtual void UpdateAppear();                                         // slot 4, 0x801827A4
     virtual void Begin();                                                   // slot 5, 0x80152D8C
     virtual void Think();                                                   // slot 7, 0x80152DB8
-    virtual void BeginStep(F32 dt);                                         // slot 8, 0x80152DBC
+    virtual void BeginStep();                                         // slot 8, 0x80152DBC
     virtual void Step(F32 dt);                                              // slot 9, 0x80152DE0
     virtual void EndStep(F32 dt);                                           // slot 10, 0x80152E04
     virtual void AfterSteps();                                              // slot 11, 0x80152E08
@@ -1212,7 +1212,7 @@ public:
     virtual void TuningChanged();                                           // slot 1, 0x80157380
     virtual void Begin();                                                   // slot 5, 0x80157434
     virtual void End();                                                     // slot 6, 0x80157AD8
-    virtual void BeginStep(F32 dt);                                         // slot 8, 0x801575CC
+    virtual void BeginStep();                                         // slot 8, 0x801575CC
     virtual void Step(F32 dt);                                              // slot 9, 0x801576EC
     virtual void AfterSteps();                                              // slot 11, 0x801579A0
     virtual int AllowsCameraPitch();                                          // slot 23, 0x801827A8
@@ -1263,7 +1263,7 @@ public:
     virtual void Begin();                                                   // slot 5, 0x80159448
     virtual void End();                                                     // slot 6, 0x801598F8
     virtual void Think();                                                   // slot 7, 0x801595FC
-    virtual void BeginStep(F32 dt);                                         // slot 8, 0x801595B8
+    virtual void BeginStep();                                         // slot 8, 0x801595B8
     virtual void EndStep(F32 dt);                                           // slot 10, 0x8015966C
     virtual void AfterSteps();                                              // slot 11, 0x80159730
     virtual int ResolveContactForBoth(CActor* other, Contact* contact, U32* mine, U32* theirs); // slot 15, 0x8015A304
@@ -1300,7 +1300,7 @@ public:
     virtual void TuningChanged();                                           // slot 1, 0x8015AA2C
     virtual void Begin();                                                   // slot 5, 0x8015ABA4
     virtual void End();                                                     // slot 6, 0x8015AD54
-    virtual void BeginStep(F32 dt);                                         // slot 8, 0x8015ACE8
+    virtual void BeginStep();                                         // slot 8, 0x8015ACE8
     virtual void AfterSteps();                                              // slot 11, 0x8015AD0C
     virtual int GetSaveSize();                                              // slot 25, 0x8015ADD4
     virtual int Save(void* data, int save);                                 // slot 26, 0x8015ADDC
@@ -1363,7 +1363,7 @@ public:
     virtual void TuningChanged();                                           // slot 1, 0x8015E1AC
     virtual void Begin();                                                   // slot 5, 0x8015F0F0
     virtual void End();                                                     // slot 6, 0x8015FE34
-    virtual void BeginStep(F32 dt);                                         // slot 8, 0x8015F25C
+    virtual void BeginStep();                                         // slot 8, 0x8015F25C
     virtual void Step(F32 dt);                                              // slot 9, 0x8015F280
     virtual void AfterSteps();                                              // slot 11, 0x8015F2AC
     virtual int GetSaveSize();                                              // slot 25, 0x801606F0
@@ -1409,7 +1409,7 @@ public:
     virtual void TuningChanged();                                           // slot 1, 0x8017C674
     virtual void Begin();                                                   // slot 5, 0x8017C7B4
     virtual void End();                                                     // slot 6, 0x8017CC58
-    virtual void BeginStep(F32 dt);                                         // slot 8, 0x8017CA30
+    virtual void BeginStep();                                         // slot 8, 0x8017CA30
     virtual void EndStep(F32 dt);                                           // slot 10, 0x8017CAC8
     virtual void AfterSteps();                                              // slot 11, 0x8017CA84
     virtual void HandleEvent(int id, void* data, CActor* sender);           // slot 21, 0x8017CF48
@@ -1456,7 +1456,7 @@ public:
     virtual void TuningChanged();                                           // slot 1, 0x8015CA20
     virtual void Begin();                                                   // slot 5, 0x8015CE18
     virtual void End();                                                     // slot 6, 0x8015DBE0
-    virtual void BeginStep(F32 dt);                                         // slot 8, 0x8015D064
+    virtual void BeginStep();                                         // slot 8, 0x8015D064
     virtual void AfterSteps();                                              // slot 11, 0x8015D0E4
     virtual int GetSaveSize();                                              // slot 25, 0x8015DE98
     virtual int Save(void* data, int save);                                 // slot 26, 0x8015DEA0
@@ -1502,7 +1502,7 @@ public:
     virtual void Init();                                                    // slot 0, 0x8015632C
     virtual void Begin();                                                   // slot 5, 0x801566B0
     virtual void End();                                                     // slot 6, 0x80156A58
-    virtual void BeginStep(F32 dt);                                         // slot 8, 0x8015685C
+    virtual void BeginStep();                                         // slot 8, 0x8015685C
     virtual void AfterSteps();                                              // slot 11, 0x8015692C
     virtual int AllowsCameraPitch();                                          // slot 23, 0x801827B0
     virtual int GetSaveSize();                                              // slot 25, 0x80156E20
@@ -1573,7 +1573,7 @@ public:
     virtual void Begin();                                                   // slot 5, 0x80162004
     virtual void End();                                                     // slot 6, 0x80162618
     virtual void Think();                                                   // slot 7, 0x801627EC
-    virtual void BeginStep(F32 dt);                                         // slot 8, 0x801827B8
+    virtual void BeginStep();                                         // slot 8, 0x801827B8
     virtual void Step(F32 dt);                                              // slot 9, 0x801827BC
     virtual void EndStep(F32 dt);                                           // slot 10, 0x801827C0
     virtual void AfterSteps();                                              // slot 11, 0x801632C4
@@ -1588,7 +1588,7 @@ public:
 SIZE_CHECK(AvatarRoamFlea, 0x508);
 OFFSET_CHECK(AvatarRoamFlea, anchor, 0x1A8);
 #ifdef UNIT_COPIES       // see game/unit.h
-inline void AvatarRoamFlea::BeginStep(F32 dt) {}
+inline void AvatarRoamFlea::BeginStep() {}
 inline void AvatarRoamFlea::Step(F32 dt) {}
 inline void AvatarRoamFlea::EndStep(F32 dt) {}
 #endif
@@ -1615,7 +1615,7 @@ public:
     virtual void End();                                                     // slot 6, 0x80004A90
     virtual void Think() {}                                                   // slot 7, 0x80005014
     virtual void AfterSteps() {}                                              // slot 11, 0x80005018
-    virtual void BeginStep(F32 dt) {}                                         // slot 8, 0x8000501C
+    virtual void BeginStep() {}                                         // slot 8, 0x8000501C
     virtual void Step(F32 dt) {}                                              // slot 9, 0x80005020
     virtual void EndStep(F32 dt) {}                                           // slot 10, 0x80005024
     virtual void HandleEvent(int id, void* data, CActor* sender) {}           // slot 21, 0x80005028
@@ -1800,7 +1800,7 @@ public:
     virtual void End();                                                     // slot 8, 0x8013182C
     virtual AvatarState* Continue();                                        // slot 9, 0x8013197C
     virtual void Update(F32 dt);                                            // slot 10, 0x80136664
-    virtual void Hit(const Vec3f& pos, const Vec3f& dir, int kind, int a, int b, float speed, float damage); // slot 11, 0x80138210
+    virtual void Hit(const Vec3f& pos, const Vec3f& dir, float speed, float damage, int kind, int a, int b); // slot 11, 0x80138210
     virtual int GetSaveSize();                                              // slot 12, 0x8013CD54
     virtual int Save(void* data, int save);                                 // slot 13, 0x8013CD90
 
@@ -1911,7 +1911,7 @@ public:
     virtual void Init();                                                    // slot 0, 0x8011E8BC
     virtual void TuningChanged();                                           // slot 1, 0x8011EBC8
     virtual void Begin();                                                   // slot 5, 0x8011F058
-    virtual void BeginStep(F32 dt);                                         // slot 8, 0x8011F11C
+    virtual void BeginStep();                                         // slot 8, 0x8011F11C
     virtual int AllowsCameraPitch();                                          // slot 23, 0x80182950
 
     void OnStick(F32 x, F32 y);
@@ -1961,7 +1961,7 @@ public:
     virtual void TuningChanged();                                           // slot 1, 0x8017B8B4
     virtual void UpdateAppear();                                         // slot 4, 0x8017C480
     virtual void Begin();                                                   // slot 5, 0x8017C050
-    virtual void BeginStep(F32 dt);                                         // slot 8, 0x8017C23C
+    virtual void BeginStep();                                         // slot 8, 0x8017C23C
     virtual int AllowsCameraPitch();                                          // slot 23, 0x80182958
 
     void On_8017BCDC(F32 x, F32 y) asm("AvatarArenaUpdraft__OnStick");
@@ -2032,7 +2032,7 @@ public:
     virtual AvatarState* Begin();                                           // slot 7, 0x80151AF4
     virtual void End();                                                     // slot 8, 0x80151DA8
     virtual AvatarState* Continue();                                        // slot 9, 0x80151DF8
-    virtual void Hit(const Vec3f& pos, const Vec3f& dir, int kind, int a, int b, float speed, float damage); // slot 11, 0x80152C38
+    virtual void Hit(const Vec3f& pos, const Vec3f& dir, float speed, float damage, int kind, int a, int b); // slot 11, 0x80152C38
     virtual int GetSaveSize();                                              // slot 12, 0x80152A80
     virtual int Save(void* data, int save);                                 // slot 13, 0x80152AD0
     virtual void Touch(void* other);                        // slot 14, 0x80152CD8
@@ -2109,7 +2109,7 @@ public:
     AvatarSwimState(CAvatar* avatar, AvatarModeSwim* mode); // 0x80150AD4
     virtual void Begin();                                                   // slot 5, 0x80150B20
     virtual void Think();                                                   // slot 7, 0x80150B4C
-    virtual void BeginStep(F32 dt);                                         // slot 8, 0x80150B70
+    virtual void BeginStep();                                         // slot 8, 0x80150B70
     virtual void Step(F32 dt);                                              // slot 9, 0x80150B94
     virtual void EndStep(F32 dt);                                           // slot 10, 0x80150BB8
     virtual void AfterSteps();                                              // slot 11, 0x80150BDC
@@ -2198,7 +2198,7 @@ public:
     virtual void Init();                                                    // slot 0, 0x80123B04
     virtual void TuningChanged();                                           // slot 1, 0x80123C28
     virtual void Begin();                                                   // slot 5, 0x80123CB8
-    virtual void BeginStep(F32 dt);                                         // slot 8, 0x801240F8
+    virtual void BeginStep();                                         // slot 8, 0x801240F8
     virtual void Step(F32 dt);                                              // slot 9, 0x8012421C
     virtual void DebugDraw();                                         // slot 27, 0x801242FC
 
@@ -2276,7 +2276,7 @@ public:
     virtual AvatarState* Begin();                                           // slot 7, 0x8014E160
     virtual void End();                                                     // slot 8, 0x8014E774
     virtual AvatarState* Continue();                                        // slot 9, 0x8014E88C
-    virtual void Hit(const Vec3f& pos, const Vec3f& dir, int kind, int a, int b, float speed, float damage); // slot 11, 0x8014F834
+    virtual void Hit(const Vec3f& pos, const Vec3f& dir, float speed, float damage, int kind, int a, int b); // slot 11, 0x8014F834
     virtual int GetSaveSize();                                              // slot 12, 0x801506D8
     virtual int Save(void* data, int save);                                 // slot 13, 0x801506F8
 
@@ -2297,7 +2297,7 @@ public:
     AvatarMountState(CAvatar* avatar, AvatarModeMount* mode); // 0x8012A4C8
     virtual void Begin();                                                   // slot 5, 0x8012A514
     virtual void Think();                                                   // slot 7, 0x8012A540
-    virtual void BeginStep(F32 dt);                                         // slot 8, 0x8012A544
+    virtual void BeginStep();                                         // slot 8, 0x8012A544
     virtual void Step(F32 dt);                                              // slot 9, 0x8012A568
     virtual void EndStep(F32 dt);                                           // slot 10, 0x8012A58C
     virtual void AfterSteps();                                              // slot 11, 0x8012A5B0
@@ -2434,7 +2434,7 @@ public:
     virtual AvatarState* Begin();                                           // slot 7, 0x80129FD4
     virtual void End();                                                     // slot 8, 0x8012A03C
     virtual AvatarState* Continue();                                        // slot 9, 0x8012A0B8
-    virtual void Hit(const Vec3f& pos, const Vec3f& dir, int kind, int a, int b, float speed, float damage); // slot 11, 0x8012A468
+    virtual void Hit(const Vec3f& pos, const Vec3f& dir, float speed, float damage, int kind, int a, int b); // slot 11, 0x8012A468
     virtual int GetSaveSize();                                              // slot 12, 0x8012A340
     virtual int Save(void* data, int save);                                 // slot 13, 0x8012A360
 
@@ -2569,7 +2569,7 @@ public:
     AvatarFloatState(CAvatar* avatar, AvatarModeFloat* mode); // 0x801680C8
     virtual void Begin();                                                   // slot 5, 0x80168114
     virtual void Think();                                                   // slot 7, 0x80168140
-    virtual void BeginStep(F32 dt);                                         // slot 8, 0x80168178
+    virtual void BeginStep();                                         // slot 8, 0x80168178
     virtual void Step(F32 dt);                                              // slot 9, 0x801681B0
     virtual void EndStep(F32 dt);                                           // slot 10, 0x801681E8
     virtual void AfterSteps();                                              // slot 11, 0x80168220
@@ -2603,7 +2603,7 @@ public:
     virtual void UpdateAppear();                                         // slot 4, 0x80169580
     virtual void Begin();                                                   // slot 5, 0x8016939C
     virtual void End();                                                     // slot 6, 0x8016957C
-    virtual void BeginStep(F32 dt);                                         // slot 8, 0x8016A1B0
+    virtual void BeginStep();                                         // slot 8, 0x8016A1B0
     virtual void Step(F32 dt);                                              // slot 9, 0x8016A59C
     virtual void EndStep(F32 dt);                                           // slot 10, 0x8016A290
     virtual CollisionInterface* GetCollision(CStageEntity* other);       // slot 14, 0x8016A880
@@ -2658,7 +2658,7 @@ public:
     virtual AvatarState* Begin();                                           // slot 7, 0x80166C34
     virtual void End();                                                     // slot 8, 0x80166C84
     virtual AvatarState* Continue();                                        // slot 9, 0x80166CBC
-    virtual void Hit(const Vec3f& pos, const Vec3f& dir, int kind, int a, int b, float speed, float damage); // slot 11, 0x80166E84
+    virtual void Hit(const Vec3f& pos, const Vec3f& dir, float speed, float damage, int kind, int a, int b); // slot 11, 0x80166E84
     virtual int GetSaveSize();                                              // slot 12, 0x80166D38
     virtual int Save(void* data, int save);                                 // slot 13, 0x80166D40
     virtual void ThinkStep();                                     // slot 14, 0x80182A0C
@@ -2720,7 +2720,7 @@ public:
     virtual void TuningChanged();                                           // slot 1, 0x80124648
     virtual void Begin();                                                   // slot 5, 0x801257EC
     virtual void Think();                                                   // slot 7, 0x8012464C
-    virtual void BeginStep(F32 dt);                                         // slot 8, 0x80124658
+    virtual void BeginStep();                                         // slot 8, 0x80124658
     virtual void Step(F32 dt);                                              // slot 9, 0x8012465C
     virtual void EndStep(F32 dt);                                           // slot 10, 0x801257A4
     virtual void AfterSteps();                                              // slot 11, 0x801257A8
@@ -2948,7 +2948,7 @@ public:
     virtual void Begin();                                                   // slot 5, 0x80176698
     virtual void End();                                                     // slot 6, 0x801768AC
     virtual void Think();                                                   // slot 7, 0x8016D3C4
-    virtual void BeginStep(F32 dt);                                         // slot 8, 0x8016DD7C
+    virtual void BeginStep();                                         // slot 8, 0x8016DD7C
     virtual void Step(F32 dt);                                              // slot 9, 0x8016DD80
     virtual void EndStep(F32 dt);                                           // slot 10, 0x8016F6CC
     virtual void AfterSteps();                                              // slot 11, 0x8016F8F4

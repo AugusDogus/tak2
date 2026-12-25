@@ -36,7 +36,7 @@ public:
     virtual void Step(F32 dt);                                     // slot 15, 0x800A17F0
     virtual void PostUpdate();                                           // slot 16, 0x800A1BFC
     virtual void AdjustInstanceMatrix();                                           // slot 21, 0x800A102C
-    virtual void BeginStep(F32 dt);                               // slot 25, 0x800A1A84
+    virtual void BeginStep();                               // slot 25, 0x800A1A84
     virtual CActor* GetActor();                               // RigidBodyInterface slot 5, 0x801832A8
     virtual int GetSurfaceType(const Vec3f& point, const Vec3f& dir, int part); // RigidBodyInterface slot 11, 0x801832A0
 };
@@ -129,7 +129,7 @@ public:
     virtual void PreUpdate();                                           // slot 14, 0x8008CA94
     virtual int GetSaveSize();                                            // slot 22, 0x80092A00
     virtual int SaveRestore(void* record, int save);                      // slot 23, 0x80092A3C
-    virtual void BeginStep(F32 dt);                               // slot 25, 0x8008CB30
+    virtual void BeginStep();                               // slot 25, 0x8008CB30
     virtual int TryGrab(CActor* other, Contact* contact);       // slot 32, 0x8008BC84
     virtual void OnTouched(CActor* other, Contact* contact);      // slot 33, 0x8008BC8C
     virtual int HitByWeapon(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 a, F32 b,

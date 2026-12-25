@@ -24,7 +24,7 @@ void AvatarRoamState::Begin()
 }
 
 void AvatarRoamState::Think() { AvatarModeRoam__UpdateScriptLimits(mode); }
-void AvatarRoamState::BeginStep(F32 dt) { AvatarModeRoam__BeginStep(mode); }
+void AvatarRoamState::BeginStep() { AvatarModeRoam__BeginStep(mode); }
 void AvatarRoamState::Step(F32 dt) { AvatarModeRoam__Step(mode, dt); }
 void AvatarRoamState::EndStep(F32 dt) { AvatarModeRoam__EndStep(mode, dt); }
 void AvatarRoamState::AfterSteps() { AvatarModeRoam__AfterSteps(mode); }

@@ -8,7 +8,6 @@
 #include "game/script.h"
 #include "game/texture.h"
 #include "game/variables.h"
-#include "game/vtab.h"
 #include "game/world.h"
 #include "game/inline/avatar_helpers.h"
 #include "game/inline/helpers.h"
@@ -565,14 +564,8 @@ void CAvatar::PreUpdate()
     AvatarTuning__BlendCollision(&tuning);
 }
 
-// The states do not get the length of the step here, unlike in the next two.
-struct StepStarter {
-    S32 unk_0;
-    VS8(unused) virtual void BeginStep();
-};
-
 // Keeps the values from before the step.
-void CAvatar::BeginStep(F32 dt)
+void CAvatar::BeginStep()
 {
     if (!inWorld) return;
     CAvatar__ResetBounds(this);
@@ -581,7 +574,7 @@ void CAvatar::BeginStep(F32 dt)
     stepRot.Assign(rot);
     stepVel = vel;
     stepAngVel = angVel;
-    ((StepStarter*)(AvatarState*)state)->BeginStep();
+    state->BeginStep();
 }
 
 void CAvatar::Move(F32 dt)

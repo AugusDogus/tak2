@@ -90,7 +90,7 @@ void AvatarRoamGuardian::Begin()
     light = 0;
 }
 
-void AvatarRoamGuardian::BeginStep(F32 dt)
+void AvatarRoamGuardian::BeginStep()
 {
     gWorld->hud->ShowHealth(0);
     AvatarModeRoam__BeginStep(mode);
