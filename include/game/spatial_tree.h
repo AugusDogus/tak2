@@ -22,14 +22,14 @@ inline SpatialEntry::SpatialEntry(CStageEntity* e)
     node = 0;
     entity = e;
 }
-inline int IsNull(const void* p) { return p == 0; }
-// Gives an entity its entry. CActorMgr__Advance puts it into a node. The detour through `node` and IsNull, and the last line, make the
+inline int IsNoEntry(const void* p) { return p == 0; }
+// Gives an entity its entry. CActorMgr__Advance puts it into a node. The detour through `node` and IsNoEntry, and the last line, make the
 // code come out right.
 inline void AddEntry(SpatialTree* tree, CStageEntity* entity)
 {
     void* node = tree->entryPool.Alloc();
     SpatialEntry* entry = (SpatialEntry*)node;
-    if (IsNull(entry)) return;
+    if (IsNoEntry(entry)) return;
     new (entry) SpatialEntry(entity);
     tree->all.Add(entry);
     entry = 0;

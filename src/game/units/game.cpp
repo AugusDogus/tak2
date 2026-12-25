@@ -11,6 +11,9 @@
 #include "game/level_script.h"
 #include "game/dinky_hud.h"
 #include "game/devices.h"
+// Nothing here calls the functions of this one, but the 13 constants in them count: the number of constants before the first file
+// decides the order of two loads in AudioOptionsMenu::Setup. It is retail's with 3 fewer to 12 more of them than now.
+#include "game/spatial_tree.h"
 
 #include "game/level/cutscene_commands.cpp"
 #include "game/level/cutscene_commands_2.cpp"
