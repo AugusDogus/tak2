@@ -18,54 +18,45 @@
 // ppcdiff-run: PPC_RET=fn_80099780=0 PPC_POKE=a1+0x770=10,a1+0x774=11,a1+0x778=12,a1+0x77c=7,a1+0x780=8
 // ppcdiff-run: PPC_RET=fn_80099780=0 PPC_POKE=a1+0x770=11,a1+0x774=12,a1+0x778=7,a1+0x77c=8,a1+0x780=9
 #include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
-struct Vec3f3 { F32 x, y, z; };
+#include "math/vec.h"
+struct Floater;
 extern "C" {
-extern char lbl_80355A44[], lbl_8034BB90[];
-extern F32 lbl_80355A70[1], lbl_80355A74[1], lbl_80355A78[1], lbl_80355A7C[1], lbl_80355A80[1], lbl_80355A84[1], lbl_80355A88[1];
-char* fn_80099780(char*, const char*, char*, char*, char*, int, float);   // create an effect by name; in a5=3
-void fn_800DF4AC(char*, float);
-void fn_800DF4B4(char*, int);
-extern char lbl_803537F8[], lbl_80353808[], lbl_8035381C[], lbl_8035382C[], lbl_80353840[], lbl_80353850[];
+Floater* fn_80099780(const char* type, const char* model, const char*, const char*, const Vec3f& pos, int, float yaw);   // create an actor
+void fn_800DF4AC(Floater*, float);
+void fn_800DF4B4(Floater*, int);
 }
-
-// Spawns up to five groups of the floater effects around the actor (modes p+0x770/0x774/0x778/0x77c/0x780 pick one of six
-// names; the first group at the actor, the others at (+-K, 0, +-K) offsets); each effect gets the scale p+0x784 and the id p+0x76c.
-// A failed creation ends the function.
-static inline const char* Name(int m) {
-    switch (m - 6) {
-    case 1: return lbl_803537F8;
-    case 2: return lbl_80353808;
-    case 3: return lbl_8035381C;
-    case 4: return lbl_8035382C;
-    case 5: return lbl_80353840;
-    case 6: return lbl_80353850;
+struct River {
+    char p0[0x34];
+    Vec3f pos;                  // 0x34
+    char p40[0x76c - 0x40];
+    S32 id;                     // 0x76c
+    S32 mode[5];                // 0x770
+    F32 speed;                  // 0x784
+    const Vec3f& Pos() const { return pos; }
+};
+// Spawns up to five floaters around the actor: each mode[] picks one of six models, the first floater is at the actor,
+// the others at (+-K, 0, +-K) from it; each gets the actor's speed and id. A failed creation ends the function.
+// `at` declares the position v in the arm that uses it.
+#define SPAWN(name, at, yaw) { \
+        at; \
+        f = fn_80099780("River Floater", name, "", "", v, -1, yaw); \
+        if (!f) return; \
+        fn_800DF4AC(f, p->speed); \
+        fn_800DF4B4(f, p->id); \
     }
-    return 0;
-}
-
-static inline int Spawn(char* p, int mode, char* pos, float scale) {
-    const char* n = Name(mode);
-    if (n == 0) return 1;
-    char* o = fn_80099780(lbl_80355A44, n, lbl_8034BB90, lbl_8034BB90, pos, -1, scale);
-    if (o == 0) return 0;
-    fn_800DF4AC(o, F(float, p, 0x784));
-    fn_800DF4B4(o, F(int, p, 0x76c));
-    return 1;
-}
-
-extern "C" void fn_80090BC4(char* p) {
-    if (!Spawn(p, F(int, p, 0x770), p + 0x34, lbl_80355A70[0])) return;
-    PORT_TEMP0(Vec3f3, a);
-    a.x = F(float, p, 0x34) - lbl_80355A74[0]; a.y = F(float, p, 0x38); a.z = F(float, p, 0x3c) - lbl_80355A74[0];
-    if (!Spawn(p, F(int, p, 0x774), (char*)&a, lbl_80355A78[0])) return;
-    PORT_TEMP0(Vec3f3, b);
-    b.x = F(float, p, 0x34) + lbl_80355A74[0]; b.y = F(float, p, 0x38); b.z = F(float, p, 0x3c) + lbl_80355A74[0];
-    if (!Spawn(p, F(int, p, 0x778), (char*)&b, lbl_80355A7C[0])) return;
-    PORT_TEMP0(Vec3f3, c);
-    c.x = F(float, p, 0x34) - lbl_80355A80[0]; c.y = F(float, p, 0x38); c.z = F(float, p, 0x3c) - lbl_80355A80[0];
-    if (!Spawn(p, F(int, p, 0x77c), (char*)&c, lbl_80355A84[0])) return;
-    PORT_TEMP0(Vec3f3, d);
-    d.x = F(float, p, 0x34) + lbl_80355A80[0]; d.y = F(float, p, 0x38); d.z = F(float, p, 0x3c) + lbl_80355A80[0];
-    Spawn(p, F(int, p, 0x780), (char*)&d, lbl_80355A88[0]);
+#define GROUP(m, at, yaw) \
+    if (m == 7) SPAWN("RR2_FloaterA", at, yaw) \
+    else if (m == 8) SPAWN("RR2_FloaterADark", at, yaw) \
+    else if (m == 9) SPAWN("RR2_FloaterB", at, yaw) \
+    else if (m == 10) SPAWN("RR2_FloaterBDark", at, yaw) \
+    else if (m == 11) SPAWN("RR2_FloaterC", at, yaw) \
+    else if (m == 12) SPAWN("RR2_FloaterCDark", at, yaw)
+extern "C" void fn_80090BC4(River* p)
+{
+    Floater* f;
+    GROUP(p->mode[0], const Vec3f& v = p->pos, 0.0f)
+    GROUP(p->mode[1], PORT_TEMP(Vec3f, v)(p->Pos().x - 1.25f, p->Pos().y, p->Pos().z - 1.25f), 2.0f)
+    GROUP(p->mode[2], PORT_TEMP(Vec3f, v)(p->Pos().x + 1.25f, p->Pos().y, p->Pos().z + 1.25f), 3.0f)
+    GROUP(p->mode[3], PORT_TEMP(Vec3f, v)(p->Pos().x - 2.5f, p->Pos().y, p->Pos().z - 2.5f), 4.0f)
+    GROUP(p->mode[4], PORT_TEMP(Vec3f, v)(p->Pos().x + 2.5f, p->Pos().y, p->Pos().z + 2.5f), 5.0f)
 }

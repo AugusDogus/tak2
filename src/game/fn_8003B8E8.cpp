@@ -2,41 +2,50 @@
 // ppcdiff-run: PPC_POKE=a1+0x50=0,0x80405B70=0,0x80405B74=0
 // ppcdiff-run: PPC_POKE=a1+0x50=0,0x80405B70=1,0x80405B74=1
 // ppcdiff-run: PPC_POKE=a1+0x50=0,0x80405B70=1,0x80405B74=0
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
+struct Quad;
+struct Letterbox {
+    char pad0[0x50];
+    GP(Quad) bottom;   // 0x50
+    GP(Quad) top;      // 0x54
+};
 extern "C" {
-extern const F32 lbl_8034BDBC[];      // 0.0
-extern const F32 lbl_8034BDC0[];      // 1.0
-extern const F32 lbl_8034BDC4[];      // 0.05
-extern const F32 lbl_8034BDC8[];      // 0.95
 extern S32 lbl_80404E78;
-extern Vec3f lbl_803BF144[4];           // bottom bar corners (guarded function-local static of the original, guard lbl_80405B70)
-extern Vec3f lbl_803BF174[4];           // top bar corners (guard lbl_80405B74)
-extern S32 lbl_80405B70, lbl_80405B74;
-void* fn_8029F2E4(int, int, int, int, Vec3f*, void*, S32*, int);   // screen quad
+extern Vec3f lbl_803BF144[4];            // bottom bar corners
+extern Vec3f lbl_803BF174[4];            // top bar corners
+extern S32 lbl_80405B70, lbl_80405B74;   // guards of the function-level statics
+Quad* fn_8029F2E4(int id, int, int, int, Vec3f* corners, void*, S32* color, int);   // screen quad
 }
 
-// Create the two letterbox bars (bottom and top 5% of the screen) if not created yet. The
-// original's corner tables are guarded function-local statics (lbl_803BF144, lbl_803BF174), used here at their own
-// addresses: the quads keep pointers to them.
-extern "C" void fn_8003B8E8(char* p) {
-    if (F(void*, p, 0x50)) return;
+// Create the two letterbox bars (bottom and top 5% of the screen) if not created yet.
+extern "C" void fn_8003B8E8(Letterbox* p) {
+    if (p->bottom) return;
+    // function-level statics; fn_8029F2E4 keeps pointers to them, so the host build fills the guest copies
+#ifndef TAK2_HOST
+    static Vec3f bottom[4] = {
+        Vec3f(0.0f, 0.0f, 0.0f), Vec3f(1.0f, 0.0f, 0.0f), Vec3f(1.0f, 0.05f, 0.0f), Vec3f(0.0f, 0.05f, 0.0f),
+    };
+    static Vec3f top[4] = {
+        Vec3f(0.0f, 0.95f, 0.0f), Vec3f(1.0f, 0.95f, 0.0f), Vec3f(1.0f, 1.0f, 0.0f), Vec3f(0.0f, 1.0f, 0.0f),
+    };
+#else
     Vec3f* bottom = lbl_803BF144;
-    if (!lbl_80405B70) {
-        lbl_80405B70 = 1;
-        bottom[0] = Vec3f(lbl_8034BDBC[0], lbl_8034BDBC[0], lbl_8034BDBC[0]);
-        bottom[1] = Vec3f(lbl_8034BDC0[0], lbl_8034BDBC[0], lbl_8034BDBC[0]);
-        bottom[2] = Vec3f(lbl_8034BDC0[0], lbl_8034BDC4[0], lbl_8034BDBC[0]);
-        bottom[3] = Vec3f(lbl_8034BDBC[0], lbl_8034BDC4[0], lbl_8034BDBC[0]);
-    }
     Vec3f* top = lbl_803BF174;
-    if (!lbl_80405B74) {
-        lbl_80405B74 = 1;
-        top[0] = Vec3f(lbl_8034BDBC[0], lbl_8034BDC8[0], lbl_8034BDBC[0]);
-        top[1] = Vec3f(lbl_8034BDC0[0], lbl_8034BDC8[0], lbl_8034BDBC[0]);
-        top[2] = Vec3f(lbl_8034BDC0[0], lbl_8034BDC0[0], lbl_8034BDBC[0]);
-        top[3] = Vec3f(lbl_8034BDBC[0], lbl_8034BDC0[0], lbl_8034BDBC[0]);
+    if (!lbl_80405B70) {
+        bottom[0].Set(0.0f, 0.0f, 0.0f);
+        bottom[1].Set(1.0f, 0.0f, 0.0f);
+        bottom[2].Set(1.0f, 0.05f, 0.0f);
+        bottom[3].Set(0.0f, 0.05f, 0.0f);
+        lbl_80405B70 = 1;
     }
-    F(void*, p, 0x50) = fn_8029F2E4(0x12345678, 0, 0xffff, 0x20, bottom, 0, &lbl_80404E78, -1);
-    F(void*, p, 0x54) = fn_8029F2E4(0x12345678, 0, 0xffff, 0x20, top, 0, &lbl_80404E78, -1);
+    if (!lbl_80405B74) {
+        top[0].Set(0.0f, 0.95f, 0.0f);
+        top[1].Set(1.0f, 0.95f, 0.0f);
+        top[2].Set(1.0f, 1.0f, 0.0f);
+        top[3].Set(0.0f, 1.0f, 0.0f);
+        lbl_80405B74 = 1;
+    }
+#endif
+    p->bottom = fn_8029F2E4(0x12345678, 0, 0xffff, 0x20, bottom, 0, &lbl_80404E78, -1);
+    p->top = fn_8029F2E4(0x12345678, 0, 0xffff, 0x20, top, 0, &lbl_80404E78, -1);
 }

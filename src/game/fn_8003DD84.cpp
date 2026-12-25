@@ -1,91 +1,119 @@
 #include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
+#include "game/vtab.h"
+// Button of a pad: previous and current state.
+struct Button { S32 prev, cur; };
+struct Pad {
+    Button button[15];
+    int Pressed(int i) { int r = 0; if (button[i].prev == 0) r = button[i].cur == 1; return r; }
+};
+struct Pads {
+    VS4(a) VS2(b)
+    virtual int HasPad(int player);      // vtable +0x38
+    VS2(c) VS1(d)
+    virtual Pad* State(int player);      // vtable +0x58
+};
+struct Hud { char pad0[0x8ae00]; S32 f8ae00; };
+struct Game { char pad0[0x388c]; GP(Hud) hud; };
+struct FrontEnd {
+    char pad0[0xac];
+    S32 screen;       // 0xac
+    char padb0[0x4];
+    S32 cheat[3];     // 0xb4
+};
+// Menu screen: the input callbacks used below.
+struct Screen {
+    char pad0[0x8];
+    VS8(a) VS2(b) VS1(c)
+    virtual void OnStickUp();      // vtable +0x60
+    virtual void OnStickDown();    // vtable +0x68
+    virtual void OnStickLeft();    // vtable +0x70
+    virtual void OnStickRight();   // vtable +0x78
+    virtual void On40();           // vtable +0x80
+    virtual void On38();           // vtable +0x88
+    virtual void On28();           // vtable +0x90
+    virtual void On30();           // vtable +0x98
+    virtual void On68();           // vtable +0xa0
+    virtual void On70();           // vtable +0xa8
+};
+struct MenuScreen : Screen {
+    S32 delay;                // 0xc
+    char pad10[0x344cc];
+    S32 player;               // 0x344dc
+    S32 numPlayers;           // 0x344e0
+};
 extern "C" {
-// gptr=lbl_80404EDC
-extern char* lbl_80404F64;               // game globals
-extern char* lbl_80404EDC;               // front-end state (+0xac screen, +0xb4/b8/bc cheat flags)
-extern char* lbl_804055C4;               // pad manager
+extern GP(Game) lbl_80404F64;
+extern GP(FrontEnd) lbl_80404EDC;
+extern GP(Pads) lbl_804055C4;
 extern S32 lbl_80405C38;
 extern S32 lbl_80404E8C;                 // number of inputs recorded
-extern S32 lbl_8039115C[];               // ring of the last 8 input masks
-extern S32 lbl_803910FC[], lbl_8039111C[], lbl_8039113C[];   // cheat input sequences
-extern F32 lbl_8034C66C[], lbl_8034C670[];
-extern char lbl_8034C660[];
-void fn_801C09A4(char*, int, float, float);   // play a sound
+extern S32 lbl_8039115C[8];              // ring of the last 8 input masks
+extern S32 lbl_803910FC[8], lbl_8039111C[8], lbl_8039113C[8];   // cheat input sequences
+int fn_801C09A4(const char*, float, int, float);   // play a sound
 int fn_8003CD40(int);
 int fn_8003CE3C(int);
 int fn_8003CF38(int);
 int fn_8003D034(int);
 }
 
-// Pad manager: vptr at +0; entry +0x38 tells if pad i is active, entry +0x58 returns its state.
-// Menu screen with vptr at +8: entries 0x60.. are the input callbacks used below.
-#define VTHIS(o, vo, d) ((char*)(o) + F(S16, F(char*, o, vo), d))
-#define VFN(R, args, o, vo, d) PORT_FNAT(R, args, F(char*, o, vo), (d) + 4)
-#define PADS(d) VFN(char*, (char*, int), lbl_804055C4, 0, d)(VTHIS(lbl_804055C4, 0, d), i)
-#define SCR(d) VFN(void, (char*), p, 8, d)(VTHIS(p, 8, d))
-
-// Button edge: previous state 0, current state 1.
-static inline int Edge(char* s, int a) {
-    int r = 0;
-    if (F(S32, s, a) == 0) r = F(S32, s, a + 4) == 1;
-    return r;
-}
-
-// Does the last-8 input ring match the sequence? Plays the confirm sound and sets the flag.
-#define CHEAT(tbl, flag) \
-    for (int j = 0; j <= 7; j++) { \
-        if (!(tbl[j] & lbl_8039115C[(j + lbl_80404E8C) % 8])) break; \
-        if (j == 7) { \
-            fn_801C09A4(lbl_8034C660, 0, lbl_8034C66C[0], lbl_8034C670[0]); \
-            F(S32, lbl_80404EDC, flag) = 1; \
-        } \
-    }
-
 // Menu screen update: counts down the delay, then reads every active pad, records its button
 // edges in the input ring (cheat codes) and dispatches the edges to the screen callbacks.
-extern "C" void fn_8003DD84(char* p) {
-    if (F(S32, p, 0xc) > 0) {
-        F(S32, p, 0xc) = F(S32, p, 0xc) - 1;
+extern "C" void fn_8003DD84(MenuScreen* p) {
+    if (p->delay > 0) {
+        p->delay--;
         return;
     }
     if (lbl_80405C38 == 0) {
-    if (F(S32, F(GP(char), lbl_80404F64, 0x388c), 0x8ae00) != -1) return;
-    char* b = p + 0x30000;
-    for (int i = 0; i < F(S32, b, 0x44e0); i++) {
-        if (!PADS(0x38)) continue;
-        F(S32, b, 0x44dc) = i;
-        char* s = PADS(0x58);
-        if (!s) continue;
-        int mask = 0;
-        if (F(S32, lbl_80404EDC, 0xac) == 0) {
-            if (Edge(s, 0x40)) mask = 1;
-            if (Edge(s, 0x28)) mask |= 2;
-            if (Edge(s, 0x38)) mask |= 4;
-            if (Edge(s, 0x48)) mask |= 8;
-            if (Edge(s, 0x50)) mask |= 0x10;
-            if (mask) {
-                int n = lbl_80404E8C;
-                lbl_8039115C[n % 8] = mask;
-                lbl_80404E8C = n + 1;
-                CHEAT(lbl_803910FC, 0xb4)
-                CHEAT(lbl_8039111C, 0xb8)
-                CHEAT(lbl_8039113C, 0xbc)
+        if (lbl_80404F64->hud->f8ae00 != -1) return;
+        for (int i = 0; i < p->numPlayers; i++) {
+            if (!lbl_804055C4->HasPad(i)) continue;
+            p->player = i;
+            Pad* s = lbl_804055C4->State(i);
+            if (!s) continue;
+            int mask = 0;
+            if (lbl_80404EDC->screen == 0) {
+                if (s->Pressed(8)) mask |= 1;
+                if (s->Pressed(5)) mask |= 2;
+                if (s->Pressed(7)) mask |= 4;
+                if (s->Pressed(9)) mask |= 8;
+                if (s->Pressed(10)) mask |= 0x10;
+                if (mask) {
+                    int j;
+                    lbl_8039115C[lbl_80404E8C % 8] = mask;
+                    lbl_80404E8C++;
+                    for (j = 0; j <= 7 && (lbl_803910FC[j] & lbl_8039115C[(j + lbl_80404E8C) % 8]); j++) {
+                        if (j == 7) {
+                            fn_801C09A4("menu_entry", 1.0f, 0, 0.0f);
+                            lbl_80404EDC->cheat[0] = 1;
+                        }
+                    }
+                    for (j = 0; j <= 7 && (lbl_8039111C[j] & lbl_8039115C[(j + lbl_80404E8C) % 8]); j++) {
+                        if (j == 7) {
+                            fn_801C09A4("menu_entry", 1.0f, 0, 0.0f);
+                            lbl_80404EDC->cheat[1] = 1;
+                        }
+                    }
+                    for (j = 0; j <= 7 && (lbl_8039113C[j] & lbl_8039115C[(j + lbl_80404E8C) % 8]); j++) {
+                        if (j == 7) {
+                            fn_801C09A4("menu_entry", 1.0f, 0, 0.0f);
+                            lbl_80404EDC->cheat[2] = 1;
+                        }
+                    }
+                }
             }
+            if (fn_8003CD40(i)) p->OnStickUp();
+            if (fn_8003CE3C(i)) p->OnStickDown();
+            if (fn_8003CF38(i)) p->OnStickLeft();
+            if (fn_8003D034(i)) p->OnStickRight();
+            if (s->Pressed(8)) p->On40();
+            if (s->Pressed(6)) p->On30();
+            if (s->Pressed(5)) p->On28();
+            if (s->Pressed(7)) p->On38();
+            if (s->Pressed(13)) p->On68();
+            if (s->Pressed(14)) p->On70();
         }
-        if (fn_8003CD40(i)) SCR(0x60);
-        if (fn_8003CE3C(i)) SCR(0x68);
-        if (fn_8003CF38(i)) SCR(0x70);
-        if (fn_8003D034(i)) SCR(0x78);
-        if (Edge(s, 0x40)) SCR(0x80);
-        if (Edge(s, 0x30)) SCR(0x98);
-        if (Edge(s, 0x28)) SCR(0x90);
-        if (Edge(s, 0x38)) SCR(0x88);
-        if (Edge(s, 0x68)) SCR(0xa0);
-        if (Edge(s, 0x70)) SCR(0xa8);
-    }
     } else {
-        SCR(0x98);
+        p->On30();
     }
 }
 // ppcdiff-run: PPC_POKE=a1+0xc=0x3,0x80405C38=0x0,0x80404F64=0x92300000,0x9230388c=0x92310000,0x9239ae00=0xffffffff,a1+0x344e0=0x1,0x80404EDC=0x92400000,0x924000ac=0x0,0x80404E8C=0x12,0x92320028=0x0,0x9232002c=0x1,0x92320030=0x0,0x92320034=0x1,0x92320038=0x0,0x9232003c=0x1,0x92320040=0x0,0x92320044=0x1,0x92320048=0x0,0x9232004c=0x1,0x92320050=0x0,0x92320054=0x1,0x92320068=0x0,0x9232006c=0x1,0x92320070=0x0,0x92320074=0x1,0x8039115c=0x1f,0x80391160=0x1f,0x80391164=0x1f,0x80391168=0x1f,0x8039116c=0x1f,0x80391170=0x1f,0x80391174=0x1f,0x80391178=0x1f PPC_VRET=0x92320000 PPC_SEEDSTUB=1

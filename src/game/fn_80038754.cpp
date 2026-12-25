@@ -1,102 +1,180 @@
 #include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
-extern "C" {
-extern S32 lbl_80405B68;                       // set once the rotation builder has run
-float fn_8018D424(float);                      // sinf
-float fn_8018D25C(float);                      // cosf
-void fn_8020FA64(void*, void*);                // angles -> matrix
-}
+struct M4;
+extern "C" float fn_8018D424(float x);   // sinf
+extern "C" float fn_8018D25C(float x);   // cosf
+extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+struct Vec3 {
+    F32 x, y, z;
+    Vec3() {}
+    Vec3(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+};
+struct M4 {
+    F32 m[4][4];
+    M4() {}
+    M4& operator=(const M4& o)
+    {
+        m[0][0] = o.m[0][0];
+        m[0][1] = o.m[0][1];
+        m[0][2] = o.m[0][2];
+        m[0][3] = o.m[0][3];
+        m[1][0] = o.m[1][0];
+        m[1][1] = o.m[1][1];
+        m[1][2] = o.m[1][2];
+        m[1][3] = o.m[1][3];
+        m[2][0] = o.m[2][0];
+        m[2][1] = o.m[2][1];
+        m[2][2] = o.m[2][2];
+        m[2][3] = o.m[2][3];
+        m[3][0] = o.m[3][0];
+        m[3][1] = o.m[3][1];
+        m[3][2] = o.m[3][2];
+        m[3][3] = o.m[3][3];
+        return *this;
+    }
+    // *this = a * b for affine matrices
+    void Mul(const M4& a, const M4& b)
+    {
+        PORT_TEMP0(M4, t);
+        float b00 = b.m[0][0];
+        float b10 = b.m[1][0];
+        float b20 = b.m[2][0];
+        float b30 = b.m[3][0];
+        float b01 = b.m[0][1];
+        float b11 = b.m[1][1];
+        float b21 = b.m[2][1];
+        float b31 = b.m[3][1];
+        float b02 = b.m[0][2];
+        float b12 = b.m[1][2];
+        float b22 = b.m[2][2];
+        float b32 = b.m[3][2];
+        float x, y, z;
+        x = a.m[0][0];
+        y = a.m[0][1];
+        z = a.m[0][2];
+        t.m[0][0] = x * b00 + y * b10 + z * b20;
+        t.m[0][1] = x * b01 + y * b11 + z * b21;
+        t.m[0][2] = x * b02 + y * b12 + z * b22;
+        t.m[0][3] = 0.0f;
+        x = a.m[1][0];
+        y = a.m[1][1];
+        z = a.m[1][2];
+        t.m[1][0] = x * b00 + y * b10 + z * b20;
+        t.m[1][1] = x * b01 + y * b11 + z * b21;
+        t.m[1][2] = x * b02 + y * b12 + z * b22;
+        t.m[1][3] = 0.0f;
+        x = a.m[2][0];
+        y = a.m[2][1];
+        z = a.m[2][2];
+        t.m[2][0] = x * b00 + y * b10 + z * b20;
+        t.m[2][1] = x * b01 + y * b11 + z * b21;
+        t.m[2][2] = x * b02 + y * b12 + z * b22;
+        t.m[2][3] = 0.0f;
+        x = a.m[3][0];
+        y = a.m[3][1];
+        z = a.m[3][2];
+        t.m[3][0] = x * b00 + y * b10 + z * b20 + b30;
+        t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
+        t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
+        t.m[3][3] = 1.0f;
+        fn_8000FBA0(this, &t);
+    }
+    void SetRotX(float a)
+    {
+        float s = fn_8018D424(a), c = fn_8018D25C(a);
+        m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = c; m[1][2] = s; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = -s; m[2][2] = c; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    void SetRotY(float a)
+    {
+        float s = fn_8018D424(a), c = fn_8018D25C(a);
+        m[0][0] = c; m[0][1] = 0.0f; m[0][2] = -s; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = s; m[2][1] = 0.0f; m[2][2] = c; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    void SetRotZ(float a)
+    {
+        float s = fn_8018D424(a), c = fn_8018D25C(a);
+        m[0][0] = c; m[0][1] = s; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = -s; m[1][1] = c; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+};
 
-struct Mtx44 { F32 m[4][4]; };
-extern "C" Mtx44 lbl_803BF0F8;                 // shared result matrix
-extern "C" void fn_8000FBA0(Mtx44* dst, const Mtx44* src);   // matrix copy in a2=16f
+struct Command {
+    char pad0[0x74];
+    Vec3 angles;        // 0x74
+    char pad80[0xb0];
+    U32 flags;          // 0x130
+};
+extern "C" void fn_8020FA64(Vec3* angles, M4* out);   // angles -> matrix, generic
+extern "C" M4 lbl_803BF0F8;       // guest copy of the function-level static
+extern "C" S32 lbl_80405B68;      // and its guard
 
-// Elementary rotations (row vectors, translation row zero).
-static inline void RotX(Mtx44& m, float a) {
-    float s = fn_8018D424(a), c = fn_8018D25C(a);
-    float z = 0.0f, one = 1.0f;
-    m.m[0][0] = one; m.m[0][1] = z; m.m[0][2] = z; m.m[0][3] = z;
-    m.m[1][0] = z; m.m[1][1] = c; m.m[1][2] = s; m.m[1][3] = z;
-    m.m[2][0] = z; m.m[2][1] = -s; m.m[2][2] = c; m.m[2][3] = z;
-    m.m[3][0] = z; m.m[3][1] = z; m.m[3][2] = z; m.m[3][3] = one;
-}
-static inline void RotY(Mtx44& m, float a) {
-    float s = fn_8018D424(a), c = fn_8018D25C(a);
-    float z = 0.0f, one = 1.0f;
-    m.m[0][0] = c; m.m[0][1] = z; m.m[0][2] = -s; m.m[0][3] = z;
-    m.m[1][0] = z; m.m[1][1] = one; m.m[1][2] = z; m.m[1][3] = z;
-    m.m[2][0] = s; m.m[2][1] = z; m.m[2][2] = c; m.m[2][3] = z;
-    m.m[3][0] = z; m.m[3][1] = z; m.m[3][2] = z; m.m[3][3] = one;
-}
-static inline void RotZ(Mtx44& m, float a) {
-    float s = fn_8018D424(a), c = fn_8018D25C(a);
-    float z = 0.0f, one = 1.0f;
-    m.m[0][0] = c; m.m[0][1] = s; m.m[0][2] = z; m.m[0][3] = z;
-    m.m[1][0] = -s; m.m[1][1] = c; m.m[1][2] = z; m.m[1][3] = z;
-    m.m[2][0] = z; m.m[2][1] = z; m.m[2][2] = one; m.m[2][3] = z;
-    m.m[3][0] = z; m.m[3][1] = z; m.m[3][2] = z; m.m[3][3] = one;
-}
-
-// t = a * Rot(angle) for the elementary rotations (the rotation's zero terms are folded away; the
-// translation row is rotated like the others, column 3 is (0, 0, 0, 1)).
-#define ROW(i, body) { float x = a.m[i][0], y = a.m[i][1], zz = a.m[i][2]; body; t.m[i][3] = 0.0f; }
-static inline void MulX(Mtx44& t, const Mtx44& a, float s, float c) {
-#define BODY(i) t.m[i][0] = x; t.m[i][1] = y * c + zz * -s; t.m[i][2] = y * s + zz * c
-    ROW(0, BODY(0)) ROW(1, BODY(1)) ROW(2, BODY(2)) ROW(3, BODY(3)) t.m[3][3] = 1.0f;
-#undef BODY
-}
-static inline void MulY(Mtx44& t, const Mtx44& a, float s, float c) {
-#define BODY(i) t.m[i][0] = x * c + zz * s; t.m[i][1] = y; t.m[i][2] = x * -s + zz * c
-    ROW(0, BODY(0)) ROW(1, BODY(1)) ROW(2, BODY(2)) ROW(3, BODY(3)) t.m[3][3] = 1.0f;
-#undef BODY
-}
-static inline void MulZ(Mtx44& t, const Mtx44& a, float s, float c) {
-#define BODY(i) t.m[i][0] = x * c + y * -s; t.m[i][1] = x * s + y * c; t.m[i][2] = zz
-    ROW(0, BODY(0)) ROW(1, BODY(1)) ROW(2, BODY(2)) ROW(3, BODY(3)) t.m[3][3] = 1.0f;
-#undef BODY
-}
-
-// Rotation matrix from the Euler angles at +0x74 (x), +0x78 (y), +0x7c (z); the composition
-// order depends on the flags at +0x130 (0: x,y,z; 4: x,z,y; 0x4000000: z,x,y; 8: generic).
-// Result lives in the shared matrix lbl_803BF0F8.
-extern "C" Mtx44* fn_80038754(char* p) {
-    F32* ang = &F(F32, p, 0x74);
-    PORT_TEMP0(Mtx44, T);
+// Rotation matrix from the Euler angles; the composition order depends on the flags
+// (0: x,y,z; 4: x,z,y; 0x4000000: z,x,y; 8: generic). The result is a shared matrix.
+extern "C" M4* fn_80038754(Command* p) {
+    // function-level static; callers keep the returned pointer, so the host build uses the guest copy
+#ifndef TAK2_HOST
+    static M4 m;
+#else
+    M4& m = lbl_803BF0F8;
     if (!lbl_80405B68) lbl_80405B68 = 1;
-    float sn, cs;
-    switch (F(U32, p, 0x130) & 0x400000c) {
-    case 0:
-        RotX(lbl_803BF0F8, ang[0]);
-        sn = fn_8018D424(ang[1]); cs = fn_8018D25C(ang[1]);
-        MulY(T, lbl_803BF0F8, sn, cs);
-        fn_8000FBA0(&lbl_803BF0F8, &T);
-        sn = fn_8018D424(ang[2]); cs = fn_8018D25C(ang[2]);
-        MulZ(T, lbl_803BF0F8, sn, cs);
-        fn_8000FBA0(&lbl_803BF0F8, &T);
-        break;
-    case 4:
-        RotX(lbl_803BF0F8, ang[0]);
-        sn = fn_8018D424(ang[2]); cs = fn_8018D25C(ang[2]);
-        MulZ(T, lbl_803BF0F8, sn, cs);
-        fn_8000FBA0(&lbl_803BF0F8, &T);
-        sn = fn_8018D424(ang[1]); cs = fn_8018D25C(ang[1]);
-        MulY(T, lbl_803BF0F8, sn, cs);
-        fn_8000FBA0(&lbl_803BF0F8, &T);
-        break;
-    case 8:
-        fn_8020FA64(ang, &lbl_803BF0F8);
-        break;
-    case 0x4000000:
-        RotZ(lbl_803BF0F8, ang[2]);
-        sn = fn_8018D424(ang[0]); cs = fn_8018D25C(ang[0]);
-        MulX(T, lbl_803BF0F8, sn, cs);
-        fn_8000FBA0(&lbl_803BF0F8, &T);
-        sn = fn_8018D424(ang[1]); cs = fn_8018D25C(ang[1]);
-        MulY(T, lbl_803BF0F8, sn, cs);
-        fn_8000FBA0(&lbl_803BF0F8, &T);
+#endif
+    switch (p->flags & 0x400000c) {
+    case 0: {
+        Vec3& a = p->angles;
+        m.SetRotX(a.x);
+        {
+            PORT_TEMP0(M4, t);
+            t.SetRotY(a.y);
+            m.Mul(m, t);
+        }
+        {
+            PORT_TEMP0(M4, t);
+            t.SetRotZ(a.z);
+            m.Mul(m, t);
+        }
         break;
     }
-    return &lbl_803BF0F8;
+    case 4: {
+        Vec3& a = p->angles;
+        m.SetRotX(a.x);
+        {
+            PORT_TEMP0(M4, t);
+            t.SetRotZ(a.z);
+            m.Mul(m, t);
+        }
+        {
+            PORT_TEMP0(M4, t);
+            t.SetRotY(a.y);
+            m.Mul(m, t);
+        }
+        break;
+    }
+    case 0x4000000: {
+        Vec3& a = p->angles;
+        m.SetRotZ(a.z);
+        {
+            PORT_TEMP0(M4, t);
+            t.SetRotX(a.x);
+            m.Mul(m, t);
+        }
+        {
+            PORT_TEMP0(M4, t);
+            t.SetRotY(a.y);
+            m.Mul(m, t);
+        }
+        break;
+    }
+    case 8:
+        fn_8020FA64(&p->angles, &m);
+        break;
+    }
+    return &m;
 }
 // ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x130=0x0,0x80405B68=0x0,a1+0x74=0xbf874be3,a1+0x78=0xc00612ec,a1+0x7c=0x3f67d5da
 // ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x130=0x0,0x80405B68=0x1,a1+0x74=0xc0242f39,a1+0x78=0x3e5c7583,a1+0x7c=0xbf4e4d44

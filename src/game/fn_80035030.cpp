@@ -1,136 +1,141 @@
 #include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
 #include "math/vec.h"
+struct Quat { F32 x, y, z, w; };
+struct Camera {
+    char pad0[0x30];
+    Vec3f pos;      // 0x30
+    Vec3f target;   // 0x3c
+};
+struct Command {
+    char pad0[0x38];
+    GP(Camera) camera;   // 0x38
+    char pad3c[0x54];
+    Vec3f startPos;      // 0x90
+    Quat startRot;       // 0x9c
+    char padac[0x84];
+    U32 flags;           // 0x130
+};
 extern "C" {
 extern F32 lbl_80406F68;   // pi
 extern F32 lbl_80406F6C;   // 2 pi
 extern F32 lbl_80406F88;   // degrees -> radians
 extern F32 lbl_80406F8C;   // radians -> degrees
-extern F32 lbl_8034BAA8[], lbl_8034BAAC[], lbl_8034BAB0[], lbl_8034BAB4[], lbl_8034BAB8[], lbl_8034BABC[];
-void fn_800FC350(void*);
+int fn_800FC350(Camera*);
 float fn_8018C24C(float, float);   // atan2f
 float fn_8018D500(float);          // tanf
-void fn_8020F25C(F32*, float, float, float);   // (out quaternion B, x, y, z): the original passes the local B in r3
+void fn_8020F25C(Quat*, float, float, float);   // quaternion from Euler angles in degrees
 }
 
-// Camera/animation track keyframe: time, value.
+// Track keyframe: time, value.
 struct Key {
     F32 t, v;
     Key() {}
     Key(float a, float b) { t = a; v = b; }
-    Key operator-(Key o) const { return Key(t - o.t, v - o.v); }
-    Key operator+(Key o) const { return Key(t + o.t, v + o.v); }
-    Key operator*(float s) const { return Key(t * s, v * s); }
+    Key operator-(const Key& o) const { Key r; r.t = t - o.t; r.v = v - o.v; return r; }
+    Key operator+(const Key& o) const { Key r; r.t = t + o.t; r.v = v + o.v; return r; }
+    Key operator*(float s) const { Key r; r.t = t * s; r.v = v * s; return r; }
+    Key operator/(float s) const { float k = 1.0f / s; Key r; r.t = t * k; r.v = v * k; return r; }
+    float Value() const { return v; }
+    void SetValue(float a) { v = a; }
 };
 // Track: count at +0x10, keys from +0x1c (bezier: 3 keys per segment, key 3k is on the curve).
 struct Track {
-    char pad[0x10];
-    S32 count;
-    char pad2[0x8];
-    Key keys[1];
+    char pad0[0x10];
+    S32 count;       // 0x10
+    char pad14[0x8];
+    Key keys[1];     // 0x1c
+    Key* Get(int i) { return &keys[i]; }
 };
 // Channel being edited: kind (1-3 position axis, 4-7 rotation, 0xc field of view) and its track.
 struct Chan {
     S32 kind;
     GP(Track) trk;
+    int Count() { return trk ? (int)trk->count : 0; }
+    Key* Get(int i) { return trk ? trk->Get(i) : 0; }
+    void Set(int i, const Key& k) { if (trk) trk->keys[i] = k; }
 };
 
-static inline Key* KeyAt(Track* t, int i) { return t ? &t->keys[i] : 0; }
-
 static inline float Atan2(float y, float x) {
-    float z = lbl_8034BAA8[0];
+    float z = 0.0f;
     if (x == z) {
         if (y == z) return z;
-        if (y > z) return lbl_80406F68 * lbl_8034BAAC[0];
-        return -lbl_80406F68 * lbl_8034BAAC[0];
+        if (y > z) return lbl_80406F68 * 0.5f;
+        return -lbl_80406F68 * 0.5f;
     }
     return fn_8018C24C(y, x);
 }
+static inline float Pitch(const Vec3f& d) { return Atan2(-d.y, fn_8018CF54(d.x * d.x + d.z * d.z)); }
+static inline float Yaw(const Vec3f& d) { return Atan2(d.x, d.z); }
+
+static inline float ToRad(float d) { return lbl_80406F88 * d; }
+static inline void SetZW(Quat& q, float z, float w) { q.z = z; q.w = w; }
 
 // Re-fit one bezier segment (keys i..i+3) after the end key changed: the two inner keys sit at
-// 1/3 and 2/3 of the way from the first to the last key. start != 0 reads the current pose from the
-// owner's stored transform (+0x90 pos, +0x9c angles), otherwise from the live object (+0x38).
-extern "C" void fn_80035030(char* e, Chan* c, int start) {
-    int count = c->trk ? (int)c->trk->count : 0;
-    if (!count) return;
-    Track* trk = c->trk;
+// 1/3 and 2/3 of the way from the first to the last key. start != 0 reads the start pose of the
+// command, otherwise the camera.
+extern "C" void fn_80035030(Command* e, Chan* c, int start) {
+    if (!c->Count()) return;
     int i;
     if (start) i = 0;
-    else i = (count - 1) * 3;
-    int i1 = i + 1, i2 = i + 2, i3 = i + 3;
-    for (int k = 0; k < 4; k++) {}
+    else i = (c->Count() - 1) * 3;
     Key P[4];
-    P[0] = *KeyAt(trk, i);
-    P[3] = *KeyAt(c->trk, i3);
+    P[0] = *c->Get(i);
+    P[3] = *c->Get(i + 3);
     Vec3f A;
-    F32 B[4];   // passed to fn_8020F25C (guest data)
+    Quat B;
     int dst, src;
     if (start) {
-        A = F(Vec3f, e, 0x90);
-        B[0] = F(F32, e, 0x9c); B[1] = F(F32, e, 0xa0); B[2] = F(F32, e, 0xa4); B[3] = F(F32, e, 0xa8);
-        dst = 0; src = 3;
+        dst = 0;
+        src = 3;
+        A = e->startPos;
+        B = e->startRot;
     } else {
-        char* obj = F(GP(char), e, 0x38);
-        dst = 3; src = 0;
-        fn_800FC350(obj);
-        A = F(Vec3f, F(GP(char), e, 0x38), 0x30);
-        if (c->kind <= 7 && c->kind >= 4) {
-            char* o = F(GP(char), e, 0x38);
-            Vec3f d = F(Vec3f, o, 0x3c) - A;
-            float len = fn_8018CF54(d.x * d.x + d.z * d.z);
-            B[0] = Atan2(-d.y, len);
-            B[1] = Atan2(d.x, d.z);
-            B[2] = lbl_8034BAA8[0];
-            B[3] = lbl_8034BAA8[0];
-            if (F(U32, e, 0x130) & 8)
-                fn_8020F25C(B, B[0] * lbl_80406F8C, B[1] * lbl_80406F8C, B[2] * lbl_80406F8C);
+        dst = 3;
+        src = 0;
+        fn_800FC350(e->camera);
+        A = e->camera->pos;
+        switch (c->kind) {
+        case 4: case 5: case 6: case 7: {
+            Vec3f d = e->camera->target - A;
+            B.x = Pitch(d);
+            B.y = Yaw(d);
+            SetZW(B, 0.0f, 0.0f);
+            if (e->flags & 8)
+                fn_8020F25C(&B, B.x * lbl_80406F8C, B.y * lbl_80406F8C, B.z * lbl_80406F8C);
+            break;
+        }
         }
     }
     switch (c->kind) {
-    case 1: P[dst].v = A.x; break;
-    case 2: P[dst].v = A.y; break;
-    case 3: P[dst].v = A.z; break;
+    case 1: P[dst].SetValue(A.x); break;
+    case 2: P[dst].SetValue(A.y); break;
+    case 3: P[dst].SetValue(A.z); break;
     case 4: case 5: case 6: case 7: {
-        float a = B[c->kind - 4];
-        if (!(F(U32, e, 0x130) & 8)) {
-            // unwrap to within pi of the other end's value
-            float ref = P[src].v;
-            float step = a < ref ? (float)lbl_80406F6C : -lbl_80406F6C;
-            if (__builtin_fabsf(a - ref) > lbl_80406F68) {
-                do a += step; while (__builtin_fabsf(a - ref) > lbl_80406F68);
-            }
+        float a;
+        switch (c->kind) {
+        case 4: a = B.x; break;
+        case 5: a = B.y; break;
+        case 6: a = B.z; break;
+        case 7: a = B.w; break;
         }
-        P[dst].v = a;
+        if (!(e->flags & 8)) {
+            // unwrap to within pi of the other end's value
+            float step = a < P[src].Value() ? lbl_80406F6C : -lbl_80406F6C;
+            while (__builtin_fabsf(a - P[src].Value()) > lbl_80406F68) a += step;
+        }
+        P[dst].SetValue(a);
         break;
     }
     case 0xc:
-        P[dst].v = lbl_8034BAB8[0] / (fn_8018D500(lbl_80406F88 * lbl_8034BAB0[0] * lbl_8034BAAC[0]) * lbl_8034BAB4[0]);
+        P[dst].SetValue(1.0f / (fn_8018D500(ToRad(65.0f) * 0.5f) * 0.07669098f));
         break;
     }
-    float third = lbl_8034BAB8[0] / lbl_8034BABC[0];
-    // Each step goes through its own stack temporary, as in the original.
-    Key K58, K60, K68, K70, K78, K80, K88;
-    K58.t = P[3].t - P[0].t; K58.v = P[3].v - P[0].v;
-    K60 = K58;
-    K68.t = K60.t; K68.v = K60.v;
-    K70 = K68;
-    K78.t = K70.t * third; K78.v = K70.v * third;
-    K80 = K78;
-    K88.t = P[0].t + K80.t; K88.v = P[0].v + K80.v;
-    P[1] = K88;
-    Key K90, K98, KA0, KA8, KB0, KB8, KC0;
-    K90.t = P[3].t - P[0].t; K90.v = P[3].v - P[0].v;
-    K98 = K90;
-    KA0.t = K98.t + K98.t; KA0.v = K98.v + K98.v;
-    KA8 = KA0;
-    KB0.t = KA8.t * third; KB0.v = KA8.v * third;
-    KB8 = KB0;
-    KC0.t = P[0].t + KB8.t; KC0.v = P[0].v + KB8.v;
-    P[2] = KC0;
-    if (c->trk) c->trk->keys[i] = P[0];
-    if (c->trk) c->trk->keys[i1] = P[1];
-    if (c->trk) c->trk->keys[i2] = P[2];
-    if (c->trk) c->trk->keys[i3] = P[3];
+    P[1] = P[0] + (P[3] - P[0]) * 1.0f / 3.0f;
+    P[2] = P[0] + (P[3] - P[0]) * 2.0f / 3.0f;
+    c->Set(i, P[0]);
+    c->Set(i + 1, P[1]);
+    c->Set(i + 2, P[2]);
+    c->Set(i + 3, P[3]);
 }
 // ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x92100000,a3=0 PPC_POKE=0x92100000=0x1,0x92100004=0x92200000,0x92200010=0x3,0x92000038=0x92300000,0x92000130=0xff,0x9220001c=0x40c06a5b,0x92200020=0x00000000,0x92200024=0x3d52f94b,0x92200028=0x00000000,0x9220002c=0x412569af,0x92200030=0x00000000,0x92200034=0x3eec949e,0x92200038=0x408676e6,0x9220003c=0xbf57b9ab,0x92200040=0xbf5a4f26,0x92200044=0xc1201af3,0x92200048=0x00000000,0x9220004c=0x3f71e69e,0x92200050=0xc087f632,0x92000090=0x3ec20fb9,0x92000094=0x3dd078a9,0x92000098=0x40a3ded2,0x9200009c=0xc14cc35c,0x920000a0=0x3f391fbb,0x920000a4=0x4144e212,0x920000a8=0x41093983,0x92300030=0x4092c073,0x92300034=0xc081be48,0x92300038=0x00000000,0x9230003c=0x3f92c9b1,0x92300040=0x3fdb7753,0x92300044=0x00000000
 // ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x92100000,a3=1 PPC_POKE=0x92100000=0x2,0x92100004=0x92200000,0x92200010=0x3,0x92000038=0x92300000,0x92000130=0xf7,0x9220001c=0x00000000,0x92200020=0x00000000,0x92200024=0x3c2a2833,0x92200028=0x00000000,0x9220002c=0xc11a4e33,0x92200030=0x00000000,0x92200034=0x3ebfccd9,0x92200038=0x00000000,0x9220003c=0xbf082988,0x92200040=0x3d9949d0,0x92200044=0x00000000,0x92200048=0xc095c437,0x9220004c=0x00000000,0x92200050=0x00000000,0x92000090=0xc13e6ea2,0x92000094=0x414c0d0c,0x92000098=0x3f348119,0x9200009c=0x40fe47db,0x920000a0=0xc10b95b7,0x920000a4=0x3f8cdc03,0x920000a8=0xbf9fbab5,0x92300030=0xc0808bc0,0x92300034=0x3f67138e,0x92300038=0x00000000,0x9230003c=0x00000000,0x92300040=0xc032c451,0x92300044=0x00000000

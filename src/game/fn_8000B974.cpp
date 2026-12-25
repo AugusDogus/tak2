@@ -8,8 +8,7 @@
 struct TypeId { U32 value, mask; };
 extern "C" {
 extern TypeId lbl_803C5D1C[];
-extern float lbl_80345A64[], lbl_80345A68[], lbl_80345A6C[];
-extern float lbl_80406F68, lbl_80406F88;
+extern F32 lbl_80406F68, lbl_80406F88;
 char* fn_802AB650(void*, void*);
 void fn_802AB564(void*, void*, int);
 void fn_802AB5A4(void*, void*, float);
@@ -18,14 +17,19 @@ float fn_8018D424(float);
 }
 static inline int IsA(char* o, const TypeId* t) { return (F(unsigned, o, 0x0) & t->mask) == t->value; }
 static inline float Atan2(float y, float x) {
-    float z = lbl_80345A64[0];
+    float z = 0.0f;
     if (x == z) {
         if (y == z) return z;
-        if (y > z) return lbl_80406F68 * lbl_80345A68[0];
-        return -lbl_80406F68 * lbl_80345A68[0];
+        if (!(y <= z)) return lbl_80406F68 * 0.5f;
+        return -lbl_80406F68 * 0.5f;
     }
     return fn_8018C24C(y, x);
 }
+static inline float LenXZ(const Vec3f& d) { return fn_8018CF54(d.x * d.x + d.z * d.z); }
+static inline float X(const Vec3f& d) { return d.x; }
+static inline float Z(const Vec3f& d) { return d.z; }
+static inline float Y(const Vec3f& d) { return d.y; }
+static inline const Vec3f& Rot(char* o) { return F(Vec3f, o, 0x2a0); }
 // Unary minus written back, returning by value like the other compound operators.
 static inline Vec3f Negate(Vec3f& v) { v = Vec3f(-v.x, -v.y, -v.z); return v; }
 
@@ -42,15 +46,14 @@ extern "C" void fn_8000B974(char* a, void* b) {
             isType = 1;
         }
     }
-    char* move = self + 0x2a0;
-    float pitch = F(float, self, 0x2a0);
-    float yaw = F(float, move, 0x4);
+    float pitch = Rot(self).x;
+    float yaw = Rot(self).y;
     if (!o) {
         Vec3f v = *F(Vec3f*, src, 0x4);
         Negate(v);
-        pitch = Atan2(-v.y, fn_8018CF54(v.x * v.x + v.z * v.z));
-        yaw = Atan2(v.x, v.z);
-        if (!(v.y >= fn_8018D424(lbl_80406F88 * lbl_80345A6C[0]))) yaw = F(float, move, 0x4);
+        pitch = Atan2(-Y(v), LenXZ(v));
+        yaw = Atan2(X(v), Z(v));
+        if (!(Y(v) >= fn_8018D424(lbl_80406F88 * -60.0f))) yaw = Rot(self).y;
     }
     fn_802AB564(a, b, isType);
     fn_802AB5A4(a, b, pitch);
