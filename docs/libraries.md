@@ -1,7 +1,7 @@
 # Library code
 
 The game links the Nintendo SDK, newlib, libgcc, SN's runtime, Bink and zlib. Unlike the game code, these are kept as their
-original multi-function source files.
+original multi-function source files. zlib has no entry of its own: `src/game/units/resources.cpp` includes it.
 
 - **Declaration:** one file per library in `config/G2FE78/libs/`, defining `LIBS` (see `dolphin_base.py`). Available names:
   `Object`, `Matching`, `NonMatching`, `cflags_prodg`, `cflags_mwcc`, `config`.
