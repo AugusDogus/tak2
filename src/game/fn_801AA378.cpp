@@ -4,77 +4,101 @@
 // ppcdiff-run: PPC_MMIO_CLR=0xCC006834:1 PPC_RET=fn_801AAB58=1 PPC_RETSEQ=fn_801AA8F4=0/0/1 PPC_AFTER=fn_801AAB58:a1+0=0 PPC_ARGS=a2=0x1000
 // ppcdiff-run: PPC_MMIO_CLR=0xCC006834:1 PPC_RET=fn_801AA8F4=1 PPC_RETSEQ=fn_801AAB58=1/1/1/1/0/1/0/1/1/1/1/0/1/1 PPC_AFTER=fn_801AAB58:a1+0=0 PPC_ARGS=a2=0x40
 // ppcdiff-run: PPC_MMIO_CLR=0xCC006834:1 PPC_RET=fn_801AAB58=1,fn_801AA8F4=1 PPC_AFTER=fn_801AAB58#2:a1+0=2;fn_801AAB58#4:a1+0=0;fn_801AAB58#6:a1+0=2;fn_801AAB58#8:a1+0=0;fn_801AAB58#11:a1+0=2;fn_801AAB58#13:a1+0=0 PPC_ARGS=a2=0x40
+// Library code built by Metrowerks: matches with mwcc GC/1.2.5n and cflags_base, never with ProDG.
+#ifdef TAK2_HOST
 #include "port/types.h"
-// EXI channel 2 (the debugger adapter port): status/select register and control register.
-#define EXI2_CSR (*(volatile U32*)0xCC006828)
-#define EXI2_CR (*(volatile U32*)0xCC006834)
+#else
+typedef unsigned char U8;
+typedef int S32;
+typedef unsigned int U32;
+#define GP(T) T*
+#define GFN(R, name, args) R (*name) args
+#define PORT_TEMP0(T, name) T name
+#pragma bool off        // the library was C: ! gives an int, not a C++ bool
+#endif
 extern "C" {
-extern U8 lbl_804055A8;                  // packet sequence number
 int OSDisableInterrupts(void);
 void OSRestoreInterrupts(int);
-int fn_801AA8F4(U32 addr, U8* buf, int len);
-int fn_801AAB58(U8* buf, int n, U32 write);     // in a1=1 out a1=1
+extern U8 lbl_804055A8;                     // packet sequence number
+int fn_801AA8F4(U32 addr, void* buf, int len);
 }
-static inline void Select(void) { EXI2_CSR = (EXI2_CSR & 0x405) | 0xc0; }
-static inline void Deselect(void) { EXI2_CSR = EXI2_CSR & 0x405; }
-static inline void Wait(void)
+extern "C" int fn_801AAB58(void* buf, int n, U32 write);     // in a1=1 out a1=1   immediate EXI transfer (DBGEXIImm)
+#ifdef TAK2_HOST
+#define EXIRegs ((volatile U32*)0xCC006800)
+#else
+volatile U32 EXIRegs[16] : 0xCC006800;    // EXI registers: 10 = channel 2 status, 13 = control, 14 = immediate data
+#endif
+static inline int Select(U32 dev)
 {
-    while (EXI2_CR & 1)
+    U32 v = EXIRegs[10];
+    v &= 0x405;
+    v |= 0x80 | (dev << 4);
+    EXIRegs[10] = v;
+    return 1;
+}
+static inline int Deselect(void)
+{
+    EXIRegs[10] = EXIRegs[10] & 0x405;
+    return 1;
+}
+static inline int Sync(void)
+{
+    while (EXIRegs[13] & 1)
         ;
+    return 1;
 }
-static inline void Put(U8* b, U32 w)
+static inline int ReadStatus(U32* out)
 {
-    b[0] = (U8)(w >> 24); b[1] = (U8)(w >> 16); b[2] = (U8)(w >> 8); b[3] = (U8)w;
+    int fail = 0;
+    PORT_TEMP0(U32, cmd);
+    Select(4);
+    cmd = 0x40000000;
+    fail |= !fn_801AAB58(&cmd, 2, 1);
+    fail |= !Sync();
+    fail |= !fn_801AAB58(out, 4, 0);
+    fail |= !Sync();
+    fail |= !Deselect();
+    return !fail;
 }
-// One status poll of the adapter: command 0x4000, then a 4-byte status read; returns whether a transfer failed.
-static inline bool Poll(U8* status)
+static inline int WriteMailbox(U32 value)
 {
-    PORT_TEMP0(U32, cmdw);
-    U8* cmd = (U8*)&cmdw;
-    Select();
-    Put(cmd, 0x40000000);
-    bool bad = fn_801AAB58(cmd, 2, 1) == 0;
-    Wait();
-    bool bad2 = fn_801AAB58(status, 4, 0) == 0;
-    Wait();
-    Deselect();
-    return bad || bad2;
+    U32 cmd = 0xc0000000;
+    PORT_TEMP0(U32, w);
+    U32 base = value;
+    int fail = 0;
+    Select(4);
+    w = (base & 0x1fffffff) | cmd;
+    fail |= !fn_801AAB58(&w, 4, 1);
+    fail |= !Sync();
+    fail |= !Deselect();
+    return !fail;
 }
-// Send a packet of len bytes to the debugger adapter (interrupts off): wait until the adapter is not busy (status
-// bit 1), write the data (rounded up to 4 bytes) into one of its two buffers (0x1c000 / 0x1d000, alternating with
-// the sequence number), wait again, send the header word (sequence, 0x1f, length), and wait until it is taken.
-// Library code built by Metrowerks. Returns 0.
+// Sends a packet of len bytes to the debugger adapter (DBWrite of OdemuExi2), interrupts off: waits until the adapter
+// is not busy (status bit 1), writes the data (rounded up to 4 bytes) into one of its two buffers (0x1c000 / 0x1d000,
+// alternating with the sequence number), waits again, sends the header word (sequence, 0x1f, length), and waits until
+// it is taken. Returns 0.
 extern "C" int fn_801AA378(U8* buf, U32 len)
 {
-    PORT_TEMP0(U32, statw);
-    PORT_TEMP0(U32, hdrw);
-    U8* status = (U8*)&statw;
-    U8* hdr = (U8*)&hdrw;
-    int irq = OSDisableInterrupts();
+    U32 v;
+    PORT_TEMP0(U32, status);
+    int ie = OSDisableInterrupts();
     do {
-        Poll(status);
-    } while (status[3] & 2);
-    lbl_804055A8 = (U8)(lbl_804055A8 + 1);
-    U32 addr = (lbl_804055A8 & 1) ? 0x1000 : 0;
-    addr |= 0x1c000;
-    U32 alen = (len + 3) & ~3u;
-    while (fn_801AA8F4(addr, buf, (int)alen) == 0)
+        ReadStatus(&status);
+    } while (status & 2);
+    lbl_804055A8++;
+    v = (lbl_804055A8 & 1) ? 0x1000 : 0;
+    while (!fn_801AA8F4(v | 0x1c000, buf, (len + 3) & ~3))
         ;
     do {
-        Poll(status);
-    } while (status[3] & 2);
-    U32 w = ((((U32)lbl_804055A8 << 16) | 0x1f000000 | len) & 0x1fffffff) | 0xc0000000;
-    bool bad;
+        ReadStatus(&status);
+    } while (status & 2);
+    v = lbl_804055A8;
+    while (!WriteMailbox(0x1f000000 | v << 16 | len))
+        ;
     do {
-        Select();
-        Put(hdr, w);
-        bad = fn_801AAB58(hdr, 4, 1) == 0;
-        Wait();
-        Deselect();
-    } while (bad);
-    do {
-        bad = Poll(status);
-    } while (bad || (status[3] & 2));
-    OSRestoreInterrupts(irq);
+        while (!ReadStatus(&status))
+            ;
+    } while (status & 2);
+    OSRestoreInterrupts(ie);
     return 0;
 }
