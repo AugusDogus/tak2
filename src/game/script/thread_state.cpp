@@ -21,7 +21,7 @@ int Cast__ContainsActor(void* actor) {
 }
 
 // Save value of an object of the level database, 0 when it is none.
-int Database__GetObjectSaveValue(void* object) { return Database__GetLinkedValueForObject((char*)object); }
+int Database__GetObjectSaveValue(void* object) { return Database__GetLinkedValueForObject((Instance*)object); }
 
 // The actor with a save key, 0 when there is none.
 CActor* CActorMgr__FindBySaveKey(int saveKey) {
@@ -83,7 +83,7 @@ void AnimScript__ConvertVariableReferences(ts_Actor* ts, int thread, int toIds) 
             F32* vars = t->vars;
             int value = *(S32*)&vars[i];
             t->varTypes[i] = TS_INT;
-            *(char**)&vars[i] = Database__FindObjectByLinkedValue(value);
+            *(Instance**)&vars[i] = Database__FindObjectByLinkedValue(value);
         }
     }
 }

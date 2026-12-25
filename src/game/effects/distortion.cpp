@@ -113,21 +113,21 @@ WorldSpaceDistortion* WorldSpaceDistortion__ctor(WorldSpaceDistortion* self, con
     self->decay = decay;
     self->segments = segments;
     self->rings = rings;
-    self->unk_88 = scaleY;
-    self->unk_8C = keyRadius;           // of colors[1]
-    self->unk_90 = radius;              // of colors[2], the edge
-    self->curve = wave;
-    self->unk_98 = phaseScale;
+    self->scaleY = scaleY;
+    self->keyRadius = keyRadius;
+    self->outerRadius = radius;
+    self->wave = wave;
+    self->phaseScale = phaseScale;
     self->randomAngles = randomPhase;
     self->colors[0] = *color0;
     self->colors[1] = *color1;
     self->colors[2] = *color2;
-    self->unk_F4 = twist;                // swings, in turns
-    self->unk_F8 = twistPeriod;          // 0: no swing
-    self->unk_FC = twistPhase;           // radians
-    self->unk_100 = spin;                // constant twist, in turns
-    self->unk_104 = pull;                // distance the center is moved against dir
-    self->unk_108 = looping;
+    self->twist = twist;
+    self->twistPeriod = twistPeriod;
+    self->twistPhase = twistPhase;
+    self->spin = spin;
+    self->pull = pull;
+    self->loopingArg = looping;
     self->alphas[0] = color0->w;
     self->alphas[1] = color1->w;
     self->alphas[2] = color2->w;
@@ -159,7 +159,7 @@ WorldSpaceDistortion* WorldSpaceDistortion__ctor(WorldSpaceDistortion* self, con
 void WorldSpaceDistortion__dtor(WorldSpaceDistortion* self, int flags)
 {
     OFF(char*, self, 0) = WorldSpaceDistortion__vtable;
-    delete (WaterSignal*)self->curve;
+    delete self->wave;
     if (self->model) delete self->model;
     self->model = 0;
     if (self->vertices) delete (WaterVertices*)self->vertices;
@@ -318,20 +318,20 @@ void WorldSpaceDistortion__BuildVertices(WorldSpaceDistortion* self, Mtx44* view
         lbl_80406110 = 1;
     }
     VertexBufferRef__BeginWrite(self->vertices);
-    float step = self->unk_90 / (float)self->rings;
+    float step = self->outerRadius / (float)self->rings;
     float radius = 0.0f;
-    Mtx44 toClip = Product(*view, *(Mtx44*)MatrixStack__GetTop(kMatrixStack_Projection));
+    Mtx44 toClip = Product(*view, *MatrixStack__GetTop(kMatrixStack_Projection));
     for (int i = 0; i < self->rings + 1; i++) {
         Vec4f color;
         float alpha, fade;
-        if (!(radius >= self->unk_8C)) {
-            float t = radius / self->unk_8C;
+        if (!(radius >= self->keyRadius)) {
+            float t = radius / self->keyRadius;
             fade = 1.0f;
             color = (self->colors[1] - self->colors[0]) * t + self->colors[0];
             alpha = (self->alphas[1] - self->alphas[0]) * t + self->alphas[0];
         } else {
             float lo = 0.0f, hi = 1.0f;
-            fade = (radius - self->unk_8C) / (self->unk_90 - self->unk_8C);
+            fade = (radius - self->keyRadius) / (self->outerRadius - self->keyRadius);
             if (!(fade >= lo)) fade = lo;
             else if (!(fade <= hi)) fade = hi;
             color = (self->colors[2] - self->colors[1]) * fade + self->colors[1];
@@ -349,15 +349,15 @@ void WorldSpaceDistortion__BuildVertices(WorldSpaceDistortion* self, Mtx44* view
         U32 packed = PackColor(color, alpha);
         if (lbl_803D6BF0[0]) packed = 0x80000080;
         float swing;
-        if (self->unk_F8 == 0.0f) swing = sinf(self->unk_FC);
-        else swing = sinf(self->unk_FC + self->age / self->unk_F8);
+        if (self->twistPeriod == 0.0f) swing = sinf(self->twistPhase);
+        else swing = sinf(self->twistPhase + self->age / self->twistPeriod);
         Mtx44 twist;
-        float angle = self->unk_F4 * self->level * self->level * swing * kTwoPi;
-        float inner = 1.0f - radius / self->unk_90;
+        float angle = self->twist * self->level * self->level * swing * kTwoPi;
+        float inner = 1.0f - radius / self->outerRadius;
         inner *= inner;
-        twist.SetRotZ(angle * inner + self->unk_100 * inner * kTwoPi);
+        twist.SetRotZ(angle * inner + self->spin * inner * kTwoPi);
         MeshVec pull;
-        pull = -MESH_VEC(self->dir) * self->unk_104 * (1.0f - radius / self->unk_90);
+        pull = -MESH_VEC(self->dir) * self->pull * (1.0f - radius / self->outerRadius);
         for (int j = 0; j < self->segments; j++) {
             float around = kTwoPi / (float)self->segments * (float)j;
             int n = j + i * self->segments;
@@ -376,13 +376,13 @@ void WorldSpaceDistortion__BuildVertices(WorldSpaceDistortion* self, Mtx44* view
             basis.SetRow(2, MESH_VEC(self->dir));
             {
                 Mtx44 scale;
-                basis.Mul(basis, scale.SetScaleY(self->unk_88));
+                basis.Mul(basis, scale.SetScaleY(self->scaleY));
             }
             MeshVec v;
             if (i != self->rings) v = MESH_VEC(self->pos) + point * twist * basis + pull;
             else v = MESH_VEC(self->pos) + point * basis + pull;
             MESH_VEC(self->vertices->Pos(n)) = v + MESH_VEC(self->dir) * fade * self->level *
-                                             Evaluate(*(WaterSignal*)self->curve, self->age, phase * self->unk_98);
+                                             Evaluate(*self->wave, self->age, phase * self->phaseScale);
             self->vertices->Color(n) = packed;
             v = MESH_VEC(self->pos) + point * basis;
             Vec4f screen = Project(v, toClip);
@@ -397,7 +397,7 @@ void WorldSpaceDistortion__BuildVertices(WorldSpaceDistortion* self, Mtx44* view
     VertexBufferRef__Flush(self->vertices);
 }
 
-void Distort__DrawMesh(WorldSpaceDistortion* self, int texture, Mtx44* mtx)
+void Distort__DrawMesh(WorldSpaceDistortion* self, short texture, Mtx44* mtx)
 {
     ProcModel__SetLayer(self->model, 0, texture, 3, 0, 0, 1, kBlend_Alpha);
     ProcModel__DrawWithTextureMatrices(self->model, mtx, &lbl_803D5FB8, &lbl_803E75B0, 0);

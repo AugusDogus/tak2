@@ -505,7 +505,7 @@ int WaterMesh__Create(WaterMesh* self, int xPoints, int yPoints, float xSize, fl
             strip[x * 2] = x + y * self->xPoints;
             strip[x * 2 + 1] = x + (y + 1) * self->xPoints;
         }
-        ProcModel__AddStrip(&self->model, strip, (U16)(self->xPoints * 2));
+        ProcModel__AddStrip(&self->model, (U16*)strip, (U16)(self->xPoints * 2));
     }
     delete[] strip;
     int ok = 1;

@@ -1,6 +1,6 @@
 // The render system as a whole: its pool sizes, start-up, reset between levels, shutdown and the update of each frame.
-#define OWNS_802720D4
 #include "game/functions.h"
+#include "game/gfx.h"
 #include "game/sound.h"
 
 enum RenderSystemState {
@@ -38,12 +38,7 @@ OFFSET_CHECK(RenderSystemConfig, matrices, 0x38);
 
 extern "C" {
 extern RenderSystemConfig lbl_803A8C78;
-extern Mtx44 lbl_803D5F38;          // identity
-extern Mtx33 lbl_803D60B8;          // rotation by 90 degrees about y
 extern Vec3f lbl_803D613C;          // origin
-extern Vec3f lbl_803D6148;          // up
-void Database__Initialize(int objects, int records);
-void Database__ResetQueries();
 
 // Sets the constant matrices and vectors and starts the subsystems. 0 if the runtime or the graphics fail.
 int RenderSystem__Initialize() {

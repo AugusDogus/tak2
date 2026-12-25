@@ -1,5 +1,4 @@
 // Memory of the matrix stacks.
-#define OWNS_802B81D8
 #include "game/functions.h"
 #include "game/gfx.h"
 

@@ -4,6 +4,7 @@
 #include "port/types.h"
 #include "game/check.h"
 
+struct DatabaseTable;            // game/files.h
 struct TextureSet;
 
 // Description of one texture as stored in a texture set (name descriptive). `format` selects the pixel format:
@@ -35,18 +36,29 @@ struct TextureSetFile {
     S32 flags;                   // bit 31: the offsets are pointers already
     S32 unk_08;
     U32 groups;                  // 0x0C
-    S32 paletteCount;
-    S32 paletteOffset;
+    S32 partCount;               // 0x10
+    S32 partOffset;              // of the ImageParts
     char name[0x20];             // 0x18
     TextureDesc textures[1];     // 0x38, `count` of them
 };
 OFFSET_CHECK(TextureSetFile, name, 0x18);
 OFFSET_CHECK(TextureSetFile, textures, 0x38);
 
+// Rectangle of a texture that is a part of an image. The parts of an image follow each other.
+struct ImagePart {
+    S16 x, y;                    // in the texture, in texels
+    S16 width, height;           // 0x04
+    U16 texture;                 // 0x08, index in the texture set
+    S16 offsetX, offsetY;        // 0x0A, place in the image, in pixels
+    U16 moreParts;               // 0x0E, how many parts of the same image follow
+};
+SIZE_CHECK(ImagePart, 0x10);
+
 // Animated texture chunk (name descriptive): the frames that TextureAnim copies into one texture id.
 struct TextureAnimFile {
     TextureAnimFile* next;
-    S32 unk_04;
+    S16 unk_04;
+    S16 frameTime;               // 0x06, for TextureAnim::frameTime
     S32 current;                 // 0x08, frame shown now, 0xFFFF for none
     S32 count;
     union {
@@ -70,13 +82,13 @@ struct TextureSet {
     TextureSet* next;
     char name[0x20];             // 0x04
     S32 count;                   // 0x24
-    S32 paletteCount;
+    S32 partCount;               // 0x28, 0: every image is one texture
     U16* ids;                    // 0x2C, texture id per texture
-    char* palettes;              // 0x30, 16 bytes each
+    ImagePart* parts;            // 0x30
     S32 persistent;              // 0x34
     GfxSList<TextureAnimFile> anims;     // 0x38
     S32 size;                    // 0x44, size of the chunk
-    S32 unk_48;
+    DatabaseTable* materials;    // 0x48
 };
 SIZE_CHECK(TextureSet, 0x4C);
 OFFSET_CHECK(TextureSet, count, 0x24);
@@ -112,6 +124,7 @@ OFFSET_CHECK(TextureAnim, uSpeed, 0x24);
 enum TexBindFlag {
     kTexBind_Used = 1,
     kTexBind_Palette = 2,
+    kTexBind_Rotated = 8,        // the picture is stored turned by 90 degrees
     kTexBind_Persistent = 0x20   // survives a release that is not forced
 };
 
@@ -210,15 +223,16 @@ public:
     char unk_0A[2];
     S32 framebufferCaptured;     // 0x0C
     U32 screenFormat;            // 0x10
-    char unk_14[2];
+    U16 unk_14;                  // a texture id, released with the screen textures
     char replaceName[0x20];      // 0x16, a texture with this text in its name becomes replaceTo
     U16 replaceFrom;             // 0x36
     U16 replaceTo;               // 0x38
     U16 replaceSearch;           // 0x3A, look for replaceName in the textures that are loaded
     U16 replaceOn;               // 0x3C
     char unk_3E[2];
-    S32 unk_40, unk_44;
-    TextureSet* unk_48;          // a remembered usedSets.head
+    DatabaseTable* materials;    // 0x40, of the database that was loaded last
+    DatabaseTable* levelMaterials;               // 0x44, of the world, with its texture set
+    TextureSet* levelSet;        // 0x48
     TextureRenderTargetDesc targetDescs[3];     // 0x4C
     TextureRenderTarget* targets[3];            // 0xA0
     S32 targetCounts[3];                        // 0xAC
@@ -232,7 +246,7 @@ public:
 SIZE_CHECK(TextureMgr, 0xF0);
 OFFSET_CHECK(TextureMgr, replaceName, 0x16);
 OFFSET_CHECK(TextureMgr, replaceFrom, 0x36);
-OFFSET_CHECK(TextureMgr, unk_40, 0x40);
+OFFSET_CHECK(TextureMgr, materials, 0x40);
 OFFSET_CHECK(TextureMgr, targetDescs, 0x4C);
 OFFSET_CHECK(TextureMgr, targets, 0xA0);
 OFFSET_CHECK(TextureMgr, targetsChanged, 0xB8);
@@ -240,16 +254,31 @@ OFFSET_CHECK(TextureMgr, sets, 0xBC);
 OFFSET_CHECK(TextureMgr, usedSets, 0xCC);
 OFFSET_CHECK(TextureMgr, anims, 0xD8);
 
+// MaterialStage::tevMode: how a layer is combined with the result of the layers below it, or with the vertex colour if it is
+// the first one (names of the setting "method" of the water, except the last one).
+enum TevMode {
+    kTevMode_Decal = 1,                 // over it, by the alpha of the texture
+    kTevMode_Replace = 2,
+    kTevMode_Modulate = 3,              // times it
+    kTevMode_Interpolate = 4,           // over it, by konst alpha 1
+    kTevMode_ConstantAlpha = 5,         // replaces it, the alpha is konst alpha 1
+    kTevMode_DotProduct = 6,            // not supported
+    kTevMode_ModulateInverse = 7        // times 1 - texture
+};
+
 enum MaterialStageFlag {
+    kMaterialStage_Multiply = 1,        // multiplied with the layers below
     kMaterialStage_Environment = 2,     // the texture coordinates come from the normal
-    kMaterialStage_DefaultTexture = 0x10
+    kMaterialStage_Unk04 = 4,           // tested, but both ways lead to the same
+    kMaterialStage_DefaultTexture = 0x10,
+    kMaterialStage_Unk80 = 0x80         // set by MaterialDef__SetupStages, no reader known
 };
 
 // One texture layer of a material (name as in the recovered function names).
 struct MaterialStage {
     U16 texture;                 // index in the texture set, a texture id after MaterialDef__ResolveStageTextures
-    U8 tevMode;                  // 0x02, how the layer is combined, 1..7
-    U8 blendMode;                // 0x03, value of kRenderState_BlendMode
+    U8 tevMode;                  // 0x02, TevMode
+    U8 blendMode;                // 0x03, BlendMode
     U8 wrapS, wrapT;             // 0x04
     U8 filter;                   // 0x06
     U8 flags;                    // 0x07, MaterialStageFlag
@@ -271,6 +300,7 @@ extern "C" {
 extern TexBindTable* gGfxState244;      // all texture ids
 extern TextureMgr lbl_803DAE68;         // the texture manager
 extern TexBind* lbl_803DAFA0[8];        // texture bound to each unit
+extern S32 lbl_804058C8;                // new texture animations run, 0 while a level loads
 extern S32 lbl_804060C0;                // bit 0: textures are not bound, bit 1: wrap modes and bit 2: filters are locked
 }
 

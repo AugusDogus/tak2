@@ -12,18 +12,7 @@ extern "C" {
 extern S32 lbl_803A96D8[kQueueHistory]; // one number per frame, the newest first; nothing but zeros is stored
 }
 
-const int kTextureRotated = 8;          // flag of a texture that is stored turned by 90 degrees
 const int kNoImageSize = 64;
-
-// One part of an image that is made of several textures, TextureSet::palettes points to them.
-struct ImagePart {
-    U16 unk_00, unk_02;
-    U16 x, y;
-    U16 texture;
-    U16 width, height;
-    U16 last;                           // index of the last part, in the first part of an image
-};
-SIZE_CHECK(ImagePart, 0x10);
 
 // The properties as words, to copy them without the assignment of MenuItemProps.
 struct MenuItemPropsWords {
@@ -354,9 +343,9 @@ void MenuItem::SetTexture(void* textures, U32 image, int, int, int)
         props.imageHeight = kNoImageSize;
         return;
     }
-    if (!set->paletteCount) {
+    if (!set->partCount) {
         U16 id = TextureSet__GetTexture(set, image);
-        if (TexBind__TestFlags(id, kTextureRotated)) {
+        if (TexBind__TestFlags(id, kTexBind_Rotated)) {
             props.imageWidth = TexBind__GetHeight(id);
             props.imageHeight = TexBind__GetWidth(id);
         } else {
@@ -366,10 +355,10 @@ void MenuItem::SetTexture(void* textures, U32 image, int, int, int)
         return;
     }
     // A sum of integers, because the order of its operands matters.
-    ImagePart* parts = (ImagePart*)(image * sizeof(ImagePart) + (int)set->palettes);
-    for (int i = 0; i <= parts->last; i++) {
-        S16 right = parts[i].width + parts[i].x;
-        S16 bottom = parts[i].height + parts[i].y;
+    ImagePart* parts = (ImagePart*)(image * sizeof(ImagePart) + (int)set->parts);
+    for (int i = 0; i <= parts->moreParts; i++) {
+        S16 right = parts[i].offsetX + parts[i].width;
+        S16 bottom = parts[i].offsetY + parts[i].height;
         if (w < right) w = right;
         if (h < bottom) h = bottom;
     }

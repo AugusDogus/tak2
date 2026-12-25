@@ -126,10 +126,10 @@ void MainMenu::PlayMovie(const char* name) {
     Hide();
     StreamQueue__Kill(&gSound->music);
     Audio__Pause(gSound, 1);
-    void* movies = FmvQueue__Construct(::operator new(sizeof(FmvQueue)));
+    FmvQueue* movies = FmvQueue__Construct((FmvQueue*)::operator new(sizeof(FmvQueue)));
     int done = 0;
     FmvQueue__AddMovie(movies, name, 1);
-    FmvQueue__Open(movies, (void*)GetDiscErrorText);
+    FmvQueue__Open(movies, GetDiscErrorText);
     while (!done && FmvQueue__PlayNext(movies, &done))
         ;
     FmvQueue__Close(movies);

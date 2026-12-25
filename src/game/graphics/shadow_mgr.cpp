@@ -24,12 +24,6 @@ struct MtxWords {
 };
 #define COPY_MTX(to, from) (*(MtxWords*)&(to) = *(const MtxWords*)&(from))
 
-// Video mode of the graphics library, the first members.
-struct _GXRenderModeObj {
-    S32 viTVmode;
-    U16 fbWidth, efbHeight;         // 0x04
-};
-
 inline void CGfxContext::Load(TevMaterial* t)
 {
     if (!tevLocked && current != t) {
@@ -193,7 +187,7 @@ extern "C" int ShadowMgr__AddLight(unsigned id, HwLight* light, float size)
     MatrixStack__LoadIdentity();
     MatrixStack__Perspective(fov, 1.0f, nearClip, farClip);
     PooledMatrix* projection = s->projections[s->count];
-    COPY_MTX(projection->mtx, *(Mtx44*)MatrixStack__GetTop(kMatrixStack_Projection));
+    COPY_MTX(projection->mtx, *MatrixStack__GetTop(kMatrixStack_Projection));
     MatrixStack__Pop();
     s->count++;
     return 1;
@@ -267,7 +261,7 @@ extern "C" void ShadowMgr__RenderTextures()
     tevColor.b = unpacked.b;
     tevColor.a = unpacked.a;
     GXSetTevColor(3, tevColor);
-    gGfxContext->Load(gGfxContext->textureMaterial);
+    gGfxContext->Load(gGfxContext->colorMaterial);
     gGfxContext->tevLocked = 1;
     TexBind__Lock(-1);
     for (Shadow* s = lbl_803D6D1C.used.head; s; s = s->next) ShadowMgr__RenderShadowTextures(s);

@@ -597,9 +597,9 @@ void SplinePath::DebugDraw()
         } else {
             to = points[i + 1];
         }
-        DebugDraw__Line_801BDA74(&from, &to, kDebugCyan);
-        DebugDraw__Point_801BDB48(&from, kDebugCyan, 0.025f);
-        if (i == 0) DebugDraw__Point_801BDB48(&from, kDebugGreen, 0.025f);
-        if (i == pointCount - 1) DebugDraw__Point_801BDB48(&to, kDebugRed, 0.025f);
+        DebugDraw__Line_801BDA74(from, to, kDebugCyan);
+        DebugDraw__Point_801BDB48(from, kDebugCyan, 0.025f);
+        if (i == 0) DebugDraw__Point_801BDB48(from, kDebugGreen, 0.025f);
+        if (i == pointCount - 1) DebugDraw__Point_801BDB48(to, kDebugRed, 0.025f);
     }
 }

@@ -287,7 +287,7 @@ int CPickup::Simple_v45()
     }
     if (kind == PICKUP_ALCHEMY_MINERAL) CMover__SetStepUpHeight(this, 0.1f);
     if (info->flags & kPickupGroundOffset) {
-        Model* model = (Model*)Database__GetReferencedObject(ts, 0);
+        Model* model = Database__GetReferencedObject(ts, 0);
         Vec3f offset(0.0f, -model->box.lo.y, 0.0f);
         CSimple__SetModelOffset(this, &offset, 0);
         MoveBox(this, offset);

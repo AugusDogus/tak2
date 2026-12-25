@@ -42,22 +42,6 @@ int VertexBuffer__Configure(VertexBuffer* self, int count, unsigned mask, const 
 int VertexBuffer__SetLayout(VertexBuffer* self, unsigned mask, const U32* texCoordTypes);
 }
 
-// Frees p once the GPU is done with the frame that is built now.
-static inline void AddFreeBlock(FrameMemory* memory)
-{
-    memory->current = new DeferredFrees;
-    MemDebugStub(memory->current);
-    memory->frees.AddHead(memory->current);
-}
-static inline void FreeAfterFrame(FrameMemory* memory, void* p)
-{
-    if (!memory->current) AddFreeBlock(memory);
-    if (!memory->current->Add(p)) {
-        AddFreeBlock(memory);
-        memory->current->Add(p);
-    }
-}
-
 extern "C" {
 // Constructor of VertexBufferRef.
 VertexBufferRef* VertexBufferRef__ctor(VertexBufferRef* self)
@@ -89,7 +73,7 @@ void VertexBufferRef__BeginWrite(VertexBufferRef* self)
         char* data = (char*)MemAlloc(self->buffer->size, 8);
         if (self->buffer->data) {
             memcpy(data, self->buffer->data, self->buffer->size);
-            FreeAfterFrame(lbl_8040586C, self->buffer->data);
+            lbl_8040586C->Free(self->buffer->data);
         }
         self->buffer->data = data;
         self->buffer->drawn = 0;
@@ -126,7 +110,7 @@ VertexBuffer* VertexBuffer__ctor(VertexBuffer* self)
 // Destructor of VertexBuffer.
 void VertexBuffer__dtor(VertexBuffer* self, int flags)
 {
-    if (self->data) FreeAfterFrame(lbl_8040586C, self->data);
+    if (self->data) lbl_8040586C->Free(self->data);
     if (flags & 1) PORT_DELETE(self);
 }
 
@@ -269,7 +253,7 @@ void VertexDescList__Clear(VertexDescList* list)
 void ProcModel__QueueFreeGeometry(ProcGeometry* geometry)
 {
     if (geometry->displayList != 0) {
-        FreeAfterFrame(lbl_8040586C, geometry->displayList);
+        lbl_8040586C->Free(geometry->displayList);
         geometry->displayList = 0;
     }
 }

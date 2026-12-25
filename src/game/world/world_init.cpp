@@ -313,7 +313,7 @@ int CWorld__LoadEffects(CWorld* self) {
     CWorld__GetLevelFilePath(self, path, "flare");
     strcat(path, ".var");
     if (File__Exists_801B8BE8(path)) LoadLensFlareTextures(&self->lensFlare, "miscobj\\flare.dbl");
-    LensFlare__ExecuteScript((char*)&self->lensFlare, CWorld__GetLevelFilePath(self, path, "flare"), 0, 0);
+    LensFlare__ExecuteScript(&self->lensFlare, CWorld__GetLevelFilePath(self, path, "flare"), 0, 0);
     LevelObjectList__Add(&self->levelObjects, &self->lensFlare);
     CWorld__CreateEmitters(self);
     fn_8006A560(self);

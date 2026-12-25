@@ -440,7 +440,7 @@ int AvatarRoamSquirrel__FindClimbPath(AvatarRoamSquirrel* self, GP(Path)* out, F
             Path__SetMeasureHeight(path, 1);
             *time = path->GetNearestDistance(self->avatar->pos);
             Vec3f place = path->EvaluateAtDistance(*time);
-            DebugDraw__Point_801BDB48(&place, 6, 0.2f);
+            DebugDraw__Point_801BDB48(place, 6, 0.2f);
             if (LenSq(place - self->avatar->pos) < 1.0f) {
                 *out = path;
                 return 1;

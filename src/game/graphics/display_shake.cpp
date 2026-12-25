@@ -1,41 +1,17 @@
 // DisplayShake, the blur of the picture: the last frame is blended into the new one. Several effects can ask for it, the one
 // with the smallest kind is shown.
-#define OWNS_802F1B10
 #include "game/functions.h"
 #include "game/engine.h"
+#include "game/gfx.h"
 
-// Kinds 0 to 2 are the rows of lbl_803A9820.
-enum BlurKind {
-    kBlur_Cutscene = 1,
-    kBlur_Turbo = 2,                    // of the board, and of the flea in flight
-    kBlur_None = 3
-};
-
-struct BlurEffect {
-    S32 kind;                           // BlurKind
-    F32 end;                            // game time
-    F32 fadeStart;                      // 0x08, full strength until then, 0 at the end
-    F32 strength;                       // 0x0C
-    const F32* source;                  // 0x10, gives the strength if it is not 0
-};
-SIZE_CHECK(BlurEffect, 0x14);
-
-struct DisplayShake {
-    BlurEffect effects[4];              // in ascending order of kind; the last is never used
-    S32 count;
-};
-SIZE_CHECK(DisplayShake, 0x54);
-
+// How a kind of blur looks at full strength.
 struct BlurLook {
     F32 alpha;                          // of the last frame
     F32 size;                           // eighths of a pixel
 };
 
 extern "C" {
-extern const BlurLook lbl_803A9820[3];
-
-void DisplayShake__Reset(DisplayShake* self);
-void DisplayShake__Sort(DisplayShake* self);
+extern const BlurLook lbl_803A9820[3];     // for the kinds 0 to 2
 
 // Constructor.
 DisplayShake* DisplayShake__Construct(DisplayShake* self)

@@ -1,9 +1,9 @@
 // The lens flare of a level: its elements, the settings, the test whether the source is in sight, and the white screen when
 // the camera looks into it.
-#define OWNS_802F1B10
 #include "game/functions.h"
 #include "game/effect.h"
 #include "game/engine.h"
+#include "game/gfx.h"
 #include "game/light.h"
 #include "game/offset.h"
 #include "game/query.h"
@@ -30,8 +30,6 @@ extern "C" {
 extern Vec2f lbl_803E0350[4];           // corners of the unit square
 extern LensFlareDef lbl_803A9718[];     // elements of the standard flare
 extern S32 lbl_80405958;                // how many
-extern Mtx44 lbl_803E744C;              // projection of the camera
-extern F32 lbl_80406404;                // its aspect ratio
 extern PerlinNoise lbl_803E03C4;
 extern char lbl_8038B1E0[];             // vtable of LensFlare
 
@@ -39,12 +37,6 @@ extern char lbl_8038B1E0[];             // vtable of LensFlare
 int BindBool(CConsole* console, const char* section, const char* name, S32* value, int, int, int) asm("VarBool__Create");
 int BindVec3(CConsole* console, const char* section, const char* name, Vec3f* value, int, int, int, int) asm("VarVector__Create");
 
-int LensFlare__CreateElements(LensFlare* self, const LensFlareDef* defs, unsigned count);
-int LensFlare__SetEnabled(LensFlare* self, unsigned on);
-void LensFlare__CreateBlindSprite(LensFlare* self, int texture);
-void LensFlare__UpdateBlindSprite(LensFlare* self, float facing, float closeness);
-void LensFlare__HideBlindSprite(LensFlare* self);
-float PerlinNoise__Noise1(PerlinNoise* noise, float x);
 }
 
 static inline Vec2f& HalfSize(LensFlareElement* self) { return *(Vec2f*)&self->halfWidth; }
@@ -59,7 +51,6 @@ FlareElement::FlareElement()
 FlareElement::~FlareElement() {}
 
 extern "C" {
-
 // Sets the element up and creates its sprite in the current texture set.
 void LensFlareElement__Init(LensFlareElement* self, const LensFlareDef* def, float aspect)
 {
@@ -162,7 +153,6 @@ LensFlare::~LensFlare()
 }
 
 extern "C" {
-
 // Loads the textures of the elements.
 int LensFlare__LoadTextures(LensFlare* self, const char* database)
 {
@@ -302,7 +292,6 @@ static inline int Larger(int a, int b)
 }
 
 extern "C" {
-
 // Creates the elements and the white screen; 0 without textures or definitions.
 int LensFlare__CreateElements(LensFlare* self, const LensFlareDef* defs, unsigned count)
 {

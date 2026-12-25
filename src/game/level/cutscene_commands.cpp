@@ -17,7 +17,6 @@
 
 extern "C" {
 extern F32 lbl_80406F8C;                    // 180 / pi
-extern char lbl_803E0370[];                 // motion blur and shake of the picture
 
 int KillEmitter(int id) asm("ParticleEmitter__Kill");
 int DeactivateEmitter(int id) asm("Emitter__Deactivate");
@@ -102,7 +101,7 @@ void CutsceneCommand__Release(CutsceneCommand* self)
         self->waves[1] = 0;
         break;
     case kCommand_MotionBlur:
-        DisplayShake__Reset(lbl_803E0370);
+        DisplayShake__Reset(&lbl_803E0370);
         break;
     case kCommand_Fade: {
         // A bug: the mode is not one of the flags of a fade, so it is lost.
@@ -473,7 +472,7 @@ int CutsceneCommand__ReadDistortion(CutsceneCommand* self)
 int CutsceneCommand__ReadMotionBlur(CutsceneCommand* self)
 {
     self->scale.x = 0.0f;
-    DisplayShake__AddDriven(lbl_803E0370, 1, &self->scale.x);
+    DisplayShake__AddDriven(&lbl_803E0370, 1, &self->scale.x);
     return CutsceneCommand__ReadNextTime(self);
 }
 

@@ -1,5 +1,4 @@
 // Mirrors: the instances that show a reflection, and the drawing of the mirrored view into their textures.
-#define OWNS_80294C84
 #include "math/plain_calls.h"
 #include "game/functions.h"
 #include "game/camera.h"
@@ -7,16 +6,10 @@
 
 extern "C" {
 extern F32 lbl_80406F8C;                    // 180 / pi
-extern Vec3f lbl_803D6148;                  // up
 extern S32 lbl_80406028, lbl_8040602C;      // guards of the next two
 extern Scene lbl_803D57AC;                  // copy of the scene that is drawn
 extern Mtx44 lbl_803D5B54;                  // the mirrored camera
 void CopyFramebuffer() asm("TexBind__CopyFramebuffer");      // to the texture given to TexBind__BeginRenderTarget
-void ReflectionMgr__FreeEntry(unsigned handle);
-void ReflectionMgr__FreeAll();
-void fn_80298A5C();
-void ReflectionMgr__RenderEntry(Reflection* r, Scene* scene);
-Reflection* ReflectionMgr__AllocEntry();
 }
 
 // Sets up the manager with room for `count` mirrors.
@@ -49,9 +42,8 @@ extern "C" void ReflectionMgr__Shutdown()
 }
 
 // Makes an instance a mirror that shows its reflection in `texture`. The mirror is the xy plane of the instance, the middles
-// of its edges come from the box of the model (`left` and `bottom` are at the upper ends of x and y). Returns the handle, 0 if
-// there is no room.
-extern "C" int ReflectionMgr__AddInstance(Instance* inst, int texture)
+// of its edges come from the box of the model. Returns the handle, 0 if there is no room.
+extern "C" int ReflectionMgr__AddInstance(Instance* inst, U16 texture)
 {
     Reflection* r = ReflectionMgr__AllocEntry();
     if (!r) return 0;
@@ -64,18 +56,18 @@ extern "C" int ReflectionMgr__AddInstance(Instance* inst, int texture)
     pos = inst->mtx.Pos();
     r->dist = -(r->normal * pos).Sum();
     r->pos = inst->center;
-    r->left = inst->model->center;
-    r->left.x = inst->model->box.hi.x;
     r->right = inst->model->center;
-    r->right.x = inst->model->box.lo.x;
-    r->bottom = inst->model->center;
-    SetY(r->bottom, inst->model->box.hi.y);
+    r->right.x = inst->model->box.hi.x;
+    r->left = inst->model->center;
+    r->left.x = inst->model->box.lo.x;
     r->top = inst->model->center;
-    SetY(r->top, inst->model->box.lo.y);
-    r->left = inst->mtx.Transform(r->left);
+    SetY(r->top, inst->model->box.hi.y);
+    r->bottom = inst->model->center;
+    SetY(r->bottom, inst->model->box.lo.y);
     r->right = inst->mtx.Transform(r->right);
-    r->bottom = inst->mtx.Transform(r->bottom);
+    r->left = inst->mtx.Transform(r->left);
     r->top = inst->mtx.Transform(r->top);
+    r->bottom = inst->mtx.Transform(r->bottom);
     r->width = TexBind__GetWidth(texture);
     r->height = TexBind__GetHeight(texture);
     SList__PushFront(&lbl_803D6F58.used, r);
@@ -134,14 +126,14 @@ extern "C" void ReflectionMgr__RenderEntry(Reflection* r, Scene* scene)
     View__SetPixelSize(view, r->width, r->height);
     // The view just covers the mirror: the angles between the middles of opposite edges.
     Vec3f a, b;
-    a = r->left - scene->pos;
-    b = r->right - scene->pos;
+    a = r->right - scene->pos;
+    b = r->left - scene->pos;
     float dotX = Dot(a, b);
     float leftLength = a.Length();
     float rightLength = b.Length();
     float angleX = ACos(dotX / (leftLength * rightLength));
-    a = r->bottom - scene->pos;
-    b = r->top - scene->pos;
+    a = r->top - scene->pos;
+    b = r->bottom - scene->pos;
     float dotY = Dot(a, b);
     float bottomLength = a.Length();
     float topLength = b.Length();

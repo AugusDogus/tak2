@@ -6,47 +6,6 @@
 #include "game/engine.h"
 #include "game/gfx.h"
 
-// ScreenFade::flags & kScreenFade_KindMask
-enum ScreenFadeKind {
-    kFadeWhole = 0,
-    kFadeFromTop = 1,               // the top corners change first
-    kFadeFromBottom = 2,
-    kFadeFromLeft = 3,
-    kFadeFromRight = 4,
-    kFadeRandom = 5
-};
-// More bits of ScreenFade::flags
-enum {
-    kScreenFade_Distort = 0x10,     // with a wave through the picture
-    kScreenFade_In = kScreenFade_InvertAlpha,
-    kScreenFade_Covered = 0x80      // a fade out has ended, its sprite stays
-};
-
-enum { kMaxFades = 5 };
-
-struct ScreenFadePreset {
-    S32 flags;
-    F32 duration;
-    Color from, to;
-    S32 additive;
-    F32 distortSize, distortAmplitude;
-};
-SIZE_CHECK(ScreenFadePreset, 0x1C);
-
-// Settings and state of the renderer; only the fades. The first fade is that of the whole screen.
-struct RenderSettings {
-    char unk_00[0x70];
-    S32 fadeCount;
-    ScreenFade fades[kMaxFades];    // 0x74
-};
-SIZE_CHECK(RenderSettings, 0x13C);
-
-// The defaults of RenderSettings, with the table of the fades behind them.
-struct RenderDefaults {
-    RenderSettings settings;
-    ScreenFadePreset fades[3];      // 0x13C
-};
-
 // Wave of the screen distortion.
 struct DistortionWave {
     enum Kind { kNone = 0, kSine = 1, kCosine = 2, kNoise = 3, kTable = 4, kSmoothTable = 5 };
@@ -65,8 +24,6 @@ struct DistortionWave {
 SIZE_CHECK(DistortionWave, 0x14);
 
 extern "C" {
-extern RenderSettings lbl_803D6BE0;
-extern RenderDefaults lbl_803A8D54;
 extern U32 lbl_803A8EE4[];          // colours the sprite starts with
 extern Vec3f lbl_803D5B94[4];       // corners of the screen
 extern S32 lbl_80406030;            // lbl_803D5B94 is set

@@ -1,40 +1,14 @@
 // Lines, boxes, spheres and other shapes for debugging. The colour is a DebugColor.
-#define OWNS_801BD470
 #include "game/functions.h"
+#include "game/gfx.h"
 #include "math/color.h"
 
-enum DebugColor {
-    kDebugRed,
-    kDebugGreen,
-    kDebugBlue,
-    kDebugCyan,
-    kDebugMagenta,
-    kDebugYellow,
-    kDebugWhite,
-    kDebugBlack,
-    kDebugClearRed,                 // from here on the same colours with alpha 0x40
-    kDebugClearGreen,
-    kDebugClearBlue,
-    kDebugClearCyan,
-    kDebugClearMagenta,
-    kDebugClearYellow,
-    kDebugClearWhite,
-    kDebugClearBlack,
-    kDebugInvisible
-};
-
 extern "C" {
-void QueueLine(const Vec3f& a, const Vec3f& b, const Color* color) asm("DebugDraw__QueueLine");
-void DrawPoint(const Vec3f& p, float size, const Color* color) asm("DebugDraw__Point_802B58C0");      // does nothing in this build
-void DrawSphere(const Vec3f& center, float radius, const Color* color) asm("DebugDraw__Sphere_802B58C4");
-void DrawCapsule(const Vec3f& a, const Vec3f& b, float radius, const Color* color) asm("DebugDraw__Capsule");
-void DebugDraw__GetColor(int color, Color* out);
-
 // Line.
 void DebugDraw__Line_801BDA74(const Vec3f& a, const Vec3f& b, int color) {
     Color c;
     DebugDraw__GetColor(color, &c);
-    QueueLine(a, b, &c);
+    DebugDraw__QueueLine(&a, &b, &c);
 }
 
 // Line in an opaque colour given as red, green and blue from 0 to 1.
@@ -44,21 +18,21 @@ void DebugDraw__LineRgb(const Vec3f& a, const Vec3f& b, const Vec3f& rgb) {
     c.r = (int)(rgb.x * 255.0f);
     c.g = (int)(rgb.y * 255.0f);
     c.b = (int)(rgb.z * 255.0f);
-    QueueLine(a, b, &c);
+    DebugDraw__QueueLine(&a, &b, &c);
 }
 
 // Point.
 void DebugDraw__Point_801BDB48(const Vec3f& p, int color, float size) {
     Color c;
     DebugDraw__GetColor(color, &c);
-    DrawPoint(p, size, &c);
+    DebugDraw__Point_802B58C0(&p, size, &c);
 }
 
 // Sphere.
 void DebugDraw__Sphere_801BDB9C(const Vec3f& center, int color, float radius) {
     Color c;
     DebugDraw__GetColor(color, &c);
-    DrawSphere(center, radius, &c);
+    DebugDraw__Sphere_802B58C4(&center, radius, &c);
 }
 
 // Corner i of a box: bit 0 is x, bit 1 is y, bit 2 is z. Macros, because an inline function would address the corners
@@ -146,7 +120,7 @@ void DebugDraw__SurfacePoint(const Vec3f& p, const Vec3f& normal, int frontColor
 void DebugDraw__Cylinder(const Vec3f& a, const Vec3f& b, int color, float radius) {
     Color c;
     DebugDraw__GetColor(color, &c);
-    DrawCapsule(a, b, radius, &c);
+    DebugDraw__Capsule(&a, &b, radius, &c);
 }
 
 // Triangle as an inner triangle with lines from its corners to a, b and c. The distance between the sides is `inset`, at
@@ -162,9 +136,9 @@ void DebugDraw__Triangle(const Vec3f& a, const Vec3f& b, const Vec3f& c, int col
     float bcLength = bc.Length();
     float caLength = ca.Length();
     if (IsZero(abLength, 1.0f) || IsZero(bcLength, 1.0f) || IsZero(caLength, 1.0f)) {
-        QueueLine(a, b, &rgba);
-        QueueLine(b, c, &rgba);
-        QueueLine(c, a, &rgba);
+        DebugDraw__QueueLine(&a, &b, &rgba);
+        DebugDraw__QueueLine(&b, &c, &rgba);
+        DebugDraw__QueueLine(&c, &a, &rgba);
         return;
     }
     ab *= 1.0f / abLength;
@@ -207,12 +181,12 @@ void DebugDraw__Triangle(const Vec3f& a, const Vec3f& b, const Vec3f& c, int col
     m.SetCol(1, Cross(normal, ca));
     if (Matrix3__Invert(&m, &inverse)) innerC = c + inward * inverse;
     else innerC = c;
-    QueueLine(a, innerA, &rgba);
-    QueueLine(b, innerB, &rgba);
-    QueueLine(c, innerC, &rgba);
-    QueueLine(innerA, innerB, &rgba);
-    QueueLine(innerB, innerC, &rgba);
-    QueueLine(innerC, innerA, &rgba);
+    DebugDraw__QueueLine(&a, &innerA, &rgba);
+    DebugDraw__QueueLine(&b, &innerB, &rgba);
+    DebugDraw__QueueLine(&c, &innerC, &rgba);
+    DebugDraw__QueueLine(&innerA, &innerB, &rgba);
+    DebugDraw__QueueLine(&innerB, &innerC, &rgba);
+    DebugDraw__QueueLine(&innerC, &innerA, &rgba);
 }
 
 // The bytes of a DebugColor. Any other number is an opaque black.

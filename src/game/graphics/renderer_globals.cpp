@@ -1,6 +1,5 @@
 // End of the renderer's source file: construction and destruction of its global objects, and the inline functions of its
 // classes that the compiler wrote out.
-#define OWNS_802AF964
 #include "game/functions.h"
 #include "math/plain_calls.h"
 #include "game/animation.h"
@@ -67,7 +66,7 @@ void Renderer__InitGlobals(int construct, int priority) {
         IdGenerator__Destroy(&gScriptSystem, 2);
         fn_8029A340(lbl_803D68C0, 2);
         MeshLOD__Destroy(&lbl_803D61C4, 2);
-        LightMgr__Destroy((char*)&lbl_803D617C, 2);
+        LightMgr__Destroy(&lbl_803D617C, 2);
     }
 }
 
@@ -76,8 +75,6 @@ float MeshLOD__SquaredToDistance(float squared) { return sqrtf(squared); }
 
 // Stores a distance squared.
 float MeshLOD__DistanceToSquared(float distance) { return distance * distance; }
-
-View* View__Copy(View* to, const View* from);
 
 // Copies a scene.
 Scene* Scene__Copy(Scene* to, const Scene* from) {
@@ -117,7 +114,6 @@ void RenderEffect::GetName(Instance* inst) { inst->info->name[0] = 0; }
 Aabb* SecondaryModel::GetBox() { return &box; }
 
 extern "C" {
-
 // The place of a vertex in the rest pose.
 Vec3f* SecondaryModel__GetRestPosition(SecondaryModel* self, int i) { return &self->def->verts[i].pos; }
 
@@ -129,7 +125,6 @@ Vec3f* SecondaryModel__GetVertexPosition(SecondaryModel* self, int i) { return &
 int MeshLOD::GetLevel(const Vec3f* pos) { return MeshLOD__ComputeLevel(this, (Vec3f*)pos, 1); }
 
 extern "C" {
-
 // Copies a view.
 View* View__Copy(View* to, const View* from) {
     to->nearClip = from->nearClip;

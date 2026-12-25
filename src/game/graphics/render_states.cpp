@@ -1,19 +1,10 @@
 // Handlers of the render states: each one applies a new value to GX and records it. RenderState__Change calls them.
-#define OWNS_802B96B4
 #include "game/functions.h"
 #include "game/gfx.h"
 #include "game/light.h"
 #include "game/camera.h"
 
 extern "C" {
-void MatrixStack__LoadIdentity();
-void MatrixStack__Perspective(float fov, float aspect, float nearZ, float farZ);
-void MatrixStack__Select(int stack);
-void RenderState__ApplyDepthRange(float nearZ, float farZ);
-void RenderState__ApplyZMode();
-void RenderState__ApplyCullMode();
-void RenderState__ApplyFog();
-void RenderState__ApplyAlphaTest();
 extern S32 lbl_803A961C[8];              // GX compare function for each value of DepthFunc and AlphaFunc
 extern S32 lbl_803A9654[4];              // GX fog type for each value of FogMode
 }
@@ -33,15 +24,14 @@ enum { GX_KCOLOR0 = 0, GX_KCOLOR1 = 1 };
 
 static inline int State(int id) { return RenderState__Get(id); }
 static inline float FloatState(int id) { return RenderState__BitsToFloat(RenderState__Get(id)); }
-static inline void Record(int id, int value) { RenderState__Store(id, (void*)value); }
 
 static inline int LightingEnabled()
 {
     if (!State(kRenderState_Lighting) && RenderState__IsLocked(kRenderState_Lighting)) return 0;
-    return lbl_803D6BE4[0];
+    return lbl_803D6BE0.lighting;
 }
 
-extern "C" void RenderState__SetState21(int value) { Record(21, value); }
+extern "C" void RenderState__SetState21(int value) { RenderState__Store(21, value); }
 
 // Values 7 and 9 pass an uninitialised type.
 extern "C" void RenderState__SetBlendMode(int mode)
@@ -58,42 +48,42 @@ extern "C" void RenderState__SetBlendMode(int mode)
     default: type = GX_BM_BLEND; src = GX_BL_SRCALPHA; dst = GX_BL_INVSRCALPHA; break;
     }
     GXSetBlendMode(type, src, dst, GX_LO_NOOP);
-    Record(kRenderState_BlendMode, mode);
+    RenderState__Store(kRenderState_BlendMode, mode);
 }
 
 extern "C" void RenderState__SetDepthFunc(int func)
 {
-    Record(kRenderState_DepthFunc, func);
+    RenderState__Store(kRenderState_DepthFunc, func);
     RenderState__ApplyZMode();
 }
 
 extern "C" void RenderState__SetDepthTest(int on)
 {
-    Record(kRenderState_DepthTest, on);
+    RenderState__Store(kRenderState_DepthTest, on);
     RenderState__ApplyZMode();
 }
 
 extern "C" void RenderState__SetDepthWrite(int on)
 {
-    Record(kRenderState_DepthWrite, on);
+    RenderState__Store(kRenderState_DepthWrite, on);
     RenderState__ApplyZMode();
 }
 
-extern "C" void RenderState__SetState0(int value) { Record(0, value); }
+extern "C" void RenderState__SetState0(int value) { RenderState__Store(0, value); }
 
 extern "C" void RenderState__SetCullWinding(int winding)
 {
-    Record(kRenderState_CullWinding, winding);
+    RenderState__Store(kRenderState_CullWinding, winding);
     RenderState__ApplyCullMode();
 }
 
 extern "C" void RenderState__SetCullMode(int mode)
 {
-    Record(kRenderState_CullMode, mode);
+    RenderState__Store(kRenderState_CullMode, mode);
     RenderState__ApplyCullMode();
 }
 
-extern "C" void RenderState__SetColor(int color) { Record(kRenderState_Color, color); }
+extern "C" void RenderState__SetColor(int color) { RenderState__Store(kRenderState_Color, color); }
 
 // Sets the projection of the scene again, with its far plane (on) or with one at 10000.
 extern "C" void RenderState__SetFogRange(int on)
@@ -114,61 +104,61 @@ extern "C" void RenderState__SetFogRange(int on)
     MatrixStack__LoadIdentity();
     MatrixStack__Perspective(view->fov, view->aspect, scene->view.nearClip, farZ);
     MatrixStack__Select(kMatrixStack_Model);
-    Record(kRenderState_FogRange, on);
+    RenderState__Store(kRenderState_FogRange, on);
     RenderState__ApplyFog();
 }
 
 extern "C" void RenderState__SetFog(int on)
 {
-    Record(kRenderState_Fog, on);
+    RenderState__Store(kRenderState_Fog, on);
     RenderState__ApplyFog();
 }
 
 extern "C" void RenderState__SetFogMode(int mode)
 {
-    Record(kRenderState_FogMode, mode);
+    RenderState__Store(kRenderState_FogMode, mode);
     RenderState__ApplyFog();
 }
 
 extern "C" void RenderState__SetFogStart(int start)
 {
-    Record(kRenderState_FogStart, start);
+    RenderState__Store(kRenderState_FogStart, start);
     RenderState__ApplyFog();
 }
 
 extern "C" void RenderState__SetFogEnd(int end)
 {
-    Record(kRenderState_FogEnd, end);
+    RenderState__Store(kRenderState_FogEnd, end);
     RenderState__ApplyFog();
 }
 
 extern "C" void RenderState__SetFogColor(int color)
 {
-    Record(kRenderState_FogColor, color);
+    RenderState__Store(kRenderState_FogColor, color);
     RenderState__ApplyFog();
 }
 
 extern "C" void RenderState__SetFogDensity(int density)
 {
-    Record(kRenderState_FogDensity, density);
+    RenderState__Store(kRenderState_FogDensity, density);
     RenderState__ApplyFog();
 }
 
 extern "C" void RenderState__SetAlphaTest(int on)
 {
-    Record(kRenderState_AlphaTest, on);
+    RenderState__Store(kRenderState_AlphaTest, on);
     RenderState__ApplyAlphaTest();
 }
 
 extern "C" void RenderState__SetAlphaFunc(int func)
 {
-    Record(kRenderState_AlphaFunc, func);
+    RenderState__Store(kRenderState_AlphaFunc, func);
     RenderState__ApplyAlphaTest();
 }
 
 extern "C" void RenderState__SetAlphaRef(int ref)
 {
-    Record(kRenderState_AlphaRef, ref);
+    RenderState__Store(kRenderState_AlphaRef, ref);
     RenderState__ApplyAlphaTest();
 }
 
@@ -176,10 +166,10 @@ extern "C" void RenderState__SetAlphaRef(int ref)
 extern "C" void RenderState__SetState23(int on)
 {
     if (!LightingEnabled()) on = 0;
-    Record(kRenderState_Lighting, on);
+    RenderState__Store(kRenderState_Lighting, on);
 }
 
-extern "C" void RenderState__SetState29(int value) { Record(29, value); }
+extern "C" void RenderState__SetState29(int value) { RenderState__Store(29, value); }
 
 // The depth range is not used on this console.
 extern "C" void RenderState__ApplyDepthRange(float, float) {}
@@ -188,7 +178,7 @@ extern "C" void RenderState__SetState7(int nearBits)
 {
     float farZ = FloatState(kRenderState_DepthRangeFar);
     RenderState__ApplyDepthRange(RenderState__BitsToFloat(nearBits), farZ);
-    Record(kRenderState_DepthRangeNear, nearBits);
+    RenderState__Store(kRenderState_DepthRangeNear, nearBits);
 }
 
 // Records the value as the near one, a mistake of the original.
@@ -196,14 +186,14 @@ extern "C" void RenderState__SetState8(int farBits)
 {
     float farZ = RenderState__BitsToFloat(farBits);
     RenderState__ApplyDepthRange(FloatState(kRenderState_DepthRangeNear), farZ);
-    Record(kRenderState_DepthRangeNear, farBits);
+    RenderState__Store(kRenderState_DepthRangeNear, farBits);
 }
 
-// The state is a float that nothing uses here.
+// A float that nothing reads.
 extern "C" void RenderState__SetState25(int bits)
 {
     RenderState__BitsToFloat(bits);
-    Record(25, bits);
+    RenderState__Store(kRenderState_Unk25, bits);
 }
 
 // Constant colour 1 of the TEV: white with this alpha, 0..1.
@@ -215,7 +205,7 @@ extern "C" void RenderState__SetKonstAlpha1(int bits)
     c.b = 255;
     c.a = (int)(RenderState__BitsToFloat(bits) * 255.0f);
     GXSetTevKColor(GX_KCOLOR1, c);
-    Record(kRenderState_KonstAlpha1, bits);
+    RenderState__Store(kRenderState_KonstAlpha1, bits);
 }
 
 // Constant colour 0 of the TEV: white with this alpha, 0..1.
@@ -227,12 +217,12 @@ extern "C" void RenderState__SetKonstAlpha0(int bits)
     c.b = 255;
     c.a = (int)(RenderState__BitsToFloat(bits) * 255.0f);
     GXSetTevKColor(GX_KCOLOR0, c);
-    Record(kRenderState_KonstAlpha0, bits);
+    RenderState__Store(kRenderState_KonstAlpha0, bits);
 }
 
-extern "C" void RenderState__SetState27(int value) { Record(27, value); }
+extern "C" void RenderState__SetState27(int value) { RenderState__Store(27, value); }
 
-extern "C" void RenderState__SetState28(int value) { Record(28, value); }
+extern "C" void RenderState__SetState28(int value) { RenderState__Store(28, value); }
 
 extern "C" void RenderState__ApplyZMode()
 {

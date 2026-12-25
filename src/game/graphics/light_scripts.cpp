@@ -1,5 +1,4 @@
 // Script natives of the lights: making and removing point lights, their settings, and lights that follow an actor.
-#define OWNS_800971C4
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/light.h"
@@ -29,13 +28,13 @@ void Light__CreatePointLight(ts_Actor* ts, int thread) {
     light->color = color;
     light->SetPos(pos);
     light->SetAttenuation(0.0f, 0.0f, attenuation);
-    LightMgr__AddDynamicLight((char*)&lbl_803D617C, light);
+    LightMgr__AddDynamicLight(&lbl_803D617C, light);
     ts_PushInt(ts, thread, (int)light);
 }
 
 void Light__DestroyPointLight(ts_Actor* ts, int thread) {
     Light* light = PopLight(ts, thread);
-    LightMgr__RemoveDynamicLight((char*)&lbl_803D617C, (char*)light);
+    LightMgr__RemoveDynamicLight(&lbl_803D617C, light);
     if (light) delete light;
 }
 
@@ -77,7 +76,7 @@ void Light__EnableByName(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
     if (!ts_PopInt(ts, thread)) on = 0;
-    Light* light = (Light*)LightMgr__FindByName((char*)&lbl_803D617C, name);
+    Light* light = LightMgr__FindByName(&lbl_803D617C, name);
     if (!light) return;
     if (on) light->flags |= kLight_On;
     else light->flags &= ~kLight_On;

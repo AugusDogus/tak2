@@ -1,13 +1,8 @@
 // The three matrix stacks (projection, model, texture): changes of the current matrix and its transfer to GX, viewports.
-#define OWNS_802B96B4
 #include "game/functions.h"
 #include "game/gfx.h"
 
 extern "C" {
-void MatrixStack__MultMatrix(const Mtx44* m);
-void MatrixStack__Upload();
-void Gfx__SetViewport(unsigned x, unsigned y, unsigned w, unsigned h);
-void Matrix__ToGXMtx(const Mtx44* m, F32 (*to)[4]);
 void GXLoadPosMtxImm(F32 (*m)[4], int id);
 void GXLoadNrmMtxImm(F32 (*m)[4], int id);
 void GXLoadTexMtxImm(F32 (*m)[4], int id, int type);

@@ -6,8 +6,7 @@
 enum {
     kMaxQuads = 200,                                            // in one set of buffers
     kQuadPosSize = kMaxQuads * 4 * sizeof(Vec3f),
-    kQuadColorSize = kMaxQuads * sizeof(U32),
-    kFrameBlockSize = 0x8000
+    kQuadColorSize = kMaxQuads * sizeof(U32)
 };
 
 extern "C" {
@@ -230,41 +229,6 @@ extern "C" void ParticleMgr__FlushVertexBuffers()
     }
 }
 
-// Memory that lives until the GPU has drawn the frame.
-struct NewFrameBlock : FrameBlock {
-    NewFrameBlock(unsigned n)
-    {
-        data = (char*)MemAlloc(n, 0x20);
-        MemDebugStub(data);
-        size = n;
-        used = 0;
-    }
-};
-static inline char* AllocFrom(FrameBlock* b, unsigned n)
-{
-    if (b->size - b->used >= n) {
-        char* p = b->data + b->used;
-        b->used += n;
-        return p;
-    }
-    return 0;
-}
-static inline char* FrameAlloc(FrameMemory* memory, unsigned n)
-{
-    FrameBlock* b = memory->blocks.head;
-    char* p = 0;
-    while (b && !p) {
-        p = AllocFrom(b, n);
-        if (!p) b = b->next;
-    }
-    if (!p) {
-        b = new NewFrameBlock(kFrameBlockSize);
-        MemDebugStub(b);
-        p = AllocFrom(b, n);
-        memory->blocks.AddHead(b);
-    }
-    return p;
-}
 
 // Starts new vertex buffers for up to 200 quads: positions, one colour for each quad, and the shared texture coordinates.
 extern "C" void ParticleMgr__BeginVertexBuffers(S32* next)
@@ -278,9 +242,9 @@ extern "C" void ParticleMgr__BeginVertexBuffers(S32* next)
         corner->Set(0.0f, 1.0f);
     }
     ParticleMgr__FlushVertexBuffers();
-    gParticleSystem.quadPos = (Vec3f*)FrameAlloc(lbl_8040586C, kQuadPosSize);
+    gParticleSystem.quadPos = (Vec3f*)lbl_8040586C->Alloc(kQuadPosSize);
     gParticleSystem.quadTexCoord = lbl_803D578C;
-    gParticleSystem.quadColor = (U32*)FrameAlloc(lbl_8040586C, kQuadColorSize);
+    gParticleSystem.quadColor = (U32*)lbl_8040586C->Alloc(kQuadColorSize);
     VertexStream__SetPositionArray(3, 1, 0, gParticleSystem.quadPos);
     VertexStream__Enable(kVertexStream_Position);
     VertexStream__SetTexCoordArray(2, 1, 0, gParticleSystem.quadTexCoord);

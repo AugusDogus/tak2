@@ -269,7 +269,7 @@ extern "C" void Scene__SetFadeColor(Scene* scene, Vec4f color, U32 flags)
     if (flags & kCommandFlag_FadeUnderBucket) mode |= 0x10;
     if (!(flags & kCommandFlag_FadeBeforeParticles)) mode |= 0x20;
     Vec4f c = color;
-    Scene__SetOverlay(scene, &c, mode);
+    Scene__SetOverlay(scene, (Vec4f*)&c, mode);
 }
 
 // Collects the key curves of all loaded databases.

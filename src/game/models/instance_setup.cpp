@@ -35,7 +35,7 @@ int Instance__InitFromModel(const ModelRef* ref, Instance* inst, InstanceInfo* i
     inst->info->actor = 0;
     for (int i = 0; i < 2; i++) inst->info->unk_04[i] = 0;
     inst->mtx.SetIdentity();
-    model = (Model*)Database__GetReferencedObject(inst, 0);
+    model = Database__GetReferencedObject(inst, 0);
     inst->Bounds() = model->Bounds();
     inst->box = model->box;
     inst->textureAnim = 0;
@@ -57,7 +57,7 @@ int Instance__InitFromModel(const ModelRef* ref, Instance* inst, InstanceInfo* i
             }
         }
     }
-    inst->lights = (LightSet*)LightSet__Construct(new LightSet);
+    inst->lights = LightSet__Construct(new LightSet);
     // For a set of levels of detail this reads the flags out of the LodSet.
     if (inst->model->flags & kModelLit) {
         inst->lightMask |= kLightMask_Lit | kLightMask_Ambient | kLightMask_Directional;

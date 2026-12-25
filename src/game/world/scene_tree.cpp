@@ -45,7 +45,7 @@ void SceneTree__Render(SceneNode* node)
     lbl_80406010 = 1;
     switch (flags & kNodeKindMask) {
     case kNodeInstance:
-        SceneMgr__QueueNode(node, flags);
+        SceneMgr__QueueNode(node);
         break;
     case kNodeGroup:
         lbl_80406010 = Frustum__IsAABBVisible(node->bounds, ((unsigned)flags >> 29) & 1);     // kNodeSky

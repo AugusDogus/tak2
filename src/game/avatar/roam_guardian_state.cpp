@@ -193,7 +193,7 @@ void AvatarRoamGuardian__DropFireball(AvatarRoamGuardian* self)
         self->unk_19C = 0;
     }
     if (self->light) {
-        LightMgr__RemoveDynamicLight((char*)&lbl_803D617C, self->light);
+        LightMgr__RemoveDynamicLight(&lbl_803D617C, (Light*)self->light);
         if (self->light) delete self->light;
         self->light = 0;
     }
@@ -314,7 +314,7 @@ void AvatarRoamGuardian__CreateLight(AvatarRoamGuardian* self)
     light->type = kLight_Point;
     light->SetPos(pos);
     light->SetAttenuation(0.0f, 0.0f, 0.5f);
-    LightMgr__AddDynamicLight((char*)&lbl_803D617C, light);
+    LightMgr__AddDynamicLight(&lbl_803D617C, light);
     self->light = (char*)light;
     light->flags |= kLight_On;
 }

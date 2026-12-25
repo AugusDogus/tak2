@@ -635,7 +635,7 @@ extern "C" {
 // Builds the mesh of the surface for the current heights and draws the layers, the ripples and the light, one over the other.
 void WaterPoolSurface__DrawLayers(WaterPoolSurface* self, Instance* inst, Mtx44* mtx)
 {
-    int screen = 0;
+    short screen = 0;
     WaterPool__InitRippleTree(self);
     WaterPoolSurface__SampleHeights(self);
     PORT_TEMP0(Mtx44, texMtx[8]);

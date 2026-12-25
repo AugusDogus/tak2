@@ -45,52 +45,6 @@ enum {
 struct GXMtx { F32 m[3][4]; };
 struct GXNormalMtx { F32 m[3][3]; };
 
-// FrameBlock with its constructor.
-struct NewFrameBlock : FrameBlock {
-    NewFrameBlock(unsigned n)
-    {
-        data = (char*)MemAlloc(n, 0x20);
-        MemDebugStub(data);
-        size = n;
-        used = 0;
-    }
-};
-
-static inline char* BlockAlloc(FrameBlock* b, unsigned n)
-{
-    if (b->size - b->used >= n) {
-        char* p = b->data + b->used;
-        b->used += n;
-        return p;
-    }
-    return 0;
-}
-
-// Memory that stays valid until the GPU has drawn the frame. Large requests get a block of their own.
-static inline char* FrameAlloc(FrameMemory* memory, unsigned n)
-{
-    n = (n + 0x1F) & ~0x1F;
-    FrameBlock* b = memory->blocks.head;
-    char* p = 0;
-    if (n > 0x8000) {
-        b = new NewFrameBlock(n);
-        MemDebugStub(b);
-        p = BlockAlloc(b, n);
-        memory->blocks.AddTail(b);
-    }
-    while (b && !p) {
-        p = BlockAlloc(b, n);
-        if (!p) b = b->next;
-    }
-    if (!p) {
-        b = new NewFrameBlock(0x8000);
-        MemDebugStub(b);
-        p = BlockAlloc(b, n);
-        memory->blocks.AddHead(b);
-    }
-    return p;
-}
-
 inline void CGfxContext::Load(TevMaterial* t)
 {
     if (!tevLocked && current != t) {
@@ -162,8 +116,8 @@ void View__Init(View* self)
     self->fogColor = display->fogColor;
     self->fogMode = display->fogMode;
     self->fogDensity = display->fogDensity;
-    self->clearColor = OFF(Color, display, 0x34);
-    View__SetClearColorEnable(self, display->flags & 1);
+    self->clearColor = display->clearColor;
+    View__SetClearColorEnable(self, display->clearFlags & 1);
     View__SetViewportRect(self, 0.0f, 0.0f, 1.0f, 1.0f);
 }
 
@@ -199,15 +153,15 @@ void Model__DrawBatches(Model* model, Mtx44* mtx, void* colors, Skeleton* skelet
     Gfx__SetMaterialChannel(gGfxContext, channel, &lbl_804058B8);
     if (flags & kModelSkinned) {
         Bone* bone = skeleton->bones;
-        GXMtx* positions = (GXMtx*)FrameAlloc(lbl_8040586C, skeleton->boneCount * sizeof(GXMtx));
-        GXNormalMtx* normals = (GXNormalMtx*)FrameAlloc(lbl_8040586C, skeleton->boneCount * sizeof(GXNormalMtx));
+        GXMtx* positions = (GXMtx*)lbl_8040586C->Alloc(skeleton->boneCount * sizeof(GXMtx));
+        GXNormalMtx* normals = (GXNormalMtx*)lbl_8040586C->Alloc(skeleton->boneCount * sizeof(GXNormalMtx));
         GXMtx* environment;
-        if (flags & kModelEnvironmentMap) environment = (GXMtx*)FrameAlloc(lbl_8040586C, skeleton->boneCount * sizeof(GXMtx));
+        if (flags & kModelEnvironmentMap) environment = (GXMtx*)lbl_8040586C->Alloc(skeleton->boneCount * sizeof(GXMtx));
         for (U16 i = 0; i < skeleton->boneCount; i++) {
             PORT_TEMP0(Mtx44, world);
             PORT_TEMP0(GXMtx, inverse);
             world.Mul(bone->world, lbl_803DA5E4);
-            Matrix__ToGXMtxThunk(&world, &positions[i]);
+            Matrix__ToGXMtxThunk(&world, positions[i].m);
             PSMTXInvXpose(&positions[i], &inverse);
             for (int r = 0; r < 3; r++)
                 for (int c = 0; c < 3; c++) normals[i].m[r][c] = inverse.m[r][c];
@@ -215,7 +169,7 @@ void Model__DrawBatches(Model* model, Mtx44* mtx, void* colors, Skeleton* skelet
                 Mat33 rot(world);
                 PORT_TEMP0(Mtx44, env);
                 env = rot * lbl_803DA554;
-                Matrix__ToGXMtxThunk(&env, &environment[i]);
+                Matrix__ToGXMtxThunk(&env, environment[i].m);
             }
             bone++;
         }
@@ -234,8 +188,8 @@ void Model__DrawBatches(Model* model, Mtx44* mtx, void* colors, Skeleton* skelet
             Mat33 rot(lbl_803DA5E4);
             PORT_TEMP0(Mtx44, env);
             env = rot * lbl_803DA554;
-            GXMtx* environment = (GXMtx*)FrameAlloc(lbl_8040586C, 0x40);
-            Matrix__ToGXMtxThunk(&env, environment);
+            GXMtx* environment = (GXMtx*)lbl_8040586C->Alloc(0x40);
+            Matrix__ToGXMtxThunk(&env, environment->m);
             DCFlushRange(environment, sizeof(GXMtx));
             GXSetArray(kGXTextureMatrices, environment, sizeof(GXMtx));
         }
@@ -491,7 +445,7 @@ int View__Apply(View* self)
     } else {
         RenderState__Lock(kRenderState_Fog);
     }
-    if (self->useViewport) Gfx__SetViewportShares(&self->viewport.x);
+    if (self->useViewport) Gfx__SetViewportShares(&self->viewport);
     self->applying = 0;
 }
 
@@ -558,7 +512,7 @@ Mtx44* View__ApplyProjection(View* self)
         MatrixStack__Push();
         MatrixStack__LoadIdentity();
         MatrixStack__Perspective(self->fov, self->aspect, self->nearClip, self->farClip);
-        self->projection = *(Mtx44*)MatrixStack__GetTop(kMatrixStack_Projection);
+        self->projection = *MatrixStack__GetTop(kMatrixStack_Projection);
         MatrixStack__Pop();
         self->projectionDirty = 0;
     }

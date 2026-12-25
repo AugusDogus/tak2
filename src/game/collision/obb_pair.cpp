@@ -142,7 +142,7 @@ void OrientedBox__DebugDraw(ObbShape* self, int color)
 {
     Vec3f corners[8];
     GetCorners(self, corners);
-    for (unsigned i = 0; i < 12; i++) DebugDraw__Line_801BDA74(&corners[lbl_803A8104[i].a], &corners[lbl_803A8104[i].b], color);
+    for (unsigned i = 0; i < 12; i++) DebugDraw__Line_801BDA74(corners[lbl_803A8104[i].a], corners[lbl_803A8104[i].b], color);
 }
 
 // Tests the boxes once on their 15 separating axes: the axes of a, the axes of b and the cross products of both. Keeps the overlap on each

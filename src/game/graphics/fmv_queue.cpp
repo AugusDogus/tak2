@@ -1,24 +1,12 @@
 // The queue of full screen movies: adding movies, playing them one by one, and skipping them with a button.
-#define OWNS_802383FC
 #include "game/functions.h"
 #include "game/gfx.h"
 #include "game/engine.h"
 #include "game/sound.h"
 
-// Asked during a movie, with the context given to PlayMovie: nonzero stops the movie.
-typedef int (*SkipTest)(void* context);
-// Gives the text to show for a disc error.
-typedef char* (*DiscErrorText)(unsigned int error);
-
 extern "C" {
 extern S32 lbl_80405760;                // movies lie in directories named by their first letter
 
-void* OpenPlayer(void* player, DiscErrorText errorText, float volume) asm("MoviePlayer__Open");
-
-int FmvQueue__SkipCallback(void* queue);
-int FmvQueue__IsSkipPressed(FmvQueue* self);
-int FmvQueue__SkipCallbackIdle(void* queue);
-int FmvQueue__IsSkipPressedIdle(FmvQueue* self);
 }
 
 inline void* operator new(unsigned, void* at) { return at; }
@@ -57,7 +45,7 @@ extern "C" int FmvQueue__Open(FmvQueue* self, DiscErrorText errorText)
     void* player = MoviePlayer__Construct(::operator new(1));
     self->player = player;
     if (!player) return 0;
-    if (!OpenPlayer(player, errorText, Audio__GetMasterSfxVolume(gSound))) {
+    if (!MoviePlayer__Open(player, errorText, Audio__GetMasterSfxVolume(gSound))) {
         if (self->player) MoviePlayer__Destroy(self->player, 3);
         self->player = 0;
         return 0;
@@ -89,7 +77,7 @@ extern "C" int FmvQueue__AddMovie(FmvQueue* self, const char* name, int skippabl
     FmvEntry* movie = new FmvEntry;
     if (!movie) return 0;
     strcpy(movie->path, path);
-    movie->flags = skippable;
+    movie->skippable = skippable;
     self->movies.AddTail(movie);
     return 1;
 }
@@ -103,7 +91,7 @@ extern "C" int FmvQueue__PlayNext(FmvQueue* self, S32* failed)
     FmvEntry* movie = movies.head;
     if (!movie) return 0;
     movies.Remove(movie);
-    if (movie->flags) MoviePlayer__Play(self->player, movie->path, failed, FmvQueue__SkipCallback, self);
+    if (movie->skippable) MoviePlayer__Play(self->player, movie->path, failed, FmvQueue__SkipCallback, self);
     else MoviePlayer__Play(self->player, movie->path, failed, 0, 0);
     delete movie;
     return self->movies.head ? 1 : 0;
@@ -117,7 +105,7 @@ extern "C" int FmvQueue__PlayNextIdle(FmvQueue* self, S32* failed)
     FmvEntry* movie = movies.head;
     if (!movie) return 0;
     movies.Remove(movie);
-    if (movie->flags) MoviePlayer__Play(self->player, movie->path, failed, FmvQueue__SkipCallbackIdle, self);
+    if (movie->skippable) MoviePlayer__Play(self->player, movie->path, failed, FmvQueue__SkipCallbackIdle, self);
     else MoviePlayer__Play(self->player, movie->path, failed, 0, 0);
     delete movie;
     return self->movies.head ? 1 : 0;

@@ -101,7 +101,7 @@ void VertexStream__SetPositionArray(int count, int type, int gap, void* data)
     stream->count = count;
     stream->type = type;
     stream->data = data;
-    stream->frac = gap;
+    stream->gap = gap;
     stream->stride = count * VertexStream__GetComponentSize(type);
     stream->stride8 = (U8)stream->stride + gap;
     GXSetArray(GX_VA_POS, stream->data, stream->stride8);
@@ -114,7 +114,7 @@ void VertexStream__SetNormalArray(int count, int type, int gap, void* data)
     stream->count = count;
     stream->type = type;
     stream->data = data;
-    stream->frac = gap;
+    stream->gap = gap;
     stream->stride = count * VertexStream__GetComponentSize(type);
     stream->stride8 = (U8)stream->stride + gap;
     GXSetArray(GX_VA_CLR0, stream->data, stream->stride8);
@@ -125,7 +125,7 @@ void VertexStream__SetTexCoordArray(int count, int type, int gap, void* data)
     int unit = lbl_804058D4;
     lbl_803A9550[unit].count = count;
     lbl_803A9550[unit].type = type;
-    lbl_803A9550[unit].frac = gap;
+    lbl_803A9550[unit].gap = gap;
     lbl_803A9550[unit].data = data;
     lbl_803A9550[unit].stride = count * VertexStream__GetComponentSize(type);
     lbl_803A9550[unit].stride8 = (U8)lbl_803A9550[unit].stride + gap;
@@ -149,7 +149,7 @@ void VertexStream__Draw(int primitive, int first, int count)
             material.stages[i].flags = 0;
         }
     }
-    TevMaterial* tev = (TevMaterial*)TevMaterialCache__Get(gGfxContext, &material, 0, 0);
+    TevMaterial* tev = TevMaterialCache__Get(gGfxContext, (Material*)&material, 0, 0);
     int channelMode = 0;                // CGfxContext::channelMode
     RenderState__Change(kRenderState_CullMode, 2);
     GXClearVtxDesc();

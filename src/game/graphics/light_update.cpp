@@ -1,5 +1,4 @@
 // The lights of a level (LightMgr): search by name, and the update that moves and flickers them every frame.
-#define OWNS_80278A80
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/light.h"
@@ -10,7 +9,6 @@ extern "C" {
 extern F32 lbl_80405804;                // seconds of real time in which the lights were updated
 extern S32 lbl_80405F88;                // random seed
 
-void LightMgr__UpdatePointLight(LightMgr* mgr, Light* light);
 }
 
 #define RANDOM(lo, hi) RandRange(&lbl_80405F88, lo, hi)
@@ -28,12 +26,11 @@ static inline ColorF operator*(const ColorF& p, const ColorF& o)
 }
 
 extern "C" {
-
 // The light of the level with this name, 0 if there is none.
-Light* LightMgr__FindByName(LightMgr* mgr, const char* name)
+Light* LightMgr__FindByName(LightMgr* self, const char* name)
 {
-    for (unsigned i = 0; i < mgr->count; i++) {
-        Light* light = mgr->lights[i];
+    for (unsigned i = 0; i < self->count; i++) {
+        Light* light = self->lights[i];
         if (light && name) {
             if (!strcmp(light->name, name)) return light;
         }
@@ -43,17 +40,17 @@ Light* LightMgr__FindByName(LightMgr* mgr, const char* name)
 
 // Update of a frame: moves the point lights and hands the ambient light and the strongest directional light to the
 // hardware lights. The dynamic lights are moved twice.
-void LightMgr__Update(LightMgr* mgr)
+void LightMgr__Update(LightMgr* self)
 {
-    if (!mgr->IsActive()) return;
+    if (!self->IsActive()) return;
     SceneLights__RemoveAllLights();
     lbl_80405804 += (float)gTime.delta * 0.001f;
     Light* brightest = 0;
     float most = 0.0f;
     unsigned i;
-    for (i = 0; i < mgr->count; i++) {
-        Light* light = mgr->lights[i];
-        if (light->type == kLight_Point) LightMgr__UpdatePointLight(mgr, light);
+    for (i = 0; i < self->count; i++) {
+        Light* light = self->lights[i];
+        if (light->type == kLight_Point) LightMgr__UpdatePointLight(self, light);
         if (light->type == kLight_Directional) {
             float brightness = (light->color * light->color).Ref().Sum();
             if (brightness > most) {
@@ -61,10 +58,10 @@ void LightMgr__Update(LightMgr* mgr)
                 brightest = light;
             }
         }
-        if (light->type == kLight_Ambient) SceneLights__SetAmbientColor(light);
+        if (light->type == kLight_Ambient) SceneLights__SetAmbientColor((Vec3f*)&light->color);
     }
-    for (i = 0; i < mgr->dynamicCount; i++) {
-        if (mgr->Dynamic(i)->type == kLight_Point) LightMgr__UpdatePointLight(mgr, mgr->Dynamic(i));
+    for (i = 0; i < self->dynamicCount; i++) {
+        if (self->Dynamic(i)->type == kLight_Point) LightMgr__UpdatePointLight(self, self->Dynamic(i));
     }
     if (brightest) {
         Vec3f rgb;
@@ -73,8 +70,8 @@ void LightMgr__Update(LightMgr* mgr)
         Vec3f color = rgb;
         SceneLights__SetDirectionalLight(&pos, &color);
     }
-    for (i = 0; i < mgr->dynamicCount; i++) {
-        if (mgr->Dynamic(i)->type == kLight_Point) LightMgr__UpdatePointLight(mgr, mgr->Dynamic(i));
+    for (i = 0; i < self->dynamicCount; i++) {
+        if (self->Dynamic(i)->type == kLight_Point) LightMgr__UpdatePointLight(self, self->Dynamic(i));
     }
 }
 
@@ -106,9 +103,9 @@ void LightMgr__UpdatePointLight(LightMgr*, Light* light)
 }
 
 // Switches off the hardware lights from this slot on, if the level has lights at all.
-void LightMgr__DisableHwLightsFrom(LightMgr* mgr, int slot)
+void LightMgr__DisableHwLightsFrom(LightMgr* self, int slot)
 {
-    if (lbl_803D617C.count + lbl_803D617C.dynamicCount) HwLight__DisableFrom((void*)slot);
+    if (lbl_803D617C.count + lbl_803D617C.dynamicCount) HwLight__DisableFrom(slot);
 }
 
 }

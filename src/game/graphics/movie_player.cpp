@@ -1,5 +1,4 @@
 // Plays the full screen movies (Bink) in a thread of their own, and shows the messages of the disc drive while they play.
-#define OWNS_80238B2C
 #include "math/plain_calls.h"
 #include "game/functions.h"
 #include "game/files.h"
@@ -15,11 +14,6 @@ enum {
 enum { kDrawQuads = 5 };                // primitive of VertexStream__Draw
 enum { kBinkSurface32A = 5 };           // pixel format of BinkCopyToBuffer: 32 bits with alpha
 enum { kMovieTextureFormat = 0x1C };    // TextureDesc::format
-
-// Asked after each frame, with the context given to MoviePlayer__Play: nonzero stops the movie.
-typedef int (*SkipTest)(void* context);
-// Gives the text to show for a FileError.
-typedef const char* (*DiscErrorText)(int error);
 
 // The start of the handle of an open movie, as in the Bink library.
 struct Bink {
@@ -100,8 +94,6 @@ U16 NewTextureId() asm("TexBind__Alloc");
 void* TextureImage(int id) asm("TexBind__GetImageData");
 void ClearFrame(int flags, Color* color, F32* rect) asm("Gfx__Clear");
 
-int MoviePlayer__ThreadMain();
-void MoviePlayer__SetupRendering();
 }
 
 // Stops the program. The word is not a valid instruction.
@@ -260,7 +252,7 @@ extern "C" int MoviePlayer__ThreadMain()
     TexBind__Create(lbl_80405FD8, 0, &desc, 1);
     void* image = TextureImage(lbl_80405FD8);
     int imageSize = TexBind__GetImageSize(lbl_80405FD8);
-    TextureStageState__SetupStage(0, 1, lbl_80405FD8, 2, 0, 0, 1);
+    TextureStageState__SetupStage(0, 1, lbl_80405FD8, kTevMode_Replace, 0, 0, 1);
     if (width < gScreenWidth.width || height < gScreenWidth.height) {
         float left = (float)gScreenWidth.width - (float)width;
         float top = (float)gScreenWidth.height - (float)height;
@@ -284,7 +276,7 @@ extern "C" int MoviePlayer__ThreadMain()
     black.a = 255;
     int stop;                           // not initialised in the original: undefined without a skip test
     for (;;) {
-        ClearFrame(3, &black, 0);
+        ClearFrame(kClear_Color | kClear_Depth, &black, 0);
         GXFlush();
         BinkDoFrame(lbl_80405FD4);
         BinkCopyToBuffer(lbl_80405FD4, image, width * 4, height, 0, 0, kBinkSurface32A);
@@ -317,7 +309,7 @@ extern "C" int MoviePlayer__ThreadMain()
             VIWaitForRetrace();
             DiscMessage* message = new DiscMessage;
             while (lbl_80405FC8) {
-                ClearFrame(3, &black, 0);
+                ClearFrame(kClear_Color | kClear_Depth, &black, 0);
                 EffectHandle__SwapBuffers();
                 message->text.SetText(lbl_80405FE0(lbl_80405FC8));
                 message->background.Draw();
@@ -333,7 +325,7 @@ extern "C" int MoviePlayer__ThreadMain()
             if (!lbl_80405FD4) return 0;
             BinkSetVolume(lbl_80405FD4, 0, (int)(lbl_80405FD0 * 32768.0f));
             MoviePlayer__SetupRendering();
-            TextureStageState__SetupStage(0, 1, lbl_80405FD8, 2, 0, 0, 1);
+            TextureStageState__SetupStage(0, 1, lbl_80405FD8, kTevMode_Replace, 0, 0, 1);
         } else {
             while (BinkWait(lbl_80405FD4)) {}
         }
@@ -374,10 +366,13 @@ extern "C" void MoviePlayer__SetupRendering()
     VertexStream__Disable(kVertexStream_Normal);
 }
 
+// Priority of the constructors of ordinary globals, given by the compiler.
+enum { kDefaultInitPriority = 0xFFFF };
+
 // Construction of the globals: the quad covers the whole screen.
 extern "C" void fn_80239768(int initialize, int priority)
 {
-    if (priority == 0xffff && initialize) {
+    if (priority == kDefaultInitPriority && initialize) {
         Vec3f* corner = lbl_803D570C;
         corner->Set(0.0f, 0.0f, 0.0f); corner++;
         corner->Set(1.0f, 0.0f, 0.0f); corner++;
@@ -392,4 +387,4 @@ extern "C" void fn_80239768(int initialize, int priority)
 }
 
 // Runs before main.
-extern "C" void fn_802397F4() { fn_80239768(1, 0xffff); }
+extern "C" void fn_802397F4() { fn_80239768(1, kDefaultInitPriority); }

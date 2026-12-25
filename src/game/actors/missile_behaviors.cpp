@@ -101,7 +101,7 @@ static inline void SetFrame(CRigidBody* body, const Vec3f& center, const Mat33& 
 static inline void RemoveLight(CMissile* self)
 {
     if (self->trailLight) {
-        LightMgr__RemoveDynamicLight((char*)&lbl_803D617C, (char*)self->trailLight);
+        LightMgr__RemoveDynamicLight(&lbl_803D617C, self->trailLight);
         if (self->trailLight) delete self->trailLight;
         self->trailLight = 0;
     }

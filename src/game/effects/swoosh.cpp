@@ -20,8 +20,6 @@ extern Mtx44 lbl_803D5F38;          // identity matrix
 
 Vec3f GetBoneStart(void* actor, int bone) asm("CActor__GetBoneStartPos");
 void* memset_varargs(void*, int, ...) asm("memset");    // this call sets the varargs flag
-void SetTexture(void* model, int stage, short texture, int tevMode, int wrapS, int wrapT, int filter, int blend) asm("ProcModel__SetLayer");
-void AddStrip(void* model, U16* indices, unsigned short count) asm("ProcModel__AddStrip");
 }
 
 __asm__(".set _._15SwooshGenerator,SwooshGenerator__Destroy");
@@ -578,11 +576,11 @@ extern "C" SwooshStreak* SwooshStreak__Create(SwooshDef* def, int library, float
         s->alphaScale = (float)(unsigned)def->alphaScale * (1.0f / 255.0f);
     }
     ProcModel__AllocateGeometry(s->model, 0);
-    SetTexture(s->model, 0, texture, 3, 1, 1, 1, additive ? kBlend_Add : kBlend_Alpha);
+    ProcModel__SetLayer(s->model, 0, texture, 3, 1, 1, 1, additive ? kBlend_Add : kBlend_Alpha);
     ProcModel__SetVertices(s->model, s->vertices);
     U16* indices = (U16*)MemAlloc(vertexCount * sizeof(U16), 8);
     for (i = 0; i < vertexCount; i++) indices[i] = i;
-    AddStrip(s->model, indices, vertexCount);
+    ProcModel__AddStrip(s->model, indices, vertexCount);
     MemFree(indices);
     SwooshStreak__Stop(s->id, 0);
     return s;

@@ -291,7 +291,7 @@ void ScreenRipples__DrawLayer(int lastFrame, RippleLayer* layer)
         ProcModel__SetLayer(lbl_804060E0, 0, (short)TextureMgr__GetDefaultTexture(), 3, 0, 0, 1, kBlend_MultiplyInverse);
         ProcModel__DrawWithTextureMatrices(lbl_804060E0, &lbl_803E74AC, &lbl_803E74AC, &lbl_803E74AC, 0);
     }
-    int texture;
+    short texture;
     if (lastFrame) {
         texture = (short)TextureMgr__GetFramebufferTextureId();
         if (!TextureMgr__IsFramebufferCaptured()) texture = 0;

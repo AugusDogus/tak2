@@ -474,7 +474,7 @@ void CPlant::StageEntity_v03(Contact* contact)
     if (!chains) return;
     Vec3f lo, hi;
     BoneChainSet__GetBounds(chains, &lo, &hi, 0);
-    DebugDraw__Box(&lo, &hi, 0, 0, 6);
+    DebugDraw__Box(lo, hi, 0, 0, 6);
     int count = 0;
     for (ModelBoneChain* chain = chains->first; chain; chain = NextChain(chain)) count++;
     if (count == 0) return;

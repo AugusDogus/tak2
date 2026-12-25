@@ -1,6 +1,5 @@
 // Drawing of a scene: sorts its instances by distance into buckets, draws the buckets, the shadows and the particles in
 // order, lays a coloured overlay on the picture and chooses the partition volumes that are seen.
-#define OWNS_8029BD24
 #include "game/functions.h"
 #include "game/camera.h"
 #include "game/collision.h"
@@ -9,35 +8,7 @@
 #include "game/light.h"
 #include "game/model.h"
 #include "game/offset.h"
-
-// Buckets of a scene. Each is cut into slices by distance, so that its instances are drawn roughly in order.
-enum BucketId {
-    kBucket_Presorted = 0,          // the instance names its slice
-    kBucket_Normal = 1,
-    kBucket_OverOverlay = 2,        // can be drawn after the overlay
-    kBucket_Transparent = 3,
-    kBucket_PresortedLate = 4,
-    kBucket_Count = 5
-};
-
-// SceneMgr::bucketFilter, for debugging
-enum BucketFilter {
-    kFilter_All = 0,
-    kFilter_Normal = 1,
-    kFilter_Transparent = 2,
-    kFilter_Presorted = 3,
-    kFilter_PresortedLate = 4,
-    kFilter_OverOverlay = 5
-};
-
-// SceneMgr::partitionMode, for debugging
-enum PartitionMode {
-    kPartitions_Seen = 0,
-    kPartitions_BlinkAll = 1,       // all of them in four of eight frames
-    kPartitions_All = 2,
-    kPartitions_DrawBoxes = 3,      // draws the boxes of the volumes that hold the camera, and of their neighbours
-    kPartitions_Probe = 4           // as before, around SceneMgr::probe instead of the camera
-};
+#include "game/scene.h"
 
 // Bits of Instance::state
 enum {
@@ -53,51 +24,6 @@ enum {
     kOverlay_AfterParticles = 0x20
 };
 
-// Node of a scene tree.
-struct SceneNode {
-    GP(Instance) instance;
-    GP(SceneNode) child;
-    GP(SceneNode) next;
-    GP(SceneNode) parent;           // 0x0C
-    GP(SceneNode) nextInBucket;     // 0x10
-    U32 flags;                      // 0x14
-};
-
-struct SceneMgr {
-    GP(Scene) records;
-    GfxSList<Scene> free;           // 0x04
-    GfxSList<Scene> used;           // 0x10
-    U16 serial;                     // 0x1C
-    S32 count;                      // 0x20
-    GP(SceneNode) nodes;            // 0x24
-    S32 nodeCount;                  // 0x28
-    char unk_2C[0x10];
-    GP(Scene) current;              // 0x3C, the scene that is drawn
-    GP(GP(SceneNode)) slices;       // 0x40, all slices of the buckets
-    S32 sliceCount;                 // 0x44
-    GP(GP(SceneNode)) buckets[kBucket_Count];   // 0x48, the first slice of each
-    char unk_5C[0x30];
-    U32 frame;                      // 0x8C
-    S32 partitionMode;              // 0x90, PartitionMode
-    U32 bucketFilter;               // 0x94, BucketFilter
-    char unk_98[8];
-    Vec3f probe;                    // 0xA0
-};
-OFFSET_CHECK(SceneMgr, current, 0x3C);
-OFFSET_CHECK(SceneMgr, buckets, 0x48);
-OFFSET_CHECK(SceneMgr, probe, 0xA0);
-
-// Function that is called while a frame is drawn.
-struct RenderCallback {
-    S32 used;
-    GFN(void, func, (void*));
-    GP(void) arg;
-};
-enum {
-    kCallback_SceneStart = 1,
-    kCallback_SceneDrawn = 2        // after the shadows, before overlay and particles
-};
-
 // A partition volume with the list of the volumes that can be seen from it.
 struct LinkedVolume : PartitionVolume {
     U32 neighbourCount;             // 0x90
@@ -111,29 +37,12 @@ OFFSET_CHECK(LinkedVolume, neighbours, 0x94);
 enum { kVolumeSkipped = 1 };        // PartitionVolume::flags: not tested for the camera
 
 extern "C" {
-extern SceneMgr lbl_803D6A08;
-extern RenderCallback lbl_803D6B98[6];
-extern Mtx44 lbl_803D5FF8;          // camera to world, of the scene that is drawn
 extern Vec3f lbl_803D5C0C;          // the x axis, a static of Scene__Render
 extern S32 lbl_8040603C;            // and its guard
-extern F32 lbl_80406064;            // angle of the world x axis in the view, turns the billboards
-extern S32 lbl_803D6C28[];          // draw the boxes of the scene tree
-
-int SceneMgr__IsBucketEnabled(int bucket);
-void SceneMgr__AddNodeToBucket(SceneNode* node, Instance* instance, int bucket);
-void Scene__CreateOverlay(Scene* scene);
-void Scene__DrawOverlay(Scene* scene);
-void Scene__RenderBucket(Scene* scene, int bucket);
-void Scene__UpdatePartitionVolumes(Scene* scene, int useFrustum);
-int Scene__GetOverlayFlags(Scene* scene);
-void Scene__GetOverlay(Scene* scene, Vec4f* color, U32* flags);
-int Scene__HasOverlay(Scene* scene);
-void ShadowMgr__ProjectShadows(Scene* scene);
 
 int Frustum_TestInstance(const Vec3f* sphere, const Aabb* box, U8* crossed, S32* unused, int sky) asm("Frustum__IsSphereAndAABBVisible");
 int Frustum_TestInstanceIn(const Frustum* frustum, const Vec3f* sphere, const Aabb* box, U8* crossed, S32* unused, int sky)
     asm("Frustum__TestSphereAndAABBIn");
-int IsProjectingTexture() asm("ProjectedTexture__IsActive");
 int Frustum_TestBox(PartitionVolume* volume, int sky) asm("Frustum__IsAABBVisible");
 }
 
@@ -244,12 +153,12 @@ extern "C" void Scene__Render(Scene* scene, int keepCamera)
         RenderStats__AddScene((char*)scene);
         Matrix__InvertAffine(scene->camera, cameraToWorld);
         scene->pos = cameraToWorld->Pos();
-        ReflectionMgr__RenderAll((char*)scene);
+        ReflectionMgr__RenderAll(scene);
     }
     lbl_803D6A44[0] = scene;
     lbl_803D5FB8 = *scene->camera;
     lbl_803D5FF8 = *cameraToWorld;
-    if (lbl_803D6B98[kCallback_SceneStart].used) lbl_803D6B98[kCallback_SceneStart].func(lbl_803D6B98[kCallback_SceneStart].arg);
+    if (lbl_803D6B98[kFrameHook_BeforeScene].enabled) lbl_803D6B98[kFrameHook_BeforeScene].func(lbl_803D6B98[kFrameHook_BeforeScene].arg);
     View* view = &scene->view;
     View__Apply((char*)view);
     View__CopyToDisplay((char*)view);
@@ -265,7 +174,7 @@ extern "C" void Scene__Render(Scene* scene, int keepCamera)
 
     Frustum* frustum = &scene->view.frustum;
     Frustum__TransformToWorld(frustum, &lbl_803D5FF8);
-    memset(lbl_803D6A08.slices, 0, lbl_803D6A08.sliceCount * 4);
+    memset(lbl_803D6A08.slices, 0, lbl_803D6A08.sliceCount * sizeof(SceneNode*));
     SceneTree__SetFrustum(scene->root, (int)frustum);
     Frustum__SetCurrent(frustum);
     Scene__UpdatePartitionVolumes(scene, 1);
@@ -287,7 +196,7 @@ extern "C" void Scene__Render(Scene* scene, int keepCamera)
     Profiler__Start(PROFILE_RENDER_SHADOWS);
     ShadowMgr__ProjectShadows(scene);
     Profiler__Stop(PROFILE_RENDER_SHADOWS);
-    if (lbl_803D6B98[kCallback_SceneDrawn].used) lbl_803D6B98[kCallback_SceneDrawn].func(lbl_803D6B98[kCallback_SceneDrawn].arg);
+    if (lbl_803D6B98[kFrameHook_AfterScene].enabled) lbl_803D6B98[kFrameHook_AfterScene].func(lbl_803D6B98[kFrameHook_AfterScene].arg);
 
     if (Scene__HasOverlay(scene) && !(Scene__GetOverlayFlags(scene) & kOverlay_AfterParticles)) {
         Scene__DrawOverlay(scene);
@@ -309,7 +218,7 @@ extern "C" void Scene__Render(Scene* scene, int keepCamera)
     MatrixStack__Load(&lbl_803D5FB8);
     DebugDraw__Flush();
     fn_802B8D50();
-    if (lbl_803D6C28[0]) {
+    if (lbl_803D6BE0.drawTreeBoxes) {
         MatrixStack__Select(kMatrixStack_Model);
         MatrixStack__Load(&lbl_803D5FB8);
         SceneTree__DebugDrawBounds((SceneNode*)(void*)scene->root);
@@ -386,7 +295,7 @@ extern "C" void Scene__DrawOverlay(Scene* scene)
     case 3: blend = kBlend_Alpha; break;
     default: blend = kBlend_Alpha; break;
     }
-    ProcModel__SetLayer(scene->overlayModel, 0, (S16)TextureMgr__GetDefaultTexture(), 1, 0, 0, 0, blend);
+    ProcModel__SetLayer(scene->overlayModel, 0, (S16)TextureMgr__GetDefaultTexture(), kTevMode_Decal, 0, 0, 0, blend);
     Color bytes;
     bytes.Set(color);
     U32 word = bytes.Word();
@@ -464,14 +373,14 @@ extern "C" void Scene__RenderBucketCulled(Scene* scene, int bucket, const Frustu
             if (frustum) seen = Frustum_TestInstanceIn(frustum, &instance->center, &instance->box, 0, 0, (instance->flags >> 9) & 1);
             if (!seen) continue;
             // The texture coordinates come from the place in the world, so the texture matrix needs the place of the instance.
-            if (IsProjectingTexture()) {
+            if (ProjectedTexture__IsActive()) {
                 TextureStageState__SelectStage(0);
                 MatrixStack__Select(kMatrixStack_Texture);
                 MatrixStack__Push();
                 MatrixStack__MultMatrix(&instance->mtx);
             }
             RenderInstance__Draw(instance, ViewDepth(instance));
-            if (IsProjectingTexture()) {
+            if (ProjectedTexture__IsActive()) {
                 TextureStageState__SelectStage(0);
                 MatrixStack__Select(kMatrixStack_Texture);
                 MatrixStack__Pop();
@@ -517,15 +426,15 @@ extern "C" void Scene__UpdatePartitionVolumes(Scene* scene, int useFrustum)
         int inside = VOLUME_BOX(volume)->Contains(scene->pos);
         if (lbl_803D6A08.partitionMode == kPartitions_Probe) {
             inside = VOLUME_BOX(volume)->Contains(lbl_803D6A08.probe);
-            DebugDraw__Point_801BDB48(&lbl_803D6A08.probe, 6, 0.2f);
+            DebugDraw__Point_801BDB48(lbl_803D6A08.probe, kDebugWhite, 0.2f);
         }
         if (inside) {
             PartitionVolume__SetActive(volume, 1);
             found = 1;
-            if (lbl_803D6A08.partitionMode > kPartitions_All) PartitionVolume__DebugDrawBox((char*)volume, 6);
+            if (lbl_803D6A08.partitionMode > kPartitions_All) PartitionVolume__DebugDrawBox((char*)volume, kDebugWhite);
             for (unsigned j = 0; j < volume->neighbourCount; j++) {
                 PartitionVolume__SetActive(volume->neighbours[j].volume, 1);
-                if (lbl_803D6A08.partitionMode > kPartitions_All) PartitionVolume__DebugDrawBox((char*)volume->neighbours[j].volume, 5);
+                if (lbl_803D6A08.partitionMode > kPartitions_All) PartitionVolume__DebugDrawBox((char*)volume->neighbours[j].volume, kDebugYellow);
             }
         }
     }

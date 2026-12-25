@@ -17,7 +17,6 @@ extern char lbl_8038B748[];             // vtable of ImpactListener
 extern char lbl_803E0300[];             // the particles for collisions, a record of gSurfaceMaterials
 extern Vec2f lbl_803E0330[4];           // texture coordinates of the corners, for the light glows
 extern Vec2f lbl_803E0350[4];           // the same for the lens flares
-extern char lbl_803E0370[];             // display shake
 extern char lbl_803E03C4[];             // noise generator of the lens flares
 extern char lbl_803E3BFC[];             // noise generator of the wave signals
 extern Vec3f lbl_803E7434;              // gravity
@@ -55,12 +54,12 @@ void fn_80307698(int construct, int priority)
         uv2->Set(1.0f, 1.0f);
         uv2++;
         uv2->Set(0.0f, 1.0f);
-        DisplayShake__Construct(lbl_803E0370);
+        DisplayShake__Construct(&lbl_803E0370);
         PerlinNoise__Construct(lbl_803E03C4);
         PerlinNoise__Construct(lbl_803E3BFC);
         lbl_803E7434.Set(0.0f, -9.8f, 0.0f);
         lbl_803E7440.Set(0.0f, -1.0f, 0.0f);
-        lbl_804060D8 = fn_802F55C8((char*)operator new(0x24));
+        lbl_804060D8 = fn_802F55C8((UnusedRecord*)operator new(0x24));
         // The loops that the compiler makes for an array of objects; two for loops give other code.
         ScreenRipples (*row)[2] = lbl_803E748C;
         int rowsLeft = 1;
@@ -81,7 +80,7 @@ void fn_80307698(int construct, int priority)
             ScreenRipples* ripples = &lbl_803E748C[0][0] + 4;
             while (ripples != &lbl_803E748C[0][0]) (--ripples)->~ScreenRipples();
         }
-        DisplayShake__Destroy(lbl_803E0370, 2);
+        DisplayShake__Destroy(&lbl_803E0370, 2);
         CollPartRecord__Destroy(lbl_803E0300, 2);
         ImpactListenerList__dtor(&lbl_803E02F4, 2);
     }

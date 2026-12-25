@@ -1,40 +1,13 @@
 // The render state cache: the last value of every render state, so that only changes reach the hardware. Also packs colours.
-#define OWNS_802B18E0
 #include "game/functions.h"
 #include "game/gfx.h"
 #include "math/color.h"
-
-// Engine settings for drawing, up to the members used here.
-struct RenderSettings {
-    char unk_00[8];
-    S32 fog;                     // 0x08, fog is allowed
-    char unk_0C[0x30];
-    S32 useAlphaRef;             // 0x3C
-    U8 alphaRef;                 // 0x40
-};
 
 // Float states are stored as their bits.
 union FloatBits {
     F32 f;
     S32 i;
 };
-
-extern "C" {
-extern RenderSettings lbl_803D6BE0;
-
-void RenderState__MarkDirty(int id);
-void RenderState__Flush();
-void RenderState__MarkAllDirty();
-void RenderState__SetDefaults();
-int RenderState__FloatToBits(float value);
-void fn_802B20BC();
-void RenderState__Store(int id, int value);
-float Gfx__Clamp(float value, float low, float high);
-void RenderState__SetState20(int value);
-void TextureStageState__Init();
-void TextureStageState__MarkAllDirty();
-void TextureStageState__ResetAll();
-}
 
 // Forgets all states and sets the defaults.
 extern "C" void RenderState__Reset()
@@ -83,7 +56,7 @@ extern "C" void RenderState__Change(int id, int value)
     case kRenderState_DepthWrite: RenderState__SetDepthWrite(value); break;
     case kRenderState_DepthRangeNear: RenderState__SetState7(value); break;
     case kRenderState_DepthRangeFar: RenderState__SetState8(value); break;
-    case 25: RenderState__SetState25(value); break;
+    case kRenderState_Unk25: RenderState__SetState25(value); break;
     case kRenderState_KonstAlpha1: RenderState__SetKonstAlpha1(value); break;
     case 27: RenderState__SetState27(value); break;
     case 28: RenderState__SetState28(value); break;
@@ -154,7 +127,7 @@ extern "C" void RenderState__SetDefaults()
     RenderState__Change(kRenderState_Fog, 1);
     RenderState__Change(15, 0);
     RenderState__Change(kRenderState_FogRange, 1);
-    RenderState__Change(25, RenderState__FloatToBits(1.0f));
+    RenderState__Change(kRenderState_Unk25, RenderState__FloatToBits(1.0f));
     RenderState__Change(kRenderState_KonstAlpha1, RenderState__FloatToBits(1.0f));
     RenderState__Change(kRenderState_KonstAlpha0, RenderState__FloatToBits(1.0f));
     RenderState__Change(kRenderState_Lighting, 0);

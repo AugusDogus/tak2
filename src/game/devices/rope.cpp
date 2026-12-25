@@ -465,7 +465,7 @@ void CRope::Actor_v16()
 
 void CRope::Actor_v12()
 {
-    if (unk_63C) DebugDraw__Box(&chain.bounds.hi, &chain.bounds.lo, 0, 0, 2);
+    if (unk_63C) DebugDraw__Box(chain.bounds.hi, chain.bounds.lo, 0, 0, 2);
     if (motion != kRopeResting) {
         CActor::Actor_v12();
         ts->center = obbCenter;

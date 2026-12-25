@@ -28,7 +28,6 @@ extern char lbl_80345390[];                 // vtable of Camera
 extern char lbl_8037F5E8[];                 // vtable of CameraStack
 extern S32 gVirtualPool[];                  // heap in virtual memory
 extern char lbl_803E0300[];                 // a record of gSurfaceMaterials
-extern char lbl_803E0370[];                 // shake of the screen
 extern EventNameEntry lbl_8039AA98[];       // SpawnGremlin, Go, Stop, NewState, Activate, Deactivate; ends with a null name
 extern S32 lbl_80405684;                    // 1 while a level is loaded or removed, never read
 extern S32 lbl_804058C8;                    // 0 while a level loads: new texture animations are off
@@ -291,7 +290,7 @@ void CWorld__dtor(CWorld* self, const int flags) {
     fn_802752B8(1);
     lbl_80405684 = 1;
     gWorld = 0;
-    LightMgr__Clear((char*)&lbl_803D617C);
+    LightMgr__Clear(&lbl_803D617C);
     SaveGame__EnableSaveLevel((char*)gGame->saveGame);
 
     DESTROY(StickCamera, stickCameras);
@@ -411,7 +410,7 @@ int CWorld__Load(CWorld* self) {
     self->numSameResults = 0;
     for (int i = 0; i < 2; i++) self->numResults[i] = 0;
     LoadIdleCallback();
-    DisplayShake__Reset(lbl_803E0370);
+    DisplayShake__Reset(&lbl_803E0370);
     Gfx__SetClearColorEnabled(gLevels[self->setup->level].unk_14);
     ControllerMap__ResetAll();
     CEventDispatcher__Init((char*)&gEvents, 0xFFFF0000, (int)CAvatar__AsEventHandler);
@@ -532,8 +531,8 @@ int CWorld__Load(CWorld* self) {
     CWorld__RespawnPlayers(self);
     if (gRequestedLevel[0] == LEVEL_INTRO) CWorld__SetPlayerControl(self, 0);
     LoadingScreen__End(&gGame->loadingScreen);
-    FrameHook__Set(1, (int)CWorld__SelectViewLighting, (char*)self);
-    FrameHook__Set(4, (int)fn_8006CBD8, (char*)self);
+    FrameHook__Set(kFrameHook_BeforeScene, (void (*)(void*))CWorld__SelectViewLighting, self);
+    FrameHook__Set(kFrameHook_AfterSprites, (void (*)(void*))fn_8006CBD8, self);
     for (int i = 0; i < self->numViews; i++) {
         if (((Scene*)SceneMgr__GetScene(self->views[i]))->type == kSceneTexture) SceneMgr__SetSceneEnabled(self->views[i], 0);
         else SceneMgr__SetSceneEnabled(self->views[i], 1);

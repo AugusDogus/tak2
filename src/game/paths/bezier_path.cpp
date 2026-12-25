@@ -160,7 +160,7 @@ void BezierPath::DebugDrawCurve(float step)
             if (Path__IsClosed(this)) to = EvaluateAtDistance(0.0f);
             else to = EvaluateAtDistance(CPath__GetLength(this));
         }
-        DebugDraw__Line_801BDA74(&from, &to, kDebugYellow);
+        DebugDraw__Line_801BDA74(from, to, kDebugYellow);
     }
 }
 

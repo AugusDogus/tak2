@@ -84,7 +84,7 @@ int CutsceneCommand__ReadDummyParent(CutsceneCommand* self)
 // Reads a fade and saves the one that is on the screen.
 int CutsceneCommand__ReadFade(CutsceneCommand* self)
 {
-    Scene__GetOverlay(ScreenScene(), &self->oldFadeColor, &self->oldFadeMode);
+    Scene__GetOverlay(ScreenScene(), &self->oldFadeColor, (U32*)&self->oldFadeMode);
     CutsceneCommand__ReadColor(self);
     Vec4f color = self->ColorWord();    // never used
     color.w = 0.0f;

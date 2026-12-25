@@ -29,7 +29,6 @@ int SayLine(CAvatar*, const char* line, float chance) asm("CAvatar__Say");
 
 extern F32 lbl_80406F8C;                // 180 / pi
 extern S32 lbl_80405F88;                // random seed
-extern char lbl_803E0370[];             // display shake
 extern GP(BoardTrick) lbl_803A369C[];   // the tricks during a turbo, ends with a null
 extern S32 lbl_8040514C;                // debug switch, 1: the board stands still and the path of the rail is shown
 
@@ -408,7 +407,7 @@ void AvatarBoardState::Step(F32 dt)
             point = rail->EvaluateAtDistance(lbl_80405154);
             dir = rail->GetTangentAtDistance(lbl_80405154);
             DrawDebugLine(point, Plus(point, dir), 0);
-            DebugDraw__Point_801BDB48(&point, 0, 0.1f);
+            DebugDraw__Point_801BDB48(point, 0, 0.1f);
         }
         path = (SplinePath*)Rail__GetOtherPath(rail);
         {
@@ -416,7 +415,7 @@ void AvatarBoardState::Step(F32 dt)
             point = path->EvaluateAtDistance(lbl_80405154);
             dir = path->GetTangentAtDistance(lbl_80405154);
             DrawDebugLine(point, Plus(point, dir), 0);
-            DebugDraw__Point_801BDB48(&point, 0, 0.1f);
+            DebugDraw__Point_801BDB48(point, 0, 0.1f);
         }
         if (AvatarInput__IsHeld(avatar->input, BOARD_INPUT_LEFT)) lbl_80405158 *= 0.95f;
         if (AvatarInput__IsHeld(avatar->input, BOARD_INPUT_RIGHT)) lbl_80405158 *= 1.05f;
@@ -435,7 +434,7 @@ void AvatarBoardState::Step(F32 dt)
         normal = groundNormal;
         if (boostTime > 0.0f && unk_964 == 0) {
             if (!boosting) {
-                DisplayShake__AddTimed(lbl_803E0370, 2, 9999.0f, 1.0f);
+                DisplayShake__AddTimed(&lbl_803E0370, 2, 9999.0f, 1.0f);
                 Sfx__Play3D("turbo", avatar, 1.0f, 1.0f, &sounds[BOARD_LOOP_TURBO]);
                 if (avatar->turboTrailEmitter) Emitter__Activate(avatar->turboTrailEmitter);
                 Vec3f v;
@@ -452,7 +451,7 @@ void AvatarBoardState::Step(F32 dt)
         if (!(boostTime > 0.0f) || unk_964) {
             if (boosting) {
                 boostTime = 0.0f;
-                DisplayShake__Reset(lbl_803E0370);
+                DisplayShake__Reset(&lbl_803E0370);
                 SfxLoop__Stop(&sounds[BOARD_LOOP_TURBO]);
                 if (avatar->turboTrailEmitter) Emitter__Deactivate(avatar->turboTrailEmitter);
                 boosting = 0;

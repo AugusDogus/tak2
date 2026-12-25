@@ -1,6 +1,6 @@
 // The projection of the camera, kept for effects that work out places on the screen.
-#define OWNS_802F1B10
 #include "game/functions.h"
+#include "game/gfx.h"
 #include "math/geom.h"
 
 // Allocated once at the start of the game with 0x24 bytes (lbl_804060D8) and never used.
@@ -9,14 +9,6 @@ struct UnusedRecord {
 };
 
 extern "C" {
-extern Mtx44 lbl_803E744C;              // the projection
-extern F32 lbl_80406404;                // its aspect ratio,
-extern F32 lbl_80406408;                // near and far distance
-extern F32 lbl_8040640C;
-extern F32 lbl_80406410;                // 1 / (far - near)
-
-void Mtx44__SetPerspective(Mtx44* m, float fov, float aspect, float nearZ, float farZ);
-
 // Constructor.
 UnusedRecord* fn_802F55C8(UnusedRecord* self)
 {

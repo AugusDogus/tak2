@@ -1,5 +1,4 @@
 // The light slots of the graphics chip: ambient colour, lights of the level files, and the hardware lights of the scene.
-#define OWNS_802B96B4
 #include "game/functions.h"
 #include "game/gfx.h"
 #include "game/light.h"
@@ -19,7 +18,7 @@ extern "C" { extern Vec4f lbl_803A92F0; }        // ambient colour as it was ask
 static inline int LightingEnabled()
 {
     if (!RenderState__Get(kRenderState_Lighting) && RenderState__IsLocked(kRenderState_Lighting)) return 0;
-    return lbl_803D6BE4[0];
+    return lbl_803D6BE0.lighting;
 }
 
 static inline Vec3f RotateInto(Vec3f& to, const Mtx44& m, const Vec3f& v)
@@ -30,10 +29,10 @@ static inline Vec3f RotateInto(Vec3f& to, const Mtx44& m, const Vec3f& v)
     return to;
 }
 
-// Called when the render states are reset.
+// Called when the render states are reset. Does nothing.
 extern "C" void fn_802BA6FC() {}
 
-// Called when the changes of the render states start to be collected, and when they are applied.
+// Called by fn_802B1C4C and RenderState__Flush. Both do nothing.
 extern "C" void fn_802BA700(int) {}
 extern "C" void fn_802BA704() {}
 
@@ -61,7 +60,7 @@ extern "C" void HwLight__AddToActive(HwLight* light)
 {
     if (lbl_8040584C >= kLightSlots) return;
     if ((light->flags & kHwLight_On) && (light->flags & (kHwLight_Point | kHwLight_Directional))) {
-        Vec3f unused;                    // the stack frame has room for it
+        Vec3f unused;                    // never used, but the stack frame has room for it
         lbl_803DAA34[lbl_8040584C] = light;
         RotateInto(light->viewPos, lbl_803D5FB8, light->pos);
         lbl_8040584C++;
@@ -177,8 +176,8 @@ extern "C" void HwLight__LoadActive()
     lbl_80405850 = 0;
 }
 
-// Updates viewPos of the active lights after a change of the view. Returns nothing.
-extern "C" int HwLight__UpdateViewPositions()
+// Updates viewPos of the active lights after a change of the view.
+extern "C" void HwLight__UpdateViewPositions()
 {
     for (int i = 0; i < lbl_8040584C; i++) {
         HwLight* light = lbl_803DAA34[i];

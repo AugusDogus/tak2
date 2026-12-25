@@ -235,7 +235,7 @@ void MeshShape__DebugDrawTriangles(MeshShape* mesh)
         DebugDraw__Line(&t->P2(), &t->P0(), lbl_803A81E4[(colors >> 6) & 3]);
         Vec3f center = (t->P0() + t->P1() + t->P2()) * (1.0f / 3.0f);
         Vec3f normal = t->Normal();
-        DebugDraw__Vector(&center, &normal, lbl_803A81D4[colors & 3], 0.75f);
+        DebugDraw__Vector(center, normal, lbl_803A81D4[colors & 3], 0.75f);
     }
 }
 

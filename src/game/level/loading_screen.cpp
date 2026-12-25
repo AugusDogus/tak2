@@ -361,7 +361,7 @@ extern "C" void LoadingScreen__Begin(LoadingScreen* self, float loadTime) {
     SceneMgr__SetSceneLocked(lbl_8040639C, 1);
     ShadowMgr__Disable();
     TevMaterial__Bind(gGfxContext, 0xF);
-    FrameHook__Set(4, (int)LoadingScreen__EndFrameHook, (char*)self);
+    FrameHook__Set(kFrameHook_AfterSprites, (void (*)(void*))LoadingScreen__EndFrameHook, self);
     void* message = 0;
     gTime.SetMode(Clock::kNormal);
     lbl_804063A8 = Timer__GetMilliseconds();
@@ -426,7 +426,7 @@ extern "C" void LoadingScreen__Begin(LoadingScreen* self, float loadTime) {
 
     ParticleMgr__SetSuspended(1);
     F32 ambient[3] = { 0.2f, 0.2f, 0.2f };
-    SceneLights__SetAmbientColor(ambient);
+    SceneLights__SetAmbientColor((Vec3f*)ambient);
     HwLight light;
     light.flags = kHwLight_On | kHwLight_Directional;
     light.pos.Set(0.0f, 1.0f, 0.0f);
@@ -460,7 +460,7 @@ extern "C" void LoadingScreen__End(LoadingScreen* self) {
     OSSendMessage(lbl_80404BF8, 0, 1);
     OSReceiveMessage(lbl_80404C18, &message, 1);
     TevMaterial__Bind(gGfxContext, 0xF);
-    FrameHook__Clear(4);
+    FrameHook__Clear(kFrameHook_AfterSprites);
     // The bones get their normal size back.
     Bone__SetScale(lbl_80404F1C, 1.0f);
     Bone__SetScale(lbl_80404F20, 1.0f);
@@ -674,13 +674,13 @@ void LoadingScreen__DrawFrame() {
             lbl_803C57BC.corners[3].x = lbl_803C57BC.corners[0].x = lbl_804063B0 / lbl_804063AC * 0.39999998f + 0.3f;
         }
     }
-    FrameHook__Set(2, (int)LoadingScreen__DrawSpritesHook, 0);
+    FrameHook__Set(kFrameHook_AfterScene, (void (*)(void*))LoadingScreen__DrawSpritesHook, 0);
     MenuItem__ClearDrawQueue();
     lbl_80406400->background.Draw();
     MenuItem__DrawQueued();
     ParticleMgr__Update();
     Render__DrawFrame();
-    FrameHook__Clear(2);
+    FrameHook__Clear(kFrameHook_AfterScene);
 }
 
 // Hook in the middle of a frame: draws only the quads of the loading screen, and leaves the others for the end. In spite of

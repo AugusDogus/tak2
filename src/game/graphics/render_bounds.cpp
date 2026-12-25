@@ -1,6 +1,5 @@
 // RenderBounds and RenderNode, the bases of the render effects with bounds of their own, and small members of other
 // effects that the game's source had inline in its headers.
-#define OWNS_8030531C
 #include "game/functions.h"
 #include "game/effect.h"
 #include "game/gfx.h"

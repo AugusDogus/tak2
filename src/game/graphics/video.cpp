@@ -7,28 +7,6 @@
 #include "game/offset.h"
 #include "math/color.h"
 
-// GXRenderModeObj of the graphics library.
-struct _GXRenderModeObj {
-    S32 tvMode;
-    U16 fbWidth, efbHeight, xfbHeight;   // 0x04
-    U16 xOrigin, yOrigin, width, height; // 0x0A, on the screen
-    S32 xfbMode;                 // 0x14
-    U8 fieldRendering;           // 0x18
-    U8 antialias;                // 0x19
-    U8 samplePattern[12][2];     // 0x1A
-    U8 vfilter[7];               // 0x32
-};
-OFFSET_CHECK(_GXRenderModeObj, vfilter, 0x32);
-
-// Engine settings for drawing, up to the members used here.
-struct RenderSettings {
-    char unk_00[0x10];
-    S32 alwaysClear;             // 0x10, Gfx__Clear always clears the colour
-    char unk_14[0x4C];
-    U8 frameRetraces;            // 0x60, least number of retraces per frame, 0: do not wait
-};
-OFFSET_CHECK(RenderSettings, frameRetraces, 0x60);
-
 // Constants of the graphics library.
 enum {
     GX_CULL_FRONT = 1,
@@ -45,12 +23,6 @@ enum { VI_NTSC = 0, VI_PAL = 1, VI_MPAL = 2 };
 
 enum { kDrawQuads = 5 };                 // primitive of VertexStream__Draw
 enum { kHangRetraces = 360 };            // the GPU counts as hung after 6 seconds at 60 Hz
-
-// Flags of Gfx__Clear.
-enum ClearFlag {
-    kClear_Color = 1,
-    kClear_Depth = 2
-};
 
 // Values of lbl_803A93DC.
 enum {
@@ -70,7 +42,6 @@ struct HardwareRegisters {
 #define GX_PIPE (((volatile HardwareRegisters*)0xCC000000)->pipe)
 
 extern "C" {
-extern RenderSettings lbl_803D6BE0;
 extern _GXRenderModeObj GXNtsc480IntDf, GXPal528IntDf, GXMpal480IntDf;
 
 extern U32 lbl_803A93DC[];               // kGfxRunning or kGfxStopped
@@ -125,13 +96,6 @@ static inline void SetTexCoordFormats(int format)
     GXSetVtxAttrFmt(format, GX_VA_TEX0 + 5, GX_TEX_ST, GX_F32, 0);
     GXSetVtxAttrFmt(format, GX_VA_TEX0 + 6, GX_TEX_ST, GX_F32, 0);
     GXSetVtxAttrFmt(format, GX_VA_TEX0 + 7, GX_TEX_ST, GX_F32, 0);
-}
-
-static inline FrameMemory* NewFrameMemory()
-{
-    FrameMemory* memory = new FrameMemory;
-    memory->current = 0;
-    return memory;
 }
 
 // Starts the video output and the GPU: render mode for the TV format, fifo and frame buffer in one block, a black screen,
@@ -250,9 +214,9 @@ extern "C" int gfxInitVideo()
     GXGetFifoPtrs(gScreenWidth.fifo, &readPtr, &writePtr);
     GXEnableBreakPt(writePtr);
 
-    lbl_804060A4[0] = NewFrameMemory();
+    lbl_804060A4[0] = new FrameMemory;
     MemDebugStub(lbl_804060A4[0]);
-    lbl_804060A4[1] = NewFrameMemory();
+    lbl_804060A4[1] = new FrameMemory;
     MemDebugStub(lbl_804060A4[1]);
     lbl_8040586C = lbl_804060A4[0];
     GXResetOverflowCount();
@@ -266,33 +230,6 @@ extern "C" int Gfx__BeginFrame()
     gScreenWidth.frame++;
     GXInvalidateVtxCache();
     return 1;
-}
-
-static inline void FreeContents(FrameBlock* block) { MemFree(block->data); }
-static inline void FreeContents(DeferredFrees* frees)
-{
-    for (int i = 0; i < frees->count; i++) MemFree(frees->items[i]);
-}
-
-// List::DeleteAll, with what the nodes hold.
-template <class T> static inline void FreeAll(List<T>& list)
-{
-    while (list.head) {
-        T* node = list.head;
-        list.head = node->next;
-        if (list.tail == node) list.tail = node->prev;
-        else node->next->prev = node->prev;
-        if (list.owns) {
-            if (node) {
-                FreeContents(node);
-                delete node;
-            }
-        } else {
-            node->prev = 0;
-            node->next = 0;
-        }
-        list.count--;
-    }
 }
 
 static inline void CopyToFrameBuffer(_GXRenderModeObj* mode, int buffer)
@@ -356,8 +293,8 @@ extern "C" int gfxFifoHangCheck(int waitForThis)
     Profiler__Stop(PROFILE_RENDER_ASYNC);
     FrameMemory* drawn = lbl_80405868;
     if (drawn) {
-        FreeAll(drawn->blocks);
-        FreeAll(drawn->frees);
+        drawn->blocks.DeleteAll();
+        drawn->frees.DeleteAll();
         drawn->current = 0;
     }
     Profiler__Start(PROFILE_VSYNC);
@@ -589,11 +526,11 @@ extern "C" void Gfx__SetFogMode(int mode) { gScreenWidth.fogMode = mode; }
 extern "C" void Gfx__SetFogDensity(float density) { gScreenWidth.fogDensity = density; }
 
 // Colour the views are cleared to.
-extern "C" void Gfx__SetClearColor(Color color) { OFF(Color, &gScreenWidth, 0x34) = color; }
+extern "C" void Gfx__SetClearColor(Color color) { gScreenWidth.clearColor = color; }
 
 // Whether the views clear the colour too, or only the depth.
 extern "C" void Gfx__SetClearColorEnabled(int on)
 {
-    if (on) gScreenWidth.flags = kClear_Color | kClear_Depth;
-    else gScreenWidth.flags = kClear_Depth;
+    if (on) gScreenWidth.clearFlags = kClear_Color | kClear_Depth;
+    else gScreenWidth.clearFlags = kClear_Depth;
 }

@@ -202,17 +202,17 @@ int TextureMgr__LoadTextureSet(const char* name, TextureSetFile* file, DatabaseC
     int none = 0;                           // a separate variable: the order of the stores needs it
     SList__PushFront(&lbl_803DAE68.usedSets, set);
     set->count = file->count;
-    set->paletteCount = file->paletteCount;
-    set->palettes = 0;
-    set->unk_48 = 0;
+    set->partCount = file->partCount;
+    set->parts = 0;
+    set->materials = 0;
     set->persistent = none;
     strcpy(set->name, file->name);
     SList__Init(&set->anims, 0);
     set->ids = (U16*)MemAlloc(set->count * sizeof(U16), 8);
-    if (set->paletteCount) {
-        char* palettes = (char*)file + file->paletteOffset;
-        set->palettes = (char*)MemAlloc(set->paletteCount * 16, 8);
-        memcpy(set->palettes, palettes, set->paletteCount * 16);
+    if (set->partCount) {
+        ImagePart* parts = (ImagePart*)((char*)file + file->partOffset);
+        set->parts = (ImagePart*)MemAlloc(set->partCount * sizeof(ImagePart), 8);
+        memcpy(set->parts, parts, set->partCount * sizeof(ImagePart));
     }
     for (unsigned group = 0; group < file->groups; group++) {
         TextureDesc* desc = file->textures;
@@ -404,10 +404,10 @@ U16 TextureSet__GetTexture(TextureSet* set, int index)
     return set->ids[index];
 }
 
-// Table of the set with 16 bytes per entry; screen sprites find their place in the texture there.
-char* TextureSet__GetSprites(TextureSet* set)
+// Table of the parts of all images of the set.
+ImagePart* TextureSet__GetSprites(TextureSet* set)
 {
-    return set->palettes;
+    return set->parts;
 }
 
 // Keeps the textures of the set when everything is unloaded without force.
@@ -429,7 +429,7 @@ void TextureMgr__UnloadTextureSet(TextureSet* set)
         if (anim->set == set) TextureMgr__DeleteAnim(anim);
     }
     MemFree(set->ids);
-    if (set->palettes) MemFree(set->palettes);
+    if (set->parts) MemFree(set->parts);
     SList__Remove(&lbl_803DAE68.usedSets, set);
     SList__PushFront(&lbl_803DAE68.freeSets, set);
 }

@@ -144,9 +144,9 @@ void WaterMesh::Draw(Instance* inst, Mtx44* mtx, float distance)
             matrices.m[i] = ripplePool->ripples.At(ripple)->mtx;
             ripple++;
         }
-        ProcModel__SetLayerCount((char*)&model, end);
+        ProcModel__SetLayerCount(&model, end);
     } else {
-        ProcModel__SetLayerCount((char*)&model, layerCount);
+        ProcModel__SetLayerCount(&model, layerCount);
     }
     ProcModel__DrawWithTextureMatrices(&model, mtx, &lbl_803D5FB8, matrices.m, 0);
     fn_802B7F34((int)textures, 0);

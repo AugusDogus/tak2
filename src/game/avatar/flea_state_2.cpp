@@ -87,7 +87,6 @@ extern Vec3f lbl_803C63F4;              // (0.2, 0.2, 0.2): scale of the flea
 extern Vec3f lbl_803D613C;              // (0, 0, 0)
 extern Vec3f lbl_803D6148;              // (0, 1, 0)
 extern F32 lbl_80405140;                // 5: seconds in which a flick of the stick fades out
-extern char lbl_803E0370[];             // display shake
 
 const Vec3f* GeneralCamera_GetEye(GeneralCamera* camera) asm("GeneralCamera__GetEye");
 const Vec3f* GeneralCamera_GetDir(GeneralCamera* camera) asm("GeneralCamera__GetDir");
@@ -217,7 +216,7 @@ void AvatarRoamFlea::End()
     CutscenePlayer__UseFollowCamera(gGame->cutscenePlayer);
     SendEvent(EVENT_STOP, avatar, flea);
     ShowHint(HINT_NONE, 0.0f);
-    DisplayShake__Reset(lbl_803E0370);
+    DisplayShake__Reset(&lbl_803E0370);
     KillReticle(this);
     KillTrail(this);
 }
@@ -307,7 +306,7 @@ void AvatarRoamFlea::Think()
         if (gTime.prevTime > timer) {
             step = FLEA_FLY;
             distance = 0.0f;
-            DisplayShake__AddTimed(lbl_803E0370, 2, 9999.0f, 1.0f);
+            DisplayShake__AddTimed(&lbl_803E0370, 2, 9999.0f, 1.0f);
         }
         break;
     case FLEA_HIT_TARGET:
@@ -669,7 +668,7 @@ void AvatarRoamFlea::HandleEvent(int id, void* data, CActor* sender)
         flea->vel.Zero();
         rollRate = Rad(20.0f);
         ShowHint(HINT_NONE, 0.0f);
-        DisplayShake__Reset(lbl_803E0370);
+        DisplayShake__Reset(&lbl_803E0370);
         if (effect) {
             AvatarRoamFlea__Explode(this);
             timer = gTime.prevTime + 1.0f;
@@ -678,7 +677,7 @@ void AvatarRoamFlea::HandleEvent(int id, void* data, CActor* sender)
             target = (CActor*)ts_GetVarInt(flea->ts, TS_THREAD_AI, "pBiteTarget");
             if (target) {
                 step = FLEA_HIT_TARGET;
-                DisplayShake__Reset(lbl_803E0370);
+                DisplayShake__Reset(&lbl_803E0370);
                 Mtx33 toLocal = target->rot;
                 toLocal.Invert();
                 Vec3f offset = flea->pos - target->pos;
@@ -703,7 +702,7 @@ void AvatarRoamFlea::HandleEvent(int id, void* data, CActor* sender)
         step = FLEA_EATEN;
         flea->vel.Zero();
         SendEvent(EVENT_STOP, avatar, flea);
-        DisplayShake__Reset(lbl_803E0370);
+        DisplayShake__Reset(&lbl_803E0370);
         timer = gTime.prevTime + 1.0f;
         break;
     }

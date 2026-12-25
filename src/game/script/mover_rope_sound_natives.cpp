@@ -94,7 +94,7 @@ void Instance__UVTextureScroll(ts_Actor* ts, int thread) {
     float u = ts_PopFloat(ts, thread);
     Instance* instance = (Instance*)ts_PopInt(ts, thread);
     if (!instance->textureAnim) {
-        Model* model = (Model*)Instance__GetModel((char*)instance);
+        Model* model = Instance__GetModel(instance);
         instance->textureAnim = (TextureAnim*)TextureAnim__CreateForSet((int)model->textures);
     }
     TextureAnim* anim = instance->textureAnim;

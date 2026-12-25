@@ -200,7 +200,7 @@ void CGameMgr::SetMode(int mode)
         currentState = new CardCheckState(this, &setup);
         break;
     case kIntroMovies: {
-        void* movies = FmvQueue__Construct(Heap_New(sizeof(FmvQueue)));
+        FmvQueue* movies = FmvQueue__Construct((FmvQueue*)Heap_New(sizeof(FmvQueue)));
         S32 done = 0;
         FmvQueue__AddMovie(movies, "thq", 1);
         FmvQueue__AddMovie(movies, "nick", 1);
@@ -224,7 +224,7 @@ void CGameMgr::SetMode(int mode)
         }
         while (gLevels[lbl_803C64B4.level].flags & LEVEL_IS_MOVIE) {
             DefaultFont__Load("fonts\\karavan");
-            void* movies = FmvQueue__Construct(Heap_New(sizeof(FmvQueue)));
+            FmvQueue* movies = FmvQueue__Construct((FmvQueue*)Heap_New(sizeof(FmvQueue)));
             S32 done = 0;
             ApplyVolume(&setup);
             if (lbl_803C64B4.level == LEVEL_TAK2_INTRO) FmvQueue__AddMovie(movies, gLevels[lbl_803C64B4.level].name, 1);

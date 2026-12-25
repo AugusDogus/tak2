@@ -44,7 +44,6 @@ typedef Vec3f* (SecondaryModel::*VertexGetter)(int);
 extern "C" {
 // The results and arguments of 16 bits that these have in the original, which the shared declarations do not give.
 unsigned short IsTextureReplaced() asm("TextureMgr__IsReplaceOn");
-void AddStrip(ProcModel* model, U16* indices, unsigned short count) asm("ProcModel__AddStrip");
 }
 
 static inline const Mtx44& BoneMatrix(Bone* bone) { return *Bone__GetWorldMatrix(bone); }
@@ -94,7 +93,7 @@ extern "C" SecondaryModel* SecondaryModel__Construct(SecondaryModel* self, Cloth
         int start = 0;
         for (j = 0; j < self->def->meshes[i].stripCount; j++) {
             int end = self->def->meshes[i].stripEnds[j];
-            AddStrip(&self->strips[i], &self->def->meshes[i].indices[start], end - start);
+            ProcModel__AddStrip(&self->strips[i], &self->def->meshes[i].indices[start], end - start);
             start = end;
         }
     }
@@ -928,20 +927,20 @@ void SecondaryModel__DebugDraw(SecondaryModel* self)
     unsigned i;
     for (i = 0; i < self->def->vertCount; i++) {
         if (self->verts[i].bone) {
-            DebugDraw__Sphere_801BDB9C(&self->verts[i].refs->Pos(), 4, 0.025f);
+            DebugDraw__Sphere_801BDB9C(self->verts[i].refs->Pos(), 4, 0.025f);
         } else if (self->def->verts[i].flags & kClothVertexFixed) {
-            DebugDraw__Sphere_801BDB9C(&self->verts[i].refs->Pos(), 0, 0.025f);
+            DebugDraw__Sphere_801BDB9C(self->verts[i].refs->Pos(), 0, 0.025f);
         }
     }
     for (i = 0; i < self->def->triCount; i++) {
-        DebugDraw__Triangle(&self->verts[self->def->tris[i].a].next, &self->verts[self->def->tris[i].b].next,
-                    &self->verts[self->def->tris[i].c].next, 6, 0.025f, 0.5f);
+        DebugDraw__Triangle(self->verts[self->def->tris[i].a].next, self->verts[self->def->tris[i].b].next,
+                    self->verts[self->def->tris[i].c].next, 6, 0.025f, 0.5f);
     }
     for (i = 0; i < self->def->linkCount; i++) {
-        DebugDraw__Line_801BDA74(&self->verts[self->def->links[i].a].next, &self->verts[self->def->links[i].b].next, 1);
+        DebugDraw__Line_801BDA74(self->verts[self->def->links[i].a].next, self->verts[self->def->links[i].b].next, 1);
     }
     for (i = 0; i < self->def->pointCount; i++) {
-        DebugDraw__Sphere_801BDB9C(&self->verts[self->def->points[i]].next, 2, 0.025f);
+        DebugDraw__Sphere_801BDB9C(self->verts[self->def->points[i]].next, 2, 0.025f);
     }
 }
 

@@ -296,7 +296,7 @@ void ScriptDrawSphere(ts_Actor* ts, int thread) {
     r.z = ts_PopFloat(ts, thread);
     float radius = ts_PopFloat(ts, thread);
     int color = ts_PopInt(ts, thread);
-    DebugDraw__Sphere_801BDB9C(&r, color, radius);
+    DebugDraw__Sphere_801BDB9C(r, color, radius);
 }
 
 // Debug line from a point in the direction of a heading. The colors are those of ScriptDrawSphere.
@@ -312,7 +312,7 @@ void ScriptDrawHeading(ts_Actor* ts, int thread) {
     Vec3f ahead(0.0f, 0.0f, length);
     Vec3f from(x, y, z);
     Vec3f to = from + ahead * rot;
-    DebugDraw__Line_801BDA74(&from, &to, color);
+    DebugDraw__Line_801BDA74(from, to, color);
 }
 
 // Rotates a vector about x, then z, then y. Both arguments have z on top of the stack, first the angles, then the vector.

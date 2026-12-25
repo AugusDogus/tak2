@@ -9,16 +9,6 @@
 #include "math/color.h"
 #include "math/geom.h"
 
-// Entry of the sprite table of a texture set (the result of TextureSet__GetSprites).
-struct SpriteDef {
-    S16 x, y;                    // in the texture, in texels
-    S16 width, height;           // 0x04
-    U16 texture;                 // 0x08, index in the set
-    S16 offsetX, offsetY;        // 0x0A, in pixels
-    U16 moreParts;               // 0x0E, the sprites after this one that belong to the same picture
-};
-SIZE_CHECK(SpriteDef, 0x10);
-
 enum { kKeepValue = 0xffff };   // for the group and the priority in EffectHandle__Update
 
 extern "C" {
@@ -43,7 +33,7 @@ short Sprite__GetOffsetX(int sprite);
 short Sprite__GetOffsetY(int sprite);
 }
 
-static inline SpriteDef* SpriteTable() { return (SpriteDef*)TextureSet__GetSprites(lbl_803D6F84.textureSet); }
+static inline ImagePart* SpriteTable() { return TextureSet__GetSprites((TextureSet*)lbl_803D6F84.textureSet); }
 
 // Makes room for `count` quads, all of them free.
 extern "C" void EffectHandle__InitializeSystem(int count)

@@ -139,7 +139,7 @@ CMissile::~CMissile()
         emitter = 0;
     }
     if (trailLight) {
-        LightMgr__RemoveDynamicLight((char*)&lbl_803D617C, (char*)trailLight);
+        LightMgr__RemoveDynamicLight(&lbl_803D617C, trailLight);
         if (trailLight) delete trailLight;
         trailLight = 0;
     }
@@ -425,7 +425,7 @@ void Missile__ImpactExplode(CMissile* self, Vec3f* point, Vec3f* normal, CActor*
     blast.radius = def->force;
     blast.power = def->damage;
     if (self->trailLight) {
-        LightMgr__RemoveDynamicLight((char*)&lbl_803D617C, (char*)self->trailLight);
+        LightMgr__RemoveDynamicLight(&lbl_803D617C, self->trailLight);
         if (self->trailLight) delete self->trailLight;
         self->trailLight = 0;
     }
@@ -498,7 +498,7 @@ static inline Light* NewLight(const ColorF& color, const Vec3f& pos)
 }
 static inline void AddLight(CMissile* self, Light* light)
 {
-    LightMgr__AddDynamicLight((char*)&lbl_803D617C, light);
+    LightMgr__AddDynamicLight(&lbl_803D617C, light);
     self->trailLight = light;
     light->flags |= kLight_On;
 }

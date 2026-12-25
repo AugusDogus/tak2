@@ -1,5 +1,4 @@
 // ProcModel: a mesh that the game builds itself. Its triangle strips and layers, its display list, and drawing it.
-#define OWNS_802BBDE4
 #include "game/functions.h"
 #include "game/array.h"
 #include "game/gfx.h"
@@ -44,10 +43,6 @@ struct VertexDescList {
 extern "C" {
 extern GDLObj* __GDCurrentDL;
 extern Color lbl_804058E8;               // white
-void Gfx__SetMaterialChannel(CGfxContext* context, int mode, Color* color);
-TevMaterial* TevMaterialCache__Get(CGfxContext* context, Material* material, int environment, int owner);
-void ProcModel__DrawWithTextureMatrices(ProcModel* self, const Mtx44* world, const Mtx44* view, const Mtx44* texture, int frame);
-void ProcGeometry__BuildDisplayList(ProcGeometry* geometry, VertexBuffer* vertices, int mode);
 }
 
 inline void CGfxContext::Load(TevMaterial* t)
@@ -55,22 +50,6 @@ inline void CGfxContext::Load(TevMaterial* t)
     if (!tevLocked && current != t) {
         GXCallDisplayList(t, t->listSize);
         current = t;
-    }
-}
-
-// Frees memory when the GPU is done with the frame.
-static inline void NewFrees(FrameMemory* m)
-{
-    m->current = new DeferredFrees;
-    MemDebugStub(m->current);
-    m->frees.AddHead(m->current);
-}
-static inline void FreeLater(FrameMemory* m, void* p)
-{
-    if (!m->current) NewFrees(m);
-    if (!m->current->Add(p)) {
-        NewFrees(m);
-        m->current->Add(p);
     }
 }
 
@@ -101,7 +80,7 @@ static inline void AddRun(Array<U16>& all, ProcStrip& run, const U16* from, unsi
 static inline void DropDisplayList(ProcGeometry* g)
 {
     if (g->displayList) {
-        FreeLater(lbl_8040586C, g->displayList);
+        lbl_8040586C->Free(g->displayList);
         g->displayList = 0;
     }
 }
@@ -130,7 +109,7 @@ extern "C" int ProcModel__AllocateGeometry(ProcModel* self, int mode)
 }
 
 // Adds a strip and returns its number.
-extern "C" int ProcModel__AddStrip(ProcModel* self, U16* indices, unsigned count)
+extern "C" int ProcModel__AddStrip(ProcModel* self, U16* indices, U16 count)
 {
     StripRun run;
     AddRun(self->geometry->indices, run, indices, count);
@@ -142,7 +121,7 @@ extern "C" int ProcModel__AddStrip(ProcModel* self, U16* indices, unsigned count
 extern "C" void ProcModel__SetVertices(ProcModel* self, VertexBufferRef* vertices) { self->vertices = vertices; }
 
 // Sets the texture of a layer and how it is drawn.
-extern "C" void ProcModel__SetLayer(ProcModel* self, int layer, U16 texture, int tevMode, int wrapS, int wrapT, int filter, int blend)
+extern "C" void ProcModel__SetLayer(ProcModel* self, int layer, S16 texture, int tevMode, int wrapS, int wrapT, int filter, int blend)
 {
     Material material;
     material.count = texture != 0;
@@ -230,7 +209,7 @@ extern "C" void ProcModel__DrawWithTextureMatrices(ProcModel* self, const Mtx44*
             GXSetArray(GX_VA_TEX0, v->data + frame * v->frameSize + v->texCoordOffset[i], GetStride(v));
             TextureStageState__SelectStage(0);
             MatrixStack__Select(kMatrixStack_Texture);
-            MatrixStack__Load((void*)&texture[i]);
+            MatrixStack__Load(&texture[i]);
             RenderState__Change(kRenderState_BlendMode, self->geometry->blend[i]);
             TexBind__SetWrap(self->geometry->textures[i], self->geometry->wrapS[i], self->geometry->wrapT[i], 0);
             TexBind__SetFilter(self->geometry->textures[i], self->geometry->filter[i], 0);

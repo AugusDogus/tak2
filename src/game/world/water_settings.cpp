@@ -10,22 +10,6 @@ enum WaterMeshKind {
     kMeshKind_Path = 2           // WaterPathMesh
 };
 
-// MaterialStage::tevMode
-enum WaterTevMode {
-    kTevMode_Decal = 1,
-    kTevMode_Replace = 2,
-    kTevMode_Modulate = 3,
-    kTevMode_Interpolate = 4,
-    kTevMode_ConstantAlpha = 5,
-    kTevMode_DotProduct = 6
-};
-
-// Values of MaterialStage::blendMode that BlendMode does not name.
-enum {
-    kBlend_Saturate = 3,
-    kBlend_FixedAlpha = 7
-};
-
 extern "C" {
 Color PackColor(CWaterMgr* self, S32* rgba, ...) asm("Color__PackFromInt4");
 int BindVectorVar(CConsole* console, const char* context, const char* name, Vec3f* target, int normalize, int flags,
@@ -295,7 +279,7 @@ int WaterSurface__ParseSignalType(CWaterMgr* self, WaterSignalDef* signal)
     return kWaterSignal_None;
 }
 
-// WaterTevMode of the setting "method", -1 if it has none: the layer is off.
+// TevMode of the setting "method", -1 if it has none: the layer is off.
 int MaterialLayer__ParseTevMode(CWaterMgr* self, const char* method)
 {
     if (strcasecmp(method, "REPLACE") == 0) return kTevMode_Replace;

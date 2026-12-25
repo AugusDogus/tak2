@@ -123,7 +123,7 @@ int CEnemy::Actor_v23(void* data, int save)
             if (kind == ENEMY_SPIDER_ANG && CActor__CountDreamManaNear(this, 6.0f) <= 4) CEnemy__DropDreamMana(this);
         } else if (phasingState == ENEMY_HALF) {
             CSimple__SetAlpha(this, 0.35f);
-            Instance__SetHolographic(ts, 1);
+            Instance__SetHolographic((Instance*)ts, 1);
             if (!Cast__IsProtagonist(this)) CProtagonist__EnableCollision(this);
         }
     }

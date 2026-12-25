@@ -435,7 +435,7 @@ void CExploder__BreakInPlace(CExploder* self)
     for (BreakPiece* piece = self->pieces; piece; piece = piece->next) {
         piece->offset = piece->offset * self->rot;
         ModelRef model;
-        Database__GetReferenceStorage(piece->model, &model);
+        Database__GetReferenceStorage((Instance*)piece->model, &model);
         piece->debris = new CShatterPieces(&model, self->CActor::pos + piece->offset, self->rot, zero, zero, self->pieceLifeTime,
                                            self->piecesCollide, self->piecesApplyLighting, 2.0f);
         Cast__AddNonProtagonist((char*)gActorMgr, piece->debris);
@@ -489,7 +489,7 @@ void CExploder__Break(CExploder* self, const Vec3f& push)
             vel += push;
         }
         ModelRef model;
-        Database__GetReferenceStorage(piece->model, &model);
+        Database__GetReferenceStorage((Instance*)piece->model, &model);
         piece->debris = new CShatterPieces(&model, self->CActor::pos + piece->offset, self->rot, vel, spin, self->pieceLifeTime,
                                            self->piecesCollide, self->piecesApplyLighting, 2.0f);
         Cast__AddNonProtagonist((char*)gActorMgr, piece->debris);
@@ -542,7 +542,7 @@ void CExploder__BreakPinata(CExploder* self, const Vec3f& push)
         vel.y += 1.0f;
         vel += push;
         ModelRef model;
-        Database__GetReferenceStorage(piece->model, &model);
+        Database__GetReferenceStorage((Instance*)piece->model, &model);
         piece->debris = new CShatterPieces(&model, self->CActor::pos + piece->offset, self->rot, vel, spin, self->pieceLifeTime,
                                            self->piecesCollide, self->piecesApplyLighting, 0.5f);
         Cast__AddNonProtagonist((char*)gActorMgr, piece->debris);
@@ -588,7 +588,7 @@ void CExploder__BreakGunk(CExploder* self)
         vel.z = 0.0f;
         vel.y = -1.0f;
         ModelRef model;
-        Database__GetReferenceStorage(piece->model, &model);
+        Database__GetReferenceStorage((Instance*)piece->model, &model);
         piece->debris = new CShatterPieces(&model, self->CActor::pos + piece->offset, self->rot, vel, spin, self->pieceLifeTime,
                                            self->piecesCollide, self->piecesApplyLighting, 2.0f);
         Cast__AddNonProtagonist((char*)gActorMgr, piece->debris);
@@ -626,7 +626,7 @@ void CExploder__BreakToward(CExploder* self, const Vec3f& target, const Vec3f& i
         { float y = vel.y; vel.y = y * RANDOM(1.0f, 2.0f); }
         spin = side * RANDOM(2.0f, 5.5f);
         ModelRef model;
-        Database__GetReferenceStorage(piece->model, &model);
+        Database__GetReferenceStorage((Instance*)piece->model, &model);
         piece->debris = new CShatterPieces(&model, self->CActor::pos + piece->offset, self->rot, vel, spin, self->pieceLifeTime,
                                            0, self->piecesApplyLighting, 2.0f);
         vel = target - piece->offset;

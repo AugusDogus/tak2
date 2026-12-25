@@ -213,7 +213,7 @@ extern "C" void SaveGame__BuildRecord(SaveGame* self)
     self->record->magic = SaveRecord::kMagic;
     SaveGame__SaveActors(self, (SavedPickup*)(self->unpacked + self->record->pickupsOffset),
                 (SavedActor*)(self->unpacked + self->record->actorsOffset));
-    Database__CopyInstanceStates(self->unpacked + self->record->section3Offset, 1);
+    Database__CopyInstanceStates((S32*)(self->unpacked + self->record->section3Offset), 1);
     self->record->levelKey = gRequestedLevel[0];
     self->record->nextScriptId = gScriptSystem.next;
     LoadIdleCallback();
@@ -496,7 +496,7 @@ extern "C" void SaveGame__ApplyRecord(SaveGame* self)
     SaveGame__RestoreActors(self, (SavedPickup*)(self->unpacked + self->record->pickupsOffset),
                 (SavedActor*)(self->unpacked + self->record->actorsOffset));
     gWorld->SaveState(self->unpacked + self->record->worldOffset, 0);
-    Database__CopyInstanceStates(self->unpacked + self->record->section3Offset, 0);
+    Database__CopyInstanceStates((S32*)(self->unpacked + self->record->section3Offset), 0);
     SavedClock* clock = (SavedClock*)(self->unpacked + self->record->clockOffset);
     Clock* time = &gTime;
     time->frame = clock->frame;

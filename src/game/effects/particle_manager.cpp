@@ -455,7 +455,7 @@ extern "C" void ParticleMgr__Render(Scene* scene)
     RenderState__Change(kRenderState_CullMode, 2);
     MatrixStack__Select(kMatrixStack_Projection);
     MatrixStack__Push();
-    gParticleSystem.camera = *(Mtx44*)MatrixStack__GetTop(kMatrixStack_Projection);
+    gParticleSystem.camera = *MatrixStack__GetTop(kMatrixStack_Projection);
     gParticleSystem.eye = gParticleSystem.camera.Pos();
     gParticleSystem.eyeZ = gParticleSystem.eye.Ref().z;
     S32 quads = 0;

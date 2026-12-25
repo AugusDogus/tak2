@@ -1,29 +1,16 @@
 // The hardware lights of the scene: a pool of lights, the ambient colour, the light that casts shadows and projected lights.
-#define OWNS_80287AF8
 #include "game/functions.h"
 #include "math/geom.h"
 #include "game/camera.h"
 #include "game/light.h"
 #include "game/offset.h"
 #include "game/particle.h"
-
-struct PooledFrustum {
-    PooledFrustum* next;
-    Frustum frustum;                // 0x04
-};
+#include "game/scene.h"
 
 extern "C" {
 extern Vec3f lbl_803D60DC[8];       // corners of the projected light that is drawn
 extern Color lbl_8040581C;          // blue
 
-int SceneLights__RemoveLight(int id);
-void SceneLights__SetScale(float scale);
-void SceneLights__RemoveAllLights();
-SceneLight* SceneLights__AllocLight();
-void SceneLights__RebuildCache();
-void SceneLights__ClampColor(Vec3f* color);
-void SceneLights__RenderProjectedLight(SceneLight* light, Scene* scene);
-void SceneLights__RefreshProjectedFlag();
 }
 
 // Makes a pool for `count` lights.
@@ -295,16 +282,16 @@ extern "C" void SceneLights__RenderProjectedLights(Scene* scene)
 extern "C" void SceneLights__RenderProjectedLight(SceneLight* light, Scene* scene)
 {
     ProjectedTexture__Begin(0);
-    ProjectedTexture__BeginPass(2);
-    TextureStageState__SetupStage(0, 1, light->texture, 2, 0, 0, 1);
-    TextureStageState__Lock(0, 0);
-    TextureStageState__Lock(0, 1);
-    TextureStageState__Lock(0, 2);
-    TextureStageState__Lock(0, 3);
-    TextureStageState__Lock(0, 4);
-    TextureStageState__Lock(0, 5);
+    ProjectedTexture__BeginPass(kBlend_Multiply);
+    TextureStageState__SetupStage(0, 1, light->texture, kTevMode_Replace, 0, 0, 1);
+    TextureStageState__Lock(0, kTextureStage_Enabled);
+    TextureStageState__Lock(0, kTextureStage_Texture);
+    TextureStageState__Lock(0, kTextureStage_TevMode);
+    TextureStageState__Lock(0, kTextureStage_WrapS);
+    TextureStageState__Lock(0, kTextureStage_WrapT);
+    TextureStageState__Lock(0, kTextureStage_Filter);
     TextureStageState__SelectStage(0);
-    MatrixStack__Select(2);
+    MatrixStack__Select(kMatrixStack_Texture);
     MatrixStack__Push();
     MatrixStack__MultMatrix(&light->projection->mtx);
     MatrixStack__MultMatrix(&light->view->mtx);
@@ -326,7 +313,7 @@ extern "C" void SceneLights__RenderProjectedLight(SceneLight* light, Scene* scen
     DebugDraw__QueueLine(&lbl_803D60DC[3], &lbl_803D60DC[7], &lbl_8040581C);
     SceneMgr__RenderAllBucketsCulled((int)scene, 0, 0);
     TextureStageState__SelectStage(0);
-    MatrixStack__Select(2);
+    MatrixStack__Select(kMatrixStack_Texture);
     MatrixStack__Pop();
     TextureStageState__UnlockAll();
     ProjectedTexture__End();

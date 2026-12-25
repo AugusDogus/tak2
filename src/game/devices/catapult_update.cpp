@@ -760,7 +760,7 @@ void CCatapult__SpawnPieces(CCatapult* self, float minFade, float maxFade, float
         spin.y = random.Range(-kPi, kPi);
         spin.z = random.Range(-kPi, kPi);
         ModelRef model;
-        Database__GetReferenceStorage(piece->model, &model);
+        Database__GetReferenceStorage((Instance*)piece->model, &model);
         piece->debris = new CShatterPieces(&model, pos + offset, pieceRot.Times(rot), vel + away, spin, 1.0f, 1, 1, fade);
         Cast__AddNonProtagonist((char*)gActorMgr, piece->debris);
     }

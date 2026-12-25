@@ -88,22 +88,6 @@ static inline TexBind* GetTexBind(int id)
     return FindTexBind(table, id);
 }
 
-// Frees p once the GPU is done with the frame that is built now.
-static inline void AddFreeBlock(FrameMemory* memory)
-{
-    memory->current = new DeferredFrees;
-    MemDebugStub(memory->current);
-    memory->frees.AddHead(memory->current);
-}
-static inline void FreeAfterFrame(FrameMemory* memory, void* p)
-{
-    if (!memory->current) AddFreeBlock(memory);
-    if (!memory->current->Add(p)) {
-        AddFreeBlock(memory);
-        memory->current->Add(p);
-    }
-}
-
 // The next id in use after `id`, 0 if there is none.
 static inline unsigned short NextUsed(unsigned short id)
 {
@@ -211,9 +195,9 @@ void TexBind__Release(int id, int force)
     TexBind__FreeLists(bind);
     if (force == 0 && (bind->flags & kTexBind_Persistent)) return;
     if (bind->flags & kTexBind_Used) {
-        if (bind->state & kTexBind_OwnsImage) FreeAfterFrame(lbl_8040586C, bind->image);
+        if (bind->state & kTexBind_OwnsImage) lbl_8040586C->Free(bind->image);
         if (bind->flags & kTexBind_Palette) {
-            if (bind->state & kTexBind_OwnsPalette) FreeAfterFrame(lbl_8040586C, bind->tlut);
+            if (bind->state & kTexBind_OwnsPalette) lbl_8040586C->Free(bind->tlut);
         }
         TexBindBlock* block = TexBind__FindBlock(gGfxState244, id);
         memset(block->Get(id), 0, sizeof(TexBind));
@@ -619,7 +603,7 @@ void TexBind__FreeLists(TexBind* bind)
     int unit;
     for (unit = 0; unit < 8; unit++) {
         if (bind->lists[unit]) {
-            FreeAfterFrame(lbl_8040586C, bind->lists[unit]);
+            lbl_8040586C->Free(bind->lists[unit]);
             bind->lists[unit] = 0;
         }
     }

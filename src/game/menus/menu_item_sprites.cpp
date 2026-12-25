@@ -5,16 +5,6 @@
 #include "game/texture.h"
 #include "math/color.h"
 
-// Part of an image, the records behind TextureSet::palettes. An image of several parts has them one after the other.
-struct ImagePart {
-    U16 unk_00, unk_02;
-    U16 x, y;                               // 0x04
-    U16 texture;                            // 0x08, index in the texture set
-    U16 width, height;                      // 0x0A
-    U16 partsAfter;                         // 0x0E, parts that follow the first one
-};
-SIZE_CHECK(ImagePart, 0x10);
-
 // Vertex arrays of a quad.
 struct QuadArrays {
     Vec3f* pos;
@@ -30,12 +20,7 @@ extern S32 newQuadPosIsSet asm("lbl_804060C8");
 extern S32 newQuadUvIsSet asm("lbl_804060CC");
 extern Color newQuadColors[4] asm("lbl_803DB038");
 
-// Texture flag: width and height of the image are exchanged, and so are u and v.
-enum { kTexBind_Turned = 8 };
-
 const float kByteInMantissa = 255.0f / 8388608.0f;
-
-static inline ImagePart* Parts(TextureSet* set) { return (ImagePart*)set->palettes; }
 
 // Sum of layer + 100 over the item and its parents, at most 0xFFFF.
 int MenuItem::GetAccumulatedLayer()
@@ -89,16 +74,16 @@ void MenuItem::RebuildSprites()
     if (props.textures) {
         EffectHandle__SelectTextureSet((int)props.textures);
         if (props.textureSet) {
-            if (!Parts(props.textureSet) || props.image == kNoImage) {
+            if (!props.textureSet->parts || props.image == kNoImage) {
                 SetSpriteCount(1);
                 if (sprites.quads[0]) EffectHandle__Release(sprites.quads[0]);
                 sprites.quads[0] = EffectHandle__Create(props.image, 0, 0, 0, newQuadPos, newQuadUv, newQuadColors, -1);
                 if (sprites.quads[0]) EffectHandle__SetFlags(sprites.quads[0], 0);
             } else {
-                SetSpriteCount(Parts(props.textureSet)[props.image].partsAfter + 1);
+                SetSpriteCount(props.textureSet->parts[props.image].moreParts + 1);
                 for (int i = 0; i < sprites.count; i++) {
                     if (sprites.quads[i]) EffectHandle__Release(sprites.quads[i]);
-                    sprites.quads[i] = EffectHandle__Create(Parts(props.textureSet)[props.image + i].texture, 0, 0, 0,
+                    sprites.quads[i] = EffectHandle__Create(props.textureSet->parts[props.image + i].texture, 0, 0, 0,
                                                                   newQuadPos, newQuadUv, newQuadColors, -1);
                     if (sprites.quads[i]) EffectHandle__SetFlags(sprites.quads[i], 0);
                 }
@@ -194,7 +179,7 @@ void MenuItem::UpdateSprites()
         if (!sprites.quads[i]) continue;
         if (sprites.image == kNoImage) {
             EffectHandle__Update(sprites.quads[i], 0, priority, 0, pos, 0, colors);
-        } else if (!TexBind__TestFlags(TextureSet__GetTexture(sprites.textureSet, sprites.image), kTexBind_Turned)) {
+        } else if (!TexBind__TestFlags(TextureSet__GetTexture(sprites.textureSet, sprites.image), kTexBind_Rotated)) {
             EffectHandle__Update(sprites.quads[i], 0, priority, 0, pos, uv, colors);
         } else {
             Vec2f turned[4];

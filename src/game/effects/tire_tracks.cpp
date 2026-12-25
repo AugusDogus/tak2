@@ -26,7 +26,6 @@ extern F32 lbl_80405968;                // 1 / 15
 extern F32 lbl_80404870[kPairsPerPiece];        // v of each pair
 extern U16 lbl_80404830[2 * kPairsPerPiece];    // indices of the strip: 0, 1, 2...
 
-void SetTexture(ProcModel* model, int stage, short texture, int tevMode, int wrapS, int wrapT, int filter, int blend) asm("ProcModel__SetLayer");
 void DrawModel(ProcModel* model, Instance* inst, const Mtx44* mtx, const Mtx44* view, float distance) asm("ProcModel__Draw");
 }
 
@@ -293,7 +292,7 @@ PooledTireTrack* TireTrackSet__NewPiece(TireTrackSet* self)
         ProcModel* model = &piece->model;
         model->SetTextures(self->textureSet, 0);
         Material* m = &self->material;
-        SetTexture(model, 0, m->stages[0].texture, m->stages[0].tevMode, m->stages[0].wrapS, m->stages[0].wrapT, 1,
+        ProcModel__SetLayer(model, 0, m->stages[0].texture, m->stages[0].tevMode, m->stages[0].wrapS, m->stages[0].wrapT, 1,
                    m->stages[0].blendMode);
         piece->color = self->material.color;
         self->pieces.AddTail(piece);

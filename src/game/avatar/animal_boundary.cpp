@@ -77,9 +77,9 @@ int AvatarItemUse__IsInsideBoundary(AvatarItemUse* self)
         Swap(dirBehind.z, dirBehind.x);
         ShowMast(behind, dirBehind);
         Boundary(self)->DebugDrawCurve(0.25f);
-        DebugDraw__Point_801BDB48(&at, 6, 0.2f);
-        DebugDraw__Point_801BDB48(&ahead, 6, 0.2f);
-        DebugDraw__Point_801BDB48(&behind, 6, 0.2f);
+        DebugDraw__Point_801BDB48(at, 6, 0.2f);
+        DebugDraw__Point_801BDB48(ahead, 6, 0.2f);
+        DebugDraw__Point_801BDB48(behind, 6, 0.2f);
         return Cross(toNear, toAhead).y <= 0.0f;
     }
     return inside;

@@ -12,7 +12,7 @@
 static inline TextureAnim* GetTextureAnim(CActor* actor)
 {
     if (!actor->ts->textureAnim) {
-        Model* model = (Model*)Instance__GetModel((char*)actor->ts);
+        Model* model = Instance__GetModel(actor->ts);
         Instance* instance = actor->ts;
         instance->textureAnim = (TextureAnim*)TextureAnim__CreateForSet((int)model->textures);
     }

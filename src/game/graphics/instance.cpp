@@ -1,5 +1,4 @@
 // Instances of the level file: lookup by id, level of detail, drawing, and the loaders of the chunks 0x60 and 0x209.
-#define OWNS_802756BC
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/files.h"
@@ -7,6 +6,7 @@
 #include "game/light.h"
 #include "game/model.h"
 #include "game/offset.h"
+#include "game/scene.h"
 #include "game/script.h"
 #include "game/texture.h"
 #include "math/geom.h"
@@ -14,13 +14,6 @@
 
 // game/light.h calls this flag kLightSet_Unlit, but it says that LightSet__Fill has filled the set.
 enum { kLightSet_Filled = 8 };
-
-// The part of the render settings that is used here.
-struct LodSettings {
-    char unk_00[0x28];
-    S32 lods;                       // 0x28, 0: always the first level
-    U8 forcedLod;                   // 0x2C, level + 1, 0 for none
-};
 
 // Keywords of chunk 0x209
 enum InstanceKeyword {
@@ -40,30 +33,15 @@ struct InstanceKeywordDef {
 };
 
 extern "C" {
-extern LodSettings lbl_803D6BE0;
-extern Mtx44 lbl_803D6038;          // matrix of a billboard
-extern Mtx44 lbl_803D5FF8;          // camera matrix
-extern F32 lbl_80406064;            // yaw of the view
-extern S32 lbl_803D6A94[];          // number of the frame
 extern S32 lbl_804057E8;            // level of detail that is being drawn
 extern Skeleton* lbl_804057EC;      // skeleton for the next RenderInstance__AllocInstanceData, instead of a new one
 extern S32 lbl_804057F4;            // the hardware lights are off
 extern InstanceKeywordDef lbl_803A8CD0[];
 
-int DrawsSilhouette() asm("ProjectedTexture__IsActive");               // the pass that draws everything in one colour
 int FirstTextureSet() asm("TextureMgr__GetCurrentSet");
 void SetAmbientColor(Vec3f color) asm("HwLight__SetAmbient");
 
 DatabaseTable* FindInstances(int type, const char* name, DatabaseFile* file, int size) asm("dblFindSection");
-void* dblGetItem(DatabaseTable* table, int index);
-void Database__FixupPointerArray(DatabaseTable* table);
-Model* Database__GetReferencedObject(Instance* self, int level);
-LightSet* LightSet__Construct(void* self);
-void LightSet__Destroy(LightSet* self, int flags);
-void LightSet__Fill(LightSet* set, U32 mask);
-void LightSet__Update(LightSet* set, Vec3f* pos, U32 mask, int posed);
-void LightSet__Apply(LightSet* set, int posed, float scale, float viewDistance);
-void LightSet__DebugDraw(LightSet* set, int posed, Vec3f* from, U32 mask);
 
 // Size of the save data of Database__CopyInstanceStates: a word for each instance, rounded up to 16 bytes.
 int Database__GetInstanceStateSize()
@@ -249,7 +227,6 @@ static inline Vec3f Transform(Vec3f& out, const Vec3f& v, const Mtx44& m)
 }
 
 extern "C" {
-
 // The matrix with the given axes and position.
 void Mtx44__SetAxes(Vec3f* right, Vec3f* up, Vec3f* fwd, Vec3f* pos, Mtx44* out)
 {
@@ -294,7 +271,7 @@ void RenderInstance__UpdateBillboardMatrix(Instance* self)
 // Draws an instance with a RenderEffect.
 void RenderInstance__DrawModel(Instance* self, float distance, Mtx44* mtx)
 {
-    if (!DrawsSilhouette()) {
+    if (!ProjectedTexture__IsActive()) {
         if (self->state & kInstanceNoZWrite) RenderState__Change(kRenderState_DepthWrite, 0);
         RenderState__Lock(kRenderState_DepthWrite);
         self->effect->Draw(self, mtx, distance);
@@ -330,12 +307,11 @@ static inline Vec3f BoxCenter(const Instance* self) { return (self->box.hi + sel
     } while (0)
 
 extern "C" {
-
 // Draws an instance: lights it, fades it with the distance and draws two levels of detail while they blend.
 void RenderInstance__Draw(Instance* self, float distance)
 {
     lbl_804057E4 = self;
-    self->info->drawnFrame = lbl_803D6A94[0];
+    self->info->drawnFrame = lbl_803D6A08.frame;
     RenderState__Change(kRenderState_CullWinding, !(self->flags & kInstanceMirrored));
     float alpha = self->alpha;
     if (alpha == 0.0f) return;
@@ -415,7 +391,7 @@ void RenderInstance__Draw(Instance* self, float distance)
             RenderState__Change(kRenderState_KonstAlpha0, RenderState__FloatToBits(modelAlpha));
             drawnAlpha += modelAlpha;
             if ((model->flags & kModelSkinned) && !(self->skeleton && self->skeleton->bones)) return;
-            if (!DrawsSilhouette()) {
+            if (!ProjectedTexture__IsActive()) {
                 if (self->textureAnim) TextureAnim__Apply(self->textureAnim);
                 TextureStageState__SelectStage(0);
                 MatrixStack__Select(kMatrixStack_Texture);
@@ -477,7 +453,7 @@ void RenderInstance__Initialize(Instance* self, DatabaseTable* instances, Databa
             self->mtx.SetPos(pos);
         }
     }
-    if (self->lightMask & 1) self->lights = LightSet__Construct(operator new(sizeof(LightSet)));
+    if (self->lightMask & 1) self->lights = LightSet__Construct((LightSet*)operator new(sizeof(LightSet)));
 }
 
 // Gives an instance of a skinned model its own skeleton.
@@ -547,7 +523,6 @@ static inline void SetVSpeed(TextureAnim* anim, float v) { anim->vSpeed = v; Tex
 static inline void SetSpin(TextureAnim* anim, float v) { anim->spin = v; TextureAnim__RefreshUvFlag((char*)anim); }
 
 extern "C" {
-
 // Loader of chunk 0x209, settings for the instances of the same name: pairs of a keyword and a value, both strings that
 // end in 0, then an empty string. Returns 0 at the first error.
 int Database__LoadChunk521(const char* text, DatabaseChunk* chunk, GP(char)*, S32*)

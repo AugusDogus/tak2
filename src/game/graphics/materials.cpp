@@ -1,57 +1,37 @@
 // Materials of a database file: loading the table, texture ids of the layers, and how the layers are combined and split into passes.
-#define OWNS_802B81D8
 #include "game/functions.h"
 #include "game/files.h"
 #include "game/gfx.h"
 #include "game/texture.h"
 
-// Values of MaterialStage::tevMode. "Below" is the colour of the layer before, or the vertex colour for the first one.
-enum TevMode {
-    kTev_Decal = 1,             // over the colour below, by the alpha of the texture
-    kTev_Replace = 2,
-    kTev_Modulate = 3,          // times the colour below
-    kTev_BlendKonst = 4,        // over the colour below, by a constant alpha
-    kTev_ReplaceKonst = 5       // replaces the colour, the alpha is constant
-};
-
-enum {
-    kStage_Multiply = 1,        // multiplied with the layers below
-    kStage_Unk04 = 4,           // tested here, but both ways lead to the same
-    kStage_Unk80 = 0x80         // set here, no reader known
-};
-
 extern "C" {
 TextureSet* GetNewestTextureSet() asm("TextureMgr__GetCurrentSet");
 
-void MaterialDef__SetupStages(Material* material, int resolveTextures);
-void MaterialDef__SetupStagesKeepBlend(Material* material);
-void MaterialDef__ResolveStageTextures(Material* material);
-
 // Loader of the chunks of type 0x67, a table of materials. They use the textures of the set that was loaded last.
-int Database__LoadChunk103(DatabaseTable* table, DatabaseChunk* chunk, void** out, void** size)
+int Database__LoadChunk103(DatabaseTable* table, DatabaseChunk* chunk, DatabaseTable** out, S32* size)
 {
     Database__FixupPointerArray(table);
     for (unsigned short i = 0; i < table->count; i++) MaterialDef__SetupStages((Material*)dblGetItem(table, i), 1);
-    lbl_803DAE68.unk_40 = (int)table;
+    lbl_803DAE68.materials = table;
     TextureSet* set = GetNewestTextureSet();
-    if (set) set->unk_48 = (int)table;
+    if (set) set->materials = table;
     chunk->flags &= ~kChunkDiscard;
     *out = table;
-    *size = (void*)chunk->size;
+    *size = chunk->size;
     return 1;
 }
 
 // Makes a material table the current one.
-void TextureMgr__SetMaterialTable(DatabaseTable* table) { lbl_803DAE68.unk_40 = (int)table; }
+void TextureMgr__SetMaterialTable(DatabaseTable* table) { lbl_803DAE68.materials = table; }
 
 // Remembers the current material table and texture set; called when the database of a world is loaded.
 void TextureMgr__RememberLevelSets()
 {
     TextureSet* set = GetNewestTextureSet();
     TextureMgr* mgr = &lbl_803DAE68;
-    int materials = mgr->unk_40;
-    mgr->unk_48 = set;
-    mgr->unk_44 = materials;
+    DatabaseTable* materials = mgr->materials;
+    mgr->levelSet = set;
+    mgr->levelMaterials = materials;
 }
 
 // Chooses how the layers of a material are combined. The first pass takes as many layers as there are texture stages, every
@@ -70,23 +50,23 @@ void MaterialDef__SetupStages(Material* material, int resolveTextures)
     MaterialStage* stage = material->stages;
     for (int i = 0; i < material->count; i++, stage++) {
         stage->blendMode = kBlend_Alpha;
-        stage->flags |= kStage_Unk80;
+        stage->flags |= kMaterialStage_Unk80;
         if (stage->flags & kMaterialStage_Environment) {
-            if (firstPass || !passStart) stage->tevMode = kTev_BlendKonst;
-            else stage->tevMode = kTev_ReplaceKonst;
-        } else if (stage->flags & kStage_Multiply) {
-            if (firstPass && passStart) stage->tevMode = kTev_Modulate;
+            if (firstPass || !passStart) stage->tevMode = kTevMode_Interpolate;
+            else stage->tevMode = kTevMode_ConstantAlpha;
+        } else if (stage->flags & kMaterialStage_Multiply) {
+            if (firstPass && passStart) stage->tevMode = kTevMode_Modulate;
             else if (!firstPass && passStart) {
-                stage->tevMode = kTev_Replace;
+                stage->tevMode = kTevMode_Replace;
                 stage->blendMode = kBlend_Multiply;
-            } else stage->tevMode = kTev_Modulate;
+            } else stage->tevMode = kTevMode_Modulate;
         } else {
             if (firstPass && passStart) {
-                if (stage->flags & kStage_Unk04) stage->tevMode = kTev_Modulate;
-                else stage->tevMode = kTev_Modulate;
-            } else if (firstPass && !passStart) stage->tevMode = kTev_Decal;
-            else if (!firstPass && passStart) stage->tevMode = kTev_Replace;
-            else stage->tevMode = kTev_Decal;
+                if (stage->flags & kMaterialStage_Unk04) stage->tevMode = kTevMode_Modulate;
+                else stage->tevMode = kTevMode_Modulate;
+            } else if (firstPass && !passStart) stage->tevMode = kTevMode_Decal;
+            else if (!firstPass && passStart) stage->tevMode = kTevMode_Replace;
+            else stage->tevMode = kTevMode_Decal;
         }
         int next = i + 1;
         if (next == passEnd) {
@@ -100,7 +80,7 @@ void MaterialDef__SetupStages(Material* material, int resolveTextures)
 }
 
 // The same for a material whose blend modes are given: only the TEV modes are chosen. The second layer needs a pass of its own
-// unless it is multiplied, or blended by alpha and also has kStage_Multiply or is an environment map.
+// unless it is multiplied, or blended by alpha and also has kMaterialStage_Multiply or is an environment map.
 void MaterialDef__SetupStagesKeepBlend(Material* material)
 {
     int passSize = Min(TextureStageState__GetStageCount(), material->count);
@@ -112,36 +92,36 @@ void MaterialDef__SetupStagesKeepBlend(Material* material)
             case kBlend_Multiply:
                 break;
             case kBlend_Alpha:
-                if (second->flags & (kStage_Multiply | kMaterialStage_Environment)) break;
+                if (second->flags & (kMaterialStage_Multiply | kMaterialStage_Environment)) break;
             default:
                 passSize = 1;
                 break;
             }
         }
-        if (passSize > 1) material->stages[0].flags |= kStage_Unk80;
+        if (passSize > 1) material->stages[0].flags |= kMaterialStage_Unk80;
     }
     MaterialStage* stage = material->stages;
     for (int i = 0; i < material->count; i++, stage++) {
         if (i == 0) {
-            switch (stage->flags & (kStage_Multiply | kMaterialStage_Environment)) {
-            case 0: stage->tevMode = kTev_Modulate; break;
-            case kStage_Multiply: stage->tevMode = kTev_Modulate; break;
-            case kMaterialStage_Environment: stage->tevMode = kTev_BlendKonst; break;
-            default: stage->tevMode = kTev_Modulate; break;
+            switch (stage->flags & (kMaterialStage_Multiply | kMaterialStage_Environment)) {
+            case 0: stage->tevMode = kTevMode_Modulate; break;
+            case kMaterialStage_Multiply: stage->tevMode = kTevMode_Modulate; break;
+            case kMaterialStage_Environment: stage->tevMode = kTevMode_Interpolate; break;
+            default: stage->tevMode = kTevMode_Modulate; break;
             }
         } else if (inPass == 0) {
-            switch (stage->flags & (kStage_Multiply | kMaterialStage_Environment)) {
-            case 0: stage->tevMode = kTev_Modulate; break;
-            case kStage_Multiply: stage->tevMode = kTev_Replace; break;
-            case kMaterialStage_Environment: stage->tevMode = kTev_ReplaceKonst; break;
-            default: stage->tevMode = kTev_Modulate; break;
+            switch (stage->flags & (kMaterialStage_Multiply | kMaterialStage_Environment)) {
+            case 0: stage->tevMode = kTevMode_Modulate; break;
+            case kMaterialStage_Multiply: stage->tevMode = kTevMode_Replace; break;
+            case kMaterialStage_Environment: stage->tevMode = kTevMode_ConstantAlpha; break;
+            default: stage->tevMode = kTevMode_Modulate; break;
             }
         } else {
-            switch (stage->flags & (kStage_Multiply | kMaterialStage_Environment)) {
-            case 0: stage->tevMode = kTev_Modulate; break;
-            case kStage_Multiply: stage->tevMode = kTev_Modulate; break;
-            case kMaterialStage_Environment: stage->tevMode = kTev_BlendKonst; break;
-            default: stage->tevMode = kTev_Modulate; break;
+            switch (stage->flags & (kMaterialStage_Multiply | kMaterialStage_Environment)) {
+            case 0: stage->tevMode = kTevMode_Modulate; break;
+            case kMaterialStage_Multiply: stage->tevMode = kTevMode_Modulate; break;
+            case kMaterialStage_Environment: stage->tevMode = kTevMode_Interpolate; break;
+            default: stage->tevMode = kTevMode_Modulate; break;
             }
         }
         inPass++;

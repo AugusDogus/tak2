@@ -37,12 +37,10 @@ enum {
 };
 
 extern "C" {
-extern char lbl_803E0370[];
 extern const char* lbl_8039AA7C[4];     // movies that run when nobody touches the main menu
 extern F32 lbl_8040506C;                // seconds until a plant may drop feathers again
 extern F32 lbl_80404F6C;                // phase of the field of view under water
 
-int FmvQueue_Update(FmvQueue* movies, S32* done) asm("FmvQueue__PlayNextIdle");
 void UpdateProjectedShadows(void* shadows, CCameraMgr* camera) asm("Render__UpdateObjects");
 void UpdateGroundDecals(GroundDecalMgr* decals, CCameraMgr* camera) asm("GroundDecalMgr__Update");
 int LoadLevelDatabase(LoadContext* context, const char* path, int) asm("LoadContext__LoadWorldDatabase");
@@ -104,12 +102,12 @@ int CWorld::Update() {
         if (gGame->idleTime > 30.0f) {
             gGame->moviePlaying = 1;
             StreamQueue__Kill(&gSound->music);
-            FmvQueue* movies = (FmvQueue*)FmvQueue__Construct(::operator new(sizeof(FmvQueue)));
+            FmvQueue* movies = FmvQueue__Construct((FmvQueue*)::operator new(sizeof(FmvQueue)));
             S32 done = 0;
             FmvQueue__AddMovie(movies, lbl_8039AA7C[gGame->nextIdleMovie], 1);
             if (++gGame->nextIdleMovie > 3) gGame->nextIdleMovie = 0;
-            FmvQueue__Open(movies, (void*)GetDiscErrorText);
-            while (!done && FmvQueue_Update(movies, &done)) {}
+            FmvQueue__Open(movies, GetDiscErrorText);
+            while (!done && FmvQueue__PlayNextIdle(movies, &done)) {}
             FmvQueue__Close(movies);
             if (movies) FmvQueue__Destroy(movies, 3);
             gGame->moviePlaying = 0;
@@ -159,7 +157,7 @@ int CWorld::Update() {
         LevelObjectList__UpdateAll(&levelObjects, camera->view);
         UpdateProjectedShadows(gShadows, camera);
         UpdateGroundDecals(gWorldFx40, camera);
-        DisplayShake__Update(lbl_803E0370);
+        DisplayShake__Update(&lbl_803E0370);
         if (gWater) Water__Update(gWater, &camera->view);
         if (gSplashes) Water__UpdatePools(gSplashes, camera);
         LeafSystem__Update(gWorldFx612, &camera->view, 0);

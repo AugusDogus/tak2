@@ -152,7 +152,7 @@ DatabaseFile* dblLoad(const char* name, DatabaseChunkFilter filter, GP(char)* ou
         char* section = dblFindSection(kChunkTextures, "1000", file, 0);
         if (section || (section = dblFindSection(kChunkTextures86, "1000", file, 0)) != 0) TextureMgr__MakeSetCurrent(section);
         section = dblFindSection(0x67, "1000", file, 0);
-        if (section) TextureMgr__SetMaterialTable((int)section);
+        if (section) TextureMgr__SetMaterialTable((DatabaseTable*)section);
         return file;
     }
     if (!Database__LoadFileBuffer(name)) {
@@ -297,7 +297,7 @@ DatabaseFile* Database__ParseFile(const char* name, int keepBuffer, DatabaseChun
             Database__LoadChunk98(data, &lbl_803D6DE0.chunk, &out, &size);
             break;
         case kChunkInstances:
-            Database__LoadChunk96(data, &lbl_803D6DE0.chunk, &out, &size);
+            Database__LoadChunk96((DatabaseTable*)data, &lbl_803D6DE0.chunk, (DatabaseTable**)&out, &size);
             break;
         case 0x61:
             Database__LoadChunk97(data, &lbl_803D6DE0.chunk, &out, &size);
@@ -360,7 +360,7 @@ DatabaseFile* Database__ParseFile(const char* name, int keepBuffer, DatabaseChun
             Database__LoadScript(data, &lbl_803D6DE0.chunk, &out, &size);
             break;
         case 0x67:
-            Database__LoadChunk103(data, &lbl_803D6DE0.chunk, &out, &size);
+            Database__LoadChunk103((DatabaseTable*)data, &lbl_803D6DE0.chunk, (DatabaseTable**)&out, &size);
             break;
         case 0x206:
             Database__LoadChunk518(data, &lbl_803D6DE0.chunk, &out, &size);
@@ -541,7 +541,7 @@ void Database__FreeChunkData(void* data, U16 type) {
     void* block = 0;
     switch (type) {
     case kChunkInstances:
-        for (i = 0; i < table->count; i++) RenderInstance__ReleaseRuntimeData(dblGetItem(table, i));
+        for (i = 0; i < table->count; i++) RenderInstance__ReleaseRuntimeData((Instance*)dblGetItem(table, i));
         break;
     case kChunkTextures:
     case kChunkTextures86:

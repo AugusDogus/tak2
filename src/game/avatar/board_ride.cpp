@@ -52,7 +52,6 @@ SIZE_CHECK(BoardSave, 0x7C);
 
 extern "C" {
 extern GP(BoardTrick) lbl_803A367C[];   // tricks without turbo, ends with a null
-extern char lbl_803E0370[];             // display shake
 
 int IsHeld(AvatarInput* input, int button) asm("AvatarInput__IsHeld");
 int IsPressed(AvatarInput* input, int button) asm("AvatarInput__IsPressed");
@@ -155,7 +154,7 @@ void AvatarBoardState::Begin()
     unk_944 = 0;
     wasGrounded = 0;
     grounded = 0;
-    DisplayShake__Reset(lbl_803E0370);
+    DisplayShake__Reset(&lbl_803E0370);
     boosting = 0;
     boostTime = 0.0f;
     unk_A1C = 0.0f;

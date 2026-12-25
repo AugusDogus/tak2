@@ -1,8 +1,8 @@
 // Light glows: screen sprites around the lamps of a level and around moving lights, hidden when something is in front of them.
-#define OWNS_802EAA4C
 #include "game/functions.h"
 #include "game/effect.h"
 #include "game/files.h"
+#include "game/gfx.h"
 #include "game/light.h"
 #include "game/offset.h"
 #include "game/pool.h"
@@ -34,26 +34,9 @@ struct GlowDriver {
 };
 
 extern "C" {
-extern Mtx44 lbl_803E744C;          // projection
 extern Vec2f lbl_803E0330[4];       // texture coordinates of the corners of a quad
-extern F32 lbl_80406404;            // aspect ratio
-extern F32 lbl_80406408;            // near distance
-extern F32 lbl_8040640C;            // far distance
-extern F32 lbl_80406410;            // 1 / (far - near)
 extern char lbl_8038B200[];         // vtable of LightGlowSet
 extern char lbl_8038B220[];         // vtable of LevelObject
-
-void LightGlowSet__DeleteMovingGlow(LightGlowSet* self, MovingLightGlow* glow);
-void LightGlowSet__DeleteMovingGlows(LightGlowSet* self);
-void LightGlowSet__DrawGlow(LightGlowSet* self, const Mtx44* viewProjection, const Vec3f* camera, const Vec3f* forward, U32* used,
-                 const Vec3f* eye, LightGlow* glow);
-int LightGlowSet__DrawMovingGlow(LightGlowSet* self, const Mtx44* viewProjection, const Vec3f* camera, const Vec3f* forward, const Vec3f* eye,
-                MovingLightGlow* glow);
-void GlowSprite__Construct(S32* sprite);
-void GlowSprite__Destroy(S32* sprite, int flags);
-void GlowSprite__Create(S32* sprite, int texture, unsigned flags);
-void GlowSprite__Release(S32* sprite);
-void GlowSprite__Show(S32* sprite, float x, float y, float size, float aspect, float angle, Color* color);
 
 int ReleaseQuad(int id) asm("EffectHandle__Release");
 DatabaseTable* FindTable(int type, const char* name, DatabaseFile* database, int) asm("dblFindSection");

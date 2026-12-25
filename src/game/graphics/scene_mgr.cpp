@@ -333,7 +333,7 @@ void SceneMgr__RenderAll() {
     if (!mgr->drawing) return;
     mgr->frame++;
     if (!mgr->used.head && !lbl_803D6C44[0]) {
-        Gfx__Clear(gScreenWidth.flags, (char*)&gScreenWidth.unk_34, 0);
+        Gfx__Clear(gScreenWidth.clearFlags, (char*)&gScreenWidth.clearColor, 0);
         return;
     }
     ParticleMgr__ResetRenderState();
