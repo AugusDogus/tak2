@@ -25,7 +25,7 @@ struct AlchemyIngredient {
 };
 
 extern "C" {
-extern GP(Skeleton) lbl_803C5550[];
+extern ts_Actor gLoadingTak;
 extern Vec3f kUpVector;                              // up, the direction to an actor at the same place
 
 int CreateEmitter_AvatarCore(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
@@ -106,7 +106,7 @@ CAvatar::~CAvatar()
     CAvatar__DestroyPowerEffect(this);
     JujuGauge__Destroy(playerIndex);
     if (gGame->guise) GuiseIcon__Destroy();
-    if (ts->skeleton == lbl_803C5550[0]) ts->skeleton = 0;
+    if (ts->skeleton == gLoadingTak.skeleton) ts->skeleton = 0;
     SfxLoop__Stop(&spiritSound.id);
     SfxLoop__Stop(&spiritRumble.id);
     SfxLoop__Stop(&scriptSound);
