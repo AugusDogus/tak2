@@ -30,7 +30,7 @@ CGameMgr gGameMgrStatic;
 S32 gDiscErrorShown = 0;                   // the disc error thread has drawn a message
 GameApp* gGameStatic = &gGameMgrStatic;
 CGameMgr* gGame = 0;
-S32 lbl_80404EE0 = 1;                      // value of CGameMgr::GameApp_v03
+S32 gGameAppValue = 1;                      // value of CGameMgr::GameApp_v03
 S32 gSkipTitleOnce = 0;                    // either of these two skips the title screen
 S32 gSkipTitle = 0;
 }

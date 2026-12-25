@@ -107,7 +107,7 @@ OFFSET_CHECK(CGameMgr, cutscenePlayer, 0x54A0);
 OFFSET_CHECK(CGameMgr, guise, 0x54B8);
 
 extern "C" {
-extern S32 lbl_80404EE0;                 // value of GameApp_v03, 1 at the start
+extern S32 gGameAppValue;                 // value of GameApp_v03, 1 at the start
 extern CGameMgr gGameMgrStatic;
 extern GP(CGameMgr) gGame;
 extern S32 gSkipTitleOnce;              // either of these two skips the title screen
@@ -117,8 +117,8 @@ extern const char* gPlayerModelNames[];    // names of the player models, by Pla
 }
 
 #ifdef WHOLE_UNIT      // else in inline_members.cpp
-inline int CGameMgr::GameApp_v02() { return lbl_80404EE0; }
-inline void CGameMgr::GameApp_v03(int value) { lbl_80404EE0 = value; }
+inline int CGameMgr::GameApp_v02() { return gGameAppValue; }
+inline void CGameMgr::GameApp_v03(int value) { gGameAppValue = value; }
 #endif
 
 #endif

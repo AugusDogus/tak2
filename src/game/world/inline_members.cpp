@@ -16,7 +16,7 @@
 
 extern "C" {
 extern char PooledObject__vtable[];         // vtable of PooledObject
-extern S32 lbl_80404EE0;            // value of CGameMgr::GameApp_v03, 1 at the start
+extern S32 gGameAppValue;            // value of CGameMgr::GameApp_v03, 1 at the start
 }
 
 #ifndef WHOLE_UNIT
@@ -220,7 +220,7 @@ extern "C" UNIT_INLINE void SaveGame__SetSlotError(SaveGame* self, int slot, int
 // ---- CGameMgr ----
 
 #ifndef WHOLE_UNIT
-int CGameMgr::GameApp_v02() { return lbl_80404EE0; }
+int CGameMgr::GameApp_v02() { return gGameAppValue; }
 
-void CGameMgr::GameApp_v03(int value) { lbl_80404EE0 = value; }
+void CGameMgr::GameApp_v03(int value) { gGameAppValue = value; }
 #endif

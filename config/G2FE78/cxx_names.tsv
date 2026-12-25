@@ -3490,7 +3490,7 @@ _vt.11SoundSample	lbl_80382710
 _vt.11StickCamera	StickCamera__vtable
 _vt.11StreamQueue	lbl_80382250
 _vt.11TextRowTree	lbl_803856B0
-_vt.11TitleScreen	lbl_8036EB30
+_vt.11TitleScreen	TitleScreen__vtable
 _vt.11TuningTable	lbl_8037B890
 _vt.11VarRealUnit	VarRealUnit__vtable
 _vt.11WindowFrame	lbl_803885E8
@@ -3504,7 +3504,7 @@ _vt.12CProtagonist	CProtagonist__vtable
 _vt.12CQuerySphere	lbl_80373530
 _vt.12CStageEntity	CStageEntity__vtable
 _vt.12DebugConsole	lbl_80384F48
-_vt.12DebugOverlay	lbl_8036F760
+_vt.12DebugOverlay	DebugOverlay__vtable
 _vt.12DinkyMessage	DinkyMessage__vtable
 _vt.12EventHandler	lbl_8037B9D8
 _vt.12FloatingBody	lbl_8036B168
@@ -3588,7 +3588,7 @@ _vt.14InputDevicePad	lbl_803790F0
 _vt.14MeleeWeaponDef	lbl_8036E0B0
 _vt.14MemoryCardMenu	lbl_803715E8
 _vt.14ModelBoneChain	ModelBoneChain__vtable
-_vt.14PersistentData	lbl_80373510
+_vt.14PersistentData	PersistentData__vtable
 _vt.14ProbeLineQuery	CQueryLine__vtable
 _vt.14SecondaryModel	SecondaryModel__vtable
 _vt.14SidePathCamera	SidePathCamera__vtable
@@ -3599,7 +3599,7 @@ _vt.14SurfacePairMap	lbl_803810A8
 _vt.14TakBanjoCamera	TakBanjoCamera__vtable
 _vt.14TakBanjoCamera.12EventHandler	lbl_8036EA28
 _vt.14UiUIntAnimator	lbl_803895A0
-_vt.15AlchemyCardMenu	lbl_8036FAE0
+_vt.15AlchemyCardMenu	AlchemyCardMenu__vtable
 _vt.15AvatarDeadState	lbl_80344D60
 _vt.15AvatarInventory	lbl_8036E050
 _vt.15AvatarModeBoard	lbl_8036AB78
@@ -3735,8 +3735,8 @@ _vt.6CPlant	CPlant__vtable
 _vt.6CPlant.12EventHandler	lbl_803694F8
 _vt.6CPlant.14ActorInterface	lbl_80369518
 _vt.6CQuery	CQuery__vtable
-_vt.6CWorld	lbl_8036E688
-_vt.6CWorld.12EventHandler	lbl_8036E668
+_vt.6CWorld	CWorld__vtable
+_vt.6CWorld.12EventHandler	CWorld__EventHandler_vtable
 _vt.6Camera	Camera__vtable
 _vt.6EzNode	EzNode__vtable
 _vt.6Stream	lbl_803826B8
@@ -3783,7 +3783,7 @@ _vt.8CFloater	CFloater__vtable
 _vt.8CFloater.12EventHandler	lbl_8037E538
 _vt.8CFloater.12PathFollower	lbl_8037E468
 _vt.8CFloater.14ActorInterface	lbl_8037E558
-_vt.8CGameMgr	lbl_80373448
+_vt.8CGameMgr	CGameMgr__vtable
 _vt.8CMissile	CMissile__vtable
 _vt.8CMissile.18RigidBodyInterface	lbl_8036A378
 _vt.8CQueryXZ	CQueryXZ__vtable
@@ -3797,7 +3797,7 @@ _vt.8HitQuery	CQuery__vtable
 _vt.8MainMenu	lbl_80371FE0
 _vt.8MenuItem	lbl_80389160
 _vt.8MenuList	lbl_80386240
-_vt.8MenuPage	lbl_8036EF50
+_vt.8MenuPage	MenuPage__vtable
 _vt.8TextItem	lbl_80388D18
 _vt.8VarInt32	lbl_8037AD40
 _vt.8Variable	lbl_8037AE60

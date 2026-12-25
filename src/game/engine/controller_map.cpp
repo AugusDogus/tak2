@@ -17,9 +17,9 @@ ControllerMap gControllerMaps[kNumMaps];
 #else
 extern ControllerMap gControllerMaps[kNumMaps];
 #endif
-ControllerMap* lbl_80404EF0 = gControllerMaps;
+ControllerMap* gControllerMapList = gControllerMaps;
 
-ControllerMap* ControllerMap__Get(int player) { return &lbl_80404EF0[player]; }
+ControllerMap* ControllerMap__Get(int player) { return &gControllerMapList[player]; }
 
 }
 
@@ -43,7 +43,7 @@ void ControllerMap__SetDevice(ControllerMap* self, InputDevice* device) { self->
 
 void ControllerMap__ResetAll()
 {
-    for (unsigned int i = 0; i < kNumMaps; i++) ControllerMap__Reset(&lbl_80404EF0[i]);
+    for (unsigned int i = 0; i < kNumMaps; i++) ControllerMap__Reset(&gControllerMapList[i]);
 }
 
 // Clears the filters and the remembered shift key.
@@ -57,7 +57,7 @@ void ControllerMap__Reset(ControllerMap* self)
 
 void ControllerMap__UpdateAll()
 {
-    for (unsigned int i = 0; i < kNumMaps; i++) ControllerMap__Update(&lbl_80404EF0[i]);
+    for (unsigned int i = 0; i < kNumMaps; i++) ControllerMap__Update(&gControllerMapList[i]);
 }
 
 // Reads the stick for this frame. While it is centred the direction buttons move it, smoothed by the filters.

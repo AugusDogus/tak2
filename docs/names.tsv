@@ -1083,7 +1083,7 @@ address	name	origin	evidence
 800587E8	PauseMenu__CloseShopList	descriptive	PauseMenu::CloseShopList
 80058818	PauseMenu__Setup	descriptive	Slot 101 of PauseMenu: loads the textures, adds the child items and styles the shop list
 80058C14	PauseMenu__Draw	descriptive	Slot 6 of PauseMenu: calls slot 3 of the first menu page in the main menu level, then draws the item tree
-80058C80	DebugOverlay__dtor	descriptive	Destructor, slot 0 of vtable lbl_8036F760
+80058C80	DebugOverlay__dtor	descriptive	Destructor, slot 0 of DebugOverlay__vtable
 80058ED0	DebugOverlay__LayoutFrame	descriptive	Prepares four items as the edges of a rectangle
 80059174	DebugOverlay__Setup	descriptive	Slot 101: adds and places the text lines and the four frames
 80059524	DebugOverlay__Draw	descriptive	Slot 6: updates the FPS, position, camera, renderer and heap lines, then draws
@@ -9825,6 +9825,8 @@ address	name	origin	evidence
 8036E1F8	AvatarModeRope__vtable	descriptive	vtable
 8036E278	AvatarRopeState__vtable	descriptive	vtable
 8036E640	WaterPoolFloater__vtable	descriptive	vtable of WaterPoolFloater
+8036E668	CWorld__EventHandler_vtable	descriptive	vtable of CWorld as EventHandler
+8036E688	CWorld__vtable	descriptive	vtable of CWorld
 8036E710	WeaponDef__vtable	descriptive	vtable
 8036E748	FCB_Offset__vtable	descriptive	vtable of FCB_Behavior_36E748
 8036E768	FCB_DoubleCollisionSphere__vtable	descriptive	
@@ -9846,11 +9848,17 @@ address	name	origin	evidence
 8036EA80	TakFirstPersonCamera__vtable	descriptive	
 8036EAB8	TakTetherCamera__vtable	descriptive	
 8036EAF0	TakFreeCamera__vtable	descriptive	
+8036EB30	TitleScreen__vtable	descriptive	vtable of TitleScreen
+8036EF50	MenuPage__vtable	descriptive	vtable of MenuPage
 8036F350	PauseMenu__vtable	descriptive	vtable of PauseMenu, named like the other vtables
+8036F760	DebugOverlay__vtable	descriptive	vtable of DebugOverlay
+8036FAE0	AlchemyCardMenu__vtable	descriptive	vtable of AlchemyCardMenu
 8036FEC8	PauseMenuList__vtable	descriptive	vtable of PauseMenuList
 803703F8	UnusedStatusScreen__vtable	descriptive	vtable of UnusedStatusScreen
 80370730	CardCheckState__vtable	descriptive	vtable
 80370760	TitleState__vtable	descriptive	vtable
+80373448	CGameMgr__vtable	descriptive	vtable of CGameMgr
+80373510	PersistentData__vtable	descriptive	vtable of PersistentData
 80373580	CQueryObb__vtable	descriptive	vtable; also in cxx_names.tsv and the .set line in board_camera.cpp
 803735D0	PooledArray_CActor__vtable	descriptive	vtable
 80373600	ActorInterface__vtable	descriptive	vtable
@@ -10573,8 +10581,10 @@ address	name	origin	evidence
 80404ED4	gDiscErrorShown	descriptive	the disc error thread has drawn a message
 80404ED8	gGameStatic	descriptive	
 80404EDC	gGame	descriptive	
+80404EE0	gGameAppValue	descriptive	value of CGameMgr::GameApp_v03, 1 at the start; its meaning is not known
 80404EE4	gSkipTitleOnce	descriptive	skips the title screen, cleared when a level is requested from the menus
 80404EE8	gSkipTitle	descriptive	skips the title screen, never cleared
+80404EF0	gControllerMapList	descriptive	points to the four gControllerMaps, for ControllerMap__Get
 80404EFC	gWarpTitleIndex	descriptive	the buffer used last
 80404F00	gLoadingScreenOn	descriptive	1 while the loading screen is up
 80404F04	gBallEmitter	descriptive	emitter LoadBall

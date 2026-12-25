@@ -418,7 +418,7 @@ OFFSET_CHECK(CInputMgr, motors, 0x48);
 // Actions of a player, mapped to keys by a ControllerMap. The numbers from 9 on need ACTION_SHIFT held as well.
 enum { ACTION_SHIFT = 7, ACTION_COUNT = 26 };
 
-// Input of a player: the actions and the stick of one input device (descriptive name). lbl_80404EF0 points to four.
+// Input of a player: the actions and the stick of one input device (descriptive name). gControllerMapList points to four.
 struct ControllerMap {
     GP(InputDevice) device;
     F32 stickX;                       // 0x04
@@ -609,7 +609,7 @@ extern CEngine gEngineStatic;
 extern GP(CEngine) gEngine;
 extern GP(CInputMgr) gInput;
 extern GP(GameApp) gGameStatic;
-extern GP(ControllerMap) lbl_80404EF0;        // four, one per player
+extern GP(ControllerMap) gControllerMapList;        // four, one per player
 extern GP(ProfilerSection) gProfilerRecords;
 }
 
