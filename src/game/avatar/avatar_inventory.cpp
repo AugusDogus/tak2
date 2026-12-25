@@ -50,16 +50,84 @@ SIZE_CHECK(AvatarInventorySave, 0x1C0);
 
 extern "C" {
 extern char AvatarInventory__vtable[] asm("_vt.15AvatarInventory");
-extern AvatarItemDef gAvatarItemDefs[AVATAR_ITEM_COUNT];
-extern const AvatarItemSlot kStartItems[AVATAR_ITEM_COUNT];   // what the avatar has at the start
-extern AvatarWheelItem gItemWheelA[AVATAR_WHEEL_A_COUNT];
-extern AvatarWheelItem gItemWheelB[AVATAR_WHEEL_B_COUNT];
-extern GP(const char) gItemWheelNamesA[AVATAR_WHEEL_A_COUNT];      // names of the items of the wheel
-extern GP(const char) gItemWheelNamesB[AVATAR_WHEEL_B_COUNT];
 
 int PlaySoundOn(const char* name, CActor* actor, S32* handle) asm("Sfx__Play3DDefault");   // volume and pitch are not passed
 int PlaySoundAt(const char* name, const Vec3f* pos, int, int) asm("Sound__Play3D");
 }
+
+// What the items are, in the order of AvatarItem.
+static const AvatarItemDef kAvatarItemDefs[AVATAR_ITEM_COUNT] = {
+    { 0, -1 },   // AVATAR_ITEM_NONE
+    { AVATAR_ITEM_IN_HAND | AVATAR_ITEM_KEEP, -1 },   // 1
+    { AVATAR_ITEM_IN_HAND | AVATAR_ITEM_KEEP, -1 },   // 2
+    { AVATAR_ITEM_SHOW, -1 },   // AVATAR_ITEM_FEATHERS
+    { AVATAR_ITEM_KEEP | AVATAR_ITEM_SHOW | 0x8, 0 },   // AVATAR_ITEM_TIKI
+    { AVATAR_ITEM_KEEP, -1 },   // AVATAR_ITEM_THWARK
+    { AVATAR_ITEM_KEEP, -1 },   // AVATAR_ITEM_BOLAS
+    { AVATAR_ITEM_KEEP, -1 },   // 7
+    { AVATAR_ITEM_IN_HAND | AVATAR_ITEM_USED_BY_SHOT, -1 },   // AVATAR_ITEM_SUN_SPRITE
+    { AVATAR_ITEM_NOT_IN_WATER | AVATAR_ITEM_GUISE | AVATAR_ITEM_USE_AT_ONCE, -1, "tak_animal_poof", "tak_animal_poof", "Tak2Bear", "Tak2Bear" },   // AVATAR_ITEM_BEAR
+    { AVATAR_ITEM_NOT_IN_WATER | AVATAR_ITEM_GUISE | AVATAR_ITEM_USE_AT_ONCE, -1, "tak_animal_poof", "tak_animal_poof", "Tak2Squirrel", "Tak2Squirrel" },   // AVATAR_ITEM_SQUIRREL
+    { AVATAR_ITEM_GUISE | AVATAR_ITEM_USE_AT_ONCE, -1, "tak_animal_poof", "tak_animal_poof", "Tak2Frog", "Tak2Frog" },   // AVATAR_ITEM_FROG
+    { AVATAR_ITEM_NOT_IN_WATER | AVATAR_ITEM_GUISE | AVATAR_ITEM_USE_AT_ONCE, -1, "tak_animal_poof", "tak_animal_poof", "Tak2Boar", "Tak2Boar" },   // AVATAR_ITEM_BOAR
+    { AVATAR_ITEM_IN_HAND | AVATAR_ITEM_USED_BY_SHOT, -1 },   // AVATAR_ITEM_MAGIC_SPHERE
+    { AVATAR_ITEM_GUISE | AVATAR_ITEM_USE_AT_ONCE, -1, "tak_respawn", "tak_respawn", "TakAppear", "TakAppear" },   // AVATAR_ITEM_CHICKEN_SUIT
+    { AVATAR_ITEM_SHOW, 7 },   // AVATAR_ITEM_ALCHEMY_ANIMAL
+    { AVATAR_ITEM_SHOW, 8 },   // AVATAR_ITEM_ALCHEMY_MINERAL
+    { AVATAR_ITEM_SHOW, 9 },   // AVATAR_ITEM_ALCHEMY_VEGETABLE
+    { AVATAR_ITEM_SHOW, -1 },   // AVATAR_ITEM_SCROLLS_A
+    { AVATAR_ITEM_SHOW, -1 },   // AVATAR_ITEM_SCROLLS_B
+    { AVATAR_ITEM_SHOW | AVATAR_ITEM_LIMITED, -1 },   // AVATAR_ITEM_JUJU
+    { AVATAR_ITEM_KEEP | AVATAR_ITEM_SHOW, -1 },   // AVATAR_ITEM_BOLA_HEAD
+    { AVATAR_ITEM_SHOW, 20 },   // AVATAR_ITEM_RIFT_PIECE
+    { AVATAR_ITEM_GUISE | AVATAR_ITEM_USE_AT_ONCE, -1, "tak_respawn", "tak_respawn", "TakAppear", "TakAppear" },   // AVATAR_ITEM_GUARDIAN
+    { AVATAR_ITEM_GUISE | AVATAR_ITEM_USE_AT_ONCE, -1, "tak_respawn", "tak_respawn", "TakAppear", "TakAppear" },   // AVATAR_ITEM_LOK
+    { AVATAR_ITEM_GUISE | AVATAR_ITEM_USE_AT_ONCE, -1, "tak_respawn", "tak_respawn", "TakAppear", "TakAppear" },   // AVATAR_ITEM_JIBOLBA
+    { AVATAR_ITEM_GUISE | AVATAR_ITEM_USE_AT_ONCE, -1, "tak_respawn", "tak_respawn", "TakAppear", "TakAppear" },   // AVATAR_ITEM_DEAD_JUJU
+    { AVATAR_ITEM_GUISE | AVATAR_ITEM_USE_AT_ONCE, -1, "tak_respawn", "tak_respawn", "TakAppear", "TakAppear" },   // AVATAR_ITEM_TLALOC
+    { AVATAR_ITEM_KEEP, -1 },   // AVATAR_ITEM_CLAWS
+    { AVATAR_ITEM_SHOW | AVATAR_ITEM_USE_AT_ONCE, -1 },   // AVATAR_ITEM_MANA_MANIA
+};
+
+// What the avatar has at the start.
+static const AvatarItemSlot kStartItems[AVATAR_ITEM_COUNT] = {
+    { 1.0f, 0, 1.0f },   // AVATAR_ITEM_NONE
+    { 1.0f, 0, 1.0f },   // 1
+    { 2.0f, 0, 2.0f },   // 2
+    { 0.0f, 0, 1.0f },   // AVATAR_ITEM_FEATHERS
+    { 0.0f, 0, 0.0f },   // AVATAR_ITEM_TIKI
+    { 1.0f, 0, 1.0f },   // AVATAR_ITEM_THWARK
+    { 0.0f, 0, 1.0f },   // AVATAR_ITEM_BOLAS
+    { 1.0f, 0, 1.0f },   // 7
+    { 0.0f, 0, 1.0f },   // AVATAR_ITEM_SUN_SPRITE
+    { 0.0f, 0, 1.0f },   // AVATAR_ITEM_BEAR
+    { 0.0f, 0, 1.0f },   // AVATAR_ITEM_SQUIRREL
+    { 0.0f, 0, 1.0f },   // AVATAR_ITEM_FROG
+    { 0.0f, 0, 1.0f },   // AVATAR_ITEM_BOAR
+    { 0.0f, 0, 0.0f },   // AVATAR_ITEM_MAGIC_SPHERE
+    { 0.0f, 0, 1.0f },   // AVATAR_ITEM_CHICKEN_SUIT
+    { 0.0f, 0, 0.0f },   // AVATAR_ITEM_ALCHEMY_ANIMAL
+    { 0.0f, 0, 0.0f },   // AVATAR_ITEM_ALCHEMY_MINERAL
+    { 0.0f, 0, 0.0f },   // AVATAR_ITEM_ALCHEMY_VEGETABLE
+    { 0.0f, 0, 0.0f },   // AVATAR_ITEM_SCROLLS_A
+    { 0.0f, 0, 0.0f },   // AVATAR_ITEM_SCROLLS_B
+    { 500.0f, 0, 1000.0f },   // AVATAR_ITEM_JUJU
+    { 0.0f, 0, 0.0f },   // AVATAR_ITEM_BOLA_HEAD
+    { 0.0f, 0, 0.0f },   // AVATAR_ITEM_RIFT_PIECE
+    { 0.0f, 0, 1.0f },   // AVATAR_ITEM_GUARDIAN
+    { 0.0f, 0, 1.0f },   // AVATAR_ITEM_LOK
+    { 0.0f, 0, 1.0f },   // AVATAR_ITEM_JIBOLBA
+    { 0.0f, 0, 1.0f },   // AVATAR_ITEM_DEAD_JUJU
+    { 0.0f, 0, 1.0f },   // AVATAR_ITEM_TLALOC
+    { 0.0f, 0, 1.0f },   // AVATAR_ITEM_CLAWS
+    { 0.0f, 0, 1.0f },   // AVATAR_ITEM_MANA_MANIA
+};
+
+// The items of the wheel and their names.
+static const AvatarWheelItem kItemWheelA[AVATAR_WHEEL_A_COUNT] = { { 0, -1, 0.0f } };
+static const AvatarWheelItem kItemWheelB[AVATAR_WHEEL_B_COUNT] = { { 0, -1, 0.0f }, { 0x800, -1, 10.0f } };
+static GP(const char) gItemWheelNamesA[AVATAR_WHEEL_A_COUNT] = { "" };
+static GP(const char) gItemWheelNamesB[AVATAR_WHEEL_B_COUNT] = { "", "Standard Juju" };
 
 static inline float Amount(const AvatarInventory* self, int item) { return self->slots[item].amount; }
 static inline bool Holds(const AvatarInventory* self, int item) { return self->handItem == item; }
@@ -105,9 +173,9 @@ static inline void Take(CPickup* pickup)
 
 AvatarInventory::AvatarInventory()
 {
-    defs = gAvatarItemDefs;
-    wheelA = gItemWheelA;
-    wheelB = gItemWheelB;
+    defs = kAvatarItemDefs;
+    wheelA = kItemWheelA;
+    wheelB = kItemWheelB;
     avatar = 0;
     endlessJuju = 0;
     unk_1E8 = 0;
@@ -208,12 +276,12 @@ int AvatarInventory__TurnWheel(AvatarInventory* self, int step)
     self->selectedB = b;
     self->selectedA = a;
     if (b) {
-        ItemDisplay__ShowPicture(self->avatar, self->avatar->playerIndex, gItemWheelB[b].icon, (U32)gItemWheelB[b].cost, gItemWheelNamesB[self->selectedB], 0);
-        ItemDisplay__ShowIcon(self->avatar, self->avatar->playerIndex, gAvatarItemDefs[AVATAR_ITEM_FEATHERS].icon, (U32)self->slots[AVATAR_ITEM_FEATHERS].amount, 1);
+        ItemDisplay__ShowPicture(self->avatar, self->avatar->playerIndex, kItemWheelB[b].icon, (U32)kItemWheelB[b].cost, gItemWheelNamesB[self->selectedB], 0);
+        ItemDisplay__ShowIcon(self->avatar, self->avatar->playerIndex, kAvatarItemDefs[AVATAR_ITEM_FEATHERS].icon, (U32)self->slots[AVATAR_ITEM_FEATHERS].amount, 1);
         self->showTime = 5.0f;
     } else if (a) {
-        ItemDisplay__ShowPicture(self->avatar, self->avatar->playerIndex, gItemWheelA[a].icon, (U32)gItemWheelA[a].cost, gItemWheelNamesA[self->selectedA], 0);
-        ItemDisplay__ShowIcon(self->avatar, self->avatar->playerIndex, gAvatarItemDefs[AVATAR_ITEM_FEATHERS].icon, (U32)self->slots[AVATAR_ITEM_FEATHERS].amount, 1);
+        ItemDisplay__ShowPicture(self->avatar, self->avatar->playerIndex, kItemWheelA[a].icon, (U32)kItemWheelA[a].cost, gItemWheelNamesA[self->selectedA], 0);
+        ItemDisplay__ShowIcon(self->avatar, self->avatar->playerIndex, kAvatarItemDefs[AVATAR_ITEM_FEATHERS].icon, (U32)self->slots[AVATAR_ITEM_FEATHERS].amount, 1);
         self->showTime = 5.0f;
     }
     int any = 0;
@@ -239,7 +307,7 @@ int AvatarInventory__NextItemB(AvatarInventory* self, int step, S32* wrapped)
             item = AVATAR_WHEEL_B_COUNT - 1;
             *wrapped = 1;
         }
-        if ((gItemWheelB[item].flags & AVATAR_ITEM_ON_WHEEL) && self->rowB[item].amount > 0.0f) {
+        if ((kItemWheelB[item].flags & AVATAR_ITEM_ON_WHEEL) && self->rowB[item].amount > 0.0f) {
             found = 1;
             break;
         }
@@ -251,7 +319,7 @@ int AvatarInventory__NextItemB(AvatarInventory* self, int step, S32* wrapped)
 // Selects an item of row B if the avatar has one.
 void AvatarInventory__SelectItemB(AvatarInventory* self, int item)
 {
-    if ((gItemWheelB[item].flags & AVATAR_ITEM_ON_WHEEL) && self->rowB[item].amount > 0.0f) {
+    if ((kItemWheelB[item].flags & AVATAR_ITEM_ON_WHEEL) && self->rowB[item].amount > 0.0f) {
         self->selectedB = item;
         self->selectedA = 0;
         self->useRowB = 0;
@@ -262,8 +330,8 @@ void AvatarInventory__SelectItemB(AvatarInventory* self, int item)
 // Shows an item of row B in the HUD.
 void AvatarInventory__ShowItemB(AvatarInventory* self, int item)
 {
-    ItemDisplay__ShowPicture(self->avatar, self->avatar->playerIndex, gItemWheelB[item].icon, (U32)gItemWheelB[item].cost, gItemWheelNamesB[item], 0);
-    ItemDisplay__ShowIcon(self->avatar, self->avatar->playerIndex, gAvatarItemDefs[AVATAR_ITEM_FEATHERS].icon, (U32)self->slots[AVATAR_ITEM_FEATHERS].amount, 1);
+    ItemDisplay__ShowPicture(self->avatar, self->avatar->playerIndex, kItemWheelB[item].icon, (U32)kItemWheelB[item].cost, gItemWheelNamesB[item], 0);
+    ItemDisplay__ShowIcon(self->avatar, self->avatar->playerIndex, kAvatarItemDefs[AVATAR_ITEM_FEATHERS].icon, (U32)self->slots[AVATAR_ITEM_FEATHERS].amount, 1);
     self->showTime = 5.0f;
     self->nextB = item;
     self->nextTimeB = 10.0f;
@@ -272,7 +340,7 @@ void AvatarInventory__ShowItemB(AvatarInventory* self, int item)
 // Selects an item of row A if the avatar has one.
 void AvatarInventory__SelectItemA(AvatarInventory* self, int item)
 {
-    if ((gItemWheelA[item].flags & AVATAR_ITEM_ON_WHEEL) && self->rowA[item].amount > 0.0f) {
+    if ((kItemWheelA[item].flags & AVATAR_ITEM_ON_WHEEL) && self->rowA[item].amount > 0.0f) {
         self->selectedA = item;
         self->selectedB = 0;
         self->useRowB = 1;
@@ -283,8 +351,8 @@ void AvatarInventory__SelectItemA(AvatarInventory* self, int item)
 // Shows an item of row A in the HUD.
 void AvatarInventory__ShowItemA(AvatarInventory* self, int item)
 {
-    ItemDisplay__ShowPicture(self->avatar, self->avatar->playerIndex, gItemWheelA[item].icon, (U32)gItemWheelA[item].cost, gItemWheelNamesA[item], 0);
-    ItemDisplay__ShowIcon(self->avatar, self->avatar->playerIndex, gAvatarItemDefs[AVATAR_ITEM_FEATHERS].icon, (U32)self->slots[AVATAR_ITEM_FEATHERS].amount, 1);
+    ItemDisplay__ShowPicture(self->avatar, self->avatar->playerIndex, kItemWheelA[item].icon, (U32)kItemWheelA[item].cost, gItemWheelNamesA[item], 0);
+    ItemDisplay__ShowIcon(self->avatar, self->avatar->playerIndex, kAvatarItemDefs[AVATAR_ITEM_FEATHERS].icon, (U32)self->slots[AVATAR_ITEM_FEATHERS].amount, 1);
     self->showTime = 5.0f;
     self->nextA = item;
     self->nextTimeA = 10.0f;
@@ -430,7 +498,7 @@ int AvatarInventory__Update(AvatarInventory* self)
         }
     }
     if (self->pending != self->shown || !(__builtin_fabsf(Amount(self, self->pending) - self->shownAmount) < 1e-7f)) {
-        ItemDisplay__ShowIcon(self->avatar, self->avatar->playerIndex, gAvatarItemDefs[self->pending].icon,
+        ItemDisplay__ShowIcon(self->avatar, self->avatar->playerIndex, kAvatarItemDefs[self->pending].icon,
             (self->defs[self->pending].flags & AVATAR_ITEM_SHOW) ? (U32)Amount(self, self->pending) : 0, 0);
         self->shown = self->pending;
         self->shownAmount = Amount(self, self->pending);
@@ -457,6 +525,11 @@ int AvatarInventory__Update(AvatarInventory* self)
         self->marker = 0;
     }
 }
+
+#ifdef WHOLE_UNIT
+// Not in retail: its linker dropped what nothing calls, but kept the constant. The code is a guess.
+int AvatarInventory__Dropped(AvatarInventory* self, int item) { return self->slots[item].amount > 0.0f; }
+#endif
 
 // Takes an item from its slot into the hand. Returns 0 if there is none.
 int AvatarInventory__TakeInHand(AvatarInventory* self, int item, U32 flags)

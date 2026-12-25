@@ -7,11 +7,11 @@
 
 extern "C" {
 extern S32 gBoardDebug;                    // debug switch of the board ride: the camera stands still
-extern F32 gBoardCamTurnAcceleration;                    // 360: change of the turn speed in degrees per second squared
-extern F32 gBoardCamMaxLift;                    // 2: highest lift
-extern F32 gBoardCamLiftVelocity;                    // 15: change of the vertical velocity that gives the highest lift
-extern F32 gBoardCamLiftFall;                    // 5: speed at which the lift ends
-extern F32 gBoardCamBoxSize;                    // 0.2: size of the box around the eye that is kept out of walls
+F32 gBoardCamTurnAcceleration = 360.0f;    // change of the turn speed in degrees per second squared
+F32 gBoardCamMaxLift = 2.0f;    // highest lift
+F32 gBoardCamLiftVelocity = 15.0f;    // change of the vertical velocity that gives the highest lift
+F32 gBoardCamLiftFall = 5.0f;    // speed at which the lift ends
+F32 gBoardCamBoxSize = 0.2f;    // size of the box around the eye that is kept out of walls
 }
 
 // Moves v towards the goal by at most rate * dt.

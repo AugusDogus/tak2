@@ -21,6 +21,11 @@ void TakFreeCamera::OnActivate()
     AddY(eye, 1.0f);
 }
 
+// The functions named Dropped are not in retail: its linker dropped what nothing calls, but kept the constants. The code is a guess.
+#ifdef WHOLE_UNIT
+extern "C" void TakFreeCamera__Dropped(TakFreeCamera* self) { self->eye = self->target->pos + Vec3f(0.0f, 0.5f, 0.0f); }
+#endif
+
 void TakFreeCamera::ComputeMatrix(Mtx44* out) { FreeCamera::ComputeMatrix(out); }
 
 // Starts behind the target.
@@ -68,6 +73,15 @@ extern "C" Vec3f TakFirstPersonCamera__GetEyePos(TakFirstPersonCamera* self)
     return r;
 }
 
+#ifdef WHOLE_UNIT
+extern "C" void TakFirstPersonCamera__Dropped(TakFirstPersonCamera* self, Mtx44* out)
+{
+    Vec3f at(self->eye + self->dir);
+    Vec3f up(0.0f, 1.0f, 0.0f);
+    Mtx44__LookAt(&self->eye, &at, &up, out);
+}
+#endif
+
 // Free flight with the first controller: the stick turns the view, the C stick moves the eye along it, at most 4 m/s.
 // Nothing calls it.
 extern "C" void FirstPersonCamera__FlyWithPad(FirstPersonCamera* self, Mtx44* out)
@@ -112,6 +126,14 @@ extern "C" void TakBanjoCamera__Spin(TakBanjoCamera* self, float spin, float dec
     if (self->fixedDirection == 0) BanjoCamera__SetSpin(self, spin, decay);
 }
 
+#ifdef WHOLE_UNIT
+extern "C" void TakBanjoCamera__Dropped1(TakBanjoCamera* self)
+{
+    BanjoCamera__SetLeadDistance(self, 0.0f);
+    BanjoCamera__SetFollow(self, 0.5f);
+}
+#endif
+
 // Moves the eye around the target to a heading, in radians.
 extern "C" void TakBanjoCamera__SetHeading(TakBanjoCamera* self, float heading)
 {
@@ -132,6 +154,17 @@ extern "C" void TakBanjoCamera__SetFixedDirection(TakBanjoCamera* self, int fixe
     if (fixed) BanjoCamera__SetFollow(self, 1.0f);
     else BanjoCamera__SetFollow(self, 0.5f);
 }
+
+#ifdef WHOLE_UNIT
+extern "C" void TakBanjoCamera__Dropped2(TakBanjoCamera* self)
+{
+    BanjoCamera__SetLeadDistance(self, 0.0f);
+    BanjoCamera__SetFollow(self, 0.5f);
+    BanjoCamera__SetDistance(self, 3.0f);
+    BanjoCamera__SetHeight(self, 1.0f);
+}
+extern "C" void TakBanjoCamera__Dropped3(TakBanjoCamera* self) { BanjoCamera__SetFollow(self, 0.5f); }
+#endif
 
 // Switches closeMode: twice the distance, no lead, and a fixed view from the +z side. 0 restores the distances from before.
 extern "C" void TakBanjoCamera__SetCloseMode(TakBanjoCamera* self, int close)
@@ -263,6 +296,20 @@ extern "C" void TakBanjoCamera__SwingBehindTarget(TakBanjoCamera* self)
     self->seated = 1;
 }
 
+#ifdef WHOLE_UNIT
+// Turns the camera by the angle with this cosine, at most 5 radians.
+extern "C" void TakBanjoCamera__Dropped4(TakBanjoCamera* self, float c, float side, float decay)
+{
+    if (c > 1.0f) c = 1.0f;
+    if (c < -1.0f) c = -1.0f;
+    float angle = kPI - ACos(c);
+    if (side < 0.0f) angle = -angle;
+    if (angle > 5.0f) angle = 5.0f;
+    if (angle < -5.0f) angle = -5.0f;
+    TakBanjoCamera__Spin(self, angle, decay);
+}
+#endif
+
 // ---- Spectator camera ----
 
 SpectatorCamera::SpectatorCamera()
@@ -292,6 +339,10 @@ void SpectatorCamera::ComputeMatrix(Mtx44* out)
     }
     Mtx44__LookAt(&eye, &at, &up, out);
 }
+
+#ifdef WHOLE_UNIT
+extern "C" void SpectatorCamera__Dropped(SpectatorCamera* self) { self->eye = self->target->pos + Vec3f(0.0f, 0.5f, 0.0f); }
+#endif
 
 extern "C" void SpectatorCamera__SetEye(SpectatorCamera* self, const Vec3f* eye) { self->eye = *eye; }
 

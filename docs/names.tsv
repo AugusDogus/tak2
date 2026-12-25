@@ -9859,10 +9859,10 @@ address	name	origin	evidence
 80374730	gActorTypes	descriptive	the table of actor types
 80375F20	kUnlockableIds	descriptive	table of names and ids for pickup_ID_String
 80376308	kGuises	descriptive	table of the guises: name, item, model, motions, animation function
-803764E4	gAvatarItemDefs	descriptive	what each item of the avatar is (AvatarItemDef)
+803764E4	kAvatarItemDefs	descriptive	what each item of the avatar is (AvatarItemDef)
 80377D44	kStartItems	descriptive	amounts and maxima of the items in a new game
-80377EAC	gItemWheelA	descriptive	row A of the item wheel
-80377EB8	gItemWheelB	descriptive	row B of the item wheel
+80377EAC	kItemWheelA	descriptive	row A of the item wheel
+80377EB8	kItemWheelB	descriptive	row B of the item wheel
 803780A4	_ctype_	library source	
 803781A8	lconv	library source	
 80378E18	CEngine__vtable	descriptive	vtable

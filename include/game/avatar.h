@@ -157,7 +157,7 @@ enum AvatarItemFlags {
     AVATAR_ITEM_USED_BY_SHOT = 0x8000       // the shot empties the hand
 };
 
-// What an item is, table 0x803764E4.
+// What an item is, table kAvatarItemDefs.
 struct AvatarItemDef {
     U32 flags;
     S32 icon;
@@ -196,9 +196,9 @@ struct AvatarInventory {
     AvatarItemSlot slots[AVATAR_ITEM_COUNT];    // 0x18
     AvatarItemSlot rowA[AVATAR_WHEEL_A_COUNT];  // 0x180, items of the wheel
     AvatarItemSlot rowB[AVATAR_WHEEL_B_COUNT];  // 0x18C
-    GP(AvatarItemDef) defs;             // 0x1A4
-    GP(AvatarWheelItem) wheelA;         // 0x1A8, tables of the two rows of the item wheel
-    GP(AvatarWheelItem) wheelB;         // 0x1AC
+    GP(const AvatarItemDef) defs;             // 0x1A4
+    GP(const AvatarWheelItem) wheelA;         // 0x1A8, tables of the two rows of the item wheel
+    GP(const AvatarWheelItem) wheelB;         // 0x1AC
     S32 handItem;                       // 0x1B0, Avatar__CheckForInventoryHandItem
     U32 handFlags;                      // 0x1B4
     S32 guise;                          // 0x1B8, item, Avatar__IsCurrentGuise

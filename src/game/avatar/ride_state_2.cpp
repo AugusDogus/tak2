@@ -191,6 +191,22 @@ void AvatarRideState::AfterSteps()
     AvatarRideState__UpdateHint(this);
 }
 
+#ifdef WHOLE_UNIT
+// Not in retail: its linker dropped what nothing calls, but kept the constants. The code is a guess: the angle to an actor
+// at the right distance and in front of the avatar, like CAvatar__FindCreatureToRide.
+extern "C" float AvatarRideState__Dropped(CAvatar* avatar, CActor* actor)
+{
+    Vec3f d = actor->Pos() - avatar->Pos();
+    if (Abs(Y(d)) > 0.08f) return kPI;
+    float distSq = LenSqXZ(d);
+    if (distSq > 2.4264002f || distSq < 0.44f * 0.44f) return kPI;
+    if (Dot(d, avatar->vel) < 0.0f) return kPI;
+    F32 angle;
+    Camera__TryComputeHeadingBetweenXZPoints(&avatar->Pos(), X(actor->Pos()), Z(actor->Pos()), &angle);
+    return WrapPi(angle * kDegToRad - avatar->yaw);
+}
+#endif
+
 // Puts the avatar on the seat, turned and moving like the mount. In a catapult it leans against the steering.
 void AvatarRideState::FollowSupport()
 {

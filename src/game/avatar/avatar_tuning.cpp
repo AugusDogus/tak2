@@ -10,7 +10,8 @@
 extern template struct EventFunctor<AvatarTuning>;
 
 extern "C" {
-extern S32 gNumAvatarTunings;                    // number of AvatarTuning, they share the tables
+S32 gNumAvatarTunings = 0;                    // number of AvatarTuning, they share the tables
+GP(SurfaceTypeTable) gAvatarSurfaceTypes = 0;
 extern GP(AvatarSurfaceTable) gAvatarSurfaceTable;
 extern GP(AvatarSurfaceRecord) gAvatarSurfaceTableRecord;    // its properties, the same as gAvatarSurfaces
 

@@ -12,6 +12,11 @@ struct StickHandler {
 
 enum { PRESSED = 0, RELEASED = 1, HELD = 2 };
 
+const AvatarButton kAvatarButtons[19] = {
+    { 1, 0 }, { 10, 0 }, { 2, 0 }, { 11, 0 }, { 0, 1 }, { 3, 0 }, { 12, 0 }, { 5, 0 }, { 14, 0 }, { 6, 1 },
+    { 4, 1 }, { 18, 1 }, { 19, 1 }, { 20, 1 }, { 21, 1 }, { 22, 1 }, { 23, 1 }, { 24, 1 }, { 25, 1 }
+};
+
 extern "C" {
 // Constructor.
 AvatarInput* AvatarInput__ctor(AvatarInput* self)

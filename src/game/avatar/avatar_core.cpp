@@ -20,7 +20,7 @@
 // Collectible that feeds the alchemy, by the name of its model.
 struct AlchemyIngredient {
     GP(const char) model;
-    S32 item;                           // not used, and wrong for the vegetables
+    S32 item;                           // not used; the vegetables have the kind of the pickup here
     F32 amount;
 };
 
@@ -28,8 +28,6 @@ extern "C" {
 extern char CAvatar__vtable[], lbl_8036A930[], lbl_8036A910[], lbl_8036A8E8[];    // of CAvatar and its three other bases
 extern char ActorInterface__vtable[], WaterPoolFloater__vtable[];     // ActorInterface, WaterPoolFloater
 extern GP(Skeleton) lbl_803C5550[];
-extern AlchemyIngredient gAlchemyIngredients[30];              // 10 animals, 10 minerals, 10 vegetables
-extern GP(const char) gPowerLevelVoiceOvers[8];                  // voice-over for each new power level
 extern Vec3f kUpVector;                              // up, the direction to an actor at the same place
 
 int CreateEmitter_AvatarCore(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
@@ -39,7 +37,39 @@ void AddWaterFloater(CSplashMgr* splashes, AvatarInterface* floater) asm("Water_
 void SendEvent_AvatarCore(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
 }
 
-// Flags of the pickup table (PickupFlags).
+// 10 animals, 10 minerals, 10 vegetables.
+static AlchemyIngredient gAlchemyIngredients[30] = {
+    { "ALCMY_A_red_butterfly", AVATAR_ITEM_ALCHEMY_ANIMAL, 50.0f },
+    { "ALCMY_A_yellow_dragonfly", AVATAR_ITEM_ALCHEMY_ANIMAL, 25.0f },
+    { "ALCMY_A_green_fly", AVATAR_ITEM_ALCHEMY_ANIMAL, 10.0f },
+    { "ALCMY_A_blue_beetle", AVATAR_ITEM_ALCHEMY_ANIMAL, 5.0f },
+    { "ALCMY_A_blue_butterfly", AVATAR_ITEM_ALCHEMY_ANIMAL, 5.0f },
+    { "ALCMY_A_purple_grub", AVATAR_ITEM_ALCHEMY_ANIMAL, 1.0f },
+    { "ALCMY_A_purple_fly", AVATAR_ITEM_ALCHEMY_ANIMAL, 1.0f },
+    { "ALCMY_A_dream_fly", AVATAR_ITEM_ALCHEMY_ANIMAL, 5.0f },
+    { "ALCMY_A_dream_slug", AVATAR_ITEM_ALCHEMY_ANIMAL, 1.0f },
+    { "ALCMY_A_dream_slugbig", AVATAR_ITEM_ALCHEMY_ANIMAL, 50.0f },
+    { "ALCMY_Mineral_Red", AVATAR_ITEM_ALCHEMY_MINERAL, 50.0f },
+    { "ALCMY_Mineral_Yellow", AVATAR_ITEM_ALCHEMY_MINERAL, 25.0f },
+    { "ALCMY_Mineral_Green", AVATAR_ITEM_ALCHEMY_MINERAL, 10.0f },
+    { "ALCMY_Mineral_Blue", AVATAR_ITEM_ALCHEMY_MINERAL, 5.0f },
+    { "ALCMY_Mineral_Purple", AVATAR_ITEM_ALCHEMY_MINERAL, 1.0f },
+    { "ALCMY_Mineral_DR_Red", AVATAR_ITEM_ALCHEMY_MINERAL, 50.0f },
+    { "ALCMY_Mineral_DR_Yellow", AVATAR_ITEM_ALCHEMY_MINERAL, 25.0f },
+    { "ALCMY_Mineral_DR_Green", AVATAR_ITEM_ALCHEMY_MINERAL, 10.0f },
+    { "ALCMY_Mineral_DR_Blue", AVATAR_ITEM_ALCHEMY_MINERAL, 5.0f },
+    { "ALCMY_Mineral_DR_Purple", AVATAR_ITEM_ALCHEMY_MINERAL, 1.0f },
+    { "ALCMY_V_Purple_Berry", PICKUP_ALCHEMY_VEGETABLE, 1.0f },
+    { "ALCMY_V_blue_berry", PICKUP_ALCHEMY_VEGETABLE, 5.0f },
+    { "ALCMY_V_green_pear", PICKUP_ALCHEMY_VEGETABLE, 10.0f },
+    { "ALCMY_V_yellow_squash", PICKUP_ALCHEMY_VEGETABLE, 25.0f },
+    { "ALCMY_V_red_melon", PICKUP_ALCHEMY_VEGETABLE, 50.0f },
+    { "ALCMY_V_purple_pinecone", PICKUP_ALCHEMY_VEGETABLE, 1.0f },
+    { "ALCMY_V_blue_pinecone", PICKUP_ALCHEMY_VEGETABLE, 5.0f },
+    { "ALCMY_V_green_pinecone", PICKUP_ALCHEMY_VEGETABLE, 10.0f },
+    { "ALCMY_V_yellow_pinecone", PICKUP_ALCHEMY_VEGETABLE, 25.0f },
+    { "ALCMY_V_red_pinecone", PICKUP_ALCHEMY_VEGETABLE, 50.0f },
+};
 
 // The end of the inline destructors: a base gets its own vtable back.
 static inline void DestroyFloater(AvatarInterface& floater) { OFF(char*, &floater, 0x18) = WaterPoolFloater__vtable; }
@@ -892,6 +922,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
         break;
     case 0x95:                          // in the cutscene of the shaman: explains the new power level
         if (strcasecmp(gGame->cutscenePlayer->name, "shamanlevel") == 0) {
+            static const char* gPowerLevelVoiceOvers[9] = { "DY1_1120", "DY2_910", "DY2_970", "DY3_1050", "DY3_960", "DY3_1100", "PL2_310", "ANT_630" };
             int power = powerLevel;
             int hint = 0;
             switch (power) {

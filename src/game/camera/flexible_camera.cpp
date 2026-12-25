@@ -51,6 +51,25 @@ extern "C" int FlexibleCamera__AddWeightedBehavior(FlexibleCamera* self, int sta
     return e.id;
 }
 
+// The functions named Dropped are not in retail: its linker dropped what nothing calls, but kept the constants. The code is a guess.
+#ifdef WHOLE_UNIT
+// The same with the weight 1.
+extern "C" int FlexibleCamera__Dropped1(FlexibleCamera* self, int stage, FCB_Behavior* behavior, float seconds)
+{
+    FCBEntry e;
+    e.removeWhenDone = 0;
+    e.weight = 0.0f;
+    e.stage = stage;
+    e.behavior = behavior;
+    e.id = self->nextId++;
+    e.wantedWeight = 1.0f;
+    e.rate = __builtin_fabsf(seconds) < kTiny ? 0.0f : 1.0f / seconds;
+    behavior->Start();
+    self->behaviors.Add(e);
+    return e.id;
+}
+#endif
+
 // Removes the behaviours of a stage or all of them (kFCBAll), at once or after a fade.
 extern "C" void FlexibleCamera__RemoveBehaviors(FlexibleCamera* self, int stage, float seconds)
 {
@@ -187,6 +206,25 @@ extern "C" void FlexibleCamera__RemoveBehaviorAt(FlexibleCamera* self, int index
     delete list[index].behavior;
     list.RemoveAt(index);
 }
+
+#ifdef WHOLE_UNIT
+// Names of the stages (FCBStage), probably for a debug text.
+extern "C" const char* FlexibleCamera__Dropped2(int stage)
+{
+    switch (stage) {
+    case kFCBAnchor: return "_FindFocus_";
+    case kFCBLook: return "_BestTarget_";
+    case kFCBEye: return "_BestEye_";
+    case kFCBUp: return "_BestUp_";
+    case kFCBLookSmooth: return "_MoveTarget_";
+    case kFCBEyeSmooth: return "_MoveEye_";
+    case kFCBUpSmooth: return "_MoveUp_";
+    case kFCBEyeCollide: return "_Obstruction_";
+    case kFCBEyeFinal8: return "_Obstacle_";
+    }
+    return "_";
+}
+#endif
 
 // Looks in the groups "name" and "Aname" for the path nearest to the anchor. A path of the group "Aname" is replaced by
 // its partner in "Bname", whose name differs in the first letter. Without a path the anchor itself is the value.

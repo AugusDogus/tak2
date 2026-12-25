@@ -38,6 +38,15 @@ static inline bool IsNonZero(float f) { return __builtin_fabsf(f) >= 1e-7f; }
 static inline FollowCamera* GetFollowCamera(CCameraMgr* mgr) { return (FollowCamera*)CameraStack__Find(&mgr->stack, kFollowCam); }
 
 extern "C" {
+// The functions named Dropped are not in retail: its linker dropped what nothing calls, but kept the constants. The code is a guess.
+#ifdef WHOLE_UNIT
+void CAvatar__Dropped1(CAvatar* self)
+{
+    self->headScaleRest = 1.0f;
+    self->headScaleSpeed = 0.0f;
+}
+#endif
+
 // Adds camera distances for the glide (on), or removes those of the owner, a script. The last one added is used.
 void CAvatar__SetGlideCameraOverride(CAvatar* self, int on, void* owner, float back, float height, float focalHeight)
 {
@@ -114,7 +123,7 @@ static inline void GetBounds(const CAvatar* self, Vec3f& lo, Vec3f& hi)
 }
 
 extern "C" {
-// The next six move one side of the box, in the space of the avatar, and return where it is then. A side goes outward
+// The next ones move one side of the box, in the space of the avatar, and return where it is then. A side goes outward
 // without a limit, but inward only to the smallest box.
 float CAvatar__SetBoundsMinX(CAvatar* self, float x)
 {
@@ -157,6 +166,23 @@ float CAvatar__SetBoundsMinY(CAvatar* self, float y)
     self->SetBounds(lo, hi);
     return Y(lo);
 }
+
+#ifdef WHOLE_UNIT
+// Upwards, the one of the six that nothing calls.
+float CAvatar__Dropped2(CAvatar* self, float y)
+{
+    Vec3f lo, hi;
+    GetBounds(self, lo, hi);
+    if (y < Y(hi) && y < self->tuning.minExtents->top) {
+        if (Y(hi) < self->tuning.minExtents->top) return Y(hi);
+        SetY(hi, self->tuning.minExtents->top);
+    } else {
+        SetY(hi, y);
+    }
+    self->SetBounds(lo, hi);
+    return Y(hi);
+}
+#endif
 
 float CAvatar__SetBoundsMinZ(CAvatar* self, float z)
 {

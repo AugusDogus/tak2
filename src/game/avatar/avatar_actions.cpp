@@ -676,6 +676,17 @@ void PlaySplatVoiceOver(CAvatar* self)
     CAvatar__SayRandomLine(self, lines, 9, self->recentSplatLines, 40, 12, 0x604, 1);
 }
 
+#ifdef WHOLE_UNIT
+// Not in retail: its linker dropped what nothing calls, but kept the lines. The code is a guess, after recentLinesB.
+void PlayVoiceOver__Dropped(CAvatar* self)
+{
+    const char* lines[24] = { "GEN0365A", "GEN0365B", "GEN0365C", "GEN0430A", "GEN0430B", "GEN0430C", "GEN0450A", "GEN0450B",
+        "GEN0450C", "GEN0480A", "GEN0480B", "GEN0480C", "GEN0490A", "GEN0490B", "GEN0490C", "GEN0570A", "GEN0570B", "GEN0570C",
+        "GEN0580A", "GEN0580B", "GEN0580C", "GEN0590A", "GEN0590B", "GEN0590C" };
+    CAvatar__SayRandomLine(self, lines, 24, self->recentLinesB, 40, 24, 0x604, 1);
+}
+#endif
+
 // Three of the lines of PlaySplatVoiceOver, in 20 of 100 cases.
 void PlayHitVoiceOver(CAvatar* self)
 {

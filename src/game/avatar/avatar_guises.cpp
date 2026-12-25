@@ -18,13 +18,31 @@ struct GuiseInfo {
 };
 
 extern "C" {
-extern const GuiseInfo kGuises[GUISE_COUNT];
-
 int SetModelName(ModelRef* model, const char* path) asm("ModelRef__Register");
 int LoadMotion(LoadContext* files, ts_Actor* ts, const char* motion, const char* motion2, int, const char* motion3, int)
     asm("LoadContext__LoadActorMotion");
 void* memset(void*, int, unsigned);
 }
+
+static const GuiseInfo kGuises[GUISE_COUNT] = {
+    { "None", 0, "dave", "dave", "dave", "dave2", 0 },
+    { "Chicken Suit", AVATAR_ITEM_CHICKEN_SUIT, "chickendave", "dave", "chickendave", "", 0 },
+    { "Fish", 0, "takfish", "takfish", "takfish", "", 0 },
+    { "Gremlin", 0, "replace\\gremlin", "gremlindave", "gremlindave", "", 0 },
+    { "Dance", 0, "dave", "davedance", "davedance", "davedance2", 0 },
+    { "Chicken", 0, "replace\\chicken", "environ\\chicken\\chicken", "environ\\chicken\\chicken", "", Guise__MapChickenAnimation },
+    { "Rhino", 0, "replace\\rhino", "environ\\rhino\\rhino", "environ\\rhino\\rhino", "", Guise__MapRhinoAnimation },
+    { "Sheep", 0, "replace\\sheep", "environ\\sheep\\sheep", "environ\\sheep\\sheep", "", Guise__MapSheepAnimation },
+    { "Bear", AVATAR_ITEM_BEAR, "replace\\bear", "environ\\bear\\bear", "bearTak", "", 0 },
+    { "Squirrel", AVATAR_ITEM_SQUIRREL, "replace\\squirrel", "environ\\squirrel\\squirrel", "squirrelTak", "", 0 },
+    { "Frog", AVATAR_ITEM_FROG, "replace\\frog", "environ\\frog\\frog", "frogTak", "", 0 },
+    { "Boar", AVATAR_ITEM_BOAR, "replace\\boar", "environ\\boar\\boar", "boarTak", "", 0 },
+    { "Guardian", AVATAR_ITEM_GUARDIAN, "players\\dave\\TakGuardian", "environ\\Tlalocguardian\\Tlalocguardian", "guardianTak", "", 0 },
+    { "Tlaloc", AVATAR_ITEM_TLALOC, "players\\dave\\Tlaloc", "dave", "dave", "dave2", 0 },
+    { "Lok", AVATAR_ITEM_LOK, "players\\dave\\Lok", "dave", "dave", "dave2", 0 },
+    { "Dead Juju", AVATAR_ITEM_DEAD_JUJU, "players\\dave\\DeadJuju", "dave", "dave", "dave2", 0 },
+    { "Jibolba", AVATAR_ITEM_JIBOLBA, "players\\dave\\Jibolba", "dave", "dave", "dave2", 0 },
+};
 
 static inline void GetPath(char* path) { strcpy(path, gDataPath.path); }
 

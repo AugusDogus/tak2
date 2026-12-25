@@ -64,6 +64,15 @@ void AvatarInput__GetCStick(AvatarInput* self, F32* x, F32* y)
     }
 }
 
+#ifdef WHOLE_UNIT
+// Not in retail: its linker dropped what nothing calls, but kept the constant. The code is a guess.
+float AvatarInput__Dropped(AvatarInput* self)
+{
+    if (self->enabled) return Avatar__GetInputLength(Pad(self)->stickX, Pad(self)->stickY);
+    return 0.0f;
+}
+#endif
+
 int Avatar__AreInputAxesNearZero(float x, float y) { return __builtin_fabsf(x) < 0.0001f && __builtin_fabsf(y) < 0.0001f; }
 
 // Direction of the stick, 0 for forward and positive to the left.
