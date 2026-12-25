@@ -155,7 +155,7 @@ public:
     virtual int HitByWeapon(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 a, F32 b,
                     char* xf, S32* result, int surface);                // slot 35, 0x800E6C98
     virtual void Bump(ActorInterface* other, const Vec3f& point, const Vec3f& dir); // slot 48, 0x800E6AF0, bump
-    virtual void Catapult_v49();                                       // slot 49, 0x801843A0
+    virtual void Empty();                                               // slot 49, 0x801843A0, nothing calls it
     virtual void HandleEvent(int id, void* data, CActor* sender);       // EventHandler slot 1, 0x800E3250
     virtual CActor* GetActor();                               // RigidBodyInterface slot 5, 0x8018439C
     virtual int GetSurfaceType(const Vec3f& point, const Vec3f& dir, int part); // RigidBodyInterface slot 11, 0x800E6724
@@ -177,7 +177,7 @@ OFFSET_CHECK(CCatapult, grounded, 0x2C08);
 inline ActorInterface* CCatapult::GetIgnoredInterface() { return 0; }
 // Declared with a result, but returns none.
 inline CActor* CCatapult::GetActor() {}
-inline void CCatapult::Catapult_v49() {}
+inline void CCatapult::Empty() {}
 #endif
 
 #endif

@@ -117,7 +117,7 @@ void CPowerCannon__Enter(CPowerCannon* self, ControllerMap* controls)
     self->aimPad = controls;
     self->unk_884 = 0.0f;
     self->moveVelocity.Zero();
-    self->unk_868 = 0;
+    self->gunnerLeft = 0;
     self->occupied = 1;
     self->resetting = 0;
 }
@@ -128,7 +128,7 @@ void CPowerCannon__Leave(CPowerCannon* self)
     StopTurnSound(self);
     self->aimPad = 0;
     self->occupied = 0;
-    self->unk_868 = 1;
+    self->gunnerLeft = 1;
     self->resetting = 1;
 }
 }

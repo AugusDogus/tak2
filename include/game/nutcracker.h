@@ -63,7 +63,7 @@ public:
     virtual void PostUpdate();                                           // slot 16, 0x800F3E38
     virtual void GetSeatPosition(Vec3f* out);                                 // slot 59, 0x800F3E90
     virtual void GetSeatRotation(Mtx33* out);                                 // slot 60, 0x800F3F48
-    virtual int Nutcracker_v65();                                      // slot 65, 0x801829D8, 5
+    virtual int ReturnsFive();                                          // slot 65, 0x801829D8, nothing calls it
 };
 SIZE_CHECK(CNutcracker, 0x714);
 OFFSET_CHECK(CNutcracker, mountRotation, 0x608);
@@ -72,7 +72,7 @@ OFFSET_CHECK(CNutcracker, rideSpeed, 0x694);
 OFFSET_CHECK(CNutcracker, startRotation, 0x6E0);
 #ifdef UNIT_COPIES       // see game/unit.h
 inline CNutcracker::~CNutcracker() {}
-inline int CNutcracker::Nutcracker_v65() { return 5; }
+inline int CNutcracker::ReturnsFive() { return 5; }
 #endif
 
 #endif

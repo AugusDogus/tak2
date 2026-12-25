@@ -39,10 +39,6 @@ struct DriverList {
 
 static const float kNeverReached = 3.39e38f;       // also health that no hit can use up
 
-extern "C" {
-float asinf(float);
-}
-
 // Points of the two wheels of an axle.
 struct WheelEnds {
     Vec3f side[2];

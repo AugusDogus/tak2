@@ -18,7 +18,6 @@
 
 extern "C" {
 extern S32 gShowPlants;                // 0 hides all plants
-extern S32 gRandomSeed;                // random seed
 }
 
 #define RANDOM(lo, hi) RandRange(&gRandomSeed, (lo), (hi))

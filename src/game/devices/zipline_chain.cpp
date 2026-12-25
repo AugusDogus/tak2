@@ -5,7 +5,7 @@
 #include "game/inline/helpers.h"
 
 extern "C" {
-// Ordinary calls: the compiler reorders those to the functions it knows.
+// Ordinary calls: with sinf and cosf themselves the compiler keeps other values in registers in ZiplineChain__Push.
 float CallCos(float) asm("cosf");
 float CallSin(float) asm("sinf");
 }

@@ -3959,6 +3959,7 @@ address	name	origin	evidence
 8018297C	AvatarModeSwim__Appear	descriptive	name of the method in the source
 80182980	AvatarModeSwim__UpdateAppear	descriptive	name of the method in the source
 80182984	CNutcracker__dtor	descriptive	Slot 6, stores the four CNutcracker vtables and calls CMover__dtor
+801829D8	CNutcracker__ReturnsFive	descriptive	slot 65 of CNutcracker, which no other class has: returns 5; nothing calls it
 801829E0	AvatarModeMount__Appear	descriptive	name of the method in the source
 801829E4	AvatarModeMount__UpdateAppear	descriptive	name of the method in the source
 801829E8	AvatarModeInteract__Appear	descriptive	name of the method in the source
@@ -4046,6 +4047,7 @@ address	name	origin	evidence
 80184254	WheelSlot__ctor	descriptive	Constructor of WheelSlot: builds the history array and sets the wheel defaults; the header already binds WheelSlot() to it
 80184394	CCatapult__GetIgnoredInterface	descriptive	RigidBodyInterface slot 18, returns 0
 8018439C	CCatapult__GetActor	descriptive	RigidBodyInterface slot 5
+801843A0	CCatapult__Empty	descriptive	slot 49 of CCatapult, which CRigidBody does not have: does nothing; nothing calls it
 801843A4	NapalmBlobVars__dtor	descriptive	Slot 0 of the NapalmBlobVars vtable, passes on to TuningTable__Destroy
 801843C4	NapalmBlobVars__Register	descriptive	Slot 2, binds fStickiness to fShrinkTime
 80184510	CRiverRunWoody__GetSaveSize	descriptive	Actor slot 22, size of the save record (4)

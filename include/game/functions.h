@@ -4849,7 +4849,6 @@ void AvatarSwimSubmerged__OnSwimReleased(AvatarSwimSubmerged* self);
 void AvatarModeSwim__Appear(AvatarModeSwim* self);
 void AvatarModeSwim__UpdateAppear(AvatarModeSwim* self);
 void CNutcracker__dtor(CNutcracker* self, int flags);
-int fn_801829D8(CNutcracker* self);
 void AvatarModeMount__Appear(AvatarModeMount* self);
 void AvatarModeMount__UpdateAppear(AvatarModeMount* self);
 void AvatarModeInteract__Appear(AvatarModeInteract* self);
@@ -4941,7 +4940,6 @@ void CTeeter__dtor(CTeeter* self, int flags);
 WheelSlot* WheelSlot__ctor(WheelSlot* self);
 ActorInterface* CCatapult__GetIgnoredInterface(CCatapult* self);
 CActor* CCatapult__GetActor(CCatapult* self);
-void fn_801843A0(CCatapult* self);
 int CRiverRunWoody__GetSaveSize(CRiverRunWoody* self);
 int CRiverRunWoody__Save(CRiverRunWoody* self, void* record, int save);
 void GameTimer__GetCorners(GameTimer* self, const Mtx33* swing, Vec3f* corners, F32* uv, float x, float y, float width, float height, float top);
@@ -10380,5 +10378,7 @@ void AvatarSurfaceRecord__AfterRead(AvatarSurfaceRecord* self);
 void AvatarSwimSurface__UnusedHandlerA(AvatarSwimSurface* self);
 void AvatarSwimSurface__UnusedHandlerB(AvatarSwimSurface* self);
 void AvatarRoamSquirrel__UnusedHandler(AvatarRoamSquirrel* self);
+int CNutcracker__ReturnsFive(CNutcracker* self);
+void CCatapult__Empty(CCatapult* self);
 }
 #endif

@@ -22,7 +22,7 @@ public:
     Vec3f aimAngles;                // 0x854, pitch, heading, roll
     S32 manned;                     // 0x860
     S32 unk_864;
-    S32 unk_868;
+    S32 gunnerLeft;                 // 0x868, 1 once the gunner got out, 0 when one gets in; nothing reads it
     S32 unk_86C;
     S32 mountSet;                   // 0x870, mountPosition is valid
     F32 turnInput;                  // 0x874

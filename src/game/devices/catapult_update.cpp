@@ -3,6 +3,7 @@
 #include "game/actor_mgr.h"
 #include "game/avatar.h"
 #include "game/devices.h"
+#include "game/effect.h"
 #include "game/engine.h"
 #include "game/level.h"
 #include "game/model.h"
@@ -26,10 +27,6 @@ enum CatapultAction {
 };
 
 static const int kScriptPlaying = 1;    // ts_Actor::scriptFlags, an animation runs that must not be interrupted
-
-extern "C" {
-extern GP(GroundShadowMgr) gShadows;
-}
 
 static inline int Released(const CCatapult* self, int action) { return ControllerMap__IsReleased(self->pad, action, 0); }
 static inline unsigned Held(const CCatapult* self, int action) { return ControllerMap__IsHeld(self->pad, action, 0); }

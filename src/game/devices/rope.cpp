@@ -13,7 +13,6 @@
 
 extern "C" {
 extern Vec3f kZeroVector;              // zero
-
 }
 
 CRope::CRope() : CSimple(*kClass_Rope)
