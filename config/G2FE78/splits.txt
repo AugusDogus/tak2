@@ -27959,3 +27959,25 @@ dolphin/dsp/dsp_task.c:
 	.text       start:0x80315E74 end:0x803166F8
 	.data       start:0x803AEA90 end:0x803AEBD0
 	.sbss       start:0x80406270 end:0x80406298
+dolphin/card/CARDBios.c:
+	.text       start:0x803166F8 end:0x80317A30
+	.data       start:0x803AEBD0 end:0x803AEC28
+	.bss        start:0x804027C0 end:0x80402A00
+	.sdata      start:0x80405A60 end:0x80405A68
+	.sbss       start:0x80406298 end:0x804062A0
+
+dolphin/card/CARDBlock.c:
+	.text       start:0x80317A30 end:0x80317E34
+
+dolphin/card/CARDDir.c:
+	.text       start:0x80317E34 end:0x80318098
+
+dolphin/card/CARDCheck.c:
+	.text       start:0x80318098 end:0x80319000
+
+dolphin/card/CARDMount.c:
+	.text       start:0x80319000 end:0x80319AF8
+	.data       start:0x803AEC28 end:0x803AEC68
+
+dolphin/card/CARDFormat.c:
+	.text       start:0x80319AF8 end:0x8031A2E8

@@ -38,6 +38,8 @@ FORCEACTIVE
     lbl_803D33F0
     lbl_80405EF0
     lbl_80405EF8
+    /* CARDBios.c: unused, but in retail */
+    __CARDFreq
 }
 
 FORCEFILES
