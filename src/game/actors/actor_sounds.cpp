@@ -4,12 +4,6 @@
 #include "game/script.h"
 #include "game/sound.h"
 
-// Aliases: the shared declarations have other types.
-extern "C" {
-void DestroyPlayer(CSoundMgr* sound, SfxPlayer* player, int finishVoices) asm("Audio__DestroySfxPlayer");
-int StopPlayerVoice(SfxPlayer* player, GP(VoiceHandle)* voice) asm("SfxPlayer__StopVoice");
-}
-
 // group is the address of the name of the sound group of the actor.
 CActorSoundEmitter::CActorSoundEmitter(CActor* actor, int group)
 {
@@ -22,8 +16,8 @@ CActorSoundEmitter::CActorSoundEmitter(CActor* actor, int group)
 
 CActorSoundEmitter::~CActorSoundEmitter()
 {
-    if (voice) StopPlayerVoice(player, &voice);
-    DestroyPlayer(gSound, player, 1);
+    if (voice) SfxPlayer__StopVoice(player, &voice);
+    Audio__DestroySfxPlayer(gSound, player, 1);
 }
 
 void CActorSoundEmitter::PlaySoundNoOffset(const char* sound)

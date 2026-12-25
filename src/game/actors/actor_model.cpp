@@ -40,10 +40,8 @@ S32 gDrawActorDebug = 0;                // debug switch: draws the axes and the 
 extern "C" {
 extern Mtx44 gIdentityMatrix;              // identity
 
-void DrawLine(const Vec3f& from, const Vec3f& to, int color) asm("DebugDraw__Line_801BDA74");
-void DrawBox(const Vec3f& lo, const Vec3f& hi, const Mtx44& mtx, int color) asm("DebugDraw__BoxTransformed");
+// With the number of ticks as a short: the shared declaration gives other code.
 void AdvanceScript(ts_Actor* ts, int thread, U16 ticks) asm("ts_Advance");
-void RegisterModel(ModelRef* model, const char* name) asm("ModelRef__Register");
 
 
 // Starts a script label on a thread, again if it runs already when restart is set. With runNow its first tick runs at once.
@@ -193,10 +191,10 @@ void CActor::PostUpdate()
         Vec3f x(1.0f, 0.0f, 0.0f);
         Vec3f y(0.0f, 1.0f, 0.0f);
         Vec3f z(0.0f, 0.0f, 1.0f);
-        DrawLine(pos, x * Rot() + pos, 0);
-        DrawLine(pos, y * Rot() + pos, 1);
-        DrawLine(pos, z * Rot() + pos, 2);
-        DrawBox(ts->box.lo, ts->box.hi, gIdentityMatrix, 6);
+        DebugDraw__Line_801BDA74(pos, x * Rot() + pos, 0);
+        DebugDraw__Line_801BDA74(pos, y * Rot() + pos, 1);
+        DebugDraw__Line_801BDA74(pos, z * Rot() + pos, 2);
+        DebugDraw__BoxTransformed(ts->box.lo, ts->box.hi, gIdentityMatrix, 6);
     }
 }
 
@@ -584,7 +582,7 @@ void CActor__LoadModelSlot(CActor* self, ts_Actor* ts, int slot, char* name)
     if (!model) {
         model = LoadContext__LoadModel(&gDataPath, name, 0, 0);
         if (!model) return;
-        RegisterModel(model, name);
+        ModelRef__Register(model, name);
     }
     if (model->model && model->model == ts->modelSlots[slot].model) return;
     if (model->lods && model->lods == ts->modelSlots[slot].lods) return;

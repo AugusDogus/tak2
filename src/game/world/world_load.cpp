@@ -29,7 +29,7 @@ extern char AppState__vtable[];                 // vtable of AppState
 extern char lbl_8036E688[];                 // vtables of CWorld: as AppState
 extern char lbl_8036E668[];                 // and as EventHandler
 extern char ActorInterface__vtable[];                 // vtable of ActorInterface
-extern char lbl_80381108[];                 // vtable of SurfaceMap
+extern char SurfaceMap__vtable[];                 // vtable of SurfaceMap
 extern char Camera__vtable[];                 // vtable of Camera
 extern char CameraStack__vtable[];                 // vtable of CameraStack
 CWorld* gWorld = 0;
@@ -307,7 +307,7 @@ void CWorld__dtor(CWorld* self, const int flags) {
     SurfacePairMap__Destroy(&self->surfaceMaterials, 2);
     SurfaceType__Destroy(&self->surfaces, 2);
     CCollisionMgr__dtor(&self->collision, 2);
-    OFF(void*, &self->surfaceMap, 0) = lbl_80381108;
+    OFF(void*, &self->surfaceMap, 0) = SurfaceMap__vtable;
     OFF(void*, &self->surfaceMap, 0) = ActorInterface__vtable;
     WeaponRegistry__dtor(&self->weapons, 2);
     EventHandler__dtor((EventHandler*)((char*)self + 4), 0);

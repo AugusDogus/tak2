@@ -22,9 +22,12 @@ emits code or data. The layout of a class is checked where it is defined with `S
 | `game/entity.h`, `collision.h`, `query.h` | `CStageEntity`; pairs of shapes, contacts, zones, `CStageStatic`, `CStageTerrain`; the `CQuery` classes, `CCollisionMgr`, `RayHit` |
 | `game/collision_shapes.h`, `aabb_pairs.h`, `collision_interface.h` | parts of `collision.h`: shapes and terrain; the pairs of an axis-aligned box; `CollisionInterface`. The unit `collision` includes the second one first, for the order of its vtables |
 | `game/pair_tests.h` | inline parts of the tests of the pairs, which read constants of the unit `collision` from memory |
-| `game/spatial_tree.h`, `terrain_walk.h` | inline steps of the quadtree of the entities; walks over the triangles of the terrain |
+| `game/spatial_tree.h`, `terrain_walk.h` | the recursive functions of the quadtree of the entities, inline for the root; walks over the triangles of the terrain |
 | `game/record_table.h` | function templates of the surface record tables, for the parts of units that are not converted; `game/inline/record_table.h` has them as members of `RecordTable` |
 | `game/actor.h`, `actor_mgr.h`, `actor_types.h` | `CActor`, `CProtagonist`, `ActorList`; `CActorMgr`; the table of actor types |
+| `game/actor_base.h`, `actor_sound.h`, `actor_list.h`, `protagonist.h` | parts of `actor.h`: `CActor`; `CActorSoundEmitter`; `ActorList`; `CProtagonist` and `ActorInterface`. The unit `actors` includes them one by one, for the order of the vtables |
+| `game/query_aabb.h`, `collision_mgr.h` | parts of `query.h`: `CQuery` and `CQueryAabb`; `CCollisionMgr` |
+| `game/surface_types.h`, `surface_pairs.h`, `surface_map.h` | names of the surface types; tables for pairs of them; the surfaces of the level geometry |
 | `game/simple.h`, `floater.h` | `CSimple`; `PathFollower`, `CFloater`, `CMover`, `CFighter`, `CEnemy` |
 | `game/enemy.h` | states, weapons and pieces of `CEnemy`, `EnemyGroup`, helpers of the files about enemies |
 | `game/rigid_body.h`, `vehicle.h`, `chain.h` | `CRigidBody`, `ProtagonistGroup`; wheels and axles; bone chains, ropes, cloth |
@@ -137,4 +140,7 @@ Order and constants
   decide the order in which some constant addresses are loaded. One more such constant in `math/vec.h` broke `SwooshStreak__Advance`; it failed at 4 of
   the 130 counts tried. After adding an inline with a constant to a shared header, or moving functions into another file, compare every
   function again. If only two `lis` instructions are swapped, this is the likely cause.
+- So a new inline member with a float constant does not belong into the body of a class in a shared header: `CActor::Stop`, with the 0 of `Zero()`, broke `JujuGauge__Create` in another unit. Declare it
+  in the class and define it in `game/inline/`. It must stay a member: the constants of unused inline members are written if the unit writes the vtable of the class, those of free functions are not.
+- A destructor stores the vtable of its class if it is written down, even with an empty body. If retail's does not, the vtable belongs to a member (`CActorMgr::nodes`) or the destructor is implicit.
 - `!(a <= b)` and `a > b` give the same code with `-ffast-math`: rewriting 927 such compares in 400 files changed nothing.

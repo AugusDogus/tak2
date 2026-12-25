@@ -9926,7 +9926,11 @@ address	name	origin	evidence
 8037FED8	PooledArray_MeshEdge__vtable	descriptive	vtable of PooledArray<MeshEdge>
 8037FEF0	AabbObbPair__vtable	descriptive	vtable of AabbObbPair
 8037FF08	AabbAabbPair__vtable	descriptive	vtable of AabbAabbPair
-803811B0	ProtagonistGroup__vtable	descriptive	vtable
+80381028	DynamicBoneChainParams__vtable	descriptive	vtable of the tuning table of a bone chain
+803810E8	ActorNodeOwner__vtable	descriptive	vtable of the first member of CActorMgr, which makes the nodes of its lists
+80381108	SurfaceMap__vtable	descriptive	vtable
+803811B0	ProtagonistNodeOwner__vtable	descriptive	vtable of the first member of ProtagonistGroup, which makes its nodes
+803811D0	ProtagonistList__vtable	descriptive	vtable
 80381208	ProtagonistSubgroup__vtable	descriptive	vtable
 80381240	ProtagonistNode__vtable	descriptive	vtable
 80381258	CProtagonist__vtable	descriptive	
@@ -11187,6 +11191,9 @@ address	name	origin	evidence
 8040706C	kHintImpotent	descriptive	CProtagonist::pushHint 1, does not push others; drop the macro of this name in mover_motion.cpp
 80407070	kHintJuggernaut	descriptive	CProtagonist::pushHint 2, is not pushed by others; drop the macro in mover_motion.cpp
 80407074	kHint4	descriptive	value 4 of pushHint, only trampolines set it; define in actor.h
+80407078	kHint8	descriptive	value 8 after the bits of pushHint, not used
+8040707C	kHint10	descriptive	value 0x10, the same
+80407080	kHint20	descriptive	value 0x20, the same
 80407084	kContactIgnored	descriptive	Contact result 0; alias of this name in float_states.cpp and ledge_hang.cpp
 80407088	kContactMoved	descriptive	contact result 1, the actor was pushed out; same macro
 8040708C	kContactEndStep	descriptive	contact result 2, the time step ends here; same macro

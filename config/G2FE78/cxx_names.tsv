@@ -3402,7 +3402,7 @@ _vt.10RayObbPair	RayObbPair__vtable
 _vt.10RenderNode	RenderNode__vtable
 _vt.10SoundGroup	lbl_80382618
 _vt.10SplinePath	lbl_80382EE0
-_vt.10SurfaceMap	lbl_80381108
+_vt.10SurfaceMap	SurfaceMap__vtable
 _vt.10TextEffect	TextEffect__vtable
 _vt.10TitleState	TitleState__vtable
 _vt.10UiAnimator	lbl_80389918
@@ -3512,7 +3512,7 @@ _vt.13TakFreeCamera	TakFreeCamera__vtable
 _vt.13TerrainEntity	CStageTerrain__vtable
 _vt.13WaterPathMesh	lbl_8038B440
 _vt.14ActorInterface	ActorInterface__vtable
-_vt.14ActorListOwner	lbl_803810E8
+_vt.14ActorListOwner	ActorNodeOwner__vtable
 _vt.14ActorSfxPlayer	lbl_80382458
 _vt.14AttachedCamera	AttachedCamera__vtable
 _vt.14AvatarDeadMode	lbl_80344CE0
@@ -3580,7 +3580,7 @@ _vt.15ImpactListeners	ImpactListeners__vtable
 _vt.15MenuItemAnimSet	lbl_80389498
 _vt.15PooledListChunk	PooledListChunk__vtable
 _vt.15PooledTireTrack	PooledTireTrack__vtable
-_vt.15ProtagonistList	lbl_803811D0
+_vt.15ProtagonistList	ProtagonistList__vtable
 _vt.15ProtagonistNode	ProtagonistNode__vtable
 _vt.15SoundSampleData	lbl_80382728
 _vt.15SpectatorCamera	SpectatorCamera__vtable
@@ -3668,7 +3668,7 @@ _vt.20VoiceReclaimQuietest	lbl_80382170
 _vt.21AvatarFloatKayakState	lbl_8036B190
 _vt.21AvatarUpdraftSquirrel	lbl_8036CF50
 _vt.22DinkySplitScreenBorder	lbl_8036A170
-_vt.22DynamicBoneChainParams	lbl_80381028
+_vt.22DynamicBoneChainParams	DynamicBoneChainParams__vtable
 _vt.23CollisionSoundOcclusion	lbl_8037A2F8
 _vt.25FCB_DoubleCollisionSphere	FCB_DoubleCollisionSphere__vtable
 _vt.4Font	lbl_80389588

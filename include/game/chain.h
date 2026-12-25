@@ -249,7 +249,7 @@ struct ChainNodeVars {
 };
 SIZE_CHECK(ChainNodeVars, 0x14);
 
-// What DynamicBoneChainParams (game/variables.h) keeps of a chain (field names from the tunables).
+// What DynamicBoneChainParams (physics/dynamic_bone_chain.cpp) keeps of a chain (field names from the tunables).
 struct ChainVars {
     union {
         GP(DynamicBoneChain) chain; // while the file is read: the values go straight into the chain
