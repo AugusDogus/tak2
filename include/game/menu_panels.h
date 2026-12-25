@@ -107,7 +107,7 @@ struct ItemSelector : EzNode {
     MenuItem root;                          // 0x0014
     WindowFrame backFrame;                  // 0x01B0
     WindowFrame frame;                      // 0x2F20
-    MenuItem hintParent;                      // these three are in the tree, but never get an image or a text
+    MenuItem hintParent;                    // 0x5C90, with the first hint; these three are in the tree, but never get an image or a text
     ButtonHint firstHint;
     ButtonHint secondHint;
     MenuItem unk_68AC;

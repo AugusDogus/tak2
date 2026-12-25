@@ -155,7 +155,7 @@ float CAvatar__SetBoundsMinY(CAvatar* self, float y)
     return Y(lo);
 }
 
-// Upwards, the one of the six that nothing calls.
+// Not in retail either, a guess after its neighbours: upwards, the one of the six directions that nothing uses.
 float CAvatar__Dropped2(CAvatar* self, float y)
 {
     Vec3f lo, hi;
