@@ -49,11 +49,47 @@ struct LoadingSceneRoot {
     GP(ts_Actor) instance;
     char unk_04[0x10];
     U32 flags;                          // 0x14, 0x40000000: hidden
+
+    LoadingSceneRoot() {}
 };
 
 struct Quad {
     Vec3f corners[4];
 };
+
+// An angle in radians.
+struct Radians {
+    F32 v;
+
+    Radians() {}
+    Radians& operator=(float a) { v = a; return *this; }
+    Radians& operator+=(float a) { v += a; return *this; }
+    operator float() const { return v; }
+};
+
+// The types of the variables have constructors, which do nothing. So only the whole unit can define them.
+#ifdef WHOLE_UNIT
+#define CONSTRUCTED
+#else
+#define CONSTRUCTED extern
+#endif
+
+extern "C" {
+CONSTRUCTED ts_Actor gLoadingTak;
+CONSTRUCTED Vec3f gLoadingTakPos;                // his place
+CONSTRUCTED Vec3f gLoadingEye;                   // eye of the camera
+CONSTRUCTED Vec3f gLoadingTarget;                // its target
+CONSTRUCTED Mtx44 gLoadingCamera;                // its matrix
+CONSTRUCTED LoadingSceneRoot gLoadingSceneRoot;
+CONSTRUCTED Vec3f gBallPos;                      // place of the ball
+CONSTRUCTED Vec3f gSparksPos1;                   // of the trails
+CONSTRUCTED Vec3f gSparksPos2;
+CONSTRUCTED Vec3f gUnusedLoadingPos;             // never used
+CONSTRUCTED Quad gProgressCorners;               // corners of the progress bar
+CONSTRUCTED Radians gBallPitch;                // of the ball around him: from the top, 0 to pi
+CONSTRUCTED Radians gBallYaw;                  // about the y axis
+}
+#undef CONSTRUCTED
 
 extern "C" {
 // Drawing thread
@@ -68,12 +104,7 @@ extern S32 gDiscMessageDelay;                // frames until a disc message may 
 
 // Scene
 extern LoadingQuads gLoadingQuads;
-extern Quad gProgressCorners;               // corners of the progress bar
 extern U32 gLoadingScene;                // scene handle
-extern Vec3f gLoadingEye;              // eye of the camera
-extern Vec3f gLoadingTarget;              // its target
-extern char gLoadingCamera[];             // its matrix
-extern LoadingSceneRoot gLoadingSceneRoot;
 extern S32 gBallLight;                // light from the ball
 extern S32 gCounterLight;                // light from the other side
 extern F32 gLoadTime;                // expected length of the loading, seconds
@@ -81,7 +112,6 @@ extern U32 gLastFrameTime;                // time of the last frame, millisecond
 extern F32 gLoadingTime;                // seconds since the start
 
 // Tak (gLoadingTak)
-extern Vec3f gLoadingTakPos;              // his place
 extern S32 gLoadingTakFromRight;                // he runs from right to left
 extern F32 gLoadingTakT;                // place on the path, 0 to 1
 extern F32 gLoadingTakSpeed;                // speed on the path, per second
@@ -93,12 +123,6 @@ extern S32 gStepsDone;                // both steps are done, the animation has 
 extern S32 gLastAnimationFrame;                // frame of the animation in the last frame
 
 // Particles
-extern Vec3f gBallPos;              // place of the ball
-extern Vec3f gSparksPos1;              // of the trails
-extern Vec3f gSparksPos2;
-extern F32 gBallPitch;                // angles of the ball around him: from the top, 0 to pi
-extern F32 gBallYaw;                // about the y axis
-extern Vec2f ballAngles asm("gBallPitch");    // both; the two functions that use them need different types
 extern F32 gSparksT;                // place of the trails on the path
 extern S32 gSparksOn;                // the trails are on
 extern S32 lbl_804063E0;                // not used
@@ -336,9 +360,6 @@ void* LoadingScreen__LoadCharacterModel(LoadingScreen*, int character) {
     return database;
 }
 
-extern S32 barCornersReady asm("gBarCornersReady");
-extern Vec3f barCorners[4] asm("gBarCorners");
-
 // Starts the loading screen for a level that is expected to load in loadTime seconds, and loads the models of the players.
 extern "C" void LoadingScreen__Begin(LoadingScreen* self, float loadTime) {
     gLoadingSceneReady = 0;
@@ -346,26 +367,18 @@ extern "C" void LoadingScreen__Begin(LoadingScreen* self, float loadTime) {
     gLoadingScreenOn = 1;
     gLoadingTextures = (S32)dblLoad("fluff\\Loading.dbl", 0, 0);
     EffectHandle__SelectTextureSet(gLoadingTextures);
-    if (!barCornersReady) {
-        barCornersReady = 1;
-        Vec3f* corner = barCorners;
-        corner->Set(0.3f, 0.73f, 0.0f);
-        corner++;
-        corner->Set(0.7f, 0.73f, 0.0f);
-        corner++;
-        corner->Set(0.7f, 0.93f, 0.0f);
-        corner++;
-        corner->Set(0.3f, 0.93f, 0.0f);
-    }
+    static Vec3f barCorners[4] = {
+        Vec3f(0.3f, 0.73f, 0.0f), Vec3f(0.7f, 0.73f, 0.0f), Vec3f(0.7f, 0.93f, 0.0f), Vec3f(0.3f, 0.93f, 0.0f)
+    };
     gProgressCorners = *(Quad*)barCorners;
     gLoadingQuads.unk_0 = EffectHandle__Create(0, kLoadingSprites, 1, 0x38, barCorners, 0, 0, -1);
     gLoadingQuads.unk_8 = EffectHandle__Create(1, kLoadingSprites, 3, 0x38, barCorners, 0, 0, -1);
 
     gLoadingEye.Set(0.0f, 0.5f, 2.2f);
     gLoadingTarget.Set(0.0f, 0.5f, 0.0f);
-    Matrix__LookAt(&gLoadingEye, &gLoadingTarget, &kUpVector, (Mtx44*)gLoadingCamera);
+    Matrix__LookAt(&gLoadingEye, &gLoadingTarget, &kUpVector, &gLoadingCamera);
     SceneMgr__UseReservedBuckets(1);
-    gLoadingScene = SceneMgr__CreateScene((Mtx44*)gLoadingCamera, kSceneScreen, 0);
+    gLoadingScene = SceneMgr__CreateScene(&gLoadingCamera, kSceneScreen, 0);
     SceneNode__Init((SceneNode*)&gLoadingSceneRoot);
     gLoadingSceneRoot.flags |= 0x40000000;
     SceneMgr__SetSceneTree((SceneNode*)&gLoadingSceneRoot, 0, 0);
@@ -428,12 +441,12 @@ extern "C" void LoadingScreen__Begin(LoadingScreen* self, float loadTime) {
     if (gBallEmitter) Emitter__SetAlwaysActive((unsigned)gBallEmitter);
 
     // The ball starts ahead of him.
-    ballAngles.x = (Rand__FloatMax(&gRandomSeed, 10.0f) + 70.0f) * kDegToRad;
-    ballAngles.y = kDegToRad * 60.0f;
-    if (gLoadingTakFromRight) ballAngles.y = -ballAngles.y;
+    gBallPitch = (Rand__FloatMax(&gRandomSeed, 10.0f) + 70.0f) * kDegToRad;
+    gBallYaw = kDegToRad * 60.0f;
+    if (gLoadingTakFromRight) gBallYaw = -gBallYaw;
     Mat33 turn;
-    turn.SetRotX(ballAngles.x);
-    turn.RotateY(ballAngles.y);
+    turn.SetRotX(gBallPitch);
+    turn.RotateY(gBallYaw);
     gBallPos = kUpVector * turn;
     gBallPos *= 1.2f;
     gBallPos += gLoadingTakPos;

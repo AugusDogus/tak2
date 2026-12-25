@@ -33,6 +33,10 @@ enum {
 extern "C" {
 extern const char* gAttractMovies[4];     // movies that run when nobody touches the main menu
 F32 gUnderWaterFovPhase = 0.0f;               // phase of the field of view under water
+}
+static F32 sUnusedPhase = 0.0f;               // no code uses it
+
+extern "C" {
 
 void UpdateProjectedShadows(void* shadows, CCameraMgr* camera) asm("GroundShadowMgr__Update");
 void UpdateGroundDecals(GroundDecalMgr* decals, CCameraMgr* camera) asm("GroundDecalMgr__Update");
@@ -134,8 +138,8 @@ int CWorld::Update() {
                     Clock* clock = &gTime;
                     float phase = gUnderWaterFovPhase + clock->dt * 1.5f;
                     gUnderWaterFovPhase = phase;
-                    float amplitude = 2.1f;
                     float slowPhase = phase * 0.33f;
+                    float amplitude = 2.1f;
                     float fast = sinf(phase);
                     float slow = sinf(slowPhase);
                     // A bug: for the second view this is the field of view before the last change.

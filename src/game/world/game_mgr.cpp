@@ -7,6 +7,7 @@
 #include "game/pickups.h"
 #include "game/script.h"
 #include "game/simple.h"
+#include "game/text.h"
 #include "game/world.h"
 
 extern "C" {
@@ -19,6 +20,11 @@ struct HeapPool {
     U16 count;
     S32 unk_04[4];
 };
+
+#include "game/data/built_in_files.h"
+#include "game/data/karavan_dbl.h"
+#include "game/data/karavan_fnt.h"
+#include "game/data/jjgcn_ico.h"
 
 extern "C" {
 // The levels, by LevelId. The bits 1, 2 and 4 of the flags have no known use.

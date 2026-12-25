@@ -1838,7 +1838,6 @@ void fn_80053EC8(CGameMgr*);
 int CGameMgr__LoadAvatarData(CGameMgr* self);
 ModelRef* CGameMgr__GetGuiseModel(CGameMgr* self);
 ControllerMap* ControllerMap__Get(int player);
-ControllerMap* ControllerMap__ctor(ControllerMap* self);
 void ControllerMap__SetDevice(ControllerMap* self, InputDevice* device);
 void ControllerMap__ResetAll();
 void ControllerMap__Reset(ControllerMap* self);

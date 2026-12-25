@@ -435,6 +435,9 @@ struct ControllerMap {
     F32 filterY[3];                   // 0x20C
     F32 filterZ[3];                   // 0x218
 
+    ControllerMap();                                // 0x80053F7C
+    ~ControllerMap() {}
+
     int GetKey(int action) { return keys[action]; }
 };
 SIZE_CHECK(ControllerMap, 0x224);

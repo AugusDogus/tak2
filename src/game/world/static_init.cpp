@@ -101,7 +101,7 @@ extern "C" void StaticInit__GameMgrAndLayers(int init, int priority)
             ControllerMap* p = gControllerMaps;
             int i = 3;
             do {
-                ControllerMap__ctor(p);
+                new (p) ControllerMap;
                 p++;
             } while (i-- != 0);
         }

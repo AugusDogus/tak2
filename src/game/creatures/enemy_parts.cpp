@@ -16,8 +16,8 @@ int SetParticlePos(U32 id, const Vec3f& pos) asm("Particle__SetOwnedWorldPositio
 int SetParticleDir(U32 id, const Vec3f& dir) asm("Particle__SetOwnedDirection");
 }
 
-Color gEyeGlowOff = { 0, 0, 0, 0 };
-Color gEyeGlowOn = { 255, 63, 63, 255 };
+extern Color gEyeGlowOff;
+extern Color gEyeGlowOn;
 S32 lbl_804050D4 = 0;                   // no code uses it; it may belong to one of the next files
 
 // Moves y halfway down to the height h.

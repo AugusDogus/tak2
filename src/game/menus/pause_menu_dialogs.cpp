@@ -62,7 +62,7 @@ struct RumbleSwitch {
 
 extern "C" {
 extern S32 gDiscError;            // error of the disc drive, 0 for none
-extern S32 gTimeModeBeforeDiscError;            // mode of gTime when the device error box was opened
+S32 gTimeModeBeforeDiscError;                   // mode of gTime when the device error box was opened
 void GoToWarp(PersistentData* data, int level, const char* key, int value) asm("PersistentData__WarpTo");
 }
 
@@ -913,3 +913,22 @@ extern "C" void PauseMenu__OpenHintBox(PauseMenu* menu, const char* text) {
 void PauseMenu::CloseHintBox() {
     hintBox.Transition(0.0f, 0);
 }
+
+#ifdef WHOLE_UNIT
+// The text and numbers of two functions that nothing used; the code is a guess.
+void PauseMenu__Dropped1(PauseMenu* menu) {
+    menu->messageBox.SetMessage("This feature not available in this demo.");
+    menu->messageBox.SetPivot(0.5f, 0.05f);
+    menu->messageBox.SetScreenPos(0.5f, 0.25f);
+    menu->messageBox.SetWidth((float)gDisplay.width * 0.9f);
+    menu->messageBox.SetHeight((float)gDisplay.height * 0.4f);
+    menu->messageBox.SetMessageStyle(35.0f, -4.0f, 0.5f);
+    menu->messageBox.SetMessageColor(1.0f, 0.75f, 0.3f, 1.0f);
+    menu->messageBox.Open(0.0f, 0);
+}
+
+void PauseMenu__Dropped2(PauseMenu* menu) {
+    menu->holdTime = 0.0f;
+    menu->messageBox.Transition(0.2f, 0);
+}
+#endif

@@ -36,13 +36,15 @@ extern "C" int Collision__CastSegment(const Vec3f* to, const Vec3f* from, Vec3f*
 
 CQueryAabb::~CQueryAabb() {}
 
-// CQueryAabb::GetStageVolume: the volume in which entities are looked for is the box itself.
-extern "C" int CQueryAabb__GetStageVolume(CQueryAabb* self, StageVolume* out)
+// The volume in which entities are looked for is the box itself.
+int CQueryAabb::GetStageVolume(StageVolume* out)
 {
     out->kind = StageVolume::kBox;
-    out->box.lo = self->box.Lo();
-    out->box.hi = self->box.Hi();
+    out->box.lo = box.Lo();
+    out->box.hi = box.Hi();
     return 1;
 }
 
+#ifndef WHOLE_UNIT      // there it is the inline one of game/inline/query_aabb.h
 const char* CQueryAabb::GetTypeName() { return "Aabb"; }
+#endif

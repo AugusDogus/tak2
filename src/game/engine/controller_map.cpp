@@ -21,21 +21,23 @@ ControllerMap* lbl_80404EF0 = gControllerMaps;
 
 ControllerMap* ControllerMap__Get(int player) { return &lbl_80404EF0[player]; }
 
-// Constructor.
-ControllerMap* ControllerMap__ctor(ControllerMap* self)
-{
-    self->device = 0;
-    self->stickLength = 0.0f;
-    self->stickY = 0.0f;
-    self->stickX = 0.0f;
-    self->stickOnly = 0;
-    ControllerMap__SetDefaults(self, 0);
-    StickFilter__Reset(self->filterX);
-    StickFilter__Reset(self->filterY);
-    StickFilter__Reset(self->filterZ);
-    ControllerMap__ClearShiftAtPress(self);
-    return self;
 }
+
+ControllerMap::ControllerMap()
+{
+    device = 0;
+    stickLength = 0.0f;
+    stickY = 0.0f;
+    stickX = 0.0f;
+    stickOnly = 0;
+    ControllerMap__SetDefaults(this, 0);
+    StickFilter__Reset(filterX);
+    StickFilter__Reset(filterY);
+    StickFilter__Reset(filterZ);
+    ControllerMap__ClearShiftAtPress(this);
+}
+
+extern "C" {
 
 void ControllerMap__SetDevice(ControllerMap* self, InputDevice* device) { self->device = device; }
 
@@ -199,6 +201,14 @@ void ControllerMap__SetDefaults(ControllerMap* self, int)
     ControllerMap__MapAction(self, 21, PADKEY_DOWN, 0);
 }
 
+#ifdef WHOLE_UNIT
+// The numbers of a function that nothing used; the code is a guess.
+int StickFilter__Dropped1(F32* history)
+{
+    return __builtin_fabsf((history[0] + history[1] + history[2]) * (1.0f / 3.0f)) < 1e-7f;
+}
+#endif
+
 void StickFilter__Reset(F32* filter)
 {
     for (int i = 0; i < 3; i++) *filter++ = 0.0f;
@@ -220,7 +230,7 @@ void ControllerMap__ClearShiftAtPress(ControllerMap* self)
 // Smooths v with a filter of second order over the last three results.
 float StickFilter__Step(F32* filter, float v)
 {
-    float r = v * 0.125f + (filter[2] * 0.125f + (filter[0] * 1.5f - filter[1] * 0.75f));
+    float r = filter[0] * 1.5f - filter[1] * 0.75f + filter[2] * 0.125f + v * 0.125f;
     filter[2] = filter[1];
     filter[1] = filter[0];
     filter[0] = r;

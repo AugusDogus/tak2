@@ -44,6 +44,7 @@
 #include "game/menus/alchemy_card_menu.cpp"
 #include "game/menus/hud_meter.cpp"
 #include "game/menus/hud_meter_2.cpp"
+#include "game/inline/query_aabb.h"
 #include "game/world/world_load.cpp"
 #include "game/world/world_update.cpp"
 #include "game/world/world_init.cpp"

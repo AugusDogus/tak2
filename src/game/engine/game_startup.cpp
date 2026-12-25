@@ -12,6 +12,7 @@
 #include "game/sound.h"
 #include "game/text.h"
 #include "game/world.h"
+#include "game/data/built_in_files.h"
 
 struct DiscMessage {
     TextItem text;
@@ -23,6 +24,9 @@ struct DiscMessage {
 
 extern "C" {
 S32 gDiscErrorThread[0x318 / 4];           // OSThread of the disc error thread
+#ifdef WHOLE_UNIT
+CGameMgr gGameMgrStatic;
+#endif
 S32 gDiscErrorShown = 0;                   // the disc error thread has drawn a message
 GameApp* gGameStatic = &gGameMgrStatic;
 CGameMgr* gGame = 0;
@@ -34,10 +38,6 @@ static S32 sUnusedLevel = -1;              // no code uses it
 
 extern "C" {
 extern GP(char) gLoadingThreadStack;           // stack of the loading threads, 0x2000 bytes
-extern ModelRef gGuiseModel;           // result of CGameMgr__GetGuiseModel
-extern char kKaravanDatabase[];             // built-in files: fonts\Karavan.dbl,
-extern char kKaravanFont[];             // fonts\Karavan.fnt,
-extern char kSaveIcon[];             // and the banner and icon of the save file
 
 int OSResumeThread(void* thread);
 void OSCancelThread(void* thread);
@@ -76,11 +76,11 @@ int CGameMgr::Init()
     if (!CGameMgr__SetDisplayDefaults()) return 0;
     CEngine* engine = gEngine;
     unk_010C = zero;
-    CompressedBlock__Register((CompressedBlock*)kKaravanDatabase, "fonts\\Karavan.dbl");
+    CompressedBlock__Register((CompressedBlock*)&kKaravanDatabase, "fonts\\Karavan.dbl");
     unsigned int titleShown = 0;        // time in milliseconds
-    CGameMgr__RegisterBuiltInFile(this, "fonts\\Karavan.fnt", kKaravanFont, sizeof(FontFile));
+    CGameMgr__RegisterBuiltInFile(this, "fonts\\Karavan.fnt", (char*)&kKaravanFont, sizeof(kKaravanFont));
     Database__FinalizeRegistration();
-    CGameMgr__RegisterBuiltInFile(this, "jjgcn.ico", kSaveIcon, 0x1460);
+    CGameMgr__RegisterBuiltInFile(this, "jjgcn.ico", (char*)&kSaveIcon, sizeof(kSaveIcon));
     DefaultFont__Load("fonts\\karavan");
     Database__SetPersistent((DatabaseFile*)DefaultFont__Get()->textures, 1);
     Database__FinalizeRegistration();
@@ -262,6 +262,22 @@ int CGameMgr__FindLevel(CGameMgr*, const char* name)
     return -1;
 }
 
+#ifdef WHOLE_UNIT
+char* strtok(char* text, const char* separators);
+
+// The separators are all that is left of a function that nothing used. The rest is a guess: takes the first word that names a level.
+void CGameMgr__Dropped1(CGameMgr* self, char* line)
+{
+    for (char* word = strtok(line, " ,\t\n\"'"); word; word = strtok(0, " ,\t\n\"'")) {
+        int level = CGameMgr__FindLevel(self, word);
+        if (level != -1) {
+            gLevelRequest.level = level;
+            return;
+        }
+    }
+}
+#endif
+
 // Loads the data that stays in memory for the whole game.
 void CGameMgr__LoadPermanentData(CGameMgr* self)
 {
@@ -405,11 +421,29 @@ int CGameMgr__LoadAvatarData(CGameMgr* self)
     SceneMgr__ReserveBuckets(1, 1, 1, 1, 1);
 }
 
+#ifdef WHOLE_UNIT
+// The texts and numbers of a function that nothing used; the code is a guess.
+void CGameMgr__Dropped2(CGameMgr* self, int guise)
+{
+    DebugPrintf("TAKGEOMETRY");
+    switch (guise) {
+    case SPIRIT_NONE: CGameMgr__LoadPersistentDatabase(self, "players\\dave\\dave.dbl"); break;
+    case SPIRIT_JAGUAR: CGameMgr__LoadPersistentDatabase(self, "players\\dave\\TakCat.dbl"); break;
+    case SPIRIT_DRAGON: CGameMgr__LoadPersistentDatabase(self, "players\\dave\\TakDragon.dbl"); break;
+    case SPIRIT_PIRANHA: CGameMgr__LoadPersistentDatabase(self, "players\\dave\\TakPiranha.dbl"); break;
+    case SPIRIT_EAGLE: CGameMgr__LoadPersistentDatabase(self, "players\\dave\\TakEagle.dbl"); break;
+    }
+    gTime.Tick();
+    UiAnimator__UpdateAll((float)gTime.delta * 0.001f);
+}
+#endif
+
 // Model of the guise the avatar wears.
 ModelRef* CGameMgr__GetGuiseModel(CGameMgr* self)
 {
-    Database__ResolveRootObject(&gGuiseModel, (DatabaseFile*)self->guiseData, 0);
-    return &gGuiseModel;
+    static ModelRef model;
+    Database__ResolveRootObject(&model, (DatabaseFile*)self->guiseData, 0);
+    return &model;
 }
 }
 
