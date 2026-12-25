@@ -3,10 +3,6 @@
 #include "math/geom.h"
 #include "math/quat.h"
 
-extern "C" {
-float call_sqrtf(float) asm("sqrtf");   // not the built-in function of the compiler
-}
-
 static inline float Square(float f) { return f * f; }
 
 // Sets the quaternion to no rotation.
@@ -108,12 +104,14 @@ extern "C" void Quat__Lerp(Quat* a, Quat* b, float t, Quat* out)
     out->w = k * a->w + t * w;
 }
 
+#include "math/plain_calls.h"
+
 // From a rotation matrix. Without a positive trace the largest element of the diagonal decides which part is computed first.
 extern "C" void Quat__FromMatrix(const Mtx44* m, Quat* q)
 {
     float trace = m->m[0][0] + m->m[1][1] + m->m[2][2];
     if (trace > 0.0f) {
-        float s = call_sqrtf(trace + 1.0f);
+        float s = sqrtf(trace + 1.0f);
         q->w = s * 0.5f;
         s = 0.5f / s;
         q->SetXYZ((m->m[1][2] - m->m[2][1]) * s, (m->m[2][0] - m->m[0][2]) * s, (m->m[0][1] - m->m[1][0]) * s);
@@ -123,7 +121,7 @@ extern "C" void Quat__FromMatrix(const Mtx44* m, Quat* q)
     if (m->m[2][2] > m->m[0][0] && m->m[2][2] > m->m[1][1]) largest = 2;
     switch (largest) {
     case 0: {
-        float s = call_sqrtf(m->m[0][0] - m->m[1][1] - m->m[2][2] + 1.0f);
+        float s = sqrtf(m->m[0][0] - m->m[1][1] - m->m[2][2] + 1.0f);
         q->x = s * 0.5f;
         s = 0.5f / s;
         q->y = (m->m[0][1] + m->m[1][0]) * s;
@@ -132,7 +130,7 @@ extern "C" void Quat__FromMatrix(const Mtx44* m, Quat* q)
         break;
     }
     case 1: {
-        float s = call_sqrtf(m->m[1][1] - m->m[2][2] - m->m[0][0] + 1.0f);
+        float s = sqrtf(m->m[1][1] - m->m[2][2] - m->m[0][0] + 1.0f);
         q->y = s * 0.5f;
         s = 0.5f / s;
         q->x = (m->m[1][0] + m->m[0][1]) * s;
@@ -141,7 +139,7 @@ extern "C" void Quat__FromMatrix(const Mtx44* m, Quat* q)
         break;
     }
     case 2: {
-        float s = call_sqrtf(m->m[2][2] - m->m[0][0] - m->m[1][1] + 1.0f);
+        float s = sqrtf(m->m[2][2] - m->m[0][0] - m->m[1][1] + 1.0f);
         q->z = s * 0.5f;
         s = 0.5f / s;
         q->x = (m->m[2][0] + m->m[0][2]) * s;
@@ -151,6 +149,8 @@ extern "C" void Quat__FromMatrix(const Mtx44* m, Quat* q)
     }
     }
 }
+
+#include "math/plain_calls_end.h"
 
 // To a rotation matrix; the identity when the quaternion has no length. Normalises q in place.
 extern "C" void Quat__ToMatrix(Quat* q, Mtx44* m)
