@@ -10130,7 +10130,7 @@ void CZipline__Move(CZipline* self, F32 dt);
 void CZipline__PostUpdate(CZipline* self);
 int CPowerCannon__Setup(CPowerCannon* self);
 void CPowerCannon__PreUpdate(CPowerCannon* self);
-void CPowerCannon__RegisterFuse(CPowerCannon* self, CActor* watcher);
+void CPowerCannon__RegisterFuse(CPowerCannon* self, CActor* fuse);
 int CPowerCannon__SaveRestore(CPowerCannon* self, void* data, int save);
 int CRiverFloater__Setup(CRiverFloater* self);
 int CTippyDisc__GetSurfaceType(CTippyDisc* self, const Vec3f&, const Vec3f&, int);

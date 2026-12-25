@@ -4,12 +4,6 @@
 #include "game/devices.h"
 #include "game/inline/helpers.h"
 
-extern "C" {
-// Ordinary calls: with sinf and cosf themselves the compiler keeps other values in registers in ZiplineChain__Push.
-float CallCos(float) asm("cosf");
-float CallSin(float) asm("sinf");
-}
-
 F32 gZiplinePushAngleAgainst = 90.0f;       // a push works up to this angle on the opposite side, degrees
 F32 gZiplinePushAngleWith = 60.0f;          // and on the side that it pushes to
 F32 gZiplinePushAcceleration = 100.0f;
@@ -296,7 +290,10 @@ void ZiplineChain__Push(ZiplineChain* self, float x)
     float lo = -(x < 0.0f ? gZiplinePushAngleWith : gZiplinePushAngleAgainst);
     float hi = x < 0.0f ? gZiplinePushAngleAgainst : gZiplinePushAngleWith;
     if (degrees < lo || degrees > hi) return;
-    self->push.Set(x * gZiplinePushAcceleration * CallCos(self->swingAngle), x * gZiplinePushAcceleration * CallSin(self->swingAngle));
+    float c = cosf(self->swingAngle);
+    float across = x * gZiplinePushAcceleration * c;
+    float s = sinf(self->swingAngle);
+    self->push.Set(across, x * gZiplinePushAcceleration * s);
     float d = self->push.Dot(self->swing.vel);
     if (d < gZiplinePushAcceleration * -0.5f) self->push.Zero();
     if (d < -100.0f && Fabs(self->swingAngle) > Rad(40.0f)) self->pushStalled = 1;

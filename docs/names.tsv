@@ -1025,7 +1025,7 @@ address	name	origin	evidence
 8004FFCC	BoardMeter__Update	descriptive	called every frame by AvatarBoardState::Think with adrenaline plus boost time; places and fills the six sprites of a player
 80050A04	BoardMeter__Create	descriptive	makes the six sprites that do not exist yet; called by AvatarBoardState::Place
 800512BC	BoardMeter__Destroy	descriptive	deletes the six sprites and clears the pointers
-800513F8	CatapultBar__Update	descriptive	called by the catapult every frame with the reload state of its shot
+800513F8	CatapultBar__Update	descriptive	called by the catapult every frame with how far its arm is wound up, 0 to 0.5
 80051848	CatapultBar__Create	descriptive	makes frame and fill; called when a player mounts the catapult
 80051B70	CatapultBar__Destroy	descriptive	deletes frame and fill; called when the player leaves the catapult
 80051C00	UnusedHudSprites__Destroy	descriptive	deletes sprites and a quad that nothing creates

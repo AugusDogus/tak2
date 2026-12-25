@@ -87,7 +87,7 @@ public:
         struct {
             U32 moving : 1;
             U32 windy : 1;
-            U32 loadOnCable0 : 1;     // the load is on the side of cable 0, which `side` points away from
+            U32 loadOnCable0 : 1;   // the load is on the side of cable 0, which `side` points away from
             U32 unk_768 : 29;
         };
     };
