@@ -28255,3 +28255,28 @@ libc/strncmp.c:
 
 libc/strrchr.c:
 	.text       start:0x8030C7F0 end:0x8030C83C
+dolphin/gx/GXBump.c:
+	.text       start:0x803229D4 end:0x80322C48
+	.sdata2     start:0x80407418 end:0x80407430
+
+dolphin/gx/GXTev.c:
+	.text       start:0x80322C48 end:0x803231D8
+	.data       start:0x803AFDA8 end:0x803AFE20
+
+dolphin/gx/GXPixel.c:
+	.text       start:0x803231D8 end:0x80323820
+	.data       start:0x803AFE20 end:0x803AFE40
+	.sdata2     start:0x80407430 end:0x804074B0
+
+dolphin/gx/GXDisplayList.c:
+	.text       start:0x80323820 end:0x80323890
+	.bss        start:0x80403030 end:0x80403604
+	.sbss       start:0x80406300 end:0x80406308
+
+dolphin/gx/GXTransform.c:
+	.text       start:0x80323890 end:0x80323D84
+	.sdata2     start:0x804074B0 end:0x804074C8
+
+dolphin/gx/GXPerf.c:
+	.text       start:0x80323D84 end:0x80324848
+	.data       start:0x803AFE40 end:0x803AFF88

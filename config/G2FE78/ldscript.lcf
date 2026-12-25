@@ -40,6 +40,8 @@ FORCEACTIVE
     lbl_80405EF8
     /* CARDBios.c: unused, but in retail */
     __CARDFreq
+    /* GXReadGPMetric: unused, but in retail */
+    fn_803245CC
 }
 
 FORCEFILES
@@ -48,4 +50,5 @@ FORCEFILES
        would otherwise dead-strip the whole section */
     auto_08_80406460_sdata2.o
     auto_08_80407340_sdata2.o
+    auto_08_804074C8_sdata2.o
 }
