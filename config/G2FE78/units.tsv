@@ -43,7 +43,7 @@ section	start	end	unit	confidence
 .rodata	0x803456D8	0x80345E10	creature_scripts	high
 .rodata	0x80345E10	0x80347770	actor_scripts	high
 .rodata	0x80347770	0x80347938	actor_search	high
-.rodata	0x80347938	0x8034B580	register_natives	medium
+.rodata	0x80347938	0x8034B580	register_natives	high
 .rodata	0x8034B580	0x8034B818	voice_over_db	high
 .rodata	0x8034B818	0x80377EE8	game	high
 .rodata	0x80377EE8	0x80378560	(lib_80188030)	high

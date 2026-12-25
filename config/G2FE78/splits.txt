@@ -138,8 +138,9 @@ game/units/actor_search.cpp:
 	.bss        start:0x803BEF60 end:0x803BF0E0
 	.sdata      start:0x80404E10 end:0x80404E68
 
-game/script/register_natives.cpp:
+game/units/register_natives.cpp:
 	.text       start:0x8002F9E4 end:0x80033030
+	.rodata     start:0x80347938 end:0x8034B580
 
 game/units/voice_over_db.cpp:
 	.text       start:0x80033030 end:0x80033B20
