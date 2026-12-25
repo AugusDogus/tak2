@@ -42,6 +42,8 @@ FORCEACTIVE
     __CARDFreq
     /* GXReadGPMetric: unused, but in retail */
     fn_803245CC
+    /* GXInitLightSpot: unused, but in retail */
+    fn_803215BC
 }
 
 FORCEFILES
@@ -247,4 +249,5 @@ FORCEFILES
     auto_08_80407340_sdata2.o
     auto_08_804074C8_sdata2.o
     auto_08_80406F48_sdata2.o
+    auto_08_80407418_sdata2.o
 }

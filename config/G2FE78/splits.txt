@@ -28363,3 +28363,26 @@ libgcc/__main.c:
 	.text       start:0x8030C83C end:0x8030C904
 	.data       start:0x803A9868 end:0x803A986C
 	.bss        start:0x803E75F0 end:0x803E75F8
+dolphin/gx/GXMisc.c:
+	.text       start:0x803200A8 end:0x80320900
+	.data       start:0x803AF298 end:0x803AF2F0
+	.sbss       start:0x804062E8 end:0x80406300
+
+dolphin/gx/GXGeometry.c:
+	.text       start:0x80320900 end:0x80320C3C
+
+dolphin/gx/GXFrameBuf.c:
+	.text       start:0x80320C3C end:0x803215A0
+	.data       start:0x803AF2F0 end:0x803AFA70
+	.sdata2     start:0x80407368 end:0x80407378
+
+dolphin/gx/GXLight.c:
+	.text       start:0x803215A0 end:0x80321B88
+	.data       start:0x803AFA70 end:0x803AFA90
+	.sdata2     start:0x80407378 end:0x804073E0
+
+dolphin/gx/GXTexture.c:
+	.text       start:0x80321B88 end:0x803229D4
+	.data       start:0x803AFA90 end:0x803AFDA8
+	.sdata      start:0x80405A90 end:0x80405AD8
+	.sdata2     start:0x804073E0 end:0x80407418
