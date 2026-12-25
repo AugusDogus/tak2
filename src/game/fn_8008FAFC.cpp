@@ -6,85 +6,98 @@
 // ppcdiff-run: PPC_ARGS=a2=1 PPC_POKE=a1+0xa0=0x92100000,0x92100000=0x92200000,0x92200008=1,0x9220000c=0x92300000,0x92300028=0x40000000,0x9230002c=0x40000000,0x92300030=0x40400000,a1+0x34=0x3f800000,a1+0x38=0x40000000,a1+0x3c=0x40400000
 // ppcdiff-run: PPC_ARGS=a2=1 PPC_POKE=a1+0xa0=0x92100000,0x92100000=0x92200000,0x92200008=1,0x9220000c=0x92300000,0x92300028=0x3f000000,0x9230002c=0x40000000,0x92300030=0x40400000,a1+0x34=0x3f800000,a1+0x38=0x40000000,a1+0x3c=0x40400000,0x9220006c=0x3f800000,0x9220003c=0x92400000
 // ppcdiff-run: PPC_ARGS=a2=0
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
+struct Point { char p0[0x28]; Vec3f pos; };                                  // 0x34 bytes
+struct Seg { S32 f0; U32 flags; char p8[0x10]; Vec3f start; Vec3f vel; char p30[0x24]; F32 invLen; char p58[0x14]; };   // 0x6c bytes
+struct Path {
+    char p0[8]; S32 n; GP(Point) pts; char p10[0x2c]; GP(Seg) segs; char p40[0x2c]; F32 step;
+    // Velocity along segment i: the stored one when the time step is unusable.
+    Vec3f Vel(int i)
+    {
+        if (IsZero(step, 1.0f)) return segs[i].vel;
+        float inv = 1.0f / step;
+        return (pts[i].pos - segs[i].start).Ref() * inv;
+    }
+    const Vec3f& PosAt(int i) { return pts[i].pos; }
+};
+struct PathRef { GP(Path) path; };
+struct Actor {
+    char pad0[0x34]; Vec3f pos; char pad40[0x60]; GP(PathRef) path; char pada4[0x364]; S32 id;
+    const Vec3f& Pos() const { return pos; }
+};
 extern "C" {
-extern S32 lbl_80405F88;                 // random number state
+extern S32 lbl_80405F88;                 // random seed
 extern F32 lbl_80406F68;                 // pi
-float fn_801CDFCC(S32* seed, float lo, float hi);   // random float in [lo, hi)
-float fn_8018C24C(float, float);         // atan2
-float fn_8018D424(float);                // sin
-float fn_8018D25C(float);                // cos
-float fn_8018CF54(float);                // sqrt
-void fn_8009BF00(Vec3f*, Vec3f*, U32, float, int);   // in a1=3 a2=3
+int fn_8009BF00(Vec3f*, const Vec3f&, int, int, float);   // drop a pickup
+float fn_801CDFCC(S32* seed, float lo, float hi);   // random float in a range
+float fn_8018C24C(float, float);         // atan2f
+float fn_8018D424(float);                // sinf
+float fn_8018D25C(float);                // cosf
 }
-static inline float Mulf(float a, float b)
+struct M33 : Mtx33 {
+    M33() {}
+    void SetIdentity() {
+        m[0] = 1.0f; m[1] = 0.0f; m[2] = 0.0f;
+        m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
+        m[6] = 0.0f; m[7] = 0.0f; m[8] = 1.0f;
+    }
+    void SetRotY(float a) {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = c; m[1] = 0.0f; m[2] = -s;
+        m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
+        m[6] = s; m[7] = 0.0f; m[8] = c;
+    }
+};
+static inline float Atan2(float x, float z)
 {
-    volatile float r = a * b;
-    return r;
+    if (z == 0.0f) {
+        if (x == 0.0f) return 0.0f;
+        else if (x > 0.0f) return lbl_80406F68 * 0.5f;
+        else return -lbl_80406F68 * 0.5f;
+    }
+    else return fn_8018C24C(x, z);
 }
-#define RND(a, b) fn_801CDFCC(&lbl_80405F88, (a), (b))
-// Spawn n dust puffs for emitter p. With a path object (p+0xa0) each starts at the path's last point and flies
-// along the direction from the emitter to it, turned by a random 2..4 radians about y, at a random speed 2..3;
-// otherwise it starts in a box around and just below p with a random velocity.
-extern "C" void fn_8008FAFC(char* p, int n)
+static inline Vec3f& Self(Vec3f& v) { return v; }
+static inline float LenSq(const Vec3f& v) { Vec3f t = v * v; return t.Ref().x + t.Ref().y + t.Ref().z; }
+static inline void NormFast(Vec3f& r) { float l = fn_8018CF54(LenSq(r)); r *= 1.0f / l; }
+#define RANDOM(lo, hi) fn_801CDFCC(&lbl_80405F88, lo, hi)
+// Moves a coordinate 0.5..1.5 to the side given by sign.
+static inline float Scatter(const F32& c, float sign) { float v = c; return v + RANDOM(0.5f, 1.5f) * sign; }
+static inline float ScatterV(float v, float sign) { return v + RANDOM(0.5f, 1.5f) * sign; }
+// Drops n pickups of a random kind from the actor. With a path each starts at the path's last point and flies along
+// the direction from the actor to it, turned by a random 2..4 radians about y, at a random speed 2..3; otherwise it
+// starts 0.5..1.5 off the actor's position on x and z, one unit below it, with a random velocity.
+extern "C" void fn_8008FAFC(Actor* s, int n)
 {
-    if (n <= 0)
-        return;
-    do {
-        PORT_TEMP0(Vec3f, dir);
-        PORT_TEMP0(Vec3f, pos);
-        float sg = 1.0f;
-        if (F(GP(char), p, 0xa0) != 0) {
-            char* c = F(GP(char), F(GP(char), p, 0xa0), 0);
-            char* pt = F(GP(char), c, 0xc) + (F(S32, c, 8) - 1) * 0x34;
-            pos.x = F(F32, pt, 0x28);
-            pos.y = F(F32, pt, 0x2c);
-            pos.z = F(F32, pt, 0x30);
-            float dx = pos.x - F(F32, p, 0x34), dy = pos.y - F(F32, p, 0x38), dz = pos.z - F(F32, p, 0x3c);
-            float inv = 1.0f / fn_8018CF54(Mulf(dx, dx) + Mulf(dy, dy) + Mulf(dz, dz));
-            dx = Mulf(dx, inv);
-            dz = Mulf(dz, inv);
-            dy = Mulf(dy, inv);
-            float ang;
-            if (dz == 0.0f) {
-                if (dx == 0.0f)
-                    ang = 0.0f;
-                else if (!OLe(dx, 0.0f))
-                    ang = lbl_80406F68 * 0.5f;
-                else
-                    ang = -lbl_80406F68 * 0.5f;
-            } else {
-                ang = fn_8018C24C(dx, dz);
-            }
-            ang = ang + RND(2.0f, 4.0f);
-            float s = fn_8018D424(ang);
-            float cs = fn_8018D25C(ang);
-            float rx = dx * cs + Mulf(dz, s);
-            float rz = dx * -s + Mulf(dz, cs);
-            float sp = RND(2.0f, 3.0f);
-            dir.x = Mulf(rx, sp);
-            dir.z = Mulf(rz, sp);
-            dir.y = Mulf(dy, sp);
+    for (int i = 0; i < n; i++) {
+        Vec3f dir, p;
+        float sign = 1.0f;
+        M33 rot;
+        rot.SetIdentity();
+        if (s->path != 0) {
+            Path* path = s->path->path;
+            dir = path->Vel(path->n - 1);
+            p = path->PosAt(path->n - 1);
+            dir = p - s->pos;
+            NormFast(dir);
+            float yaw = Atan2(dir.x, Self(dir).z);
+            yaw += RANDOM(2.0f, 4.0f);
+            rot.SetRotY(yaw);
+            dir = dir * rot;
+            dir *= RANDOM(2.0f, 3.0f);
         } else {
-            float a = RND(-4.0f, 4.0f);
-            float b = RND(1.0f, 5.0f);
-            float c2 = RND(-4.0f, 4.0f);
-            dir.x = a;
-            dir.z = c2;
-            dir.y = b;
-            if (!OGe(RND(0.0f, 1.0f), 0.5f))
-                sg = -1.0f;
-            float px = F(F32, p, 0x34);
-            pos.x = RND(0.5f, 1.5f) * sg + px;
-            if (!OGe(RND(0.0f, 1.0f), 0.5f))
-                sg = -1.0f;
-            float pz = F(F32, p, 0x3c);
-            pos.z = RND(0.5f, 1.5f) * sg + pz;
-            pos.y = F(F32, p, 0x38) - 1.0f;
+            float dx = RANDOM(-4.0f, 4.0f);
+            float dy = RANDOM(1.0f, 5.0f);
+            float dz = RANDOM(-4.0f, 4.0f);
+            Self(dir).Set(dx, dy, dz);
+            if (!(RANDOM(0.0f, 1.0f) >= 0.5f)) sign = -1.0f;
+            float x = Scatter(s->pos.x, sign); p.x = x;
+            if (!(RANDOM(0.0f, 1.0f) >= 0.5f)) sign = -1.0f;
+            p.z = ScatterV(s->Pos().z, sign);
+            p.y = s->Pos().y - 1.0f;
         }
-        fn_8009BF00(&pos, &dir, F(U32, p, 0x408), 10.0f, -1);
-    } while (--n != 0);
+        fn_8009BF00(&p, dir, s->id, -1, 10.0f);
+    }
 }

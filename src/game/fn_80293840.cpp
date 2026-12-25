@@ -1,294 +1,358 @@
 #include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
-#define VEC_ONE 1.0f
 #include "math/vec.h"
-#include "game/fcmp.h"
-struct Sph { F32 x, y, z, r; };
+struct Sphere { Vec3f c; F32 r; };
+struct M44 {
+    F32 m[4][4];
+    void SetRow(int i, const Vec3f& v) { m[i][0] = v.x; m[i][1] = v.y; m[i][2] = v.z; }
+};
+struct Player { char pad[0x2c4]; Vec3f pos; char pad2[0x31c - 0x2d0]; S32 kind; const Vec3f& Pos() const { return pos; } };
+struct Emitter {
+    U32 id;
+    U32 flags;
+    S32 kind;
+    U16 tex;
+    GP(Vec3f) anchor;
+    Vec3f pos;
+    char pad20[0x2c - 0x20];
+    Vec3f prev;
+    Vec3f last;
+    F32 f44;
+    GP(Vec3f) vel;
+    GP(Vec3f) aim;
+    Vec3f dir;
+    F32 speed;
+    F32 velScale;
+    F32 accScale;
+    F32 timer;
+    F32 interval;
+    F32 distInterval;
+    F32 orbit;
+    F32 angle;
+    F32 spin;
+    F32 radius;
+    F32 nearDist;
+    F32 farDist;
+    F32 life;
+    F32 size;
+    S32 x94;
+    S32 x98;
+    GP(F32) alpha;
+    F32 xa0;
+    S32 xa4;
+    F32 baseInterval;
+    S32 jitter;
+    GP(Vec3f) axis;
+    char padb4[0xbc - 0xb4];
+    S32 xbc;
+    S32 xc0;
+    S32 xc4;
+    char padc8[0xf4 - 0xc8];
+    GP(Emitter) parent;
+    F32 fade0;
+    F32 fade1;
+    F32 scale1;
+    F32 fade2;
+    F32 scale2;
+    S32 x10c;
+    int Side() const {
+        if (flags & 0x1000) return 0;
+        if (flags & 0x2000) return 1;
+        if (flags & 0x4000) return 2;
+        if (flags & 0x8000) return 3;
+        return -1;
+    }
+};
 extern "C" {
-extern F32 lbl_803D67F0[];               // frame time (unscaled)
-extern F32 lbl_803D67EC[];               // frame time
-extern Sph lbl_803D616C;                 // scratch sphere for the visibility test
-extern Mtx33 lbl_803D60B8;               // 90 degree rotation about y
-float fn_8018D424(float);                // sin
-float fn_8018D25C(float);                // cos
-void fn_80294BF0(char*);                 // kill emitter (by handle)
-char* fn_8029AC10(int);                  // first player
-char* fn_8029AC60(char*, int);           // next player
-void fn_80293748(char*, int, float);     // set emission interval
-void fn_802937D8(char*);                 // reset emitter trail
-Vec3f* fn_802926DC(char*);
-char* fn_8029B680(void);                 // first view
-char* fn_8029B6B0(void);                 // next view
-int fn_80271F4C(char*, Sph*, int);       // sphere visible in view
-float fn_8029243C(char*, float);
+extern F32 lbl_803D67F0[];
+extern F32 lbl_803D67EC[];
+extern Sphere lbl_803D616C;
+extern Mtx33 lbl_803D60B8;
+float fn_8018D424(float);
+float fn_8018D25C(float);
+int fn_80294BF0(unsigned);
+Player* fn_8029AC10(int);
+Player* fn_8029AC60(Player*, int);
+int fn_80293748(unsigned, float, int);
+void fn_802937D8(Emitter*);
+Vec3f* fn_802926DC(Emitter*);
+char* fn_8029B680(void);
+char* fn_8029B6B0(void);
+int fn_80271F4C(char*, Sphere*, int);
+float fn_8029243C(int, float);
 void fn_8028E998(int);
 void fn_8028E9A4(int);
-void fn_8028D870(char*, int, Vec3f*, Vec3f*, F32*, Vec3f*, int, int, float, float, float, float, int, int, int, int);   // in a3=3 a4=3 a5=1 a6=3
-void fn_80295050(char*, int);
+void fn_8028D870(int kind, int tex, Vec3f* pos, Vec3f* dir, F32* speed, Vec3f* acc, float t, float size, float alpha, int jitter,
+                 int flags, float w, int id, int a, int b, int c);
+void fn_80295050(Emitter*, int);
+}
+static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
+static inline void NormFast(Vec3f& r) { float l = r.Length(); r *= 1.0f / l; }
+static inline float X(const Vec3f& v) { return v.x; }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline Vec3f Cross(const Vec3f& a, const Vec3f& b)
+{
+    Vec3f t;
+    Vec3f& r = t;
+    r.Set(Y(a) * Z(b) - Y(b) * Z(a), -(X(a) * Z(b) - X(b) * Z(a)), X(a) * Y(b) - X(b) * Y(a));
+    return t;
+}
+static inline bool IsBad(float f) { return (*(unsigned*)&f & 0x7f800000) == 0x7f800000; }
+static inline Vec3f MulBy(Vec3f& v, const M44& M)
+{
+    v.Set(v.x * M.m[0][0] + v.y * M.m[1][0] + v.z * M.m[2][0],
+          v.x * M.m[0][1] + v.y * M.m[1][1] + v.z * M.m[2][1],
+          v.x * M.m[0][2] + v.y * M.m[1][2] + v.z * M.m[2][2]);
+    return v;
 }
 
-// Per-frame update of a particle emitter `e`. Word +4: low 3 bits = shape (1/4 orbit the anchor, 3 emits a
-// mirrored pair, 5 is a special emitter, 6 fades with player distance), 0x1000..0x8000 = side index, 0x20 needs a
-// moving parent, 0x10000 follows a path, 0x40000 visible, 0x80000 one-shot, 0x100000 unscaled time.
-// +0x8c lifetime, +0x68 time to the next particle, +0x6c interval, +0x70 distance interval, +0x10 anchor position,
-// +0x2c / +0x38 previous position / last emission point, +0x84 / +0x88 distance LOD range.
-extern "C" void fn_80293840(char* e) {
-    int mode = F(S32, e, 4) & 7;
-    F32* speedp = 0;
-    int side;
-    int w = F(S32, e, 4);
-    if (w & 0x1000) side = 0;
-    else if (w & 0x2000) side = 1;
-    else if (w & 0x4000) side = 2;
-    else { side = -1; if (w & 0x8000) side = 3; }
+// Per-frame update of a particle emitter: lifetime, distance LOD and fading, visibility, then one particle per interval.
+// flags: low 3 bits = shape (1 and 4 orbit the anchor, 2 emits against the velocity, 3 emits a mirrored pair, 5 is a
+// special emitter, 6 fades with the player distance), 0x1000..0x8000 = side index, 0x20 needs a moving parent,
+// 0x10000 follows its parent, 0x40000 visible, 0x80000 one-shot, 0x100000 unscaled time.
+extern "C" void fn_80293840(Emitter* e)
+{
+    Vec3f P;
+    PORT_TEMP0(Vec3f, q);
+    PORT_TEMP0(Vec3f, Q);
+    PORT_TEMP0(Vec3f, dir);
+    PORT_TEMP0(Vec3f, acc);
+    Vec3f off;
+    PORT_TEMP0(Vec3f, dirB);
+    PORT_TEMP0(Vec3f, dirC);
+    Vec3f d;
+    M44 M;
+    PORT_TEMP0(F32, speed);
+    F32* ps = 0;
+    unsigned mode = e->flags & 7;
+    int side = e->Side();
     float dt;
-    if (F(S32, e, 4) & 0x100000) dt = lbl_803D67F0[0]; else dt = lbl_803D67EC[0];
-    float life = F(F32, e, 0x8c);
-    if (life != 0.0f) {
-        life = life - dt;
-        F(F32, e, 0x8c) = life;
-        if (!OGt(life, 0.0f)) { fn_80294BF0(F(GP(char), e, 0)); return; }
+    if (e->flags & 0x100000) dt = lbl_803D67F0[0];
+    else dt = lbl_803D67EC[0];
+    if (e->life != 0.0f) {
+        e->life -= dt;
+        if (e->life <= 0.0f) {
+            fn_80294BF0(e->id);
+            return;
+        }
     }
-    F(F32, e, 0x68) = F(F32, e, 0x68) - dt;
-    if (mode == 5) F(F32, e, 0x68) = 0.0f;
-    {
-        int fl = F(S32, e, 4);
-        F(F32, e, 0x78) = F(F32, e, 0x7c) * dt + F(F32, e, 0x78);
-        F(S32, e, 4) = fl & ~0x400;
-    }
-    float dist = 3.38999991291338e+38f;
-    if (OLt(F(F32, e, 0x84), 1000.0f) || mode == 6) {
-        char* c;
-        for (c = fn_8029AC10(0); c != 0; c = fn_8029AC60(c, 0)) {
-            if (F(S32, c, 0x31c) == 0) {
-                Vec3f d = *(Vec3f*)(char*)F(GP(char), e, 0x10) - F(Vec3f, c, 0x2c4);
-                float s = (d * d).Ref().Sum();
-                if (!OGe(s, dist)) dist = s;
+    e->timer -= dt;
+    if (mode == 5) e->timer = 0.0f;
+    e->angle += e->spin * dt;
+    e->flags &= ~0x400;
+    float dist = 3.39e38f;
+    if (e->nearDist < 1000.0f || mode == 6) {
+        for (Player* p = fn_8029AC10(0); p; p = fn_8029AC60(p, 0)) {
+            if (p->kind == 0) {
+                float s = LenSq(*e->anchor - p->Pos());
+                if (!(s >= dist)) dist = s;
             }
         }
         dist = fn_8018CF54(dist);
     }
-    {
-        float lo = F(F32, e, 0x84);
-        if (!OGe(lo, 1000.0f)) {
-            float hi = F(F32, e, 0x88);
-            float iv = F(F32, e, 0xa8);
-            if (!OLt(dist, hi)) iv = 100.0f;
-            else if (!OLe(dist, lo)) {
-                float a = (1.0f / iv) * (hi - dist);
-                float b = a / (hi - lo);
-                iv = 1.0f / b;
-                if (!OLe(iv, 100.0f)) iv = 100.0f;
-            }
-            fn_80293748(F(GP(char), e, 0), 1, iv);
-            if (iv == 100.0f) return;
+    if (!(e->nearDist >= 1000.0f)) {
+        float iv = e->baseInterval;
+        if (dist >= e->farDist) iv = 100.0f;
+        else if (!(dist <= e->nearDist)) {
+            float r = 1.0f / iv;
+            r = r * (e->farDist - dist) / (e->farDist - e->nearDist);
+            iv = 1.0f / r;
+            if (!(iv <= 100.0f)) iv = 100.0f;
         }
+        fn_80293748(e->id, iv, 1);
+        if (iv == 100.0f) return;
     }
     float scale = 1.0f;
-    float alpha = *(F32*)(char*)F(GP(char), e, 0x9c);
+    float alpha = *e->alpha;
     if (mode == 6) {
-        if (!OGe(dist, F(F32, e, 0xf8))) {
+        if (!(dist >= e->fade0)) {
             alpha = 0.0f;
-            fn_80293748(F(GP(char), e, 0), 1, 100.0f);
+            fn_80293748(e->id, 100.0f, 1);
         } else {
-            if (F(F32, e, 0x6c) == 100.0f) fn_80293748(F(GP(char), e, 0), 1, F(F32, e, 0xa8));
-            float d1 = F(F32, e, 0xfc);
-            if (!OGe(dist, d1)) {
-                float d0 = F(F32, e, 0xf8);
-                scale = F(F32, e, 0x100);
-                alpha = alpha * ((dist - d0) / (d1 - d0));
+            if (e->interval == 100.0f) fn_80293748(e->id, e->baseInterval, 1);
+            if (!(dist >= e->fade1)) {
+                scale = e->scale1;
+                alpha *= (dist - e->fade0) / (e->fade1 - e->fade0);
+            } else if (!(dist >= e->fade2)) {
+                scale = e->scale1 + (e->scale2 - e->scale1) * (dist - e->fade1) / (e->fade2 - e->fade1);
             } else {
-                float d2 = F(F32, e, 0x104);
-                if (!OGe(dist, d2)) {
-                    float s0 = F(F32, e, 0x100);
-                    scale = s0 + (F(F32, e, 0x108) - s0) * (dist - d1) / (d2 - d1);
-                } else scale = F(F32, e, 0x108);
+                scale = e->scale2;
             }
         }
     }
-    if (F(S32, e, 4) & 0x20) {
-        Vec3f* v = (Vec3f*)(char*)F(GP(char), e, 0x48);
-        if (!OGe((*v * *v).Ref().Sum(), 1.0f)) { fn_802937D8(e); return; }
-    }
-    if (F(S32, e, 4) & 0x10000) {
-        Vec3f* r = fn_802926DC(F(GP(char), e, 0xf4));
-        F(Vec3f, e, 0x14) = *r;
-        if (F(S32, F(GP(char), e, 0xf4), 4) & 0x80000) return;
-    }
-    {
-        Vec3f* a = (Vec3f*)(char*)F(GP(char), e, 0x10);
-        int vis = 0;
-        lbl_803D616C.x = a->x; lbl_803D616C.y = a->y; lbl_803D616C.z = a->z;
-        lbl_803D616C.r = F(F32, e, 0x80);
-        char* v = fn_8029B680();
-        while (v != 0) {
-            if (fn_80271F4C(v, &lbl_803D616C, 0)) { vis = 1; v = 0; }
-            else v = fn_8029B6B0();
-        }
-        if (!vis) {
+    if (e->flags & 0x20) {
+        if (!(LenSq(*e->vel) >= 1.0f)) {
             fn_802937D8(e);
-            F(S32, e, 4) = F(S32, e, 4) & ~0x40000;
             return;
         }
     }
-    {
-        int fl = F(S32, e, 4) | 0x40000;
-        F(S32, e, 4) = fl;
-        if (fl & 0x100) {
-            fn_802937D8(e);
-            F(S32, e, 4) = F(S32, e, 4) & ~0x100;
+    if (e->flags & 0x10000) {
+        e->pos = *fn_802926DC(e->parent);
+        if (e->parent->flags & 0x80000) return;
+    }
+    int vis = 0;
+    lbl_803D616C.c = *e->anchor;
+    lbl_803D616C.r = e->radius;
+    char* v = fn_8029B680();
+    while (v) {
+        if (fn_80271F4C(v, &lbl_803D616C, 0)) {
+            vis = 1;
+            v = 0;
+        } else {
+            v = fn_8029B6B0();
         }
     }
-    PORT_TEMP0(Vec3f, P);
-    if (mode == 1 || mode == 4) {
-        float c = fn_8018D25C(F(F32, e, 0x78));
-        float s = fn_8018D424(F(F32, e, 0x78));
-        Vec3f* ax = (Vec3f*)(char*)F(GP(char), e, 0xb0);
-        P.x = c; P.z = s; P.y = 0.0f;
-        if (ax != 0 && !OGe(ax->y, 0.9990000128746033f)) {
-            Vec3f up(0.0f, 1.0f, 0.0f);
-            Vec3f t = up - *ax * ax->y;
-            t = t * (1.0f / t.Length());
-            ax = (Vec3f*)(char*)F(GP(char), e, 0xb0);
-            Vec3f b(t.y * ax->z - ax->y * t.z, ax->x * t.z - t.x * ax->z, t.x * ax->y - ax->x * t.y);
-            float nx = P.x * t.x + P.y * ax->x + P.z * b.x;
-            float nz = P.x * t.z + P.y * ax->z + P.z * b.z;
-            float ny = P.x * t.y + P.y * ax->y + P.z * b.y;
-            P.x = nx; P.z = nz; P.y = ny;
-        }
-        P = P * F(F32, e, 0x74);
-        P = P + *(Vec3f*)(char*)F(GP(char), e, 0x10);
-    } else {
-        P = *(Vec3f*)(char*)F(GP(char), e, 0x10);
+    if (!vis) {
+        fn_802937D8(e);
+        e->flags &= ~0x40000;
+        return;
     }
-    float step = F(F32, e, 0x6c);
-    if (F(GP(char), e, 0xac) != 0) step = fn_8029243C(F(GP(char), e, 0xac), step);
-    float dstep = F(F32, e, 0x70);
-    if (dstep != 0.0f) {
-        float lo = F(F32, e, 0x84);
-        if (lo == 1000.0f || !OGe(dist, lo)) {
-            Vec3f d = P - F(Vec3f, e, 0x38);
-            float moved2 = (d * d).Ref().Sum();
-            if (!OLe(moved2, dstep * dstep)) {
-                Vec3f d2 = P - F(Vec3f, e, 0x2c);
-                float fr = d2.Length();
-                float moved = fn_8018CF54(moved2);
-                float afr = fr;
-                *(U32*)&afr &= 0x7fffffff;
-                if (!OGe(afr, 1.0000000116860974e-07f)) fr = moved;
-                float st = dt * (F(F32, e, 0x70) / fr);
-                if (OGt(F(F32, e, 0x68), 0.0f) || !OGe(st, step)) {
-                    float k = moved / fr;
-                    step = st;
-                    F(F32, e, 0x68) = -dt * k + step;
-                }
+    e->flags |= 0x40000;
+    if (e->flags & 0x100) {
+        fn_802937D8(e);
+        e->flags &= ~0x100;
+    }
+    switch (mode) {
+    case 0:
+    case 2:
+    case 3:
+    default:
+        P = *e->anchor;
+        break;
+    case 1:
+    case 4: {
+        float c = fn_8018D25C(e->angle);
+        float s = fn_8018D424(e->angle);
+        P.Set(c, 0.0f, s);
+        if (e->axis && !(e->axis->y >= 0.999f)) {
+            Vec3f t, b;
+            t = Vec3f(0.0f, 1.0f, 0.0f) - *e->axis * e->axis->y;
+            NormFast(t);
+            b = Cross(t, *e->axis);
+            M.SetRow(0, t);
+            M.SetRow(1, *e->axis);
+            M.SetRow(2, b);
+            MulBy(P, M);
+        }
+        P *= e->orbit;
+        P += *e->anchor;
+        break;
+    }
+    }
+    float step = e->interval;
+    if (e->jitter) step = fn_8029243C(e->jitter, step);
+    if (e->distInterval != 0.0f && (e->nearDist == 1000.0f || !(dist >= e->nearDist))) {
+        d = P - e->last;
+        float moved2 = LenSq(d);
+        if (!(moved2 <= e->distInterval * e->distInterval)) {
+            d = P - e->prev;
+            float fr = d.Length();
+            float moved = fn_8018CF54(moved2);
+            if (!(__builtin_fabsf(fr) >= 1e-7f)) fr = moved;
+            float st = dt * (e->distInterval / fr);
+            if (e->timer > 0.0f || !(st >= step)) {
+                step = st;
+                e->timer = -dt * (moved / fr) + step;
             }
         }
     }
-    if (!OLe(F(F32, e, 0x68), 0.0f)) {
-        F(F32, e, 0x44) = F(F32, e, 0x44) - dt;
+    if (!(e->timer <= 0.0f)) {
+        e->f44 -= dt;
     } else {
-        PORT_TEMP0(Vec3f, dir);
-        PORT_TEMP0(Vec3f, acc);
-        PORT_TEMP0(Vec3f, dirB);
-        PORT_TEMP0(Vec3f, dirC);
-        PORT_TEMP0(Vec3f, Q);
-        PORT_TEMP0(Vec3f, q);
-        PORT_TEMP0(F32, sp);
-        Vec3f offA;
-        Vec3f* dirp = 0;
-        Vec3f* accp = 0;
-        Vec3f* src = (Vec3f*)(char*)F(GP(char), e, 0x4c);
-        if (src != 0) {
-            if (F(S32, e, 4) & 8) {
-                dir = *src;
-                dirp = &dir; speedp = &sp;
-                sp = dir.Length();
+        Vec3f* pd = 0;
+        if (e->aim) {
+            if (e->flags & 8) {
+                dir = *e->aim;
+                speed = dir.Length();
+                pd = &dir;
+                ps = &speed;
                 dir.Normalize();
             } else {
-                dirp = &F(Vec3f, e, 0x50);
-                speedp = &F(F32, e, 0x5c);
+                pd = &e->dir;
+                ps = &e->speed;
             }
-        } else {
-            src = (Vec3f*)(char*)F(GP(char), e, 0x48);
-            if (src != 0 && (unsigned)mode <= 3 && (unsigned)mode >= 2) {
-                dir = *src;
-                dirp = &dir; speedp = &sp;
-                dir = dir * F(F32, e, 0x60);
-                sp = dir.Length();
-                dir = dir * (1.0f / dir.Length());
+        } else if (e->vel) {
+            switch (mode) {
+            case 2:
+            case 3:
+                dir = *e->vel;
+                pd = &dir;
+                ps = &speed;
+                dir *= e->velScale;
+                speed = dir.Length();
+                NormFast(dir);
                 if (mode == 3) {
-                    offA = dir;
-                    offA = offA * (1.0f / offA.Length());
-                    offA = offA * lbl_803D60B8;
-                    dirB = offA;
-                    dirB.y = dirB.y + 0.7f;
-                    offA.x = offA.x * 0.1f;
-                    offA.z = offA.z * 0.1f;
-                    dirB = dirB * (1.0f / dirB.Length());
-                    dirC.x = -dirB.x; dirC.y = dirB.y; dirC.z = -dirB.z;
+                    off = dir;
+                    NormFast(off);
+                    off = off * lbl_803D60B8;
+                    dirB = off;
+                    dirB.y += 0.7f;
+                    off.x *= 0.1f;
+                    off.z *= 0.1f;
+                    NormFast(dirB);
+                    dirC.Set(-dirB.x, dirB.y, -dirB.z);
                 } else {
                     dir = Vec3f(-dir.x, -dir.y, -dir.z);
-                    dir.y = dir.y + 0.25f;
-                    dir = dir * (1.0f / dir.Length());
+                    dir.y += 0.25f;
+                    NormFast(dir);
                 }
+                break;
             }
         }
-        float ak = F(F32, e, 0x64);
-        if (ak != 0.0f && F(GP(char), e, 0x48) != 0) {
-            acc = *(Vec3f*)(char*)F(GP(char), e, 0x48);
-            accp = &acc;
-            acc = acc * ak;
+        Vec3f* pa = 0;
+        if (e->accScale != 0.0f && e->vel) {
+            acc = *e->vel;
+            pa = &acc;
+            acc *= e->accScale;
         }
-        Vec3f delta = P - F(Vec3f, e, 0x2c);
-        float tm = F(F32, e, 0x68);
-        if (!OGt(tm, 0.0f)) {
-            do {
-                int bad = (*(U32*)&tm & 0x7f800000) == 0x7f800000;
-                if (bad || OLt(F(F32, e, 0x68), -1000.0f) || !OGt(step, 0.0f)) {
-                    F(F32, e, 0x68) = 0.0f;
-                    step = 0.01f;
-                }
-                float fr = F(F32, e, 0x68) / dt;
-                int pf = 0;
-                int fl = F(S32, e, 4);
-                q = P + delta * fr;
-                if (fl & 0x100000) pf = 0x2000000;
-                int m = fl & 7;
-                if (m == 3) {
-                    Q = q;
-                    Q.x = Q.x + offA.x; Q.z = Q.z + offA.z;
-                    fn_8028E998(F(S32, e, 0xbc));
-                    fn_8028E9A4(F(S32, e, 0xc0));
-                    fn_8028D870(F(GP(char), e, 8), F(U16, e, 0xc), &Q, &dirB, speedp, accp, F(S32, e, 0x94), pf,
-                                -F(F32, e, 0x68), F(F32, e, 0x90) * scale, alpha, F(F32, e, 0xa0),
-                                side, F(S32, e, 0xc4), F(S32, e, 0x10c), 0);
-                    Q = q;
-                    Q.x = Q.x - offA.x; Q.z = Q.z - offA.z;
-                    fn_8028E998(F(S32, e, 0xbc));
-                    fn_8028E9A4(F(S32, e, 0xc0));
-                    fn_8028D870(F(GP(char), e, 8), F(U16, e, 0xc), &Q, &dirC, speedp, accp, F(S32, e, 0x94), pf,
-                                -F(F32, e, 0x68), F(F32, e, 0x90) * scale, alpha, F(F32, e, 0xa0),
-                                side, F(S32, e, 0xc4), F(S32, e, 0x10c), 0);
-                } else if (m == 5) {
-                    fn_80295050(e, side);
-                } else if (m != 7) {
-                    fn_8028E998(F(S32, e, 0xbc));
-                    fn_8028E9A4(F(S32, e, 0xc0));
-                    fn_8028D870(F(GP(char), e, 8), F(U16, e, 0xc), &q, dirp, speedp, accp, F(S32, e, 0x94), pf,
-                                -F(F32, e, 0x68), F(F32, e, 0x90) * scale, alpha, F(F32, e, 0xa0),
-                                side, F(S32, e, 0xc4), F(S32, e, 0x10c), 0);
-                }
-                F(Vec3f, e, 0x38) = q;
-                float t0 = F(F32, e, 0x68);
-                tm = t0 + step;
-                F(F32, e, 0x44) = t0;
-                F(F32, e, 0x68) = tm;
-            } while (OLe(tm, 0.0f));
+        d = P - e->prev;
+        while (e->timer <= 0.0f) {
+            if (IsBad(e->timer) || e->timer < -1000.0f || !(step > 0.0f)) {
+                e->timer = 0.0f;
+                step = 0.01f;
+            }
+            float fr = e->timer / dt;
+            int fl = 0;
+            q = P + d * fr;
+            if (e->flags & 0x100000) fl = 0x2000000;
+            switch (e->flags & 7) {
+            case 0:
+            case 1:
+            case 2:
+            case 4:
+            case 6:
+                fn_8028E998(e->xbc);
+                fn_8028E9A4(e->xc0);
+                fn_8028D870(e->kind, e->tex, &q, pd, ps, pa, -e->timer, e->size * scale, alpha, e->x94, fl, e->xa0,
+                            side, e->xc4, e->x10c, 0);
+                break;
+            case 5:
+                fn_80295050(e, side);
+                break;
+            case 3:
+                Q = q;
+                Q.x += off.x;
+                Q.z += off.z;
+                fn_8028E998(e->xbc);
+                fn_8028E9A4(e->xc0);
+                fn_8028D870(e->kind, e->tex, &Q, &dirB, ps, pa, -e->timer, e->size * scale, alpha, e->x94, fl, e->xa0,
+                            side, e->xc4, e->x10c, 0);
+                Q = q;
+                Q.x -= off.x;
+                Q.z -= off.z;
+                fn_8028E998(e->xbc);
+                fn_8028E9A4(e->xc0);
+                fn_8028D870(e->kind, e->tex, &Q, &dirC, ps, pa, -e->timer, e->size * scale, alpha, e->x94, fl, e->xa0,
+                            side, e->xc4, e->x10c, 0);
+                break;
+            }
+            e->last = q;
+            e->f44 = e->timer;
+            e->timer += step;
         }
     }
-    F(Vec3f, e, 0x2c) = P;
-    if (F(S32, e, 4) & 0x80000) fn_80294BF0(F(GP(char), e, 0));
+    e->prev = P;
+    if (e->flags & 0x80000) fn_80294BF0(e->id);
 }
 // ppcdiff-plain: off unsteered emitters loop on random time values and read uninitialised mirror directions (shape 3 without a source vector)
 // ppcdiff-run: PPC_RET=fn_8029AC10=0,fn_8029B680=0x91300000,fn_80271F4C=1 PPC_POKE=a1+4=1024,a1+0x10=0x91200000,a1+0x8c=0,a1+0x84=0x447a0000,a1+0x88=0x44fa0000,a1+0x6c=0x3d4ccccd,a1+0x68=0xbc23d70a,a1+0x70=0x00000000,0x803D67EC=0x3ca3d70a,0x803D67F0=0x3ca3d70a,a1+0x4c=0x91400000,a1+0x48=0x91410000

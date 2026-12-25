@@ -1,206 +1,343 @@
 #include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
-#define VEC_ONE 1.0f
 #include "math/vec.h"
 #include "game/vtab.h"
-#include "game/fcmp.h"
-struct M44 { F32 m[16]; };
-struct M33 { F32 m[9]; };
-// Collision shape set of an attached object (vptr at 0): slot 3 refreshes it.
-struct Shape { VS3(a) virtual void Refresh(char*); };
-// Attached scene object (vptr at +0x30): slots 17 and 20 are called after its transform changed.
-struct Ob { char pad[0x30]; VS8(a) VS8(b) VS1(c) virtual void Moved(); VS2(d) virtual void Changed(); };
+struct M4;
+struct M33;
 extern "C" {
-extern GP(char) lbl_803D61F4[];          // list of attachments
-extern F32 lbl_803D5278[];               // frame time
 extern F32 lbl_80406F68;                 // pi
 extern F32 lbl_80406F6C;                 // 2 * pi
-float fn_8018D424(float);                // sin
-float fn_8018D25C(float);                // cos
-void fn_8000FBA0(M44*, M44*);            // matrix copy  in a2=16 out a1=16
-void fn_8028734C(char*);                 // remove an expired attachment
-void fn_8020D0D8(M33*, Vec3f*);          // matrix -> Euler angles  in a1=9 out a2=3
-Vec3f fn_8023BF5C(char*, int);   // returns by value like its definition (was an out pointer; host ABI, 2026-10-07)    // node world position  out a1=3
+float fn_8018D424(float);                // sinf
+float fn_8018D25C(float);                // cosf
+M4* fn_8000FBA0(M4*, const M4*);         // out-of-line copy of M4::operator=
+void fn_8020D0D8(M33*, Vec3f*);          // matrix -> Euler angles
 }
-// Affine 4x4 product T = A * B.
-static inline void Mul(M44* T, const M44* A, const M44* B) {
-    int i;
-    for (i = 0; i < 3; i++) {
-        T->m[i * 4 + 0] = A->m[i * 4 + 0] * B->m[0] + A->m[i * 4 + 1] * B->m[4] + A->m[i * 4 + 2] * B->m[8];
-        T->m[i * 4 + 1] = A->m[i * 4 + 0] * B->m[1] + A->m[i * 4 + 1] * B->m[5] + A->m[i * 4 + 2] * B->m[9];
-        T->m[i * 4 + 2] = A->m[i * 4 + 0] * B->m[2] + A->m[i * 4 + 1] * B->m[6] + A->m[i * 4 + 2] * B->m[10];
-        T->m[i * 4 + 3] = 0.0f;
+struct M4 {
+    F32 m[4][4];
+    M4() {}
+    M4& operator=(const M4& o)
+    {
+        m[0][0] = o.m[0][0];
+        m[0][1] = o.m[0][1];
+        m[0][2] = o.m[0][2];
+        m[0][3] = o.m[0][3];
+        m[1][0] = o.m[1][0];
+        m[1][1] = o.m[1][1];
+        m[1][2] = o.m[1][2];
+        m[1][3] = o.m[1][3];
+        m[2][0] = o.m[2][0];
+        m[2][1] = o.m[2][1];
+        m[2][2] = o.m[2][2];
+        m[2][3] = o.m[2][3];
+        m[3][0] = o.m[3][0];
+        m[3][1] = o.m[3][1];
+        m[3][2] = o.m[3][2];
+        m[3][3] = o.m[3][3];
+        return *this;
     }
-    T->m[12] = A->m[12] * B->m[0] + A->m[13] * B->m[4] + A->m[14] * B->m[8] + B->m[12];
-    T->m[13] = A->m[12] * B->m[1] + A->m[13] * B->m[5] + A->m[14] * B->m[9] + B->m[13];
-    T->m[14] = A->m[12] * B->m[2] + A->m[13] * B->m[6] + A->m[14] * B->m[10] + B->m[14];
-    T->m[15] = 1.0f;
-}
-static inline void Mul3(M33* T, const M33* A, const M33* B) {
-    int i;
-    for (i = 0; i < 3; i++) {
-        T->m[i * 3 + 0] = A->m[i * 3 + 0] * B->m[0] + A->m[i * 3 + 1] * B->m[3] + A->m[i * 3 + 2] * B->m[6];
-        T->m[i * 3 + 1] = A->m[i * 3 + 0] * B->m[1] + A->m[i * 3 + 1] * B->m[4] + A->m[i * 3 + 2] * B->m[7];
-        T->m[i * 3 + 2] = A->m[i * 3 + 0] * B->m[2] + A->m[i * 3 + 1] * B->m[5] + A->m[i * 3 + 2] * B->m[8];
+    void SetRotX(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = c; m[1][2] = s; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = -s; m[2][2] = c; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
     }
-}
-static inline void Ident(M44* m) {
-    int i;
-    for (i = 0; i < 16; i++) m->m[i] = 0.0f;
-    m->m[0] = 1.0f; m->m[5] = 1.0f; m->m[10] = 1.0f; m->m[15] = 1.0f;
-}
-static inline Vec3f Xf(const Vec3f& v, const M44* m) {
-    return Vec3f(v.x * m->m[0] + v.y * m->m[4] + v.z * m->m[8] + m->m[12],
-                 v.x * m->m[1] + v.y * m->m[5] + v.z * m->m[9] + m->m[13],
-                 v.x * m->m[2] + v.y * m->m[6] + v.z * m->m[10] + m->m[14]);
-}
+    void SetRotZ(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0][0] = c; m[0][1] = s; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = -s; m[1][1] = c; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    // *this = a * b for affine matrices
+    void Mul(const M4& a, const M4& b)
+    {
+        PORT_TEMP0(M4, t);
+        float b00 = b.m[0][0];
+        float b10 = b.m[1][0];
+        float b20 = b.m[2][0];
+        float b30 = b.m[3][0];
+        float b01 = b.m[0][1];
+        float b11 = b.m[1][1];
+        float b21 = b.m[2][1];
+        float b31 = b.m[3][1];
+        float b02 = b.m[0][2];
+        float b12 = b.m[1][2];
+        float b22 = b.m[2][2];
+        float b32 = b.m[3][2];
+        float x, y, z;
+        x = a.m[0][0];
+        y = a.m[0][1];
+        z = a.m[0][2];
+        t.m[0][0] = x * b00 + y * b10 + z * b20;
+        t.m[0][1] = x * b01 + y * b11 + z * b21;
+        t.m[0][2] = x * b02 + y * b12 + z * b22;
+        t.m[0][3] = 0.0f;
+        x = a.m[1][0];
+        y = a.m[1][1];
+        z = a.m[1][2];
+        t.m[1][0] = x * b00 + y * b10 + z * b20;
+        t.m[1][1] = x * b01 + y * b11 + z * b21;
+        t.m[1][2] = x * b02 + y * b12 + z * b22;
+        t.m[1][3] = 0.0f;
+        x = a.m[2][0];
+        y = a.m[2][1];
+        z = a.m[2][2];
+        t.m[2][0] = x * b00 + y * b10 + z * b20;
+        t.m[2][1] = x * b01 + y * b11 + z * b21;
+        t.m[2][2] = x * b02 + y * b12 + z * b22;
+        t.m[2][3] = 0.0f;
+        x = a.m[3][0];
+        y = a.m[3][1];
+        z = a.m[3][2];
+        t.m[3][0] = x * b00 + y * b10 + z * b20 + b30;
+        t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
+        t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
+        t.m[3][3] = 1.0f;
+        fn_8000FBA0(this, &t);
+    }
+    void SetRotY(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0][0] = c; m[0][1] = 0.0f; m[0][2] = -s; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = s; m[2][1] = 0.0f; m[2][2] = c; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    void SetTranslation(const Vec3f& p)
+    {
+        float x = p.x, y = p.y, z = p.z;
+        m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
+        m[3][0] = x; m[3][1] = y; m[3][2] = z; m[3][3] = 1.0f;
+    }
+    // *this = *this * translate(p)
+    void PostTranslate(const Vec3f& p)
+    {
+        PORT_TEMP0(M4, t);
+        t.SetTranslation(p);
+        Mul(*this, t);
+    }
+    M4 operator*(const M4& b) const
+    {
+        PORT_TEMP0(M4, r);
+        r.Mul(*this, b);
+        return r;
+    }
+    // rotation by Euler angles: Z * (X * Y)
+    void SetEuler(const Vec3f& a)
+    {
+        PORT_TEMP0(M4, tx);
+        M4& x = tx;
+        PORT_TEMP0(M4, y);
+        PORT_TEMP0(M4, z);
+        PORT_TEMP0(M4, t);
+        x.SetRotX(a.x);
+        y.SetRotY(a.y);
+        z.SetRotZ(a.z);
+        t.Mul(x, y);
+        Mul(z, t);
+    }
+    Vec3f Fwd() const { return Vec3f(m[2][0], m[2][1], m[2][2]); }
+    Vec3f Transform(const Vec3f& v) const
+    {
+        return Vec3f(v.x * m[0][0] + v.y * m[1][0] + v.z * m[2][0] + m[3][0],
+                     v.x * m[0][1] + v.y * m[1][1] + v.z * m[2][1] + m[3][1],
+                     v.x * m[0][2] + v.y * m[1][2] + v.z * m[2][2] + m[3][2]);
+    }
+};
+struct M33 {
+    F32 m[9];
+    M33() {}
+    M33& operator=(const M33& b)
+    {
+        m[0] = b.m[0]; m[1] = b.m[1]; m[2] = b.m[2];
+        m[3] = b.m[3]; m[4] = b.m[4]; m[5] = b.m[5];
+        m[6] = b.m[6]; m[7] = b.m[7]; m[8] = b.m[8];
+        return *this;
+    }
+    void Set(const M4& a)
+    {
+        m[0] = a.m[0][0]; m[1] = a.m[0][1]; m[2] = a.m[0][2];
+        m[3] = a.m[1][0]; m[4] = a.m[1][1]; m[5] = a.m[1][2];
+        m[6] = a.m[2][0]; m[7] = a.m[2][1]; m[8] = a.m[2][2];
+    }
+    void SetRotX(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = 1.0f; m[1] = 0.0f; m[2] = 0.0f;
+        m[3] = 0.0f; m[4] = c; m[5] = s;
+        m[6] = 0.0f; m[7] = -s; m[8] = c;
+    }
+    void SetRotY(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = c; m[1] = 0.0f; m[2] = -s;
+        m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
+        m[6] = s; m[7] = 0.0f; m[8] = c;
+    }
+    void SetRotZ(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = c; m[1] = s; m[2] = 0.0f;
+        m[3] = -s; m[4] = c; m[5] = 0.0f;
+        m[6] = 0.0f; m[7] = 0.0f; m[8] = 1.0f;
+    }
+    // *this = *this * r
+    void Mul(const M33& r)
+    {
+        PORT_TEMP0(M33, t);
+        t.m[0] = m[0] * r.m[0] + m[1] * r.m[3] + m[2] * r.m[6];
+        t.m[1] = m[0] * r.m[1] + m[1] * r.m[4] + m[2] * r.m[7];
+        t.m[2] = m[0] * r.m[2] + m[1] * r.m[5] + m[2] * r.m[8];
+        t.m[3] = m[3] * r.m[0] + m[4] * r.m[3] + m[5] * r.m[6];
+        t.m[4] = m[3] * r.m[1] + m[4] * r.m[4] + m[5] * r.m[7];
+        t.m[5] = m[3] * r.m[2] + m[4] * r.m[5] + m[5] * r.m[8];
+        t.m[6] = m[6] * r.m[0] + m[7] * r.m[3] + m[8] * r.m[6];
+        t.m[7] = m[6] * r.m[1] + m[7] * r.m[4] + m[8] * r.m[7];
+        t.m[8] = m[6] * r.m[2] + m[7] * r.m[5] + m[8] * r.m[8];
+        *this = t;
+    }
+    M33& Ref() { return *this; }   // writes the rotation through a pointer, as the original does
+    // *this = *this * rotation about Y / Z
+    void RotateY(float a)
+    {
+        M33 t;
+        t.Ref().SetRotY(a);
+        Mul(t);
+    }
+    void RotateZ(float a)
+    {
+        M33 t;
+        t.Ref().SetRotZ(a);
+        Mul(t);
+    }
+};
 // Angle made safe (out of +-1000 -> 0) and wrapped into [-pi, pi].
-static inline float Norm(float a) {
-    if (OGt(a, 1000.0f) || !OGe(a, -1000.0f)) a = 0.0f;
-    float pi = lbl_80406F68;
-    float npi = -pi;
-    if (!OGe(a, npi)) { do { a = a + lbl_80406F6C; } while (OLt(a, npi)); }
-    if (!OLe(a, pi)) { do { a = a - lbl_80406F6C; } while (OGt(a, pi)); }
+static inline float WrapPi(float a)
+{
+    if (a > 1000.0f || a < -1000.0f) a = 0.0f;
+    while (a < -lbl_80406F68) a += lbl_80406F6C;
+    while (a > lbl_80406F68) a -= lbl_80406F6C;
     return a;
 }
-
-// One attachment `a`: +0xc lifetime, +0x8 owner actor, +0x34 bone matrix, +0x38 flags (low nibble = kind),
-// +0x1c local offset, +0x28 local Euler angles, +0x10 world position, +0x3c/+0x48 direction and length,
-// +0x4c the attached object.
-static inline void Update(char* a, float dt) {
-    float life = F(F32, a, 0xc);
-    if (life != 0.0f) {
-        life = life - dt;
-        F(F32, a, 0xc) = life;
-        if (!OGt(life, 0.0f)) { fn_8028734C(a); return; }
+static inline Vec3f Sub(const Vec3f& v, float r) { return Vec3f(v.x - r, v.y - r, v.z - r); }
+static inline Vec3f Add(const Vec3f& v, float r) { return Vec3f(v.x + r, v.y + r, v.z + r); }
+struct Inst;
+struct Sphere { S32 pad; Vec3f c; F32 r; };
+struct LodSet { GP(Sphere) s0; GP(Sphere) s1; union { GP(Sphere) s2; F32 d0; }; F32 d1; };
+struct Bounder { virtual void v0(); virtual void v1(); virtual void v2(); virtual void Update(Inst* i); };
+struct Inst {
+    U8 b0, flags; U16 h2; char pad4[0xc]; M4 m; Vec3f center; F32 radius; Vec3f lo; Vec3f hi;
+    union { GP(Bounder) bounder; GP(Sphere) sphere; GP(LodSet) lods; };
+    Sphere* Lod(float d)
+    {
+        if (!(h2 & 4)) return sphere;
+        if (!(d >= lods->d0)) return lods->s0;
+        if (!(d >= lods->d1)) return lods->s1;
+        return lods->s2;
     }
-    if (F(U16, a, 0x38) & 0x10) return;
-    PORT_TEMP0(M44, Pc);
-    PORT_TEMP0(M44, P2);
-    Mul(&P2, (M44*)(char*)F(GP(char), a, 0x34), (M44*)((char*)F(GP(char), F(GP(char), a, 8), 0x80) + 0x10));
-    fn_8000FBA0(&Pc, &P2);
-    F(Vec3f, a, 0x10) = Xf(F(Vec3f, a, 0x1c), &Pc);
-    if (F(U16, a, 0x38) & 0x20) {
-        F(Vec3f, a, 0x3c) = Vec3f(Pc.m[8], Pc.m[9], Pc.m[10]);
-        F(Vec3f, a, 0x3c).Normalize();
-        F(Vec3f, a, 0x3c) = F(Vec3f, a, 0x3c) * F(F32, a, 0x48);
-    }
-    int kind = F(U16, a, 0x38) & 0xf;
-    if (kind == 1) {
-        M44 Ax;
-        M44 By;
-        M44 Cz;
-        PORT_TEMP0(M44, T);
-        PORT_TEMP0(M44, D);
-        PORT_TEMP0(M44, R);
-        PORT_TEMP0(M44, U);
-        float ex = F(F32, a, 0x28);
-        float sx = fn_8018D424(ex), cx = fn_8018D25C(ex);
-        Ident(&Ax);
-        Ax.m[9] = -sx; Ax.m[10] = cx; Ax.m[5] = cx; Ax.m[6] = sx;
-        float ey = F(F32, a, 0x2c);
-        float sy = fn_8018D424(ey), cy = fn_8018D25C(ey);
-        Ident(&By);
-        By.m[8] = sy; By.m[10] = cy; By.m[2] = -sy; By.m[0] = cy;
-        float ez = F(F32, a, 0x30);
-        float sz = fn_8018D424(ez), cz = fn_8018D25C(ez);
-        Ident(&Cz);
-        Cz.m[1] = sz; Cz.m[5] = cz; Cz.m[4] = -sz; Cz.m[0] = cz;
-        Mul(&T, &Ax, &By);
-        fn_8000FBA0(&D, &T);
-        Mul(&T, &Cz, &D);
-        fn_8000FBA0(&R, &T);
-        M44 Tm;
-        Ident(&Tm);
-        Tm.m[12] = F(F32, a, 0x1c); Tm.m[14] = F(F32, a, 0x24); Tm.m[13] = F(F32, a, 0x20);
-        PORT_TEMP0(M44, T3);
-        Mul(&T3, &R, &Tm);
-        fn_8000FBA0(&R, &T3);
-        PORT_TEMP0(M44, T4);
-        Mul(&T4, &R, &Pc);
-        fn_8000FBA0(&U, &T4);
-        Tm = U;
-        char* obj = F(GP(char), a, 0x4c);
-        int i;
-        for (i = 0; i < 16; i++) F(F32, obj, 0x18 + i * 4) = Tm.m[i];
-        char* q = (char*)F(GP(char), a, 0x4c) + 8;
-        if (F(U8, q, 1) & 0x20) {
-            ((Shape*)(char*)F(GP(char), q, 0x78))->Refresh(q);
-            return;
+    void Bounds()
+    {
+        if (flags & 0x20) {
+            bounder->Update(this);
+        } else {
+            Sphere* s = Lod(0.0f);
+            if (s) {
+                center = m.Transform(s->c);
+                lo = Sub(center, radius);
+                hi = Add(center, radius);
+            }
         }
-        char* s;
-        if (!(F(U16, q, 2) & 4)) s = F(GP(char), q, 0x78);
-        else {
-            char* t = F(GP(char), q, 0x78);
-            if (!OGe(0.0f, F(F32, t, 8))) s = F(GP(char), t, 0);
-            else if (!OGe(0.0f, F(F32, t, 0xc))) s = F(GP(char), t, 4);
-            else s = F(GP(char), t, 8);
-        }
-        if (s == 0) return;
-        F(Vec3f, q, 0x50) = Xf(F(Vec3f, s, 4), (M44*)(q + 0x10));
-        float r = F(F32, q, 0x5c);
-        F(Vec3f, q, 0x60) = F(Vec3f, q, 0x50) - Vec3f(r, r, r);
-        r = F(F32, q, 0x5c);
-        F(Vec3f, q, 0x6c) = F(Vec3f, q, 0x50) + Vec3f(r, r, r);
-        return;
     }
-    if (kind != 8) return;
-    PORT_TEMP0(M33, N);
-    N.m[0] = Pc.m[0]; N.m[1] = Pc.m[1]; N.m[2] = Pc.m[2];
-    N.m[3] = Pc.m[4]; N.m[4] = Pc.m[5]; N.m[5] = Pc.m[6];
-    N.m[6] = Pc.m[8]; N.m[7] = Pc.m[9]; N.m[8] = Pc.m[10];
-    if (F(U16, a, 0x38) & 0x80) {
-        PORT_TEMP0(Vec3f, ang);
-        fn_8020D0D8(&N, &ang);
-        float ax = Norm(ang.x);
-        float ay = Norm(ang.y);
-        float az = Norm(ang.z);
-        ang.y = ay; ang.z = az; ang.x = ax;
-        M33* m = (M33*)((char*)F(GP(char), a, 0x4c) + 0x40);
-        float s = fn_8018D424(ax), c = fn_8018D25C(ax);
-        m->m[0] = 1.0f; m->m[7] = -s; m->m[8] = c; m->m[4] = c;
-        m->m[1] = 0.0f; m->m[2] = 0.0f; m->m[3] = 0.0f; m->m[5] = s; m->m[6] = 0.0f;
-        M33 Y;
-        PORT_TEMP0(M33, T);   // goes to fn_8000FBA0 inside the inline Update: guest memory on the host
-        m = (M33*)((char*)F(GP(char), a, 0x4c) + 0x40);
-        s = fn_8018D424(ang.y); c = fn_8018D25C(ang.y);
-        Y.m[0] = c; Y.m[8] = c; Y.m[2] = -s; Y.m[1] = 0.0f; Y.m[4] = 1.0f; Y.m[7] = 0.0f; Y.m[6] = s;
-        Y.m[3] = 0.0f; Y.m[5] = 0.0f;
-        Mul3(&T, m, &Y);
-        *m = T;
-        m = (M33*)((char*)F(GP(char), a, 0x4c) + 0x40);
-        s = fn_8018D424(ang.z); c = fn_8018D25C(ang.z);
-        Y.m[0] = c; Y.m[4] = c; Y.m[1] = s; Y.m[7] = 0.0f; Y.m[2] = 0.0f; Y.m[3] = -s; Y.m[5] = 0.0f;
-        Y.m[6] = 0.0f; Y.m[8] = 1.0f;
-        Mul3(&T, m, &Y);
-        *m = T;
-    } else {
-        M33* m = (M33*)((char*)F(GP(char), a, 0x4c) + 0x40);
-        *m = N;
-    }
-    PORT_TEMP0(Vec3f, wp);
-    char* obj = F(GP(char), a, 0x4c);
-    wp = fn_8023BF5C(F(GP(char), a, 8), F(U8, F(GP(char), a, 0x34), 0xde));
-    F(Vec3f, obj, 0x34) = wp;
-    if (F(U16, a, 0x38) & 0x40) {
-        ((Ob*)(char*)F(GP(char), a, 0x4c))->Changed();
-        ((Ob*)(char*)F(GP(char), a, 0x4c))->Moved();
-    }
+};
+struct Ent { char pad[8]; Inst inst; };
+// Attached scene object: slots 17 and 20 are called after its transform changed.
+struct ObjBase {
+    char pad[0x30];
+    VS8(a) VS8(b) VS1(c) virtual void Moved(); VS2(d) virtual void Changed();
+};
+struct Obj : ObjBase { Vec3f pos; M33 rot; };
+struct Bone { M4 world; char pad[0x9e]; U8 joint; };
+struct Actor { char pad[0x80]; GP(Inst) inst; };
+struct Slot {
+    U32 id; GP(Slot) next; GP(Actor) owner; F32 life; Vec3f pos; Vec3f local; Vec3f ang; GP(Bone) bone; U16 flags; Vec3f dir; F32 len;
+    union { GP(Ent) ent; GP(Obj) obj; };
+};
+struct Clock { F32 dt; F32 f4, f8; };
+extern "C" {
+extern GP(Slot) lbl_803D61F4[];           // attachments in use
+extern Clock lbl_803D5278;
+void fn_8028734C(Slot*);                 // remove an expired attachment
+Vec3f fn_8023BF5C(Actor*, int);          // joint position in the world
 }
-
 // Per-frame update of every attachment (objects parented to a bone of an actor): expires timed ones, computes
 // the bone's world matrix and the attachment position; kind 1 composes local Euler rotation and offset into the
 // object's matrix and refreshes its bounds, kind 8 copies (or re-normalises through Euler angles) the bone
 // rotation into the object and repositions it.
-extern "C" void fn_80284508(void) {
-    char* n = lbl_803D61F4[0];
-    if (n == 0) return;
-    float dt = lbl_803D5278[0];
-    do {
-        char* a = n;
-        n = F(GP(char), a, 4);
-        Update(a, dt);
-    } while (n != 0);
+extern "C" void fn_80284508(void)
+{
+    if (!lbl_803D61F4[0]) return;
+    float dt = lbl_803D5278.dt;
+    Slot* n = lbl_803D61F4[0];
+    while (n) {
+        Slot* s = n;
+        n = n->next;
+        if (s->life != 0.0f) {
+            s->life -= dt;
+            if (!(s->life > 0.0f)) {
+                fn_8028734C(s);
+                continue;
+            }
+        }
+        if (s->flags & 0x10) continue;
+        PORT_TEMP0(M4, r);
+        PORT_TEMP0(M4, w);
+        w.Mul(s->bone->world, s->owner->inst->m);
+        s->pos = w.Transform(s->local);
+        if (s->flags & 0x20) {
+            s->dir = w.Fwd();
+            s->dir.Normalize();
+            s->dir *= s->len;
+        }
+        PORT_TEMP0(M33, rot);
+        PORT_TEMP0(Vec3f, ang);
+        switch (s->flags & 0xf) {
+        case 1: {
+            r.SetEuler(s->ang);
+            r.PostTranslate(s->local);
+            s->ent->inst.m = r * w;
+            s->ent->inst.Bounds();
+            break;
+        }
+        case 8: {
+            rot.Set(w);
+            if (s->flags & 0x80) {
+                fn_8020D0D8(&rot, &ang);
+                ang.Set(WrapPi(ang.x), WrapPi(ang.y), WrapPi(ang.z));
+                s->obj->rot.SetRotX(ang.x);
+                s->obj->rot.RotateY(ang.y);
+                s->obj->rot.RotateZ(ang.z);
+            } else {
+                s->obj->rot = rot;
+            }
+            s->obj->pos = fn_8023BF5C(s->owner, s->bone->joint);
+            if (s->flags & 0x40) {
+                s->obj->Changed();
+                s->obj->Moved();
+            }
+            break;
+        }
+        }
+    }
 }
 // ppcdiff-run: PPC_POKE=0x803D61F4=0
 // ppcdiff-plain: off random list links never terminate; the steered runs use a two-node list

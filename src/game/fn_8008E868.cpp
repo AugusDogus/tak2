@@ -1,73 +1,3 @@
-#include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
-#define VEC_ONE 1.0f
-#include "math/vec.h"
-struct Desc2 { S32 w[2]; };
-extern "C" {
-extern GP(char) const lbl_80405778;
-extern char lbl_803D5340[];              // message hub
-extern char lbl_8034BB90[];              // ""
-extern char lbl_803A0280[];              // sound table (0x68 byte entries: key, +0x32 sound name, +0x64 volume)
-void fn_802760C4(char*, Desc2*);         // out a2=2
-char* fn_800A08A0(char*, Desc2*, Vec3f*, char*, Vec3f*, Vec3f*, int, int, float, float);   // in a2=2 a3=3 a5=3 a6=3
-void fn_80253E94(char*, char*);
-void fn_800A09C4(char*, char*);
-void fn_8028D774(const char*, Vec3f*, Vec3f*, int, int, int, float, float, float, float, int, int, int, int);
-int fn_80190D44(const char*, const char*);   // strcmp
-int fn_80190C20(const char*, const char*);   // strcmp
-void fn_801C0BD0(char*, char*, int, float, float);
-int fn_801C0A78(const char*, char*, int, int);
-void fn_800922E4(void*, float);
-void fn_8020B34C(char*);
-void fn_801CA6EC(void*, int, void*, void*, void*);
-}
-
-// Breaks the object apart without an impulse (see fn_8008D7F0): every piece in the node list at p+0x7ac is rotated
-// into the actor frame (p+0x40) and spawned as a thrown object dropping straight down (velocity (0, -1, 0), spin axis
-// = its own direction x4). Then the break effect at the object, the break sound and the "broken" notification.
-extern "C" void fn_8008E868(char* p)
-{
-    for (char* cur = F(GP(char), p, 0x7ac); cur != 0; cur = F(GP(char), cur, 0x14)) {
-        const Mtx33& M = F(Mtx33, p, 0x40);
-        Vec3f V = F(Vec3f, cur, 8) * M;
-        F(Vec3f, cur, 8) = V;
-        PORT_TEMP(Vec3f, n)(V.x, V.y, V.z);
-        n.Normalize();
-        PORT_TEMP(Vec3f, side)(n.x * 4.0f, n.y * 4.0f, n.z * 4.0f);
-        n.x = 0.0f;
-        n.z = 0.0f;
-        n.y = -1.0f;
-        PORT_TEMP0(Desc2, desc);
-        fn_802760C4(F(GP(char), cur, 0), &desc);
-        char* obj = (char*)::operator new(0x37c);
-        PORT_TEMP(Vec3f, pos2)(F(F32, p, 0x34) + F(F32, cur, 8), F(F32, p, 0x38) + F(F32, cur, 0xc), F(F32, p, 0x3c) + F(F32, cur, 0x10));
-        F(GP(char), cur, 4) = fn_800A08A0(obj, &desc, &pos2, p + 0x40, &n, &side, F(S32, p, 0x760), F(S32, p, 0x764), F(F32, p, 0x794), 2.0f);
-        fn_80253E94(lbl_80405778, F(GP(char), cur, 4));
-        if (F(U8, p, 0x630) != 0)
-            fn_800A09C4(F(GP(char), cur, 4), p + 0x630);
-    }
-    if (F(U8, p, 0x5fe) != 0) {
-        PORT_TEMP(Vec3f, pos)(F(F32, p, 0x34), F(F32, p, 0x38), F(F32, p, 0x3c));
-        fn_8028D774(p + 0x5fe, &pos, 0, 0, 0, 0, 0.0f, 1.0f, 1.0f, 1.0f, 0, -1, 0, 0);
-    }
-    char* key = p + 0x662;
-    if (fn_80190D44(key, lbl_8034BB90) == 0) {
-        char* e = lbl_803A0280;
-        for (unsigned i = 0; i <= 6; i++, e += 0x68) {
-            if (fn_80190C20(e, p + 0x5cc) == 0) {
-                fn_801C0BD0(e + 0x32, p, 0, F(F32, e, 0x64), 0.0f);
-                break;
-            }
-        }
-    } else {
-        fn_801C0A78(key, p + 0x34, 0, 0);
-    }
-    fn_800922E4(p, 0.0f);
-    F(S32, p, 0x75c) = 0;
-    F(S32, p, 0x7b0) = 0;
-    fn_8020B34C(p);
-    fn_801CA6EC(lbl_803D5340, 0x2005c, p, p, p + 0x194);
-}
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80190D44=0,fn_80190C20=0 PPC_POKE=a1+0x7ac=0x92600000,0x92600014=0x92610000,0x92610014=0,a1+0x5fe=0,a1+0x630=0x41000000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80190D44=1,fn_80190C20=0 PPC_POKE=a1+0x7ac=0,a1+0x5fe=0x41000000,a1+0x630=0x41000000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80190D44=0,fn_80190C20=1 PPC_POKE=a1+0x7ac=0x92600000,0x92600014=0,a1+0x5fe=0x41000000,a1+0x630=0x41000000
@@ -80,3 +10,74 @@ extern "C" void fn_8008E868(char* p)
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80190D44=1,fn_80190C20=0 PPC_POKE=a1+0x7ac=0x92600000,0x92600014=0x92610000,0x92610014=0,a1+0x5fe=0,a1+0x630=0x41000000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80190D44=0,fn_80190C20=1 PPC_POKE=a1+0x7ac=0,a1+0x5fe=0,a1+0x630=0x41000000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80190D44=1,fn_80190C20=1 PPC_POKE=a1+0x7ac=0x92600000,0x92600014=0,a1+0x5fe=0,a1+0x630=0x41000000
+#include "port/types.h"
+#include "math/vec.h"
+struct ModelDesc { S32 w[2]; };
+struct Thrown { char pad0[0x128]; S32 mask; char pad12c[0x70]; F32 f19c, f1a0; char pad1a4[0x1d8]; };
+extern "C" {
+int fn_802760C4(void* model, ModelDesc* out);
+Thrown* fn_800A08A0(void*, ModelDesc*, const Vec3f&, const Mtx33&, const Vec3f&, const Vec3f&, float, float, int, int);
+int fn_80253E94(void* list, Thrown*);
+int fn_800A09C4(Thrown*, const char*);
+int fn_8028D774(const char*, const Vec3f*, const Vec3f*, int, int, float, float, int, float, float, int, int, int, int);
+int fn_80190D44(const char*, const char*);   // strcmp
+int fn_80190C20(const char*, const char*);   // stricmp
+int fn_801C0BD0(const char*, void*, float, float, int);
+int fn_801C0A78(const char*, const Vec3f*, int, int);
+int fn_800922E4(void*, float);
+int fn_8020B34C(void*);
+void fn_801CA6EC(void*, int, void*, void*, void*);
+extern GP(void) lbl_80405778;            // object list
+extern char lbl_803D5340[];              // message hub
+}
+struct Piece { GP(void) model; GP(Thrown) obj; Vec3f pos; GP(Piece) next; };
+struct Sound { char key[0x32]; char name[0x32]; F32 volume; };
+extern "C" Sound lbl_803A0280[];         // break sound by kind
+struct Prop {
+    char pad0[0x34]; Vec3f pos; Mtx33 rot; char pad64[0x130]; char name[0x438];
+    char kind[0x32]; char effect[0x32]; char bone[0x32]; char sound[0xce];
+    char pad730[0x24]; S32 drops; char pad758[4]; S32 armed; S32 f760, f764; char pad768[0x2c]; F32 f794; char pad798[0x14];
+    GP(Piece) pieces; S32 active;
+    const Vec3f& Pos() const { return pos; }
+    const Mtx33& Rot() const { return rot; }
+};
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+// Breaks the object apart without an impulse (see fn_8008D7F0): every piece is rotated into the object frame and
+// spawned as a thrown object dropping straight down (velocity (0, -1, 0), spin = its own direction x4). Then the
+// break effect at the object, the break sound and the "broken" notification.
+extern "C" void fn_8008E868(Prop* p)
+{
+    Vec3f pos, dir, spin;
+    for (Piece* c = p->pieces; c != 0; c = c->next) {
+        c->pos = c->pos * p->rot;
+        dir = c->pos;
+        dir.Normalize();
+        spin = dir * 4.0f;
+        dir.x = 0.0f; dir.z = 0.0f; dir.y = -1.0f;
+        ModelDesc d;
+        fn_802760C4(c->model, &d);
+        c->obj = fn_800A08A0(::operator new(0x37c), &d, p->pos + c->pos, p->rot, dir, spin, p->f794, 2.0f, p->f760, p->f764);
+        fn_80253E94(lbl_80405778, c->obj);
+        if (p->bone[0] != 0) fn_800A09C4(c->obj, p->bone);
+    }
+    if (p->effect[0] != 0) {
+        pos = p->pos;
+        fn_8028D774(p->effect, &pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+    }
+    if (fn_80190D44(p->sound, "") == 0) {
+        for (unsigned i = 0; i <= 6; i++) {
+            if (fn_80190C20(lbl_803A0280[i].key, p->kind) == 0) {
+                fn_801C0BD0(lbl_803A0280[i].name, p, lbl_803A0280[i].volume, 0.0f, 0);
+                break;
+            }
+        }
+    } else {
+        fn_801C0A78(p->sound, &p->pos, 0, 0);
+    }
+    fn_800922E4(p, 0.0f);
+    p->active = 0;
+    p->armed = 0;
+    fn_8020B34C(p);
+    fn_801CA6EC(lbl_803D5340, 0x2005c, p, p, p->name);
+}
