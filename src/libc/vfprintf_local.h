@@ -1,5 +1,5 @@
 /* Adapted from emoose/re4, include/newlib_stdio.h (CC0), which restates newlib 1.8.2's stdio.h and sys/reent.h
- * (BSD-style licences), and from GCC 2.95 ginclude/va-ppc.h (GPL-2.0-or-later): what vfprintf.c needs of them. */
+ * (BSD-style licences), and from EGCS 1.1.2 ginclude/va-ppc.h (GPL-2.0-or-later): what vfprintf.c needs of them. */
 #ifndef VFPRINTF_LOCAL_H
 #define VFPRINTF_LOCAL_H
 
