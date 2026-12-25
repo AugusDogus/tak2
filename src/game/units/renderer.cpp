@@ -1,3 +1,5 @@
+#include "game/inline/matrix_copy.h"
+#include "game/camera.h"
 #include "game/inline/sound_driver.h"
 #include "game/inline/new.h"
 #include "game/inline/frame.h"

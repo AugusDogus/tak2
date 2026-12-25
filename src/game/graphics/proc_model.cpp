@@ -262,13 +262,3 @@ extern "C" void ProcGeometry__BuildDisplayList(ProcGeometry* geometry, VertexBuf
     geometry->displayListSize = __GDCurrentDL->ptr - __GDCurrentDL->start;
     OSUnlockMutex(gGfxContext->mutex);
 }
-
-// Empties the list: every attribute becomes GX_VA_NULL.
-inline void VertexDescList::Clear()
-{
-    for (int i = 0; i < 27; i++) {
-        items[i].attr = GX_VA_NULL;
-        items[i].type = GX_NONE;
-    }
-    count = 0;
-}

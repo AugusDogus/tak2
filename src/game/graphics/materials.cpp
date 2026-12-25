@@ -5,6 +5,13 @@
 #include "game/texture.h"
 
 extern "C" {
+// Whether the name of a texture is one of an environment map. Lost in the link, because nothing calls it: the names are retail's, the
+// code is a guess.
+int MaterialDef__Dropped1(const char* name)
+{
+    return !strcmp(name, "environ") || !strcmp(name, "env??") || !strcmp(name, "ref?");
+}
+
 // Loader of the chunks of type 0x67, a table of materials. They use the textures of the set that was loaded last.
 int Database__LoadMaterials(DatabaseTable* table, DatabaseChunk* chunk, DatabaseTable** out, S32* size)
 {

@@ -10,13 +10,6 @@
 #include "game/texture.h"
 #include "game/inline/placement_new.h"
 
-// Copies a matrix element by element; Mtx44::MulFull calls it.
-extern "C" inline Mtx44* Mtx44__Copy2(Mtx44* to, const Mtx44* from)
-{
-    *to = *from;
-    return to;
-}
-
 Color gModelMaterialColor = { 255, 255, 255, 255 };        // material colour of the models
 U32 gDebugLineCount = 0;                       // lines queued
 TevMaterial* gDebugLineMaterial = 0;                       // setup of the debug lines, made when they are drawn first
@@ -98,6 +91,12 @@ void View__Init(View* self)
 float View__GetDisplayAspect(View* self)
 {
     return 4.0f / 3.0f;
+}
+
+// Width of a pixel divided by its height. Lost in the link, because nothing calls it: the constant is retail's, the code is a guess.
+float View__Dropped1(View* self)
+{
+    return 1.0f;
 }
 
 void fn_802B4108() {}
@@ -373,6 +372,25 @@ void DebugDraw__Capsule(const Vec3f* from, const Vec3f* to, float radius, const 
         DebugDraw__QueueLine(&points[j], &points[j + 1], color);
     }
     DebugDraw__QueueLine(&points[j], &points[0], color);
+}
+
+// Draws a mark on the screen, and another one with a text. Lost in the link, because nothing calls them: the constants are retail's,
+// the code is a guess.
+void DebugDraw__Dropped1(const Vec3f* pos, const Color* color)
+{
+    Vec3f to = *pos;
+    to.x += 0.75f;
+    to.y += 0.2f;
+    to.z += 1.0f;
+    DebugDraw__QueueLine(pos, &to, color);
+}
+
+void DebugDraw__Dropped2(const char* text, const Color* color)
+{
+    if (strcmp(text, "1000")) return;
+    Vec3f from(2.0f, -2.0f, 1.0f);
+    Vec3f to(-0.5f, 0.0f, 1.0f);
+    DebugDraw__QueueLine(&from, &to, color);
 }
 
 // Constructs a view with values of its own instead of those of the display.

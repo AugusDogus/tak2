@@ -33,6 +33,7 @@ static S32 lbl_803A96BC[] = { 0, 1, 2, 4 };
 TexBind* gBoundTextures[8];                    // texture bound to each unit
 U16 gRenderTargetTexture;                      // texture that the frame buffer is copied to
 S32 gTexBindLocks;                             // TexLock: what cannot be changed
+static S32 lbl_804060C4;                       // no code uses it
 
 static inline TexBind* FindTexBind(TexBindTable* table, int id)
 {

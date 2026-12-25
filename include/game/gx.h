@@ -95,7 +95,7 @@ struct VertexDescList {
     S32 count;                   // 0xD8
 
     VertexDescList() { Clear(); }
-    void Clear();                // graphics/proc_model.cpp
+    void Clear();
     void Add(int attr, int type)
     {
         if (count < 26) {
@@ -106,5 +106,16 @@ struct VertexDescList {
     }
 };
 SIZE_CHECK(VertexDescList, 0xDC);
+
+// Behind the class, so that the constructor calls it.
+// Empties the list: every attribute becomes GX_VA_NULL.
+inline void VertexDescList::Clear()
+{
+    for (int i = 0; i < 27; i++) {
+        items[i].attr = GX_VA_NULL;
+        items[i].type = GX_NONE;
+    }
+    count = 0;
+}
 
 #endif

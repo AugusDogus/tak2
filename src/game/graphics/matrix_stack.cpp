@@ -127,6 +127,17 @@ extern "C" void Gfx__SetViewport(unsigned x, unsigned y, unsigned w, unsigned h)
     GXSetScissor(x, y, w, h);
 }
 
+// Turns the current matrix about the z axis. Lost in the link, because nothing calls it: the constants are retail's, the code is a guess.
+extern "C" void MatrixStack__Dropped1(float angle)
+{
+    Mtx44 m;
+    m.SetIdentity();
+    m.m[0][0] = m.m[1][1] = cosf(angle);
+    m.m[0][1] = sinf(angle);
+    m.m[1][0] = -m.m[0][1];
+    MatrixStack__MultMatrix(&m);
+}
+
 // Duplicates the current matrix.
 extern "C" void MatrixStack__Push()
 {

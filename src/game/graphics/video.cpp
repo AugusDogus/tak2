@@ -390,6 +390,26 @@ extern "C" void Gfx__DrawBlur()
     MatrixStack__Pop();
 }
 
+// Draws a grid on the ground, as a test. Lost in the link, because nothing calls it: the constants are retail's, the code is a guess.
+extern "C" void Gfx__Dropped2()
+{
+    Vec3f from, to;
+    RenderState__Change(kRenderState_KonstAlpha0, RenderState__FloatToBits(0.05f));
+    Color color = { 255, 255, 255, 255 };
+    from.Set(-500.0f, 0.0f, -500.0f);
+    to.Set(500.0f, 0.0f, -500.0f);
+    MatrixStack__Scale(1.0f, 1.0f, 1.0f);
+    for (int i = 0; i <= 20; i++) {
+        DebugDraw__QueueLine(&from, &to, &color);
+        from.z += 50.0f;
+        to.z += 50.0f;
+    }
+    MatrixStack__Scale(0.5f, 0.5f, 0.5f);
+    from.Set(-1000.0f, 0.0f, 0.0f);
+    to.Set(1000.0f, 0.0f, 0.0f);
+    DebugDraw__QueueLine(&from, &to, &color);
+}
+
 // Called at the end of a frame when gCallEndFrameHook is set; does nothing.
 extern "C" void fn_802B39F0() {}
 
@@ -422,6 +442,13 @@ extern "C" void Gfx__Clear(int flags, const Color* color, const float* rect)
     else RenderState__Change(kRenderState_DepthWrite, 0);
     GXCopyDisp(gScratchFrameBuffer, 1);
     GXSetColorUpdate(1);
+}
+
+// Prints a message of the checks in the debug version of the graphics library. Lost in the link, because nothing calls it: the text is
+// retail's, the code is a guess.
+extern "C" void Gfx__Dropped3(int level, unsigned id, const char* message)
+{
+    OSReport("Level %d, Warning %03d: %s\n", level, id, message);
 }
 
 // Called by the video interface before each retrace, in the interrupt: counts it and shows the new frame.

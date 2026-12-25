@@ -13,7 +13,7 @@ static Color4 gUnusedLightColors[8] = { { 0.0f } }; // no code uses it: the type
 RenderState gRenderStateCache[kRenderState_Count];
 
 // Float states are stored as their bits.
-union FloatBits {
+union StateBits {
     F32 f;
     S32 i;
 };
@@ -173,7 +173,7 @@ extern "C" void RenderState__SetDefaults()
 // Bits of a float, as the value of a render state.
 extern "C" int RenderState__FloatToBits(float value)
 {
-    FloatBits bits;
+    StateBits bits;
     bits.f = value;
     return bits.i;
 }
@@ -181,7 +181,7 @@ extern "C" int RenderState__FloatToBits(float value)
 // Float from the value of a render state.
 extern "C" float RenderState__BitsToFloat(int value)
 {
-    FloatBits bits;
+    StateBits bits;
     bits.i = value;
     return bits.f;
 }
@@ -210,6 +210,16 @@ extern "C" void Gfx__UnpackColor(Color* color, unsigned packed)
     color->g = g;
     color->b = b;
     color->a = a;
+}
+
+// Unpacks a colour to 0..1 floats. Lost in the link, because nothing calls it: the constants are retail's, the code is a guess.
+extern "C" void Gfx__Dropped1(float* color, unsigned packed)
+{
+    int r = packed & 0xFF, g = (packed >> 8) & 0xFF, b = (packed >> 16) & 0xFF, a = packed >> 24;
+    color[0] = (float)r / 255.0f;
+    color[1] = (float)g / 255.0f;
+    color[2] = (float)b / 255.0f;
+    color[3] = (float)a / 255.0f;
 }
 
 // Called after every change of the cache; does nothing.
