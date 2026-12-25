@@ -616,6 +616,7 @@ GDSetTexCoordScale2	fn_80326EEC
 GDLoadTlut	fn_8032717C
 GDSetCurrentMtx	fn_803275DC
 VMInit	fn_803279A8
+__VMUnused	lbl_80406328
 __VMGetNumPagesInMRAM	fn_80327A44
 VMGetARAMSize	fn_80327A4C
 VMGetARAMBase	fn_80327A54
@@ -658,8 +659,10 @@ __VMBASESetupVMRegisters	fn_803289BC
 __VMBASESetupSDR1	fn_80328A10
 __VMBASESetupExceptionHandlers	fn_80328A58
 __VMBASEDSIExceptionHandler	fn_80328BD4
+__VMBASEDSIServiceExceptionPrep	fn_80328CC8
 __VMBASEDSIServiceException	fn_80328D18
 __VMBASEISIExceptionHandler	fn_80328D7C
+__VMBASEISIServiceExceptionPrep	fn_80328E70
 __VMBASEISIServiceException	fn_80328EBC
 SetStreamVolumePan	fn_80329098
 NGC_SoundVolume	fn_8032910C

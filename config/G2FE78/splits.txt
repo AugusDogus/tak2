@@ -28591,3 +28591,24 @@ dolphin/os/OSAlloc.c:
 	.data       start:0x803BE5F0 end:0x803BE988
 	.sdata      start:0x80405B38 end:0x80405B40
 	.sbss       start:0x80406370 end:0x80406380
+dolphin/vm/VM.c:
+	.text       start:0x803279A8 end:0x80327C88
+	.sdata      start:0x80405B18 end:0x80405B20
+	.sbss       start:0x80406310 end:0x80406330
+
+dolphin/vm/VMPageReplacement.c:
+	.text       start:0x80327C88 end:0x80327F9C
+	.sdata      start:0x80405B20 end:0x80405B28
+	.sbss       start:0x80406330 end:0x80406338
+
+dolphin/vm/VMMapping.c:
+	.text       start:0x80327F9C end:0x803282A8
+	.data       start:0x803B00A0 end:0x803B0108
+	.sbss       start:0x80406338 end:0x80406348
+
+dolphin/vmbase/VMBase.c:
+	.text       start:0x803282A8 end:0x80328F14
+	.sbss       start:0x80406348 end:0x80406364
+
+Runtime/runtime.c:
+	.text       start:0x80344790 end:0x80344828

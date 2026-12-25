@@ -44,6 +44,8 @@ FORCEACTIVE
     fn_803245CC
     /* GXInitLightSpot: unused, but in retail */
     fn_803215BC
+    /* dolphin/vm/VM.c: an unreferenced variable that retail kept */
+    lbl_80406328
 }
 
 FORCEFILES
