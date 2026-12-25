@@ -1,21 +1,18 @@
 #include "port/types.h"
 #include "math/vec.h"
-struct Bx { Vec3f mn, mx; };
-struct O { char pad[0x28]; Bx bx; };
-extern "C" void fn_8027B60C(O* o, Vec3f* p, int flag) {
-    if (flag) {
-        float x = p->x; if (o->bx.mn.x < x) x = o->bx.mn.x;
-        float y = p->y; if (o->bx.mn.y < y) y = o->bx.mn.y;
-        float z = p->z; if (o->bx.mn.z < z) z = o->bx.mn.z;
-        Vec3f t(x, y, z);
-        o->bx.mn = t;
-        float x2 = p->x; if (o->bx.mx.x > x2) x2 = o->bx.mx.x;
-        float y2 = p->y; if (o->bx.mx.y > y2) y2 = o->bx.mx.y;
-        float z2 = p->z; if (o->bx.mx.z > z2) z2 = o->bx.mx.z;
-        Vec3f t2(x2, y2, z2);
-        o->bx.mx = t2;
+static inline float Min(float a, float b) { if (b < a) return b; return a; }
+static inline float Max(float a, float b) { if (b > a) return b; return a; }
+static inline Vec3f Min(const Vec3f& a, const Vec3f& b) { return Vec3f(Min(a.x, b.x), Min(a.y, b.y), Min(a.z, b.z)); }
+static inline Vec3f Max(const Vec3f& a, const Vec3f& b) { return Vec3f(Max(a.x, b.x), Max(a.y, b.y), Max(a.z, b.z)); }
+struct Obj { char pad0[0x28]; Vec3f lo, hi; };
+// Grows the bounds of the model by a point, or starts them at that point.
+extern "C" void fn_8027B60C(Obj* o, const Vec3f* p, int grow)
+{
+    if (grow) {
+        o->lo = Min(*p, o->lo);
+        o->hi = Max(*p, o->hi);
     } else {
-        o->bx.mn = *p;
-        o->bx.mx = *p;
+        o->lo = *p;
+        o->hi = *p;
     }
 }

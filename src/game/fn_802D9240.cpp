@@ -6,15 +6,13 @@
 // ppcdiff-run: --sane PPC_POKE=a1+0x114=1,a1+0x1a0=5,a1+0x1b0=0,a1+0x1b8=0x3f800000,a1+0x1a4=0x40000000 PPC_RETF=V=3.0
 // ppcdiff-run: --sane PPC_POKE=a1+0x114=1,a1+0x1a0=2,a1+0x1b0=0,a1+0x1b8=0x3f800000 PPC_RETF=V=30.0
 // ppcdiff-run: PPC_POKE=a1+0x114=0
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-#include "game/fcmp.h"
 #include "game/vtab.h"
 extern "C" {
 extern U32 lbl_803D5268[];               // frame time in ms
 void fn_802D2A60(void*);
 }
-struct W {
+struct Widget {
     char pad[0x198];
     VS8(a) VS8(b) VS1(c)
     virtual void SetHeight(float h);                 // 17
@@ -26,37 +24,47 @@ struct W {
     VS8(i) VS3(j)
     virtual float Height();                          // 65
 };
-// Update of a scrolling line list (s): after the base update, if visible: the parent's height gives the number of
-// lines that fit (line height +0x1b8); with more room than lines (+0x1a0) the parent is resized. The scroll offset
-// +0x1a4 advances by speed +0x1a8 * frame ms * 0.001 while the lines do not fit or mode +0x1b0 > 0, else it is 0.
-// Mode 2 moves the single block +0x19c left by the offset; otherwise each line (0x1ec apart) is placed at
-// line * height - offset, or hidden when outside 0..parent height.
-extern "C" void fn_802D9240(char* s)
+struct Line : Widget { char pad19c[0x1ec - 0x19c]; };
+struct List {
+    GP(Widget) parent;
+    char pad4[0x110];
+    S32 visible;                         // +0x114
+    char pad118[0x84];
+    GP(Line) lines;                      // +0x19c
+    S32 count;                           // +0x1a0
+    F32 scroll;                          // +0x1a4
+    F32 speed;                           // +0x1a8 per second
+    char pad1ac[4];
+    S32 mode;                            // +0x1b0 0 = scroll if too long, 1 = always, 2 = one block sideways
+    char pad1b4[4];
+    F32 lineHeight;                      // +0x1b8
+};
+// Update of a scrolling line list: the parent's height gives the number of lines that fit; with more room than lines
+// the parent is resized. The scroll offset advances while the lines do not fit or mode > 0, else it is 0. Mode 2
+// moves the single block left by the offset; otherwise each line is placed, or hidden when outside the parent.
+extern "C" void fn_802D9240(List* s)
 {
     fn_802D2A60(s);
-    if (F(S32, s, 0x114) == 0) return;
-    float h = F(GP(W), s, 0)->Height();
-    float lh = F(F32, s, 0x1b8);
-    float n = h / lh;
-    if (!OLe(n, (float)F(S32, s, 0x1a0))) F(GP(W), s, 0)->SetHeight(n * lh);
+    if (s->visible == 0) return;
+    float h = s->parent->Height();
+    float n = h / s->lineHeight;
+    if (!(n <= (float)s->count)) s->parent->SetHeight(n * s->lineHeight);
     float off;
-    if (OLt(n, (float)F(S32, s, 0x1a0)) || F(S32, s, 0x1b0) > 0) {
-        volatile float dt = (float)lbl_803D5268[0] * 0.001f;
-        off = F(F32, s, 0x1a8) * dt + F(F32, s, 0x1a4);
+    if (n < (float)s->count || s->mode > 0) {
+        float dt = (float)lbl_803D5268[0] * 0.001f;
+        off = s->speed * dt + s->scroll;
     } else
         off = 0.0f;
-    F(F32, s, 0x1a4) = off;
-    if (F(S32, s, 0x1b0) == 2) {
-        PORT_TEMP0(F32, x);
-        PORT_TEMP0(F32, y);
-        F(GP(W), s, 0x19c)->GetPos(&x, &y);
-        F(GP(W), s, 0x19c)->SetPos(x - F(F32, s, 0x1a4), 0.0f);
+    s->scroll = off;
+    if (s->mode == 2) {
+        F32 x, y;
+        s->lines->GetPos(&x, &y);
+        float nx = x - s->scroll; s->lines->SetPos(nx, 0.0f);
         return;
     }
-    for (int i = 0; i < F(S32, s, 0x1a0); i++) {
-        float y = F(F32, s, 0x1b8) * (float)i - F(F32, s, 0x1a4);
-        W* c = (W*)(F(GP(char), s, 0x19c) + i * 0x1ec);
-        if (OLt(y, 0.0f) || !OLe(y, h)) c->Hide();
-        else c->SetPos(0.0f, y);
+    for (int i = 0; i < s->count; i++) {
+        float y = s->lineHeight * (float)i - s->scroll;
+        if (y < 0.0f || !(y <= h)) s->lines[i].Hide();
+        else s->lines[i].SetPos(0.0f, y);
     }
 }

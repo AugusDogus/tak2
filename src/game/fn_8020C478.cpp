@@ -1,20 +1,28 @@
 #include "port/types.h"
 #include "math/vec.h"
-struct Out { S32 i0; char pad[0x2c - 4]; Vec3f mn, mx; };
-struct X { char pad[0x10]; Vec3f s; char padx[4]; GP(Mtx33) m; GP(Vec3f) c; };
-struct P { char pad[4]; GP(X) x; };
+static inline float X(const Vec3f& v) { return v.x; }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+struct Bounds {
+    S32 kind;
+    char pad4[0x2c - 4];
+    Vec3f lo, hi;
+    void Set(const Vec3f& c, const Vec3f& e) { lo = c - e; hi = c + e; }
+};
+struct Box { char pad0[0x10]; Vec3f ext; char pad1c[4]; GP(Mtx33) rot; GP(Vec3f) pos; };
+struct Shape { char pad0[4]; GP(Box) box; };
+struct Body { char pad0[0x5c]; GP(Shape) shape; };
 extern "C" float fabsf(float);
-extern "C" int fn_8020C478(char* o, Out* out) {
-    out->i0 = 2;
-    X* x = (*(GP(P)*)(o + 0x5c))->x;
-    float ex = x->s.x * fabsf(x->m->m[0]) + x->s.y * fabsf(x->m->m[3]) + x->s.z * fabsf(x->m->m[6]);
+// Axis-aligned bounds of the body's oriented box.
+extern "C" int fn_8020C478(Body* o, Bounds* out)
+{
+    Shape* s = o->shape;
+    out->kind = 2;
+    Box* b = s->box;
     Vec3f e;
-    e.x = ex;
-    e.y = x->s.x * fabsf(x->m->m[1]) + x->s.y * fabsf(x->m->m[4]) + x->s.z * fabsf(x->m->m[7]);
-    e.z = x->s.x * fabsf(x->m->m[2]) + x->s.y * fabsf(x->m->m[5]) + x->s.z * fabsf(x->m->m[8]);
-    Vec3f lo = *x->c - e;
-    out->mn = lo;
-    Vec3f hi = *x->c + e;
-    out->mx = hi;
+    e.x = X(b->ext) * fabsf(b->rot->m[0]) + Y(b->ext) * fabsf(b->rot->m[3]) + Z(b->ext) * fabsf(b->rot->m[6]);
+    e.y = X(b->ext) * fabsf(b->rot->m[1]) + Y(b->ext) * fabsf(b->rot->m[4]) + Z(b->ext) * fabsf(b->rot->m[7]);
+    e.z = X(b->ext) * fabsf(b->rot->m[2]) + Y(b->ext) * fabsf(b->rot->m[5]) + Z(b->ext) * fabsf(b->rot->m[8]);
+    out->Set(*b->pos, e);
     return 1;
 }

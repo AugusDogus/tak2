@@ -1,47 +1,41 @@
 #include "port/types.h"
 // ppcdiff-run: PPC_POKE=a1+0x90=0x91200000,a1+0x94=4,a1+0x98=3
-struct Cell { char pad[0xd0]; F32 h; F32 v2; F32 v; F32 k; };
-struct Grid { char pad[0x90]; GP(Cell) cells; S32 w; S32 h; char pad2[0x378 - 0x9c]; F32 damp; };
-extern "C" {
-extern F32 lbl_803D5278[];
-extern F32 lbl_8038A0F0[];
-extern F32 lbl_8038A0F4[];
-}
-static inline float Sample(Grid* g, int x, int y, float edge, float k, float& acc)
-{
-    if (x >= 0 && x < g->w && y >= 0 && y < g->h) {
-        acc += k;
-        return g->cells[y * g->w + x].h;
+extern "C" F32 lbl_803D5278[];
+struct Cell { char pad[0xd0]; F32 h; F32 step; F32 vel; F32 k; };
+struct Water {
+    float Height(int x, int y, float& n)
+    {
+        if (x < 0 || x >= w || y < 0 || y >= h) return 0.0f;
+        n += 1.0f;
+        return cells[x + y * w].h;
     }
-    return edge;
-}
-extern "C" void fn_802E5BAC(Grid* g)
+    char pad[0x90]; GP(Cell) cells; S32 w, h; char pad9c[0x378 - 0x9c]; F32 damp;
+};
+extern "C" void fn_802E5BAC(Water* g)
 {
     float dt = lbl_803D5278[0];
-    for (int y = 0; y < g->h; y++) {
-        for (int x = 0; x < g->w; x++) {
-            Cell* c = &g->cells[y * g->w + x];
-            float cnt = lbl_8038A0F0[0];
-            float a = Sample(g, x - 2, y, lbl_8038A0F0[0], lbl_8038A0F4[0], cnt);
-            float b = Sample(g, x, y - 2, lbl_8038A0F0[0], lbl_8038A0F4[0], cnt);
-            float d = Sample(g, x + 2, y, lbl_8038A0F0[0], lbl_8038A0F4[0], cnt);
-            float e = Sample(g, x, y + 2, lbl_8038A0F0[0], lbl_8038A0F4[0], cnt);
-            float f = Sample(g, x - 1, y, lbl_8038A0F0[0], lbl_8038A0F4[0], cnt);
-            float h = Sample(g, x, y - 1, lbl_8038A0F0[0], lbl_8038A0F4[0], cnt);
-            float i = Sample(g, x + 1, y, lbl_8038A0F0[0], lbl_8038A0F4[0], cnt);
-            float j = Sample(g, x, y + 1, lbl_8038A0F0[0], lbl_8038A0F4[0], cnt);
-            float sum = a + b + d + e + f + h + i + j;
-            float v = c->v + (sum - cnt * c->h);
-            v = v * g->damp;
-            c->v = v;
-            c->v2 = v * dt;
-            c->v = v;
+    int x, y;
+    for (y = 0; y < g->h; y++) {
+        for (x = 0; x < g->w; x++) {
+            Cell* c = &g->cells[x + y * g->w];
+            float n = 0.0f;
+            float a0 = g->Height(x - 2, y, n);
+            float a1 = g->Height(x, y - 2, n);
+            float a2 = g->Height(x + 2, y, n);
+            float a3 = g->Height(x, y + 2, n);
+            float a4 = g->Height(x - 1, y, n);
+            float a5 = g->Height(x, y - 1, n);
+            float a6 = g->Height(x + 1, y, n);
+            float a7 = g->Height(x, y + 1, n);
+            c->vel += a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7 - n * c->h;
+            c->vel *= g->damp;
+            c->step = c->vel * dt;
         }
     }
-    for (int y = 0; y < g->h; y++) {
-        for (int x = 0; x < g->w; x++) {
-            Cell* c = &g->cells[y * g->w + x];
-            c->h = c->h + c->k * c->v * dt;
+    for (y = 0; y < g->h; y++) {
+        for (x = 0; x < g->w; x++) {
+            Cell* c = &g->cells[x + y * g->w];
+            c->h += c->k * c->vel * dt;
         }
     }
 }

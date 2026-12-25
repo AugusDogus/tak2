@@ -1,51 +1,42 @@
 #include "port/types.h"
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+struct M4 { F32 m[4][4]; };
+static inline Vec3f operator*(const Vec3f& v, const M4& M) {
+    return Vec3f(v.x * M.m[0][0] + v.y * M.m[1][0] + v.z * M.m[2][0] + M.m[3][0],
+                 v.x * M.m[0][1] + v.y * M.m[1][1] + v.z * M.m[2][1] + M.m[3][1],
+                 v.x * M.m[0][2] + v.y * M.m[1][2] + v.z * M.m[2][2] + M.m[3][2]);
+}
+struct Buf { char pad0[0x24]; S32 stride; S32 pad28; GP(char) data; };
+struct Mesh { GP(Buf) buf; };
+struct Ref {
+    GP(Mesh) mesh; S32 index;
+    Vec3f& Pos() { return *(Vec3f*)(mesh->buf->data + index * mesh->buf->stride); }
+};
+struct Bone;
+struct Vert { Vec3f pos; char padc[0xd]; U8 flags; char pad1a[2]; };
+struct Model { S32 pad0; GP(Vert) verts; char pad8[0x20]; U16 vertCount; const Vec3f& Pos(int i) const { return verts[i].pos; } };
+struct Inst { GP(Ref) refs; Vec3f goal; Vec3f vel; S32 pad1c; GP(Bone) bone; };
+struct Owner { char pad0[0x10]; M4 mtx; };
+struct Sim { char pad0[0x28]; F32 stiff; F32 damp; };
+struct Obj { S32 pad0; GP(Model) model; GP(Owner) owner; GP(Inst) inst; char pad10[0x34]; GP(Sim) sim; };
 extern "C" {
-extern const F32 lbl_803833C0[];
-char* fn_802AE24C(char*);
-void fn_8027B60C(void*, void*, int);
+M4* fn_802AE24C(Bone*);
+void fn_8027B60C(Obj*, Vec3f*, int);
 }
-static inline Vec3f Xf(const Vec3f& v, const F32* m)
+// Puts every vertex at its rest place: through its bone if it has one, else through the owner's matrix.
+extern "C" void fn_80279F90(Obj* o)
 {
-    return Vec3f(v.x * m[0] + v.y * m[4] + v.z * m[8] + m[12],
-                 v.x * m[1] + v.y * m[5] + v.z * m[9] + m[13],
-                 v.x * m[2] + v.y * m[6] + v.z * m[10] + m[14]);
-}
-extern "C" void fn_80279F90(char* o)
-{
-    unsigned i = 0;
-    int vo = 0;
-    int eo = 0;
-    while (i < F(unsigned short, F(char*, o, 4), 0x28)) {
-        char* e = F(char*, o, 0xc) + eo;
-        char* P = F(char*, e, 0);
-        char* Q = F(char*, F(char*, P, 0), 0);
-        int idx = F(int, P, 4);
-        int n24 = F(int, Q, 0x24);
-        char* base = F(char*, Q, 0x2c);
-        int off = idx * n24;
-        char* dest = base + off;
-        char* src = e + 0x20;
-        if (F(char*, e, 0x20)) {
-            char* vp = F(char*, F(char*, o, 4), 4);
-            char* W = fn_802AE24C(F(char*, e, 0x20));
-            Vec3f w = Xf(F(Vec3f, vp, vo), (F32*)W);
-            Vec3f r = Xf(w, (F32*)(F(char*, o, 8) + 0x10));
-            F(Vec3f, base, off) = r;
+    for (unsigned i = 0; i < o->model->vertCount; i++) {
+        Vec3f& pos = o->inst[i].refs->Pos();
+        if (o->inst[i].bone) {
+            pos = o->model->Pos(i) * *fn_802AE24C(o->inst[i].bone) * o->owner->mtx;
         } else {
-            char* vp = F(char*, F(char*, o, 4), 4);
-            Vec3f r = Xf(F(Vec3f, vp, vo), (F32*)(F(char*, o, 8) + 0x10));
-            F(Vec3f, base, off) = r;
-            char* ee = F(char*, o, 0xc) + eo;
-            float z = lbl_803833C0[0];
-            F(float, ee, 0x10) = z;
-            F(float, ee, 0x18) = z;
-            F(float, ee, 0x14) = z;
+            pos = o->model->Pos(i) * o->owner->mtx;
+            Vec3f& v = o->inst[i].vel;
+            v.x = 0.0f;
+            v.y = 0.0f;
+            v.z = 0.0f;
         }
-        fn_8027B60C(o, dest, i != 0);
-        i++;
-        vo += 0x1c;
-        eo += 0x24;
+        fn_8027B60C(o, &pos, i ? 1 : 0);
     }
 }

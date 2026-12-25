@@ -1,4 +1,3 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_FEWVALS=3 PPC_ARGS=a3=2,a4=2 PPC_POKE=a2+0x94=5,a2+0x98=5,a2+0xac=0x91400000,0x91400024=0x10,0x9140002c=0x91410000
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a3=2,a4=2 PPC_POKE=a2+0x94=5,a2+0x98=5,a2+0xac=0x91400000,0x91400024=0x10,0x9140002c=0x91410000
 // ppcdiff-run: PPC_FEWVALS=3 PPC_ARGS=a3=0,a4=0 PPC_POKE=a2+0x94=5,a2+0x98=5,a2+0xac=0x91400000,0x91400024=0x10,0x9140002c=0x91410000
@@ -15,50 +14,62 @@
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a3=3,a4=1 PPC_POKE=a2+0x94=5,a2+0x98=5,a2+0xac=0x91400000,0x91400024=0x10,0x9140002c=0x91410000
 // ppcdiff-run: PPC_FEWVALS=3 PPC_ARGS=a3=1,a4=3 PPC_POKE=a2+0x94=5,a2+0x98=5,a2+0xac=0x91400000,0x91400024=0x10,0x9140002c=0x91410000
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a3=1,a4=3 PPC_POKE=a2+0x94=5,a2+0x98=5,a2+0xac=0x91400000,0x91400024=0x10,0x9140002c=0x91410000
+#include "port/types.h"
 #include "math/vec.h"
-#include "game/cross.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" {
-extern const F32 lbl_8038A0E8[];
-extern const F32 lbl_8038A0EC[];
-}
-static inline F32* Cell(char* g, int x, int y)
+// Cross product with cofactors, proved by fn_801B1D18, fn_801B5CF8, fn_801B05A4, fn_801B299C. Needs port/types.h, math/vec.h.
+static inline float X(const Vec3f& v) { return v.x; }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline void SetCross(Vec3f& r, const Vec3f& a, const Vec3f& b)
 {
-    if (x >= 0 && x < F(int, g, 0x94) && y >= 0 && y < F(int, g, 0x98))
-        return (F32*)(F(char*, F(char*, g, 0xac), 0x2c) + (x + y * F(int, g, 0x94)) * F(int, F(char*, g, 0xac), 0x24));
-    return 0;
+    r.Set(Y(a) * Z(b) - Y(b) * Z(a), -(X(a) * Z(b) - X(b) * Z(a)), X(a) * Y(b) - X(b) * Y(a));
 }
+static inline Vec3f Cross(const Vec3f& a, const Vec3f& b) { Vec3f r; SetCross(r, a, b); return r; }
+struct VbDesc { char pad[0x24]; S32 stride; S32 v28; GP(char) data; };
+struct VertBuf {
+    GP(VbDesc) d;
+    Vec3f& Pos(int i) { return *(Vec3f*)(d->data + i * d->stride); }
+};
+struct Water {
+    char pad[0x94]; S32 w, h; F32 dx, dy, idx, idy; VertBuf mesh;
+    Vec3f* At(int x, int y)
+    {
+        if (x < 0 || x >= w || y < 0 || y >= h) return 0;
+        return &mesh.Pos(x + y * w);
+    }
+};
 // Surface normal of a grid vertex: normalised sum of the cross products of consecutive neighbour offsets.
-extern "C" Vec3f fn_802E4ED0(char* g, int x, int y)
+extern "C" Vec3f fn_802E4ED0(Water* g, int x, int y)
 {
-    float zero = lbl_8038A0E8[0];
-    Vec3f acc(zero, zero, zero);
-    F32* pos = (F32*)(F(char*, F(char*, g, 0xac), 0x2c) + (x + y * F(int, g, 0x94)) * F(int, F(char*, g, 0xac), 0x24));
-    F32* n[8];
-    n[0] = Cell(g, x + 1, y);
-    n[1] = Cell(g, x + 1, y + 1);
-    n[2] = Cell(g, x, y + 1);
-    n[3] = Cell(g, x - 1, y + 1);
-    n[4] = Cell(g, x - 1, y);
-    n[5] = Cell(g, x - 1, y - 1);
-    n[6] = Cell(g, x, y - 1);
-    n[7] = Cell(g, x + 1, y - 1);
-    Vec3f D[8];
-    for (int k = 0; k < 8; k++) {
-        if (n[k])
-            D[k] = Vec3f(n[k][0] - pos[0], n[k][1] - pos[1], n[k][2] - pos[2]);
-    }
-    for (int k = 0; k < 8; k++) {
-        int j = (k + 1) & 7;
-        if (n[k] && n[j]) {
-            Vec3f c = Cross(D[k], D[j]);
-            acc = Vec3f(acc.x + c.x, acc.y + c.y, acc.z + c.z);
-        }
-    }
-    float sx = acc.x * acc.x;
-    float sy = acc.y * acc.y;
-    float sz = acc.z * acc.z;
-    float len = fn_8018CF54((sx + sy) + sz);
-    float inv = lbl_8038A0EC[0] / len;
-    return Vec3f(acc.x * inv, acc.y * inv, acc.z * inv);
+    Vec3f* c = &g->mesh.Pos(x + y * g->w);
+    Vec3f n(0.0f, 0.0f, 0.0f);
+    Vec3f* p[8];
+    p[0] = g->At(x + 1, y);
+    p[1] = g->At(x + 1, y + 1);
+    p[2] = g->At(x, y + 1);
+    p[3] = g->At(x - 1, y + 1);
+    p[4] = g->At(x - 1, y);
+    p[5] = g->At(x - 1, y - 1);
+    p[6] = g->At(x, y - 1);
+    p[7] = g->At(x + 1, y - 1);
+    Vec3f d[8];
+    if (p[0]) d[0] = *p[0] - *c;
+    if (p[1]) d[1] = *p[1] - *c;
+    if (p[2]) d[2] = *p[2] - *c;
+    if (p[3]) d[3] = *p[3] - *c;
+    if (p[4]) d[4] = *p[4] - *c;
+    if (p[5]) d[5] = *p[5] - *c;
+    if (p[6]) d[6] = *p[6] - *c;
+    if (p[7]) d[7] = *p[7] - *c;
+    if (p[0] && p[1]) n += Cross(d[0], d[1]);
+    if (p[1] && p[2]) n += Cross(d[1], d[2]);
+    if (p[2] && p[3]) n += Cross(d[2], d[3]);
+    if (p[3] && p[4]) n += Cross(d[3], d[4]);
+    if (p[4] && p[5]) n += Cross(d[4], d[5]);
+    if (p[5] && p[6]) n += Cross(d[5], d[6]);
+    if (p[6] && p[7]) n += Cross(d[6], d[7]);
+    if (p[7] && p[0]) n += Cross(d[7], d[0]);
+    float l = n.Length();
+    n *= 1.0f / l;
+    return n;
 }

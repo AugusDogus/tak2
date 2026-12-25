@@ -1,64 +1,35 @@
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-struct V3 { float x, y, z; };
-union FB { float f; unsigned u; };
-struct S2 { char pad[0x14]; int kind; char pad2[4]; };
-struct S1 { char pad[0x1c]; S2* s; };
-struct B { char pad[0x1c]; S1* s; };
-struct O { char pad[0x34]; V3 p; char pad2[0x260 - 0x40]; int f260; };
+#include "port/types.h"
+#include "math/vec.h"
+struct TypeId { S32 id, mask; };
+struct Shape { char pad0[0x14]; S32 kind; };
+struct Body { char pad0[0x1c]; GP(Shape) shape; };
+struct Hit { char pad0[0x1c]; GP(Body) body; };
+struct Thing { S32 flags; };
+struct Actor { char pad0[0x34]; Vec3f pos; char pad40[0x260 - 0x40]; S32 touched; };
 extern "C" {
-extern unsigned lbl_803C5CFC[];
-extern float lbl_8037DCC4[];
-extern float lbl_8037DCC8[];
-V3* fn_8022E5A8(void*);
-float fn_8018CF54(float);
-void fn_8020B2D8(O*, V3*, V3*, int, void*);
+extern TypeId lbl_803C5CFC[2];
+const Vec3f& fn_8022E5A8(Shape*);
+int fn_8020B2D8(Actor*, Vec3f*, Vec3f*, int, Thing*);
 }
-extern "C" void fn_8020B0E4(O* o, unsigned* a, B* b)
+static inline bool Normalize(Vec3f& v)
 {
-    void* mark = 0;
-    if ((a[0] & lbl_803C5CFC[1]) == lbl_803C5CFC[0])
-        mark = a;
-    V3 pos = o->p;
-    V3 dir;
-    dir.x = lbl_8037DCC4[0];
-    dir.z = lbl_8037DCC4[0];
-    float B2 = lbl_8037DCC8[0];
-    dir.y = B2;
-    if (b->s && b->s->s->kind == 2) {
-        V3* v = fn_8022E5A8(b->s->s);
-        dir = *v;
-        V3 sq;
-        sq.x = dir.x * dir.x;
-        sq.y = dir.y * dir.y;
-        sq.z = dir.z * dir.z;
-        FB len;
-        FB one;
-        len.f = fn_8018CF54(sq.x + sq.y + sq.z);
-        one.f = B2;
-        unsigned ea = (len.u << 1) >> 24;
-        int tiny;
-        if (ea != 0) {
-            unsigned eb = (one.u << 1) >> 24;
-            tiny = eb >= ea + 0x7f;
-        } else {
-            tiny = 1;
-        }
-        int ok = 0;
-        if (!tiny) {
-            float k = lbl_8037DCC8[0] / len.f;
-            V3 n;
-            n.x = dir.x * k;
-            n.z = dir.z * k;
-            n.y = dir.y * k;
-            dir = n;
-            ok = 1;
-        }
-        if (!ok) {
-            dir.z = lbl_8037DCC4[0];
-            dir.y = lbl_8037DCC8[0];
-            dir.x = lbl_8037DCC4[0];
-        }
+    float l = v.Length();
+    if (IsZero(l, 1.0f)) return false;
+    v *= 1.0f / l;
+    return true;
+}
+static inline Thing* Cast(Thing* t) { return (t->flags & lbl_803C5CFC[0].mask) == lbl_803C5CFC[0].id ? t : 0; }
+// Reports a hit by t: at the actor's position, along the normal of the shape that was hit (up when there is none).
+extern "C" void fn_8020B0E4(Actor* o, Thing* t, Hit* hit)
+{
+    Thing* mark = Cast(t);
+    Vec3f pos = o->pos;
+    Vec3f dir(0.0f, 1.0f, 0.0f);
+    if (hit->body && hit->body->shape->kind == 2) {
+        dir = fn_8022E5A8(hit->body->shape);
+        if (!Normalize(dir)) dir.Set(0.0f, 1.0f, 0.0f);
     }
     fn_8020B2D8(o, &pos, &dir, 0, mark);
-    o->f260 = 1;
+    o->touched = 1;
 }

@@ -139,152 +139,193 @@
 // ppcdiff-run: PPC_ARGFILL=1 PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000,a2=0x92010000,a3=0x92010100,a4=0x92010200,a5=0x92010210 PPC_POKE=0x92010000=0x3f84421c,0x92010004=0x3fa87bf5,0x92010008=0x3e290308,0x92010100=0xbf35b5d6,0x92010104=0xbe8ad44d,0x92010108=0xbf266e1a,0x9200001c=0x92100000,0x9210001c=0x92200000,0x92100028=0x92100100,0x92200014=0x3,0x92200020=0x0,0x92200018=0x92200400,0x92200404=0xbf814833,0x92200410=0x3f814833,0x92200408=0xbf9665de,0x92200414=0x3f9665de,0x9220040c=0xbee6f8ab,0x92200418=0x3ee6f8ab,0x92200420=0x92200500,0x92200424=0x92200540,0x92200500=0x3e152d4f,0x92200504=0x3f7d36d2,0x92200508=0x3ca88725,0x9220050c=0xbeb105b7,0x92200510=0x3d902552,0x92200514=0xbf6f8904,0x92200518=0xbf6d4c99,0x9220051c=0x3e044c91,0x92200520=0x3eb45882,0x92200540=0x3f18bd88,0x92200544=0x4025448e,0x92200548=0x3fa98fc6,0x9220001c=0x92200600,0x92200604=0xbed89a69,0x92200610=0x3ed89a69,0x92200608=0xbfa9c823,0x92200614=0x3fa9c823,0x9220060c=0xbf38642e,0x92200618=0x3f38642e,0x92200620=0x92200700,0x92200624=0x92200740,0x92200700=0x3dc088fe,0x92200704=0xbf1c8474,0x92200708=0x3f4924fb,0x9220070c=0xbe92522a,0x92200710=0x3f3d4b2d,0x92200714=0x3f1c0cae,0x92200718=0xbf7423d6,0x9220071c=0xbe904ee7,0x92200720=0xbdd7796c,0x92200740=0x4013c3a6,0x92200744=0x3f5b7468,0x92200748=0x3f466c2c,0x922000ac=0x92200800,0x92200818=0x3,0x92200820=0x92200840,0x92200840=0xbee470d1,0x92200844=0x3fcc663c,0x92200848=0x3ebb1454,0x9220084c=0x3f05cdb6,0x92200850=0x40409664,0x92200854=0xbf255af7,0x92200858=0x401f458d,0x9220085c=0x4025f443,0x92200860=0x40075ef7,0x922000a8=0x92200900,0x92200918=0x0,0x92200920=0x92200940,0x922000b4=0x5,0x92200178=0x3ef5a198,0x9220017c=0x4009c388,0x92200180=0xbe9d5aa2,0x92200184=0x3f17f4df,0x92200188=0x401b5907,0x9220018c=0xbfa80708,0x92200190=0x3fe6b3c4,0x92200194=0x402ce06c,0x92200198=0x3fb035f2,0x9220019c=0x3ff443d8,0x922001a0=0x3fb36b08,0x922001a4=0xbf96ae33,0x922001a8=0x3f881e41,0x922001ac=0x404140ef,0x922001b0=0xbf60a8e7,0x9210011c=0x92201000,0x92100128=0x0,0x92201014=0x3,0x92201020=0x10,0x92201018=0x92201400,0x92201404=0xbf1e98d3,0x92201410=0x3f1e98d3,0x92201408=0xbf3027bb,0x92201414=0x3f3027bb,0x9220140c=0xbf5917dd,0x92201418=0x3f5917dd,0x92201420=0x92201500,0x92201424=0x92201540,0x92201500=0xbeef1f38,0x92201504=0xbe0e55d4,0x92201508=0xbf5f8d02,0x9220150c=0x3f0979b5,0x92201510=0xbf54446f,0x92201514=0xbe1ef37e,0x92201518=0xbf33d683,0x9220151c=0xbf0a9bd5,0x92201520=0x3eec7d93,0x92201540=0x4006141c,0x92201544=0x3f2ed6d7,0x92201548=0x3f4977d1,0x9220101c=0x92201600,0x92201604=0xbf1ecd72,0x92201610=0x3f1ecd72,0x92201608=0xbf56f39d,0x92201614=0x3f56f39d,0x9220160c=0xbf942911,0x92201618=0x3f942911,0x92201620=0x92201700,0x92201624=0x92201740,0x92201700=0xbecf16c5,0x92201704=0xbe952e47,0x92201708=0xbf5decdd,0x9220170c=0x3f0068a2,0x92201710=0x3f38d04e,0x92201714=0xbef40ee6,0x92201718=0x3f43c505,0x9220171c=0xbf20ac94,0x92201720=0xbe155985,0x92201740=0x3fe3ae09,0x92201744=0x3fd5ceec,0x92201748=0x3fc15955,0x922010ac=0x92201800,0x92201818=0x1,0x92201820=0x92201840,0x92201840=0x3fbf3ce9,0x92201844=0x3f594165,0x92201848=0xbf43e409,0x922010a8=0x92201900,0x92201918=0x1,0x92201920=0x92201940,0x92201940=0x3fd7027d,0x92201944=0x3eb5eb75,0x92201948=0x40027df1,0x922010b4=0x5,0x92201178=0x3f3fd5e7,0x9220117c=0x3fa3740c,0x92201180=0x3ff98c2d,0x92201184=0x3f3bff03,0x92201188=0x40094dab,0x9220118c=0xbfcb101d,0x92201190=0x4040cf33,0x92201194=0x3fa85bec,0x92201198=0xbfe71df7,0x9220119c=0x3f90e8bb,0x922011a0=0x3fe5b215,0x922011a4=0x3fe71a4c,0x922011a8=0x3ec71f37,0x922011ac=0x3d967348,0x922011b0=0xbf846c07
 // ppcdiff-run: PPC_ARGFILL=1 PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000,a2=0x92010000,a3=0x92010100,a4=0x92010200,a5=0x92010210 PPC_POKE=0x92010000=0xbfa8effd,0x92010004=0x3f827aea,0x92010008=0xbfb66350,0x92010100=0x3f049825,0x92010104=0x3f10c286,0x92010108=0x3f245093,0x9200001c=0x92100000,0x9210001c=0x92200000,0x92100028=0x92100100,0x92200014=0x3,0x92200020=0x8,0x92200018=0x92200400,0x92200404=0xbf6d0499,0x92200410=0x3f6d0499,0x92200408=0xbf47976e,0x92200414=0x3f47976e,0x9220040c=0xbea6aa35,0x92200418=0x3ea6aa35,0x92200420=0x92200500,0x92200424=0x92200540,0x92200500=0x3f35945d,0x92200504=0xbe0fe541,0x92200508=0xbf30d5db,0x9220050c=0xbeb1b997,0x92200510=0x3f48836f,0x92200514=0xbf040988,0x92200518=0x3f1d0fc2,0x9220051c=0x3f1b094a,0x92200520=0x3f01bc68,0x92200540=0xbf323a35,0x92200544=0x3f0a451a,0x92200548=0x3d8730da,0x9220001c=0x92200600,0x92200604=0xbf93d5a0,0x92200610=0x3f93d5a0,0x92200608=0xbf37349b,0x92200614=0x3f37349b,0x9220060c=0xbfa0424f,0x92200618=0x3fa0424f,0x92200620=0x92200700,0x92200624=0x92200740,0x92200700=0x3d81aa71,0x92200704=0xbd6d71d1,0x92200708=0x3f7f0e15,0x9220070c=0xbf3e1ad0,0x92200710=0xbf2b70b3,0x92200714=0x3c06c1c4,0x92200718=0x3f2aaf71,0x9220071c=0xbf3d894c,0x92200720=0xbdaeff9b,0x92200740=0xbedbeba6,0x92200744=0xbeb20462,0x92200748=0xbf8bdbc3,0x922000ac=0x92200800,0x92200818=0x0,0x92200820=0x92200840,0x922000a8=0x0,0x92200918=0x1,0x92200920=0x92200940,0x92200940=0xbfec936d,0x92200944=0x3f4482db,0x92200948=0xbf62aa7c,0x922000b4=0x0,0x9210011c=0x92201000,0x92100128=0x0,0x92201014=0x1,0x92201020=0x0,0x92201018=0x92201400,0x92201404=0xbf93570a,0x92201410=0x3f93570a,0x92201408=0xbf17c101,0x92201414=0x3f17c101,0x9220140c=0xbfb5364d,0x92201418=0x3fb5364d,0x92201420=0x92201500,0x92201424=0x92201540,0x92201500=0xbf28aecc,0x92201504=0x3d6d6088,0x92201508=0xbf3ffeab,0x9220150c=0xbe640379,0x92201510=0x3f6ff3ed,0x92201514=0x3e893f7b,0x92201518=0x3f37efce,0x9220151c=0x3eaff015,0x92201520=0xbf1ace36,0x92201540=0xbfa60984,0x92201544=0x40168ef7,0x92201548=0xbe859eca,0x9220101c=0x92201600,0x92201604=0xbf5b58a7,0x92201610=0x3f5b58a7,0x92201608=0xbf1e048e,0x92201614=0x3f1e048e,0x9220160c=0xbf4c164b,0x92201618=0x3f4c164b,0x92201620=0x92201700,0x92201624=0x92201740,0x92201700=0x3f6c5c8e,0x92201704=0x3eb2a992,0x92201708=0x3e2465c2,0x9220170c=0xbcdbf45a,0x92201710=0xbeb7747d,0x92201714=0x3f6ee743,0x92201718=0x3ec42eef,0x9220171c=0xbf5dae11,0x92201720=0xbea495aa,0x92201740=0xbee6d3bf,0x92201744=0x3f9f0571,0x92201748=0xc016d792,0x922010ac=0x92201800,0x92201818=0x0,0x92201820=0x92201840,0x922010a8=0x92201900,0x92201918=0x0,0x92201920=0x92201940,0x922010b4=0x5,0x92201178=0xc0100adc,0x9220117c=0xbf3c6141,0x92201180=0xbff2723e,0x92201184=0xbfd217c1,0x92201188=0x40202f50,0x9220118c=0xc0473016,0x92201190=0xc041c078,0x92201194=0xbf555e76,0x92201198=0xbef2ae51,0x9220119c=0xc03e0b54,0x922011a0=0xbe19486e,0x922011a4=0x3ed0e59f,0x922011a8=0xbfeb24a5,0x922011ac=0x3fe31388,0x922011b0=0xbffd953d
 // ppcdiff-plain: off unsteered random memory gives random vertex counts and endless node chains (+0x1c/+0x28), so every plain trial hits the step limit; the 140 steered runs build the shapes
-// fn_802C217C: penetration range of the plane (point P, normal N) against the shapes of the contact pair list `pair` (+0x1c first
-// node, node +0x1c shape, +0x28 next). *outA = -(lowest support depth), *outB = highest point height above the plane.
-//  type 2 (box A = shape+0x18: +0x10 half extents, +0x20 Mtx33*, +0x24 Vec3f* centre): support depth -|n|.ext - n.p in box space;
-//         then the contact point lists shape+0xac (built by fn_80230130) and shape+0xa8 (fn_8022F704) raise *outB.
-//  type 3 (boxes A = +0x18 and B = +0x1c, local bounds min +4 / max +0x10): the corner of B deepest along -N and the corner of A
-//         highest along N; when both lie inside the other box they give the range, otherwise the cached intersection points
-//         (relative frame at shape+0x74, points from shape+0x178, built once by fn_8022A118 / fn_8020EA44) do, with the corners
-//         that are inside replacing their end.
+// Range of a contact along the normal N of a plane through P, over all shape pairs of the contact:
+// *back = -(lowest support depth), *front = highest point above the plane.
 #include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
-#define F(T, p, off) PORT_F(T, p, off)
+struct M33 : Mtx33 {
+    M33() {}
+    // *this times the transpose of b
+    M33 MulT(const M33& b) const
+    {
+        M33 t;
+        t.m[0] = m[0] * b.m[0] + m[1] * b.m[1] + m[2] * b.m[2];
+        t.m[1] = m[0] * b.m[3] + m[1] * b.m[4] + m[2] * b.m[5];
+        t.m[2] = m[0] * b.m[6] + m[1] * b.m[7] + m[2] * b.m[8];
+        t.m[3] = m[3] * b.m[0] + m[4] * b.m[1] + m[5] * b.m[2];
+        t.m[4] = m[3] * b.m[3] + m[4] * b.m[4] + m[5] * b.m[5];
+        t.m[5] = m[3] * b.m[6] + m[4] * b.m[7] + m[5] * b.m[8];
+        t.m[6] = m[6] * b.m[0] + m[7] * b.m[1] + m[8] * b.m[2];
+        t.m[7] = m[6] * b.m[3] + m[7] * b.m[4] + m[8] * b.m[5];
+        t.m[8] = m[6] * b.m[6] + m[7] * b.m[7] + m[8] * b.m[8];
+        return t;
+    }
+};
+struct M4 {
+    F32 m[16];
+    M4() {}
+    void Set(M33 a)
+    {
+        m[0] = a.m[0]; m[1] = a.m[1]; m[2] = a.m[2]; m[3] = 0.0f;
+        m[4] = a.m[3]; m[5] = a.m[4]; m[6] = a.m[5]; m[7] = 0.0f;
+        m[8] = a.m[6]; m[9] = a.m[7]; m[10] = a.m[8]; m[11] = 0.0f;
+        m[12] = 0.0f; m[13] = 0.0f; m[14] = 0.0f; m[15] = 1.0f;
+    }
+};
+static inline Vec3f Rows(const Vec3f& v, const Mtx33& M)
+{
+    return Vec3f(v.x * M.m[0] + v.y * M.m[1] + v.z * M.m[2],
+                 v.x * M.m[3] + v.y * M.m[4] + v.z * M.m[5],
+                 v.x * M.m[6] + v.y * M.m[7] + v.z * M.m[8]);
+}
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
+static inline Vec3f Abs(const Vec3f& v) { return Vec3f(__builtin_fabsf(v.x), __builtin_fabsf(v.y), __builtin_fabsf(v.z)); }
+struct Bounds {
+    Vec3f lo, hi;
+    const Vec3f& Lo() const { return lo; }
+    const Vec3f& Hi() const { return hi; }
+    bool Contains(const Vec3f& p) const
+    {
+        return !(p.x < Lo().x) && !(p.x > Hi().x) && !(p.y < Lo().y) && !(p.y > Hi().y) && !(p.z < Lo().z) && p.z <= Hi().z;
+    }
+    // Corner furthest against n
+    Vec3f Lowest(const Vec3f& n) const
+    {
+        Vec3f s = hi;
+        if (!(n.x >= 0.0f)) s.x = -s.x;
+        if (!(n.y >= 0.0f)) s.y = -s.y;
+        if (!(n.z >= 0.0f)) s.z = -s.z;
+        return s;
+    }
+    // Corner furthest along n
+    Vec3f Highest(const Vec3f& n) const
+    {
+        Vec3f s = hi;
+        if (!(n.x <= 0.0f)) s.x = -s.x;
+        if (!(n.y <= 0.0f)) s.y = -s.y;
+        if (!(n.z <= 0.0f)) s.z = -s.z;
+        return s;
+    }
+};
+struct Box {
+    S32 type;
+    Bounds box;
+    F32 radius;
+    GP(M33) rot;
+    GP(Vec3f) pos;
+    bool Contains(const Vec3f& p) const { return box.Contains(Rows(p - *pos, *rot).Ref()); }
+    const Vec3f& Pos() const { return *pos; }
+    Vec3f Lowest(const Vec3f& n) const { return (box.Lowest(Rows(n, *rot)) * *rot).Ref() + Pos(); }
+    Vec3f Highest(const Vec3f& n) const { return (box.Highest(Rows(n, *rot)) * *rot).Ref() + Pos(); }
+};
+// Lowest support point of the box with half extents `hi` against a plane: p a point of the plane, n its normal, both in box space.
+static inline float Depth2(const Vec3f& hi, const Vec3f& p, const Vec3f& n) { return -Dot(hi, Abs(n).Ref()) - Dot(n, p); }
+static inline float Depth(Box* b, const Vec3f& P, const Vec3f& N)
+{
+    return Depth2(b->box.hi, Rows(P - *b->pos, *b->rot), Rows(N, *b->rot));
+}
+struct PointArray {
+    char pad[0x18];
+    S32 count, cap;
+    GP(Vec3f) data;
+    int Count() const { return count; }
+    const Vec3f& At(int i) const { return data[i]; }
+};
+struct Pair;
 extern "C" {
-extern F32 lbl_80384A98[], lbl_80384A9C[], lbl_80384AA0[], lbl_80384AA4[];
-extern U32 lbl_80407024, lbl_80407028, lbl_80407040, lbl_80407044;
-void fn_80230130(char* sh);
-void fn_8022F704(char* sh);
-void fn_8022A118(char* sh, F32* m, char* ext, char* box, int base);   // in a2=16 a3=3
-void fn_8020EA44(F32* m, F32* inv);   // in a1=16 out a2=16
+extern S32 lbl_80407024, lbl_80407028, lbl_80407040, lbl_80407044;
+void fn_80230130(Pair*);
+void fn_8022F704(Pair*);
+void fn_8022A118(Pair*, M4*, Vec3f*, Box*, int);   // in a2=16 a3=3
+int fn_8020EA44(M4*, M4*);   // in a1=16 out a2=16
 }
-#define K0 lbl_80384A98[0]
-
-static inline Vec3f LdV(const char* p, int off) { return Vec3f(F(F32, p, off), F(F32, p, off + 4), F(F32, p, off + 8)); }
-// rows of R times v (world direction -> box space)
-static inline Vec3f Rows(const char* R, const Vec3f& v) {
-    return Vec3f(v.z * F(F32, R, 8) + (v.x * F(F32, R, 0) + v.y * F(F32, R, 4)),
-                 v.z * F(F32, R, 0x14) + (v.x * F(F32, R, 0xc) + v.y * F(F32, R, 0x10)),
-                 v.z * F(F32, R, 0x20) + (v.x * F(F32, R, 0x18) + v.y * F(F32, R, 0x1c)));
-}
-// v times R (box space -> world direction)
-static inline Vec3f Cols(const char* R, const Vec3f& v) {
-    return Vec3f(v.z * F(F32, R, 0x18) + (v.x * F(F32, R, 0) + v.y * F(F32, R, 0xc)),
-                 v.z * F(F32, R, 0x1c) + (v.x * F(F32, R, 4) + v.y * F(F32, R, 0x10)),
-                 v.z * F(F32, R, 0x20) + (v.x * F(F32, R, 8) + v.y * F(F32, R, 0x14)));
-}
-static inline float Dot(const Vec3f& a, const Vec3f& b) { Vec3f t(a.x * b.x, a.y * b.y, a.z * b.z); return t.Ref().Sum(); }
-// box b's corner that is furthest along -n (neg) or +n
-static inline Vec3f Corner(char* b, const Vec3f& n, int neg) {
-    char* R = F(char*, b, 0x20);
-    Vec3f nl = Rows(R, n);
-    Vec3f s = LdV(b, 0x10);
-    if (neg) {
-        if (!OGe(nl.x, K0)) s.x = -s.x;
-        if (!OGe(nl.y, K0)) s.y = -s.y;
-        if (!OGe(nl.z, K0)) s.z = -s.z;
-    } else {
-        if (!OLe(nl.x, K0)) s.x = -s.x;
-        if (!OLe(nl.y, K0)) s.y = -s.y;
-        if (!OLe(nl.z, K0)) s.z = -s.z;
+struct Pair {
+    char pad[0x14];
+    S32 kind;
+    GP(Box) a;
+    GP(Box) b;                  // kind 3
+    U32 flags;
+    char pad24[0x74 - 0x24];
+    M4 rel;                     // kind 3
+    S32 count;
+    char padb8[0x178 - 0xb8];
+    Vec3f points[48];
+    // kind 2
+    PointArray* Crossings() { if (!(flags & lbl_80407040)) fn_8022F704(this); return PORT_F(GP(PointArray), this, 0xa8); }
+    PointArray* Vertices() { if (!(flags & lbl_80407044)) fn_80230130(this); return PORT_F(GP(PointArray), this, 0xac); }
+    // kind 3
+    void FindPoints()
+    {
+        if (!(flags & lbl_80407028)) {
+            count = 0;
+            if (!(flags & lbl_80407024)) {
+                rel.Set(a->rot->MulT(*b->rot));
+                flags |= lbl_80407024;
+            }
+            PORT_TEMP0(M4, inv);
+            fn_8022A118(this, &rel, &a->box.hi, b, 8);
+            fn_8020EA44(&rel, &inv);
+            fn_8022A118(this, &inv, &b->box.hi, a, 0);
+            flags |= lbl_80407028;
+        }
     }
-    return Cols(R, s) + LdV(F(char*, b, 0x24), 0);
-}
-// world point inside the local bounds of box b
-static inline int Inside(char* b, const Vec3f& w) {
-    Vec3f l = Rows(F(char*, b, 0x20), w - LdV(F(char*, b, 0x24), 0));
-    if (OLt(l.x, F(F32, b, 4)) || OGt(l.x, F(F32, b, 0x10))) return 0;
-    if (OLt(l.y, F(F32, b, 8)) || OGt(l.y, F(F32, b, 0x14))) return 0;
-    if (OLt(l.z, F(F32, b, 0xc))) return 0;
-    return OLe(l.z, F(F32, b, 0x18));
-}
-static inline void RaiseB(char* pts, const Vec3f& P, const Vec3f& N, F32* outB) {
-    if (pts && 0 < F(S32, pts, 0x18)) {
-        int n = F(S32, pts, 0x18);
-        for (int k = 0; k < n; k++) {
-            float d = Dot(N, LdV(F(char*, pts, 0x20), k * 12) - P);
-            if (!OLe(d, outB[0])) outB[0] = d;
+    int Count() { FindPoints(); return count; }
+    const Vec3f* Point(int i) const
+    {
+        if (!(flags & lbl_80407028) || i < 0 || i >= count) return 0;
+        return &points[i];
+    }
+};
+struct Node { char pad[0x1c]; GP(Pair) pair; char pad20[8]; GP(Node) next; };
+struct Contact { char pad[0x1c]; GP(Node) first; };
+static inline void Raise(PointArray* v, const Vec3f& P, const Vec3f& N, F32* front)
+{
+    if (v) {
+        int n = v->Count();
+        for (int i = 0; i < n; i++) {
+            float d = Dot(N, (v->At(i) - P).Ref());
+            if (!(d <= *front)) *front = d;
         }
     }
 }
-
-extern "C" void fn_802C217C(char* pair, F32* pp, F32* np, F32* outA, F32* outB) {
-    outA[0] = K0;
-    outB[0] = K0;
-    if (!pair) return;
-    Vec3f P(pp[0], pp[1], pp[2]);
-    for (char* node = F(char*, pair, 0x1c); node; node = F(char*, node, 0x28)) {
-        char* sh = F(char*, node, 0x1c);
-        int type = F(S32, sh, 0x14);
-        Vec3f N(np[0], np[1], np[2]);
-        if (type == 2) {
-            char* A = F(char*, sh, 0x18);
-            char* R = F(char*, A, 0x20);
-            Vec3f pl = Rows(R, P - LdV(F(char*, A, 0x24), 0));
-            Vec3f nl = Rows(R, N);
-            Vec3f an(__builtin_fabsf(nl.x), __builtin_fabsf(nl.y), __builtin_fabsf(nl.z));
-            float r = Dot(LdV(A, 0x10), an);
-            float depth = -r - Dot(nl, pl);
-            if (!OGe(depth, outA[0])) outA[0] = depth;
-            if (!(F(U32, sh, 0x20) & lbl_80407044)) fn_80230130(sh);
-            RaiseB(F(char*, sh, 0xac), P, N, outB);
-            if (!(F(U32, sh, 0x20) & lbl_80407040)) fn_8022F704(sh);
-            RaiseB(F(char*, sh, 0xa8), P, N, outB);
-            continue;
-        }
-        if (type != 3) continue;
-        char* A = F(char*, sh, 0x18);
-        char* B = F(char*, sh, 0x1c);
-        Vec3f cb = Corner(B, N, 1);
-        int inA = Inside(A, cb);
-        Vec3f ca = Corner(A, N, 0);
-        int inB = Inside(B, ca);
+extern "C" void fn_802C217C(Contact* c, Vec3f* pp, Vec3f* np, F32* back, F32* front)
+{
+    const Vec3f& P = *pp;
+    const Vec3f& N = *np;
+    *back = 0.0f;
+    *front = 0.0f;
+    if (!c) return;
+    for (Node* n = c->first; n; n = n->next) {
+        Pair* p = n->pair;
         float lo, hi;
-        if (inA && inB) {
-            lo = Dot(N, cb - P);
-            hi = Dot(N, ca - P);
-        } else {
-            lo = lbl_80384A9C[0];
-            hi = lbl_80384AA0[0];
-            if (!(F(U32, sh, 0x20) & lbl_80407028)) {
-                F(S32, sh, 0xb4) = 0;
-                char* M = sh + 0x74;
-                if (!(F(U32, sh, 0x20) & lbl_80407024)) {
-                    char* RA = F(char*, A, 0x20);
-                    char* RB = F(char*, B, 0x20);
-                    float T[9];
-                    for (int i = 0; i < 3; i++)
-                        for (int j = 0; j < 3; j++)
-                            T[i * 3 + j] = F(F32, RA, i * 12 + 8) * F(F32, RB, j * 12 + 8) +
-                                           (F(F32, RA, i * 12) * F(F32, RB, j * 12) + F(F32, RA, i * 12 + 4) * F(F32, RB, j * 12 + 4));
-                    for (int i = 0; i < 3; i++) {
-                        for (int j = 0; j < 3; j++) F(F32, M, i * 16 + j * 4) = T[i * 3 + j];
-                        F(F32, M, i * 16 + 12) = K0;
-                    }
-                    F(F32, M, 0x30) = K0; F(F32, M, 0x34) = K0; F(F32, M, 0x38) = K0;
-                    F(F32, M, 0x3c) = lbl_80384AA4[0];
-                    F(U32, sh, 0x20) = F(U32, sh, 0x20) | lbl_80407024;
+        if (p->kind == 2) {
+            lo = Depth(p->a, P, N);
+            if (!(lo >= *back)) *back = lo;
+            Raise(p->Vertices(), P, N, front);
+            Raise(p->Crossings(), P, N, front);
+        } else if (p->kind == 3) {
+            Vec3f low = p->b->Lowest(N);
+            int inA = p->a->Contains(low);
+            Vec3f high = p->a->Highest(N);
+            int inB = p->b->Contains(high);
+            if (!inA || !inB) {
+                hi = -3.39e38f;
+                lo = 3.39e38f;
+                int count = p->Count();
+                for (int i = 0; i < count; i++) {
+                    float d = Dot(N, *p->Point(i) - P);
+                    if (!(d <= hi)) hi = d;
+                    if (!(d >= lo)) lo = d;
                 }
-                fn_8022A118(sh, (F32*)M, A + 0x10, B, 8);
-                PORT_TEMP0(F32, inv[16]);
-                fn_8020EA44((F32*)M, inv);
-                fn_8022A118(sh, inv, F(char*, sh, 0x1c) + 0x10, F(char*, sh, 0x18), 0);
-                F(U32, sh, 0x20) = F(U32, sh, 0x20) | lbl_80407028;
+                if (inA) hi = Dot(N, low - P);
+                else if (inB) lo = Dot(N, high - P);
+            } else {
+                hi = Dot(N, low - P);
+                lo = Dot(N, high - P);
             }
-            int n = F(S32, sh, 0xb4);
-            for (int k = 0; k < n; k++) {
-                char* q = 0;
-                if ((F(U32, sh, 0x20) & lbl_80407028) && k >= 0 && k < F(S32, sh, 0xb4)) q = sh + 0x178 + k * 12;
-                float d = Dot(N, LdV(q, 0) - P);
-                if (!OLe(d, lo)) lo = d;
-                if (!OGe(d, hi)) hi = d;
-            }
-            if (inA) lo = Dot(N, cb - P);
-            else if (inB) hi = Dot(N, ca - P);
+            if (!(lo >= *back)) *back = lo;
+            if (!(hi <= *front)) *front = hi;
         }
-        if (!OGe(hi, outA[0])) outA[0] = hi;
-        if (!OLe(lo, outB[0])) outB[0] = lo;
     }
-    outA[0] = -outA[0];
+    *back = -*back;
 }

@@ -4,99 +4,106 @@
 // ppcdiff-run: PPC_FEWVALS=2
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+struct M4;
+extern "C" int fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+struct M4 {
+    F32 m[4][4];
+    // *this = a * b for affine matrices
+    void Mul(const M4& a, const M4& b)
+    {
+        PORT_TEMP0(M4, t);
+        float b00 = b.m[0][0];
+        float b10 = b.m[1][0];
+        float b20 = b.m[2][0];
+        float b30 = b.m[3][0];
+        float b01 = b.m[0][1];
+        float b11 = b.m[1][1];
+        float b21 = b.m[2][1];
+        float b31 = b.m[3][1];
+        float b02 = b.m[0][2];
+        float b12 = b.m[1][2];
+        float b22 = b.m[2][2];
+        float b32 = b.m[3][2];
+        float x, y, z;
+        x = a.m[0][0]; y = a.m[0][1]; z = a.m[0][2];
+        t.m[0][0] = x * b00 + y * b10 + z * b20;
+        t.m[0][1] = x * b01 + y * b11 + z * b21;
+        t.m[0][2] = x * b02 + y * b12 + z * b22;
+        t.m[0][3] = 0.0f;
+        x = a.m[1][0]; y = a.m[1][1]; z = a.m[1][2];
+        t.m[1][0] = x * b00 + y * b10 + z * b20;
+        t.m[1][1] = x * b01 + y * b11 + z * b21;
+        t.m[1][2] = x * b02 + y * b12 + z * b22;
+        t.m[1][3] = 0.0f;
+        x = a.m[2][0]; y = a.m[2][1]; z = a.m[2][2];
+        t.m[2][0] = x * b00 + y * b10 + z * b20;
+        t.m[2][1] = x * b01 + y * b11 + z * b21;
+        t.m[2][2] = x * b02 + y * b12 + z * b22;
+        t.m[2][3] = 0.0f;
+        x = a.m[3][0]; y = a.m[3][1]; z = a.m[3][2];
+        t.m[3][0] = x * b00 + y * b10 + z * b20 + b30;
+        t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
+        t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
+        t.m[3][3] = 1.0f;
+        fn_8000FBA0(this, &t);
+    }
+};
+static inline Vec3f operator*(const Vec3f& v, const M4& M) {
+    return Vec3f(v.x * M.m[0][0] + v.y * M.m[1][0] + v.z * M.m[2][0] + M.m[3][0],
+                 v.x * M.m[0][1] + v.y * M.m[1][1] + v.z * M.m[2][1] + M.m[3][1],
+                 v.x * M.m[0][2] + v.y * M.m[1][2] + v.z * M.m[2][2] + M.m[3][2]);
+}
+struct Node { char pad0[0x10]; M4 mtx; };
+struct Body { char pad0[0x34]; Vec3f pos; Mtx33 rot; char pad64[0x1c]; GP(Node) node; const Mtx33& Rot() const { return rot; } const Vec3f& Pos() const { return pos; } };
+struct Light {
+    char pad0[0x10];
+    Vec3f pos;
+    Vec3f base;
+    char pad28[0xc];
+    Vec3f local;
+    Vec3f offset;
+    char pad4c[0x14];
+    F32 intensity;
+    F32 flicker;
+    F32 jitter;
+    F32 jitterCm;
+    U32 flags;
+    char pad74[0x40];
+    GP(Body) body;
+    GP(M4) bone;
+    const Vec3f& Local() const { return local; }
+    const Vec3f& Offset() const { return offset; }
+    const Vec3f& Base() const { return base; }
+    void SetPos(const Vec3f& v) { pos = v; }
+    int Attached() const { return body ? 1 : 0; }
+};
 extern "C" {
-extern S32 lbl_803D5298;
-extern char lbl_80405F88[];
-extern const F32 lbl_803833A4[];
-extern const F32 lbl_803833A8[];
-extern const F32 lbl_803833AC[];
-extern const F32 lbl_803833B0[];
-float fn_801CDFCC(void*, float, float);
-void fn_8000FBA0(F32*, F32*);
+extern S32 lbl_803D5298[];
+extern S32 lbl_80405F88;
+float fn_801CDFCC(S32*, float lo, float hi);
 }
-static inline void Mul4(F32* C, const F32* X, const F32* Y, float zero, float one)
+// Animates a point light: flickering intensity, position on the body or bone it is attached to, random jitter around its base.
+extern "C" void fn_80278D94(int, Light* l)
 {
-    for (int r = 0; r < 3; r++) {
-        for (int c = 0; c < 3; c++) {
-            float t = X[r * 4 + 1] * Y[4 + c];
-            t = X[r * 4] * Y[c] + t;
-            C[r * 4 + c] = X[r * 4 + 2] * Y[8 + c] + t;
+    if (lbl_803D5298[0] && (l->flags & 1)) {
+        l->intensity = fn_801CDFCC(&lbl_80405F88, 1.0f - l->flicker, 1.0f);
+        if (l->Attached()) {
+            if (l->bone) {
+                M4 m;
+                m.Mul(*l->bone, l->body->node->mtx);
+                l->SetPos(l->local * m + l->Offset());
+            } else {
+                l->pos = l->Local() * l->body->rot + l->body->pos + l->Offset();
+            }
         }
-        C[r * 4 + 3] = zero;
-    }
-    for (int c = 0; c < 3; c++) {
-        float t = X[13] * Y[4 + c];
-        t = X[12] * Y[c] + t;
-        t = X[14] * Y[8 + c] + t;
-        C[12 + c] = t + Y[12 + c];
-    }
-    C[15] = one;
-}
-extern "C" void fn_80278D94(int unused, char* o)
-{
-    if (!lbl_803D5298)
-        return;
-    if (!(F(unsigned, o, 0x70) & 1))
-        return;
-    float K = lbl_803833A4[0];
-    F(float, o, 0x60) = fn_801CDFCC(lbl_80405F88, K - F(float, o, 0x64), K);
-    char* par = F(char*, o, 0xb4);
-    if (par) {
-        char* mm = F(char*, o, 0xb8);
-        if (mm) {
-            const F32* Mp = (const F32*)(F(char*, par, 0x80) + 0x10);
-            float E[16];
-            float D[16];
-            Mul4(E, (const F32*)mm, Mp, lbl_803833A8[0], K);
-            fn_8000FBA0(D, E);
-            Vec3f v = F(Vec3f, o, 0x34);
-            float x = v.y * D[4];
-            x = v.x * D[0] + x;
-            x = v.z * D[8] + x;
-            float y = v.y * D[5];
-            y = v.x * D[1] + y;
-            y = v.z * D[9] + y;
-            float z = v.y * D[6];
-            z = v.x * D[2] + z;
-            z = v.z * D[10] + z;
-            x = x + D[12];
-            y = y + D[13];
-            z = z + D[14];
-            Vec3f r(x + F(float, o, 0x40), y + F(float, o, 0x44), z + F(float, o, 0x48));
-            F(Vec3f, o, 0x10) = r;
-        } else {
-            const F32* m = (const F32*)(par + 0x40);
-            Vec3f v = F(Vec3f, o, 0x34);
-            float x = v.y * m[3];
-            x = v.x * m[0] + x;
-            x = v.z * m[6] + x;
-            float y = v.y * m[4];
-            y = v.x * m[1] + y;
-            y = v.z * m[7] + y;
-            float z = v.y * m[5];
-            z = v.x * m[2] + z;
-            z = v.z * m[8] + z;
-            Vec3f q(x + F(float, par, 0x34), y + F(float, par, 0x38), z + F(float, par, 0x3c));
-            Vec3f r(q.x + F(float, o, 0x40), q.y + F(float, o, 0x44), q.z + F(float, o, 0x48));
-            F(Vec3f, o, 0x10) = r;
+        if (l->flags & 2) {
+            Vec3f v(fn_801CDFCC(&lbl_80405F88, -1.0f, 1.0f), fn_801CDFCC(&lbl_80405F88, -1.0f, 1.0f), fn_801CDFCC(&lbl_80405F88, -1.0f, 1.0f));
+            v *= l->jitter;
+            l->pos = l->base + v;
+        } else if (l->flags & 4) {
+            Vec3f v(fn_801CDFCC(&lbl_80405F88, -1.0f, 1.0f), fn_801CDFCC(&lbl_80405F88, -1.0f, 1.0f), fn_801CDFCC(&lbl_80405F88, -1.0f, 1.0f));
+            v *= l->jitterCm * 0.5f;
+            l->pos = l->Base() + v;
         }
-    }
-    if (F(unsigned, o, 0x70) & 2) {
-        float a = fn_801CDFCC(lbl_80405F88, lbl_803833AC[0], lbl_803833A4[0]);
-        float b = fn_801CDFCC(lbl_80405F88, lbl_803833AC[0], lbl_803833A4[0]);
-        float c = fn_801CDFCC(lbl_80405F88, lbl_803833AC[0], lbl_803833A4[0]);
-        float s = F(float, o, 0x68);
-        Vec3f v(a * s, b * s, c * s);
-        Vec3f r(F(float, o, 0x1c) + v.x, F(float, o, 0x20) + v.y, F(float, o, 0x24) + v.z);
-        F(Vec3f, o, 0x10) = r;
-    } else if (F(unsigned, o, 0x70) & 4) {
-        float a = fn_801CDFCC(lbl_80405F88, lbl_803833AC[0], lbl_803833A4[0]);
-        float b = fn_801CDFCC(lbl_80405F88, lbl_803833AC[0], lbl_803833A4[0]);
-        float c = fn_801CDFCC(lbl_80405F88, lbl_803833AC[0], lbl_803833A4[0]);
-        float s = F(float, o, 0x6c) * lbl_803833B0[0];
-        Vec3f v(a * s, b * s, c * s);
-        Vec3f r(F(float, o, 0x1c) + v.x, F(float, o, 0x20) + v.y, F(float, o, 0x24) + v.z);
-        F(Vec3f, o, 0x10) = r;
     }
 }

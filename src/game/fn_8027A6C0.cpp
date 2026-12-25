@@ -1,241 +1,4 @@
 #include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
-#include "game/fcmp.h"
-struct V3 { F32 x, y, z; };
-extern "C" {
-extern const U8 lbl_804070FD, lbl_804070FE, lbl_804070FF, lbl_80407100;   // 2: wind, 4: follow root, 8: collide, 0x10: collide mode
-void fn_80287EC4(V3*, V3*, int);            // in a1=3 a2=3 out a1=3 a2=3
-char* fn_802AE24C(char*);                   // world matrix of a scene node
-void fn_8027CBAC(char* o, char* body, int idx, int mode);
-void fn_8027EB54(char* o, char* body, int idx, int mode);
-void fn_8027F898(char* o, char* body, int idx, int mode);
-void fn_8027B60C(char*, char*, int);
-float fn_8018CF54(float);                   // sqrtf
-}
-static inline unsigned Exp(float f) { return (*(unsigned*)&f >> 23) & 0xff; }
-static inline bool Tiny(float a, float b)
-{
-    unsigned e = Exp(a);
-    if (e == 0)
-        return true;
-    return Exp(b) >= e + 0x7f;
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float t = a * b;
-    return t;
-}
-static inline float Row(float x, float a, float y, float b, float z, float c, float d)
-{
-    volatile float t = y * b;
-    float r = x * a + t;
-    r = z * c + r;
-    return r + d;
-}
-// fctiwz: truncate, saturating; NaN gives INT_MIN
-static inline int Trunc(float f)
-{
-    if ((*(unsigned*)&f & 0x7fffffffu) > 0x7f800000u)   // NaN, tested on the bits: -ffast-math deletes `f != f`
-        return (int)0x80000000;
-    if (f >= 2147483648.0f)
-        return 0x7fffffff;
-    if (f <= -2147483648.0f)
-        return (int)0x80000000;
-    return (int)f;
-}
-// vertex of a cloth point in its mesh buffer
-static inline char* Slot(char* ent)
-{
-    char* ee = F(char*, ent, 0);
-    char* t = F(char*, F(char*, ee, 0), 0);
-    return F(char*, t, 0x2c) + F(S32, ee, 4) * F(S32, t, 0x24);
-}
-static inline void Xf(F32* r, char* m, float x, float y, float z)
-{
-    r[0] = Row(x, F(F32, m, 0x00), y, F(F32, m, 0x10), z, F(F32, m, 0x20), F(F32, m, 0x30));
-    r[1] = Row(x, F(F32, m, 0x04), y, F(F32, m, 0x14), z, F(F32, m, 0x24), F(F32, m, 0x34));
-    r[2] = Row(x, F(F32, m, 0x08), y, F(F32, m, 0x18), z, F(F32, m, 0x28), F(F32, m, 0x38));
-}
-static inline void St(char* p, float x, float y, float z)
-{
-    F(F32, p, 0) = x;
-    F(F32, p, 4) = y;
-    F(F32, p, 8) = z;
-}
-static inline char* NextBody(char* it)
-{
-    while (F(S32, it, 0) < F(S32, it, 4)) {
-        char* e = F(char*, F(char*, it, 0xc), F(S32, it, 0) * 4);
-        if (F(S32, e, 0) == 2)
-            return e;
-        F(S32, it, 0) = F(S32, it, 0) + 1;
-    }
-    return 0;
-}
-// Cloth step: pinned points follow their node / the owner matrix; free points integrate (root motion follow, wind) in a
-// working vector (+4 of each 0x24-byte point), distance constraints are relaxed (iterations from rate * dt) with optional
-// collision passes, then velocities are rebuilt, vertices written back and each point is passed to fn_8027B60C.
-extern "C" void fn_8027A6C0(char* o, int flags, float dt)
-{
-    PORT_TEMP0(V3, root);
-    PORT_TEMP0(V3, tmp);
-    root.x = 0.0f;
-    root.y = 0.0f;
-    root.z = 0.0f;
-    float follow = 0.0f;
-    float inv = 0.0f;
-    int moving = !Tiny(dt, 1.0f);
-    if (moving) {
-        inv = 1.0f / dt;
-        if (lbl_804070FE & flags) {
-            char* arr = F(char*, o, 0xc);
-            int idx = F(U16, F(char*, o, 4), 0x36);
-            char* s = Slot(arr + idx * 0x24);
-            tmp.x = F(F32, s, 0);
-            tmp.y = F(F32, s, 4);
-            tmp.z = F(F32, s, 8);
-            fn_80287EC4(&tmp, &root, 0x20);
-            s = Slot(F(char*, o, 0xc) + F(U16, F(char*, o, 4), 0x36) * 0x24);
-            St(s, tmp.x, tmp.y, tmp.z);
-            float rx = root.x * inv, ry = root.y * inv, rz = root.z * inv;
-            root.x = rx;
-            root.y = ry;
-            root.z = rz;
-            char* e2 = F(char*, o, 0xc) + F(U16, F(char*, o, 4), 0x36) * 0x24;
-            float dx = root.x - F(F32, e2, 0x10), dy = root.y - F(F32, e2, 0x14), dz = root.z - F(F32, e2, 0x18);
-            float len = fn_8018CF54(Mulf(dx, dx) + Mulf(dy, dy) + Mulf(dz, dz));
-            follow = F(F32, F(char*, o, 0x44), 0x3c) * len;
-        }
-    }
-    for (unsigned i = 0; i < F(U16, F(char*, o, 4), 0x28); i++) {
-        char* ent = F(char*, o, 0xc) + i * 0x24;
-        char* node = F(char*, ent, 0x20);
-        if (node != 0) {
-            char* s = Slot(ent);
-            char* b = F(char*, F(char*, o, 4), 4) + i * 0x1c;
-            char* X = fn_802AE24C(node);
-            float w[3];
-            float r[3];
-            Xf(w, X, F(F32, b, 0), F(F32, b, 4), F(F32, b, 8));
-            Xf(r, F(char*, o, 8) + 0x10, w[0], w[1], w[2]);
-            St(s, r[0], r[1], r[2]);
-            continue;
-        }
-        char* b = F(char*, F(char*, o, 4), 4) + i * 0x1c;
-        if (F(U8, b, 0x19) & 2) {
-            float r[3];
-            Xf(r, F(char*, o, 8) + 0x10, F(F32, b, 0), F(F32, b, 4), F(F32, b, 8));
-            St(Slot(ent), r[0], r[1], r[2]);
-            continue;
-        }
-        F(F32, ent, 4) = 0.0f;
-        F(F32, ent, 0xc) = 0.0f;
-        F(F32, ent, 8) = 0.0f;
-        if (lbl_804070FE & flags) {
-            char* e = F(char*, o, 0xc) + i * 0x24;
-            float dx = root.x - F(F32, e, 0x10), dy = root.y - F(F32, e, 0x14), dz = root.z - F(F32, e, 0x18);
-            St(e + 4, dx * follow, dy * follow, dz * follow);
-        }
-        if (lbl_804070FD & flags) {
-            char* e = F(char*, o, 0xc) + i * 0x24;
-            char* g = F(char*, o, 0x44) + 0x30;
-            St(e + 4, F(F32, e, 4) + F(F32, g, 0), F(F32, e, 8) + F(F32, g, 4), F(F32, e, 0xc) + F(F32, g, 8));
-        }
-        char* e = F(char*, o, 0xc) + i * 0x24;
-        St(e + 4, F(F32, e, 0x10) + Mulf(F(F32, e, 4), dt), F(F32, e, 0x14) + Mulf(F(F32, e, 8), dt), F(F32, e, 0x18) + Mulf(F(F32, e, 0xc), dt));
-        e = F(char*, o, 0xc) + i * 0x24;
-        St(e + 4, F(F32, e, 4) * dt, F(F32, e, 8) * dt, F(F32, e, 0xc) * dt);
-        e = F(char*, o, 0xc) + i * 0x24;
-        char* s = Slot(e);
-        St(e + 4, F(F32, e, 4) + F(F32, s, 0), F(F32, e, 8) + F(F32, s, 4), F(F32, e, 0xc) + F(F32, s, 8));
-    }
-    int iters = (int)((unsigned)Trunc(F(F32, F(char*, o, 0x44), 0x24) * dt) + 1u);
-    for (int it = 0; it < iters; it++) {
-        for (unsigned j = 0; j < F(U16, F(char*, o, 4), 0x2a); j++) {
-            char* sk = F(char*, o, 4);
-            char* con = F(char*, sk, 8) + j * 4;
-            int a = F(U16, con, 0), bI = F(U16, con, 2);
-            char* bones = F(char*, sk, 4);
-            if (F(U8, bones + a * 0x1c, 0x19) & 2) {
-                char* arr = F(char*, o, 0xc);
-                float rest = F(F32, F(char*, o, 0x1c), j * 4);
-                char* s = Slot(arr + a * 0x24);
-                char* eb = arr + bI * 0x24;
-                float dx = F(F32, eb, 4) - F(F32, s, 0), dy = F(F32, eb, 8) - F(F32, s, 4), dz = F(F32, eb, 0xc) - F(F32, s, 8);
-                float dd = Mulf(dx, dx) + Mulf(dy, dy) + Mulf(dz, dz);
-                float k = (dd - rest) / (dd + rest);
-                dx = Mulf(dx, k);
-                dy = Mulf(dy, k);
-                dz = Mulf(dz, k);
-                St(eb + 4, F(F32, eb, 4) - dx, F(F32, eb, 8) - dy, F(F32, eb, 0xc) - dz);
-            } else if (F(U8, bones + bI * 0x1c, 0x19) & 2) {
-                char* arr = F(char*, o, 0xc);
-                float rest = F(F32, F(char*, o, 0x1c), j * 4);
-                char* s = Slot(arr + bI * 0x24);
-                char* ea = arr + a * 0x24;
-                float dx = F(F32, s, 0) - F(F32, ea, 4), dy = F(F32, s, 4) - F(F32, ea, 8), dz = F(F32, s, 8) - F(F32, ea, 0xc);
-                float dd = Mulf(dx, dx) + Mulf(dy, dy) + Mulf(dz, dz);
-                float k = (dd - rest) / (dd + rest);
-                dx = Mulf(dx, k);
-                dy = Mulf(dy, k);
-                dz = Mulf(dz, k);
-                St(ea + 4, F(F32, ea, 4) + dx, F(F32, ea, 8) + dy, F(F32, ea, 0xc) + dz);
-            } else {
-                char* arr = F(char*, o, 0xc);
-                float rest = F(F32, F(char*, o, 0x1c), j * 4);
-                char* eb = arr + bI * 0x24;
-                char* ea = arr + a * 0x24;
-                float dx = F(F32, eb, 4) - F(F32, ea, 4), dy = F(F32, eb, 8) - F(F32, ea, 8), dz = F(F32, eb, 0xc) - F(F32, ea, 0xc);
-                float dd = Mulf(dx, dx) + Mulf(dy, dy) + Mulf(dz, dz);
-                float k = (dd - rest) * 0.5f / (dd + rest);
-                dx = Mulf(dx, k);
-                dy = Mulf(dy, k);
-                dz = Mulf(dz, k);
-                St(ea + 4, F(F32, ea, 4) + dx, F(F32, ea, 8) + dy, F(F32, ea, 0xc) + dz);
-                eb = F(char*, o, 0xc) + bI * 0x24;
-                St(eb + 4, F(F32, eb, 4) - dx, F(F32, eb, 8) - dy, F(F32, eb, 0xc) - dz);
-            }
-        }
-        if (lbl_804070FF & flags) {
-            int mode = (lbl_80407100 & flags) != 0;
-            char* bi = F(char*, o, 0x40);
-            if (bi != 0) {
-                F(S32, bi, 0) = 0;
-                char* body = NextBody(bi);
-                while (body) {
-                    for (unsigned q = 0; q < F(U16, F(char*, o, 4), 0x2c); q++)
-                        fn_8027CBAC(o, body, q, mode);
-                    for (unsigned q = 0; q < F(U16, F(char*, o, 4), 0x2e); q++)
-                        fn_8027EB54(o, body, q, mode);
-                    for (unsigned q = 0; q < F(U16, F(char*, o, 4), 0x30); q++)
-                        fn_8027F898(o, body, q, mode);
-                    bi = F(char*, o, 0x40);
-                    F(S32, bi, 0) = F(S32, bi, 0) + 1;
-                    body = NextBody(bi);
-                }
-            }
-        }
-    }
-    if (moving) {
-        float vk = inv * F(F32, F(char*, o, 0x44), 0x28);
-        for (unsigned i = 0; i < F(U16, F(char*, o, 4), 0x28); i++) {
-            char* ent = F(char*, o, 0xc) + i * 0x24;
-            char* b = F(char*, F(char*, o, 4), 4) + i * 0x1c;
-            char* s = Slot(ent);
-            if (!(F(U8, b, 0x19) & 2)) {
-                float dx = F(F32, ent, 4) - F(F32, s, 0), dy = F(F32, ent, 8) - F(F32, s, 4), dz = F(F32, ent, 0xc) - F(F32, s, 8);
-                St(ent + 0x10, dx * vk, dy * vk, dz * vk);
-                char* e = F(char*, o, 0xc) + i * 0x24;
-                St(s, F(F32, e, 4), F(F32, e, 8), F(F32, e, 0xc));
-            }
-            fn_8027B60C(o, s, i != 0);
-        }
-    } else {
-        fn_8027B60C(o, Slot(F(char*, o, 0xc)), 0);
-        for (unsigned i = 1; i < F(U16, F(char*, o, 4), 0x28); i++)
-            fn_8027B60C(o, Slot(F(char*, o, 0xc) + i * 0x24), 1);
-    }
-}
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=4,f1=0.1 PPC_RET=fn_802AE24C=0x92700000 PPC_POKE=a1+4=0x92600000,0x92600028=0x00030003,0x9260002c=0x00010001,0x92600030=0x00010000,0x92600034=2,0x92600004=0x92610000,0x92600008=0x92620000,0x92620000=0x00000001,0x92620004=0x00010002,0x92620008=0x00020000,a1+0xc=0x92630000,a1+8=0x92680000,a1+0x1c=0x92690000,a1+0x40=0x926a0000,0x926a0004=2,0x926a000c=0x926b0000,0x926b0000=0x926c0000,0x926b0004=0x926e0000,0x926c0000=2,0x926e0000=2,a1+0x44=0x926d0000,0x926d0024=0x41f00000,0x92650000=0x92660000,0x92660024=12,0x9266002c=0x92670000,0x92610018=0,0x92630000=0x92640000,0x92630020=0,0x92640000=0x92650000,0x92640004=0,0x92610034=0,0x92630024=0x92640010,0x92630044=0,0x92640010=0x92650000,0x92640014=1,0x92610050=0,0x92630048=0x92640020,0x92630068=0x926f0000,0x92640020=0x92650000,0x92640024=2
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=6,f1=0.016 PPC_RET=fn_802AE24C=0x92700000 PPC_POKE=a1+4=0x92600000,0x92600028=0x00030003,0x9260002c=0x00010001,0x92600030=0x00010000,0x92600034=0,0x92600004=0x92610000,0x92600008=0x92620000,0x92620000=0x00000001,0x92620004=0x00010002,0x92620008=0x00020000,a1+0xc=0x92630000,a1+8=0x92680000,a1+0x1c=0x92690000,a1+0x40=0x926a0000,0x926a0004=2,0x926a000c=0x926b0000,0x926b0000=0x926c0000,0x926b0004=0x926e0000,0x926c0000=2,0x926e0000=1,a1+0x44=0x926d0000,0x926d0024=0x41f00000,0x92650000=0x92660000,0x92660024=12,0x9266002c=0x92670000,0x92610018=0,0x92630000=0x92640000,0x92630020=0,0x92640000=0x92650000,0x92640004=0,0x92610034=0,0x92630024=0x92640010,0x92630044=0x926f0000,0x92640010=0x92650000,0x92640014=1,0x92610050=0,0x92630048=0x92640020,0x92630068=0,0x92640020=0x92650000,0x92640024=2
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=30,f1=0.1 PPC_RET=fn_802AE24C=0x92700000 PPC_POKE=a1+4=0x92600000,0x92600028=0x00030003,0x9260002c=0x00010001,0x92600030=0x00010000,0x92600034=0,0x92600004=0x92610000,0x92600008=0x92620000,0x92620000=0x00000001,0x92620004=0x00010002,0x92620008=0x00020000,a1+0xc=0x92630000,a1+8=0x92680000,a1+0x1c=0x92690000,a1+0x40=0x926a0000,0x926a0004=2,0x926a000c=0x926b0000,0x926b0000=0x926c0000,0x926b0004=0x926e0000,0x926c0000=2,0x926e0000=1,a1+0x44=0x926d0000,0x926d0024=0x41f00000,0x92650000=0x92660000,0x92660024=12,0x9266002c=0x92670000,0x92610018=0,0x92630000=0x92640000,0x92630020=0,0x92640000=0x92650000,0x92640004=0,0x92610034=0,0x92630024=0x92640010,0x92630044=0,0x92640010=0x92650000,0x92640014=1,0x92610050=0,0x92630048=0x92640020,0x92630068=0,0x92640020=0x92650000,0x92640024=2
@@ -274,3 +37,151 @@ extern "C" void fn_8027A6C0(char* o, int flags, float dt)
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=30,f1=0.1 PPC_RET=fn_802AE24C=0x92700000 PPC_POKE=a1+4=0x92600000,0x92600028=0x00030003,0x9260002c=0x00010001,0x92600030=0x00010000,0x92600034=2,0x92600004=0x92610000,0x92600008=0x92620000,0x92620000=0x00000001,0x92620004=0x00010002,0x92620008=0x00020000,a1+0xc=0x92630000,a1+8=0x92680000,a1+0x1c=0x92690000,a1+0x40=0x926a0000,0x926a0004=2,0x926a000c=0x926b0000,0x926b0000=0x926c0000,0x926b0004=0x926e0000,0x926c0000=2,0x926e0000=1,a1+0x44=0x926d0000,0x926d0024=0x41f00000,0x92650000=0x92660000,0x92660024=12,0x9266002c=0x92670000,0x92610018=0x00020000,0x92630000=0x92640000,0x92630020=0,0x92640000=0x92650000,0x92640004=0,0x92610034=0x00020000,0x92630024=0x92640010,0x92630044=0,0x92640010=0x92650000,0x92640014=1,0x92610050=0x00020000,0x92630048=0x92640020,0x92630068=0x926f0000,0x92640020=0x92650000,0x92640024=2
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0,f1=0.016 PPC_POKE=a1+4=0x92600000,0x92600028=0,a1+0x44=0x926d0000,0x926d0024=0x7fc00000,a1+0xc=0x92630000,0x92630000=0x92640000,0x92640000=0x92650000,0x92650000=0x92660000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0,f1=0.016 PPC_POKE=a1+4=0x92600000,0x92600028=0,a1+0x44=0x926d0000,0x926d0024=0x7f800000,a1+0xc=0x92630000,0x92630000=0x92640000,0x92640000=0x92650000,0x92650000=0x92660000
+#include "math/vec.h"
+struct M4 { F32 m[4][4]; };
+static inline Vec3f operator*(const Vec3f& v, const M4& M) {
+    return Vec3f(v.x * M.m[0][0] + v.y * M.m[1][0] + v.z * M.m[2][0] + M.m[3][0],
+                 v.x * M.m[0][1] + v.y * M.m[1][1] + v.z * M.m[2][1] + M.m[3][1],
+                 v.x * M.m[0][2] + v.y * M.m[1][2] + v.z * M.m[2][2] + M.m[3][2]);
+}
+static inline void Zero(Vec3f& v) { v.Set(0.0f, 0.0f, 0.0f); }
+static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
+static inline Vec3f operator-=(Vec3f& a, const Vec3f& b) { Vec3f t = a - b; a = t; return t; }
+struct Buf { char pad0[0x24]; S32 stride; S32 pad28; GP(char) data; };
+struct Mesh { GP(Buf) buf; };
+struct Ref {
+    GP(Mesh) mesh; S32 index;
+    Vec3f& Pos() { return *(Vec3f*)(mesh->buf->data + index * mesh->buf->stride); }
+};
+struct Bone;
+struct Vert { Vec3f pos; char padc[0xd]; U8 flags; char pad1a[2]; };   // flags & 2: fixed vertex
+struct Edge { U16 a, b; };
+struct Model {
+    S32 pad0;
+    GP(Vert) verts;
+    GP(Edge) edges;
+    char padc[0x1c];
+    U16 vertCount, edgeCount, triCount, quadCount, pointCount, pad32, pad34, root;
+    const Vec3f& Pos(int i) const { return verts[i].pos; }
+};
+struct Inst { GP(Ref) refs; Vec3f goal; Vec3f vel; S32 pad1c; GP(Bone) bone; };
+struct Owner { char pad0[0x10]; M4 mtx; };
+struct Sim { char pad0[0x24]; F32 rate; F32 stiff; F32 damp; Vec3f gravity; F32 drag; };
+struct Collider { S32 kind; };
+struct Colliders {
+    S32 cur, count, pad8;
+    GP(GP(Collider)) list;
+    Collider* Find() {
+        for (; cur < count; cur++)
+            if (list[cur]->kind == 2) return list[cur];
+        return 0;
+    }
+    Collider* First() { cur = 0; return Find(); }
+    Collider* Next() { cur++; return Find(); }
+};
+struct Obj {
+    S32 pad0;
+    GP(Model) model;
+    GP(Owner) owner;
+    GP(Inst) inst;
+    char pad10[0xc];
+    GP(F32) lengths;    // squared rest length of each edge
+    char pad20[0x20];
+    GP(Colliders) colliders;
+    GP(Sim) sim;
+    Vec3f& Goal(int i) { return inst[i].goal; }
+    Vec3f& Vel(int i) { return inst[i].vel; }
+};
+extern "C" {
+M4* fn_802AE24C(Bone*);
+void fn_8027B60C(Obj*, Vec3f*, int);
+extern const U8 lbl_804070FD, lbl_804070FE, lbl_804070FF, lbl_80407100;   // mask bits: gravity, wind, collisions, push along the normal
+void fn_80287EC4(Vec3f*, Vec3f*, int);
+void fn_8027CBAC(Obj*, Collider*, int, int);
+void fn_8027EB54(Obj*, Collider*, int, int);
+void fn_8027F898(Obj*, Collider*, int, int);
+}
+// One step of the cloth simulation: wind and gravity as forces, spring relaxation of the edges, collisions, new speeds and bounds.
+extern "C" void fn_8027A6C0(Obj* o, float dt, unsigned mask)
+{
+    Vec3f move;
+    Zero(move);
+    float drag = 0.0f;
+    float inv;
+    unsigned i;
+    bool active = !IsZero(dt, 1.0f);
+    if (active) {
+        inv = 1.0f / dt;
+        if (lbl_804070FE & mask) {
+            Vec3f p = o->inst[o->model->root].refs->Pos();
+            fn_80287EC4(&p, &move, 0x20);
+            o->inst[o->model->root].refs->Pos() = p;
+            move *= inv;
+            drag = o->sim->drag * (move - o->Vel(o->model->root)).Length();
+        }
+    }
+    for (i = 0; i < o->model->vertCount; i++) {
+        if (o->inst[i].bone) {
+            o->inst[i].refs->Pos() = o->model->Pos(i) * *fn_802AE24C(o->inst[i].bone) * o->owner->mtx;
+        } else if (o->model->verts[i].flags & 2) {
+            o->inst[i].refs->Pos() = o->model->Pos(i) * o->owner->mtx;
+        } else {
+            Zero(o->inst[i].goal);
+            if (lbl_804070FE & mask) o->Goal(i) = (move - o->inst[i].vel) * drag;
+            if (lbl_804070FD & mask) o->Goal(i) += o->sim->gravity;
+            o->Goal(i) = o->inst[i].vel + o->inst[i].goal * dt;
+            o->Goal(i) *= dt;
+            o->Goal(i) += o->inst[i].refs->Pos();
+        }
+    }
+    float len;
+    int n = (int)(o->sim->rate * dt) + 1;
+    Vec3f d;
+    for (int step = 0; step < n; step++) {
+        for (i = 0; i < o->model->edgeCount; i++) {
+            int a = o->model->edges[i].a;
+            int b = o->model->edges[i].b;
+            if (o->model->verts[a].flags & 2) {
+                d = o->Goal(b) - o->inst[a].refs->Pos();
+                len = LenSq(d);
+                d *= (len - o->lengths[i]) / (len + o->lengths[i]);
+                o->Goal(b) -= d;
+            } else if (o->model->verts[b].flags & 2) {
+                d = o->inst[b].refs->Pos() - o->Goal(a);
+                len = LenSq(d);
+                d *= (len - o->lengths[i]) / (len + o->lengths[i]);
+                o->Goal(a) += d;
+            } else {
+                d = o->Goal(b) - o->Goal(a);
+                len = LenSq(d);
+                d *= (len - o->lengths[i]) * 0.5f / (len + o->lengths[i]);
+                o->Goal(a) += d;
+                o->Goal(b) -= d;
+            }
+        }
+        if (lbl_804070FF & mask) {
+            int alongNormal = (lbl_80407100 & mask) ? 1 : 0;
+            if (o->colliders) {
+                for (Collider* c = o->colliders->First(); c; c = o->colliders->Next()) {
+                    for (i = 0; i < o->model->triCount; i++) fn_8027CBAC(o, c, i, alongNormal);
+                    for (i = 0; i < o->model->quadCount; i++) fn_8027EB54(o, c, i, alongNormal);
+                    for (i = 0; i < o->model->pointCount; i++) fn_8027F898(o, c, i, alongNormal);
+                }
+            }
+        }
+    }
+    if (active) {
+        float k = inv * o->sim->stiff;
+        for (i = 0; i < o->model->vertCount; i++) {
+            Vec3f& pos = o->inst[i].refs->Pos();
+            if (!(o->model->verts[i].flags & 2)) {
+                o->inst[i].vel = (o->inst[i].goal - pos) * k;
+                pos = o->Goal(i);
+            }
+            fn_8027B60C(o, &pos, i ? 1 : 0);
+        }
+    } else {
+        fn_8027B60C(o, &o->inst[0].refs->Pos(), 0);
+        for (i = 1; i < o->model->vertCount; i++) fn_8027B60C(o, &o->inst[i].refs->Pos(), 1);
+    }
+}

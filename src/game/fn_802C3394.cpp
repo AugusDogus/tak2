@@ -1,63 +1,40 @@
 #include "port/types.h"
-struct V3 { F32 x, y, z; };
-struct O { char pad[0x5c]; char pad1[0x1c]; U32 fl; F32 f7c, f80, f84; S32 f88, f8c; };
-struct O2 { char pad[0x6c]; V3 v; U32 fl; F32 f7c, f80, f84; S32 f88, f8c; };
+#include "math/vec.h"
 extern "C" {
-extern const F32 lbl_80384AA8[];
-extern const F32 lbl_80384AAC[];
-extern const F32 lbl_80384AB0[];
-extern const F32 lbl_80384AB4[];
-extern const F32 lbl_80384AB8[];
-extern U32 lbl_80406FD0;
-extern U32 lbl_80406FAC;
-extern U32 lbl_80406FA4;
-extern U32 lbl_80406FA8;
-extern U32 lbl_80406FD8;
+extern const U32 lbl_80406FA4, lbl_80406FA8, lbl_80406FAC, lbl_80406FD0, lbl_80406FD8;
 }
-extern "C" void fn_802C3394(O2* o)
+struct Ray {
+    S32 type;
+    Vec3f start, dir;
+    U32 flags;
+    F32 t0, t1, t;
+    S32 hits, busy;
+    int HasT0() const { int r = 1; if (!(flags & lbl_80406FA4)) r = 0; return r; }
+    int HasT1() const { int r = 1; if (!(flags & lbl_80406FA8)) r = 0; return r; }
+    void SetRange(U32 x, U32 m) { flags = (flags & ~m) | (x & m); }
+    void SetT0(float v) { t0 = v; flags |= lbl_80406FA4 & lbl_80406FD0; }
+    void SetT1(float v) { t1 = v; flags |= lbl_80406FA8 & lbl_80406FD0; }
+    void Begin()
+    {
+        busy = 1;
+        hits = 0;
+        switch (flags & lbl_80406FD8) {
+        case 0x10: t = t1; break;
+        case 0x20: t = t0; break;
+        }
+    }
+};
+struct O { char pad[0x5c]; Ray ray; Vec3f end; };
+extern "C" void fn_802C3394(O* o)
 {
-    V3 sq;
-    sq.x = o->v.x * o->v.x;
-    sq.y = o->v.y * o->v.y;
-    sq.z = o->v.z * o->v.z;
-    if (!(__builtin_fabsf(sq.x + sq.y + sq.z) >= lbl_80384AA8[0])) {
-        o->v.x = lbl_80384AAC[0];
-        o->v.z = lbl_80384AB0[0];
-        o->v.y = lbl_80384AAC[0];
-        unsigned m = lbl_80406FD0;
-        unsigned f = o->fl;
-        unsigned val = lbl_80406FAC;
-        o->f80 = lbl_80384AAC[0];
-        o->f7c = lbl_80384AAC[0];
-        o->fl = (f & ~m) | (val & m);
+    Ray& r = o->ray;
+    if (!(__builtin_fabsf((r.dir * r.dir).Ref().Sum()) >= 0.0000001f)) {
+        r.dir.Set(0.0f, 0.0f, 1.0f);
+        r.t0 = 0.0f;
+        r.t1 = 0.0f;
+        r.SetRange(lbl_80406FAC, lbl_80406FD0);
     }
-    int b = 1;
-    unsigned f = o->fl;
-    unsigned t = lbl_80406FA4;
-    if (!(f & t))
-        b = 0;
-    if (!b) {
-        unsigned m = lbl_80406FD0;
-        o->f7c = lbl_80384AB4[0];
-        o->fl = f | (t & m);
-    }
-    b = 1;
-    f = o->fl;
-    t = lbl_80406FA8;
-    if (!(f & t))
-        b = 0;
-    if (!b) {
-        unsigned m = lbl_80406FD0;
-        o->f80 = lbl_80384AB8[0];
-        o->fl = f | (t & m);
-    }
-    unsigned sel = lbl_80406FD8;
-    f = o->fl;
-    o->f8c = 1;
-    o->f88 = 0;
-    sel = f & sel;
-    if (sel == 0x10)
-        o->f84 = o->f80;
-    else if (sel == 0x20)
-        o->f84 = o->f7c;
+    if (!r.HasT0()) r.SetT0(-40.0f);
+    if (!r.HasT1()) r.SetT1(40.0f);
+    r.Begin();
 }
