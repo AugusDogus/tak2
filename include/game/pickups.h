@@ -42,7 +42,7 @@ enum PickupKind {
     PICKUP_DRAGONFLY = 23
 };
 
-// PickupType::flags, the ones whose effect the code shows.
+// PickupType::flags, the ones whose effect is known.
 enum PickupFlags {
     kPickupTakenByButton = 0x1,         // under water: taken with the button
     kPickupEmitter = 0x2,               // runs its emitter

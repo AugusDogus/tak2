@@ -28,9 +28,8 @@ extern "C" {
 extern GP(char) gShadows;
 extern Vec3f lbl_803BF794;              // place of the rider's origin in the catapult's frame, set on first use
 extern const F32 kPi asm("lbl_80406F68");    // the code needs it const, math/geom.h has it as a variable
-extern S32 lbl_80405BA8;                // not zero: it is set
+extern S32 lbl_80405BA8;                // 1 once lbl_803BF794 is set
 extern S32 lbl_80407084;                // result of Protagonist_v31 for a contact that is ignored: 0
-
 }
 
 static inline int Released(const CCatapult* self, int action) { return ControllerMap__IsReleased(self->pad, action, 0); }
@@ -430,7 +429,7 @@ void CCatapult__GetSeatPosition(CCatapult* self, Vec3f* out)
     *out = MovedX(self->tuning.driverSeat, zero.x) * self->rot + self->CActor::pos;
 }
 
-// Shows the stone in the spoon.
+// Shows the stone in the spoon of the arm.
 void CCatapult__ShowWeapon(CCatapult* self)
 {
     Weapon* weapon = CurrentWeapon(self);
@@ -554,7 +553,7 @@ void CCatapult__Relax(CCatapult* self)
     self->latched = 0;
 }
 
-// Four callbacks in the table at 0x803A14D0; each returns 0.
+// The four callbacks of the arm, in the table at 0x803A14D0; each returns 0.
 int CCatapult__OnShowWeapon(CCatapult* self)
 {
     CCatapult__ShowWeapon(self);
@@ -598,7 +597,7 @@ void CCatapult__UpdateAutomatic(CCatapult* self)
         self->rider->pos = self->Pos() + lbl_803BF794 * self->Rot();
         self->rider->rot.Assign(self->rot);
     }
-    if (self->fireTime == 1000.0f) return;      // switched off by an event
+    if (self->fireTime == kCatapultNoShot) return;
     if (self->wakeTime > 0.0f) {
         self->wakeTime -= gTime.dt;
         if (self->wakeTime > 0.0f) return;
@@ -717,7 +716,7 @@ void CCatapult__EjectDriver(CCatapult* self)
 {
     CAvatar* driver = gWorld->GetPlayer(self->avatarIndex);
     Sfx__Play3DAtPos("eject_drvr", &self->CActor::pos, 0);
-    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_AVATARS | 0x2C, 0, self, (EventHandler*)driver);
+    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_AVATARS | EVENT_DISMOUNT, 0, self, (EventHandler*)driver);
 }
 
 // Breaks it into its pieces, which keep a thousandth of its velocity.
@@ -742,7 +741,7 @@ struct RandomSource {
 void CCatapult__SpawnPieces(CCatapult* self, float minFade, float maxFade, float minSpeed, float maxSpeed, float scale, float lift, Vec3f pos,
                  Vec3f vel, Mtx33 rot, const char* effect, const char* smoke)
 {
-    Vec3f unused0, unused1;     // they have their place on the stack
+    Vec3f unused0, unused1;     // only their place on the stack is left
     Vec3f spin;
     Vec3f offset, away;
     Mat33 pieceRot;

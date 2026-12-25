@@ -9,10 +9,6 @@ extern char lbl_80366538[];     // vtables of WheelSurfaceRecord
 extern char lbl_803664B8[];
 extern char lbl_803663C8[];     // vtables of WheelParticleRecord
 extern char lbl_80366348[];
-
-// Reads the rest of the line of the table file.
-char* GetRowName(SurfacePairTable* table, int row) asm("WheelSurfaceTable__GetRowName");
-char* GetColumnName(SurfacePairTable* table, int column) asm("WheelSurfaceTable__GetColumnName");
 }
 
 // Frees the names and the cells that the editor side of a record holds.
@@ -46,7 +42,7 @@ template <class Record> static inline void CopyNames(Record* self)
     self->rowNames = new char*[self->rowCount];
     self->columnNames = new char*[self->columnCount];
     for (i = 0; i < self->rowCount; i++) {
-        char* name = GetRowName(self->table, i);
+        const char* name = WheelSurfaceTable__GetRowName((WheelSurfaceTable*)(SurfacePairTable*)self->table, i);
         if (name) {
             char** names = self->rowNames;
             names[i] = new char[strlen(name) + 1];
@@ -54,7 +50,7 @@ template <class Record> static inline void CopyNames(Record* self)
         }
     }
     for (i = 0; i < self->columnCount; i++) {
-        char* name = GetColumnName(self->table, i);
+        const char* name = WheelSurfaceTable__GetColumnName((WheelSurfaceTable*)(SurfacePairTable*)self->table, i);
         if (name) {
             char** names = self->columnNames;
             names[i] = new char[strlen(name) + 1];
@@ -174,7 +170,7 @@ void WheelSurfaceRecord::RecordTable_v12() {}
 
 static inline WheelSurface Cell(const WheelSurfaceRecord* self, int pair) { return self->properties[pair]; }
 
-// The original copies the values only to its own stack: `out` stays unchanged.
+// Copies the values only to its own stack: `out` stays unchanged.
 void WheelSurfaceRecord::GetCellOf(int row, int column, WheelSurface* out)
 {
     int pair = table->GetPair(row, column);
@@ -274,7 +270,7 @@ extern "C" void WheelParticleRecord__CopyNames(WheelParticleRecord* self) { Copy
 
 void WheelParticleRecord::RecordTable_v12() {}
 
-// The original looks up the pair and does nothing with it: `out` stays unchanged.
+// Looks up the pair and does nothing with it: `out` stays unchanged.
 void WheelParticleRecord::GetCellOf(int row, int column, WheelParticle* out) { table->GetPair(row, column); }
 
 void WheelParticleRecord::SetCellOf(int row, int column, const WheelParticle* v)

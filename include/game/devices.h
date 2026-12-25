@@ -21,6 +21,9 @@
 
 #define kNoSetting 3.39e38f         // what Attr__ReadFloat returns for a missing value
 
+// Event to the avatars: the rider gets out, and the thing it rides goes back to its start.
+enum { EVENT_DISMOUNT = 0x02C };
+
 class CAvatar;
 class Path;
 struct BreakPiece;
@@ -227,7 +230,7 @@ OFFSET_CHECK(CTrampoline, frame, 0x430);
 OFFSET_CHECK(CTrampoline, worldFrame, 0x478);
 OFFSET_CHECK(CTrampoline, riders, 0x4D8);
 
-// TriggerType::flags and CTriggerBox::flags, the ones whose effect matching code shows.
+// TriggerType::flags and CTriggerBox::flags.
 enum TriggerFlags {
     kTriggerOnce = 0x1,
     kTriggerRemove = 0x2,           // removed after it fired
@@ -931,6 +934,8 @@ enum CatapultAnimation {
     kCatapultAnimFireBackwards = 0x600
 };
 
+#define kCatapultNoShot 1000.0f     // CCatapult::fireTime of a catapult that does not shoot
+
 // Two words of a catapult that only its constructor touches.
 struct CatapultPair {
     S32 unk_00;
@@ -1012,7 +1017,7 @@ public:
     S32 jujuShot;                   // 0x2BC0, paid for with juju: the shot is stronger
     S32 canMount;                   // 0x2BC4, an avatar may get in
     S32 automatic;                  // 0x2BC8, stands still and shoots at the avatar by itself
-    F32 fireTime;                   // 0x2BCC
+    F32 fireTime;                   // 0x2BCC, seconds until it shoots, or kCatapultNoShot
     F32 wakeTime;                   // 0x2BD0
     GP(CActor) ground[4];           // 0x2BD4, what the wheels stand on
     S32 groundWheels[4];            // 0x2BE4, number of wheels on each of them

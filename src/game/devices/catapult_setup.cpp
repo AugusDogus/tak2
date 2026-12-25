@@ -30,14 +30,13 @@ enum {
     kEventHide = 0x137
 };
 
-// The next free enemy of the list becomes the driver, and its entry is cleared. The last entry is -1.
+// Data of kEventAssignDriver. The next free enemy of the list becomes the driver, and its entry is cleared. The last entry is -1.
 struct DriverList {
     GP(GP(CEnemy)) drivers;
     GP(CEnemy)& operator[](int i) { return drivers[i]; }
 };
 
 static const float kNever = 3.39e38f;       // also health that no hit can use up
-static const float kNoShot = 1000.0f;       // fireTime of a catapult that does not shoot
 static const int kNumWheelHistory = 100;
 
 extern "C" {
@@ -491,17 +490,17 @@ void CCatapult::HandleEvent(int id, void* data, CActor* sender)
     case EVENT_FALL_DEATH:
         CCatapult__EjectDriver(this);
         CCatapult__Break(this);
-        if (automatic) fireTime = kNoShot;
+        if (automatic) fireTime = kCatapultNoShot;
         break;
     case EVENT_AVATAR_DIED:
         if (avatarIndex <= 1 && sender == Driver(this)) {
             CCatapult__EjectDriver(this);
             CCatapult__Break(this);
         }
-        if (automatic) fireTime = kNoShot;
+        if (automatic) fireTime = kCatapultNoShot;
         break;
     case kEventStopFiring:
-        fireTime = kNoShot;
+        fireTime = kCatapultNoShot;
         break;
     case EVENT_ACTOR_REMOVED:
         for (int a = 0; a <= 1; a++)

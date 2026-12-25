@@ -10,18 +10,18 @@
 #include "game/script.h"
 #include "game/world.h"
 
-// Function of one variable for MathUtil__FindRootSecant, which looks for its root (descriptive name).
+// Function of one variable for MathUtil__FindRootSecant, which looks for its root.
 struct RootFunction {
     virtual int RootFunction_v00() asm("fn_801B7684");
     virtual int Eval(float x, F32* y) = 0;          // 0 if there is no value at x
 };
 
-// Length of a catenary with the parameter x, less the length of the rope (name from the matched function). The parameter is the
-// radius of the curve at its lowest point.
+// Length of a catenary with the parameter x, less the length of the rope. The parameter is the radius of the curve
+// at its lowest point.
 struct RopeCatenaryFunction : RootFunction {
-    F32 length;                     // 0x04 of the rope
-    F32 halfSpan;                   // 0x08 half the horizontal distance of the ends
-    F32 shift;                      // 0x0C atanh(height / length)
+    F32 length;                     // 0x04, of the rope
+    F32 halfSpan;                   // 0x08, half the horizontal distance of the ends
+    F32 shift;                      // 0x0C, atanh(height / length)
 
     RopeCatenaryFunction();
     virtual int Eval(float x, F32* y);
@@ -34,7 +34,6 @@ extern const S32 lbl_8040706C;          // CProtagonist::pushHint: 1
 extern S32 lbl_803D6A94[];              // number of the frame that is drawn, compare InstanceInfo::drawnFrame
 extern Vec3f lbl_803D613C;              // zero
 
-int BindNumberedBones(BoneChain* chain, Instance* model, const char* name, const Mtx44* world) asm("BoneChain__BindNumberedBones");
 void AdvanceScript(ts_Actor* ts, int thread, U16 ticks) asm("ts_Advance");
 }
 
@@ -147,7 +146,7 @@ int CRope::Simple_v45()
     ZeroVec(vel);
     ZeroVec(angVel);
     int first = 0;                      // a variable: with a literal the code comes out in another order
-    BindNumberedBones(&chain, ts, "Rope", (const Mtx44*)first);
+    BoneChain__BindNumberedBones(&chain, ts, "Rope", (Mtx44*)first);
     chain.SetIterationRate(450.0f);
     chain.SetGlobalDamping(1.0f);
     chain.gravity.Set(0.0f, -9.81f, 0.0f);

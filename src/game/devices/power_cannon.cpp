@@ -4,6 +4,7 @@
 #include "game/devices.h"
 #include "game/engine.h"
 #include "game/entity.h"
+#include "game/events.h"
 #include "game/level.h"
 #include "game/model.h"
 #include "game/script.h"
@@ -13,6 +14,11 @@
 enum {
     kActionFire = 1,                    // of the ControllerMap
     kNumWatchers = 3
+};
+
+enum {
+    kEventHitByWeapon = EVENT_TO_ACTORS | 0x00F,    // sent by a hit to the cannon itself
+    kEventReplaced = EVENT_TO_ACTORS | 0x0F1        // to a watcher whose place another one takes
 };
 
 // Weapon types of the shot (WeaponDef::type), kept in CPowerCannon::shotWeapon.
@@ -41,7 +47,7 @@ SIZE_CHECK(ControlSurface, 0x44);
 
 extern "C" {
 Vec3f BoneWorldPosition(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
-int PlayLoop(const char* name, CActor* actor, S32* handle) asm("Sfx__Play3DDefault");  // without volume and pitch, as the original
+int PlayLoop(const char* name, CActor* actor, S32* handle) asm("Sfx__Play3DDefault");  // without volume and pitch
 void* CreateEmitter(const char* name, Vec3f* pos, Vec3f* vel, Vec3f* dir, int, int, int, int, int) asm("ParticleEmitter__Create");
 CSimple* CreateActor(const char* type, const char* model, const char*, const char* script, const Vec3f* pos, int visibilitySet,
                      float yaw) asm("Simple__CreateFromType");
@@ -55,13 +61,11 @@ static inline void StopTurnSound(CPowerCannon* self)
     }
 }
 
-CPowerCannon::CPowerCannon() : CFighter(kClass_PowerCannon[0])
-{
-}
+CPowerCannon::CPowerCannon() : CFighter(kClass_PowerCannon[0]) {}
 
 CPowerCannon::~CPowerCannon() { StopTurnSound(this); }
 
-// Setup: points where the level placed it, and is always active unless that is locked.
+// Setup: points as the level placed it, and is always active unless that is locked.
 int CPowerCannon::Simple_v45()
 {
     if (!CFighter::Simple_v45()) return 0;
@@ -106,10 +110,10 @@ int CPowerCannon::Simple_v45()
 void CPowerCannon::HandleEvent(int id, void* data, CActor* sender)
 {
     switch (id) {
-    case EVENT_TO_AVATARS | 0x2C:
+    case EVENT_TO_AVATARS | EVENT_DISMOUNT:
         resetting = 1;
         break;
-    case EVENT_TO_ACTORS | 0x0F:
+    case kEventHitByWeapon:
         if (occupied) {
             CAvatar__AdjustHealth(gunner, -0.1f);
             CAvatar* avatar = gunner;
@@ -278,11 +282,11 @@ void CPowerCannon__StopMoving(CPowerCannon* self)
     self->resetting = 0;
 }
 
-// Remembers an actor in place of the oldest of the last three, which gets a message to go (event 0xF1).
+// Remembers an actor in place of the oldest of the last three, which gets kEventReplaced.
 void CPowerCannon__AddWatcher(CPowerCannon* self, CActor* watcher)
 {
     int i = self->nextWatcher % kNumWatchers;
-    if (self->watchers[i]) CEventDispatcher__SendTo(&gEvents, EVENT_TO_ACTORS | 0xF1, 0, self, self->watchers[i]);
+    if (self->watchers[i]) CEventDispatcher__SendTo(&gEvents, kEventReplaced, 0, self, self->watchers[i]);
     self->watchers[i] = watcher;
     self->nextWatcher++;
 }

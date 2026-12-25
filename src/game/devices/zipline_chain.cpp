@@ -1,6 +1,7 @@
 // ZiplineChain: how the rope of a zip line hangs, swings under a load and is pushed by the player.
 #include "game/functions.h"
 #include "game/chain.h"
+#include "game/devices.h"
 #include "game/offset.h"
 
 extern "C" {
@@ -10,11 +11,11 @@ extern F32 lbl_804050A8;                // 90, a push works up to this angle on 
 extern F32 lbl_804050AC;                // 60, and on the side that it pushes to
 extern F32 lbl_804050B0;                // 100, acceleration of a push
 extern F32 lbl_804050B4;                // 10, length that the swing is scaled to for a step
-extern F32 lbl_804050B8;                // -1, spring along the swing
-extern F32 lbl_804050BC;                // -20, the same near the limit of the sag
+extern F32 lbl_804050B8;                // -1, damping of the velocity away from or towards the straight rope
+extern F32 lbl_804050BC;                // -20, the same for the way out near the limit of the sag
 extern F32 lbl_804050C0;                // -0.5, damping across the swing
 
-// Results of the functions that return a point, and the guards of these local statics.
+// Results of ZiplineChain__GetSwingVelocity, ZiplineChain__ClosestPoint and ZiplineChain__GetPoint, and whether they were used.
 extern Vec3f lbl_803BF758, lbl_803BF764, lbl_803BF770;
 extern S32 lbl_80405B98, lbl_80405B9C, lbl_80405BA0;
 
@@ -149,7 +150,7 @@ void ZiplineChain__Hang(ZiplineChain* self, const Vec3f* from, const Vec3f* to)
 {
     self->start = *from;
     self->end = *to;
-    if (self->end.x == 3.39e38f) {
+    if (self->end.x == kNoSetting) {
         self->end = self->start;
         self->end.x += 10.0f;
         SubY(self->end, 3.0f);

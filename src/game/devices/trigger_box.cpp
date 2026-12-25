@@ -57,9 +57,8 @@ extern const char* lbl_8040509C[1];     // surface names for TriggerType::surfac
 extern char lbl_80344EA0[];             // vtable of PooledObject
 extern char lbl_803736A8[];             // vtable of ObbObbPair
 
-// Static local of ProtagonistOn with its guard.
-extern Vec3f steppedOnNormal asm("lbl_803BF74C");
-extern S32 steppedOnNormalIsSet asm("lbl_80405B94");
+extern Vec3f lbl_803BF74C;              // normal of a contact from above, down; set on first use
+extern S32 lbl_80405B94;                // 1 once it is set
 
 PathManager* GetPathManager() asm("GetPathMgr");
 Path* FindPath(PathManager* paths, const char* name, int groupMask) asm("PathManager__FindPath");
@@ -73,29 +72,29 @@ void SendToActor(CEventDispatcher* events, int id, const void* data, CActor* sen
 void SendToEveryone(CEventDispatcher* events, int id, const void* data, CActor* sender) asm("CEventDispatcher__SendToAll");
 }
 
-// ObbObbPair with an inline destructor.
-struct BoxPairBase {
+// ObbObbPair with an inline destructor, for a test on the stack.
+struct LocalPooled {
     GP(MarkPool) pool;
-    S32 link[3];
+    S32 links[3];
     GP(char) vtable;                    // 0x10
-    BoxPairBase(MarkPool* p) : pool(p) {}
-    ~BoxPairBase() { vtable = lbl_80344EA0; }
+    LocalPooled(MarkPool* p) : pool(p) {}
+    ~LocalPooled() { vtable = lbl_80344EA0; }
 };
-struct BoxPairShapes : BoxPairBase {
+struct LocalPair : LocalPooled {
     S32 kind;                           // 0x14, CollisionPairKind
     GP(ObbShape) a;
     GP(ObbShape) b;
-    BoxPairShapes(MarkPool* p, int k, ObbShape* x, ObbShape* y) : BoxPairBase(p) { kind = k; vtable = lbl_803736A8; a = x; b = y; }
+    LocalPair(MarkPool* p, int k, ObbShape* x, ObbShape* y) : LocalPooled(p) { kind = k; vtable = lbl_803736A8; a = x; b = y; }
 };
-struct BoxPair : BoxPairShapes {
+struct LocalObbPair : LocalPair {
     U32 done;                           // 0x20
-    char unk_24[0x154];
+    char results[0x154];
     Vec3f points[48];                   // 0x178
-    char unk_3B8[0x28];
-    BoxPair(ObbShape* x, ObbShape* y) : BoxPairShapes(0, kPairObbObb, x, y) { done = 0; }
+    char result[0x28];
+    LocalObbPair(ObbShape* x, ObbShape* y) : LocalPair(0, kPairObbObb, x, y) { done = 0; }
     int Test() { return ObbObbPair__Test(this); }
 };
-SIZE_CHECK(BoxPair, sizeof(ObbObbPair));
+SIZE_CHECK(LocalObbPair, sizeof(ObbObbPair));
 
 template <class T> static inline ObbShape* BoxOf(T* actor) { return (ObbShape*)actor->ActorInterface_v14(); }
 static inline bool IsInBox(const ObbShape* box, const Vec3f& point)
@@ -373,8 +372,8 @@ void CTriggerBox__CheckAvatars(CTriggerBox* self, int fire, int stopAtFirst)
             inside = IsInBox(BoxOf(self), avatar->Pos());
         } else {
             ObbShape* box = BoxOf(self);
-            BoxPair pair(box, BoxOf(avatar));
-            BoxPair* p = &pair;     // a direct call gives other code
+            LocalObbPair pair(box, BoxOf(avatar));
+            LocalObbPair* p = &pair;     // a direct call gives other code
             inside = p->Test();
         }
         if (!IsNull(self->actorsInside)) {
@@ -447,8 +446,8 @@ void CTriggerBox__CheckActor(CTriggerBox* self, CSimple* other)
         inside = IsInBox(BoxOf(self), other->Pos());
     } else {
         ObbShape* box = BoxOf(self);
-        BoxPair pair(box, BoxOf(other));
-        BoxPair* p = &pair;     // a direct call gives other code
+        LocalObbPair pair(box, BoxOf(other));
+        LocalObbPair* p = &pair;     // a direct call gives other code
         inside = p->Test();
     }
     if (self->actorsInside) {
@@ -528,7 +527,6 @@ void CTriggerBox__SendEvent(CTriggerBox* self, int which)
     else if (self->flags & kTriggerSendToToucher) SendToActor(&gEvents, id, CTriggerBox__GetEventData(self), self, self->toucher);
     if (self->flags & kTriggerSendToAll) SendToEveryone(&gEvents, id, CTriggerBox__GetEventData(self), self);
 }
-
 }
 
 // With kTriggerPressurePlate only those that may fire the box count.
@@ -551,11 +549,11 @@ void CTriggerBox::ProtagonistOn(CActor* who)
         if (!CanPress(this, flags, who)) return;
     }
     if (++protagonistsOn == 1) {
-        if (!steppedOnNormalIsSet) {
-            steppedOnNormal.Set(0.0f, -1.0f, 0.0f);
-            steppedOnNormalIsSet = 1;
+        if (!lbl_80405B94) {
+            lbl_803BF74C.Set(0.0f, -1.0f, 0.0f);
+            lbl_80405B94 = 1;
         }
-        CTriggerBox__Touch(this, who, steppedOnNormal, 0);
+        CTriggerBox__Touch(this, who, lbl_803BF74C, 0);
     }
     CSimple::ProtagonistOn(who);
 }

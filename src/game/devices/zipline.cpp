@@ -42,7 +42,7 @@ struct LocalObbPair : LocalPair {
     char result[0x28];
     LocalObbPair(ObbShape* x, ObbShape* y) : LocalPair(0, kPairObbObb, x, y) { done = 0; }
 };
-SIZE_CHECK(LocalObbPair, 0x3E0);
+SIZE_CHECK(LocalObbPair, sizeof(ObbObbPair));
 
 static inline int NumPlayers(const CWorld* world) { return world->setup->numPlayers; }
 

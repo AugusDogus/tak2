@@ -25,9 +25,9 @@ int StopEmitter(U32 emitter) asm("Emitter__Deactivate");
 }
 
 // The box of an actor.
-template <class T> static inline ObbShape* Box(T* actor) { return (ObbShape*)actor->ActorInterface_v14(); }
-static inline float BoxTop(CVolTrigger* self) { float y = Box(self)->pos->y; return y + Box(self)->box.hi.y; }
-static inline float BoxBottom(CVolTrigger* self) { float y = Box(self)->pos->y; return y + Box(self)->box.lo.y; }
+template <class T> static inline ObbShape* BoxOf(T* actor) { return (ObbShape*)actor->ActorInterface_v14(); }
+static inline float BoxTop(CVolTrigger* self) { float y = BoxOf(self)->pos->y; return y + BoxOf(self)->box.hi.y; }
+static inline float BoxBottom(CVolTrigger* self) { float y = BoxOf(self)->pos->y; return y + BoxOf(self)->box.lo.y; }
 
 static inline void EmitterOn(U32& emitter) { if (emitter && !Emitter__IsActive(emitter)) StartEmitter(emitter); }
 static inline void EmitterOff(U32& emitter) { if (emitter && Emitter__IsActive(emitter)) StopEmitter(emitter); }
@@ -54,19 +54,17 @@ struct LocalObbPair : LocalPair {
     LocalObbPair(ObbShape* x, ObbShape* y) : LocalPair(0, kPairObbObb, x, y) { done = 0; }
     int Test() { return ObbObbPair__Test(this); }
 };
-SIZE_CHECK(LocalObbPair, 0x3E0);
+SIZE_CHECK(LocalObbPair, sizeof(ObbObbPair));
 
-// Rectangle on the ground plane around the box of a model.
-struct GroundRect {
-    F32 minX, minZ, maxX, maxZ;
-    GroundRect(const Instance* model)
+// Bounds of an instance on the ground plane.
+struct InstanceRect : RectXZ {
+    InstanceRect(const Instance* instance)
     {
-        minX = model->box.lo.x;
-        minZ = model->box.lo.z;
-        maxX = model->box.hi.x;
-        maxZ = model->box.hi.z;
+        minX = instance->box.lo.x;
+        minZ = instance->box.lo.z;
+        maxX = instance->box.hi.x;
+        maxZ = instance->box.hi.z;
     }
-    bool Overlaps(const F32* rect) const { return rect[2] >= minX && rect[0] <= maxX && rect[1] <= maxZ && rect[3] >= minZ; }
 };
 
 CVolTrigger::CVolTrigger() : CSimple(*kClass_VolTrigger) {}
@@ -119,8 +117,8 @@ int CVolTrigger::Simple_v45()
     }
     entered = 0;
     enabled = 1;
-    float x = Box(this)->box.hi.x;
-    float radius = Min(x, Box(this)->box.hi.z);
+    float x = BoxOf(this)->box.hi.x;
+    float radius = Min(x, BoxOf(this)->box.hi.z);
     radiusSq = radius * radius;
     CProtagonist__DisableCollision(this);
     Actor_v11(1);
@@ -134,8 +132,8 @@ int CVolTrigger::Simple_v45()
 void CVolTrigger::Actor_v19(const F32* rect)
 {
     if (!enabled) return;
-    GroundRect bounds(ts);
-    if (bounds.Overlaps(rect)) OrientedBox__DebugDraw(Box(this), 4);
+    InstanceRect bounds(ts);
+    if (((const RectXZ*)rect)->Overlaps(&bounds)) OrientedBox__DebugDraw(BoxOf(this), 4);
 }
 
 // Moves the effects with the volume and finds out which avatar is inside. Only one avatar counts at a time.
@@ -147,8 +145,8 @@ void CVolTrigger::Actor_v14()
     Vec3f& top = topPosition;
     top = place;
     float y = top.y;
-    float hi = Box(this)->box.hi.y;
-    float lo = Box(this)->box.lo.y;
+    float hi = BoxOf(this)->box.hi.y;
+    float lo = BoxOf(this)->box.lo.y;
     top.y = y + hi - lo;
     Vec3f& bottom = bottomPosition;
     bottom = place;
@@ -239,15 +237,15 @@ int CVolTrigger__Contains(CVolTrigger* self, CAvatar* avatar)
 {
     if (self->action == VOLTRIGGER_UPDRAFT) {
         float lo = BoxBottom(self);
-        float hi = Box(self)->pos->y;
-        hi += Box(self)->box.hi.y;
+        float hi = BoxOf(self)->pos->y;
+        hi += BoxOf(self)->box.hi.y;
         hi += 1.0f;
-        if (Box(avatar)->pos->y < lo || Box(avatar)->pos->y > hi) return 0;
-        Vec3f d = *Box(avatar)->pos - *Box(self)->pos;
+        if (BoxOf(avatar)->pos->y < lo || BoxOf(avatar)->pos->y > hi) return 0;
+        Vec3f d = *BoxOf(avatar)->pos - *BoxOf(self)->pos;
         return LenSqXZ(d) <= self->radiusSq;
     }
-    ObbShape* box = Box(self);
-    LocalObbPair pair(box, Box(avatar));
+    ObbShape* box = BoxOf(self);
+    LocalObbPair pair(box, BoxOf(avatar));
     LocalObbPair* p = &pair;
     return p->Test();
 }
@@ -255,8 +253,8 @@ int CVolTrigger__Contains(CVolTrigger* self, CAvatar* avatar)
 // Settings of an updraft. The effect at the bottom is made for a height of 20: in a lower box it starts further down.
 void CVolTrigger__InitUpdraft(CVolTrigger* self)
 {
-    float top = Box(self)->box.hi.y;
-    float height = top - Box(self)->box.lo.y;
+    float top = BoxOf(self)->box.hi.y;
+    float height = top - BoxOf(self)->box.lo.y;
     float falloff = 1.0f;
     if (self->hasAttributes) {
         fn_801E1DFC(gAttrReader);
@@ -297,8 +295,8 @@ void CVolTrigger__UpdraftLeft(CVolTrigger* self, CAvatar* avatar)
 // a height of 21: in a lower box it starts further down.
 void CVolTrigger__InitGeyser(CVolTrigger* self)
 {
-    float top = Box(self)->box.hi.y;
-    float height = top - Box(self)->box.lo.y;
+    float top = BoxOf(self)->box.hi.y;
+    float height = top - BoxOf(self)->box.lo.y;
     if (self->hasAttributes) {
         fn_801E1DFC(gAttrReader);
         AttribReader_BeginSection(gAttrReader, "voltrigger_info");
@@ -323,7 +321,7 @@ void CVolTrigger__GeyserInside(CVolTrigger* self, CAvatar* avatar)
     Vec3f v, d;
     Mtx33 turn;
     turn.SetIdentity();
-    d = self->pos - *Box(avatar)->pos;
+    d = self->pos - *BoxOf(avatar)->pos;
     turn.SetRotY(Yaw(d));
     v.Set(0.0f, 3.0f, -10.0f);
     d = v * turn;

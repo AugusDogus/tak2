@@ -34,19 +34,19 @@ extern F32 lbl_803A0E08[][2];           // sideways bend of the rails, by model 
 extern Vec3f lbl_803C6074;              // offset of the load from the middle line of the bridge
 extern F32 lbl_803C6E88[][20];          // curve parameters at equal distances, for two curves
 
-// Tables that are filled on first use.
-extern Vec3f railAnchors[2][2][2] asm("lbl_803BF6DC");      // by model and rail: near and far end
-extern S32 railAnchorsAreSet asm("lbl_80405B8C");
-extern RollAngles userRoll asm("lbl_803BF73C");
-extern S32 userRollIsSet asm("lbl_80405B90");
+// Tables that are filled on first use, and whether they are.
+extern Vec3f lbl_803BF6DC[2][2][2];     // near and far anchor of the rails, by model and rail
+extern S32 lbl_80405B8C;
+extern RollAngles lbl_803BF73C;         // lean of the user's bone
+extern S32 lbl_80405B90;
 
-// Point and direction of a cubic Bezier curve at t from 0 to 1.
+// Point and direction of the curve at t from 0 to 1. Not an inline function with a cast: that gives other code.
 void EvaluateCurve(const HangingCurve* curve, Vec3f* point, Vec3f* direction, float t) asm("BezierCurve__Evaluate");
 Vec3f GetBonePosition(CActor* actor, int bone) asm("CActor__GetBoneStartModelPos");
 }
 
 static inline void LowerY(Vec3f& v, float d) { v.y -= d; }
-// Heading of the direction from a to b.
+// Heading of the way from a to b.
 static inline float Heading(const Vec3f& a, const Vec3f& b)
 {
     float dx = b.x - a.x, dz = b.z - a.z;
@@ -266,9 +266,9 @@ void CSuspensionBridge__ComputeRailOffsets(CSuspensionBridge* bridge)
     CurvePoints deckPoints;
     int i;
     for (i = 0; i < bridge->boardCount + 1; i++) EvaluateCurve(&bridge->cables[0].curve, &deckPoints.at[i], 0, lbl_803C6E88[0][i]);
-    if (!railAnchorsAreSet) {
+    if (!lbl_80405B8C) {
         // Without the copies of the pointers the code comes out different.
-        Vec3f (*model)[2][2] = railAnchors;
+        Vec3f (*model)[2][2] = lbl_803BF6DC;
         {
             Vec3f (*first)[2] = *model;
             Vec3f (*rail)[2] = first;
@@ -287,15 +287,15 @@ void CSuspensionBridge__ComputeRailOffsets(CSuspensionBridge* bridge)
             rail++;
         }
         model++;
-        railAnchorsAreSet = 1;
+        lbl_80405B8C = 1;
     }
     for (int r = 0; r <= 1; r++) {
         HangingCurve rail;
-        rail.nearEnd = railAnchors[bridge->modelIndex][r][0];
+        rail.nearEnd = lbl_803BF6DC[bridge->modelIndex][r][0];
         rail.nearInner = rail.nearEnd + (bridge->cables[0].curve.nearInner - bridge->cables[0].curve.nearEnd);
         rail.nearInner.x += lbl_803A0E08[bridge->modelIndex][r];
         rail.nearInner.y -= lbl_80405094[bridge->modelIndex];
-        rail.farEnd = railAnchors[bridge->modelIndex][r][1];
+        rail.farEnd = lbl_803BF6DC[bridge->modelIndex][r][1];
         rail.farInner = rail.farEnd + (bridge->cables[0].curve.farInner - bridge->cables[0].curve.farEnd);
         rail.farInner.x += lbl_803A0E08[bridge->modelIndex][r];
         rail.farInner.y -= lbl_80405094[bridge->modelIndex];
@@ -402,14 +402,14 @@ void CSuspensionBridge__UpdateUserBone(CSuspensionBridge* bridge)
             pos += a + (b - a) * u;
         }
     }
-    if (!userRollIsSet) {
+    if (!lbl_80405B90) {
         float degree = lbl_80406F88;
         F32 roll[2][2] = { { degree * 35.0f, degree * -35.0f }, { degree * 15.0f, degree * -15.0f } };
-        userRoll = *(RollAngles*)roll;
-        userRollIsSet = 1;
+        lbl_803BF73C = *(RollAngles*)roll;
+        lbl_80405B90 = 1;
     }
     bridge->userBone.world.SetTranslate(0.0f, -1.5f, 0.0f);
-    bridge->userBone.world.RotateZ(userRoll.at[bridge->modelIndex][side]);
+    bridge->userBone.world.RotateZ(lbl_803BF73C.at[bridge->modelIndex][side]);
     bridge->userBone.world.PostTranslate(pos);
 }
 

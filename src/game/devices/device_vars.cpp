@@ -1,5 +1,5 @@
 // Tuning tables of the napalm, the trampolines and the river run Woodies, and the small inline functions of the devices:
-// teeter, catapult, wheels and the tyre tables.
+// teeter, catapult, wheels, the tyre tables and the timer on the screen.
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/devices.h"

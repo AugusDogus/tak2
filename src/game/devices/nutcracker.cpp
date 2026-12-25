@@ -4,19 +4,19 @@
 #include "game/devices.h"
 #include "game/engine.h"
 #include "game/entity.h"
+#include "game/events.h"
 #include "game/model.h"
 #include "game/path.h"
 
-// CMover::riderBone, only the member that is used here.
+// The seat, CMover::riderBone; only the member that is used here.
 struct ControlSurface {
     GP(Bone) bone;
 };
 
-// Events
+// Events that the throne sends.
 enum {
-    kEventRideStarts = 0x20012,
-    kEventRideEnds = 0x20013,
-    kEventReset = 0x1002C
+    kEventRideStarts = EVENT_TO_ACTORS | EVENT_AVATAR_MOUNTED,
+    kEventRideEnds = EVENT_TO_ACTORS | 0x013
 };
 
 extern "C" {
@@ -32,15 +32,14 @@ static inline int FollowsPath(const PathFollower& follower) {
 
 static inline float PathDistance(const PathFollower& follower) { return follower.distance; }
 
-// As Clamp, but changes its own copy of the value; the code needs this form.
+// As Clamp, but it changes its own copy of the value, which gives other code.
 static inline float ClampVar(float v, float lo, float hi) {
     if (v < lo) v = lo;
     else if (v > hi) v = hi;
     return v;
 }
 
-CNutcracker::CNutcracker() : CMover(kClass_Nutcracker[0]) {
-}
+CNutcracker::CNutcracker() : CMover(kClass_Nutcracker[0]) {}
 
 int CNutcracker::Simple_v45() {
     if (!CMover::Simple_v45()) return 0;
@@ -106,7 +105,7 @@ int CNutcracker::Simple_v45() {
 }
 
 void CNutcracker::HandleEvent(int id, void* data, CActor* sender) {
-    if (id == kEventReset) resetting = 1;
+    if (id == (EVENT_TO_AVATARS | EVENT_DISMOUNT)) resetting = 1;
 }
 
 extern "C" {
@@ -141,7 +140,6 @@ void CNutcracker__EndRide(CNutcracker* self) {
     }
     CNutcracker__ResetToStart(self);
 }
-
 }
 
 // The speed grows downhill and shrinks uphill. The stick adds to it for one frame, until the rider lets go.
@@ -229,5 +227,4 @@ void CNutcracker__UpdateRotation(CNutcracker* self) {
     self->rot.SetRow(1, Unit(forward));
     self->rot.SetRow(2, Unit(up));
 }
-
 }
