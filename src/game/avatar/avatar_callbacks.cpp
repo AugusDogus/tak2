@@ -6,6 +6,7 @@
 #include "game/functor.h"
 #include "game/query.h"
 #include "game/surface_pairs.h"
+#include "game/unit.h"
 
 #ifndef WHOLE_UNIT      // there they are in game/inline/functor.h
 // Stores a value, which is then valid.
@@ -31,9 +32,9 @@ template <> void FunctorB<AvatarBoardState>::Call() { (owner->*fn)(); }
 #endif
 
 // Slots 3 (Load) and 7 (GetCell) of the editor side of the table of avatar surfaces.
-extern "C" int AvatarSurfaceTable__Load(RecordTable<AvatarSurface>* self, char* name) { return AvatarSurfaceGrid__Load(self, name); }
+extern "C" UNIT_INLINE int AvatarSurfaceTable__Load(RecordTable<AvatarSurface>* self, char* name) { return AvatarSurfaceGrid__Load(self, name); }
 
-extern "C" AvatarSurface* AvatarSurfaceTable__GetCell(RecordTable<AvatarSurface>* self, int row, int column) {
+extern "C" UNIT_INLINE AvatarSurface* AvatarSurfaceTable__GetCell(RecordTable<AvatarSurface>* self, int row, int column) {
     return &self->cells[row * self->columnCount + column];
 }
 

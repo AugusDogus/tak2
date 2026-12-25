@@ -1,4 +1,6 @@
-// Static objects of the game code: the game itself, the collision layers, the class ids and the tables of a few modules.
+// Static objects of the game code: the game itself, the collision layers, the class ids and the tables of a few modules. In the unit the
+// compiler writes this function from their definitions.
+#ifndef WHOLE_UNIT
 #include "game/functions.h"
 #include "game/array.h"
 #include "game/avatar.h"
@@ -158,7 +160,7 @@ extern "C" void StaticInit__GameMgrAndLayers(int init, int priority)
         InitClass(kClass_Query[0], kClass_QueryXZ[0], 2);
         InitClass(kClass_Query[0], kClass_QueryAabb[0], 3);
         InitClass(kClass_Query[0], kClass_QueryObb[0], 4);
-        InitClass(kClass_Query[0], lbl_803C5CDC[0], 5);
+        InitClass(kClass_Query[0], kClass_Query5[0], 5);
         InitClass(kClass_Query[0], kClass_QuerySphere[0], 6);
         InitClass(kClass_Actor[0], kClass_Protagonist[0], 1, 3);
         InitClass(kClass_Protagonist[0], kClass_RigidBody[0], 1, 3);
@@ -179,11 +181,11 @@ extern "C" void StaticInit__GameMgrAndLayers(int init, int priority)
         InitClass(kClass_Floater[0], kClass_Device[0], 2);
         InitClass(kClass_Floater[0], kClass_Teeter[0], 3);
         InitClass(kClass_Floater[0], kClass_TriggerBox[0], 4);
-        InitClass(kClass_Floater[0], lbl_803C5E2C[0], 5);
+        InitClass(kClass_Floater[0], kClass_Floater5[0], 5);
         InitClass(kClass_Mover[0], kClass_Fighter[0], 1, 2);
         InitClass(kClass_Mover[0], kClass_Nutcracker[0], 2);
         InitClass(kClass_Mover[0], kClass_Pickup[0], 3);
-        InitClass(kClass_Mover[0], lbl_803C5E6C[0], 4);
+        InitClass(kClass_Mover[0], kClass_Mover4[0], 4);
         InitClass(kClass_Mover[0], kClass_Exploder[0], 5);
         InitClass(kClass_Fighter[0], kClass_Enemy[0], 1);
         InitClass(kClass_Fighter[0], kClass_PowerCannon[0], 2);
@@ -227,3 +229,4 @@ extern "C" void StaticInit__GameMgrAndLayers(int init, int priority)
         CGameMgr__dtor(&gGameMgrStatic, 2);
     }
 }
+#endif

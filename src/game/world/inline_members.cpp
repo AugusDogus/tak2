@@ -9,6 +9,7 @@
 #include "game/query.h"
 #include "game/save.h"
 #include "game/text.h"
+#include "game/unit.h"
 #include "game/water.h"
 #include "game/world.h"
 #include "game/inline/helpers.h"
@@ -60,7 +61,7 @@ extern "C" void UnusedStatusScreen__dtor(UnusedStatusScreen* self, int flags)
 // ---- States and texts ----
 
 // Whether v is within tolerance of 0.
-extern "C" int IsNearZero(float v, float tolerance) { return Abs(v) < tolerance; }
+extern "C" UNIT_INLINE int IsNearZero(float v, float tolerance) { return Abs(v) < tolerance; }
 
 #ifndef WHOLE_UNIT
 extern "C" void AppState__dtor(AppState* self, int flags)
@@ -76,7 +77,7 @@ struct TextStyle {
 };
 
 // Copies the pointers to the quads and glyphs too, not what they point to.
-TextItem& TextItem::operator=(const TextItem& o)
+UNIT_INLINE TextItem& TextItem::operator=(const TextItem& o)
 {
     MenuItem::operator=(o);
     font = o.font;
@@ -93,7 +94,7 @@ TextItem& TextItem::operator=(const TextItem& o)
 // ---- Pooled objects and collision interfaces ----
 
 // Constructor of PooledObject. Not a member, because game/pool.h has it inline.
-extern "C" PooledObject* PooledObject__ctor(PooledObject* self, MarkPool* pool)
+extern "C" UNIT_INLINE PooledObject* PooledObject__ctor(PooledObject* self, MarkPool* pool)
 {
     OFF(void*, self, 0x10) = PooledObject__vtable;
     self->pool = pool;
@@ -101,7 +102,7 @@ extern "C" PooledObject* PooledObject__ctor(PooledObject* self, MarkPool* pool)
 }
 
 // Destructor of ObbObbPair.
-extern "C" void ObbObbPair__dtor(ObbObbPair* self, int flags)
+extern "C" UNIT_INLINE void ObbObbPair__dtor(ObbObbPair* self, int flags)
 {
     OFF(void*, self, 0x10) = PooledObject__vtable;
     if (flags & 1) Heap_Delete(self);
@@ -132,7 +133,7 @@ void* ActorInterface__GetShape(ActorInterface* self) { return self->GetBox(); }
 // ---- Water pools ----
 
 // Destructor of CSplashMgr: deletes the effect settings, then the pools.
-extern "C" void CSplashMgr__dtor(CSplashMgr* self, int flags)
+extern "C" UNIT_INLINE void CSplashMgr__dtor(CSplashMgr* self, int flags)
 {
     RingRef<SpriteEffect>& effects = self->effects;
     if (effects.owns) {
@@ -160,7 +161,7 @@ extern "C" void CSplashMgr__dtor(CSplashMgr* self, int flags)
 
 // ---- Collision queries ----
 
-CQueryObb::~CQueryObb() {}
+UNIT_INLINE CQueryObb::~CQueryObb() {}
 
 // Matrix that scales by a vector.
 struct ScaleMatrix_InlineMembers : Mtx33 {
@@ -182,11 +183,11 @@ static inline int SetRect(StageVolume* out, const ObbShape& box)
 }
 
 // CQueryObb::GetStageVolume.
-extern "C" int CQueryObb__GetBounds(CQueryObb* self, StageVolume* out) { return SetRect(out, self->box); }
+extern "C" UNIT_INLINE int CQueryObb__GetBounds(CQueryObb* self, StageVolume* out) { return SetRect(out, self->box); }
 
-extern "C" const char* CQueryObb__GetTypeName(CQueryObb* self) { return "Obb"; }
+extern "C" UNIT_INLINE const char* CQueryObb__GetTypeName(CQueryObb* self) { return "Obb"; }
 
-CQuerySphere::~CQuerySphere() {}
+UNIT_INLINE CQuerySphere::~CQuerySphere() {}
 
 static inline void SetCube(StageVolume* out, const Vec3f& center, float half)
 {
@@ -195,23 +196,23 @@ static inline void SetCube(StageVolume* out, const Vec3f& center, float half)
 }
 
 // CQuerySphere::GetStageVolume: a box around the sphere, larger than needed by the square root of 2.
-extern "C" int CQuerySphere__GetBounds(CQuerySphere* self, StageVolume* out)
+extern "C" UNIT_INLINE int CQuerySphere__GetBounds(CQuerySphere* self, StageVolume* out)
 {
     out->kind = 2;
     SetCube(out, self->sphere.center, self->sphere.radius * kSqrt2);
     return 1;
 }
 
-extern "C" const char* CQuerySphere__GetTypeName(CQuerySphere* self) { return "Sphere"; }
+extern "C" UNIT_INLINE const char* CQuerySphere__GetTypeName(CQuerySphere* self) { return "Sphere"; }
 
 // ---- Save game ----
 
 // Marks a save slot as not valid.
-extern "C" void SaveGame__MarkSlotInvalid(SaveGame* self, int slot) { SaveGame__SetSlotError(self, slot, 1); }
+extern "C" UNIT_INLINE void SaveGame__MarkSlotInvalid(SaveGame* self, int slot) { SaveGame__SetSlotError(self, slot, 1); }
 
-extern "C" void SaveGame__SetAnyValid(SaveGame* self, int anyValid) { self->anyValid = anyValid; }
+extern "C" UNIT_INLINE void SaveGame__SetAnyValid(SaveGame* self, int anyValid) { self->anyValid = anyValid; }
 
-extern "C" void SaveGame__SetSlotError(SaveGame* self, int slot, int error) { self->slotErrors[slot] = error; }
+extern "C" UNIT_INLINE void SaveGame__SetSlotError(SaveGame* self, int slot, int error) { self->slotErrors[slot] = error; }
 
 // ---- CGameMgr ----
 

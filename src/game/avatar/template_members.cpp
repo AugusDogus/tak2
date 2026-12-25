@@ -5,6 +5,7 @@
 #include "game/avatar_modes.h"
 #include "game/offset.h"
 #include "game/pool.h"
+#include "game/unit.h"
 
 extern "C" {
 extern const char PooledArray_CActor__vtable[];   // vtable of PooledArray<CActor*>
@@ -38,7 +39,7 @@ template <> void EventFunctor<AvatarTuning>::Call()
 #endif
 
 // Destructor of PooledArray<CActor*>. The elements are freed only when they are on the heap.
-extern "C" void PooledArray_CActor__dtor(PooledArray<CActor*>* self, int flags)
+extern "C" UNIT_INLINE void PooledArray_CActor__dtor(PooledArray<CActor*>* self, int flags)
 {
     OFF(const void*, self, 0x10) = PooledArray_CActor__vtable;
     if (!self->pool && self->data) delete[] self->data;

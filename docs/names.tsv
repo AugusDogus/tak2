@@ -10299,6 +10299,7 @@ address	name	origin	evidence
 803C5CAC	kClass_QueryXZ	descriptive	class id of CQueryXZ
 803C5CBC	kClass_QueryAabb	descriptive	define in entity.h
 803C5CCC	kClass_QueryObb	descriptive	define in entity.h
+803C5CDC	kClass_Query5	descriptive	The fifth subclass of the queries; no object has it
 803C5CEC	kClass_QuerySphere	descriptive	define in entity.h
 803C5CFC	kClass_Protagonist	descriptive	
 803C5D0C	kClass_RigidBody	descriptive	define in entity.h
@@ -10319,9 +10320,11 @@ address	name	origin	evidence
 803C5DFC	kClass_Device	descriptive	define in entity.h
 803C5E0C	kClass_Teeter	descriptive	define in entity.h
 803C5E1C	kClass_TriggerBox	descriptive	define in entity.h
+803C5E2C	kClass_Floater5	descriptive	The fifth subclass of CFloater; no object has it
 803C5E3C	kClass_Fighter	descriptive	
 803C5E4C	kClass_Nutcracker	descriptive	define in entity.h
 803C5E5C	kClass_Pickup	descriptive	
+803C5E6C	kClass_Mover4	descriptive	The fourth subclass of CMover; no object has it
 803C5E7C	kClass_Exploder	descriptive	define in entity.h; exploder_setup.cpp uses the lbl name directly
 803C5E8C	kClass_Enemy	descriptive	
 803C5E9C	kClass_PowerCannon	descriptive	define in entity.h

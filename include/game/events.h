@@ -20,6 +20,39 @@ struct TypeId {
     U32 childMask;        // bits that number the direct subclasses
     S32 childShift;       // 0x0C
 
+    // Bits needed for the numbers 0 to last.
+    static U32 BitsFor(int last)
+    {
+        U32 bits = 0;
+        for (int n = last; n > 0; n >>= 1) bits++;
+        return bits;
+    }
+    static U32 LowMask(U32 bits)
+    {
+        U32 mask = 0;
+        for (U32 i = 0; i < bits; i++) mask = (mask << 1) | 1;
+        return mask;
+    }
+
+    // The ids are bit fields from the top down: a class hands out the bits below its own to its subclasses 1 to last.
+    TypeId() {}
+    explicit TypeId(int last)
+    {
+        U32 bits = BitsFor(last);
+        childShift = 32 - bits;
+        value = 0;
+        mask = 0;
+        childMask = LowMask(bits) << childShift;
+    }
+    TypeId(const TypeId& parent, int number, int last = 0)
+    {
+        U32 bits = BitsFor(last);
+        value = parent.value | (number << parent.childShift);
+        mask = parent.mask | parent.childMask;
+        childShift = parent.childShift - bits;
+        childMask = LowMask(bits) << childShift;
+    }
+
     // Copies member by member; the assignment that the compiler makes copies a block.
     TypeId& operator=(const TypeId& o) {
         value = o.value;
@@ -28,6 +61,7 @@ struct TypeId {
         childShift = o.childShift;
         return *this;
     }
+    const TypeId& Ref() const { return *this; }
     bool Is(U32 type) const { return (type & mask) == value; }
 };
 SIZE_CHECK(TypeId, 0x10);

@@ -55,6 +55,7 @@
 #include "game/world/world_load.cpp"
 #include "game/world/world_update.cpp"
 #include "game/world/world_init.cpp"
+#include "game/world/layers_and_classes.cpp"
 #include "game/world/debug_probes_and_respawn.cpp"
 #include "game/sound/level_sound.cpp"
 #include "game/effects/screen_effect.cpp"

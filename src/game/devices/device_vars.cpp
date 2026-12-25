@@ -6,6 +6,7 @@
 #include "game/effect.h"
 #include "game/surface_pairs.h"
 #include "game/tuning.h"
+#include "game/unit.h"
 #include "game/variables.h"
 #include "game/vehicle.h"
 #include "math/geom.h"
@@ -35,7 +36,7 @@ void TuningTable_dtor(TuningTable* self, int flags) asm("TuningTable__Destroy");
 
 }
 
-CTeeter::~CTeeter() {}
+UNIT_INLINE CTeeter::~CTeeter() {}
 
 inline Wheel::Wheel() {
     body = 0;
@@ -54,18 +55,18 @@ inline Wheel::Wheel() {
 }
 
 // Constructor of a wheel with its bone.
-extern "C" WheelSlot* WheelSlot__ctor(WheelSlot* self)
+extern "C" UNIT_INLINE WheelSlot* WheelSlot__ctor(WheelSlot* self)
 {
     new (&self->wheel) Wheel;
     return self;
 }
 
-ActorInterface* CCatapult::GetIgnoredInterface() { return 0; }
+UNIT_INLINE ActorInterface* CCatapult::GetIgnoredInterface() { return 0; }
 
 // Declared with a result, but returns none.
-CActor* CCatapult::GetActor() {}
+UNIT_INLINE CActor* CCatapult::GetActor() {}
 
-void CCatapult::Catapult_v49() {}
+UNIT_INLINE void CCatapult::Catapult_v49() {}
 
 // The destructors of the tables were made by the compiler and only pass on to the base.
 #ifndef WHOLE_UNIT      // there the compiler writes them for game/effects/napalm.cpp
@@ -82,9 +83,9 @@ extern "C" void NapalmBlobVars__Register(NapalmBlobVars* self) {
 }
 #endif
 
-int CRiverRunWoody::GetSaveSize() { return sizeof(onRiver); }
+UNIT_INLINE int CRiverRunWoody::GetSaveSize() { return sizeof(onRiver); }
 
-int CRiverRunWoody::SaveRestore(void* record, int save) {
+UNIT_INLINE int CRiverRunWoody::SaveRestore(void* record, int save) {
     if (save) *(S32*)record = onRiver;
     else onRiver = *(S32*)record;
     return sizeof(onRiver);
@@ -166,21 +167,21 @@ int WheelParticleRecord::GetVersion() { return 1; }
 #endif
 
 // Finds the surface under a wheel; -1 while the wheel is in the air. Without ground the last one is kept.
-extern "C" void Wheel__UpdateMaterial(Wheel* wheel) {
+extern "C" UNIT_INLINE void Wheel__UpdateMaterial(Wheel* wheel) {
     if (wheel->ground) wheel->material = wheel->ground->GetSurfaceType(wheel->hitPos, -wheel->hitNormal, wheel->hitPart);
     if (wheel->state & 8) wheel->material = -1;
 }
 
 // Slots 3 (Load) and 7 (GetCell) of the editor side of the tyre tables.
-extern "C" int WheelParticleTable__Load(RecordTable<WheelParticleCell>* self, char* name) { return WheelParticleGrid__Load(self, name); }
+extern "C" UNIT_INLINE int WheelParticleTable__Load(RecordTable<WheelParticleCell>* self, char* name) { return WheelParticleGrid__Load(self, name); }
 
-extern "C" WheelParticleCell* WheelParticleTable__GetCell(RecordTable<WheelParticleCell>* self, int row, int column) {
+extern "C" UNIT_INLINE WheelParticleCell* WheelParticleTable__GetCell(RecordTable<WheelParticleCell>* self, int row, int column) {
     return &self->cells[row * self->columnCount + column];
 }
 
-extern "C" int WheelSurfaceTable__Load(RecordTable<WheelSurface>* self, char* name) { return WheelSurfaceGrid__Load(self, name); }
+extern "C" UNIT_INLINE int WheelSurfaceTable__Load(RecordTable<WheelSurface>* self, char* name) { return WheelSurfaceGrid__Load(self, name); }
 
-extern "C" WheelSurface* WheelSurfaceTable__GetCell(RecordTable<WheelSurface>* self, int row, int column) {
+extern "C" UNIT_INLINE WheelSurface* WheelSurfaceTable__GetCell(RecordTable<WheelSurface>* self, int row, int column) {
     return &self->cells[row * self->columnCount + column];
 }
 

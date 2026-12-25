@@ -1,6 +1,7 @@
 // The assignment of the properties of a menu item.
 #include "game/functions.h"
 #include "game/text.h"
+#include "game/unit.h"
 
 // Two members that are copied at once.
 struct LayerAndVisible {
@@ -13,7 +14,7 @@ template <class T> static inline void CopyArray(T* to, const T* from)
     for (int i = 3; i != -1; i--, to++, from++) *to = *from;
 }
 
-MenuItemProps& MenuItemProps::operator=(const MenuItemProps& o)
+UNIT_INLINE MenuItemProps& MenuItemProps::operator=(const MenuItemProps& o)
 {
     MenuItemImage::operator=(o);
     imageHeight = o.imageHeight;

@@ -55,6 +55,9 @@ U32 kTrickAnimation = 0x40;
 U32 kTrickCrash = 0x80;
 U32 kTrickHalfTurn = 0x100;
 U32 kTrickLanded = 0x200;
+#ifdef WHOLE_UNIT
+U32 gTrickResultMask = kTrickRollLeft | kTrickSpinLeft | kTrickFlipLeft | kTrickRollRight | kTrickSpinRight | kTrickFlipRight;   // not read
+#endif
 
 // The tricks. A grab is started by a direction and held with B.
 BoardTrick gTrickMethod = {

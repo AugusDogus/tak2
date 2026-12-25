@@ -39,9 +39,9 @@ template <class E> struct PooledArray;
 #define kClass_PowerCannon      kClass_PowerCannon        // 0x98498000
 
 extern "C" {
-extern TypeId kClass_Terrain[], kClass_Query[], kClass_QueryAabb[], kClass_QueryObb[], lbl_803C5CDC[], kClass_QuerySphere[], kClass_RigidBody[],
+extern TypeId kClass_Terrain[], kClass_Query[], kClass_QueryAabb[], kClass_QueryObb[], kClass_Query5[], kClass_QuerySphere[], kClass_RigidBody[],
     kClass_Rope[], kClass_ShatterPieces[], kClass_Weapon[], kClass_Plant[], kClass_SuspensionBridge[], kClass_Trampoline[], kClass_VolTrigger[], kClass_Zipline[],
-    kClass_Device[], kClass_Teeter[], kClass_TriggerBox[], lbl_803C5E2C[], kClass_Nutcracker[], lbl_803C5E6C[], kClass_Exploder[], kClass_PowerCannon[];
+    kClass_Device[], kClass_Teeter[], kClass_TriggerBox[], kClass_Floater5[], kClass_Nutcracker[], kClass_Mover4[], kClass_Exploder[], kClass_PowerCannon[];
 }
 
 // Collision layers and actor categories, set by StaticInit__GameMgrAndLayers. A name holds the value of the flag; what is

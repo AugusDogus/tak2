@@ -1,6 +1,7 @@
 // Destructors of the cameras of the game, and small members of their classes.
 #include "game/functions.h"
 #include "game/camera.h"
+#include "game/unit.h"
 #include "game/world.h"
 
 #ifndef WHOLE_UNIT      // there the compiler writes them
@@ -45,4 +46,4 @@ extern "C" void FCB_Behavior__Start(FCB_Behavior* self) {}
 void FCB_MassMovement::Start() { ZeroVec(vel); }
 #endif
 
-OrbitCamera* CWorld::GetOrbitCamera(int player) { return &orbitCameras[player]; }
+UNIT_INLINE OrbitCamera* CWorld::GetOrbitCamera(int player) { return &orbitCameras[player]; }

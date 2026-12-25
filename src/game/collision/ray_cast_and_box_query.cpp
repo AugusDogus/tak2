@@ -2,6 +2,7 @@
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/query.h"
+#include "game/unit.h"
 #include "game/inline/helpers.h"
 
 // a | b, cleared first: the operator of Flags gives other code here.
@@ -16,7 +17,7 @@ static inline Flags Combine(const Flags& a, const Flags& b)
 // Casts a segment and gives out the point, the normal and the surface type of the nearest hit; 0 if nothing was hit.
 // solid: test the entities in kLayerWorld, actors: test those in kLayerActors (every CActor). The particles use it
 // for their collisions.
-extern "C" int Collision__CastSegment(const Vec3f* to, const Vec3f* from, Vec3f* point, Vec3f* normal, int* surface, int solid,
+extern "C" UNIT_INLINE int Collision__CastSegment(const Vec3f* to, const Vec3f* from, Vec3f* point, Vec3f* normal, int* surface, int solid,
                            int actors)
 {
     CQueryLine query;
@@ -34,10 +35,10 @@ extern "C" int Collision__CastSegment(const Vec3f* to, const Vec3f* from, Vec3f*
     return 0;
 }
 
-CQueryAabb::~CQueryAabb() {}
+UNIT_INLINE CQueryAabb::~CQueryAabb() {}
 
 // The volume in which entities are looked for is the box itself.
-int CQueryAabb::GetStageVolume(StageVolume* out)
+UNIT_INLINE int CQueryAabb::GetStageVolume(StageVolume* out)
 {
     out->kind = StageVolume::kBox;
     out->box.lo = box.Lo();
