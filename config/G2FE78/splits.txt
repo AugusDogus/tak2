@@ -12800,6 +12800,39 @@ dolphin/ai/ai.c:
 	.bss        start:0x803D33F0 end:0x803D3420
 	.sdata      start:0x804055A0 end:0x804055A8
 	.sbss       start:0x80405EB0 end:0x80405F00
+dolphin/dvd/dvdqueue.c:
+	.text       start:0x801A120C end:0x801A1404
+	.data       start:0x803A5BD8 end:0x803A5D40
+	.bss        start:0x803D2E38 end:0x803D2E58
+	.sdata      start:0x804054C8 end:0x80405500
+
+dolphin/dvd/dvderror.c:
+	.text       start:0x801A1404 end:0x801A159C
+	.data       start:0x803A5D40 end:0x803A5D88
+
+dolphin/dvd/dvdidutils.c:
+	.text       start:0x801A159C end:0x801A1694
+
+dolphin/dvd/dvdFatal.c:
+	.text       start:0x801A1694 end:0x801A17C0
+	.rodata     start:0x80378548 end:0x80378560
+	.data       start:0x803A5D88 end:0x803A6138
+	.sdata      start:0x80405500 end:0x80405508
+	.sbss       start:0x80405D90 end:0x80405D98
+	.sdata2     start:0x80406F48 end:0x80406F50
+
+dolphin/dvd/fstload.c:
+	.text       start:0x801A17C0 end:0x801A1A00
+	.data       start:0x803A6138 end:0x803A61A8
+	.bss        start:0x803D2E58 end:0x803D2EC8
+	.sdata      start:0x80405508 end:0x80405518
+	.sbss       start:0x80405D98 end:0x80405DA8
+
+dolphin/dvd/dvdlow.c:
+	.text       start:0x801A1A00 end:0x801A287C
+	.bss        start:0x803D2EC8 end:0x803D2F98
+	.sdata      start:0x80405518 end:0x80405520
+	.sbss       start:0x80405DA8 end:0x80405DF0
 
 game/fn_801AA348.cpp:
 	.text       start:0x801AA348 end:0x801AA34C
