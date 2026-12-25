@@ -6,6 +6,7 @@
 #include "game/game_mgr.h"
 #include "game/menu.h"
 #include "game/inline/game.h"
+#include "game/avatar.h"
 #include "game/missile.h"
 #include "game/level_script.h"
 #include "game/dinky_hud.h"
