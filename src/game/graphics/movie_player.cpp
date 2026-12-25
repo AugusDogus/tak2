@@ -62,16 +62,16 @@ struct DiscMessage {
 };
 
 extern "C" {
-extern const char* gMoviePath;        // path of the movie on the disc
-extern SkipTest gMovieSkipTest;           // may be null
-extern void* gMovieSkipContext;              // context of the skip test
-extern S32 gMovieDiscError;                // FileError of the disc drive
-extern S32 gMovieStarted;                // set once a movie is open: the movie thread shows the disc errors
-extern F32 gMovieVolume;                // volume, 0 to 1
-extern Bink* gMovie;              // the open movie
-extern U16 gMovieTexture;                // id of the texture the movie is drawn with, 0 for none
-extern S32 gMovieAramNext;                // next free ARAM address for Bink, -1 before a movie was started
-extern DiscErrorText gMovieErrorText;
+const char* gMoviePath;        // path of the movie on the disc
+SkipTest gMovieSkipTest;           // may be null
+void* gMovieSkipContext;              // context of the skip test
+S32 gMovieDiscError;                // FileError of the disc drive
+S32 gMovieStarted;                // set once a movie is open: the movie thread shows the disc errors
+F32 gMovieVolume;                // volume, 0 to 1
+Bink* gMovie;              // the open movie
+U16 gMovieTexture;                // id of the texture the movie is drawn with, 0 for none
+S32 gMovieAramNext;                // next free ARAM address for Bink, -1 before a movie was started
+DiscErrorText gMovieErrorText;
 extern Vec3f gMovieCorners[4];           // corners of the movie, in units of the screen
 extern Vec2f gMovieTexCoords[4];           // their texture coordinates
 
