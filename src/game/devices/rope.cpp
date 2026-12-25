@@ -23,16 +23,16 @@ CRope::CRope() : CSimple(*kClass_Rope)
     shapes.items = hitItems;
     shapes.count = 0;
     attachPositions = 0;
-    unk_63C = 0;
+    showBounds = 0;
     unk_640 = 0;
     unk_644 = 0;
-    unk_638 = 0;
+    ownedPath = 0;
 }
 
 CRope::~CRope()
 {
     if (attachPositions) delete[] attachPositions;
-    delete unk_638;
+    delete ownedPath;
 }
 
 static inline char* Setting(const char* name) { return Attr__ReadString(&gAttrReader, name, name); }
@@ -310,7 +310,7 @@ void CRope__LayOutAttached(CRope* self, const Vec3f* point)
 
 // The linker dropped the function here, only its constants are left. The body is a guess, but for the name of the
 // effect: a beam at the attach point.
-void CRope__Dropped1(CRope* self, const Vec3f* direction)
+void CRope__Dropped(CRope* self, const Vec3f* direction)
 {
     ParticleEffect__Spawn("Beam attach", &self->attachPositions[self->attachNode], direction, 0, 0, 0.0f, 0.25f, 0, 4.0f, 1.0f, 0, -1, 0, 0);
 }
@@ -449,7 +449,7 @@ void CRope::PostUpdate()
 
 void CRope::UpdateModel()
 {
-    if (unk_63C) DebugDraw__Box(chain.bounds.hi, chain.bounds.lo, 0, 0, 2);
+    if (showBounds) DebugDraw__Box(chain.bounds.hi, chain.bounds.lo, 0, 0, 2);
     if (motion != kRopeResting) {
         CActor::UpdateModel();
         ts->center = obbCenter;

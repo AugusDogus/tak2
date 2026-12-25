@@ -89,7 +89,7 @@ int CNutcracker::Setup() {
     startRotation.Assign(rot);
     steering = 0.5f;
     lean = 0.5f;
-    unk_690 = 0;
+    throwsRider = 0;
     emitter = 0;
     Hide(1);
     CSimple__HideShadow(this, 1);
@@ -107,7 +107,7 @@ void CNutcracker__StartRide(CNutcracker* self, ControllerMap* controls) {
     self->steering = 0.5f;
     self->lean = 0.5f;
     self->ridden = 1;
-    self->unk_690 = 0;
+    self->throwsRider = 0;
     self->moveSpeed = self->startSpeed;
     self->SetSpeed(self->startSpeed);
     self->SetSpeed(self->startSpeed);

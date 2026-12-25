@@ -88,7 +88,7 @@ public:
     GP(ControlSurface) cannon;      // 0x28F8, turns the bone "cannon"
     F32 tilt;                       // 0x28FC
     F32 tiltSpeed;                  // 0x2900
-    F32 unk_2904;
+    F32 unusedTimer;                // 0x2904, counts down from 0, nothing reads it
     WeaponInventory weapons;        // 0x2908
     S32 shotPart;                   // 0x2AB8, hand of Weapon::Update
     Vec3f shotDirection;            // 0x2ABC
@@ -115,8 +115,8 @@ public:
     F32 bumpTime;                   // 0x2B44, of the last impact sound
     S32 latched;                    // 0x2B48, ready to fire
     F32 tensionPitch;               // 0x2B4C
-    F32 unk_2B50;
-    S32 unk_2B54;
+    F32 blockedDirection;           // 0x2B50, below -0.6 it does not drive forward, above 0.6 not backwards; always 0
+    S32 firingLocked;               // 0x2B54, the arm does not move; nothing sets it
     S32 dirtSurface;                // 0x2B58, surface types by name
     S32 stoneSurface;               // 0x2B5C
     S32 woodSurface;                // 0x2B60

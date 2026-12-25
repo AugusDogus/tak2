@@ -51,7 +51,7 @@ void AvatarThroneState::FollowSupport()
         CActor__SetFrameFraction1(avatar, Throne(this)->lean);
         CAvatar__GetMount(mode)->GetSeatPosition(&avatar->pos);
         CAvatar__GetMount(mode)->GetSeatRotation(&avatar->rot);
-        avatar->vel = Throne(this)->unk_63C;
+        avatar->vel = Throne(this)->riderVelocity;
         avatar->angVel = Throne(this)->angVel;
         Vec3f dir = Throne(this)->moveVelocity;
         if (dir.x != 0.0f || Z(dir) != 0.0f) {
@@ -108,14 +108,14 @@ void AvatarThroneState::Step(F32 dt)
     AvatarModeMount__Step(mode, dt);
 }
 
-// Gets off, also with the B button. If unk_690 is set the throne throws the avatar off to the side, 7 units per second and against
+// Gets off, also with the B button. If throwsRider is set the throne throws the avatar off to the side, 7 units per second and against
 // the direction of travel; otherwise the avatar keeps the velocity of the throne.
 extern "C" void AvatarThroneState__GetOff(AvatarThroneState* self)
 {
-    if (Throne(self)->unk_690) CAvatar__StartAnimation(self->avatar, 0x2D00, 1, 1, 0, 1);
+    if (Throne(self)->throwsRider) CAvatar__StartAnimation(self->avatar, 0x2D00, 1, 1, 0, 1);
     else CAvatar__StartAnimation(self->avatar, 0x300, 1, 1, 0, 1);
     CNutcracker__EndRide(Throne(self));
-    if (Throne(self)->unk_690) {
+    if (Throne(self)->throwsRider) {
         Vec3f side;
         side = self->avatar->rot.Right();
         float along = Dot(side, Unit(Throne(self)->vel));

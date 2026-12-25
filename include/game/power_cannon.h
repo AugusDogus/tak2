@@ -17,7 +17,7 @@ public:
     Mtx33 mountRotation;            // 0x808
     GP(ControllerMap) aimPad;       // 0x82C, of the gunner
     Vec3f moveVelocity;             // 0x830, given to the gunner, who faces that way; always zero
-    Vec3f unk_83C;                  // the velocity of the gunner between the steps
+    Vec3f gunnerVelocity;           // 0x83C, given to the gunner in each frame; nothing sets it
     Vec3f startPosition;            // 0x848
     Vec3f aimAngles;                // 0x854, pitch, heading, roll
     S32 manned;                     // 0x860

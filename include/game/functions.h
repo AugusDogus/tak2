@@ -3140,7 +3140,6 @@ int CCatapult__WindUp(CCatapult* self);
 void CCatapult__Relax(CCatapult* self);
 int CCatapult__OnShowWeapon(CCatapult* self);
 int CCatapult__OnLaunchWeapon(CCatapult* self);
-int fn_800E70EC();
 int CCatapult__OnRelax(CCatapult* self);
 void CCatapult__SetAutomatic(CCatapult* self);
 void CCatapult__UpdateAutomatic(CCatapult* self);
@@ -10382,5 +10381,6 @@ void AttrReader__GlobalDtor();
 void Actors__StaticInit(int initialize, int priority);
 int CProtagonist__ReturnsZero(CProtagonist* self);
 void Actors__GlobalCtor();
+int CCatapult__EmptyCallback();
 }
 #endif

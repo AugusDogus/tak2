@@ -2270,6 +2270,7 @@ address	name	origin	evidence
 800E7034	CCatapult__Relax	descriptive	raises tension to 1 after a shot, stops the winding sound, clears latched
 800E70A4	CCatapult__OnShowWeapon	descriptive	callback in the table at 803A14D0: ShowWeapon, returns 0
 800E70C8	CCatapult__OnLaunchWeapon	descriptive	callback in the same table: LaunchWeapon, returns 0
+800E70EC	CCatapult__EmptyCallback	descriptive	returns 0; third callback of the arm of the catapult in gCatapultCallbacks, which nothing uses
 800E70F4	CCatapult__OnRelax	descriptive	callback in the same table: Relax, returns 0
 800E7118	CCatapult__SetAutomatic	descriptive	sets automatic, the timers and the stone; used by EnemyGroup__SurroundTak
 800E7190	CCatapult__UpdateAutomatic	descriptive	wakes, turns to player 0, searches the tension for the range and fires
@@ -11263,6 +11264,7 @@ address	name	origin	evidence
 80405074	gPlantRefreshFrame	descriptive	frame of the last Plant__RefreshParameters
 80405078	gBridgeCount	descriptive	number of suspension bridges, the last one frees the model table
 8040507C	gBridgeModelInfo	descriptive	BridgeModelInfo by modelIndex
+80405080	gUnusedBridgeNumber	descriptive	0 between the variables of the suspension bridges; nothing uses it
 80405084	gBridgeAngleStiffness	descriptive	spring of the cable angles
 80405088	gBridgeAngleDamping	descriptive	damping of the cable angles
 8040508C	gBridgeLengthStiffness	descriptive	spring of the cable lengths
@@ -11270,6 +11272,7 @@ address	name	origin	evidence
 80405094	gBridgeRailSag	descriptive	sag of the rails, by model
 8040509C	kTriggerSurfaces	descriptive	surface names for TriggerType::surface
 804050A0	gZiplineChord	descriptive	chord that the next zipline plays, 0 to 3
+804050A4	gUnusedZiplineNumber	descriptive	0 between the variables of the ziplines; nothing uses it
 804050A8	gZiplinePushAngleAgainst	descriptive	90 degrees, a push works up to this swing angle on the opposite side
 804050AC	gZiplinePushAngleWith	descriptive	60 degrees, the same on the side that it pushes to
 804050B0	gZiplinePushAcceleration	descriptive	100, acceleration of a push
@@ -11759,8 +11762,9 @@ address	name	origin	evidence
 80406440	gProgressMeterTextures	descriptive	texture database that DinkyProgressMeters selects
 80406444	gSplitScreenBorderTextures	descriptive	texture database that DinkySplitScreenBorder selects
 80406448	errno	library source	
+80406460	kUnusedWheelMinusOne	descriptive	-1 before the bits of Wheel::state; nothing uses it
 80406464	kWheelSlidingMask	descriptive	bit of Wheel::state; nothing uses it
-80406465	kWheelMask_2	descriptive	bit of Wheel::state; nothing uses it
+80406465	kWheelTurningMask	descriptive	bit of Wheel::state, set for a tyre that rolls or spins; nothing uses it
 80406466	kWheelLoadedMask	descriptive	bit of Wheel::state; nothing uses it
 80406467	kWheelInAirMask	descriptive	constant 8 tested against Wheel::state (enum value kWheelInAir)
 80406468	kWheelNoSlipMask	descriptive	bit of Wheel::state; nothing uses it

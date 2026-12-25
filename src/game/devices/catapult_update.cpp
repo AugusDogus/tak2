@@ -83,13 +83,13 @@ void CCatapult::PreUpdate()
     }
     if (hasPad && CWorld__IsAnyPlayerControlled(gWorld)) {
         steering = -pad->stickX;
-        if (unk_2B50 >= -0.6f) {
+        if (blockedDirection >= -0.6f) {
             drive = Held(this, kActionForward);
             if (drive == 0.0f) drive = Held(this, kActionForwardShift);
         }
-        if (unk_2B50 <= 0.6f && drive == 0.0f) drive = Held(this, kActionReverse) * -0.8f;
-        unk_2B50 = 0.0f;
-        if (gTime.mode && hasPad && !unk_2B54) {
+        if (blockedDirection <= 0.6f && drive == 0.0f) drive = Held(this, kActionReverse) * -0.8f;
+        blockedDirection = 0.0f;
+        if (gTime.mode && hasPad && !firingLocked) {
             if (!IsAnimating(this)) {
                 if (Released(this, kActionFire_CatapultUpdate) || Released(this, kActionFireShift) || fireWanted) {
                     fireWanted = 0;
@@ -157,7 +157,7 @@ void CCatapult::PreUpdate()
         tilt = lowest;
         tiltSpeed = 1.0f;
     }
-    unk_2904 -= dt;
+    unusedTimer -= dt;
     CCatapult__UpdateSurfaces(this);
 }
 
@@ -551,7 +551,7 @@ int CCatapult__OnLaunchWeapon(CCatapult* self)
     return 0;
 }
 
-int fn_800E70EC() { return 0; }
+int CCatapult__EmptyCallback() { return 0; }
 
 int CCatapult__OnRelax(CCatapult* self)
 {
@@ -563,7 +563,7 @@ int CCatapult__OnRelax(CCatapult* self)
 typedef int (*CatapultCallback)(CCatapult*);
 extern CatapultCallback gCatapultCallbacks[5];
 CatapultCallback gCatapultCallbacks[5] = {
-    CCatapult__OnShowWeapon, CCatapult__OnLaunchWeapon, (CatapultCallback)fn_800E70EC, CCatapult__OnRelax, 0
+    CCatapult__OnShowWeapon, CCatapult__OnLaunchWeapon, (CatapultCallback)CCatapult__EmptyCallback, CCatapult__OnRelax, 0
 };
 
 // Makes it stand still and shoot at the avatar by itself.

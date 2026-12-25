@@ -10,13 +10,13 @@
 #include "game/inline/helpers.h"
 
 // Nothing uses it; it may stand in one of the files before this one.
-extern "C" const S32 lbl_80406460;
-const S32 lbl_80406460 = -1;
+extern "C" const S32 kUnusedWheelMinusOne;
+const S32 kUnusedWheelMinusOne = -1;
 
 // Bits of Wheel::state (kWheelInAir). Code in front of these definitions reads the variable.
-extern "C" const U8 kWheelSlidingMask, kWheelMask_2, kWheelLoadedMask, kWheelNoSlipMask;
+extern "C" const U8 kWheelSlidingMask, kWheelTurningMask, kWheelLoadedMask, kWheelNoSlipMask;
 const U8 kWheelSlidingMask = 1;
-const U8 kWheelMask_2 = 2;
+const U8 kWheelTurningMask = 2;
 const U8 kWheelLoadedMask = 4;
 const U8 kWheelInAirMask = 8;
 const U8 kWheelNoSlipMask = 0x10;

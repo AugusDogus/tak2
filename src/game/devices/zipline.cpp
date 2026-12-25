@@ -19,7 +19,7 @@ GP(char) kZiplinePitchNames[] = {
     "Random", "Chord 1 string 1", "Chord 1 string 2", "Chord 1 string 3", "Chord 1 string 4", "Chord 1 string 5", "Chord 1 string 6", ""
 };
 S32 gZiplineChord = 0;
-S32 lbl_804050A4 = 0;                   // nothing uses it
+S32 gUnusedZiplineNumber = 0;                   // nothing uses it
 
 static inline int NumPlayers(const CWorld* world) { return world->setup->numPlayers; }
 

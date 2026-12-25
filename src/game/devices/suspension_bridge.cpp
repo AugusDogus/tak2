@@ -25,7 +25,7 @@ extern S32 gRandomSeed;                // random seed
 extern Mat33 kQuarterTurnY;              // rotation by 90 degrees about y
 }
 
-S32 lbl_80405080 = 0;                       // nothing uses it
+S32 gUnusedBridgeNumber = 0;                       // nothing uses it
 // Springs of the angles and the lengths.
 F32 gBridgeAngleStiffness = 20.0f;
 F32 gBridgeAngleDamping = 2.5f;

@@ -16,7 +16,7 @@ public:
     Mtx33 mountRotation;            // 0x608
     GP(ControllerMap) ridePad;      // 0x62C, of the rider
     Vec3f moveVelocity;             // 0x630, given to the rider, who faces that way; always zero
-    Vec3f unk_63C;                  // the velocity of the rider between the steps
+    Vec3f riderVelocity;            // 0x63C, given to the rider in each frame; nothing sets it
     Vec3f startPosition;            // 0x648
     S32 ridden;                     // 0x654
     S32 unk_658;
@@ -32,7 +32,7 @@ public:
     F32 lastSpeed;                  // 0x684
     F32 steering;                   // 0x688, 0 to 1 by the stick, forward to back, middle 0.5
     F32 lean;                       // 0x68C, 0 to 1 by the sideways motion, middle 0.5
-    S32 unk_690;
+    S32 throwsRider;                // 0x690, set: the rider is thrown off to the side at the end; nothing sets it
     F32 rideSpeed;                  // 0x694
     F32 rideDistance;               // 0x698, PathFollower::distance in this frame
     GP(Path) guidePath;             // 0x69C, the throne turns towards it

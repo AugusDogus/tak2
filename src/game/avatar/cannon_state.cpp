@@ -32,7 +32,7 @@ void AvatarCannonState::FollowSupport()
         GetCannon(mode)->GetSeatPosition(&avatar->CActor::pos);
         GetCannon(mode)->GetSeatRotation(&avatar->rot);
         CAvatar* a = avatar;
-        a->vel = GetCannon(mode)->unk_83C;
+        a->vel = GetCannon(mode)->gunnerVelocity;
         CAvatar* b = avatar;
         b->angVel = GetCannon(mode)->angVel;
         Vec3f move = GetCannon(mode)->moveVelocity;

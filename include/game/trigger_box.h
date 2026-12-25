@@ -19,7 +19,7 @@ enum TriggerFlags {
     kTriggerVolumetric = 0x40,      // watches the volume and knows when it is left
     kTriggerAvatar = 0x80,          // fired by avatars
     kTriggerEnvActor = 0x100,       // fired by other actors
-    kTrigger_200 = 0x200,           // the plates have it
+    kTriggerPlate = 0x200,          // the types of kTriggerKindPlate have it; nothing tests it
     kTriggerStartsDisabled = 0x400,
     kTriggerListens = 0x800,
     kTriggerInsideBox = 0x1000,     // the position in the box counts, not the shape

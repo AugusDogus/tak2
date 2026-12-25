@@ -267,7 +267,7 @@ void CCatapult__Setup(CCatapult* self, int unused, const char* prefix, InputDevi
     self->cannon = new ControlSurface("cannon", skeleton);
     self->tilt = 0.0f;
     self->tiltSpeed = 1.0f;
-    self->unk_2904 = 0.0f;
+    self->unusedTimer = 0.0f;
     Bone* body = Parent(self->axles[0].side[0].bone);
     if (IsNull(body)) {
         self->bodyBoneInverse.SetIdentity();
@@ -400,9 +400,9 @@ void CCatapult__Reset(CCatapult* self)
     self->bumpTime = 0.0f;
     self->latched = 0;
     self->tensionPitch = 0.0f;
-    self->unk_2B54 = 0;
+    self->firingLocked = 0;
     self->unk_414 = 1.0f;
-    self->unk_2B50 = 0.0f;
+    self->blockedDirection = 0.0f;
     self->wheelsMoved = 0;
 }
 

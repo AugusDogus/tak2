@@ -32,6 +32,7 @@ SIZE_CHECK(WheelSurface, 0x14);
 // Wheel::state and TireForce::state. The tyre force models set the lower values, for a loaded wheel on the ground.
 enum {
     kTireSliding = 1,           // bit that is set in the models in which the tyre slides
+    kTireTurning = 2,           // bit that is set in the models in which the wheel turns
     kWheelLoaded = 4,           // the hit point follows the ground
     kTireHolds = 4,             // held by the brake, no sliding
     kTireLockedSlide = 5,       // held by the brake, slides over the ground

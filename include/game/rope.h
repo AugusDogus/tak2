@@ -67,8 +67,8 @@ public:
     F32 autoSwingStrength;          // 0x62C
     S32 motion;                     // 0x630, RopeMotion
     F32 settleTime;                 // 0x634, when it began to settle
-    GP(Path) unk_638;               // the destructor deletes it; most likely a path
-    S32 unk_63C;                    // not zero: the box is drawn
+    GP(Path) ownedPath;             // 0x638, only the destructor uses it, which deletes it; most likely a path
+    S32 showBounds;                 // 0x63C, the box around the chain is drawn; nothing sets it
     S32 unk_640;
     S32 unk_644;
 
