@@ -10,8 +10,8 @@
 #include "game/inline/helpers.h"
 
 const int kRiftPieceIcon = 0x14;            // item of ItemDisplay__ShowIcon
-const int kAutosaveMessage = -5677;         // MenuList::userData tells which message is open
-const int kContinue = 0x127;                // entry of the message box
+const int kAutosaveMessage = -5677;         // MenuList::userData tells which message is open, this is kAutosaveBox
+const int kContinue = 0x127;                // entry of the message box, kCloseMessageBox in pause_menu_dialogs.cpp
 
 extern "C" {
 extern S32 gFinalFightRunning;                    // set by Tlaloc__FinalFightParams
@@ -23,8 +23,8 @@ static inline void ShowRiftPieces(CAvatar* avatar) {
     ItemDisplay__ShowIcon(avatar, player, kRiftPieceIcon, pieces, 1);
 }
 
-// Runs every frame: shows the health, the picture of the avatar's form and the rift pieces until holdTime is over,
-// then hides them.
+// Shows the health, the picture of the weapon and the rift pieces, then runs every frame until holdTime is over and marks the
+// display as expired. The health and the picture go away by themselves.
 void PauseMenu::UpdateStatusDisplay() {
     CWorld* world = gWorld;
     CAvatar* avatar = world->GetPlayer(0);
@@ -39,7 +39,7 @@ void PauseMenu::UpdateStatusDisplay() {
     }
     if (statusShown) return;
     ShowHealth(0);
-    if (avatar->heldWeapon == 1) {
+    if (avatar->heldWeapon == AVATAR_HOLDS_BOLAS) {
         ItemDisplay__ShowPicture(avatar, avatar->playerIndex, 3, 0, 0, 0);
     } else {
         // The levels in which Tak is the dreamshaker, see Avatar__IsDreamShaker.
@@ -166,7 +166,7 @@ void PauseMenu::HideHelpIcon() {
 
 // Not during a cutscene.
 void PauseMenu::UpdateStatusUnlessCutscene() {
-    if (!(gGame->cutscenePlayer->flags & 0x800)) UpdateStatusDisplay();
+    if (!(gGame->cutscenePlayer->flags & CUTSCENE_RUNNING)) UpdateStatusDisplay();
 }
 
 void PauseMenu::HideStatusDisplay() {

@@ -57,7 +57,7 @@ void MenuPanel::SetIdleAnimation(int on) {
 }
 
 // Opens the panel in `time` seconds. Mode 0: it grows with a bounce, fades in and turns by 180 degrees.
-// Mode 1: it comes in from the left, from two screen widths away.
+// Mode 1: it comes in from the left, from two screen widths away, and fades in.
 void MenuPanel::Open(float time, int mode) {
     if (!isOpen) {
         isOpen = 1;
@@ -167,7 +167,8 @@ void MenuPanel::SetTitleShadow(int on, int alpha, int x, int y) { frame.title.Se
 
 int MenuPanel::IsOpen() { return isOpen; }
 
-// Gives the two frames the texture, size and colours of the panel. The image of backFrame is 9 below that of frame.
+// Gives the frame the texture, size and colours of the panel. The back frame gets the size and the image 9 before that of the
+// frame, but keeps its colours.
 void MenuPanel::UpdateSprites() {
     frame.SetTexture(props.textures, props.image, 0, 1, 1);
     frame.SetPos(props.width * props.pivot.x, props.height * props.pivot.y);

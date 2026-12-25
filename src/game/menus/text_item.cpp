@@ -128,7 +128,7 @@ void TextItem::Layout(int measure, TextBounds* bounds)
     Vec3f pos[4];
     Vec2f texCoord[4];
     Color colors[4];
-    float maxX, advance, height;
+    float maxX, after, height;
     int breakLine = 0;
     int length = text.GetLength();
     int lastBreak = 0;
@@ -155,7 +155,7 @@ void TextItem::Layout(int measure, TextBounds* bounds)
     float totalHeight = 0.0f;
     maxX = 0.0f;
     float glyphRight;
-    if (__builtin_fabsf(cellWidth) >= 1e-7f) advance = 0.0f;
+    if (__builtin_fabsf(cellWidth) >= 1e-7f) after = 0.0f;
     float u0, v0, u1, v1;
     int i, j;
     for (i = 0; i < length; i++) {
@@ -171,10 +171,10 @@ void TextItem::Layout(int measure, TextBounds* bounds)
         if (__builtin_fabsf(cellWidth) < epsilon) {
             glyphLeft = font->glyphs[c].left;
             glyphTop = font->glyphs[c].top;
-            glyphRight = font->glyphs[c].right;
-            advance = font->glyphs[c].advance;
+            glyphRight = font->glyphs[c].width;
+            after = font->glyphs[c].after;
         } else {   // in the middle of the cell
-            glyphLeft = (cellWidth - font->glyphs[c].right) * 0.5f;
+            glyphLeft = (cellWidth - font->glyphs[c].width) * 0.5f;
             glyphTop = font->glyphs[c].top;
             glyphRight = cellWidth - glyphLeft;
         }
@@ -292,7 +292,7 @@ void TextItem::Layout(int measure, TextBounds* bounds)
                 }
             }
             lastLineHeight = height;
-            x1 = scale * (glyphRight + advance) + penX;
+            x1 = scale * (glyphRight + after) + penX;
             float letterSpacing = spacing * (1.0f / 48.0f);
             penX = letterSpacing * height + x1;
             if (FloatBits(maxX) < FloatBits(x1)) maxX = x1;

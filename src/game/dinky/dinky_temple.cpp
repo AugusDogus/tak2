@@ -211,10 +211,10 @@ void DinkyTemple::DestroyText() {
     DELETE_ITEM(gGame->dinkyTemple->lockedTexts[1]);
     DELETE_ITEM(gGame->dinkyTemple->modeTexts[0]);
     DELETE_ITEM(gGame->dinkyTemple->modeTexts[1]);
-    DELETE_ITEM(gGame->dinkyTemple->exitIcon);
+    DELETE_ITEM(gGame->dinkyTemple->backIcon);
     DELETE_ITEM(gGame->dinkyTemple->nextIcon);
     DELETE_ITEM(gGame->dinkyTemple->helpIcon);
-    DELETE_ITEM(gGame->dinkyTemple->exitText);
+    DELETE_ITEM(gGame->dinkyTemple->backText);
     DELETE_ITEM(gGame->dinkyTemple->nextText);
     DELETE_ITEM(gGame->dinkyTemple->helpText);
 }

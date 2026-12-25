@@ -59,7 +59,8 @@ float ButtonHint::GetHeight() {
     return height;
 }
 
-// Centres the icon and the text in the item. An item without a size gets the size of the two.
+// Centres the icon and the text in the item; a text on the left stands to the left of the place that the icon has in that. An
+// item without a size gets the size of the two.
 void ButtonHint::UpdateSprites() {
     TextBounds bounds;
     label.GetTextBounds(&bounds);

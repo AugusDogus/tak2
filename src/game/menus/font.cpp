@@ -70,9 +70,9 @@ int Font::Load(const char* name) {
         SwapBytes(file.glyphs[i].v1);
         SwapBytes(file.glyphs[i].left);
         SwapBytes(file.glyphs[i].top);
-        SwapBytes(file.glyphs[i].right);
-        SwapBytes(file.glyphs[i].bottom);
-        SwapBytes(file.glyphs[i].advance);
+        SwapBytes(file.glyphs[i].width);
+        SwapBytes(file.glyphs[i].height);
+        SwapBytes(file.glyphs[i].after);
     }
     SwapBytes(table->ascent);
     SwapBytes(table->unusedMetrics[0]);
@@ -92,9 +92,9 @@ int Font::Load(const char* name) {
     }
     // Centres the digits in the space of the zero.
     for (i = '0'; i <= '9'; i++) {
-        int shift = (file.glyphs['0'].right - file.glyphs[i].right) >> 1;
+        int shift = (file.glyphs['0'].width - file.glyphs[i].width) >> 1;
         file.glyphs[i].left += shift;
-        file.glyphs[i].advance += shift;
+        file.glyphs[i].after += shift;
     }
     for (i = 0; i < 256; i++) {
         glyphs[i].u0 = file.glyphs[i].u0 / textureWidth;
@@ -103,9 +103,9 @@ int Font::Load(const char* name) {
         glyphs[i].v1 = file.glyphs[i].v1 / textureHeight;
         glyphs[i].left = file.glyphs[i].left * kFixedToFloat;
         glyphs[i].top = file.glyphs[i].top * kFixedToFloat;
-        glyphs[i].right = file.glyphs[i].right * kFixedToFloat;
-        glyphs[i].bottom = file.glyphs[i].bottom * kFixedToFloat;
-        glyphs[i].advance = file.glyphs[i].advance * kFixedToFloat;
+        glyphs[i].width = file.glyphs[i].width * kFixedToFloat;
+        glyphs[i].height = file.glyphs[i].height * kFixedToFloat;
+        glyphs[i].after = file.glyphs[i].after * kFixedToFloat;
     }
     image = 0;
     ascent = file.ascent * kFixedToFloat;

@@ -55,7 +55,7 @@ public:
     GP(DinkyTemple) dinkyTemple;      // 0x00DC
     S32 cardUsable;                   // 0x00E0, the memory card could be mounted; never read
     F32 idleTime;                     // 0x00E4, seconds without input in the main menu
-    S32 moviePlaying;                 // 0x00E8
+    S32 moviePlaying;                 // 0x00E8, or the load menu is open: idleTime does not grow
     S32 optionsFromMainMenu;          // 0x00EC, the options menu returns to the main menu, not to the pause menu
     S32 twoPlayers;                   // 0x00F0
     S32 characters[2];                // 0x00F4, PlayerCharacter of each player

@@ -287,7 +287,7 @@ void SaveGameMenu::UsePickedGame() {
     StopDialog();
 }
 
-// Back to the game.
+// Back to the pause menu.
 void SaveGameMenu::Leave() {
     int formatted = gCardJustFormatted;
     if (formatted) return;

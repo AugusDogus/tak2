@@ -295,7 +295,7 @@ static inline void CenterLabel(MainMenuItem* item) {
     item->label.SetPos(x, item->icon.GetHeight() * 0.34f);
 }
 
-// On the first screen: to the next entry on the right. On "Art and Music": the next sound of the entry.
+// On the first screen: to the entry on the right; from the two at the right edge to the other one. On "Art and Music": the next sound of the entry.
 void MainMenu::OnRight() {
     MainMenuItem* selected = list.GetSelected();
     if (gGame->menuScreen == kScreenMain) {

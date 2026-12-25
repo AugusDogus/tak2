@@ -67,7 +67,7 @@ void LoadGameMenu::SetupCardStatus(int status) {
         errorList.ShowHighlight(1);
         errorList.SetTitle("Format Now?");
         errorList.SetMessage("The Memory Card in Slot A is corrupted and needs to be formatted. Do you want to format?");
-        cardFormatted = 1;
+        recheckAfterFormat = 1;
         errorList.AddItem("Format Memory Card", kAskFormat);
         errorList.AddItem("Retry", kRetry);
         if (gWorld->isNewAdventure) {

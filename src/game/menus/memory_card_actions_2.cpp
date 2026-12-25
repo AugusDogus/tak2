@@ -128,14 +128,14 @@ void MemoryCardMenu::FormatCard() {
     ShowStatus("Formatting", "Format Successful");
     Task__SleepSeconds(3.0f);
     statusPanel.Transition(0.2f, 0);
-    if (cardFormatted) {
+    if (recheckAfterFormat) {
         if (games.IsOpen()) games.Transition(0.2f, 0);
         StartFirstAction();
     } else {
         gGame->saveGame->slot = 0;
         StartAction(&MemoryCardMenu::WriteGame);
     }
-    if (!cardFormatted) gCardJustFormatted = 1;
+    if (!recheckAfterFormat) gCardJustFormatted = 1;
 }
 
 void MemoryCardMenu::WriteGame() {}

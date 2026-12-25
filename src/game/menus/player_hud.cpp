@@ -20,7 +20,7 @@ static S32 sUnusedHudData[259];         // no code uses it
 HudSpriteSet gBoardMeters[2];
 HudBar gCatapultBars[2];
 static HudGauge gJujuGauges[2];
-static HudExtraGauge gGuiseIcon;
+static HudGuiseIcon gGuiseIcon;
 
 // Sprites of the adrenaline meter.
 enum {
@@ -32,21 +32,12 @@ enum {
     kMeterCap = 5
 };
 
-// Values of CGameMgr::guise.
-enum {
-    kGuiseNone = 0,
-    kGuiseCat = 1,
-    kGuiseDragon = 2,
-    kGuisePiranha = 4,
-    kGuiseEagle = 8
-};
-
 // Images of the guises in the inventory icons.
 enum {
     kImageDragon = 0x15,
     kImageEagle = 0x16,
     kImagePiranha = 0x17,
-    kImageCat = 0x18
+    kImageJaguar = 0x18
 };
 
 #define SAFE_DELETE(p) if (p) { delete (p); (p) = 0; }
@@ -538,22 +529,22 @@ extern "C" void JujuGauge__SetHidden(int player, int hide) {
 // Makes the icon of the animal guise, which is shown while there is enough juju for its attack.
 extern "C" void GuiseIcon__Create(int create, CAvatar* avatar) {
     if (create) {
-        HudExtraGauge* gauge = &gGuiseIcon;
+        HudGuiseIcon* gauge = &gGuiseIcon;
         gauge->sprite = new MenuItem;
         switch (gGame->guise) {
         default:
             gGuiseIcon.sprite->Init(gItemIconTextures, kImageEagle, 0, 1, 1);
             gGuiseIcon.cost = avatar->tuning.SpiritEagleAttackCost;
             break;
-        case kGuiseCat:
-            gGuiseIcon.sprite->Init(gItemIconTextures, kImageCat, 0, 1, 1);
+        case SPIRIT_JAGUAR:
+            gGuiseIcon.sprite->Init(gItemIconTextures, kImageJaguar, 0, 1, 1);
             gauge->cost = avatar->tuning.SpiritJaguarAttackCost;
             break;
-        case kGuiseDragon:
+        case SPIRIT_DRAGON:
             gGuiseIcon.sprite->Init(gItemIconTextures, kImageDragon, 0, 1, 1);
             gauge->cost = 600.0f;
             break;
-        case kGuisePiranha:
+        case SPIRIT_PIRANHA:
             gGuiseIcon.sprite->Init(gItemIconTextures, kImagePiranha, 0, 1, 1);
             gauge->cost = 600.0f;
             break;
@@ -586,7 +577,7 @@ extern "C" void GuiseIcon__Destroy() {
 
 // Updates the icon of the guise for an amount of juju.
 extern "C" void GuiseIcon__Update(float juju) {
-    HudExtraGauge* gauge = &gGuiseIcon;
+    HudGuiseIcon* gauge = &gGuiseIcon;
     if (!gauge->used) return;
     if (gGame->guise) GuiseIcon__SetHidden(0);
     if ((gGame->cutscenePlayer->bits.running) || gLoadingScreenOn) {
@@ -599,9 +590,9 @@ extern "C" void GuiseIcon__Update(float juju) {
     if (!(gauge->cost > juju)) {
         switch (gGame->guise) {
         default: gGuiseIcon.sprite->SetImage(kImageEagle, 0, 1, 1); break;
-        case kGuiseCat: gGuiseIcon.sprite->SetImage(kImageCat, 0, 1, 1); break;
-        case kGuiseDragon: gGuiseIcon.sprite->SetImage(kImageDragon, 0, 1, 1); break;
-        case kGuisePiranha: gGuiseIcon.sprite->SetImage(kImagePiranha, 0, 1, 1); break;
+        case SPIRIT_JAGUAR: gGuiseIcon.sprite->SetImage(kImageJaguar, 0, 1, 1); break;
+        case SPIRIT_DRAGON: gGuiseIcon.sprite->SetImage(kImageDragon, 0, 1, 1); break;
+        case SPIRIT_PIRANHA: gGuiseIcon.sprite->SetImage(kImagePiranha, 0, 1, 1); break;
         }
         if (gGame->guise) gGuiseIcon.sprite->Show();
     } else {
@@ -612,7 +603,7 @@ extern "C" void GuiseIcon__Update(float juju) {
 
 // Hides or shows the icon of the guise.
 extern "C" void GuiseIcon__SetHidden(int hide) {
-    HudExtraGauge* gauge = &gGuiseIcon;
+    HudGuiseIcon* gauge = &gGuiseIcon;
     if (!gauge->used) return;
     if (hide) {
         gGuiseIcon.sprite->HideSelf();

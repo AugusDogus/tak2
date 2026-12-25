@@ -40,4 +40,4 @@ void PauseMenu::CloseTitleScreen() {
     titleScreen = 0;
 }
 
-void PauseMenu::CloseContinueBox() { shopList.Transition(0.2f, 0); }
+void PauseMenu::CloseContinueBox() { continueBox.Transition(0.2f, 0); }

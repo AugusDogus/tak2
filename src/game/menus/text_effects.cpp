@@ -54,11 +54,11 @@ void TwirlTextEffect::Apply(float left, float right, float top, float bottom, in
 }
 
 // Not in the game: its linker dropped it, as nothing calls it, but kept the 180 and the vtable. The code is a guess.
-extern "C" ArcTextEffect* ArcTextEffect__Dropped(float outerRadius, float innerRadius)
+extern "C" ArcTextEffect* ArcTextEffect__Dropped(float bottomRadius, float topRadius)
 {
     ArcTextEffect* effect = new ArcTextEffect;
-    effect->outerRadius = outerRadius;
-    effect->innerRadius = innerRadius;
+    effect->bottomRadius = bottomRadius;
+    effect->topRadius = topRadius;
     effect->startAngle = 180.0f;
     return effect;
 }
@@ -78,21 +78,21 @@ void ArcTextEffect::Apply(float left, float right, float top, float bottom, int 
         Mtx33 m;
         m.SetRotZ(Rad(startAngle + angle));
         dir = arm * m;
-        Vec2f inner, outer;
-        inner.Set(innerRadius * dir.x + X(center), innerRadius * dir.y + Y(center));
-        outer.Set(outerRadius * dir.x + X(center), outerRadius * dir.y + Y(center));
-        glyphs[i].corners[0].x = inner.x;
-        glyphs[i].corners[0].y = inner.y;
-        glyphs[i].corners[3].x = outer.x;
-        glyphs[i].corners[3].y = outer.y;
+        Vec2f topEdge, bottomEdge;
+        topEdge.Set(topRadius * dir.x + X(center), topRadius * dir.y + Y(center));
+        bottomEdge.Set(bottomRadius * dir.x + X(center), bottomRadius * dir.y + Y(center));
+        glyphs[i].corners[0].x = topEdge.x;
+        glyphs[i].corners[0].y = topEdge.y;
+        glyphs[i].corners[3].x = bottomEdge.x;
+        glyphs[i].corners[3].y = bottomEdge.y;
         angle += 3.0f;
         m.SetRotZ(Rad(startAngle + angle));
         dir = arm * m;
-        inner.Set(innerRadius * dir.x + X(center), innerRadius * dir.y + Y(center));
-        outer.Set(outerRadius * dir.x + X(center), outerRadius * dir.y + Y(center));
-        glyphs[i].corners[1].x = inner.x;
-        glyphs[i].corners[1].y = inner.y;
-        glyphs[i].corners[2].x = outer.x;
-        glyphs[i].corners[2].y = outer.y;
+        topEdge.Set(topRadius * dir.x + X(center), topRadius * dir.y + Y(center));
+        bottomEdge.Set(bottomRadius * dir.x + X(center), bottomRadius * dir.y + Y(center));
+        glyphs[i].corners[1].x = topEdge.x;
+        glyphs[i].corners[1].y = topEdge.y;
+        glyphs[i].corners[2].x = bottomEdge.x;
+        glyphs[i].corners[2].y = bottomEdge.y;
     }
 }

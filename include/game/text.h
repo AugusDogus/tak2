@@ -126,7 +126,9 @@ SIZE_CHECK(UiUIntAnimator, 0x34);
 // Glyph record of a .fnt file: rectangle in the texture, metrics in 16.16 fixed point.
 struct FontFileGlyph {
     S16 u0, v0, u1, v1;
-    S32 left, top, right, bottom, advance;      // nothing reads bottom, its name follows from its place
+    S32 left;                               // empty space before the glyph
+    S32 top, width, height;                 // nothing reads height, its name follows from its place
+    S32 after;                              // empty space behind the glyph
 };
 SIZE_CHECK(FontFileGlyph, 0x1C);
 
@@ -142,7 +144,7 @@ SIZE_CHECK(FontFile, 0x1C14);
 // Glyph in texture coordinates and pixels.
 struct FontGlyph {
     F32 u0, v0, u1, v1;
-    F32 left, top, right, bottom, advance;
+    F32 left, top, width, height, after;    // as in FontFileGlyph
 };
 SIZE_CHECK(FontGlyph, 0x24);
 
@@ -555,8 +557,8 @@ struct TwirlTextEffect : TextEffect {       // vtable 0x80388CF8
     UiAnimator anim;                        // 0x04, drives centerX
     F32 centerX, centerY;                   // 0x34, in units of the size
     F32 amount;                             // 0x3C
-    F32 turns;                              // 0x40, degrees
-    F32 phase;                              // 0x44
+    F32 turns;                              // 0x40, degrees over the width of the text
+    F32 phase;                              // 0x44, degrees
     S32 unk_48;
 
     TwirlTextEffect(float centerX, float centerY, float amount, float turns, float phase, int animate);     // 0x802D8B5C
@@ -566,7 +568,7 @@ SIZE_CHECK(TwirlTextEffect, 0x4C);
 
 // Places the glyphs on an arc (descriptive name).
 struct ArcTextEffect : TextEffect {         // vtable 0x80388CD8
-    F32 outerRadius, innerRadius;           // 0x04
+    F32 bottomRadius, topRadius;            // 0x04, of the edges of the glyphs
     F32 unk_0C;
     F32 startAngle;                         // 0x10, degrees
     virtual void Apply(float left, float right, float top, float bottom, int n, TextGlyph* glyphs);         // slot 1, 0x802D8E8C

@@ -239,7 +239,7 @@ void DinkyTemple__ShowBackAndAdvance(ts_Actor* ts, int thread) {
     int back = ts_PopInt(ts, thread);
     int advance = ts_PopInt(ts, thread);
     DinkyTemple* temple = gGame->dinkyTemple;
-    TextItem* backText = Text(temple->exitText);
+    TextItem* backText = Text(temple->backText);
     if (backText && temple->nextText) {
         switch (back) {
         case 0:
@@ -249,12 +249,12 @@ void DinkyTemple__ShowBackAndAdvance(ts_Actor* ts, int thread) {
         }
         if (advance == 0) Text(gGame->dinkyTemple->nextText)->SetText("Next Option");
         else Text(gGame->dinkyTemple->nextText)->SetText("Start Dinky Game");
-        gGame->dinkyTemple->exitText->Show();
-        gGame->dinkyTemple->exitText->Draw();
+        gGame->dinkyTemple->backText->Show();
+        gGame->dinkyTemple->backText->Draw();
         gGame->dinkyTemple->nextText->Show();
         gGame->dinkyTemple->nextText->Draw();
-        gGame->dinkyTemple->exitIcon->Show();
-        gGame->dinkyTemple->exitIcon->Draw();
+        gGame->dinkyTemple->backIcon->Show();
+        gGame->dinkyTemple->backIcon->Draw();
         gGame->dinkyTemple->nextIcon->Show();
         gGame->dinkyTemple->nextIcon->Draw();
     }
@@ -436,23 +436,23 @@ void DinkyTemple__InitializeText() {
     Text(gGame->dinkyTemple->modeTexts[1])->SetText("Dinky Challenge");
     gGame->dinkyTemple->modeTexts[1]->Hide();
 
-    gGame->dinkyTemple->exitIcon = new MenuItem;
-    gGame->dinkyTemple->exitIcon->Init(gWorld->hud->textures, 0x16, 0, 1, 1);
-    gGame->dinkyTemple->exitIcon->UseImageSize();
-    gGame->dinkyTemple->exitIcon->SetPivot(0.0f, 0.0f);
-    gGame->dinkyTemple->exitIcon->SetPos(410.0f, 37.0f);
-    gGame->dinkyTemple->exitIcon->SetLayer(0x1000);
-    gGame->dinkyTemple->exitIcon->Hide();
-    gGame->dinkyTemple->exitIcon->Draw();
+    gGame->dinkyTemple->backIcon = new MenuItem;
+    gGame->dinkyTemple->backIcon->Init(gWorld->hud->textures, 0x16, 0, 1, 1);
+    gGame->dinkyTemple->backIcon->UseImageSize();
+    gGame->dinkyTemple->backIcon->SetPivot(0.0f, 0.0f);
+    gGame->dinkyTemple->backIcon->SetPos(410.0f, 37.0f);
+    gGame->dinkyTemple->backIcon->SetLayer(0x1000);
+    gGame->dinkyTemple->backIcon->Hide();
+    gGame->dinkyTemple->backIcon->Draw();
 
-    gGame->dinkyTemple->exitText = new TextItem;
-    gGame->dinkyTemple->exitText->SetShadow(1, 0xFF, 2, 2);
-    gGame->dinkyTemple->exitText->SetColorRGBA8(0xFF, 0xFF, 0xFF, 0xFF);
-    Text(gGame->dinkyTemple->exitText)->SetTextStyle(24.0f, -2.0f, 0.0f, 0.0f, 0.0f);
-    gGame->dinkyTemple->exitText->SetPivot(0.0f, 0.0f);
-    gGame->dinkyTemple->exitText->SetPos(450.0f, 40.0f);
-    Text(gGame->dinkyTemple->exitText)->SetText("Exit Dinky Temple");
-    gGame->dinkyTemple->exitText->Hide();
+    gGame->dinkyTemple->backText = new TextItem;
+    gGame->dinkyTemple->backText->SetShadow(1, 0xFF, 2, 2);
+    gGame->dinkyTemple->backText->SetColorRGBA8(0xFF, 0xFF, 0xFF, 0xFF);
+    Text(gGame->dinkyTemple->backText)->SetTextStyle(24.0f, -2.0f, 0.0f, 0.0f, 0.0f);
+    gGame->dinkyTemple->backText->SetPivot(0.0f, 0.0f);
+    gGame->dinkyTemple->backText->SetPos(450.0f, 40.0f);
+    Text(gGame->dinkyTemple->backText)->SetText("Exit Dinky Temple");
+    gGame->dinkyTemple->backText->Hide();
 
     gGame->dinkyTemple->nextIcon = new MenuItem;
     gGame->dinkyTemple->nextIcon->Init(gWorld->hud->textures, 0x17, 0, 1, 1);

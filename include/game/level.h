@@ -118,7 +118,7 @@ struct LevelInfo {
     GP(const char) unk_24;        // "snow" or null
     F32 loadTime;                 // 0x28, expected seconds of the loading screen
     S32 avatarLevel;              // 0x2C, above 4 the avatar has more health
-    S32 water;                    // 0x30, 0 none, 1 clear, 2 dirty: chooses particles and effects
+    S32 water;                    // 0x30, 1 clear, 2 dirty: chooses particles and effects; none for 0 and 3
 };
 SIZE_CHECK(LevelInfo, 0x34);
 OFFSET_CHECK(LevelInfo, flags, 0x20);
@@ -256,7 +256,7 @@ public:
     S32 numCommands;              // 0x60
     S32 view;                     // 0x64, player whose camera it uses, index in gCameraMgr
     S32 oldCameraMode;            // 0x68
-    Vec3f oldCameraPos;           // 0x6C
+    Vec3f oldCameraUp;            // 0x6C, up vector of the general camera
     F32 oldFov;                   // 0x78
     F32 oldAspect;                // 0x7C
     char sound[0x20];             // 0x80, stream that starts with the cutscene, "" for none
@@ -302,11 +302,11 @@ public:
     S32 lastWinner;               // 0x94, player, 2 for a tie
     GP(TextItem) lockedTexts[2];  // 0x98, "Player Picked"
     GP(TextItem) modeTexts[2];    // 0xA0, "Free Play" and "Dinky Challenge"
-    GP(MenuItem) exitIcon;        // 0xA8, button pictures to the left of the three texts
+    GP(MenuItem) backIcon;        // 0xA8, button pictures to the left of the three texts
     GP(MenuItem) nextIcon;        // 0xAC
     GP(MenuItem) helpIcon;        // 0xB0
-    GP(TextItem) exitText;        // 0xB4, "Exit Dinky Temple"
-    GP(TextItem) nextText;        // 0xB8, "Next Option"
+    GP(TextItem) backText;        // 0xB4, "Previous Option", "Exit Dinky Temple" or "Restart the Temple"
+    GP(TextItem) nextText;        // 0xB8, "Next Option" or "Start Dinky Game"
     GP(TextItem) helpText;        // 0xBC, "Help"
     F32 idleTime;                 // 0xC0
     // vtable pointer at 0xC4

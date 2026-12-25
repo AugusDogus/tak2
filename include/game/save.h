@@ -103,7 +103,7 @@ struct SavedActor {
     S32 key;              // CActor::saveKey
     U32 flags;            // 0x04, SavedActorFlag
     S32 dataSize;         // 0x08
-    S32 type;             // 0x0C, actor type id
+    S32 type;             // 0x0C, actor type id, for a pickup its kind
     U32 kind;             // 0x10
     S32 scriptIds[4];     // 0x14, ts_Thread::source of each thread
     Vec3f pos;            // 0x24
@@ -152,7 +152,7 @@ struct SaveRecord {
     S32 actorsOffset;         // 0x2C
     S32 numPickups;           // 0x30
     S32 numActors;            // 0x34
-    S32 section3Offset;       // 0x38
+    S32 instancesOffset;      // 0x38, states of the instances in the databases
     S32 clockOffset;          // 0x3C
     S32 levelKey;             // 0x40, level id, 98 or 99 for the two special records
     S32 nextScriptId;         // 0x44
@@ -161,7 +161,7 @@ struct SaveRecord {
     S32 unk_58;
     U32 packedOffset;         // 0x5C, in SaveFile::data
     S32 phase;                // 0x60
-    S32 numCollected;         // 0x64, of the plants, animals or minerals of the phase
+    S32 numCollected;         // 0x64, plants, yorbels or moonstones, by the phase
     F32 musicVolume;          // 0x68
     F32 sfxVolume;            // 0x6C
     F32 health;               // 0x70, fraction

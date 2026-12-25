@@ -1936,7 +1936,6 @@ void PauseMenu__CloseHintBox(PauseMenu* self);
 #ifndef OWNS_8005F440
 void TitleScreen__Setup(TitleScreen* self);
 void TitleScreen__ShowTitle(TitleScreen* self);
-void TitleScreen__FadeOut(TitleScreen* self);
 void TitleScreen__OnStateChanged(TitleScreen* self);
 void TitleScreen__EnableClearColor(TitleScreen* self);
 void TitleScreen__Update(TitleScreen* self);
@@ -10260,5 +10259,6 @@ void* FullScreenMenu__GetTextures(FullScreenMenu* self);
 void FullScreenMenu__Update(FullScreenMenu* self);
 void MenuList__SetUserData(MenuList* self, void* arg);
 void* MenuList__GetUserData(MenuList* self);
+void TitleScreen__HideTitle(TitleScreen* self);
 }
 #endif

@@ -96,9 +96,9 @@ extern "C" int SaveGame__LayoutRecord(SaveGame* self)
     self->record->sectionSizes[2] = SaveGame__GetActorsSize(self);
     self->record->actorsOffset = self->record->pickupsOffset + self->record->sectionSizes[1];
     self->record->sectionSizes[3] = Database__GetInstanceStateSize();
-    self->record->section3Offset = self->record->sectionSizes[2] + self->record->actorsOffset;
+    self->record->instancesOffset = self->record->sectionSizes[2] + self->record->actorsOffset;
     self->record->sectionSizes[4] = Align16(sizeof(SavedClock));
-    self->record->clockOffset = self->record->sectionSizes[3] + self->record->section3Offset;
+    self->record->clockOffset = self->record->sectionSizes[3] + self->record->instancesOffset;
     return self->record->sectionSizes[0] + self->record->sectionSizes[1] + self->record->sectionSizes[2]
          + self->record->sectionSizes[3] + self->record->sectionSizes[4];
 }
@@ -184,7 +184,7 @@ extern "C" void SaveGame__BuildRecord(SaveGame* self)
     self->record->magic = SaveRecord::kMagic;
     SaveGame__SaveActors(self, (SavedPickup*)(self->unpacked + self->record->pickupsOffset),
                 (SavedActor*)(self->unpacked + self->record->actorsOffset));
-    Database__CopyInstanceStates((S32*)(self->unpacked + self->record->section3Offset), 1);
+    Database__CopyInstanceStates((S32*)(self->unpacked + self->record->instancesOffset), 1);
     self->record->levelKey = gLevelRequest.level;
     self->record->nextScriptId = gScriptSystem.next;
     LoadIdleCallback();
@@ -468,7 +468,7 @@ extern "C" void SaveGame__ApplyRecord(SaveGame* self)
     SaveGame__RestoreActors(self, (SavedPickup*)(self->unpacked + self->record->pickupsOffset),
                 (SavedActor*)(self->unpacked + self->record->actorsOffset));
     gWorld->SaveState(self->unpacked + self->record->worldOffset, 0);
-    Database__CopyInstanceStates((S32*)(self->unpacked + self->record->section3Offset), 0);
+    Database__CopyInstanceStates((S32*)(self->unpacked + self->record->instancesOffset), 0);
     SavedClock* clock = (SavedClock*)(self->unpacked + self->record->clockOffset);
     Clock* time = &gTime;
     time->frame = clock->frame;

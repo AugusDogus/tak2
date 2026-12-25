@@ -144,7 +144,7 @@ struct DebugOverlay : MenuScreen {
     TextItem cameraText;                    // 0x4E2C
     TextItem statLines[kStatLines];         // 0x5018
     TextItem logLines[kLogLines];           // 0x5BA0
-    S32 logStart;                           // 0x6B00, index of the oldest line, which is at the top
+    S32 logStart;                           // 0x6B00, index of the line at the top, always 0
     S32 showAll, showFps, showPos, showCamera;          // 0x6B04
     TextRowTree rows;                       // 0x6B14
     S32 ready;                              // 0x810C
@@ -200,8 +200,8 @@ struct PauseMenu : MenuScreen {
     S32 unk_1A0[2];
     void* hudTextures;                      // 0x001A8, texture database of the display
     MenuItem tint;                          // 0x001AC, over the whole screen
-    ItemSelector unk_348;
-    MenuList shopList;                      // 0x06DA4
+    ItemSelector unusedSelector;            // 0x00348, no code uses the members whose names begin with unused
+    MenuList continueBox;                   // 0x06DA4, a message with "Continue", which nothing opens
     PauseMenuList pauseList;                // 0x118B0
     MenuItem banner;                        // 0x1C3BC
     PauseMenuList optionsList;              // 0x1C558
@@ -213,12 +213,12 @@ struct PauseMenu : MenuScreen {
     MenuItem helpIcon;                      // 0x27540
     F32 helpIconTime;                       // 0x276DC, from which the icon rumbles again
     AlchemyCardMenu alchemy;                // 0x276E0
-    MessagePanel unk_2B8F8;
+    MessagePanel unusedPanel;               // 0x2B8F8
     AudioOptionsMenu audioOptions;          // 0x31CA4
     ControlInfoMenu controlInfo;            // 0x4BE8C
     MenuList messageBox;                    // 0x61F28
-    MenuItem unk_6CA34;
-    MenuItem unk_6CBD0;
+    MenuItem unusedItem0;                   // 0x6CA34
+    MenuItem unusedItem1;                   // 0x6CBD0
     MenuItem errorBackdrop;                 // 0x6CD6C, black screen behind the message about a disc error
     TitleScreen* titleScreen;               // 0x6CF08, only in LEVEL_INTRO
     S32 unk_6CF0C;
@@ -227,22 +227,22 @@ struct PauseMenu : MenuScreen {
     S32 statusExpired;                      // 0x6CF18, holdTime is over: the next item icon is not shown
     S32 levelEnded;                         // 0x6CF1C, the pause menu is the menu at the end of the level
     S32 notSetUp;                           // 0x6CF20, 1 until Setup; never read
-    S32 warpHeld;                           // 0x6CF24
-    S32 messageOpen;                        // 0x6CF28, the game does not take input
+    S32 warpCancelHeld;                     // 0x6CF24, B went down in the warp dialog, which closes when it is let go
+    S32 messageOpen;                        // 0x6CF28, a menu or a message is open: the avatar gets no input and START does not pause
     S32 messageAnswered;                    // 0x6CF2C
-    S32 templeMessageOpen;                  // 0x6CF30, messageBox shows a message of the Dinky Temple, which Y closes
-    S32 ignoreSelect;                       // 0x6CF34, the next press of the select button is ignored
+    S32 templeMessageOpen;                  // 0x6CF30, messageBox shows a message of the Dinky Temple, which Y closes; nothing sets it
+    S32 ignoreSelect;                       // 0x6CF34, the next press of the select button is ignored; nothing sets it
     TextItem levelTitle;                    // 0x6CF38, shown when the level starts
     TextItem objectiveText;                 // 0x6D124, "Objective Completed"
     TextItem bonusText;                     // 0x6D310, "Bonus Feature Unlocked"
-    TextItem unk_6D4FC;
+    TextItem unusedText;                    // 0x6D4FC
     TextPanel warpDialog;                   // 0x6D6E8
     PersistentEntry** warps;                // 0x757C8, "warp" records of the unlocked destinations, owned
     S32 warpCount;                          // 0x757CC
     S32 warpIndex;                          // 0x757D0, the chosen one
     PersistentEntry* warpHere;              // 0x757D4, record of the shrine at which the dialog was opened, or null
     MenuList hintBox;                       // 0x757D8
-    MenuList unk_802E4;
+    MenuList unusedList;                    // 0x802E4
     F32 repeatUp, repeatDown, repeatRight, repeatLeft;  // 0x8ADF0, timers of the held stick
     S32 inputLock;                          // 0x8AE00, always -1; with another value the menus take no input
     // vtable 0x8036F350
@@ -270,7 +270,7 @@ struct PauseMenu : MenuScreen {
     virtual void CloseMessage();                        // slot 113, 0x8005CB90
     virtual void PollInput();                           // slot 114, 0x8005B448
     virtual void ShowAutosaveDisabled();                // slot 115, 0x8005B1D4
-    virtual void CloseContinueBox();                       // slot 116, 0x800587E8
+    virtual void CloseContinueBox();                    // slot 116, 0x800587E8
     virtual void OpenPauseList();                       // slot 117, 0x8005CAEC
     virtual void ClosePauseList();                      // slot 118, 0x8005CB5C
     virtual void UpdateStatusDisplay();                       // slot 119, 0x8005A264
@@ -284,7 +284,7 @@ struct PauseMenu : MenuScreen {
     virtual void OnResult(int id);                      // slot 127, 0x8005CC24, entry of any of the lists
 };
 SIZE_CHECK(PauseMenu, 0x8AE04);
-OFFSET_CHECK(PauseMenu, shopList, 0x6DA4);
+OFFSET_CHECK(PauseMenu, continueBox, 0x6DA4);
 OFFSET_CHECK(PauseMenu, optionsList, 0x1C558);
 OFFSET_CHECK(PauseMenu, alchemy, 0x276E0);
 OFFSET_CHECK(PauseMenu, audioOptions, 0x31CA4);
@@ -342,7 +342,7 @@ OFFSET_CHECK(MenuPage, textures, 0x14E4);
 // Title screen with the "Press START" text (descriptive name).
 struct TitleScreen : MenuPage {
     S32 unk_14E8;
-    F32 fadeTime;                           // 0x14EC, after START, -1: not running
+    F32 hideTime;                           // 0x14EC, until the logo is gone after START, -1: not running
     MenuItem logo;                          // 0x14F0
     TextItem pressStart;                    // 0x168C
     // vtable 0x8036EB30
@@ -354,10 +354,10 @@ struct TitleScreen : MenuPage {
     virtual void OnDown();                       // slot 117, 0x8005F8A0, empty
     virtual void OnSelect();                       // slot 120, 0x8005F8A4, empty
     virtual void OnCancel();                       // slot 121, 0x8005F8A8, empty
-    virtual void OnStateChanged();                    // slot 126, 0x8005F700, to the main menu, or back to the start
+    virtual void OnStateChanged();                    // slot 126, 0x8005F700, HideTitle after START, otherwise opens the main menu
     virtual void EnableClearColor();                    // slot 127, 0x8005F79C
     virtual void ShowTitle();                           // slot 128, 0x8005F4BC, loads shell\titlescr.dbl
-    virtual void FadeOut();                             // slot 129, 0x8005F654
+    virtual void HideTitle();                           // slot 129, 0x8005F654
 };
 SIZE_CHECK(TitleScreen, 0x1878);
 OFFSET_CHECK(TitleScreen, logo, 0x14F0);
@@ -432,7 +432,7 @@ struct HudGauge {
 SIZE_CHECK(HudGauge, 0x24);
 
 // Icon of the animal guise, shown while there is enough juju for its attack (descriptive name).
-struct HudExtraGauge {
+struct HudGuiseIcon {
     MenuItem* sprite;                       // 0x00
     F32 height;                             // 0x04
     S32 used;                               // 0x08, the sprite exists
@@ -440,7 +440,7 @@ struct HudExtraGauge {
     S32 visible;                            // 0x10
     F32 cost;                               // 0x14, juju that the attack of the guise needs
 };
-SIZE_CHECK(HudExtraGauge, 0x18);
+SIZE_CHECK(HudGuiseIcon, 0x18);
 
 extern "C" {
 extern BaseMenu* gExecutingMenuItem;              // the entry whose action runs

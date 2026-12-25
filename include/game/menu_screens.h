@@ -135,7 +135,7 @@ struct MainMenuBase : FullScreenMenu {
     // vtable 0x80372148
 
     MainMenuBase();                                     // 0x8003DCC8
-    virtual void Update();                      // slot 5, 0x8003E428, also draws the list and the hints
+    virtual void Update();                              // slot 5, 0x8003E428, also draws the list and the hints
     virtual void PollInput();                           // slot 6, 0x8003DD84
     virtual void OnUp();                                // slot 21, 0x8003E464
     virtual void OnDown();                              // slot 22, 0x8003E4AC
@@ -168,7 +168,7 @@ struct MainMenu : MainMenuBase {
     // vtable 0x80371FE0
 
     virtual void Setup();                               // slot 1, 0x8003EA88
-    virtual void Update();                      // slot 5, 0x800409D8
+    virtual void Update();                              // slot 5, 0x800409D8, also draws the cursor and the panel
     virtual void OnUp();                                // slot 21, 0x800416B8
     virtual void OnDown();                              // slot 22, 0x8004159C
     virtual void OnLeft();                              // slot 23, 0x80041020
@@ -205,7 +205,7 @@ SIZE_CHECK(PickGameMenu, 0x243B0);
 // game without a save and kShowLoadMenu also go to PauseMenu::OnResult.
 enum CardMenuResult {
     kContinueWithoutSave = 0x100,           // back to the pause menu, or from the main menu into a new game
-    kStartWithoutSave = 0x128,              // no save slot was chosen for the new adventure
+    kStartWithoutSave = 0x128,              // starts the new adventure; also "Yes" to a slot whose game the next save replaces
     kShowLoadMenu = 0x129,                  // choose the save slot again
     kStartCardFull = 0x16A,                 // like kStartWithoutSave, also sets gContinuedWithFullCard
     kShowGames = 0x180,
@@ -240,7 +240,7 @@ struct MemoryCardMenu : MenuItem {
     TextItem text;                          // 0x462BC
     MenuItem icon;                          // 0x464A8
     S32 unk_46644;
-    S32 cardFormatted;                      // 0x46648
+    S32 recheckAfterFormat;                 // 0x46648, FormatCard starts the check again, otherwise it saves the game
     S32 cardStatus;                         // 0x4664C
     S32 unk_46650;
     MemoryCardMenu* nextMenu;               // 0x46654, list gMemoryCardMenus
@@ -280,7 +280,7 @@ struct MemoryCardMenu : MenuItem {
     virtual void OnFormat();                 // slot 126, 0x80044DF4, kAskFormat, calls AskFormat
     virtual void ConfirmFormat();                       // slot 127, 0x80044E28, kConfirmFormat
     virtual void RefuseFormat();                        // slot 128, 0x80044E80, kRefuseFormat
-    virtual void ResetToConsoleMenu();                           // slot 129, 0x800451E4, kManageCard
+    virtual void ResetToConsoleMenu();                  // slot 129, 0x800451E4, kManageCard
     virtual void OnDeleteFile();                 // slot 130, 0x800451B0, kAskDeleteFile, calls AskDelete
     virtual void ConfirmDelete();                       // slot 131, 0x80045514, kConfirmDelete
     virtual void RefuseDelete();                        // slot 132, 0x80045588, kRefuseDelete
@@ -341,7 +341,7 @@ SIZE_CHECK(SaveGameMenu, 0x466F0);
 // Checks the memory card when the game starts (descriptive name).
 struct MemoryCardBootCheck : MemoryCardMenu {
     MenuItem background;                    // 0x46668
-    TextItem title;                         // 0x46804
+    TextItem message;                       // 0x46804, that the card is being read
     S32 done;                               // 0x469F0
     // vtable 0x80370790
 
@@ -356,7 +356,7 @@ struct MemoryCardBootCheck : MemoryCardMenu {
 };
 OFFSET_CHECK(MemoryCardBootCheck, done, 0x469F0);
 
-// The logos and the copyright text before the main menu (descriptive name).
+// The copyright text before the main menu (descriptive name). The items without a name are not used; they could have shown logos.
 class TitleState : public AppState {
 public:
     GP(CGameMgr) game;                // 0x004

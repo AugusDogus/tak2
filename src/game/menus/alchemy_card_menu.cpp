@@ -52,6 +52,8 @@ const float kArrowDistance = 70.0f;         // pixels from the chosen ingredient
 
 // The first member of a union is the one that an initialiser sets.
 #define REWARD_ID(id) ((const char*)(id))
+// The row of a character in gDinkyCharacters, which begins with model 1.
+#define REWARD_CHARACTER(model) REWARD_ID((model) - 1)
 
 extern "C" {
 AlchemyCard gAlchemyCards[kAlchemyCards] = {
@@ -65,7 +67,7 @@ AlchemyCard gAlchemyCards[kAlchemyCards] = {
       "Tak's Feather Color", "Unlock Change Tak's Feather Color" },
     { LEVEL_ST1D2, 0, { 37, 1, 8 }, 0, 0, kRewardTwoPlayerGame, REWARD_ID(LEVEL_D_VINE),
       "Vine Climb - Two Player", "Unlock 2 player Vine Climb Dinky Game" },
-    { LEVEL_ST1D2, 0, { 5, 2, 2 }, 0, 0, kRewardCharacter, REWARD_ID(CHARACTER_JB),
+    { LEVEL_ST1D2, 0, { 5, 2, 2 }, 0, 0, kRewardCharacter, REWARD_CHARACTER(CHARACTER_LOK),
       "Lok Character for Dinky Games", "Unlock Lok Character for Dinky Games" },
     { LEVEL_ST1N3, 0, { 31, 27, 3 }, 0, 0, kRewardFlagWithEvent, "UnlockableStrongerMagnet",
       "Increased mana magnet", "Unlock increased Mana Magnet" },
@@ -89,13 +91,13 @@ AlchemyCard gAlchemyCards[kAlchemyCards] = {
       "Sound Effects Set 1", "Unlock Sound Effects 1 in Extras Menu" },
     { LEVEL_ANMLTMPL, 0, { 142, 43, 83 }, 0, 0, kRewardTwoPlayerGame, REWARD_ID(LEVEL_D_DART),
       "Dart Tomb Dodgem - Two Player", "Unlock 2 player Dart Tomb Dodgem Dinky Game" },
-    { LEVEL_ANMLTMPL, 0, { 38, 19, 16 }, 0, 0, kRewardCharacter, REWARD_ID(CHARACTER_DAVE2),
+    { LEVEL_ANMLTMPL, 0, { 38, 19, 16 }, 0, 0, kRewardCharacter, REWARD_CHARACTER(CHARACTER_JB),
       "JB Character for Dinky Games", "Unlock JB Character for Dinky Games" },
     { LEVEL_ANMLTMPL, 0, { 17, 4, 11 }, 0, 0, kRewardFlag, "XMenu_TakSuitPics",
       "Pictures of the Tak suit", "Unlock Pictures of the Tak suit in Extras Menu" },
     { LEVEL_ST2RAA, 0, { 179, 61, 131 }, 0, 0, kRewardOnePlayerGame, REWARD_ID(LEVEL_D_GLIDE),
       "Glide Ride - One Player", "Unlock 1 player Glide Ride Dinky Game" },
-    { LEVEL_ST2RAA, 0, { 0, 13, 44 }, 0, 0, kRewardCharacter, REWARD_ID(CHARACTER_FLORA),
+    { LEVEL_ST2RAA, 0, { 0, 13, 44 }, 0, 0, kRewardCharacter, REWARD_CHARACTER(CHARACTER_FAUNA),
       "Fauna Character for Dinky Games", "Unlock Fauna Character for Dinky Games" },
     { LEVEL_ST2RAB, 0, { 203, 17, 202 }, 0, 0, kRewardTwoPlayerGame, REWARD_ID(LEVEL_D_TENNIS),
       "Chicken Tennis - Two Player", "Unlock 2 player Chicken Tennis Dinky Game" },
@@ -103,7 +105,7 @@ AlchemyCard gAlchemyCards[kAlchemyCards] = {
       "View Concept Art", "Unlock Viewing Concept Art in Extras Menu" },
     { LEVEL_ANMLPZZL, 0, { 149, 62, 281 }, 0, 0, kRewardBothGames, REWARD_ID(LEVEL_D_FROGGER),
       "Frog Derby - One and Two Player", "Unlock 1 and 2 player Frog Derby Dinky Game" },
-    { LEVEL_ANMLPZZL, 0, { 35, 171, 55 }, 0, 0, kRewardCharacter, REWARD_ID(CHARACTER_FAUNA),
+    { LEVEL_ANMLPZZL, 0, { 35, 171, 55 }, 0, 0, kRewardCharacter, REWARD_CHARACTER(CHARACTER_DEADJUJU),
       "Dead Juju Character for Dinky Games", "Unlock Dead Juju Character for Dinky Games" },
     { LEVEL_ANMLPZZL, 0, { 88, 21, 30 }, 0, 0, kRewardFlag, "XMenu_Tak1GameCinematic",
       "View Tak1 Game Cinematic", "Unlock Tak1 Game Cinematic in Extras Menu" },
@@ -113,7 +115,7 @@ AlchemyCard gAlchemyCards[kAlchemyCards] = {
       "Sound Effects Set 2", "Unlock Sound Effects 2 in Extras Menu" },
     { -1, 0, { 52, 29, 18 }, 0, 0, kRewardFlag, "XMenu_Tak1Intro",
       "View Tak1 Opening Cinematic", "Unlock Tak1 Opening Cinematic in Extras Menu" },
-    { -1, 0, { 2, 363, 99 }, 0, 0, kRewardCharacter, REWARD_ID(CHARACTER_DEADJUJU),
+    { -1, 0, { 2, 363, 99 }, 0, 0, kRewardCharacter, REWARD_CHARACTER(CHARACTER_TLALOC),
       "Tlaloc Character for Dinky Games", "Unlock Tlaloc Character for Dinky Games" },
 };
 }

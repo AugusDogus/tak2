@@ -111,7 +111,7 @@ void MemoryCardMenu::Setup() {
     SetPivot(0.5f, 0.5f);
     SetScreenPos(0.5f, 0.5f);
     cardStatus = gMemoryCard->IsEmpty();
-    cardFormatted = 0;
+    recheckAfterFormat = 0;
 }
 
 void MemoryCardMenu::StartFirstAction() { StartAction(&MemoryCardMenu::CheckCard); }

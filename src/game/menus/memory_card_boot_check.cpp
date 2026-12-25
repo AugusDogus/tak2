@@ -14,54 +14,54 @@ static inline int BlocksOfSlot(int slot) { return SaveGame__GetSlotBlocks(gGame-
 void MemoryCardBootCheck::Setup() {
     MemoryCardMenu::Setup();
     AddChild(&background);
-    AddChild(&title);
+    AddChild(&message);
     background.Init(GetTextures(), kNoImage, 0, 1, 1);
     float width = GetScreenWidthF();
     background.SetSize(width, GetScreenHeightF());
     background.SetColor(0.0f, 0.0f, 0.0f, 0.0f);
     background.SetLayer(-150);
-    title.SetScreenPos(0.5f, 0.5f);
-    title.SetLineHeight(34.0f);
-    title.SetSpacing(-4.0f);
-    title.SetLineGap(-8.0f);
-    title.SetPivot(0.5f, 0.5f);
+    message.SetScreenPos(0.5f, 0.5f);
+    message.SetLineHeight(34.0f);
+    message.SetSpacing(-4.0f);
+    message.SetLineGap(-8.0f);
+    message.SetPivot(0.5f, 0.5f);
     float maxWidth = GetScreenWidthF() * 0.85f;
-    title.SetMaxSize(maxWidth, GetScreenHeightF() * 0.85f);
-    title.SetWrapWidth(GetScreenWidthF() * 0.85f);
-    title.SetJustify(0.5f);
-    title.EnsureAnimSet(0);
+    message.SetMaxSize(maxWidth, GetScreenHeightF() * 0.85f);
+    message.SetWrapWidth(GetScreenWidthF() * 0.85f);
+    message.SetJustify(0.5f);
+    message.EnsureAnimSet(0);
     done = 0;
     for (unsigned int i = 0; i < gInput->GetNumDevices(); i++) gInput->GetDevice(i)->stickIsDpad = 1;
 }
 
-// First action of the task: shows the title for two seconds, then checks that the card has room for a save.
+// First action of the task: shows for two seconds that the card is being read, then checks that the card has room for a save.
 void MemoryCardBootCheck::CheckCard() {
     S32 files, blocks;
     gEngine->resetBlocked = 1;
     Task__SleepSeconds(0.2f);
-    title.anims->scale.x.ClearKeys();
-    title.anims->scale.x.SetKey(0.0f, 1.1f);
-    title.anims->scale.x.SetKey(0.5f, 1.0f);
-    title.anims->scale.x.SetEaseOut(1);
-    title.anims->scale.x.Restart(0);
-    title.anims->scale.y.ClearKeys();
-    title.anims->scale.y.SetKey(0.0f, 1.1f);
-    title.anims->scale.y.SetKey(0.5f, 1.0f);
-    title.anims->scale.y.SetEaseOut(1);
-    title.anims->scale.y.Restart(0);
-    title.anims->color.a.ClearKeys();
-    title.anims->color.a.SetKey(0.0f, 0.0f);
-    title.anims->color.a.SetKey(0.5f, 1.0f);
-    title.anims->color.a.SetSmooth(1);
-    title.anims->color.a.Restart(0);
-    title.SetText("Accessing Memory Card in Slot A, please wait...\n"
+    message.anims->scale.x.ClearKeys();
+    message.anims->scale.x.SetKey(0.0f, 1.1f);
+    message.anims->scale.x.SetKey(0.5f, 1.0f);
+    message.anims->scale.x.SetEaseOut(1);
+    message.anims->scale.x.Restart(0);
+    message.anims->scale.y.ClearKeys();
+    message.anims->scale.y.SetKey(0.0f, 1.1f);
+    message.anims->scale.y.SetKey(0.5f, 1.0f);
+    message.anims->scale.y.SetEaseOut(1);
+    message.anims->scale.y.Restart(0);
+    message.anims->color.a.ClearKeys();
+    message.anims->color.a.SetKey(0.0f, 0.0f);
+    message.anims->color.a.SetKey(0.5f, 1.0f);
+    message.anims->color.a.SetSmooth(1);
+    message.anims->color.a.Restart(0);
+    message.SetText("Accessing Memory Card in Slot A, please wait...\n"
                   "Do not remove the Memory Card in Slot A or press the POWER Button.");
     Task__SleepSeconds(2.0f);
-    title.anims->color.a.ClearKeys();
-    title.anims->color.a.SetKey(0.0f, 1.0f);
-    title.anims->color.a.SetKey(0.15f, 0.0f);
-    title.anims->color.a.SetSmooth(1);
-    title.anims->color.a.Restart(0);
+    message.anims->color.a.ClearKeys();
+    message.anims->color.a.SetKey(0.0f, 1.0f);
+    message.anims->color.a.SetKey(0.15f, 0.0f);
+    message.anims->color.a.SetSmooth(1);
+    message.anims->color.a.Restart(0);
     Task__SleepSeconds(0.25f);
     int status = gMemoryCard->MountSlot(0);
     CEngine* engine = gEngine;
@@ -121,7 +121,8 @@ void MemoryCardBootCheck::ContinueWithoutSave() { StartAction((CardAction)&Memor
 
 void MemoryCardBootCheck::Leave() { StartAction((CardAction)&MemoryCardBootCheck::Finish); }
 
-// As MemoryCardMenu::SetupCardStatus, but also sets the size of the message.
+// As MemoryCardMenu::SetupCardStatus, but also sets the size of the message, and most of the entries that go on without a save have
+// the id kContinueWithoutSave.
 void MemoryCardBootCheck::SetupCardStatus(int status) {
     int missing = 0;
     int blocks = BlocksOfSlot(gGame->saveGame->slot);
@@ -160,7 +161,7 @@ void MemoryCardBootCheck::SetupCardStatus(int status) {
         errorList.ShowHighlight(1);
         errorList.SetTitle("Format Now?");
         errorList.SetMessage("The Memory Card in Slot A is corrupted and needs to be formatted. Do you want to format?");
-        cardFormatted = missing;
+        recheckAfterFormat = missing;
         errorList.AddItem("Retry", kRetry);
         errorList.AddItem("Format Memory Card", kAskFormat);
         errorList.AddItem("Continue Without Save", kContinueWithoutSave);
@@ -203,7 +204,7 @@ void MemoryCardBootCheck::SetupCardStatus(int status) {
     case CARD_WRONG_ENCODING:
         errorList.ClearItems();
         errorList.SetMessage("The Memory Card in Slot A is corrupted and needs to be formatted. Do you want to format?");
-        cardFormatted = missing;
+        recheckAfterFormat = missing;
         errorList.AddItem("Format Memory Card", kAskFormat);
         errorList.ShowHighlight(1);
         errorList.AddItem("Retry", kRetry);
@@ -281,7 +282,7 @@ void MemoryCardMenu::SetupCardStatus(int status) {
         errorList.ShowHighlight(1);
         errorList.SetTitle("Format Now?");
         errorList.SetMessage("The Memory Card in Slot A is corrupted and needs to be formatted. Do you want to format?");
-        cardFormatted = formatted;
+        recheckAfterFormat = formatted;
         errorList.AddItem("Format Memory Card", kAskFormat);
         errorList.AddItem("Retry", kRetry);
         errorList.AddItem("Continue Without Save", kCancelMenuId);
@@ -289,7 +290,7 @@ void MemoryCardMenu::SetupCardStatus(int status) {
         break;
     case CARD_WRONG_ENCODING:
         errorList.ClearItems();
-        cardFormatted = formatted;
+        recheckAfterFormat = formatted;
         errorList.SetTitle("Attention");
         errorList.SetMessage("The Memory Card in Slot A is corrupted and needs to be formatted. Do you want to format?");
         errorList.AddItem("Format Memory Card", kAskFormat);
@@ -329,7 +330,7 @@ void MemoryCardMenu::SetupCardStatus(int status) {
         errorList.SetTitle("Attention");
         errorList.SetMessage("The Memory Card in Slot A is damaged and cannot be used.");
         errorList.AddItem("Retry", kRetry);
-        if (cardFormatted) {
+        if (recheckAfterFormat) {
             if (gWorld->isNewAdventure) errorList.AddItem("Continue Without Save", kStartWithoutSave);
             else errorList.AddItem("Continue Without Save", kCancelMenuId);
         } else {

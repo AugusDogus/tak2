@@ -27,7 +27,7 @@ void DebugMenu::Confirm() {
     BaseMenu::Confirm();
 }
 
-// Leaves the submenu and ends editing.
+// Leaves the submenu. While a value is edited it lowers that by one step instead, through FocusParent, and ends editing.
 void DebugMenu::Cancel() {
     BaseMenu::Cancel();
     editing = 0;

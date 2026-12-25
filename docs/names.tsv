@@ -902,11 +902,11 @@ address	name	origin	evidence
 80044770	MemoryCardMenu__OnCardError	descriptive	slot 112, passes the status on to ShowCardStatus; DeleteGameFile calls it when the delete cannot start
 800447A4	MemoryCardMenu__ShowAccessing	descriptive	opens the Accessing Data / Please wait panel
 80044984	MemoryCardMenu__ShowStatus	descriptive	opens the status panel with a title and a text
-80044B84	MemoryCardMenu__ReadSaveFile	descriptive	slot 119, calls fn_8007220C(saveGame), which reads the file from the card and checks its hashes
+80044B84	MemoryCardMenu__ReadSaveFile	descriptive	slot 119, calls SaveGame__ReadDataFromCard, which reads the file from the card and checks its hashes
 80044BAC	MemoryCardMenu__SetSaveSlot	descriptive	sets SaveGame::slot
 80044BBC	MemoryCardMenu__GetSaveSlot	descriptive	returns SaveGame::slot
 80044BCC	MemoryCardMenu__RefreshDescription	descriptive	slot 118
-80044C00	MemoryCardMenu__WriteSaveSlot	descriptive	slot 120, zeroes the error of the current slot (valid) and writes the save file; the header name ClearSaveSlot is misleading
+80044C00	MemoryCardMenu__WriteSaveSlot	descriptive	slot 120, zeroes the error of the current slot (valid) and writes the save file
 80044C60	MemoryCardMenu__Leave	descriptive	closes the list of games, stops the dialog stream and the task, reopens the pause list in a level
 80044D14	MemoryCardMenu__ContinueWithoutSave	descriptive	slot 124, result 0x100 of the entries Continue Without Save and Continue
 80044D88	MemoryCardMenu__Retry	descriptive	result 0x201, entry Retry
@@ -950,10 +950,10 @@ address	name	origin	evidence
 80047B48	SaveGameMenu__CheckCard	descriptive	slot 142, first task action: mounts the card, scans the slots, opens the list, or starts the save action when autosaving
 80047EC0	SaveGameMenu__WriteGame	descriptive	slot 147, task action: checks the space, writes the save, reports success or failure
 80048440	SaveGameMenu__UsePickedGame	descriptive	slot 144, builds the Yes/No question 'save over Game N' or 'save in Game N'
-80048890	SaveGameMenu__Leave	descriptive	slot 123 override: calls the base Leave, stops the task, requests the level change
+80048890	SaveGameMenu__Leave	descriptive	slot 123 override: calls the base Leave, stops the task, pauses with the pause menu
 8004891C	SaveGameMenu__DescribeGame	descriptive	slot 140, same as LoadGameMenu's, with the text for an empty location
 80048D04	SaveGameMenu__ShowSaveError	descriptive	slot 150, shows the card status, for error 14 the text 'Save Failed!'
-80048DC0	MemoryCardBootCheck__Setup	descriptive	slot 101 override, sets up background and title
+80048DC0	MemoryCardBootCheck__Setup	descriptive	slot 101 override, sets up background and message
 80048F9C	MemoryCardBootCheck__CheckCard	descriptive	slot 142, mounts the card and checks that there is room for the missing saves
 800492E8	MemoryCardBootCheck__FormatCard	descriptive	slot 143 override, formats the card and reports it
 80049440	MemoryCardBootCheck__Finish	descriptive	slot 150, task action that sets done
@@ -1134,7 +1134,7 @@ address	name	origin	evidence
 800586EC	PauseMenu__OpenTitleScreen	descriptive	PauseMenu::OpenTitleScreen
 80058790	PauseMenu__CloseTitleScreen	descriptive	PauseMenu::CloseTitleScreen
 800587E8	PauseMenu__CloseContinueBox	descriptive	slot 116: closes the box with the hint "Continue", which nothing opens
-80058818	PauseMenu__Setup	descriptive	Slot 101 of PauseMenu: loads the textures, adds the child items and styles the shop list
+80058818	PauseMenu__Setup	descriptive	Slot 101 of PauseMenu: loads the textures, adds the child items and styles the box with "Continue"
 80058C14	PauseMenu__Draw	descriptive	Slot 6 of PauseMenu: calls slot 3 of the first menu page in the main menu level, then draws the item tree
 80058C80	DebugOverlay__dtor	descriptive	Destructor, slot 0 of DebugOverlay__vtable
 80058ED0	DebugOverlay__LayoutFrame	descriptive	Prepares four items as the edges of a rectangle
@@ -1152,7 +1152,7 @@ address	name	origin	evidence
 8005A1E0	DebugOverlay__ShowFrame1	descriptive	ShowFrame for frame1
 8005A20C	DebugOverlay__ShowFrame2	descriptive	ShowFrame for frame2
 8005A238	DebugOverlay__ShowFrame3	descriptive	ShowFrame for frame3
-8005A264	PauseMenu__UpdateStatusDisplay	descriptive	Counts holdTime down; until it is over shows health, the picture of the avatar's form and the rift pieces. PollInput sets holdTime to 3 on a button press. It has nothing to do with results
+8005A264	PauseMenu__UpdateStatusDisplay	descriptive	counts holdTime down; at the start shows health, the picture of the weapon and the rift pieces; PollInput sets holdTime to 3 on a button press
 8005A4CC	PauseMenu__ShowHealth	descriptive	Lays out the health bar and starts its fade in and out
 8005AC80	PauseMenu__ShowHelpIcon	descriptive	Shows image 0x12 at the top right with rumble and the sounds Help_icon1 and Help_icon2; no record is involved
 8005AE7C	PauseMenu__HideHelpIcon	descriptive	Hides that icon and allows it again
@@ -1182,7 +1182,7 @@ address	name	origin	evidence
 8005F40C	PauseMenu__CloseHintBox	descriptive	closes hintBox at once
 8005F440	TitleScreen__Setup	descriptive	TitleScreen::Setup
 8005F4BC	TitleScreen__ShowTitle	descriptive	TitleScreen::ShowTitle
-8005F654	TitleScreen__FadeOut	descriptive	TitleScreen::FadeOut
+8005F654	TitleScreen__HideTitle	descriptive	slot 129: hides pressStart, and the logo at the end of hideTime (0.2 s, its alpha stays until then)
 8005F700	TitleScreen__OnStateChanged	descriptive	slot 126 (TitleScreen_v126), called by fn_8006B2F0 and Update after GameSetup::state changed: starts the fade in SETUP_TITLE_CLOSING, otherwise switches to SETUP_MAIN_MENU
 8005F79C	TitleScreen__EnableClearColor	descriptive	slot 127
 8005F7C0	TitleScreen__Update	descriptive	TitleScreen::Update
@@ -8713,7 +8713,7 @@ address	name	origin	evidence
 802CE048	MenuPanel__SetTitleStyle	descriptive	line height, spacing and justify of frame.title
 802CE0A8	MenuPanel__SetTitleShadow	descriptive	shadow of frame.title
 802CE0CC	MenuPanel__IsOpen	descriptive	returns isOpen
-802CE0D4	MenuPanel__UpdateSprites	descriptive	copies texture, size and colours of the panel to its two frames
+802CE0D4	MenuPanel__UpdateSprites	descriptive	copies texture, size and colours of the panel to its frame, size and image - 9 to the back frame
 802CE21C	MenuListEntry__ctor	descriptive	constructor, stores vtable 80386770
 802CE2B4	MenuListEntry__SetId	descriptive	sets id
 802CE2BC	MenuListEntry__GetId	descriptive	returns id
@@ -9019,8 +9019,8 @@ address	name	origin	evidence
 802D97FC	FullScreenMenu__PollInput	descriptive	its class is now FullScreenMenu
 802D9800	FullScreenMenu__IsVisible	descriptive	its class is now FullScreenMenu
 802D9808	FullScreenMenu__IsHidden	descriptive	its class is now FullScreenMenu
-802D9814	FullScreenMenu__Show	descriptive	wrong name: member Show, slot 7
-802D9850	FullScreenMenu__Hide	descriptive	wrong name: member Hide, slot 8
+802D9814	FullScreenMenu__Show	descriptive	slot 7: visible = 1, calls OnShow
+802D9850	FullScreenMenu__Hide	descriptive	slot 8: visible = 0, calls OnHide
 802D988C	FullScreenMenu__OnStickUp	descriptive	its class is now FullScreenMenu
 802D98C0	FullScreenMenu__OnStickDown	descriptive	its class is now FullScreenMenu
 802D98F4	FullScreenMenu__OnStickLeft	descriptive	its class is now FullScreenMenu
@@ -9030,7 +9030,7 @@ address	name	origin	evidence
 802D9994	FullScreenMenu__OnButtonB	descriptive	its class is now FullScreenMenu
 802D99C8	FullScreenMenu__OnButtonA	descriptive	its class is now FullScreenMenu
 802D99FC	FullScreenMenu__OnButtonStart	descriptive	its class is now FullScreenMenu
-802D9A30	FullScreenMenu__OnButtonSelect	descriptive	slot 20 (prefix DebugTextPager__ if the class is not renamed)
+802D9A30	FullScreenMenu__OnButtonSelect	descriptive	slot 20, called when PADKEY_SELECT goes down, calls OnSelectKey
 802D9A64	FullScreenMenu__OnUp	descriptive	its class is now FullScreenMenu
 802D9A68	FullScreenMenu__OnDown	descriptive	its class is now FullScreenMenu
 802D9A6C	FullScreenMenu__OnLeft	descriptive	its class is now FullScreenMenu
@@ -9038,7 +9038,7 @@ address	name	origin	evidence
 802D9A74	FullScreenMenu__OnSelect	descriptive	its class is now FullScreenMenu
 802D9A78	FullScreenMenu__OnCancel	descriptive	its class is now FullScreenMenu
 802D9A7C	FullScreenMenu__OnStart	descriptive	its class is now FullScreenMenu
-802D9A80	FullScreenMenu__OnSelectKey	descriptive	slot 28 (prefix DebugTextPager__ if the class is not renamed)
+802D9A80	FullScreenMenu__OnSelectKey	descriptive	slot 28, empty; called by OnButtonSelect
 802D9A84	FullScreenMenu__OnShow	descriptive	its class is now FullScreenMenu
 802D9A88	FullScreenMenu__OnHide	descriptive	its class is now FullScreenMenu
 802D9A8C	WindowFrame__ctor	descriptive	constructor, builds the parts and adds them as children

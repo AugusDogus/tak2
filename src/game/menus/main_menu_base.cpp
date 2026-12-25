@@ -184,7 +184,6 @@ void MainMenuBase::SelectionChanged() {
     if (list.GetSelected()) OnItemSelected();
 }
 
-// MainMenuBase::Update
 void MainMenuBase::Update() {
     FullScreenMenu::Update();
     list.Draw();

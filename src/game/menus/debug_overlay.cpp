@@ -19,7 +19,7 @@ U32 gPolygonCountTime = 0;            // time of the last full second, in millis
 DebugOverlay::~DebugOverlay() {}
 
 // Prepares four items as the left, right, top and bottom edge of a rectangle, one pixel wide. The coordinates are
-// for a screen of 640 * 480; right and bottom keep their distance from the edge of a larger one.
+// for a screen of 640 * 480. On a larger one the edges get longer, but the right and the bottom one stay at their places.
 void DebugOverlay::LayoutFrame(MenuItem* edges, float left, float right, float top, float bottom, float r, float g, float b) {
     for (int i = 0; i < 4; i++) {
         MenuItem* edge = &edges[i];

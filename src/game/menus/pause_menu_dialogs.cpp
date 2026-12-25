@@ -50,9 +50,6 @@ enum MessageBoxId {
     kInputOffBox = -5678            // turns off the pad functions MenuInput__UpPressed to MenuInput__SelectKeyPressed
 };
 
-// Bit in the value of a "warp" record: the destination can be chosen.
-const int kWarpUnlocked = 2;
-
 extern "C" {
 extern S32 gDiscError;            // error of the disc drive, 0 for none
 S32 gTimeModeBeforeDiscError;                   // mode of gTime when the device error box was opened
@@ -193,7 +190,7 @@ void PauseMenu::PollInput() {
                 messageOpen = 0;
                 CWorld__SetPaused(gWorld, 0, 0, 1);
             } else if (!messageOpen) {
-                if (!(gGame->cutscenePlayer->flags & 0x8000)) {
+                if (!(gGame->cutscenePlayer->flags & CUTSCENE_WAITS_FOR_SOUND)) {
                     BuildPauseMenu();
                     CWorld__SetPaused(gWorld, 1, 1, 1);
                 }
@@ -238,7 +235,7 @@ void PauseMenu::PollInput() {
             }
             MenuInput__SelectKeyPressed(i);
             if (MenuInput__SelectPressed(i)) list->OnSelect();
-        } else if (shopList.isOpen) {
+        } else if (continueBox.isOpen) {
             if (MenuInput__SelectPressed(i)) {
                 CloseContinueBox();
                 CWorld__SetPaused(gWorld, 0, 0, 1);
@@ -257,7 +254,7 @@ void PauseMenu::PollInput() {
             if (MenuInput__SelectPressed(i)) list->OnSelect();
         } else if (warpDialog.isOpen) {
             if (MenuInput__SelectPressed(i)) {
-                if (warps) PersistentData__WarpTo(&gGame->persistentData, warps[warpIndex]->level, warps[warpIndex]->key, kWarpUnlocked);
+                if (warps) PersistentData__WarpTo(&gGame->persistentData, warps[warpIndex]->level, warps[warpIndex]->key, WARP_SHRINE);
                 CloseWarpDialog();
             } else if (MenuInput__UpPressed(i) || MenuInput__LeftPressed(i)) {
                 warpIndex--;
@@ -268,8 +265,8 @@ void PauseMenu::PollInput() {
                 if (warpIndex >= warpCount) warpIndex = 0;
                 PauseMenu__SetupWarpDialog(this, warpHere);
             } else if (MenuInput__CancelPressed(i)) {
-                warpHeld = 1;
-            } else if (warpHeld && !MenuInput__CancelHeld(i)) {
+                warpCancelHeld = 1;
+            } else if (warpCancelHeld && !MenuInput__CancelHeld(i)) {
                 // B closes the dialog when it is released.
                 CloseWarpDialog();
             }
@@ -757,7 +754,7 @@ extern "C" void PauseMenu__OpenWarpDialog(PauseMenu* menu, CActor* shrine) {
     menu->warpCount = 0;
     PersistentEntry* e;
     for (e = PersistentData__FindFirst(&gGame->persistentData, "warp", "", 0, 0, MATCH_NAME); e; e = PersistentData__FindNext(&gGame->persistentData, "warp", "", 0, 0, MATCH_NAME, e)) {
-        if (e != menu->warpHere && (e->value & kWarpUnlocked)) menu->warpCount++;
+        if (e != menu->warpHere && (e->value & WARP_SHRINE)) menu->warpCount++;
     }
     if (menu->warpCount) {
         menu->warps = (PersistentEntry**)MemAlloc(menu->warpCount * 4, 8);
@@ -765,7 +762,7 @@ extern "C" void PauseMenu__OpenWarpDialog(PauseMenu* menu, CActor* shrine) {
         menu->warpCount = 0;
         menu->warpIndex = 0;
         for (e = PersistentData__FindFirst(&gGame->persistentData, "warp", "", 0, 0, MATCH_NAME); e; e = PersistentData__FindNext(&gGame->persistentData, "warp", "", 0, 0, MATCH_NAME, e)) {
-            if (e != menu->warpHere && (e->value & kWarpUnlocked)) {
+            if (e != menu->warpHere && (e->value & WARP_SHRINE)) {
                 if (e == gGame->persistentData.lastWarp) menu->warpIndex = menu->warpCount;
                 menu->warps[menu->warpCount++] = e;
             }
@@ -782,7 +779,7 @@ extern "C" void PauseMenu__OpenWarpDialog(PauseMenu* menu, CActor* shrine) {
         gInput->GetPlayerDevice(i)->StopRumble(1);
         CAvatar__EnableControl(gWorld->GetPlayer(i), 0);
     }
-    menu->warpHeld = 0;
+    menu->warpCancelHeld = 0;
     gGame->hints.hints[3].delay = 4.0f;
 }
 
@@ -845,10 +842,10 @@ extern "C" void PauseMenu__OpenHintBox(PauseMenu* menu, const char* text) {
         case '*': images[n] = kGadgetBack; places[n] = p; n++; break;
         case '+': images[n] = kGadgetSelect; places[n] = p; n++; break;
         case '@': images[n] = kGadgetX; places[n] = p; n++; break;
-        case '{': images[n] = 0x1A; places[n] = p; n++; break;
-        case '}': images[n] = 0x1B; places[n] = p; n++; break;
+        case '{': images[n] = kGadgetL; places[n] = p; n++; break;
+        case '}': images[n] = kGadgetR; places[n] = p; n++; break;
         case '[':
-        case ']': images[n] = 0x1C; places[n] = p; n++; break;
+        case ']': images[n] = kGadgetZ; places[n] = p; n++; break;
         }
     }
     for (i = 0; i < kMaxIcons; i++) {
@@ -866,12 +863,12 @@ extern "C" void PauseMenu__OpenHintBox(PauseMenu* menu, const char* text) {
         float x = GetScreenWidthF() * 0.5f - width * 0.5f;
         x += widthBefore;
         switch (images[i]) {
-        case kGadgetY: case kGadgetSelect: case kGadgetBack: case 0x1A: case 0x1B: case 0x1C: x += 5.0f; break;
+        case kGadgetY: case kGadgetSelect: case kGadgetBack: case kGadgetL: case kGadgetR: case kGadgetZ: x += 5.0f; break;
         case kGadgetX: x += 10.0f; break;
         }
         float y = -198.0f - (float)i * 28.0f;
         switch (images[i]) {
-        case 0x1A: case 0x1B: y += 2.0f; break;
+        case kGadgetL: case kGadgetR: y += 2.0f; break;
         }
         menu->hintBox.SetItemIcons(i, gWorld->hud->textures, images[i], -1);
         entries[i]->icons[0].SetOffset(x - GetScreenWidthF() * 0.5f, y);
