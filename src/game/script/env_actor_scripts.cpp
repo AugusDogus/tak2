@@ -90,7 +90,7 @@ void IsEnvActorFromInstanceNameAvailable(ts_Actor* ts, int thread) {
 void GetInstanceFromName(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
-    char* instance = LoadContext__FindInstanceByName((char*)&gDataPath, name, 0, 0);
+    Instance* instance = LoadContext__FindInstanceByName(&gDataPath, name, 0, 0);
     if (owned && name) delete[] name;
     ts_PushInt(ts, thread, (int)instance);
 }

@@ -13,31 +13,6 @@ static inline void SetGameSpeed(CWorld* world, float speed) {
     world->gameSpeed = speed;
 }
 
-// Changes the mode of a clock. The same as Clock::SetMode, which gives other code here.
-static inline void SetClockMode(Clock& clock, int mode, int steps = 0) {
-    switch (clock.mode) {
-    case Clock::kPaused: clock.smoothDt = 0.017f; break;
-    case Clock::kSlow: for (int i = 0; i < clock.steps; i++) clock.smoothDt = clock.smoothDt * 2.0f; break;
-    case Clock::kFast: for (int i = 0; i < clock.steps; i++) clock.smoothDt = clock.smoothDt * 0.5f; break;
-    }
-    switch (mode) {
-    case Clock::kNormal: clock.mode = Clock::kNormal; break;
-    case Clock::kPaused: clock.mode = Clock::kPaused; clock.smoothDt = 0.0f; break;
-    case Clock::kSlow: {
-        clock.mode = Clock::kSlow;
-        int n = clock.steps = steps;
-        for (int i = 0; i < n; i++) clock.smoothDt = clock.smoothDt * 0.5f;
-        break;
-    }
-    case Clock::kFast: {
-        clock.mode = Clock::kFast;
-        int n = clock.steps = steps;
-        for (int i = 0; i < n; i++) clock.smoothDt = clock.smoothDt * 2.0f;
-        break;
-    }
-    }
-}
-
 extern "C" {
 extern S32 lbl_80405F88;            // seed of the random numbers
 
@@ -48,23 +23,23 @@ void SetGameTimerSpeed(ts_Actor* ts, int thread) {
     if (gTime.mode == Clock::kPaused) return;
     switch (speed) {
     case 1:
-        SetClockMode(gTime, Clock::kSlow, 4);
+        gTime.SetMode(Clock::kSlow, 4);
         SetGameSpeed(gWorld, 0.0625f);
         break;
     case 2:
-        SetClockMode(gTime, Clock::kSlow, 3);
+        gTime.SetMode(Clock::kSlow, 3);
         SetGameSpeed(gWorld, 0.125f);
         break;
     case 3:
-        SetClockMode(gTime, Clock::kSlow, 2);
+        gTime.SetMode(Clock::kSlow, 2);
         SetGameSpeed(gWorld, 0.25f);
         break;
     case 4:
-        SetClockMode(gTime, Clock::kSlow, 1);
+        gTime.SetMode(Clock::kSlow, 1);
         SetGameSpeed(gWorld, 0.5f);
         break;
     default:
-        SetClockMode(gTime, Clock::kNormal);
+        gTime.SetMode(Clock::kNormal, 0);
         SetGameSpeed(gWorld, 1.0f);
         break;
     }

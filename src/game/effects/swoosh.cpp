@@ -859,7 +859,7 @@ extern "C" void SwooshStreak__BuildFromArc(SwooshStreak* self, float dt)
     Vec3f ends[2];
     float t = 0.0f;
     while (self->current < self->pointCount - 1) {
-        Vec3f p = *MathUtil__GetBallisticPathPosition(self->arc, t);
+        Vec3f p = *MathUtil__GetBallisticPathPosition((const BallisticPath*)self->arc, t);
         ends[0] = p - side;
         ends[1] = p + side;
         SwooshStreak__AddPoint(self, dt, ends);

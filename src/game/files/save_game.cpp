@@ -1,5 +1,4 @@
 // The save game: its buffers, building the three save records, writing them to the memory card, and applying them to a level.
-#define OWNS_80070A14
 #include "game/functions.h"
 #include "game/actor_mgr.h"
 #include "game/avatar.h"
@@ -9,36 +8,6 @@
 #include "game/save.h"
 #include "game/script.h"
 #include "game/world.h"
-
-extern "C" {
-void fn_80070A14(CWorld* world);
-int fn_80070F98(SaveGame* self);
-void SaveGame__AllocFile(SaveGame* self);
-void SaveGame__FreeUnpacked(SaveGame* self);
-int SaveGame__LayoutRecord(SaveGame* self);
-int SaveGame__GetRecordIndex(SaveGame* self, int levelKey);
-void SaveGame__SetLevel(SaveGame* self, int level);
-void SaveGame__SetHealth(SaveGame* self, float health);
-void SaveGame__SetNumCollected(SaveGame* self, int count);
-void SaveGame__CopySharedDataToRecords(SaveGame* self, DateTime* date);
-void SaveGame__AllocUnpacked(SaveGame* self, int size);
-void SaveGame__SerializePersistentData(SaveGame* self, int save);
-void SaveGame__BuildRecord(SaveGame* self);
-int SaveGame__VerifySmallBlockHash(SaveGame* self, SaveFile* file, SaveRecord* records);
-int SaveGame__VerifyDataHash(SaveGame* self, SaveFile* file, char* data);
-int SaveGame__ReadRecordsFromCard(SaveGame* self);
-int SaveGame__ReadDataFromCard(SaveGame* self);
-void SaveGame__ApplyRecord(SaveGame* self);
-int SaveGame__GetPickupsSize(SaveGame* self);
-int SaveGame__GetActorsSize(SaveGame* self);
-void SaveGame__SaveActors(SaveGame* self, SavedPickup* pickups, SavedActor* actors);
-void SaveGame__RestoreActors(SaveGame* self, SavedPickup* pickups, SavedActor* actors);
-void SaveGame__DeleteUnsavedActors(SaveGame* self);
-void SaveGame__CreateMissingActors(SaveGame* self, U32 stateMask);
-void SaveGame__PackRecord(SaveGame* self, int levelKey);
-}
-
-static inline int Align16(int n) { return n + (((n ^ 0xF) + 1) & 0xF); }
 
 // A pointer, not the member itself, so that the calls stay virtual.
 static inline PersistentData* GetPersistentData(CGameMgr* game)
@@ -194,7 +163,7 @@ extern "C" void SaveGame__SerializePersistentData(SaveGame* self, int save)
         SaveGame__PackRecord(self, request->level);
     } else {
         self->unpacked = gMemoryCard->Alloc(self->record->size);
-        self->unpacked = Compress__UnpackBlock(self->data + self->record->packedOffset, self->unpacked);
+        self->unpacked = (char*)Compress__UnpackBlock((CompressedBlock*)(self->data + self->record->packedOffset), self->unpacked);
         GetPersistentData(gGame)->SaveState(self->unpacked, 0);
     }
     if (!save) CWorld__ResetVoiceOverCounts(gWorld, kVoiceOverScopeLoad);
@@ -318,8 +287,8 @@ extern "C" void SaveGame__RespawnActors(SaveGame* self)
     record += index;
     self->record = record;
     SaveGame__AllocUnpacked(self, record->size);
-    Compress__GetUnpackedSize(self->packed + self->record->packedOffset);
-    self->unpacked = Compress__UnpackBlock(self->packed + self->record->packedOffset, self->unpacked);
+    Compress__GetUnpackedSize((CompressedBlock*)(self->packed + self->record->packedOffset));
+    self->unpacked = (char*)Compress__UnpackBlock((CompressedBlock*)(self->packed + self->record->packedOffset), self->unpacked);
     self->restoreArg = kRestoreMissingActors;
     SaveGame__CreateMissingActors(self, SAVE_GAME_RESPAWN);
     SaveGame__DeleteUnsavedActors(self);
@@ -348,7 +317,8 @@ extern "C" void SaveGame__SaveBookmark(SaveGame* self)
 }
 
 // Drops the unpacked record, and the request to apply a record when the level has loaded.
-extern "C" void SaveGame__CancelRestore(SaveGame* self)
+// The level that is loaded instead is not used.
+extern "C" void SaveGame__CancelRestore(SaveGame* self, int level)
 {
     SaveGame__FreeUnpacked(self);
     lbl_803C64B4.restore = 0;
@@ -382,7 +352,7 @@ extern "C" int SaveGame__WriteToCard(SaveGame* self)
     gMemoryCard->SelectSlot(0);
     if (error == 0) {
         char comment[0x40];
-        sprintf(comment, "%d. %s", self->slot + 1, (const char*)gLevels[gRequestedLevel[0]].title);
+        sprintf(comment, "%d. %s", self->slot + 1, gLevels[gRequestedLevel[0]].title);
         error = gMemoryCard->SetComment(comment);
         if (error == 0) error = gMemoryCard->WriteFile(self->file, SaveFile::kCardSize);
     }
@@ -474,7 +444,7 @@ extern "C" int SaveGame__ReadDataFromCard(SaveGame* self)
     error = gMemoryCard->ReadFile(self->file, SaveFile::kCardSize, 1);
     if (error) return error;
     if (SaveGame__VerifySmallBlockHash(self, self->file, self->records) && SaveGame__VerifyDataHash(self, self->file, self->data)) {
-        self->unpacked = Compress__UnpackBlock(self->packed + self->record->packedOffset, self->unpacked);
+        self->unpacked = (char*)Compress__UnpackBlock((CompressedBlock*)(self->packed + self->record->packedOffset), self->unpacked);
         self->restoreArg = kRestoreCard;
         return CARD_OK;
     }
@@ -490,7 +460,7 @@ extern "C" void SaveGame__ApplyRecord(SaveGame* self)
     record += index;
     self->record = record;
     SaveGame__AllocUnpacked(self, record->size);
-    self->unpacked = Compress__UnpackBlock(self->packed + self->record->packedOffset, self->unpacked);
+    self->unpacked = (char*)Compress__UnpackBlock((CompressedBlock*)(self->packed + self->record->packedOffset), self->unpacked);
     if (self->checkpoint) SaveGame__CreateMissingActors(self, SAVE_GAME_RESPAWN);
     else SaveGame__CreateMissingActors(self, SAVE_GAME_STATE);
     SaveGame__RestoreActors(self, (SavedPickup*)(self->unpacked + self->record->pickupsOffset),

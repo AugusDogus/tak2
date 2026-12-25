@@ -1,11 +1,11 @@
 // PathFollower: creation, and how it gets its path from the level settings or by name.
 #include "game/functions.h"
+#include "game/files.h"
 #include "game/floater.h"
 #include "game/path.h"
 #include "game/variables.h"
 
 extern "C" {
-extern char gAttrReader[];              // reader of the level settings
 }
 
 // What the reader returns when an actor has no settings.

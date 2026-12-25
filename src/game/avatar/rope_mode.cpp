@@ -210,7 +210,7 @@ AvatarState* AvatarModeRope::Begin()
         if (rope->pump) CGameMgr__ShowHint(&gGame->hints, HINT_SWING_ROPE, 0.0f, 0);
         else CGameMgr__ShowHint(&gGame->hints, HINT_CLIMB_ROPE, 0.0f, 0);
     }
-    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_LEVEL | EVENT_ROPE_TAKEN, 0, avatar, 0);
+    CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | EVENT_ROPE_TAKEN, 0, avatar, 0);
     return &state;
 }
 
@@ -244,7 +244,7 @@ void AvatarModeRope::End()
     RestoreCamera(avatar->camera, this);
     CAvatar__SetNoCollideActor(avatar, 0);
     avatar->ignoreActor = 0;
-    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_LEVEL | EVENT_ROPE_LEFT, 0, avatar, 0);
+    CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | EVENT_ROPE_LEFT, 0, avatar, 0);
 }
 
 AvatarState* AvatarModeRope::Continue() { return &state; }

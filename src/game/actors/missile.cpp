@@ -422,7 +422,7 @@ void Missile__ImpactExplode(CMissile* self, Vec3f* point, Vec3f* normal, CActor*
 // Launch of the bolas of weapon 0x27: tells the avatars.
 void Missile__LaunchSendEvent(CMissile* self)
 {
-    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_AVATARS | 0xCA, (int)self, self, 0);
+    CEventDispatcher__Send(&gEvents, EVENT_TO_AVATARS | 0xCA, self, self, 0);
 }
 
 #define RANDOM(lo, hi) RandRange(&lbl_80405F88, lo, hi)

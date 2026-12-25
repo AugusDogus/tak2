@@ -71,7 +71,7 @@ int CPowerCannon::Simple_v45()
     large = 0;
     turnSound = 0;
     EventHandler& handler = *this;
-    CEventDispatcher__Register((char*)&gEvents, (char*)&handler, EVENT_TO_ACTORS);
+    CEventDispatcher__Register(&gEvents, &handler, EVENT_TO_ACTORS);
     manned = 0;
     occupied = 0;
     aimPad = 0;
@@ -174,7 +174,7 @@ void CPowerCannon::Actor_v14()
     if (aimPad && CWorld__IsAnyPlayerControlled(gWorld)) {
         turnInput = -aimPad->stickX;
         tiltInput = aimPad->stickY;
-        if (cooldown == 0.0f && !firing && ControllerMap__IsHeld((ControllerMap*)aimPad, kActionFire, 1)) {
+        if (cooldown == 0.0f && !firing && ControllerMap__IsHeld(aimPad, kActionFire, 1)) {
             if (!large) {
                 shotWeapon = kWeaponCannonSmall;
                 PlayLoop("elec_bang", this, 0);

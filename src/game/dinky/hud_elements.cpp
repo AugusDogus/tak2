@@ -249,7 +249,7 @@ void DinkyTimeLimit::Update()
     text->Draw();
     if (!(time <= 0.0f) && running) {
         time -= gTime.dt;
-        if (!(time > 0.0f)) CEventDispatcher__Send((char*)&gEvents, kMsgTimeLimitOver, 0, 0, 0);
+        if (!(time > 0.0f)) CEventDispatcher__Send(&gEvents, kMsgTimeLimitOver, 0, 0, 0);
     }
 }
 

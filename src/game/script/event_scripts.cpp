@@ -97,7 +97,7 @@ void TriggerEvent(ts_Actor* ts, int thread) {
         receiver = ts_PopActor(ts, thread, 0);
         break;
     }
-    CEventDispatcher__SendTo(&gEvents, event, (int)data, ts->actorInfo.actor, receiver);
+    CEventDispatcher__SendTo(&gEvents, event, data, ts->actorInfo.actor, receiver);
 }
 
 // Sends an event with any data to the groups in its high half.
@@ -110,7 +110,7 @@ void TriggerEventData(ts_Actor* ts, int thread) {
         DebugPrintf("%s (%08x) sends event %08x (%d) to everybody", ts->actorInfo.name, ts, event, event & 0xFFFF);
         DebugPrintf(", pData = %08x (unknown type)", data);
     }
-    CEventDispatcher__Send((char*)&gEvents, event, data, ts->actorInfo.actor, 0);
+    CEventDispatcher__Send(&gEvents, event, (void*)data, ts->actorInfo.actor, 0);
     if (owned && data) delete[] (char*)data;
 }
 
@@ -127,7 +127,7 @@ void TriggerEventDataToActor(ts_Actor* ts, int thread) {
                     to->actorInfo.name, to);
         DebugPrintf(", pData = %08x (unknown type)", data);
     }
-    CEventDispatcher__SendTo(&gEvents, event, data, ts->actorInfo.actor, receiver);
+    CEventDispatcher__SendTo(&gEvents, event, (void*)data, ts->actorInfo.actor, receiver);
     if (owned && data) delete[] (char*)data;
 }
 
@@ -146,7 +146,7 @@ void ListenForEvents(ts_Actor* ts, int thread) {
     int label = ts_PopInt(ts, thread);
     CSimple* self = (CSimple*)ts->actorInfo.actor;
     EventHandler* handler = self;
-    CEventDispatcher__Register((char*)&gEvents, (char*)handler, EVENT_TO_ACTORS);
+    CEventDispatcher__Register(&gEvents, handler, EVENT_TO_ACTORS);
     self->eventLabel = label;
 }
 

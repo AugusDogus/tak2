@@ -89,9 +89,9 @@ void AvatarRoamBoomDust::Begin()
     puffLife = 1.5f;
     breaksPiles = ts_GetVarInt(carried->ts, TS_THREAD_AI, "bCheckForBoomdustPiles") ? 1 : 0;
     longBox = 0;
-    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | kEventBarrelLifted, 0, avatar,
-        (EventHandler*)(CSimple*)(CActor*)carried);
-    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_LEVEL | 0xFB, 0, 0, 0);
+    CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | kEventBarrelLifted, 0, avatar,
+        (CSimple*)carried);
+    CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | 0xFB, 0, 0, 0);
     AvatarRoamTuning__SetForm(&mode->tuning, &mode->tuning.Sheep);
     AvatarRoamTuning__SetAir(&mode->tuning, &mode->tuning.StandardAir);
 }
@@ -104,7 +104,7 @@ void AvatarRoamBoomDust::End()
         carried = 0;
         CExploder__Break((CExploder*)barrel, lbl_803D613C);
     }
-    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_LEVEL | 0xFC, 0, 0, 0);
+    CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | 0xFC, 0, 0, 0);
     CGameMgr__ShowHint(&gGame->hints, 0, 0.0f, 0);
     ResetFront(avatar->tuning);
     avatar->tuning.minExtents = &avatar->tuning.minCollision;
@@ -182,8 +182,8 @@ void AvatarRoamBoomDust::Think()
                     AvatarModeRoam__PlayLandSound(mode, surfaceType, 0.5f);
                 }
             }
-            CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | kEventBarrelThrown, 0, avatar,
-                (EventHandler*)(CSimple*)(CActor*)carried);
+            CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | kEventBarrelThrown, 0, avatar,
+                (CSimple*)carried);
             if (leavesTrail) AvatarRoamBoomDust__SpawnPuff(this, force);
             ResetFront(avatar->tuning);
             avatar->tuning.minExtents = &avatar->tuning.minCollision;

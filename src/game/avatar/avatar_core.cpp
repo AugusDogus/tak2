@@ -109,7 +109,7 @@ void CAvatar__dtor(CAvatar* self, int flags)
     self->boardMode.~AvatarModeBoard();
     self->tuning.~AvatarTuning();
     DestroyFloater(*self);
-    EventListener__Destroy((char*)self + 0x194, 0);
+    EventListener__Destroy((EventHandler*)((char*)self + 0x194), 0);
     OFF(char*, self, 0x190) = lbl_80373600;
     CProtagonist__dtor(self, flags);
 }
@@ -228,7 +228,7 @@ int CAvatar__Init(CAvatar* self, const char* character, char* directory, ModelRe
     self->light.floor = 0.3f;
     self->light.baseAmbient = SceneLights__GetAmbientColor();
     EventHandler& handler = *self;
-    CEventDispatcher__Register((char*)&gEvents, (char*)&handler, EVENT_TO_AVATARS);
+    CEventDispatcher__Register(&gEvents, &handler, EVENT_TO_AVATARS);
     self->rings = 10;
     self->minRadius = 0.25f;
     self->maxRadius = 2.0f;
@@ -882,7 +882,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
                 int owned;
                 char* name = ScriptGetVariableString(sender->ts, 3, "TargetNamedPoint", &owned);
                 if (name && *name) {
-                    Vec3f* point = NamedPoint__FindByName((char*)&gDataPath, name, 0);
+                    Vec3f* point = &NamedPoint__FindByName(&gDataPath, name, 0)->pos;
                     if (point) {
                         CAvatar__JumpToAboveGoal(this, *point, 1.5f);
                         SendEvent(&gEvents, EVENT_TO_ACTORS | 0x12C, 0, this, 0);

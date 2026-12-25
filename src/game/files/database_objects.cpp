@@ -1,65 +1,28 @@
 // Data of the .dbl databases: the loader of compiled scripts, freeing of skeletons, access to the items of a chunk,
 // and the start and reset of the registry of loaded objects.
-#define OWNS_802720D4
 #include "game/functions.h"
+#include "game/byte_order.h"
 #include "game/files.h"
+#include "game/heap.h"
 #include "game/list.h"
 #include "game/model.h"
 #include "game/script.h"
 
-enum {
-    kChunkSurfaceTypes = 0x83,      // names of the surface types
-    kScriptMagic = 0xFEEDBEEF
-};
-
-extern "C" {
-extern S32 gVirtualPool[];          // the heap in virtual memory
-int OSDisableInterrupts();
-void OSRestoreInterrupts(int enabled);
-void OSDisableScheduler();
-void OSEnableScheduler();
-void* memset(void*, int, unsigned);
-void* CopyBytes(void*, const void*, unsigned) asm("memcpy");
-}
-
-// Reverse the bytes of a word: scripts are stored little-endian.
-static inline U32 SwapWord(U32 value) {
-    U32 result;
-    U8* from = (U8*)&value;
-    U8* to = (U8*)&result;
-    to[0] = from[3];
-    to[1] = from[2];
-    to[2] = from[1];
-    to[3] = from[0];
-    return result;
-}
-static inline float SwapFloat(float value) {
-    F32 result;
-    U8* from = (U8*)&value;
-    U8* to = (U8*)&result;
-    to[0] = from[3];
-    to[1] = from[2];
-    to[2] = from[1];
-    to[3] = from[0];
-    return result;
-}
-static inline void Swap(U32& x) { x = SwapWord(x); }
-static inline void Swap(S32& x) { x = SwapWord(x); }
-static inline void Swap(F32& x) { x = SwapFloat(x); }
+enum { kScriptMagic = 0xFEEDBEEF };
 
 // Turns an offset from the start of the script into a pointer.
 #define RELOCATE(T, x) (x) = (T*)((char*)script + (U32)(x))
 
 extern "C" {
-// Loads a compiled script (chunk types 0x25 and 0x26): moves it to virtual memory if there is room, converts the byte
+// Loads a compiled script (kChunkAiScript, kChunkAnimScript): moves it to virtual memory if there is room, converts the byte
 // order and turns the offsets into pointers. A chunk without the magic number is only converted. Always 1.
 int Database__LoadScript(ts_Script* script, DatabaseChunk* chunk, GP(ts_Script)* out, S32* outSize) {
     int enabled = OSDisableInterrupts();
     OSDisableScheduler();
     OSRestoreInterrupts(enabled);
-    int previousPool = MemPool__SetCurrent(gVirtualPool[0]);
+    MemHeap* previous = MemPool__SetCurrent(gHeapInfo.virtualHeap);
     ts_Script* copy = (ts_Script*)MemAlloc(chunk->size, 8);
-    MemPool__SetCurrent(previousPool);
+    MemPool__SetCurrent(previous);
     enabled = OSDisableInterrupts();
     OSEnableScheduler();
     OSRestoreInterrupts(enabled);

@@ -5,6 +5,7 @@
 #include "game/chain.h"
 #include "game/devices.h"
 #include "game/events.h"
+#include "game/files.h"
 #include "game/model.h"
 #include "game/script.h"
 #include "game/world.h"
@@ -20,7 +21,6 @@ struct RollAngles { F32 at[2][2]; };    // radians, by model and side
 
 extern "C" {
 extern S32 lbl_80405F88;                // random seed
-extern char gAttrReader[];              // reader of the level settings
 extern Mtx33 lbl_803D60B8;              // rotation by 90 degrees about y
 extern S32 lbl_803D6A94[];              // number of the current frame
 extern F32 lbl_80405084;                // spring stiffness of the angles

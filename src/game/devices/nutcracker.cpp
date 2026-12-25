@@ -5,6 +5,7 @@
 #include "game/engine.h"
 #include "game/entity.h"
 #include "game/events.h"
+#include "game/files.h"
 #include "game/model.h"
 #include "game/path.h"
 
@@ -15,7 +16,6 @@ enum {
 };
 
 extern "C" {
-extern char gAttrReader[];
 PathManager* GetPathManager() asm("GetPathMgr");
 }
 
@@ -46,7 +46,7 @@ int CNutcracker::Simple_v45() {
         Matrix__Decompose(&riderBone->bone->def->bind, &mountRotation, &mountPosition, &scaleX, &scaleY, &scaleZ, &shearX, &shearY, &shearZ);
     }
     EventHandler& handler = *this;
-    CEventDispatcher__Register((char*)&gEvents, (char*)&handler, EVENT_TO_ACTORS);
+    CEventDispatcher__Register(&gEvents, &handler, EVENT_TO_ACTORS);
     ridden = 0;
     ridePad = 0;
     unk_670 = 0.0f;
@@ -118,7 +118,7 @@ void CNutcracker__StartRide(CNutcracker* self, ControllerMap* controls) {
     self->startRotation.Assign(self->rot);
     CProtagonist__DisableCollision(self);                      // it moves without collision during the ride
     self->resetting = 0;
-    CEventDispatcher__Send((char*)&gEvents, kEventRideStarts, 0, self, 0);
+    CEventDispatcher__Send(&gEvents, kEventRideStarts, 0, self, 0);
     self->emitter = (U32)ParticleEmitter__Create("Zipline_Planet", &self->CActor::pos, 0, 0, 0, 0, 0, 0, -1);
 }
 
@@ -127,7 +127,7 @@ void CNutcracker__EndRide(CNutcracker* self) {
     self->ridePad = 0;
     self->ridden = 0;
     self->resetting = 1;
-    CEventDispatcher__Send((char*)&gEvents, kEventRideEnds, 0, self, 0);
+    CEventDispatcher__Send(&gEvents, kEventRideEnds, 0, self, 0);
     CProtagonist__EnableCollision(self);
     if (self->emitter) {
         ParticleEmitter__Kill(self->emitter);
@@ -160,7 +160,7 @@ void CNutcracker::Actor_v14() {
             if (speedChange < 0.0f) speedChange *= brakeGain;
             else if (speedChange > 0.0f) speedChange *= accelerationGain;
             if (rideSpeed + speedChange < 1.0f) speedChange = 0.0f;
-            if (ControllerMap__IsPressed(ridePad, 0, 1)) released = 1;
+            if (ControllerMap__IsPressed((ControllerMap*)ridePad, 0, 1)) released = 1;
         }
         lastSpeed = rideSpeed;
         moveSpeed = rideSpeed + speedChange;

@@ -7,7 +7,6 @@
 #include "game/texture.h"
 
 // Chunk types
-enum { kChunkMaterials = 0x67, kChunkMirrorTable = 0x101, kChunkMirrorGroups = 0x103 };
 
 // Bits of an item number: set when the item is in the database of the level, not in the same file.
 enum { kFromLevel = 0xff000000 };
@@ -142,8 +141,8 @@ extern "C" int Model__CreateSkeleton(Model* model, BoneDef* bones)
     skeleton->defs = bones;
     skeleton->bones = (Bone*)none;
     skeleton->groups = (BoneGroup*)none;
-    skeleton->mirror = (BoneMirrorTable*)Database__FindObjectInLoadedFiles(kChunkMirrorTable, (int)"1000", 0);
-    skeleton->mirrorGroups = (U32*)Database__FindObjectInLoadedFiles(kChunkMirrorGroups, (int)"1000", 0);
+    skeleton->mirror = (BoneMirrorTable*)Database__FindObjectInLoadedFiles(kChunkMirrorTable, "1000", 0);
+    skeleton->mirrorGroups = (U32*)Database__FindObjectInLoadedFiles(kChunkMirrorGroups, "1000", 0);
     skeleton->dirty = none;
     BoneDef__FixupTree(bones, bones, 0, count, &groups);
     int groupCount = BoneGroupMask__GetCount(groups);

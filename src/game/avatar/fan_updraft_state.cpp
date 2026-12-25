@@ -194,7 +194,7 @@ void AvatarUpdraftFan_36C490::Begin()
     S32 on = 1;
     control->Set(&on);
     float pushed;
-    if (ControllerMap__IsHeld(CAvatar__GetControllerMap(avatar), 0, 0)) pushed = FanUpdraftForwardThrust;
+    if (ControllerMap__IsHeld((ControllerMap*)CAvatar__GetControllerMap(avatar), 0, 0)) pushed = FanUpdraftForwardThrust;
     else pushed = 0.0f;
     thrust = pushed;
 }

@@ -1,6 +1,5 @@
 // The load context: the directory that models are loaded from, the level's database, and the search for instances and
 // named points by name in it and in the loaded partitions.
-#define OWNS_801C9E10
 #include "game/functions.h"
 #include "game/files.h"
 #include "game/actor_mgr.h"
@@ -11,83 +10,11 @@
 #include "game/script.h"
 #include "game/variables.h"
 
-// Entry of a chunk kChunkNamedPoints.
-struct NamedPoint {
-    Vec3f pos;
-    char name[0x20];                // 0x0C
-};
+inline void* operator new(unsigned, void* at) { return at; }
 
-enum {
-    kChunkScript = 0x26,
-    kNoScript = 0xFFFF              // load the script file, but start nothing
-};
+enum { kNoScript = 0xFFFF };         // load the script file, but start nothing
 
-extern "C" {
-void Partition__Destroy(Partition* self, int flags);
-void LoadContext__Clear(LoadContext* self);
-int Asset__LoadWorldDatabase(LoadContext* self, const char* directory, const char* name, const char* unused);
-ModelRef* Model__LoadFromDirectory(const char* directory, const char* name, const char* unused, int persistent);
-int LoadContext__LoadActorMotionFrom(LoadContext* self, const char* directory, ts_Actor* ts, const char* motions, const char* script0, int start0,
-                const char* script1, int start1);
-char* Path__JoinWithExtension(char* out, const char* directory, const char* name, const char* extension);
-Instance* Instance__FindInArrayByName(LoadContext* self, DatabaseTable* table, const char* name);
-int Instance__CollectFromArrayByPrefix(LoadContext* self, Array<GP(Instance)>* out, DatabaseTable* table, const char* prefix, int length);
-NamedPoint* NamedPoint__FindInArrayByName(LoadContext* self, DatabaseTable* table, const char* name);
-int NamedPoint__CollectFromArrayByPrefix(LoadContext* self, DatabaseTable* table, const char* prefix, int length, Array<GP(NamedPoint)>* out);
-}
-
-static inline void DeleteNode(Partition* node) { if (node) Partition__Destroy(node, 3); }
-static inline void DeleteNode(PartitionCallback* node) { delete node; }
-
-static inline Partition* First(const PartitionList* list) { return list->head; }
-static inline PartitionCallback* First(const PartitionCallbackList* list) { return list->head; }
-// Takes the first node out of a PartitionList or PartitionCallbackList.
-template <class L, class N> static inline void RemoveFirst(L* list, N* node)
-{
-    list->head = node->next;
-    if (list->tail == node) list->tail = node->prev;
-    else node->next->prev = node->prev;
-    if (list->owns) {
-        DeleteNode(node);
-    } else {
-        node->prev = 0;
-        node->next = 0;
-    }
-    list->count--;
-}
-template <class L> static inline void InitList(L* list)
-{
-    list->tail = 0;
-    list->head = 0;
-    list->owns = 1;
-    list->count = 0;
-}
-
-// Free-list pool of partitions, the layout of NodePool<Partition>.
-struct PartitionPool {
-    GP(Partition) head;
-    S32 perBlock;
-    GP(Array<GP(char)>) blocks;
-    S32 unk_0C;
-
-    void Free(Partition* partition)
-    {
-        if (partition) {
-            Partition__Destroy(partition, 2);
-            partition->prev = head;
-            head = partition;
-        }
-    }
-    ~PartitionPool()
-    {
-        if (blocks) {
-            int count = blocks->count;
-            for (int i = 0; i < count; i++) delete[] (*blocks)[i];
-            delete blocks;
-            blocks = 0;
-        }
-    }
-};
+__asm__(".set _._9Partition,Partition__Destroy");      // the name g++ gives Partition::~Partition
 
 // Section `name` of a database; without a name any section of the type.
 static inline DatabaseTable* FindTable(int type, const char* name, DatabaseFile* database)
@@ -100,20 +27,16 @@ extern "C" {
 void Partition__Destroy(Partition* self, int flags) {
     if (self->database) Database__UnloadFile(self->database, 0);
     else if (self->buffer) MemFree(self->buffer);
-    if (flags & 1) delete self;
+    if (flags & 1) operator delete(self);
 }
 
 // Constructor. The lists of partitions do not own their nodes, which come from the pool.
 LoadContext* LoadContext__Construct(LoadContext* self) {
-    PartitionList* loaded = &self->loaded;
-    PartitionList* wanted = &self->wanted;
-    PartitionList* toRead = &self->toRead;
-    PartitionList* toLoad = &self->toLoad;
-    InitList(loaded);
-    InitList(wanted);
-    InitList(toRead);
-    InitList(toLoad);
-    InitList(&self->callbacks);
+    PartitionList* loaded = new (&self->loaded) PartitionList;
+    PartitionList* wanted = new (&self->wanted) PartitionList;
+    PartitionList* toRead = new (&self->toRead) PartitionList;
+    PartitionList* toLoad = new (&self->toLoad) PartitionList;
+    new (&self->callbacks) PartitionCallbackList;
     self->path = 0;
     self->previousPath = 0;
     self->previousPath2 = 0;
@@ -131,22 +54,13 @@ LoadContext* LoadContext__Construct(LoadContext* self) {
 // Destructor.
 void LoadContext__Destroy(LoadContext* self, unsigned flags) {
     LoadContext__Clear(self);
-    PartitionCallbackList* added = &self->callbacks;
-    while (added->head) RemoveFirst(added, added->head);
-    // The destructors of the lists.
-#define DESTROY_LIST(list) if (list->owns && self->list.head) do RemoveFirst(list, list->head); while (list->head)
-    PartitionCallbackList* callbacks = &self->callbacks;
-    PartitionList* toLoad = &self->toLoad;
-    PartitionList* toRead = &self->toRead;
-    PartitionList* wanted = &self->wanted;
-    PartitionList* loaded = &self->loaded;
-    DESTROY_LIST(callbacks);
-    DESTROY_LIST(toLoad);
-    DESTROY_LIST(toRead);
-    DESTROY_LIST(wanted);
-    DESTROY_LIST(loaded);
-#undef DESTROY_LIST
-    if (flags & 1) delete self;
+    self->callbacks.DeleteAll();
+    self->callbacks.~PartitionCallbackList();
+    self->toLoad.~PartitionList();
+    self->toRead.~PartitionList();
+    self->wanted.~PartitionList();
+    self->loaded.~PartitionList();
+    if (flags & 1) operator delete(self);
 }
 
 // Unloads all partitions and frees the pool and the paths.
@@ -155,21 +69,21 @@ void LoadContext__Clear(LoadContext* self) {
     self->path = 0;
     delete[] self->unk_00C;
     self->unk_00C = 0;
-    while (First(&self->loaded)) {
-        self->pool->Free(First(&self->loaded));
-        RemoveFirst(&self->loaded, First(&self->loaded));
+    while (self->loaded.Next(0)) {
+        self->pool->Free(self->loaded.Next(0));
+        self->loaded.Delete(self->loaded.Next(0));
     }
-    while (First(&self->wanted)) {
-        self->pool->Free(First(&self->wanted));
-        RemoveFirst(&self->wanted, First(&self->wanted));
+    while (self->wanted.Next(0)) {
+        self->pool->Free(self->wanted.Next(0));
+        self->wanted.Delete(self->wanted.Next(0));
     }
-    while (First(&self->toRead)) {
-        self->pool->Free(First(&self->toRead));
-        RemoveFirst(&self->toRead, First(&self->toRead));
+    while (self->toRead.Next(0)) {
+        self->pool->Free(self->toRead.Next(0));
+        self->toRead.Delete(self->toRead.Next(0));
     }
-    while (First(&self->toLoad)) {
-        self->pool->Free(First(&self->toLoad));
-        RemoveFirst(&self->toLoad, First(&self->toLoad));
+    while (self->toLoad.Next(0)) {
+        self->pool->Free(self->toLoad.Next(0));
+        self->toLoad.Delete(self->toLoad.Next(0));
     }
     delete self->pool;
     self->pool = 0;
@@ -250,7 +164,7 @@ int Asset__LoadWorldDatabase(LoadContext* self, const char* directory, const cha
     if (!end) end = base;
     end[6] = 0;
     char path[0x100];
-    self->database = (DatabaseFile*)dblLoad(Path__JoinWithExtension(path, directory, name, "dbl"), 0, 0);
+    self->database = dblLoad(Path__JoinWithExtension(path, directory, name, "dbl"), 0, 0);
     if (!self->database) return 0;
     TextureMgr__RememberLevelSets();
     RenderSettings__SetDatabase(self->database);
@@ -259,7 +173,7 @@ int Asset__LoadWorldDatabase(LoadContext* self, const char* directory, const cha
     if (!model) model = (Model*)dblFindSection(kChunkModels23, "1000", self->database, 0);
     if (!model) model = (Model*)dblFindSection(kChunkModels28, "1000", self->database, 0);
     if (model) {
-        model = (Model*)dblGetItem(model, 0);
+        model = (Model*)dblGetItem((DatabaseTable*)model, 0);
     } else {
         model = (Model*)dblFindSection(kChunkModel20, "1000", self->database, 0);
         if (!model) model = (Model*)dblFindSection(kChunkModel21, "1000", self->database, 0);
@@ -275,15 +189,15 @@ int Asset__LoadWorldDatabase(LoadContext* self, const char* directory, const cha
 ModelRef* Model__LoadFromDirectory(const char* directory, const char* name, const char* unused, int persistent) {
     char buf[0x100];
     char* path = Path__JoinWithExtension(buf, directory, name, "dbl");
-    DatabaseFile* database = (DatabaseFile*)dblLoad(path, 0, 0);
+    DatabaseFile* database = dblLoad(path, 0, 0);
     if (!database) return 0;
     if (persistent) Database__SetPersistent(database, 1);
-    Database__ResolveRootObject(&lbl_80405F7C, (int)database, 0);
+    Database__ResolveRootObject(&lbl_80405F7C, database, 0);
     return &lbl_80405F7C;
 }
 
 // Unloads the file that an object came from.
-int LoadContext__UnloadObject(LoadContext* self, void* object) { return Database__UnloadFile(Database__FindFileContainingObject(object), 0); }
+int LoadContext__UnloadObject(LoadContext* self, ModelRef* object) { return Database__UnloadFile(Database__FindFileContainingObject(object), 0); }
 
 // Loads the motions (.mdb) and up to two scripts (.sdb) of an actor from a directory. An empty name is skipped. A script
 // starts at the given script id unless it is 0xFFFF. Returns 1 if any of them was loaded.
@@ -299,7 +213,7 @@ int LoadContext__LoadActorMotionFrom(LoadContext* self, const char* directory, t
     }
     ts->threads[0] = 0;
     if (script0 && *script0) {
-        AnimScript__LoadThread(ts, 0, Path__JoinWithExtension(buf, directory, script0, "sdb"), kChunkScript, 1);
+        AnimScript__LoadThread(ts, 0, Path__JoinWithExtension(buf, directory, script0, "sdb"), kChunkAnimScript, 1);
         if (start0 != kNoScript) {
             ts_StartScript(ts, 0, start0, 1);
             ts_Advance(ts, 0, 1);
@@ -308,7 +222,7 @@ int LoadContext__LoadActorMotionFrom(LoadContext* self, const char* directory, t
     }
     ts->threads[1] = 0;
     if (script1 && *script1) {
-        AnimScript__LoadThread(ts, 1, Path__JoinWithExtension(buf, directory, script1, "sdb"), kChunkScript, 1);
+        AnimScript__LoadThread(ts, 1, Path__JoinWithExtension(buf, directory, script1, "sdb"), kChunkAnimScript, 1);
         if (start1 != kNoScript) {
             ts_StartScript(ts, 1, start1, 1);
             ts_Advance(ts, 1, 1);
@@ -353,14 +267,14 @@ ModelRef* LoadModelDBL(LoadContext* self, const char* name, const char* director
     else strcat(path, "Replace\\");
     strcat(buf, name);
     strcat(buf, ".dbl");
-    ModelRef* model = (ModelRef*)Model__FindLoaded(buf);
+    ModelRef* model = Model__FindLoaded(buf);
     if (model == 0) {
         if (DBFileMgr__TestFlags(kDbFileLoadedOnly) != 0) {
             if (dblFind(buf) == 0) return 0;
         }
         model = LoadContext__LoadModel(&gDataPath, buf, 0, persistent);
         if (model != 0) {
-            ModelRef__Register(model, (int)buf);
+            ModelRef__Register(model, buf);
             CmdCon__PrintNotify(gConsole, " >>>>>>>> Overriding %s with file: %s\n", name, buf);
         }
     }

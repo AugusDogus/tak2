@@ -237,7 +237,7 @@ int CSimple::Protagonist_v35(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* no
         hit.vel = (Vec3f*)xf;
         hit.normal = normal;
         EventHandler& handler = *this;
-        CEventDispatcher__Send((char*)&gEvents, lbl_804056F0, (int)&hit, by, &handler);
+        CEventDispatcher__Send(&gEvents, lbl_804056F0, &hit, by, &handler);
     }
     CEventDispatcher__SendTo(&gEvents, lbl_804056F4, 0, this, by);
     return 1;
@@ -675,8 +675,8 @@ void CSimple__SendTouchEvents(CSimple* self, Vec3f* pos, Vec3f* normal, int surf
     touch.normal = normal;
     touch.surface = surface;
     EventHandler& handler = *self;
-    CEventDispatcher__Send((char*)&gEvents, lbl_804056F8, (int)&touch, other, &handler);
-    if (other) CEventDispatcher__SendTo(&gEvents, lbl_804056FC, (int)&touch, self, other);
+    CEventDispatcher__Send(&gEvents, lbl_804056F8, &touch, other, &handler);
+    if (other) CEventDispatcher__SendTo(&gEvents, lbl_804056FC, &touch, self, other);
 }
 
 // Sets the layers that the actor collides with.

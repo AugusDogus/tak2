@@ -1,10 +1,8 @@
 // Oriented boxes: setting one up, drawing it, and the test of two of them with its contact point and normal.
 #define OWNS_80228C34
 #include "game/functions.h"
+#include "game/box.h"
 #include "game/collision.h"
-
-struct BoxCorner { S32 x, y, z; };      // indices into the six floats of an Aabb
-struct BoxEdge { S32 a, b; };           // two corners
 
 // Bits of ObbObbPair::done
 enum {
@@ -18,8 +16,6 @@ enum {
 enum { kFaceOfB = 8 };
 
 extern "C" {
-extern BoxCorner lbl_803A80A4[8];
-extern BoxEdge lbl_803A8104[12];
 extern S32 lbl_80407024;                // kDoneRelative
 extern S32 lbl_80407028;                // kDonePoints
 void ObbObbPair__ClipEdge(ObbObbPair* self, const Vec3f& center, const Vec3f& half, ObbShape* box, int tag);

@@ -22,7 +22,6 @@ enum {
 };
 
 extern "C" {
-extern char gAttrReader[];              // reader of the level settings
 extern SpawnTypeName lbl_803A0558[];
 
 int FindActorType(const char* name) asm("ActorTypeIdFromName");
@@ -57,12 +56,6 @@ extern char bigPillarSound[4] asm("lbl_8040504C");                  // ""
 #define READ_STRING(key) Attr__ReadString(gAttrReader, key, key)
 #define READ_INT(key) Attr__ReadInt(gAttrReader, key, key)
 #define READ_FLOAT(key) Attr__ReadFloat(gAttrReader, key, key)
-
-static inline Flags Not(const Flags& layers)
-{
-    Flags r(~layers.v);
-    return r;
-}
 
 // A switch that is also on when there are no settings to read.
 #define READ_SWITCH(member, key)                                                                                         \
@@ -140,10 +133,10 @@ int CExploder::Simple_v45()
     char* respawnSound = 0;
     char* respawnEffect = 0;
     EventHandler& handler = *this;
-    CEventDispatcher__Register((char*)&gEvents, (char*)&handler, EVENT_TO_ACTORS);
+    CEventDispatcher__Register(&gEvents, &handler, EVENT_TO_ACTORS);
     if (!CMover::Simple_v45()) return 0;
     pushHint = kHintJuggernaut;
-    category &= Not(kLayer01000000);
+    category &= ~kLayer01000000;
     CFloater__SetStationary(this, 1);
     breakPending = 0;
     breakDelay = 0.0f;

@@ -124,7 +124,7 @@ void CollPartTable__SetPath(CollPartGrid* self, char* name)
 }
 
 // Read: one cell
-int CollPartTable__Read(CollPartGrid* self, void* file, void* cell, int size) { return File__Read(file, cell, size); }
+int CollPartTable__Read(CollPartGrid* self, void* file, void* cell, int size) { return File__Read((File*)file, cell, size); }
 
 // Load: replaces the contents by those of the file: version, number of rows and columns, the names with their lengths, the
 // size of a cell in the file, the cells row by row. The table is empty when there is no such file.
@@ -132,7 +132,7 @@ int CollPartTable__Load_80306D80(CollPartGrid* self, char* name)
 {
     Clear(self);
     CollPartTable__SetPath(self, name);
-    void* file = File__Open_801BF5C4(self->path, File::kRead, 0);
+    File* file = File__Open_801BF5C4(self->path, File::kRead, 0);
     if (!file) {
         self->columnCount = 0;
         self->rowCount = 0;
@@ -187,7 +187,7 @@ int CollPartTable__Save(CollPartGrid* self, char* name)
         return 0;
     }
     CollPartTable__SetPath(self, name);
-    void* file = File__Open_801BF5C4(self->path, File::kWrite, 0);
+    File* file = File__Open_801BF5C4(self->path, File::kWrite, 0);
     if (!file) {
         sprintf(error, "Error creating '%s' for output.", (char*)self->path);
         return 0;
@@ -195,24 +195,24 @@ int CollPartTable__Save(CollPartGrid* self, char* name)
     S32 version;
     S32 size;
     version = self->GetVersion();
-    File__Write(file, (char*)&version, 4);
-    File__Write(file, (char*)&self->rowCount, 4);
-    File__Write(file, (char*)&self->columnCount, 4);
+    File__Write(file, &version, 4);
+    File__Write(file, &self->rowCount, 4);
+    File__Write(file, &self->columnCount, 4);
     for (int i = 0; i < self->rowCount; i++) {
         size = strlen(self->rowNames[i]) + 1;
-        File__Write(file, (char*)&size, 4);
+        File__Write(file, &size, 4);
         File__Write(file, self->rowNames[i], size);
     }
     for (int i = 0; i < self->columnCount; i++) {
         size = strlen(self->columnNames[i]) + 1;
-        File__Write(file, (char*)&size, 4);
+        File__Write(file, &size, 4);
         File__Write(file, self->columnNames[i], size);
     }
     size = sizeof(U16);
-    File__Write(file, (char*)&size, 4);
+    File__Write(file, &size, 4);
     for (int row = 0; row < self->rowCount; row++)
         for (int column = 0; column < self->columnCount; column++)
-            File__Write(file, (char*)&self->cells[row * self->columnCount + column], sizeof(U16));
+            File__Write(file, &self->cells[row * self->columnCount + column], sizeof(U16));
     if (file) File__Close(file, 3);
     return 1;
 }

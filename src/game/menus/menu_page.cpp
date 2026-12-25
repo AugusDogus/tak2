@@ -94,7 +94,7 @@ int MenuPage::LoadTextures(const char* name) {
 
 void MenuPage::ReleaseTextures() {
     if (textures) {
-        Database__UnloadFile(textures, 0);
+        Database__UnloadFile((DatabaseFile*)textures, 0);
         textures = 0;
     }
 }

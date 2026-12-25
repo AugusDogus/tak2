@@ -240,7 +240,7 @@ void AvatarUpdraftFan_36C370::Begin()
         S32 on = 1;
         control->Set(&on);
     }
-    thrust = ControllerMap__IsHeld(CAvatar__GetControllerMap(avatar), 0, 0) ? FanUpdraftForwardThrust : 0.0f;
+    thrust = ControllerMap__IsHeld((ControllerMap*)CAvatar__GetControllerMap(avatar), 0, 0) ? FanUpdraftForwardThrust : 0.0f;
     if (inWanderlands) {
         PlayerCamera(avatar->playerIndex)->SetMode(kFlexibleCam);
         SetYaw(mode, Rad(-90.0f), 0.001f);

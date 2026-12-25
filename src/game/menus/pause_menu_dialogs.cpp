@@ -386,7 +386,7 @@ void PauseMenu::OnResult(int id) {
         Sfx__Play2D("menu_entry", 1.0f, 0, 0.0f);
         break;
     case kRestartDinkyGame:
-        CEventDispatcher__SendToAll(&gEvents, EVENT_TO_LEVEL | EVENT_TO_ACTORS | 0x14E, 0, this);
+        CEventDispatcher__SendToAll(&gEvents, EVENT_TO_LEVEL | EVENT_TO_ACTORS | 0x14E, 0, (CActor*)this);
         gGame->menuDevice = -1;
         levelEnded = 0;
         player = gWorld->GetPlayer(0);
@@ -431,7 +431,7 @@ void PauseMenu::OnResult(int id) {
     case kRestartTemple:
         optionsList.Transition(0.2f, 0);
         messageOpen = 0;
-        CEventDispatcher__Send((char*)&gEvents, EVENT_TO_LEVEL | 0x15C, 0, 0, 0);
+        CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | 0x15C, 0, 0, 0);
         break;
     case kContinue:
         pauseList.Transition(0.2f, 0);
@@ -553,7 +553,7 @@ void PauseMenu::OnResult(int id) {
         break;
     case kRestartBossFight:
         levelEnded = 0;
-        CEventDispatcher__Send((char*)&gEvents, 0xFFFF0000 | 0x8C, 0, this, 0);
+        CEventDispatcher__Send(&gEvents, 0xFFFF0000 | 0x8C, 0, (CActor*)this, 0);
         player = gWorld->GetPlayer(0);
         player->headScaleRest = 1.0f;
         BoneChainSet__ActivateAll(player->chains);
@@ -565,12 +565,12 @@ void PauseMenu::OnResult(int id) {
     case kRestartLevel:
         // The river levels go back to the checkpoint without loading.
         if (gWorld->setup->level == LEVEL_ST1RR1 || gWorld->setup->level == LEVEL_ST1RR2 || gWorld->setup->level == LEVEL_ST2RR3) {
-            CEventDispatcher__Send((char*)&gEvents, 0xFFFF0000 | 0x8C, 0, this, 0);
+            CEventDispatcher__Send(&gEvents, 0xFFFF0000 | 0x8C, 0, (CActor*)this, 0);
             levelEnded = 0;
             player = gWorld->GetPlayer(0);
             CAvatar__ClearSafePlaces(player);
             CWorld__RespawnPlayer(gWorld, 0);
-            SaveGame__RespawnActors((char*)gGame->saveGame);
+            SaveGame__RespawnActors(gGame->saveGame);
             player->deathDelay = 0.0f;
             CAvatar__SetHealth(player, 1.0f);
             CloseMessage();
@@ -641,7 +641,7 @@ void PauseMenu::BuildPauseMenu() {
         pauseList.SetSize(pauseList.props.width, pauseList.props.height + 32.0f);
         if (!levelEnded) pauseList.AddItem("Continue", kContinue);
         pauseList.AddItem("Quit", kAskEndGame);
-        if (SaveGame__CanSaveNow((int)gGame->saveGame)) {
+        if (SaveGame__CanSaveNow(gGame->saveGame)) {
             GameSetup* setup = gWorld->setup;
             if (!(gLevels[setup->level].flags & LEVEL_DINKY_GAME) && setup->level != LEVEL_FINAL) pauseList.AddItem("Save Game", kSaveGame);
         }

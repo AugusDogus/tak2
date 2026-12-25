@@ -87,8 +87,8 @@ int Font::Load(const char* name) {
     SwapBytes(table->descent);
     textures = (void*)dblLoad(CMenuItem__Printf("%s.dbl", name), 0, 0);
     if (textures) {
-        char* set = dblFindSection(0x82, "1000", textures, 0);
-        if (!set) set = dblFindSection(0x86, "1000", textures, 0);
+        char* set = dblFindSection(0x82, "1000", (DatabaseFile*)textures, 0);
+        if (!set) set = dblFindSection(0x86, "1000", (DatabaseFile*)textures, 0);
         if (set) {
             char* texture = TextureSet_GetTexture(set, 0);
             loaded = 1;
@@ -125,7 +125,7 @@ int Font::Load(const char* name) {
 
 void Font::Release() {
     if (textures) {
-        Database__UnloadFile(textures, 0);
+        Database__UnloadFile((DatabaseFile*)textures, 0);
         textures = 0;
     }
 }

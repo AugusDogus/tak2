@@ -104,7 +104,7 @@ int CEnemy::Simple_v45()
     if (gWorld->setup->level == LEVEL_ARENA) gEnemyFallLimit = 50.0f;
     else gEnemyFallLimit = 250.0f;
     EventHandler& handler = *this;
-    CEventDispatcher__Register((char*)&gEvents, (char*)&handler, EVENT_TO_ACTORS);
+    CEventDispatcher__Register(&gEvents, &handler, EVENT_TO_ACTORS);
     if (ok != 0) {
         CEnemy__ReadSettings(this);
         if (startInactive != 0) {

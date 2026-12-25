@@ -67,7 +67,7 @@ extern "C" void CWorld__LeaveLevel_80070AF0(CWorld* self)
         CGameMgr__ResetCharacters(game);
         StartLevel(self, gGame, LEVEL_D_TMPL);
     } else {
-        fn_80053EC8((char*)game);
+        fn_80053EC8(game);
         game = gGame;
         game->choosingPlayers = 0;
         gRequestedLevel[0] = LEVEL_INTRO;

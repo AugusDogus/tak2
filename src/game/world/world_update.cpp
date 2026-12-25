@@ -115,7 +115,7 @@ int CWorld::Update() {
                 CCameraMgr__Update(&gCameraMgr[i]);
                 if (setup->numPlayers > setup->numViews) CCameraMgr__Update(&gCameraMgr[1]);
                 orbitCameras[i].yaw += dt * 0.4f;
-                char* controls = ControllerMap__Get(i);
+                ControllerMap* controls = ControllerMap__Get(i);
                 WaterHit hit;
                 Vec3f above = gCameraMgr[i].pos;
                 Vec3f eye = above;
@@ -304,7 +304,7 @@ float CWorld__SetFieldOfView(CWorld* self, float fov) {
     float old = self->fieldOfView[0];
     self->fieldOfView[0] = fov;
     self->fieldOfView[1] = old;
-    CEventDispatcher__Send((char*)&gEvents, EVENT_FIELD_OF_VIEW, 0, 0, 0);
+    CEventDispatcher__Send(&gEvents, EVENT_FIELD_OF_VIEW, 0, 0, 0);
     return self->fieldOfView[1];
 }
 

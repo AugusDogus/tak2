@@ -1,6 +1,5 @@
 // Small functions of the console variable classes: destructors, type names and value addresses, and the unit conversions of
 // VarRealUnit.
-#define OWNS_801C66FC
 #include "game/functions.h"
 #include "game/variables.h"
 #include "game/offset.h"

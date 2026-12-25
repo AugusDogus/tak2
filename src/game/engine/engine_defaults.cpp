@@ -1,5 +1,4 @@
 // The static engine object, and the small virtual functions of the engine classes: what a device, an input manager or a memory card does by default.
-#define OWNS_801AE9FC
 #include "game/functions.h"
 #include "game/engine.h"
 #include "game/offset.h"
@@ -7,20 +6,15 @@
 
 extern "C" {
 extern char lbl_80379218[];         // vtable of InputDevice
-extern char lbl_803792E0[];         // vtable of the base of ConsoleLink
-
-int MemoryCard__GetBlocksForPayload(MemoryCard* self, int size);
+extern char lbl_803792E0[];         // vtable of ConsoleOutput
 }
-
-// Priority of the static objects without an init_priority attribute.
-enum { kDefaultInitPriority = 0xFFFF };
 
 // Constructs (init is not 0) or destroys gEngineStatic.
 extern "C" void gEngineStatic__InitOrDestroy(int init, int priority)
 {
     if (priority == kDefaultInitPriority) {
-        if (init) CEngine__ctor((char*)&gEngineStatic);
-        else CEngine__dtor((char*)&gEngineStatic, 2);
+        if (init) CEngine__ctor(&gEngineStatic);
+        else CEngine__dtor(&gEngineStatic, 2);
     }
 }
 
@@ -91,7 +85,7 @@ InputDevice* CInputMgr::GetPlayerDevice(unsigned int player)
     return devices[player];
 }
 
-// Destructor of ConsoleLink. Only the vtable store of its base is left.
+// Destructor of ConsoleLink. Only the vtable store of ConsoleOutput is left.
 extern "C" void ConsoleLink__dtor(ConsoleLink* self, int flags)
 {
     OFF(void*, self, 0x4) = lbl_803792E0;
@@ -156,18 +150,18 @@ extern "C" int MemoryCard__GetBlocksForPayload(MemoryCard* self, int size)
     return self->BytesToBlocks(((size + 7) & ~7) + 2 * sizeof(CardStamp));
 }
 
-// Destructor of the keyboard, an InputDevice. Only the vtable store of the base is left.
-extern "C" void InputDeviceKeyboard__dtor(InputDevice* self, int flags)
+// Destructor of KeyboardDevice. Only the vtable store of InputDevice is left.
+extern "C" void InputDeviceKeyboard__dtor(KeyboardDevice* self, int flags)
 {
     OFF(void*, self, 0xE8) = lbl_80379218;
     if (flags & 1) Heap_Delete(self);
 }
 
-// GetName of the keyboard.
-extern "C" const char* InputDeviceKeyboard__GetName(InputDevice* self) { return "Keyboard"; }
+// KeyboardDevice::GetName
+extern "C" const char* InputDeviceKeyboard__GetName(KeyboardDevice* self) { return "Keyboard"; }
 
-// Destructor of the base of ConsoleLink.
-extern "C" void ConsoleLinkBase__dtor(ConsoleLink* self, int flags)
+// Destructor of ConsoleOutput.
+extern "C" void ConsoleLinkBase__dtor(ConsoleOutput* self, int flags)
 {
     OFF(void*, self, 0x4) = lbl_803792E0;
     if (flags & 1) Heap_Delete(self);

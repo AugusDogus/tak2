@@ -95,7 +95,7 @@ template <class T> struct List {
 };
 
 // Doubly linked list of nodes whose link words are at the byte offsets nextOff and prevOff.
-// The functions that work on it are IntrusiveList__Init (set up), IntrusiveList__LinkArray (link an array) and IntrusiveList__*.
+// The functions IntrusiveList__* also take lists with typed pointers in place of head and tail, and nodes of any type.
 struct IntrusiveList {
     GP(char) head;
     GP(char) tail;
@@ -104,11 +104,10 @@ struct IntrusiveList {
     GP(char)& Next(char* n) { return *(GP(char)*)(n + nextOff); }
     GP(char)& Prev(char* n) { return *(GP(char)*)(n + prevOff); }
 };
-typedef IntrusiveList IList;
 SIZE_CHECK(IntrusiveList, 0x10);
 
 // Singly linked list of nodes whose link word is at the byte offset nextOff.
-// The functions that work on it are SList__Init (set up) and SList__*.
+// The functions SList__* also take lists with typed pointers in place of head and tail, and nodes of any type.
 struct SList {
     GP(char) head;
     S32 nextOff;
@@ -117,23 +116,50 @@ struct SList {
 };
 SIZE_CHECK(SList, 0xC);
 
+// Saved state of a task that is not running. The registers themselves are on its stack.
+struct TaskContext {
+    GP(char) stackTop;
+    GP(S32) frame;                  // 0x04, stack pointer; Task__SwitchContext restores the registers from here
+};
+SIZE_CHECK(TaskContext, 0x8);
+
+// Bits of Task::flags
+enum TaskFlags {
+    kTaskRunsPaused = 1,            // also updated while the game is paused
+    kTaskRealTime = 2,              // sleeps in real seconds, not in game time
+    kTaskProtected = 4,             // Task__Kill leaves it alone
+    kTaskSleepMask = 0xC0000000,
+    kTaskSleepsSeconds = 0x40000000,
+    kTaskSleepsSteps = 0x80000000
+};
+
 // Task with its own stack (the name comes from the functions Task__*). Tasks are kept in three List<Task>: active, free, ended.
 struct Task {
-    GP(void) buf;          // stack
+    GP(void) buf;                   // the stack, stackSize + extraSize bytes; the arguments of the task are at its start
     GP(Task) prev;
     GP(Task) next;
-    GFN(void, onExit, (Task*));   // 0x0C
-    S32 id;                // 0x10, compared under a mask by Task__KillMatching
-    S32 priority;          // 0x14, the active list is sorted by it, highest first
-    S32 v;                 // 0x18, steps left to sleep
-    char unk_1C[0x8];
-    U32 w;                 // 0x24, top two bits: 1 sleeps for seconds (f), 2 for steps (v)
-    F32 f;                 // 0x28, seconds left to sleep
-    char ctx[1];           // 0x2C, saved registers
+    GFN(void, onExit, (Task*));     // 0x0C
+    S32 id;                         // 0x10, compared under a mask by Task__KillMatching
+    S32 priority;                   // 0x14, the active list is sorted by it, highest first
+    S32 stepsLeft;                  // 0x18, updates to sleep
+    S32 stackSize;                  // 0x1C
+    S32 extraSize;                  // 0x20
+    U32 flags;                      // 0x24, TaskFlags
+    F32 secondsLeft;                // 0x28, seconds to sleep
+    TaskContext context;            // 0x2C
 };
-typedef Task CurNode;
-OFFSET_CHECK(Task, w, 0x24);
-OFFSET_CHECK(Task, ctx, 0x2C);
+SIZE_CHECK(Task, 0x34);
+OFFSET_CHECK(Task, flags, 0x24);
+OFFSET_CHECK(Task, context, 0x2C);
+
+#ifndef TAK2_HOST
+extern "C" {
+extern List<Task> lbl_803D40C4;     // the active tasks
+extern List<Task> lbl_803D40D4;     // the free tasks
+extern List<Task> lbl_803D40E4;     // the tasks that ended in this update; their stacks are still to be freed
+extern GP(Task) lbl_80405F20;       // the running task, 0 outside of tasks
+}
+#endif
 
 // The list of actors, ActorList, is in game/actor.h.
 #endif

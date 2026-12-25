@@ -22,19 +22,11 @@ struct RenderStats {
 };
 SIZE_CHECK(RenderStats, 0x88);
 
-// Start of the settings and state of the runtime.
-struct RuntimeInfo {
-    U32 heapSize;                   // 0x00
-    S32 heapHandles;                // 0x04
-    GP(void) heapBase;              // 0x08
-};
-
 extern "C" {
 extern F32 gSecPerTick;             // average length of a frame in seconds, at most 0.1
 extern F32 lbl_803A9398[];           // field of view, set by Gfx__SetFov
 extern F32 lbl_80406F8C;            // 180 / pi
 extern RenderStats lbl_803D6B0C;
-extern RuntimeInfo gHeapInfo;
 extern S32 lbl_803D6C30[];           // debug display of the shadows
 extern U32 lbl_80404F54;            // polygons since the last full second
 extern U32 lbl_80404F58;            // polygons of the second before

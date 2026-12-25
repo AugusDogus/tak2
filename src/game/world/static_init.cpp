@@ -102,7 +102,7 @@ extern "C" void StaticInit__GameMgrAndLayers(int init, int priority)
             ControllerMap* p = lbl_803C4CB4;
             int i = 3;
             do {
-                ControllerMap__ctor((char*)p);
+                ControllerMap__ctor(p);
                 p++;
             } while (i-- != 0);
         }

@@ -169,7 +169,7 @@ static inline void SetTranslation(Mtx44& mtx, const Vec3f& pos) {
 void LoadingScreen__CreateTak(LoadingScreen*, void* database) {
     Instance__Initialize(&lbl_803C5544, 0, 0);
     ModelRef ref;
-    Database__ResolveRootObject(&ref, (int)database, 0);
+    Database__ResolveRootObject(&ref, (DatabaseFile*)database, 0);
     ts_Actor* tak = &lbl_803C5544;
     strcpy(tak->actorInfo.name, "LoadingTak");
     tak->model = ref.model;
@@ -273,14 +273,14 @@ extern "C" void* LoadingScreen__LoadLevelArchive(LoadingScreen*, const char* nam
     int size, data;
     int result[2];
     sprintf(path, "DBUS/%s.dbu", name);
-    void* file = UberFile__OpenAsync(path, &size, &data);
-    while (FileHandle__WaitForCompletion(file, 0, 0, 0, result) != 1) {}
-    FileHandle__Close(file, 0);
+    void* file = UberFile__OpenAsync(path, (GP(void)*)&size, &data);
+    while (FileHandle__WaitForCompletion((FileHandle*)file, 0, 0, 0, result) != 1) {}
+    FileHandle__Close((FileHandle*)file, 0);
     DBFileMgr__PushFlags();
     DBFileMgr__SetFlags(kDbFileCompact);
     DBFileMgr__SetFlags(kDbFileShrink);
     DBFileMgr__SetFlags(kDbFileKeepAlignment);
-    void* database = (void*)Database__LoadFromMemory(path, size, data, 0, 0, 0);
+    void* database = Database__LoadFromMemory(path, (char*)size, data, 0, 0, 0);
     DBFileMgr__PopFlags();
     if (!database) {
         lbl_80405680 = 0;
@@ -329,7 +329,7 @@ extern "C" void LoadingScreen__Begin(LoadingScreen* self, float loadTime) {
     lbl_80404F44 = 0;
     lbl_804063AC = loadTime * 0.8f;
     lbl_80404F00 = 1;
-    lbl_80404F18 = dblLoad("fluff\\Loading.dbl", 0, 0);
+    lbl_80404F18 = (S32)dblLoad("fluff\\Loading.dbl", 0, 0);
     EffectHandle__SelectTextureSet(lbl_80404F18);
     if (!barCornersReady) {
         barCornersReady = 1;
@@ -348,7 +348,7 @@ extern "C" void LoadingScreen__Begin(LoadingScreen* self, float loadTime) {
 
     lbl_803C571C.Set(0.0f, 0.5f, 2.2f);
     lbl_803C5728.Set(0.0f, 0.5f, 0.0f);
-    Matrix__LookAt(&lbl_803C571C, &lbl_803C5728, &lbl_803D6148, lbl_803C5734);
+    Matrix__LookAt(&lbl_803C571C, &lbl_803C5728, &lbl_803D6148, (Mtx44*)lbl_803C5734);
     SceneMgr__UseReservedBuckets(1);
     lbl_8040639C = SceneMgr__CreateScene((Mtx44*)lbl_803C5734, kSceneScreen, 0);
     SceneNode__Init((SceneNode*)&lbl_803C5774);

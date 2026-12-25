@@ -1,5 +1,4 @@
 // Perlin noise in one and two dimensions, about -1 to 1, after Ken Perlin's noise.c.
-#define OWNS_802F1B10
 #include "game/functions.h"
 #include "math/vec.h"
 #include "math/mtx.h"
@@ -14,8 +13,6 @@ struct PerlinNoise {
     PerlinNoise();
 };
 SIZE_CHECK(PerlinNoise, 0x3838);
-
-extern "C" float PerlinNoise__Noise1(const PerlinNoise* self, float x);
 
 // -1 to 1 in steps of 1 / 256
 static inline float RandomSlope() { return (float)(rand() % 512 - 256) * (1.0f / 256.0f); }
@@ -62,7 +59,6 @@ PerlinNoise::PerlinNoise()
 static inline float At2(const Vec2f& gradient, float rx, float ry) { return rx * gradient.x + ry * gradient.y; }
 
 extern "C" {
-
 // Noise in one dimension, for x above -4096.
 float PerlinNoise__Noise1(const PerlinNoise* self, float x)
 {

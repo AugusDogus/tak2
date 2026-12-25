@@ -1,5 +1,6 @@
 // Movement of a CMover along its heading, its height and pitch on the ground, and the rays that look for pits and obstacles.
 #include "game/functions.h"
+#include "game/box.h"
 #include "game/actor_mgr.h"
 #include "game/floater.h"
 #include "game/offset.h"
@@ -7,22 +8,7 @@
 #include "game/water.h"
 #include "math/geom.h"
 
-// Corner of a box: which of the six floats of the Aabb are its x, y and z.
-struct BoxCorner {
-    S32 x, y, z;
-};
-
-// Corners of a box, joined by an edge.
-struct BoxEdge {
-    S32 a, b;
-};
-
-extern "C" {
-extern BoxCorner boxCorners[8] asm("lbl_803A80A4");
-extern BoxEdge boxEdges[12] asm("lbl_803A8104");
-}
-
-// The edge of boxEdges at the bottom of the front side, from +x to -x.
+// The edge of lbl_803A8104 at the bottom of the front side, from +x to -x.
 enum { kLowerFrontEdge = 2 };
 
 static inline F32* Floats(Vec3f& v) { return (F32*)&v; }
@@ -36,7 +22,7 @@ static inline Vec3f Corner(const Aabb& box, int i)
 {
     const F32* f = (const F32*)&box;
     Vec3f r;
-    SetFloats(r, f[boxCorners[i].x], f[boxCorners[i].y], f[boxCorners[i].z]);
+    SetFloats(r, f[lbl_803A80A4[i].x], f[lbl_803A80A4[i].y], f[lbl_803A80A4[i].z]);
     return r;
 }
 static inline void SetXZ(Vec3f& v, float x, float z) { v.x = x; v.z = z; }
@@ -211,7 +197,7 @@ int CMover__AvoidPit(CMover* self, const Flags& ignoredLayers, float radius, flo
     dir = dir * turn;
     PROBE_DIRECTION(0x10, |=)
 
-    int a = boxEdges[kLowerFrontEdge].a, b = boxEdges[kLowerFrontEdge].b;
+    int a = lbl_803A8104[kLowerFrontEdge].a, b = lbl_803A8104[kLowerFrontEdge].b;
     right = Corner(box->box, a);
     left = Corner(box->box, b);
     right = right * self->rot + self->CActor::pos;

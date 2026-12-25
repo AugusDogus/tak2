@@ -269,7 +269,7 @@ void AvatarRoamTuning__SetForm(AvatarRoamTuning* self, AvatarRoamForm* form)
     if (!form) form = &self->Upright;
     if (form != self->form) {
         self->form = form;
-        CEventDispatcher__Send((char*)&gEvents, kEventSettingsChanged, 0, 0, 0);
+        CEventDispatcher__Send(&gEvents, kEventSettingsChanged, 0, 0, 0);
     }
 }
 
@@ -279,7 +279,7 @@ void AvatarRoamTuning__SetAir(AvatarRoamTuning* self, AvatarAirTuning* air)
     if (!air) air = &self->StandardAir;
     if (air != self->air) {
         self->air = air;
-        CEventDispatcher__Send((char*)&gEvents, kEventSettingsChanged, 0, 0, 0);
+        CEventDispatcher__Send(&gEvents, kEventSettingsChanged, 0, 0, 0);
     }
 }
 

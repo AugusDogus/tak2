@@ -13,7 +13,6 @@
 #include "game/sound.h"
 #include "game/world.h"
 
-const int kChunkCutsceneScript = 0x403;
 
 extern "C" {
 extern DatabaseTable* lbl_80404C38[10]; // tables of key curves
@@ -308,9 +307,9 @@ extern "C" int CutscenePlayer__Unload(CutscenePlayer* self, int full)
     bool wasLoaded = true;
     if (!self->script) wasLoaded = false;
     self->flags &= ~CUTSCENE_RUNNING;
-    if (self->databases[0]) Database__UnloadFile(self->databases[0], 0);
-    if (self->databases[1]) Database__UnloadFile(self->databases[1], 0);
-    if (self->databases[2]) Database__UnloadFile(self->databases[2], 0);
+    if (self->databases[0]) Database__UnloadFile((DatabaseFile*)self->databases[0], 0);
+    if (self->databases[1]) Database__UnloadFile((DatabaseFile*)self->databases[1], 0);
+    if (self->databases[2]) Database__UnloadFile((DatabaseFile*)self->databases[2], 0);
     if (self->fileData) MemFree(self->fileData);
     self->script = 0;
     self->databases[0] = 0;
@@ -407,12 +406,12 @@ extern "C" int CutscenePlayer__Play(CutscenePlayer* self, const char* name, int 
     }
     StreamQueue__SetPaused(&gSound->music, 1);
     self->pauseFrames = 30;              // frames until the streams go on
-    self->uberFile = UberFile__OpenAsync(path, (int*)&self->fileData, (int*)&self->fileSize);
+    self->uberFile = UberFile__OpenAsync(path, &self->fileData, (int*)&self->fileSize);
     if (!self->uberFile) {
         char message[100];
         sprintf(message, "Cut scene \"%s\" plays here.", name);
         HintTable__ShowCustom(&gGame->hints, 3.0f, message, 1);
-        Debug__ReportMissingFile((int)path, 1);
+        Debug__ReportMissingFile(path, 1);
         return 0;
     }
     BeginLoading(self, gWorld);
@@ -434,13 +433,13 @@ extern "C" int CutscenePlayer__Play(CutscenePlayer* self, const char* name, int 
 extern "C" int CutscenePlayer__FinishLoading(CutscenePlayer* self)
 {
     int size;
-    if (!FileHandle__WaitForCompletion(self->uberFile, 0, 0, 0, &size)) return 0;
+    if (!FileHandle__WaitForCompletion((FileHandle*)self->uberFile, 0, 0, 0, &size)) return 0;
     self->flags &= ~CUTSCENE_LOADING;
-    FileHandle__Close(self->uberFile, 0);
+    FileHandle__Close((FileHandle*)self->uberFile, 0);
     self->uberFile = 0;
     DBFileMgr__PushFlags();
     DBFileMgr__SetFlags(4);
-    self->databases[0] = (void*)Database__LoadFromMemory("cutscene.cut", (int)self->fileData, (int)self->fileSize, 0, 0, 0);
+    self->databases[0] = Database__LoadFromMemory("cutscene.cut", (char*)self->fileData, (int)self->fileSize, 0, 0, 0);
     DBFileMgr__PopFlags();
     if (!self->databases[0]) goto fail;
     self->fileData = 0;
@@ -466,9 +465,9 @@ extern "C" int CutscenePlayer__FinishLoading(CutscenePlayer* self)
     }
     {
         int scriptSize;     // not used
-        self->script = dblFindSection(kChunkCutsceneScript, "1000", self->databases[0], (int)&scriptSize);
+        self->script = dblFindSection(kChunkCutsceneScript, "1000", (DatabaseFile*)self->databases[0], &scriptSize);
     }
-    if (dblFindSection(kChunkAnimations, "1000", self->databases[0], 0)) lbl_80404E74 = (DatabaseFile*)self->databases[0];
+    if (dblFindSection(kChunkAnimations, "1000", (DatabaseFile*)self->databases[0], 0)) lbl_80404E74 = (DatabaseFile*)self->databases[0];
     Cutscene__CollectKeyCurves();
     if (self->flags & CUTSCENE_LIKE_LEVEL_LOAD) {
         fn_802752B8(1);
@@ -654,7 +653,7 @@ extern "C" CutsceneCommand* CutscenePlayer__FindActorCommand(CutscenePlayer* sel
 extern "C" void CutscenePlayer__Update(CutscenePlayer* self)
 {
     if (self->flags & CUTSCENE_SEND_EVENT) {
-        CEventDispatcher__Send((char*)&gEvents, EVENT_TO_LEVEL | EVENT_CUTSCENE_STARTED, (int)self->name, 0, 0);
+        CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | EVENT_CUTSCENE_STARTED, self->name, 0, 0);
         self->flags &= ~CUTSCENE_SEND_EVENT;
     }
     U32 flags = self->flags;

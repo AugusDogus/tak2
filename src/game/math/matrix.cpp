@@ -1,16 +1,8 @@
 // Random numbers and the operations on 3x3 and 4x4 matrices: inverses, frames from a direction, Euler angles, decomposition.
-#define OWNS_8020C6D4
 #include "game/functions.h"
 #include "math/geom.h"
 
-extern "C" {
-int rand(void);
-float asinf(float);
-int Matrix3__FromUnitDirection(Mtx33* m, const Vec3f* dir, int row, int second, int axis);
-int Matrix__FromUnitDirection(Mtx44* m, const Vec3f* dir, int row, int second, int axis);
-}
-
-// Sets row i; the switch is part of the original.
+// Sets row i, the first for a wrong number.
 static inline void SetAxis(Mtx33& m, int i, const Vec3f& v)
 {
     switch (i) {
@@ -143,7 +135,7 @@ extern "C" void Matrix3__Orthonormalize(Mtx33* m)
 // is out of range (tested on one side only).
 extern "C" int Matrix3__ToEulerAngles(const Mtx33* m, Vec3f* angles)
 {
-    S16 unused[3];   // the original has an unused local of this size
+    S16 unused[3];   // only takes stack space
     if (!(m->m[7] <= 1.0f)) return 0;
     angles->Set(asinf(-m->m[7]), Atan2(m->m[6], m->m[8]), Atan2(m->m[1], m->m[4]));
     return 1;
@@ -217,7 +209,7 @@ static inline void Negate(Mtx33 r)
 }
 
 // Splits a matrix into a rotation, the scale of its rows and the shears between them (Gram-Schmidt). Returns 0 when it is singular.
-// For a mirrored matrix the scales change sign, but the rotation stays mirrored: the original negates only a copy of it.
+// For a mirrored matrix the scales change sign, but the rotation stays mirrored (bug: only a copy of it is negated).
 extern "C" int Matrix3__Decompose(const Mtx33* m, Mtx33* rot, F32* scaleX, F32* scaleY, F32* scaleZ, F32* shearXY, F32* shearXZ, F32* shearYZ)
 {
     float k = m->Det();
@@ -343,7 +335,7 @@ extern "C" int Matrix__InvertOrthonormal(const Mtx44* m, Mtx44* inv)
 // Matrix3__ToEulerAngles for the rotation of a 4x4 matrix.
 extern "C" int Matrix__ToEulerAngles(const Mtx44* m, Vec3f* angles)
 {
-    S16 unused[3];   // the original has an unused local of this size
+    S16 unused[3];   // only takes stack space
     if (m->m[2][1] > 1.0f) return 0;
     angles->Set(asinf(-m->m[2][1]), Atan2(m->m[2][0], m->m[2][2]), Atan2(m->m[0][1], m->m[1][1]));
     return 1;

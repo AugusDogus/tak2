@@ -1,33 +1,7 @@
 // File handles: one interface to files in the archives (FileStream) and loose files on the disc (DvdFile).
-#define OWNS_801B8D10
 #include "game/functions.h"
 #include "game/files.h"
-
-extern "C" {
-extern const char _ctype_[];                        // character classes of the C library; bit 0: upper case
-int OSDisableInterrupts();
-void OSRestoreInterrupts(int enabled);
-int OSDisableScheduler();
-int OSEnableScheduler();
-
-FileHandle* FileHandle__AllocSlot();
-int FileHandle__GetSize(FileHandle* handle);
-int FileHandle__Read(FileHandle* handle, void* buffer, int size, S32* outError);
-int FileHandle__Write(FileHandle* handle, const void* data, int size, S32* outError);
-int FileHandle__Close(FileHandle* handle, int);
-int FileHandle__OpenPath(FileHandle* handle, const char* name, S32* outError, int flags);
-
-int DvdFile__Open(const char* path, GP(DvdFile)* out, int flags);
-void DvdFile__Close(DvdFile* file);
-int DvdFile__Seek(DvdFile* file, int pos);
-int DvdFile__GetSize(DvdFile* file);
-int DvdFile__Read(void* buffer, int size, DvdFile* file);
-int DvdFile__Write(const void* data, int size, DvdFile* file);
-int DvdFile__WaitForCompletion(DvdFile* file, int wait, GP(void)* outBuffer, S32* outSize, S32* outError);
-void MemHeap__SetAllocFromFront(int fromFront);
-}
-
-inline int ToLower(int c) { return (_ctype_ + 1)[(unsigned)c] & 1 ? c - 'A' + 'a' : c; }
+#include "game/string.h"
 
 inline int InUse(const FileHandle* handle) {
     int used = 1;
@@ -52,7 +26,7 @@ FileHandle* UberFile__OpenAsync(const char* name, GP(void)* outBuffer, S32* outS
     FileHandle* handle = FileHandle__Open(name, 0, kFileOpenAsync);
     if (!handle) {
         DebugPrintf("Can't open uber file %s for async load (will load raw file instead).", name);
-        Debug__ReportMissingFile((int)name, 1);
+        Debug__ReportMissingFile(name, 1);
     } else {
         int enabled = OSDisableInterrupts();
         OSDisableScheduler();
@@ -106,7 +80,7 @@ void FileHandle__LogOpenedFile(const char* path) {
 
 // Size of the file in bytes.
 int FileHandle__GetSize(FileHandle* handle) {
-    if (handle->type == kHandleStream) return FileStream__GetSize(handle->file);
+    if (handle->type == kHandleStream) return FileStream__GetSize(handle->stream);
     return DvdFile__GetSize(handle->dvd);
 }
 
@@ -140,7 +114,7 @@ int FileHandle__Write(FileHandle* handle, const void* data, int size, S32* outEr
 // Returns 1 when the pending operation is finished. See DvdFile__WaitForCompletion.
 int FileHandle__WaitForCompletion(FileHandle* handle, int wait, GP(void)* outBuffer, S32* outSize, S32* outError) {
     if (handle->type == kHandleStream) {
-        DvdFile* file = (DvdFile*)FileStream__GetUnderlyingHandle((char*)handle->stream);
+        DvdFile* file = FileStream__GetUnderlyingHandle(handle->stream);
         return DvdFile__WaitForCompletion(file, wait, outBuffer, outSize, outError);
     }
     return DvdFile__WaitForCompletion(handle->dvd, wait, outBuffer, outSize, outError);
@@ -148,7 +122,7 @@ int FileHandle__WaitForCompletion(FileHandle* handle, int wait, GP(void)* outBuf
 
 // The callers pass 0 as a second argument, which is not used.
 int FileHandle__Close(FileHandle* handle, int) {
-    if (handle->type == kHandleStream) FileStream__Close(handle->file);
+    if (handle->type == kHandleStream) FileStream__Close(handle->stream);
     else DvdFile__Close(handle->dvd);
     handle->type = kHandleFree;
     return 1;
@@ -157,12 +131,12 @@ int FileHandle__Close(FileHandle* handle, int) {
 int FileHandle__OpenPath(FileHandle* handle, const char* name, S32* outError, int flags) {
     int ok;
     if (flags & kFileOpenLoose) {
-        ok = DvdFile__Open(File__GetGcnDataPath((int)name), &handle->dvd, flags);
+        ok = DvdFile__Open(File__GetGcnDataPath(name), &handle->dvd, flags);
         if (ok) handle->type = kHandleDvd;
     } else {
-        int stream = FileStream__Open(0, (int)name, 0, flags);
+        FileStream* stream = FileStream__Open(0, name, 0, flags);
         ok = 0;
-        handle->file = stream;
+        handle->stream = stream;
         if (stream) {
             ok = 1;
             handle->type = kHandleStream;

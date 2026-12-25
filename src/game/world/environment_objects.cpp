@@ -16,14 +16,13 @@ SIZE_CHECK(EnvironmentObjectType, 0x8);
 enum { kNumEnvironmentObjectTypes = 7 };
 
 extern "C" {
-extern char gAttrReader[];              // reader of the level settings
 extern EnvironmentObjectType lbl_803A0248[kNumEnvironmentObjectTypes];
 }
 
 // A macro: as an inline function it changes the code of EnvLoad_GlobalWind.
 #define READ_FLOAT(key) Attr__ReadFloat(gAttrReader, key, "unsupported_key")
 
-static inline Instance* FindInstance(char* name) { return (Instance*)LoadContext__FindInstanceByName((char*)&gDataPath, name, 0, 0); }
+static inline Instance* FindInstance(char* name) { return LoadContext__FindInstanceByName(&gDataPath, name, 0, 0); }
 
 extern "C" {
 // Reads one object if name is the name of a type in the table. Returns 0 if it is not, then it is an actor.

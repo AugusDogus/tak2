@@ -239,7 +239,7 @@ AvatarState* AvatarModeSwim::Begin()
             if (bubbles) Emitter__SetLife(bubbles, 1.0f);
         }
     }
-    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | 0xC3, 0, avatar, 0);
+    CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | 0xC3, 0, avatar, 0);
     if (atSurface) next = &surface;
     else next = &submerged;
     state = next;
@@ -674,7 +674,7 @@ void AvatarSwimTuning__SetDepths(AvatarSwimTuning* self, AvatarSwimDepths* depth
     if (!depths) depths = &self->swim;
     if (depths != self->depths) {
         self->depths = depths;
-        CEventDispatcher__Send((char*)&gEvents, kEventSettingsChanged, 0, 0, 0);
+        CEventDispatcher__Send(&gEvents, kEventSettingsChanged, 0, 0, 0);
     }
 }
 
@@ -684,7 +684,7 @@ void AvatarSwimTuning__SetLimits(AvatarSwimTuning* self, AvatarSwimLimits* limit
     if (!limits) limits = &self->swimLimits;
     if (limits != self->limits) {
         self->limits = limits;
-        CEventDispatcher__Send((char*)&gEvents, kEventSettingsChanged, 0, 0, 0);
+        CEventDispatcher__Send(&gEvents, kEventSettingsChanged, 0, 0, 0);
     }
 }
 }

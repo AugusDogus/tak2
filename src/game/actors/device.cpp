@@ -2,6 +2,7 @@
 #include "game/functions.h"
 #include "game/devices.h"
 #include "game/engine.h"
+#include "game/files.h"
 #include "game/script.h"
 #include "game/world.h"
 
@@ -15,7 +16,6 @@ enum { kWarpMatch = MATCH_NAME | MATCH_KEY | MATCH_LEVEL };
 enum { kDeviceHovers = 4 };     // DeviceType::flags
 
 extern "C" {
-extern char gAttrReader[];              // reader of the level settings
 extern S32 lbl_803D6A94[];              // number of the frame that is drawn, compare InstanceInfo::drawnFrame
 extern S32 lbl_80405F88;                // random seed
 

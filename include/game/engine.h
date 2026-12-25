@@ -8,9 +8,39 @@
 
 class CConsole;
 
+// Priority of the global objects without an init_priority attribute, argument of the functions that construct them.
+enum { kDefaultInitPriority = 0xFFFF };
+
+// Colours of the functions DebugDraw__*
+enum DebugColor {
+    kDebugRed,
+    kDebugGreen,
+    kDebugBlue,
+    kDebugCyan,
+    kDebugMagenta,
+    kDebugYellow,
+    kDebugWhite,
+    kDebugBlack,
+    kDebugClearRed,                 // from here on the same colours with alpha 0x40
+    kDebugClearGreen,
+    kDebugClearBlue,
+    kDebugClearCyan,
+    kDebugClearMagenta,
+    kDebugClearYellow,
+    kDebugClearWhite,
+    kDebugClearBlack,
+    kDebugInvisible
+};
+
 extern "C" {
 unsigned Timer__GetMilliseconds();               // milliseconds since the start
 extern U8 lbl_803D6C40[];             // length of a single step, in 1/60 s
+extern F32 gSecPerTick;               // real length of a frame in seconds, the average of the last 15, at most 0.1
+extern U32 lbl_80405658;              // result of the last Timer__GetMilliseconds
+extern S32 lbl_8040564C;              // recorded input is played back: Timer__GetMilliseconds returns lbl_80405650
+extern S32 lbl_80405650;              // recorded time in milliseconds
+extern S32 lbl_80405F88;              // seed of the shared random generator, for RandRange and Rand__*
+extern S32 lbl_803D6A94[];            // number of the frame that is drawn, compare InstanceInfo::drawnFrame
 }
 
 // The frame clock (descriptive name).
@@ -107,6 +137,26 @@ struct Clock {
         }
     }
     void SetMode(int m) { LeaveMode(); EnterMode(m); }
+    // The same with steps for kSlow and kFast. Not the two calls: SetGameTimerSpeed needs this form.
+    void SetMode(int m, int n) {
+        LeaveMode();
+        switch (m) {
+        case kNormal: mode = kNormal; break;
+        case kPaused: mode = kPaused; smoothDt = 0.0f; break;
+        case kSlow: {
+            mode = kSlow;
+            int count = steps = n;
+            for (int i = 0; i < count; i++) smoothDt = smoothDt * 0.5f;
+            break;
+        }
+        case kFast: {
+            mode = kFast;
+            int count = steps = n;
+            for (int i = 0; i < count; i++) smoothDt = smoothDt * 2.0f;
+            break;
+        }
+        }
+    }
 
     void SetSmoothing(float weight) {
         if (weight > 1.0f) smoothNew = 1.0f;
@@ -119,7 +169,8 @@ SIZE_CHECK(Clock, 0x4C);
 OFFSET_CHECK(Clock, dt, 0x1C);
 OFFSET_CHECK(Clock, mode, 0x3C);
 
-// Buttons of an InputDevice. The numbers not listed are never set by a GameCube controller.
+// Buttons of an InputDevice. No GameCube controller sets L2, R2, SELECT, L3, R3 and 17; their names follow from the soft
+// reset (L2 + R2 + START + SELECT) and from the layout of the keyboard device (L3 and R3 are the sticks pressed down).
 enum PadButton {
     PADKEY_LEFT = 1,
     PADKEY_DOWN = 2,
@@ -131,7 +182,12 @@ enum PadButton {
     PADKEY_Y = 8,
     PADKEY_L = 9,
     PADKEY_R = 10,
+    PADKEY_L2 = 11,
+    PADKEY_R2 = 12,
     PADKEY_START = 13,
+    PADKEY_SELECT = 14,
+    PADKEY_L3 = 15,
+    PADKEY_R3 = 16,
     PADKEY_Z = 18,
     PADKEY_COUNT = 19
 };
@@ -150,7 +206,7 @@ struct PadKey {
     S32 now;              // held in this frame
 };
 
-// Base of the input devices (descriptive name; the matched functions call it Controller).
+// Base of the input devices (descriptive name; some of its functions are called Controller__*).
 class InputDevice {
 public:
     PadKey keys[PADKEY_COUNT];
@@ -235,6 +291,52 @@ public:
 SIZE_CHECK(InputDevicePad, 0x4508);
 OFFSET_CHECK(InputDevicePad, port, 0x44EC);
 
+// Key codes of the controls of a KeyboardDevice. The order up, down, left, right of the sticks is taken from that of the
+// direction buttons.
+struct KeyboardLayout {
+    S32 up;
+    S32 down;
+    S32 left;
+    S32 right;
+    S32 stickUp;          // 0x10
+    S32 stickDown;
+    S32 stickLeft;
+    S32 stickRight;
+    S32 l3;               // 0x20
+    S32 cUp;
+    S32 cDown;
+    S32 cLeft;
+    S32 cRight;           // 0x30
+    S32 r3;
+    S32 a;
+    S32 x;
+    S32 y;                // 0x40
+    S32 b;
+    S32 l;
+    S32 r;
+    S32 l2;               // 0x50
+    S32 r2;
+    S32 start;
+    S32 select;
+};
+SIZE_CHECK(KeyboardLayout, 0x60);
+
+// Builds the state of a controller from single keys (descriptive name, its GetName returns "Keyboard"). The game never
+// creates one, and the GameCube cannot read the keys.
+class KeyboardDevice : public InputDevice {
+public:
+    S32 unk_EC;
+    KeyboardLayout layout;    // 0xF0
+
+    virtual ~KeyboardDevice();                                                          // slot 0, 0x801AEDE8
+    virtual const char* GetName();                                                      // slot 1, 0x801AEE1C
+    virtual int SetResponse(int axis, int curve, float gain, float lead, float tail);   // slot 2, 0x801AC52C
+    virtual int IsConnected();                                                          // slot 3, 0x801AC534
+    virtual void BeginFrame();                                                          // slot 8, 0x801AC53C
+    virtual void EndFrame();                                                            // slot 9, 0x801AC6B4
+};
+OFFSET_CHECK(KeyboardDevice, layout, 0xF0);
+
 // Interface of the input manager (descriptive name).
 class InputMgrBase {
 public:
@@ -249,7 +351,7 @@ public:
     virtual void InputMgr_v05();                                        // slot 5, 0x801AEB68
     virtual int HasDevice(unsigned int player);                         // slot 6, 0x801AEB6C, always 1
     virtual int IsDeviceAssigned(unsigned int index);                   // slot 7, 0x801AEB74, always 1
-    virtual int InputMgr_v08(int, int index);                           // slot 8, 0x801AEB7C, returns its argument
+    virtual int InputMgr_v08(int index, int);                           // slot 8, 0x801AEB7C, returns index
     virtual unsigned int GetNumDevices() = 0;                           // slot 9
     virtual InputDevice* GetPlayerDevice(unsigned int player) = 0;      // slot 10
     virtual InputDevice* GetDevice(unsigned int index);                 // slot 11, 0x801AEB84, calls GetPlayerDevice
@@ -321,33 +423,36 @@ struct EngineConfig {
     S32 unk_14;
     S32 unk_18;
     S32 unk_1C;
-    S32 unk_20;
-    S32 unk_24;
-    S32 unk_28;
-    S32 unk_2C;
-    S32 unk_30;
-    S32 unk_34;
-    S32 unk_38;
-    S32 unk_3C;
-    S32 unk_40;
-    S32 unk_44;
-    S32 unk_48;
-    S32 unk_4C;
-    S32 unk_50;
-    S32 unk_54;
-    S32 unk_58;
-    S32 unk_5C;
-    S32 unk_60;
-    S32 unk_64;
-    S32 unk_68;
-    S32 unk_6C;
-    S32 unk_70;
+    S32 openFiles;            // 0x20, size of the pools of streams and of handles
+    S32 heapHandles;          // 0x24
+    S32 heapSize;             // 0x28, of the main heap, which MemInit replaces
+    GP(const void) mainHeapPools;     // 0x2C, table of block sizes and counts, which the heap ignores
+    GP(const void) virtualHeapPools;  // 0x30, the same for the virtual heap
+    // Sizes of the pools of the renderer and the databases
+    S32 particles;            // 0x34
+    S32 emitters;             // 0x38
+    S32 effectHandles;        // 0x3C
+    S32 forces;               // 0x40, for WindMgr__Initialize
+    S32 attachers;            // 0x44
+    S32 swooshStreaks;        // 0x48
+    S32 swooshGenerators;     // 0x4C
+    S32 scenes;               // 0x50
+    S32 sceneNodes;           // 0x54
+    S32 textures;             // 0x58
+    S32 databaseObjects;      // 0x5C
+    S32 databaseRecords;      // 0x60
+    S32 chunkHandlers;        // 0x64, for DBFileMgr__Initialize
+    S32 matrices;             // 0x68, for MatrixPool__Initialize
+    S32 views;                // 0x6C
+    S32 attacherInstances;    // 0x70
     char varDir[0x40];        // 0x74, "var\\"
     char varFile[0x40];       // 0xB4, file of console variables, "Tak2.vap"
 
-    void SetCount(int n, int size) { unk_54 = size; unk_50 = n; }
+    void SetSceneCounts(int count, int nodes) { sceneNodes = nodes; scenes = count; }
 };
 SIZE_CHECK(EngineConfig, 0xF4);
+OFFSET_CHECK(EngineConfig, particles, 0x34);
+OFFSET_CHECK(EngineConfig, attacherInstances, 0x70);
 
 // System side of the engine: the thread that reads the controllers and watches the reset button (descriptive name).
 class EngineBase {
@@ -371,18 +476,34 @@ public:
 };
 SIZE_CHECK(EngineBase, 0x388);
 
-// Object the engine registers with the console (descriptive name).
-struct ConsoleLink {
+// Where the console prints (descriptive name).
+class ConsoleOutput {
+public:
     GP(CConsole) console;
     // vtable pointer at 0x04
 
+    virtual ~ConsoleOutput();                         // slot 0, 0x801AEE28
+    virtual int Print(const char* text) = 0;          // slot 1
+};
+SIZE_CHECK(ConsoleOutput, 0x8);
+
+// The output that the engine gives to the console (descriptive name). It drops the text.
+class ConsoleLink : public ConsoleOutput {
+public:
     ConsoleLink(CConsole* console);                   // 0x801AE1A8
     virtual ~ConsoleLink();                           // slot 0, 0x801AEC54
-    virtual int ConsoleLink_v01();                    // slot 1, 0x801AE1BC, always 1
+    virtual int Print(const char* text);              // slot 1, 0x801AE1BC, always 1
 };
 SIZE_CHECK(ConsoleLink, 0x8);
 
-struct EngineObject818;
+// Object that the engine would delete at the end; nothing creates one (descriptive name).
+struct EngineObject818 {
+    S32 unk_00[2];
+    // vtable pointer at 0x08
+
+    virtual ~EngineObject818();
+};
+SIZE_CHECK(EngineObject818, 0xC);
 
 // The engine (name from the recovered functions), the static object gEngineStatic. gEngine points to it.
 class CEngine : public EngineBase {
@@ -426,14 +547,14 @@ SIZE_CHECK(AppState, 0x4);
 // The application: runs one AppState at a time (name from the matched functions).
 class GameApp {
 public:
-    // Use of the recorded frame times.
-    enum Recording { kPlayback = 2, kPlaybackDone = 3 };
+    // Use of recorded input. kPlaybackStopped: the player ended the playback.
+    enum Recording { kNoRecording = 0, kPlayback = 2, kPlaybackDone = 3, kPlaybackStopped = 4 };
 
     GP(AppState) state;               // running
     GP(AppState) nextState;           // 0x04
     S32 unk_08;
     S32 quit;                         // 0x0C
-    S32 recording;                    // 0x10
+    S32 recording;                    // 0x10, Recording
     GP(char) recordData;              // 0x14
     GP(char) recordCursor;            // 0x18
     S32 recordSize;                   // 0x1C
@@ -475,6 +596,23 @@ enum ProfilerSectionId {
     PROFILE_ANIMATED_HEIGHT_FIELDS = 15,
     PROFILE_FILE_LOAD = 16,
     PROFILE_DBL_PARSE = 17,
+    // The steps of an update of the level, registered by Profiler__InitStageTimingBars as "Stage profile: ..."
+    PROFILE_STAGE_ADVANCE = 0x12,
+    PROFILE_STAGE_BEGIN_FRAME = 0x13,
+    PROFILE_STAGE_BUILD_CLUSTER = 0x14,
+    PROFILE_STAGE_PROTAGONIST = 0x15,
+    PROFILE_STAGE_FIRST_SCATTER = 0x16,
+    PROFILE_STAGE_CLUSTER = 0x17,
+    PROFILE_STAGE_LAST_SCATTER = 0x18,
+    PROFILE_STAGE_NON_PROTAGONIST = 0x19,
+    PROFILE_STAGE_ANIMATE = 0x1A,
+    PROFILE_STAGE_CHAIN_OBB = 0x1B,
+    PROFILE_STAGE_CHAIN_PREP = 0x1C,
+    PROFILE_STAGE_ANIM_PROCESS = 0x1D,
+    PROFILE_STAGE_CHAIN_SIM = 0x1E,
+    PROFILE_STAGE_GARBAGE = 0x1F,
+    PROFILE_STAGE_DEBUG = 0x20,
+    PROFILE_STAGE_END_FRAME = 0x21,
     PROFILE_GAME_LOGIC = 0x22,
     PROFILE_ENGINE_ADVANCE = 0x23,
     PROFILE_RENDER_MANAGER = 0x24,

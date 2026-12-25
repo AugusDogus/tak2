@@ -171,7 +171,7 @@ SIZE_CHECK(CardFile, 0x14);
 class MemoryCard : public StorageDevice {
 public:
     char text[0x44];      // 0x10, buffer of fileName and banner
-    GP(char) workAreas[2]; // 0x54, 0xA000 bytes for each slot, for the CARD library while a card is mounted
+    GP(char) workAreas[2];    // 0x54, buffers of the CARD library while a card is mounted, 0xA000 bytes per slot
     S32 slot;             // 0x5C, slot of the functions without a slot argument
     GP(char) banner;      // 0x60, name of the file with banner and icon
     GP(char) fileName;    // 0x64
@@ -232,6 +232,19 @@ struct SavedPickup {
     char unk_2A[2];
 };
 SIZE_CHECK(SavedPickup, 0x2C);
+
+// The sections of a save record are padded to 16 bytes.
+static inline int Align16(int n) { return n + (((n ^ 0xF) + 1) & 0xF); }
+
+// How the save game treats an actor (SaveGame__GetActorSaveKind), also SavedActor::kind.
+enum ActorSaveKind {
+    kSavePickup = 0,
+    kSaveAvatar = 1,
+    kSaveMissile = 2,
+    kSaveSimple = 3,
+    kSaveGyreCatapult = 4,      // the catapults of Gyre Mountain, not saved
+    kSaveNothing = 5
+};
 
 // SavedActor::flags
 enum SavedActorFlag {

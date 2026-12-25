@@ -231,7 +231,7 @@ void SurfaceType__Load(CSurfaceTable* self, void* database, const char* path)
     char message[0x80];         // never shown
     if (!path || !path[0]) sprintf(message, "Loading surface type table without file.\n");
     int levelTypes;
-    if (database) levelTypes = Database__GetSurfaceTypeCount(database);
+    if (database) levelTypes = Database__GetSurfaceTypeCount((DatabaseFile*)database);
     else levelTypes = 0;
     int total = levelTypes;
     char token[0x100];
@@ -242,7 +242,7 @@ void SurfaceType__Load(CSurfaceTable* self, void* database, const char* path)
             SurfaceType__SplitKeyValue(self, token);
             int i;
             for (i = 0; i < levelTypes; i++) {
-                if (strcasecmp(token, Database__GetSurfaceTypeName(database, i)) == 0) break;
+                if (strcasecmp(token, Database__GetSurfaceTypeName((DatabaseFile*)database, i)) == 0) break;
             }
             if (i >= levelTypes) total++;
         }
@@ -259,7 +259,7 @@ void SurfaceType__Load(CSurfaceTable* self, void* database, const char* path)
     self->count = 0;
     self->kineticCount = 0;
     while (self->count < levelTypes) {
-        char* name = Database__GetSurfaceTypeName(database, self->count);
+        char* name = Database__GetSurfaceTypeName((DatabaseFile*)database, self->count);
         if (self->count >= total || !SurfaceType__AddEntry(self, name, strlen(name), 1, kSurfaceDefault)) {
             SurfaceType__Clear(self);
             TableReader__Destroy(&reader, 2);

@@ -1,5 +1,4 @@
 // Partitions of a level: the parts that are read from their own .dbl files while the player comes near, and unloaded when he leaves.
-#define OWNS_801CC34C
 #include "game/functions.h"
 #include "game/camera.h"
 #include "game/engine.h"
@@ -11,105 +10,34 @@
 // Seconds that a partition stays loaded after it was last wanted.
 #define kPartitionKeepTime 2.0f
 
-enum {
-    kVolumeLoaded = 4,                  // PartitionVolume::flags
-    kSceneNodeHidden = 0x40000000       // SceneTreeNode::flags
-};
+// SceneNode::flags
+enum { kNodeHidden = 0x40000000 };
 
-// Node of a chunk kChunkSceneTree.
-struct SceneTreeNode {
-    S32 id;
-    GP(SceneTreeNode) firstChild;
-    GP(SceneTreeNode) nextSibling;
-    GP(SceneTreeNode) parent;
-    S32 unk_10;
+// Node of a scene tree, only what the partitions need (all of it: world/scene_tree.cpp).
+struct SceneNode {
+    GP(Instance) instance;
+    GP(SceneNode) child;                // 0x04
+    GP(SceneNode) next;                 // 0x08
+    GP(SceneNode) parent;               // 0x0C
+    GP(SceneNode) nextInBucket;         // 0x10
     U32 flags;                          // 0x14
 };
 
-struct PartitionPool : NodePool<Partition> {
-    PartitionPool(int perBlock, int initial) : NodePool<Partition>(perBlock, initial) {}
-    // NodePool::Grow, but with one return for both failures: the inlined code of Alloc needs it.
-    int Grow(int count)
-    {
-        GP(Partition) block = PORT_NEW_ARR(Partition, count);
-        if (!block || !blocks->Add(block)) return 0;
-        Partition* first;
-        Partition* last;
-        Partition* p = block;
-        for (unsigned i = 0; i < (unsigned)count; i++) {
-            if (i == 0) first = p;
-            if ((int)i == count - 1) last = p;
-            Partition* following = p + 1;
-            p->prev = following;
-            p = following;
-        }
-        last->prev = head;
-        head = first;
-        return 1;
-    }
-    Partition* Alloc()
-    {
-        if (!blocks) Init(perBlock);
-        if (!head) {
-            if (!perBlock || !Grow(perBlock)) return 0;
-        }
-        Partition* p = head;
-        head = p->prev;
-        return p;
-    }
-    Partition* New()
-    {
-        Partition* p = Alloc();
-        if (!p) return 0;
-        p->database = 0;
-        p->buffer = 0;
-        return p;
-    }
-    void Free(Partition* p)
-    {
-        if (p) {
-            Partition__Destroy(p, 2);
-            p->prev = head;
-            head = p;
-        }
-    }
-};
-
-extern "C" {
-void PartitionMgr__UnloadExpired(LoadContext* self, int unloadAll);
-void PartitionMgr__ProcessRequests(LoadContext* self);
-void PartitionMgr__ServiceFileRead(LoadContext* self);
-void PartitionMgr__ReadNextPartition(LoadContext* self);
-void PartitionMgr__LoadNextPartition(LoadContext* self, int async);
-void PartitionMgr__OnPartitionLoaded(LoadContext* self, DatabaseFile* database);
-}
-
-static inline List<Partition>* AsList(PartitionList* list) { return (List<Partition>*)list; }
+__asm__(".set _._9Partition,Partition__Destroy");      // the name g++ gives Partition::~Partition
 
 // Takes a partition out of a list and gives it back to the pool.
 static inline void Release(LoadContext* self, PartitionList* list, Partition* p)
 {
-    if (list->head == p) list->head = p->next;
-    else p->prev->next = p->next;
-    if (list->tail == p) list->tail = p->prev;
-    else p->next->prev = p->prev;
-    if (list->owns) {
-        if (p) Partition__Destroy(p, 3);
-    } else {
-        p->prev = 0;
-        p->next = 0;
-    }
-    list->count--;
+    list->Delete(p);
     self->pool->Free(p);
 }
 
-static inline SceneTreeNode* FindSceneTree(DatabaseFile* database)
+static inline SceneNode* FindSceneTree(DatabaseFile* database)
 {
-    return (SceneTreeNode*)dblFindSection(kChunkSceneTree, "1000", database, 0);
+    return (SceneNode*)dblFindSection(kChunkSceneTree, "1000", database, 0);
 }
 
 extern "C" {
-
 // "<level>.DBL", or "<level>003.DBL" for the file with number 3. Returns out.
 char* Partition__BuildFileName(LoadContext* self, char* out, int fileNumber)
 {
@@ -126,7 +54,7 @@ void PartitionMgr__RequestPartition(LoadContext* self, PartitionVolume* volume)
 {
     Partition* p = self->pool->New();
     p->volume = volume;
-    AsList(&self->wanted)->AddTail(p);
+    self->wanted.AddTail(p);
 }
 
 int PartitionMgr__ListContains(LoadContext* self, PartitionList* list, PartitionVolume* volume)
@@ -161,7 +89,7 @@ void PartitionMgr__UnloadExpired(LoadContext* self, int unloadAll)
         p->timeLeft -= dt;
         if (p->timeLeft < 0.0f) {
             SceneNode__Unlink((SceneNode*)FindSceneTree(p->database));
-            CCollisionMgr__RemoveSection((int)gCollision, p->collision);
+            CCollisionMgr__RemoveSection((int)gCollision, (int)p->collision);
             p->volume->flags &= ~kVolumeLoaded;
             Release(self, &self->loaded, p);
             self->changed = 1;
@@ -189,8 +117,8 @@ void PartitionMgr__ProcessRequests(LoadContext* self)
             (self->loading && self->loading->volume == p->volume)) {
             Release(self, &self->wanted, p);
         } else {
-            AsList(&self->wanted)->Remove(p);
-            AsList(&self->toRead)->AddTail(p);
+            self->wanted.Remove(p);
+            self->toRead.AddTail(p);
         }
     }
 }
@@ -203,11 +131,11 @@ void PartitionMgr__ServiceFileRead(LoadContext* self)
         if (!FileHandle__WaitForCompletion(self->readHandle, 0, 0, 0, &error)) return;
         if (error) {
             Partition* p = self->reading;
-            FileHandle__Read((int*)(FileHandle*)self->readHandle, p->buffer, p->bufferSize, 0);
+            FileHandle__Read(self->readHandle, p->buffer, p->bufferSize, 0);
             return;
         }
         FileHandle__Close(self->readHandle, 0);
-        AsList(&self->toLoad)->AddTail(self->reading);
+        self->toLoad.AddTail(self->reading);
         self->reading = 0;
     }
     PartitionMgr__ReadNextPartition(self);
@@ -216,15 +144,15 @@ void PartitionMgr__ServiceFileRead(LoadContext* self)
 // Starts to read the file of the first partition in toRead. One that cannot be read is dropped.
 void PartitionMgr__ReadNextPartition(LoadContext* self)
 {
-    List<Partition>* toRead = AsList(&self->toRead);
+    PartitionList* toRead = &self->toRead;
     Partition* p = toRead->head;
     if (p) {
         toRead->Remove(p);
         self->reading = p;
         char fileName[64];
         Partition__BuildFileName(self, fileName, p->volume->fileNumber);
-        int* handle = FileHandle__Open((int)fileName, 0, kFileOpenAsync);
-        self->readHandle = (FileHandle*)handle;
+        FileHandle* handle = FileHandle__Open(fileName, 0, kFileOpenAsync);
+        self->readHandle = handle;
         if (!handle) {
             DebugPrintf("Unable to open partition file %s\n", fileName);
             self->pool->Free(p);
@@ -243,7 +171,7 @@ void PartitionMgr__ReadNextPartition(LoadContext* self)
             PartitionMgr__ReadNextPartition(self);
             return;
         }
-        FileHandle__Read((int*)(FileHandle*)self->readHandle, buffer, p->bufferSize, 0);
+        FileHandle__Read(self->readHandle, buffer, p->bufferSize, 0);
     }
 }
 
@@ -251,7 +179,7 @@ void PartitionMgr__ReadNextPartition(LoadContext* self)
 void PartitionMgr__LoadNextPartition(LoadContext* self, int async)
 {
     if (!self->loading) {
-        List<Partition>* toLoad = AsList(&self->toLoad);
+        PartitionList* toLoad = &self->toLoad;
         Partition* p = toLoad->head;
         self->loading = p;
         if (p) {
@@ -259,29 +187,30 @@ void PartitionMgr__LoadNextPartition(LoadContext* self, int async)
             char fileName[64];
             Partition__BuildFileName(self, fileName, self->loading->volume->fileNumber);
             if (async) {
-                Database__LoadFromMemoryAsync(fileName, (int)(char*)self->loading->buffer, self->loading->bufferSize, 0, (int)self,
-                                              (int)PartitionMgr__OnPartitionLoaded);
+                Database__LoadFromMemoryAsync(fileName, self->loading->buffer, self->loading->bufferSize, 0, self,
+                                              PartitionMgr__OnPartitionLoaded);
             } else {
-                int database = Database__LoadFromMemory(fileName, (int)(char*)self->loading->buffer, self->loading->bufferSize, 0, 0, 0);
-                PartitionMgr__OnPartitionLoaded(self, (DatabaseFile*)database);
+                DatabaseFile* database = Database__LoadFromMemory(fileName, self->loading->buffer, self->loading->bufferSize, 0, 0, 0);
+                PartitionMgr__OnPartitionLoaded(self, database);
             }
         }
     }
 }
 
 // The database of the partition in `loading` is ready: puts it into the scene and the collision world.
-void PartitionMgr__OnPartitionLoaded(LoadContext* self, DatabaseFile* database)
+void PartitionMgr__OnPartitionLoaded(void* owner, DatabaseFile* database)
 {
+    LoadContext* self = (LoadContext*)owner;
     self->loading->database = database;
-    SceneTreeNode* tree = FindSceneTree(self->loading->database);
-    tree->flags &= ~kSceneNodeHidden;
-    SceneNode__AddChild((SceneNode*)self->loading->volume->unk_088, (SceneNode*)tree);
+    SceneNode* tree = FindSceneTree(self->loading->database);
+    tree->flags &= ~kNodeHidden;
+    SceneNode__AddChild(self->loading->volume->node, (SceneNode*)tree);
     CCollisionMgr* collision = gCollision;
     self->loading->volume->flags |= kVolumeLoaded;
     self->loading->collision =
-        CCollisionMgr__AddSection(collision, self->loading->volume->fileNumber, (int)(DatabaseFile*)self->loading->database);
+        (void*)CCollisionMgr__AddSection(collision, self->loading->volume->fileNumber, (int)self->loading->database);
     self->loading->timeLeft = kPartitionKeepTime;
-    AsList(&self->loaded)->AddTail(self->loading);
+    self->loaded.AddTail(self->loading);
     self->loading = 0;
     self->changed = 1;
 }
@@ -294,7 +223,8 @@ int PartitionMgr__IsBusy(LoadContext* self)
 }
 
 // Creates the pool and loads the partitions around the given points, the places where the players start, before it returns.
-void PartitionMgr__LoadInitialPartitions(LoadContext* self, int pointCount, const Vec3f* points)
+// The angles are not used.
+void PartitionMgr__LoadInitialPartitions(LoadContext* self, int pointCount, const Vec3f* points, const F32* angles)
 {
     self->pool = new PartitionPool(16, 16);
     Scene* scene = (Scene*)SceneMgr__FindSceneByType(kSceneScreen);

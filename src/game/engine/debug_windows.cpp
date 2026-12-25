@@ -1,6 +1,5 @@
 // Debug output of the runtime: text windows on an 80 x 43 character screen, groups of windows of which one is shown,
 // and a session that prints to a window and to a log file.
-#define OWNS_802C5638
 #include "game/functions.h"
 #include "game/list.h"
 #include "newlib/stdarg.h"
@@ -440,7 +439,7 @@ void DebugWindow::Hide(int save)
 // Constructs or destroys the globals of this file.
 extern "C" void DebugSession__ConstructOrDestroyStatics(int construct, int priority)
 {
-    if (priority != 0xFFFF) return;
+    if (priority != kDefaultInitPriority) return;
     if (construct) {
         new (&lbl_803DAFC0) DebugClock;
         new (&lbl_803DAFCC) DebugSession;
@@ -528,6 +527,6 @@ void DebugWindow::DrawFrame()
 }
 
 // Run at the start and at the exit of the program.
-extern "C" void DebugSession__ConstructStatics() { DebugSession__ConstructOrDestroyStatics(1, 0xFFFF); }
+extern "C" void DebugSession__ConstructStatics() { DebugSession__ConstructOrDestroyStatics(1, kDefaultInitPriority); }
 
-extern "C" void DebugSession__DestroyStatics() { DebugSession__ConstructOrDestroyStatics(0, 0xFFFF); }
+extern "C" void DebugSession__DestroyStatics() { DebugSession__ConstructOrDestroyStatics(0, kDefaultInitPriority); }

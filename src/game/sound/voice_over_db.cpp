@@ -92,7 +92,7 @@ extern "C" void VoiceOverDB__Load(VoiceOverDB* db, const char* path)
             memset(modeName, 0, kTextSize);
             memset(line, 0, kTextSize);
             VoiceOverEntry* group = 0;
-            while (File__ReadLine(file, text, kTextSize)) {
+            while (File__ReadLine((File*)file, text, kTextSize)) {
                 switch (VoiceOverDB__GetLineType(db, text)) {
                 case kLineOther:
                     break;

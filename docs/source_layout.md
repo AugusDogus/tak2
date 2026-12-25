@@ -13,8 +13,8 @@ emits code or data. The layout of a class is checked where it is defined with `S
 | `math/geom.h` | scalar and vector helpers, `Aabb`, `Sphere`, `Plane`, `Segment` |
 | `math/clip_rect.h` | `ClipRect`, which cuts segments |
 | `math/plain_calls.h` | makes `sinf`, `cosf`, `sqrtf`, `strcpy` ordinary calls; include it first |
-| `game/heap.h`, `array.h`, `ring.h`, `list.h`, `pool.h` | heap blocks; `Array`, `RingRef`, `List`, `IntrusiveList`, `SList`, `Task`; `NodePool`, `MarkPool`, `PoolMark`, `PooledObject` |
-| `game/string.h`, `flags.h`, `functor.h` | `EzString`; `Flags`, `Bits`, `Id16`; callbacks and `LazyValue` |
+| `game/heap.h`, `array.h`, `ring.h`, `list.h`, `pool.h` | heap blocks, `RuntimeInfo`; `Array`, `RingRef`, `List`, `IntrusiveList`, `SList`, `Task`; `NodePool`, `MarkPool`, `PoolMark`, `PooledObject` |
+| `game/string.h`, `flags.h`, `functor.h` | `EzString`, `ToLower`; `Flags`, `Bits`, `Id16`; callbacks and `LazyValue` |
 | `game/script.h`, `events.h`, `variables.h` | script threads and `ts_Actor`; class ids, `EventHandler`; console and tuning variables |
 | `game/entity.h`, `collision.h`, `query.h` | `CStageEntity`; shapes, pairs, contacts, zones, surfaces; the `CQuery` classes, `CCollisionMgr`, `RayHit` |
 | `game/actor.h`, `actor_mgr.h`, `actor_types.h` | `CActor`, `CProtagonist`, `ActorList`; `CActorMgr`; the table of actor types |
@@ -35,13 +35,11 @@ emits code or data. The layout of a class is checked where it is defined with `S
 | `game/screen_ripples.h`, `impact.h` | the full screen ripple effect; listeners for the impacts of rigid bodies |
 | `game/text.h`, `menu.h`, `main_menu.h` | `MenuItem`, `TextItem`, fonts; menus and the on-screen display; the entries of the main menu |
 | `game/sound.h` | `CSoundMgr`, streams, voices, environment sounds, `AvatarVoice` |
-| `game/path.h`, `files.h` | splines and paths; archives, level databases, partitions |
+| `game/path.h`, `files.h`, `byte_order.h`, `box.h` | splines and paths; archives, level databases, partitions, level settings; byte swapping; corners and edges of a box |
 | `game/world.h`, `engine.h`, `level.h`, `save.h` | `CWorld`, `CGameMgr`; `Clock`, input, `CEngine`; `LevelInfo`, hints, `CutscenePlayer`; the memory card |
 | `game/cutscene.h` | the commands of a cutscene script |
 
-Older small headers remain for the files in `src/game` that include them. `alloc.h`, `curnode.h`, `ilist.h`, `slist.h` and
-`nodepool.h` only include the header that owns the class. `vtab.h` (dummy virtual slots),
-`obja0.h`, `sysglob.h`, `box.h` and `m9.h` describe a class in private terms: do not use them in new code.
+`vtab.h` (dummy virtual slots) describes a class in private terms: do not use them in new code.
 
 Some headers are split because one class holds another by value: `CFighter` (`floater.h`) holds a `WeaponInventory`, `CMissile` holds a
 `BallisticPath` (`floater.h`). To avoid cycles, `weapons.h` must not include `floater.h`, `actor.h` must not include `rigid_body.h`,

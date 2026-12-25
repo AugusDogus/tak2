@@ -4,6 +4,7 @@
 #include "game/devices.h"
 #include "game/engine.h"
 #include "game/events.h"
+#include "game/files.h"
 #include "game/script.h"
 #include "game/world.h"
 
@@ -14,7 +15,6 @@ enum {
 };
 
 extern "C" {
-extern char gAttrReader[];              // reader of the level settings
 extern char lbl_80344EA0[];             // vtable of PooledObject
 extern char lbl_803736A8[];             // vtable of ObbObbPair
 
@@ -123,7 +123,7 @@ int CVolTrigger::Simple_v45()
     CProtagonist__DisableCollision(this);
     Actor_v11(1);
     activeLOD = 5;
-    CEventDispatcher__Register((char*)&gEvents, (char*)(EventHandler*)this, EVENT_TO_ACTORS);
+    CEventDispatcher__Register(&gEvents, this, EVENT_TO_ACTORS);
     avatarIndex = -1;
     return 1;
 }
@@ -399,14 +399,14 @@ void CVolTrigger__NotifyScriptEntered(CVolTrigger* self, CAvatar* avatar)
 {
     if (!self->entered) {
         EventHandler& script = *self;
-        CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | kEventVolumeEntered, 0, avatar, &script);
+        CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | kEventVolumeEntered, 0, avatar, &script);
     }
 }
 
 void CVolTrigger__NotifyScriptLeft(CVolTrigger* self, CAvatar* avatar)
 {
     EventHandler& script = *self;
-    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | kEventVolumeLeft, 0, avatar, &script);
+    CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | kEventVolumeLeft, 0, avatar, &script);
 }
 
 // Settings of a volume that tells the level.
@@ -422,12 +422,12 @@ void CVolTrigger__InitNotifyLevel(CVolTrigger* self)
 void CVolTrigger__NotifyLevelEntered(CVolTrigger* self, CAvatar* avatar)
 {
     if (!self->entered)
-        CEventDispatcher__Send((char*)&gEvents, EVENT_TO_LEVEL | kEventVolumeEntered, (int)&self->id, avatar, 0);
+        CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | kEventVolumeEntered, &self->id, avatar, 0);
 }
 
 void CVolTrigger__NotifyLevelLeft(CVolTrigger* self, CAvatar* avatar)
 {
-    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_LEVEL | kEventVolumeLeft, (int)&self->id, avatar, 0);
+    CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | kEventVolumeLeft, &self->id, avatar, 0);
 }
 }
 

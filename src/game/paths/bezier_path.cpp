@@ -3,9 +3,6 @@
 #include "math/geom.h"
 #include "game/path.h"
 
-enum { kDebugYellow = 5 };              // colour of the debug lines
-enum { kDefaultInitPriority = 0xFFFF };
-
 // IsZero of math/vec.h with the second number in memory, which the code of EvaluateAtDistance needs.
 static inline bool IsZeroRef(float f, const float& ref)
 {

@@ -681,7 +681,7 @@ int AvatarInventory__SetGuise(AvatarInventory* self, int item, U32 flags, int sp
     }
     self->guise = item;
     self->guiseFlags = flags;
-    if (Level() != LEVEL_FINAL) CEventDispatcher__SendToAll(&gEvents, EVENT_TO_ACTORS | 0x101, &self->guise, self);
+    if (Level() != LEVEL_FINAL) CEventDispatcher__SendToAll(&gEvents, EVENT_TO_ACTORS | 0x101, &self->guise, (CActor*)self);
     AvatarStopLoopSfx(self->avatar, 0);
     if (self->avatar->mode == AVATAR_MODE_SWIM) CAvatar__StartAnimation(self->avatar, 0x600, 1, 1, 0, 1);
     else CAvatar__StartAnimation(self->avatar, 0x100, 1, 1, 0, 1);

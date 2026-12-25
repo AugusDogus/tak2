@@ -301,7 +301,7 @@ void AvatarRoamSheep::HandleEvent(int id, void* data, CActor* sender)
         if (data != avatar->held) break;
         if (flags & SHEEP_THIN_SPINE) SheepWearShrinkDave(this);
         SheepIsOff(this);
-        CEventDispatcher__SendTo(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_FALL_DEATH, 0, this, avatar->held);
+        CEventDispatcher__SendTo(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_FALL_DEATH, 0, (CActor*)this, avatar->held);
         break;
     }
 }

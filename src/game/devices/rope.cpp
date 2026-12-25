@@ -29,7 +29,6 @@ struct RopeCatenaryFunction : RootFunction {
 SIZE_CHECK(RopeCatenaryFunction, 0x10);
 
 extern "C" {
-extern char gAttrReader[];              // reader of the level settings
 extern S32 lbl_803D6A94[];              // number of the frame that is drawn, compare InstanceInfo::drawnFrame
 extern Vec3f lbl_803D613C;              // zero
 
@@ -89,10 +88,10 @@ int CRope::Simple_v45()
                 char* name = Setting("attach_name");
                 if (type && *type && name && *name) {
                     if (!strcasecmp(type, "point")) {
-                        Vec3f* point = NamedPoint__FindByName((char*)&gDataPath, name, 0);
+                        Vec3f* point = &NamedPoint__FindByName(&gDataPath, name, 0)->pos;
                         if (point) { attachPoint = *point; attachFlags = kRopeAttached; }
                     } else if (!strcasecmp(type, "instance")) {
-                        Instance* instance = (Instance*)LoadContext__FindInstanceByName((char*)&gDataPath, name, 0, 1);
+                        Instance* instance = LoadContext__FindInstanceByName(&gDataPath, name, 0, 1);
                         if (instance) { attachPoint = instance->mtx.Pos(); attachFlags = kRopeAttached; }
                     }
                 }
@@ -124,10 +123,10 @@ int CRope::Simple_v45()
                 char* name = Setting("rope_target_name");
                 if (type && *type && name && *name) {
                     if (!strcasecmp(type, "point")) {
-                        Vec3f* point = NamedPoint__FindByName((char*)&gDataPath, name, 0);
+                        Vec3f* point = &NamedPoint__FindByName(&gDataPath, name, 0)->pos;
                         if (point) { target = *point; hasSwingTarget = 1; }
                     } else if (!strcasecmp(type, "instance")) {
-                        Instance* instance = (Instance*)LoadContext__FindInstanceByName((char*)&gDataPath, name, 0, 0);
+                        Instance* instance = LoadContext__FindInstanceByName(&gDataPath, name, 0, 0);
                         if (instance) { target = instance->mtx.Pos(); hasSwingTarget = 1; }
                     }
                 }
@@ -217,10 +216,10 @@ void CRope__OnReleased(CRope* self)
     if (self->attachFlags & kRopeAttached) {
         if (self->attachFlags & kRopeSendEvent) {
             if (self->ts->threads[TS_THREAD_AI])
-                CEventDispatcher__Send((char*)&gEvents, self->attachEvent, 0, self, Handler(*self));
-            CEventDispatcher__Send((char*)&gEvents, self->attachEvent, (int)self, self, 0);
+                CEventDispatcher__Send(&gEvents, self->attachEvent, 0, self, Handler(*self));
+            CEventDispatcher__Send(&gEvents, self->attachEvent, self, self, 0);
             if (self->ts->threads[TS_THREAD_AI])
-                CEventDispatcher__Send((char*)&gEvents, self->attachEvent, 1, self, Handler(*self));
+                CEventDispatcher__Send(&gEvents, self->attachEvent, (void*)1, self, Handler(*self));
         }
         if (self->attachFlags & kRopeLeaveSceneReset) {
             self->attachState = kRopeWaitLeaveScene;

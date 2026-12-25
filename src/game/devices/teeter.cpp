@@ -3,6 +3,7 @@
 #include "game/collision.h"
 #include "game/devices.h"
 #include "game/engine.h"
+#include "game/files.h"
 #include "game/script.h"
 
 enum { kEventTeeterTilted = EVENT_TO_ACTORS | 0x138 };
@@ -10,7 +11,6 @@ enum { kEventTeeterTilted = EVENT_TO_ACTORS | 0x138 };
 static const int kMaxTeeterRiders = 5;
 
 extern "C" {
-extern char gAttrReader[];              // reader of the level settings
 
 int PlaySoundAt(const char* name, const Vec3f& pos, int) asm("Sfx__Play3DAtPos");
 }
@@ -183,7 +183,7 @@ void CTeeter::Protagonist_v26(F32 dt)
     // 10 degrees nearer to level than at the start.
     if (Abs(initXAngle) - Abs(angles.x) > 0.1745329 && !tiltSent) {
         EventHandler& self = *this;
-        CEventDispatcher__Send((char*)&gEvents, kEventTeeterTilted, 0, this, &self);
+        CEventDispatcher__Send(&gEvents, kEventTeeterTilted, 0, this, &self);
         tiltSent = 1;
     }
     if (!SameSign(angles.x, lastAngles.x)) swinging = 1;

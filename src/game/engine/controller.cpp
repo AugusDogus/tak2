@@ -1,17 +1,9 @@
 // The GameCube controllers: buttons, sticks and the rumble motor, and the manager of the four ports. Also the
 // object that links the engine to the console.
-#define OWNS_801ACD7C
 #include "game/functions.h"
 #include "game/engine.h"
 
-extern "C" {
-extern U32 lbl_80405658;                        // time of the last Timer__GetMilliseconds call in milliseconds
-
-void PADReset(U32 mask);
-
-int CInputMgr__Init(CInputMgr* manager);
-void CInputMgr__Shutdown(CInputMgr* manager);
-}
+extern "C" void PADReset(U32 mask);
 
 // Buttons in PadState::button.
 enum PadStateButton {
@@ -44,9 +36,10 @@ static inline void SetMotor(CInputMgr* manager, int port, int command) {
     manager->motorsChanged = 1;
 }
 
-ConsoleLink::ConsoleLink(CConsole* console) : console(console) {}
+ConsoleLink::ConsoleLink(CConsole* console) { this->console = console; }
 
-int ConsoleLink::ConsoleLink_v01() { return 1; }
+// ConsoleLink::Print. As a member it would need another symbol name.
+extern "C" int fn_801AE1BC(ConsoleLink* self, const char* text) { return 1; }
 
 InputDevicePad::InputDevicePad(int port, CInputMgr* manager) {
     for (int axis = 0; axis < PADAXIS_COUNT; axis++) SetResponse(axis, 0, 1.0f, 15.0f, 39.0f);
@@ -127,18 +120,18 @@ void InputDevicePad::BeginFrame() {
     SetKey(PADKEY_UP, (pad->button & kPadUp) != 0);
     SetKey(PADKEY_DOWN, (pad->button & kPadDown) != 0);
     SetKey(PADKEY_START, (pad->button & kPadStart) != 0);
-    SetKey(14, 0);
+    SetKey(PADKEY_SELECT, 0);
     SetKey(PADKEY_A, (pad->button & kPadA) != 0);
     SetKey(PADKEY_B, (pad->button & kPadB) != 0);
     SetKey(PADKEY_X, (pad->button & kPadX) != 0);
     SetKey(PADKEY_Y, (pad->button & kPadY) != 0);
     SetKey(PADKEY_Z, (pad->button & kPadZ) != 0);
     SetKey(PADKEY_R, (pad->button & kPadR) != 0);
-    SetKey(12, 0);
-    SetKey(16, 0);
+    SetKey(PADKEY_R2, 0);
+    SetKey(PADKEY_R3, 0);
     SetKey(PADKEY_L, (pad->button & kPadL) != 0);
-    SetKey(11, 0);
-    SetKey(15, 0);
+    SetKey(PADKEY_L2, 0);
+    SetKey(PADKEY_L3, 0);
     SetKey(17, 0);
     Controller__DeriveStickDirections(this);
 }
@@ -176,7 +169,6 @@ CInputMgr::CInputMgr() {
 CInputMgr::~CInputMgr() { CInputMgr__Shutdown(this); }
 
 extern "C" {
-
 int CInputMgr__Init(CInputMgr* manager) {
     for (int i = 0; i < CInputMgr::kNumDevices; i++) {
         manager->devices[i] = new InputDevicePad(i, manager);

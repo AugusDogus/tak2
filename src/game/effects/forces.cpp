@@ -6,8 +6,7 @@
 
 enum {
     kForceNextOffset = 0x84,        // of ForceEntry::next
-    kForceDefaultFlags = 0x31,      // masks of the things that a new force moves
-    kDebugWhite = 6                 // colour number of DebugDraw__Sphere_801BDB9C
+    kForceDefaultFlags = 0x31       // masks of the things that a new force moves
 };
 
 // Bits of the `effects` of each kind.

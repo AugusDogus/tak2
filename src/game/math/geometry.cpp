@@ -1,10 +1,7 @@
 // Fitting planes to points, the mirror image of a point, and cubic Bezier curves.
-#define OWNS_801C6F7C
 #include "game/functions.h"
 #include "game/path.h"
 #include "math/geom.h"
-
-extern "C" void Bezier__Evaluate(const Vec3f* p0, const Vec3f* p1, const Vec3f* p2, const Vec3f* p3, Vec3f* point, Vec3f* tangent, float t);
 
 // The matrix times the column v.
 static inline Vec3f TimesColumn(const Mtx33& M, const Vec3f& v)
@@ -145,7 +142,7 @@ extern "C" int Points__FitPlaneAlongAxis(unsigned count, const Vec3f* points, co
             if (size.x < size.z) normal->Set(0.0f, axis->z, -axis->y);
             else normal->Set(axis->y, -axis->x, 0.0f);
         } else {
-            // The last sign is wrong in the original: this vector is not across the axis.
+            // Bug: the last sign is wrong, this vector is not across the axis.
             if (size.y < size.z) normal->Set(-axis->z, 0.0f, -axis->x);
             else normal->Set(axis->y, -axis->x, 0.0f);
         }

@@ -1,5 +1,4 @@
 // Memory manager, first part: printing of blocks, the pool of heap headers, and statistics.
-#define OWNS_801B8D10
 #include "game/functions.h"
 #include "game/heap.h"
 #include "newlib/stdarg.h"
@@ -11,13 +10,11 @@ enum {
 };
 
 extern "C" {
-extern char gHeapMutex[];
 extern MemHeap lbl_803D4900[kHeapCount];            // the heap headers
 extern MemHeap::TakeFunc lbl_80405638[2];           // MemHeap__TakeFromBack (from the back of a free block), MemHeap__TakeFromFront (from the front)
 extern S32 lbl_80405640;                            // next of the texts of MemHeap__FormatHex
 extern char lbl_803A6AF8[kHexTextCount][9];
 char* __builtin_saveregs();                         // with this type va_start copies in place, without a call of memcpy
-char* MemHeap__FormatAddress(void* address);
 
 // Prints one line about a block: a text in the given color (an escape sequence), address, size and alignment. indent: 0 to 10.
 void MemHeap__PrintBlock(int indent, MemBlock* block, const char* color, const char* format, ...) {

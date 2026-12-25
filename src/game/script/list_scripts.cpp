@@ -108,7 +108,7 @@ void List__FillWithIntancesFromBaseName(ts_Actor* ts, int thread) {
     int count = 0;
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
-    if (name && strcasecmp(name, "")) count = LoadContext__FindInstancesByPrefix((char*)&gDataPath, list, name, 0, 0);
+    if (name && strcasecmp(name, "")) count = LoadContext__FindInstancesByPrefix(&gDataPath, (Array<GP(Instance)>*)list, name, 0, 0);
     if (owned && name) delete[] name;
     ts_PushInt(ts, thread, count);
 }
@@ -130,7 +130,7 @@ void List__FillWithNamedPointsFromBaseName(ts_Actor* ts, int thread) {
     int count = 0;
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
-    if (name && strcasecmp(name, "")) count = NamedPoint__FindAllByPrefix((char*)&gDataPath, list, name, 0);
+    if (name && strcasecmp(name, "")) count = NamedPoint__FindAllByPrefix(&gDataPath, (Array<NamedPoint*>*)list, name, 0);
     if (owned && name) delete[] name;
     ts_PushInt(ts, thread, count);
 }

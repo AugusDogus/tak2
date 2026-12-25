@@ -44,12 +44,12 @@ void Actor__GetNearestNamedPoint(ts_Actor* ts, int thread)
     const Vec3f& pos = ts->actorInfo.actor->pos;
     int i = 0;
     char pointName[0x100];
-    Vec3f* point;
-    for (; sprintf(pointName, "%s%d", name, i + 1), (point = NamedPoint__FindByName((char*)&gDataPath, pointName, 0)) != 0; i++) {
-        float distSq = LenSq(*point - pos);
+    NamedPoint* point;
+    for (; sprintf(pointName, "%s%d", name, i + 1), (point = NamedPoint__FindByName(&gDataPath, pointName, 0)) != 0; i++) {
+        float distSq = LenSq(point->pos - pos);
         if (distSq < nearestDistSq) {
             nearestDistSq = distSq;
-            nearest = *point;
+            nearest = point->pos;
         }
     }
     ts_PushFloat(ts, thread, nearest.x);

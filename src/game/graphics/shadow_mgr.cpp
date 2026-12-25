@@ -140,12 +140,12 @@ extern "C" int ShadowMgr__AddLight(unsigned id, HwLight* light, float size)
         ShadowMgr__ReleaseLightSlot(s, s->count);
         return 0;
     }
-    s->projections[s->count] = (PooledMatrix*)MatrixPool__Alloc((int)s);
+    s->projections[s->count] = MatrixPool__Alloc(s);
     if (!s->projections[s->count]) {
         ShadowMgr__ReleaseLightSlot(s, s->count);
         return 0;
     }
-    s->matrices[s->count] = (PooledMatrix*)MatrixPool__Alloc((int)s);
+    s->matrices[s->count] = MatrixPool__Alloc(s);
     if (!s->matrices[s->count]) {
         ShadowMgr__ReleaseLightSlot(s, s->count);
         return 0;
@@ -272,7 +272,7 @@ extern "C" void ShadowMgr__RenderShadowTextures(Shadow* s)
         HwLight* light = s->lights[i];   // not used, but the registers need it
         Vec3f eye;
         eye = s->instance->center + s->dirs[i];
-        Matrix__LookAt(&eye, &s->instance->center, &lbl_803D6148, (char*)&lbl_803D5FB8);
+        Matrix__LookAt(&eye, &s->instance->center, &lbl_803D6148, &lbl_803D5FB8);
         COPY_MTX(s->matrices[i]->mtx, lbl_803D5FB8);
         lbl_803D6038.Mul(s->instance->mtx, lbl_803D5FB8);
         MatrixStack__Select(kMatrixStack_Projection);

@@ -1,11 +1,8 @@
 // Random numbers. The state of a generator is one word, its seed.
-#define OWNS_801CDDE0
 #include "game/functions.h"
 #include "port/types.h"
 
 extern "C" {
-float Rand__Float(S32* seed);
-
 // Starts a generator; -1 takes the seed from rand().
 S32* Rand__Construct(S32* seed, int value) {
     if (value == -1) *seed = rand();

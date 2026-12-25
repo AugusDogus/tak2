@@ -14,7 +14,6 @@
 #include "game/world.h"
 
 extern "C" {
-extern char gAttrReader[];              // the settings of the level file
 extern S32 lbl_80404F74;                // 0 hides all plants
 extern S32 lbl_80405074;                // frame of the last Plant__RefreshParameters
 extern F32 lbl_8040506C;                // seconds until a plant may drop feathers again
@@ -100,7 +99,7 @@ int CPlant::Simple_v45()
 {
     inflateTimeLeft = 0.0f;
     plantScale = 1.0f;
-    sourceInstance = (Instance*)LoadContext__FindInstanceByName((char*)&gDataPath, PropertyStream__ReadInstanceName(gAttrReader), 0, 0);
+    sourceInstance = LoadContext__FindInstanceByName(&gDataPath, PropertyStream__ReadInstanceName(gAttrReader), 0, 0);
     if (!CSimple::Simple_v45()) return 0;
     category |= kLayer00000004;
     CSimple__SetSurfaceTypeByName(this, "wood", 0);

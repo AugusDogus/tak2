@@ -1,5 +1,4 @@
 // A pool of oscillators: values that swing around a base, fade and end on their own. Nothing in the game takes one from the pool.
-#define OWNS_80284100
 #include "game/functions.h"
 #include "game/check.h"
 #include "game/list.h"
@@ -45,9 +44,6 @@ SIZE_CHECK(OscillatorPool, 0x24);
 extern "C" {
 extern OscillatorPool lbl_803D6E88;
 extern F32 gSecPerTick;
-
-void Oscillator__Free(Oscillator* self);
-void Oscillator__Evaluate(Oscillator* self);
 
 int OscillatorPool__Initialize(int count)
 {

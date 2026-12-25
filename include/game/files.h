@@ -4,10 +4,15 @@
 // FileHandle (either of the two), File (whole file in memory, or a buffered writer), then the .dbl databases and the
 // LoadContext that finds a level's data in them. The type names are descriptive.
 #include "port/types.h"
+#include "math/geom.h"
 #include "game/check.h"
+#include "game/list.h"
+#include "game/pool.h"
 
 struct FileStream;
 struct FileHandle;
+struct ObbShape;
+struct SceneNode;
 
 // Values of gFileError
 enum FileError {
@@ -40,6 +45,20 @@ enum DvdOperation {
     kDvdWrite = 3
 };
 
+// DVDCommandBlock and DVDFileInfo of the SDK.
+struct DvdCommandBlock {
+    char unk_00[0x2C];
+    GP(void) userData;              // 0x2C
+};
+SIZE_CHECK(DvdCommandBlock, 0x30);
+struct DvdFileInfo {
+    DvdCommandBlock block;
+    U32 start;                      // 0x30, place on the disc
+    U32 length;                     // 0x34
+    GP(void) callback;              // 0x38
+};
+SIZE_CHECK(DvdFileInfo, 0x3C);
+
 // Open file on the disc.
 struct DvdFile {
     S32 flags;                      // 0x00, FileOpenFlags
@@ -52,27 +71,14 @@ struct DvdFile {
     S32 error;                      // 0x1C, FileError
     GP(DvdFile) prev;               // 0x20
     GP(DvdFile) next;               // 0x24
-    char info[0x2C];                // 0x28, start of the DVDFileInfo (0x3C bytes) for the DVD library
-    GP(DvdFile) self;               // 0x54, userData of the DVDFileInfo
-    S32 startAddr;                  // 0x58
-    S32 length;                     // 0x5C
-    GP(void) callback;              // 0x60, end of the DVDFileInfo
+    DvdFileInfo info;               // 0x28, userData points to this file
     S32 alignedSize;                // 0x64, part of readSize read directly into buffer
     S32 restSize;                   // 0x68, rest, read through a 32-byte block
     S32 unk_06C;                    // -1
 };
 SIZE_CHECK(DvdFile, 0x70);
-OFFSET_CHECK(DvdFile, self, 0x54);
+OFFSET_CHECK(DvdFile, info, 0x28);
 OFFSET_CHECK(DvdFile, alignedSize, 0x64);
-
-// The open disc files (lbl_803D40B4).
-struct DvdFileList {
-    GP(DvdFile) head;
-    GP(DvdFile) tail;
-    S32 unk_008;
-    S32 count;                      // 0x0C
-};
-SIZE_CHECK(DvdFileList, 0x10);
 
 // File in an Archive.
 struct ArchiveEntry {
@@ -96,6 +102,13 @@ enum ArchiveSearch {
     kArchiveOnly = 2,
     kArchiveDefault = 3
 };
+
+// One for each archive. Only the code that clears unk_080 is known.
+struct ArchiveRecord {
+    char unk_000[0x80];
+    S32 unk_080;
+};
+SIZE_CHECK(ArchiveRecord, 0x84);
 
 // Open archive of packed files.
 struct Archive {
@@ -214,21 +227,50 @@ enum ChunkType {
     kChunkModel21 = 0x21,
     kChunkModels22 = 0x22,          // 0x22, 0x23, 0x28: table of models
     kChunkModels23 = 0x23,
+    kChunkAiScript = 0x25,          // compiled script, from an .adb file
+    kChunkAnimScript = 0x26,        // the same, from an .sdb file
     kChunkModel27 = 0x27,
     kChunkModels28 = 0x28,
     kChunkInstances = 0x60,
+    kChunkInstanceGroups = 0x61,
     kChunkLodSets = 0x62,
-    kChunkParticleDefs = 0x66,
+    kChunkEmitterDefs = 0x64,
+    kChunkParticles = 0x65,
+    kChunkEffects = 0x66,
+    kChunkMaterials = 0x67,
     kChunkSceneTree = 0x68,
     kChunkPartitionVolumes = 0x69,
+    kChunkSwooshes = 0x6A,
+    kChunkSwooshGenerators = 0x6C,
     kChunkTextures = 0x82,
+    kChunkSurfaceTypes = 0x83,      // 0x83 to 0x8B, except 0x86 and 0x87: tables of names
+    kChunkEmitterNames = 0x84,
+    kChunkEffectNames = 0x85,
     kChunkTextures86 = 0x86,
+    kChunkAnimatedTexture = 0x87,   // TextureAnimFile
+    kChunkParticleNames = 0x88,
+    kChunkSwooshNames = 0x8A,
+    kChunkSwooshGeneratorNames = 0x8B,
+    kChunkLevelEmitters = 0x90,     // the emitters that a level starts with
     kChunkKeyCurves = 0x92,
     kChunkAnimations = 0x100,
+    kChunkMirrorTable = 0x101,      // bones of the other side
+    kChunkMirrorGroups = 0x103,
+    kChunkLights = 0x200,
     kChunkNamedPoints = 0x201,
     kChunkPaths = 0x203,
+    kChunkInstanceItems = 0x205,
+    kChunkTextureAnimations = 0x209,    // text: texture animations of the instances
+    kChunkSoundBank = 0x302,
     kChunkXml = 0x400,
+    kChunkLevelSettings = 0x402,    // values of a .env file, for a PropertyStream
+    kChunkCutsceneScript = 0x403,
+    kChunkPackedVariables = 0x404,  // values of the .var files of a world
     kChunkFile = 0x500,             // any other file, for File__Open_801BF5C4
+    kChunkEnvSounds = 0x600,
+    kChunkEnvZones = 0x601,
+    kChunkLightGlows = 0x608,
+    kChunkWaterSurfaces = 0x610,
     kChunkDatabase = 0x998,         // the following chunks belong to the file named in the data
     kChunkSkipped = 0x999
 };
@@ -287,7 +329,7 @@ struct DatabaseFile {
     U16 particleGroup;              // 0x02, from ParticleMgr__AllocateGroupId
     GP(char) data;                  // 0x04, file buffer when it is kept
     S32 dataSize;                   // 0x08, used part of data
-    S32 unk_00C;
+    S32 bufferSize;                 // 0x0C, bytes in data before the file was parsed
     unsigned persistent : 1;        // 0x10, unloaded only when forced
     unsigned unk_010_1 : 1;         // set by fn_8027534C
     unsigned unk_010_2 : 1;
@@ -349,6 +391,7 @@ enum DatabaseObjectKind {
     kObjectModel = 9,               // ModelRef::model, registered under its file name
     kObjectDatabaseFile = 0xC,
     kObjectLodSet = 0xD,            // ModelRef::lods
+    kObjectAnimScript = 0xF,        // code of an animation script
     kObjectFile = 0x12,
     kObjectCompressedBlock = 0x14
 };
@@ -358,12 +401,21 @@ enum {
     kRecordAny = 0xFFFE             // DatabaseQuery::type that accepts all
 };
 
+// DatabaseObjectEntry::flags
+enum { kEntryPermanent = 4 };
+
+// DatabaseRecord::flags
+enum {
+    kRecordOwnsData = 1,            // free data with the record
+    kRecordPermanent = 2
+};
+
 // Part of a registered object: a chunk of a DatabaseFile, or a name.
 struct DatabaseRecord {
     GP(DatabaseRecord) next;
     GP(char) data;                  // 0x04, the chunk or the name itself
     U16 type;                       // 0x08, ChunkType or kRecordName
-    U16 flags;                      // 0x0A, 1: free data with the record
+    U16 flags;                      // 0x0A, kRecordOwnsData, kRecordPermanent
     char name[0x20];                // 0x0C
     S32 id;                         // 0x2C
     S32 size;                       // 0x30
@@ -382,7 +434,7 @@ struct DatabaseObjectEntry {
     GP(DatabaseObjectEntry) next;
     GP(void) object;                // 0x04
     U16 kind;                       // 0x08, DatabaseObjectKind
-    U16 flags;                      // 0x0A
+    U16 flags;                      // 0x0A, kEntryPermanent
     DatabaseRecordList records;     // 0x0C
 };
 SIZE_CHECK(DatabaseObjectEntry, 0x18);
@@ -426,14 +478,51 @@ OFFSET_CHECK(Database, query, 0x34);
 
 // ---- Level data ----
 
-// Partition volume of a chunk kChunkPartitionVolumes, only the fields of the loader.
-struct PartitionVolume {
-    char unk_000[0x84];
-    U32 flags;                      // 0x84, 4: loaded
-    S32 unk_088;
-    S32 fileNumber;                 // 0x8C
+// Entry of a chunk kChunkNamedPoints.
+struct NamedPoint {
+    Vec3f pos;
+    char name[0x20];                // 0x0C
 };
+SIZE_CHECK(NamedPoint, 0x2C);
+
+// PartitionVolume::flags
+enum PartitionVolumeFlags {
+    kVolumeSkipped = 1,             // not tested for the camera
+    kVolumeActive = 2,              // the camera is in it or in a neighbour
+    kVolumeLoaded = 4               // the scene tree is there; always set without a file
+};
+
+// Box of the level with the part of the scene tree that is shown while the camera is in it or in a neighbour
+// (kChunkPartitionVolumes). The last one of a table can be boundless: it takes what is in none of the others.
+struct PartitionVolume {
+    struct Neighbour {
+        union {
+            S32 index;              // in the file
+            GP(PartitionVolume) volume;
+        };
+        S32 unk_04;
+    };
+    Aabb bounds;                    // 0x00
+    char name[0x20];                // 0x18
+    GP(ObbShape) box;               // 0x38, made by PartitionVolume__Fixup
+    Vec3f half;                     // 0x3C, size of the box
+    char unk_048[0xC];
+    Mtx33 rot;                      // 0x54
+    Vec3f pos;                      // 0x78
+    U32 flags;                      // 0x84, PartitionVolumeFlags
+    union {
+        U32 nodeIndex;              // 0x88, in the file: which child of the root
+        GP(SceneNode) node;
+    };
+    S32 fileNumber;                 // 0x8C, of the Partition, -1 when it is a part of the level file
+    U32 neighbourCount;             // 0x90
+    Neighbour neighbours[1];        // 0x94
+};
+OFFSET_CHECK(PartitionVolume, box, 0x38);
+OFFSET_CHECK(PartitionVolume, rot, 0x54);
+OFFSET_CHECK(PartitionVolume, flags, 0x84);
 OFFSET_CHECK(PartitionVolume, fileNumber, 0x8C);
+OFFSET_CHECK(PartitionVolume, neighbours, 0x94);
 
 // Part of the level that is loaded while the player comes near.
 struct Partition {
@@ -441,22 +530,67 @@ struct Partition {
     GP(Partition) next;             // 0x04
     GP(PartitionVolume) volume;     // 0x08
     GP(DatabaseFile) database;      // 0x0C
-    S32 collision;                  // 0x10, result of CCollisionMgr__AddSection
+    GP(void) collision;             // 0x10, result of CCollisionMgr__AddSection
     GP(char) buffer;                // 0x14
     S32 bufferSize;                 // 0x18
     F32 timeLeft;                   // 0x1C, seconds until it is unloaded when it is not wanted
+
+    ~Partition();                   // Partition__Destroy, unloads the database or frees the buffer
 };
 SIZE_CHECK(Partition, 0x20);
 
-struct PartitionList {
-    GP(Partition) head;
-    GP(Partition) tail;
-    S32 owns;                       // 0x08, delete a node when it is removed
-    S32 count;                      // 0x0C
-};
+typedef List<Partition> PartitionList;
 SIZE_CHECK(PartitionList, 0x10);
 
-struct PartitionPool;               // free-list pool of Partition nodes
+// Free-list pool of partitions.
+struct PartitionPool : NodePool<Partition> {
+    PartitionPool(int perBlock, int initial) : NodePool<Partition>(perBlock, initial) {}
+    // NodePool::Grow, but with one return for both failures: the inlined code of Alloc needs it.
+    int Grow(int count)
+    {
+        GP(Partition) block = PORT_NEW_ARR(Partition, count);
+        if (!block || !blocks->Add(block)) return 0;
+        Partition* first;
+        Partition* last;
+        Partition* p = block;
+        for (unsigned i = 0; i < (unsigned)count; i++) {
+            if (i == 0) first = p;
+            if ((int)i == count - 1) last = p;
+            Partition* following = p + 1;
+            p->prev = following;
+            p = following;
+        }
+        last->prev = head;
+        head = first;
+        return 1;
+    }
+    Partition* Alloc()
+    {
+        if (!blocks) Init(perBlock);
+        if (!head) {
+            if (!perBlock || !Grow(perBlock)) return 0;
+        }
+        Partition* p = head;
+        head = p->prev;
+        return p;
+    }
+    Partition* New()
+    {
+        Partition* p = Alloc();
+        if (!p) return 0;
+        p->database = 0;
+        p->buffer = 0;
+        return p;
+    }
+    void Free(Partition* p)
+    {
+        if (p) {
+            p->~Partition();
+            p->prev = head;
+            head = p;
+        }
+    }
+};
 
 struct PartitionCallback {
     GP(PartitionCallback) prev;
@@ -464,12 +598,7 @@ struct PartitionCallback {
     GFN(void, func, (void*));       // 0x08
     GP(void) arg;                   // 0x0C
 };
-struct PartitionCallbackList {
-    GP(PartitionCallback) head;
-    GP(PartitionCallback) tail;
-    S32 owns;                       // 0x08
-    S32 count;                      // 0x0C
-};
+typedef List<PartitionCallback> PartitionCallbackList;
 
 // Directory that models are loaded from, the level's own database, and its partitions.
 struct LoadContext {
@@ -495,8 +624,21 @@ OFFSET_CHECK(LoadContext, loaded, 0x114);
 OFFSET_CHECK(LoadContext, reading, 0x158);
 OFFSET_CHECK(LoadContext, callbacks, 0x168);
 
+// Reader of the level settings (Worlds\\NAME\\NAME.env). The file holds the values without their names.
+struct PropertyStream {
+    GP(char) cursor;                // next value, 0 when no file is open
+    GP(char) start;                 // 0x04
+    S32 unk_08;                     // 0 while the environment reads the actors, no reader is known
+    S32 restart;                    // 0x0C
+
+    int IsOpen() const { return cursor != 0; }
+    char* Cursor() const { return cursor; }
+};
+SIZE_CHECK(PropertyStream, 0x10);
+
 extern "C" {
 extern LoadContext gDataPath;
+extern PropertyStream gAttrReader[];     // the only one; an array, so that its name is the pointer the functions take
 extern GP(DatabaseFile) gLevelDbl[];    // the same word as gDataPath.database
 
 extern S32 gFileError;              // FileError
@@ -504,21 +646,25 @@ extern S32 gUseGcnDataDir;          // prefix names with DATA_GCN or DATA
 extern char lbl_803A6960[];         // root directory of File__BuildPath
 extern char lbl_803D3CA0[];         // last name under DATA_GCN
 extern char lbl_803D3DA0[];         // last name under DATA
-extern DvdFileList lbl_803D40B4;
+extern List<DvdFile> lbl_803D40B4;  // the open disc files
 extern char lbl_803D48C0[];         // aligned block for the end of a disc read
 
 extern GP(Archive) lbl_804055E0;
 extern S32 lbl_804055E4;            // number of archives
 extern GP(FileStream) lbl_804055E8;
 extern S32 lbl_804055EC;            // number of streams
+extern S32 lbl_804055F0;            // only ever cleared, by FileStream__ShutdownPools
 extern S32 lbl_804055F4;            // ArchiveSearch
 extern S32 lbl_8040560C;            // number of handles
 extern GP(FileHandle) lbl_80405610;
+extern GP(ArchiveRecord) lbl_80405614;
+extern S32 lbl_80405618;            // number of archive records
 extern GP(FileHandle) lbl_8040561C; // log of the opened files
 extern S32 lbl_80405620;            // bytes read through streams
 extern GP(PathRemap) lbl_80405680;
 
 extern DBFileMgr lbl_803D6DE0;
+extern S32 lbl_80406070;            // the numbers in the file that is loaded are little-endian
 extern Database lbl_803D6D58;
 }
 

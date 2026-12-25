@@ -13,7 +13,6 @@
 enum { kEventTouched = 0x027 };
 
 extern "C" {
-extern char gAttrReader[];              // reader of the level settings
 extern char lbl_80344EA0[];             // vtable of PooledObject
 extern char lbl_803736A8[];             // vtable of ObbObbPair
 extern S8 lbl_803A1360[4][6];           // guitar chords: pitch of each string
@@ -96,10 +95,10 @@ int CZipline::Simple_v45()
         char* attachName = Attr__ReadString(gAttrReader, "zipline_attach_name", "attach_name");
         if (attachType && *attachType && attachName && *attachName) {
             if (strcasecmp(attachType, "point") == 0) {
-                Vec3f* point = NamedPoint__FindByName((char*)&gDataPath, attachName, 0);
+                Vec3f* point = &NamedPoint__FindByName(&gDataPath, attachName, 0)->pos;
                 if (point) to = *point;
             } else if (strcasecmp(attachType, "instance") == 0) {
-                Instance* instance = (Instance*)LoadContext__FindInstanceByName((char*)&gDataPath, attachName, 0, 0);
+                Instance* instance = LoadContext__FindInstanceByName(&gDataPath, attachName, 0, 0);
                 if (instance) to = instance->mtx.Pos();
             }
         }

@@ -26,7 +26,7 @@ void DistortionWave__Init(WaterSignal* signal, int type, float freq, float amp) 
     signal->amp = amp;
     signal->type = type;
     signal->freq = freq;
-    if (type == kWaterSignal_FastNoise || type == kWaterSignal_FastSmoothNoise) NoiseTable__Fill(&signal->noise, freq, 128);
+    if (type == kWaterSignal_FastNoise || type == kWaterSignal_FastSmoothNoise) NoiseTable__Fill((NoiseTable*)&signal->noise, freq, 128);
 }
 }
 

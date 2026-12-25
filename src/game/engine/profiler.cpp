@@ -1,6 +1,5 @@
 // The millisecond timer with the average frame time, and the profiler: named sections of the frame that are timed
 // over the last 15 frames and drawn as bars.
-#define OWNS_801BC4C0
 #include "game/functions.h"
 #include "game/engine.h"
 #include "game/heap.h"
@@ -21,10 +20,6 @@ enum {
 };
 
 extern "C" {
-extern S32 lbl_8040564C;            // a recording is played back: the time is lbl_80405650
-extern S32 lbl_80405650;            // milliseconds, from the recording
-extern F32 gSecPerTick;             // average length of a frame in seconds, at most 0.1
-extern U32 lbl_80405658;            // result of the last Timer__GetMilliseconds
 extern S32 lbl_8040567C;            // the timer has never been started
 extern S32 lbl_80405F44;            // next entry of lbl_803D49B8
 extern long long lbl_80405F58;      // start of the timer, in ticks
@@ -42,13 +37,6 @@ extern S32 lbl_80405F64;            // sections registered
 
 extern U32 lbl_803A6B1C[kSectionColors];                // colours of the bars, RGBA
 extern GP(const char) lbl_803A6B34[kSectionColors];     // and their names
-
-long long OSGetTime();
-void Profiler__InitTimingBars();
-int Profiler__SetName(int id, const char* name, int overlapping);
-void Profiler__Start(int id);
-void Profiler__Stop(int id);
-void Profiler__AccumulateSection(int id);
 
 // Starts the timer at 0.
 void Timer__Init() {

@@ -122,7 +122,7 @@ void DinkPhoenix__FindRandomNamedPoint(ts_Actor* ts, int thread) {
     if (count <= 9) do {    // a while loop comes out in another order
         char pointName[0x100];
         sprintf(pointName, "%s%d", name, count + 1);
-        Vec3f* point = NamedPoint__FindByName((char*)&gDataPath, pointName, 0);
+        Vec3f* point = &NamedPoint__FindByName(&gDataPath, pointName, 0)->pos;
         if (!point) break;
         points[count++] = *point;
     } while (count <= 9);

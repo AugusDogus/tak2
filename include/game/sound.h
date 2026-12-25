@@ -4,6 +4,7 @@
 #include "game/array.h"
 #include "game/collision.h"
 #include "game/check.h"
+#include "game/files.h"                  // DvdFileInfo
 #include "game/list.h"
 #include "game/offset.h"
 #include "game/pool.h"
@@ -290,20 +291,6 @@ struct AramRequest {
     char unk_08[0x18];
 };
 SIZE_CHECK(AramRequest, 0x20);
-
-// DVDCommandBlock and DVDFileInfo of the SDK.
-struct DvdCommandBlock {
-    char unk_00[0x2C];
-    GP(void) userData;          // 0x2C
-};
-SIZE_CHECK(DvdCommandBlock, 0x30);
-struct DvdFileInfo {
-    DvdCommandBlock block;
-    U32 start;                  // 0x30, place on the disc
-    U32 length;
-    GP(void) callback;
-};
-SIZE_CHECK(DvdFileInfo, 0x3C);
 
 // Head of a .dsp file (the SDK's DSPADPCM tool writes it).
 struct DspAdpcmHeader {

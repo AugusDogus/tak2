@@ -59,8 +59,36 @@ SIZE_CHECK(MemHeap, 0x28);
 OFFSET_CHECK(MemHeap, size, 0x14);
 OFFSET_CHECK(MemHeap, lowWater, 0x24);
 
+// Settings (written by CEngine::Init before the start) and state of the runtime (descriptive name).
+struct RuntimeInfo {
+    U32 heapSize;                   // 0x00, 40 MB by default, then all of the free main memory
+    S32 heapHandles;                // 0x04, only printed
+    GP(void) heapBase;              // 0x08
+    GP(MemHeap) mainHeap;           // 0x0C
+    S32 heapReady;                  // 0x10
+    GP(const void) mainHeapPools;   // 0x14, EngineConfig::mainHeapPools, for MemPool__Create, which ignores it
+    GP(MemHeap) virtualHeap;        // 0x18
+    GP(const void) virtualHeapPools;    // 0x1C, the same for the virtual heap
+    U8 messageBufferValue;          // 0x20, for Debug__InitializeMessageBuffer
+    S32 unk_024;                    // for fn_801B8620
+    S32 openFiles;                  // 0x28, size of the pools of streams and of handles
+    S32 archives;                   // 0x2C
+    S32 tasks;                      // 0x30
+    S32 profilerSections;           // 0x34
+    S32 state;                      // 0x38, RuntimeState
+};
+SIZE_CHECK(RuntimeInfo, 0x3C);
+OFFSET_CHECK(RuntimeInfo, openFiles, 0x28);
+
+enum RuntimeState {
+    kRuntimeRunning = 0x87654321,
+    kRuntimeStopped = 0x12345678
+};
+
 #ifndef TAK2_HOST
 extern "C" {
+extern RuntimeInfo gHeapInfo;
+extern char gHeapMutex[];           // OSMutex
 extern GP(MemHeap) gCurMemPool;     // MemAlloc takes memory from this heap
 extern GP(MemHeap) gFreeMemPools;   // unused headers
 extern GP(MemHeap) gMemPoolList;    // heaps in use

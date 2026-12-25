@@ -4,9 +4,6 @@
 #include "game/collision.h"
 #include "game/pool.h"
 
-// Vtable 0x8037FBC8, see game/collision.h for the other arrays of this kind.
-extern template struct PooledArray<Segment>;
-
 // The edges of the triangles that a ray hit, each edge once (descriptive name).
 struct HitEdges {
     GP(MarkPool) pool;
@@ -153,7 +150,7 @@ int TerrainMeshPart__Destroy(TerrainMeshPart* self) { return TerrainMesh__Unregi
 TerrainMesh* TerrainMesh__Load(void* level, U32* layers)
 {
     int size;
-    U32* sizes = (U32*)dblFindSection(640, "1000", level, (int)&size);
+    U32* sizes = (U32*)dblFindSection(640, "1000", (DatabaseFile*)level, &size);
     if (!sizes || !size) return 0;
     for (int i = 0; i < 32; i++) sizes[i] = Swap(sizes[i]);
     return TerrainMesh__Construct((TerrainMesh*)operator new(sizeof(TerrainMesh)), layers, sizes, (char*)(sizes + 32), level);

@@ -1,5 +1,4 @@
 // Cuts a segment with a rectangle in x and z (ClipRect): one function for each pair of regions that the two ends can be in.
-#define OWNS_801C6F7C
 #include "game/functions.h"
 #include "math/clip_rect.h"
 #include "math/geom.h"

@@ -116,7 +116,7 @@ extern "C" {
 TerrainQuadtree* TerrainQuadtree__Load(void* level, U32* layers)
 {
     int size;
-    QuadtreeFile* file = (QuadtreeFile*)dblFindSection(641, "1000", level, (int)&size);
+    QuadtreeFile* file = (QuadtreeFile*)dblFindSection(641, "1000", (DatabaseFile*)level, &size);
     if (file == 0) return 0;
     if (size == 0) return 0;
     char* trees = (char*)(file + 1);

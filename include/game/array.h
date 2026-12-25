@@ -9,7 +9,8 @@
 #else
 extern "C" {
 void* memset(void*, int, unsigned int);
-void* memcpy(void*, const void*, ...);   // the original calls it without a prototype (crclr cr1eq)
+void* memcpy(void*, const void*, ...);   // most files of the original call it without a prototype (crclr cr1eq)
+void* CopyBytes(void* to, const void* from, unsigned size) asm("memcpy");   // the others have one
 void* memmove(void*, const void*, unsigned int);
 }
 #endif

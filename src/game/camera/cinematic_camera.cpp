@@ -31,7 +31,7 @@ extern "C" float CameraEase__Evaluate(CameraEase* self, float t)
             Vec4f p;
             // The time along the Bezier segment is not linear: one step towards the point with the wanted time.
             for (int step = 0; step < 1; step++) {
-                Bezier__Evaluate(&self->curve->keys[i - 3], &self->curve->keys[i - 2], &self->curve->keys[i - 1], &self->curve->keys[i], &p, 0,
+                Bezier__Evaluate(&self->curve->keys[i - 3], &self->curve->keys[i - 2], &self->curve->keys[i - 1], &self->curve->keys[i], (Vec3f*)&p, 0,
                             (t - startTime) / length);
                 t += t - p.x;
                 value = p.Ref().y;
@@ -68,7 +68,7 @@ extern "C" void CameraTrackArray__Evaluate(CameraTrackArray* self, Vec3f* point,
             if (Abs(length) < 1e-07f) s = 1.0f;
             else s = (t - start) / length;
             Vec3f* points = self->keys;
-            Bezier__Evaluate(&points[i * 3 + 3], &points[i * 3 + 4], &points[i * 3 + 5], &points[i * 3 + 6], point, (int)tangent, s);
+            Bezier__Evaluate(&points[i * 3 + 3], &points[i * 3 + 4], &points[i * 3 + 5], &points[i * 3 + 6], point, tangent, s);
             break;
         }
     }
@@ -92,7 +92,7 @@ void TrackCamera::ComputeMatrix(Mtx44* out)
             delete (char*)script;
             script = 0;
             scriptDone = 0;
-            if (doneMessage) CEventDispatcher__Send((char*)&gEvents, doneMessage, 0, 0, 0);
+            if (doneMessage) CEventDispatcher__Send(&gEvents, doneMessage, 0, 0, 0);
         } else {
             ts_Advance(script, TS_THREAD_AI, (U16)(gTime.dt * (float)kScriptTicksPerSecond));
         }

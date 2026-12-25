@@ -1,6 +1,5 @@
 // Construction of the event system, the load context and the shared random generator before main, and some small inline
 // functions of the classes in this part of the engine.
-#define OWNS_801CDDE0
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/events.h"
@@ -16,12 +15,7 @@ public:
     virtual ~UnusedOwnedObject();
 };
 
-enum { kDefaultInitPriority = 0xFFFF };
-
 extern "C" {
-extern S32 lbl_80405F88;            // seed of the shared random generator
-S32* Rand__Construct(S32* seed, int value);
-
 // The function g++ makes for the globals of a file: constructors if `construct` is set, else destructors.
 void EngineGlobals__ConstructOrDestroyStatics(int construct, int priority) {
     if (priority != kDefaultInitPriority) return;
@@ -31,7 +25,7 @@ void EngineGlobals__ConstructOrDestroyStatics(int construct, int priority) {
         LoadContext__Construct(&gDataPath);
         Rand__Construct(&lbl_80405F88, -1);
     } else {
-        LoadContext__Destroy((char*)&gDataPath, 2);
+        LoadContext__Destroy(&gDataPath, 2);
         CEventDispatcher__Destroy(&gEvents, 2);
     }
 }

@@ -6,8 +6,6 @@
 #include "game/query.h"
 
 // Colours of the debug lines and points
-enum DebugColor { kDebugRed = 0, kDebugGreen = 1, kDebugCyan = 3 };
-
 extern "C" {
 // Bounds of the knots of all paths created so far, and the square around them; lbl_803D5768 moves the middle of the shorter side to
 // that of the longer one. Nothing else in the game reads these.

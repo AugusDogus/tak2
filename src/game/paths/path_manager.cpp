@@ -5,7 +5,6 @@
 #include "game/variables.h"
 
 extern "C" {
-extern const char _ctype_[];            // character classes of the C library; bit 0: upper case
 extern GP(char) lbl_804057DC[1];        // names of the only paths to draw, no limit if the first is 0; never set
 
 int CreateBoolVariable(CConsole* console, const char* section, const char* name, S32* value, int, int, int) asm("VarBool__Create");
@@ -84,12 +83,6 @@ float Path__DistanceSquaredToSegment(Path* self, const Vec3f* p, const Vec3f* a,
     if (along) *along = t;
     return LenSq(d);
 }
-}
-
-static inline int ToLower(int c)
-{
-    if ((_ctype_ + 1)[(unsigned)c] & 1) c += 'a' - 'A';
-    return c;
 }
 
 // Compares two names without regard to case up to the end of the shorter one: 0 if one starts with the other.

@@ -1,16 +1,7 @@
 // The heaps behind MemAlloc, MemFree and the operators new and delete: up to four regions of memory, each with a list of
 // free blocks in address order. Block sizes are multiples of 4 and at least 0x3C.
-#define OWNS_801B9F00
 #include "game/functions.h"
 #include "game/heap.h"
-
-// The start of the runtime settings (RuntimeInfo in runtime.cpp).
-struct RuntimeHeapInfo {
-    U32 heapSize;
-    S32 heapHandles;
-    GP(void) heapBase;
-    GP(MemHeap) mainHeap;
-};
 
 enum {
     kMinPayload = 0x3C,
@@ -23,32 +14,16 @@ enum {
 };
 
 extern "C" {
-extern RuntimeHeapInfo gHeapInfo;
-extern char gHeapMutex[];           // OSMutex
 extern S32 lbl_80405634;            // always 0
 extern MemHeap::TakeFunc lbl_8040563C;      // MemHeap__TakeFromFront
 extern MemHeap::FindFunc lbl_803A6AD4[];    // MemHeap__FindBestFit, MemHeap__FindLastFit, fn_801BB2BC, fn_801BB2DC
 void* OSGetArenaLo();
 void OSSetArenaLo(void* start);
-void* CopyBytes(void* to, const void* from, unsigned size) asm("memcpy");
-
-U32* MemAlloc(int size, int align);
-int MemHeap__IsRegistered(MemHeap* heap);
-MemHeap* MemHeap__FindRegion(MemHeap* heap, void* address);
-int MemHeap__RoundUpAlignment(unsigned align);
-void MemHeap__AddRegion(MemHeap* heap, void* start, unsigned size);
-MemBlock* MemHeap__InsertFreeBlock(MemHeap* heap, MemBlock* block, int, int);
-char* MemResizeAligned(char* memory, int newSize, unsigned align);
-void MemHeap__SetLowWaterTracking(MemHeap* heap, int on);
-void MemHeap__ResetLowWaterMark(MemHeap* heap);
-MemBlock* MemHeap__FindFirstFit(MemHeap* heap, int size, unsigned align);
-MemBlock* MemHeap__FindLastFit(MemHeap* heap, int size, unsigned align);
-void MemHeap__PrintFreeBlocks(MemHeap* heap);
 }
 
 // Stops the program. The word is not a valid instruction.
 #define TRAP() asm volatile (".long 1")
-// The do { } while (0) blocks here and below stand for macros of the original; without them the registers differ.
+// The do { } while (0) blocks here and below come from macros; without them the code differs.
 #define ASSERT(c) do { if (!(c)) TRAP(); } while (0)
 
 // Bytes to skip behind the header to reach the first aligned address.
@@ -85,8 +60,8 @@ static inline char* End(MemBlock* block) {
     }
 
 extern "C" {
-// Makes a heap of the memory at `base`. The last three arguments of the callers are ignored.
-MemHeap* MemPool__Create(unsigned base, unsigned size, unsigned flags, const char* name, int, int, int) {
+// Makes a heap of the memory at `base`. The number of handles, `isVirtual` and the table of block pools are ignored.
+MemHeap* MemPool__Create(unsigned base, unsigned size, unsigned flags, const char* name, int handles, int isVirtual, const void* pools) {
     MemHeap* heap = gFreeMemPools;
     if (!heap) TRAP();
     gFreeMemPools = heap->next;
@@ -156,7 +131,7 @@ static inline MemBlock* FindBlock(int size, int align) {
 }
 
 // Allocates from the current heap. If no block is large enough, prints the free blocks and returns 0.
-U32* MemAlloc(int size, int align) {
+void* MemAlloc(int size, int align) {
     int error = 0;
     do { OSLockMutex(gHeapMutex); } while (0);
     ASSERT(!error);
@@ -429,7 +404,7 @@ char* MemResizeAligned(char* memory, int newSize, unsigned align) {
 }
 
 // Frees an allocation. Returns 0 if it belongs to no heap; the mutex stays locked in this case.
-int MemFree(char* memory) {
+int MemFree(void* memory) {
     OSLockMutex(gHeapMutex);
     if (!memory) {
         TRAP();
@@ -603,9 +578,9 @@ MemBlock* MemHeap__TakeFromBack(MemHeap* heap, MemBlock* block, int wanted, unsi
 // Prints the free blocks.
 void MemHeap__PrintFreeBlocks(MemHeap* heap) {
     for (MemBlock* block = heap->freeList; block; block = block->next) {
-        int prev = MemHeap__FormatAddress(block->prev);
-        int next = MemHeap__FormatAddress(block->next);
-        MemHeap__PrintBlock(6, block, (int)"\x1b[32m", "FreeBlock (p:%s, n:%s)", prev, next);
+        char* prev = MemHeap__FormatAddress(block->prev);
+        char* next = MemHeap__FormatAddress(block->next);
+        MemHeap__PrintBlock(6, block, "\x1b[32m", "FreeBlock (p:%s, n:%s)", prev, next);
     }
 }
 
@@ -646,14 +621,14 @@ void* Heap_NewArray(unsigned size) {
 // The operator delete. Memory that is not from a heap (also 0) is ignored.
 void Heap_Delete(void* memory) {
     if (HasMainHeap()) {
-        if (MemHeap__FindRegion(gMemPoolList, memory)) MemFree((char*)memory);
+        if (MemHeap__FindRegion(gMemPoolList, memory)) MemFree(memory);
     }
 }
 
 // The operator delete[].
 void Heap_DeleteArray(void* memory) {
     if (HasMainHeap()) {
-        if (MemHeap__FindRegion(gMemPoolList, memory)) MemFree((char*)memory);
+        if (MemHeap__FindRegion(gMemPoolList, memory)) MemFree(memory);
     }
 }
 

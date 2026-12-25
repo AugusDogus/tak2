@@ -1,5 +1,4 @@
 // The last of the functions that bind a value of a tuning table to its name (the others are before it in the game).
-#define OWNS_801CDDE0
 #include "game/functions.h"
 #include "game/variables.h"
 
@@ -10,7 +9,7 @@ void DynamicBoneChainParams__RegisterRealVariable(TuningTable* table, F32* targe
                                                   float min, float max, int changeEvent) {
     *target = value;
     if (table->name) {
-        VarRealUnit__CreateWithUnit(gConsole, (int)table->name, (int)name, target, 1, 0, changeEvent, (int)table, value, min, max);
+        VarRealUnit__CreateWithUnit(gConsole, table->name, name, target, UNIT_INVERSE_REAL, 0, changeEvent, table);
     }
 }
 }

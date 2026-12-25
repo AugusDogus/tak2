@@ -1,5 +1,4 @@
 // Which actors a save game keeps, and the three save files on the memory card.
-#define OWNS_80073EAC
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/avatar.h"
@@ -11,20 +10,9 @@
 
 extern "C" {
 extern const char* lbl_8039AA8C[];      // "Tak2a.sav", "Tak2b.sav", "Tak2c.sav"
-int SaveGame__GetSlotBlocks(SaveGame* self, int slot);
 }
 
 enum { kNumSaveSlots = 3 };
-
-// How the save game treats an actor, also SavedActor::kind.
-enum ActorSaveKind {
-    kSavePickup = 0,
-    kSaveAvatar = 1,
-    kSaveMissile = 2,
-    kSaveSimple = 3,
-    kSaveGyreCatapult = 4,      // the catapults of Gyre Mountain, not saved
-    kSaveNothing = 5
-};
 
 // The class itself, not one derived from it.
 static inline int IsExactly(U32 type, const TypeId* id)

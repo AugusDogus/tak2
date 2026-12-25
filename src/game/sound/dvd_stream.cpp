@@ -1,5 +1,6 @@
 // Streams that the disc hardware plays by itself (.adp files). There can be only one at a time.
 #include "game/functions.h"
+#include "game/files.h"
 #include "game/sound.h"
 #include "game/offset.h"
 

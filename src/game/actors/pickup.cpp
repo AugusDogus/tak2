@@ -64,7 +64,6 @@ extern "C" {
 extern S32 lbl_80405F88;                // random seed
 extern S32 lbl_803D6A94[];              // number of the frame that is drawn, compare InstanceInfo::drawnFrame
 extern Vec3f lbl_803D613C[];            // zero
-extern char gAttrReader[];              // reader of the level settings
 extern GP(const char) lbl_80405060[2];  // surface names: "pickup", "fish"
 extern UnlockableId lbl_80375F20[30];
 extern S32 lbl_80405068;                // lbl_803BF67C is filled
@@ -83,7 +82,6 @@ CSimple* CreateFromType(const char* type, const char* model, const char* modelPa
 #define SPAWN_EFFECT(self, name) \
     ParticleEffect__Spawn(name, &(self)->CActor::pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0)
 
-static inline Flags Not(const Flags& f) { Flags r(~f.v); return r; }
 static inline Flags With(const Flags& f, U32 layer) { Flags r(0); r.v = f.v | layer; return r; }
 static inline int Level() { return gWorld->setup->level; }
 // About to be deleted, and nothing holds it back.
@@ -214,7 +212,7 @@ int CPickup::Simple_v45()
     fuseTime = 0.0f;
     blinkTime = 0.0f;
     category |= kLayer02000000.Plus(kLayer00000020).Plus(kLayer00000004).Plus(kLayer00000400);
-    category &= Not(kLayer01000000);
+    category &= ~kLayer01000000;
     taken = 0;
     unk_5E4 = 0;
     deathEvents |= EVENT_TO_AVATARS;
@@ -314,7 +312,7 @@ int CPickup::Simple_v45()
     }
     if (info->flags & (kPickupMoves | kPickupHeld)) SceneMgr__ReattachInstance(ts, 0);
     breakable = (info->flags >> 16) & 1;    // kPickupBreakable
-    if (breakable) CEventDispatcher__Register((char*)&gEvents, (char*)(EventHandler*)this, EVENT_TO_ACTORS);
+    if (breakable) CEventDispatcher__Register(&gEvents, this, EVENT_TO_ACTORS);
     if (info && info->loopSound && *info->loopSound) sounds->PlaySoundNoOffset(info->loopSound);
     magnetDelay = MagnetDelay(kind);
     return 1;

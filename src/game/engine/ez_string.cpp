@@ -1,11 +1,7 @@
 // EzString, a text on the heap, and the null-safe character functions it is built on.
-#define OWNS_802D6350
 #include "game/functions.h"
 #include "game/array.h"
 #include "game/string.h"
-
-extern "C" const char _ctype_[];            // character classes of the C library, entry 0 is EOF
-enum { kCtypeUpper = 1 };
 
 // Length of a text, 0 for a null pointer.
 extern "C" int EzString__StrLen(const char* s)
@@ -51,12 +47,6 @@ extern "C" int EzString__StrCompare(const signed char* a, const signed char* b)
         i++;
     }
     return b[i] - a[i];
-}
-
-static inline int ToLower(int c)
-{
-    if ((_ctype_ + 1)[(unsigned)c] & kCtypeUpper) c += 'a' - 'A';
-    return c;
 }
 
 // The same without regard to case. The difference returned is that of the characters as they are.

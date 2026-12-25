@@ -7,7 +7,6 @@
 #include "game/world.h"
 
 extern "C" {
-extern Task* lbl_80405F20;          // the running task
 
 Task* Task_Start(void (*run)(), void (*onExit)(Task* task), int id, int priority, int stackSize, int extraSize, U32 flags) asm("Task__Create");
 void SaveGame_SetSlotError(SaveGame* save, int slot, int error) asm("SaveGame__SetSlotError");
@@ -56,7 +55,7 @@ void MemoryCardMenu::StartAction(Action a) {
 }
 
 void MemoryCardMenu::StopTask() {
-    if (task) Task__Kill(task);
+    if (task) Task__Kill((Task*)task);
     task = 0;
 }
 

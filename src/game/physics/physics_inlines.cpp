@@ -156,7 +156,7 @@ extern "C" void CActorMgr__FreeNode(CActorMgr* self, ActorListNode* node) { self
 extern "C" void DynamicBoneChainParams__Destroy(DynamicBoneChainParams* self, int flags)
 {
     delete[] self->values.nodes;
-    TuningTable__Destroy((int)self, flags);
+    TuningTable__Destroy(self, flags);
 }
 
 // The entries that belong to the whole chain. A macro, because the values are members of two classes.

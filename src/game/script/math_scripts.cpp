@@ -100,7 +100,7 @@ void GetPow(ts_Actor* ts, int thread) {
 void GetNamedPoint(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
-    Vec3f* point = NamedPoint__FindByName((char*)&gDataPath, name, 0);
+    Vec3f* point = &NamedPoint__FindByName(&gDataPath, name, 0)->pos;
     if (point) {
         ts_PushFloat(ts, thread, point->x);
         ts_PushFloat(ts, thread, point->y);
@@ -120,7 +120,7 @@ void GetNamedAndNumberedPoint(ts_Actor* ts, int thread) {
     char* name = ts_PopString(ts, thread, &owned);
     int number = ts_PopInt(ts, thread);
     sprintf(fullName, "%s%d", name, number);
-    Vec3f* point = NamedPoint__FindByName((char*)&gDataPath, fullName, 0);
+    Vec3f* point = &NamedPoint__FindByName(&gDataPath, fullName, 0)->pos;
     if (point) {
         ts_PushFloat(ts, thread, point->x);
         ts_PushFloat(ts, thread, point->y);
@@ -151,7 +151,7 @@ void GetNamedPointValues(ts_Actor* ts, int thread) {
 void GetNamedPointFromName(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
-    ts_PushInt(ts, thread, (int)NamedPoint__FindByName((char*)&gDataPath, name, 0));
+    ts_PushInt(ts, thread, (int)NamedPoint__FindByName(&gDataPath, name, 0));
 }
 
 void GetCos(ts_Actor* ts, int thread) {

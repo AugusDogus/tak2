@@ -61,12 +61,6 @@ void SendEvent(CEventDispatcher* events, int id, void* data, void* sender, Event
 static inline int AnimClass(CActor* actor) { return ts_GetCurrentScript(actor->ts, TS_THREAD_ANIM) & ANIM_CLASS_MASK; }
 static inline FollowCamera* RideCamera(CCameraMgr* cameras) { return FindCamera(&cameras->stack, kFollowCam); }
 static inline RigidBodyInterface& Body(CCatapult* catapult) { return *catapult; }
-static inline Flags operator~(const Flags& f)
-{
-    Flags r(f);
-    r.v = ~r.v;
-    return r;
-}
 static inline void ClearCategory(CActor* actor, const Flags& layers) { actor->category &= ~layers; }
 static inline float ToRad(float degrees) { return lbl_80406F88 * degrees; }
 static inline Vec3f& Pos(CMover* mover) { return mover->CActor::pos; }

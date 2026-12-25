@@ -6,7 +6,6 @@
 #include "game/script.h"
 
 extern "C" {
-extern GP(MemHeap) gVirtualPool[];
 int OSDisableInterrupts();
 void OSRestoreInterrupts(int enabled);
 void OSDisableScheduler();
@@ -74,7 +73,7 @@ int AnimationTable__LoadChunk(AnimationTable* table, DatabaseChunk* chunk, GP(An
     int enabled = OSDisableInterrupts();
     OSDisableScheduler();
     OSRestoreInterrupts(enabled);
-    int heap = MemPool__SetCurrent((int)PORT_ADDR(gVirtualPool[0]));
+    MemHeap* heap = MemPool__SetCurrent(gHeapInfo.virtualHeap);
     AnimationTable* copy = (AnimationTable*)MemAlloc(chunk->size, 8);
     MemPool__SetCurrent(heap);
     enabled = OSDisableInterrupts();
@@ -158,7 +157,7 @@ void* AnimationTable__Load(const char* path, ts_Actor* actor, int slot)
 // Puts the table of a loaded file into a slot of an actor and makes it the active one. actor may be 0. Returns the file.
 void* AnimationTable__BindAnimation(void* file, ts_Actor* actor, int slot)
 {
-    AnimationTable* table = (AnimationTable*)dblFindSection(kChunkAnimations, "1000", file, 0);
+    AnimationTable* table = (AnimationTable*)dblFindSection(kChunkAnimations, "1000", (DatabaseFile*)file, 0);
     if (!file || !table) return 0;
     if (actor) {
         actor->animationSlots[slot] = table;

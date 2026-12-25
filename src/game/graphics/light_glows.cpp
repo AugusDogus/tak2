@@ -12,7 +12,6 @@ enum {
     kMaxShownGlows = 10,            // LightGlowSet::sprites
     kGlowGroup = 0x45,              // EffectHandle::group
     kGlowPriority = 0x8000,
-    kChunkLightGlows = 0x608
 };
 
 // A glow in the level file.
@@ -106,7 +105,7 @@ extern "C" void LightGlowSet__Destroy(LightGlowSet* self, int flags)
 extern "C" int LightGlowSet__LoadTextures(LightGlowSet* self, const char* database)
 {
     if (!database) return 0;
-    self->textureSet = dblLoad(database, 0, 0);
+    self->textureSet = (S32)dblLoad(database, 0, 0);
     if (!self->textureSet) return 0;
     return 1;
 }

@@ -541,10 +541,10 @@ extern "C" int WeaponRegistry__Load(WeaponRegistry* self, WeaponRecord* records,
             WeaponRecord* r = &records[i];
             if (r->levels & mask) {
                 if (r->model) {
-                    int* ref;
-                    if (r->unk_04) ref = Model__LoadFromDirectory((void*)"Replace\\", (int)r->model, 0, 0);
-                    else ref = Model__LoadFromDirectory((void*)"Weapons\\", (int)r->model, 0, 0);
-                    r->params.modelId = *ref;
+                    ModelRef* ref;
+                    if (r->unk_04) ref = Model__LoadFromDirectory("Replace\\", r->model, 0, 0);
+                    else ref = Model__LoadFromDirectory("Weapons\\", r->model, 0, 0);
+                    r->params.modelId = *(int*)ref;
                 } else {
                     r->params.modelId = (int)r->model;
                 }

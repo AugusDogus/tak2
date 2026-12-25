@@ -41,7 +41,7 @@ int LoadLensFlareTextures(LensFlare* flare, const char* database) asm("LensFlare
 S32 LoadProjectedTexture(void* shadows, LoadContext* context, const char* name) asm("Render__CreateObjectFromDbl");
 void SetParticleRayCast(int (*cast)(const Vec3f*, const Vec3f*, Vec3f*, Vec3f*, int*, int, int)) asm("ParticleMgr__SetCollideCallback");
 int CreateEmitter(const char* effect, Vec3f* pos, Vec3f* vel, int, int, int, int active, int group, int) asm("ParticleEmitter__Create");
-void SetupAvatarInput(AvatarInput* input, char* map, int enabled, int owned) asm("AvatarInput__Init");
+void SetupAvatarInput(AvatarInput* input, ControllerMap* map, int enabled, int owned) asm("AvatarInput__Init");
 int SetupAvatar(CAvatar* avatar, const char* model, const char* directory, ModelRef* ref, int isPlayer, AvatarInput* input, int index,
                 WeaponRegistry* weapons, CCameraMgr* camera) asm("CAvatar__Init");
 }
@@ -336,7 +336,7 @@ int CWorld__LoadEffects(CWorld* self) {
 
 // Creates the particle emitters of the level database.
 void CWorld__CreateEmitters(CWorld*) {
-    int group = Database__GetParticleGroup((char*)gDataPath.database);
+    int group = Database__GetParticleGroup(gDataPath.database);
     DatabaseTable* table = (DatabaseTable*)dblFindSection(kChunkEmitters, "1000", gDataPath.database, 0);
     if (table) {
         for (int i = 0; i < table->count; i++) {
@@ -399,7 +399,7 @@ int CWorld__CreatePlayer(CWorld* self, int character, int isPlayer) {
     model[0] = 0;
     strcat(model, name);
     ModelRef ref;
-    if (strcasecmp(model, "dave") == 0) ref = *(ModelRef*)CGameMgr__GetGuiseModel((char*)gGame);
+    if (strcasecmp(model, "dave") == 0) ref = *CGameMgr__GetGuiseModel(gGame);
     else ref = *LoadContext__LoadModel(&gDataPath, model, 0, 0);
     self->playerModels[self->numPlayerModels] = new ModelRef;
     *self->playerModels[self->numPlayerModels] = ref;

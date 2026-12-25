@@ -110,7 +110,7 @@ void AvatarRoamBear__PushTreeOver(AvatarRoamBear* self)
         CAvatar__StartAnimation(self->avatar, ANIM_PUSH, 0, 1, 0, 1);
         CActor* tree = self->tree;
         self->pushingTree = 1;
-        CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | EVENT_GO, 0, self, Handler(tree));
+        CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | EVENT_GO, 0, (CActor*)self, Handler(tree));
         self->pushedTree = self->tree;
     }
 }
@@ -122,7 +122,7 @@ void AvatarRoamBear__StartShakeTree(AvatarRoamBear* self)
         CAvatar__StartAnimation(self->avatar, ANIM_PUSH, 0, 1, 0, 1);
         CActor* tree = self->tree;
         self->shakingTree = 1;
-        CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | EVENT_GO, 0, self, Handler(tree));
+        CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | EVENT_GO, 0, (CActor*)self, Handler(tree));
     }
 }
 
@@ -132,7 +132,7 @@ void AvatarRoamBear__StopShakeTree(AvatarRoamBear* self)
     if (self->shakingTree) {
         CActor* tree = self->tree;
         self->shakingTree = 0;
-        CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | EVENT_STOP, 0, self, Handler(tree));
+        CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | EVENT_STOP, 0, (CActor*)self, Handler(tree));
     }
 }
 }

@@ -4,6 +4,12 @@
 #include "game/check.h"
 
 #ifndef TAK2_HOST
+extern "C" const char _ctype_[];     // character classes of the C library, entry 0 is EOF
+enum { kCtypeUpper = 1, kCtypeLower = 2 };
+
+static inline int ToLower(int c) { return (_ctype_ + 1)[(unsigned)c] & kCtypeUpper ? c - 'A' + 'a' : c; }
+static inline int ToUpper(int c) { return (_ctype_ + 1)[(unsigned)c] & kCtypeLower ? c - 'a' + 'A' : c; }
+
 // Heap-allocated text, member of the text menu items (the name comes from the functions EzString__*).
 // The character functions EzString__StrLen, StrCopy, StrNCopy and StrGreater are free functions.
 struct EzString {

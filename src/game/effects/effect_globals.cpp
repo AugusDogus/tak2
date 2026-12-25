@@ -55,8 +55,8 @@ void fn_80307698(int construct, int priority)
         uv2++;
         uv2->Set(0.0f, 1.0f);
         DisplayShake__Construct(&lbl_803E0370);
-        PerlinNoise__Construct(lbl_803E03C4);
-        PerlinNoise__Construct(lbl_803E3BFC);
+        PerlinNoise__Construct((PerlinNoise*)lbl_803E03C4);
+        PerlinNoise__Construct((PerlinNoise*)lbl_803E3BFC);
         lbl_803E7434.Set(0.0f, -9.8f, 0.0f);
         lbl_803E7440.Set(0.0f, -1.0f, 0.0f);
         lbl_804060D8 = fn_802F55C8((UnusedRecord*)operator new(0x24));

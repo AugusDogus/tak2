@@ -1,4 +1,4 @@
-// The stack switch of the tasks, written in assembly in the original.
+// The stack switch of the tasks, in assembly.
 
 // void Task__SwitchContext(TaskContext* to, TaskContext* from)
 // Saves f14 to f31, r14 to r31, lr and cr in a frame of 0xE8 bytes on the current stack, puts the stack pointer in

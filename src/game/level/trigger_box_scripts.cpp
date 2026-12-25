@@ -121,7 +121,7 @@ void TriggerBox__FallDie__Triggered(ts_Actor* ts, int thread) {
     float delay = ts_PopFloat(ts, thread);
     if (!(fabsf(delay) >= 1e-7f)) delay = 0.1f;
     Vec3f* eye = (Vec3f*)ts_PopInt(ts, thread);
-    CEventDispatcher__SendTo(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_FALL_DEATH, (int)&delay, ts->actorInfo.actor, actor);
+    CEventDispatcher__SendTo(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_FALL_DEATH, &delay, ts->actorInfo.actor, actor);
     if (!IsType(actor, kClass_Avatar)) return;
     if (gGame->cutscenePlayer->IsRunning()) return;
     if (!(delay >= 0.5f)) delay = 0.5f;
@@ -138,7 +138,7 @@ void TriggerBox__WaterDeath__Triggered(ts_Actor* ts, int thread) {
     CAvatar* avatar = (CAvatar*)ts_PopActor(ts, thread, 0);
     CAvatar__EnableControl(avatar, 0);
     CAvatar__StartAnimation(avatar, 0x3600, 1, 1, 0, 1);
-    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | EVENT_TO_LEVEL | EVENT_AVATAR_DIED, 0, ts, 0);
+    CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | EVENT_TO_LEVEL | EVENT_AVATAR_DIED, 0, (CActor*)ts, 0);
     avatar->healthState = 3;
 }
 }

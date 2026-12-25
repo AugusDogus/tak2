@@ -219,7 +219,7 @@ void TableSet__Load(SurfacePairTable* table, const char* fileName) {
 void TableSet__Save(SurfacePairTable* table, const char* fileName) {
     const char* row;
     const char* column;
-    char* path = File__GetDataPath((int)fileName);
+    char* path = File__GetDataPath(fileName);
     int useGcnDirectory = File__GetUseGcnDataDir();
     File__SetUseGcnDataDir(0);
     table->output = (File*)File__Open_801BF5C4(path, File::kWrite, 1);
@@ -328,7 +328,7 @@ void TableReader__Close(TableReader* reader) {
 
 // Back to the start of the file.
 void TableReader__Rewind(TableReader* reader) {
-    if (reader->file) File__Seek((int)reader->file, 0, File::kFromStart);
+    if (reader->file) File__Seek(reader->file, 0, File::kFromStart);
 }
 
 // Reads the next token: a run of printable characters or a string in quotes, which may be empty. # starts a comment up to
@@ -358,7 +358,7 @@ int TableReader__ReadToken(TableReader* reader, char* out, int size) {
         do {
             if (c < '!' || c > '~') break;
             if (c == '#') {
-                File__Seek((int)reader->file, -1, File::kFromCurrent);
+                File__Seek(reader->file, -1, File::kFromCurrent);
                 break;
             }
             if (length < size) out[length++] = c;

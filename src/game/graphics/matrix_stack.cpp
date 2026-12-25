@@ -44,7 +44,7 @@ static inline void Transpose(Mtx44& a)
 static inline void Invert(Mtx44& a)
 {
     Mtx44 inverse;
-    if (Matrix__Invert(a.m[0], inverse.m[0])) a = inverse;
+    if (Matrix__Invert((const Mtx44*)a.m[0], (Mtx44*)inverse.m[0])) a = inverse;
 }
 
 static inline void SetProjectionType(int type)

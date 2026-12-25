@@ -50,7 +50,7 @@ void Instance__Hide(ts_Actor* ts, int thread) { Instance__Hide_80275DE0((Instanc
 void Instance__ShowByName(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
-    Instance* instance = (Instance*)LoadContext__FindInstanceByName((char*)&gDataPath, name, 0, 0);
+    Instance* instance = LoadContext__FindInstanceByName(&gDataPath, name, 0, 0);
     if (instance) Instance__Show_80275DD0(instance);
     if (owned && name) delete[] name;
 }
@@ -58,7 +58,7 @@ void Instance__ShowByName(ts_Actor* ts, int thread) {
 void Instance__HideByName(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
-    Instance* instance = (Instance*)LoadContext__FindInstanceByName((char*)&gDataPath, name, 0, 0);
+    Instance* instance = LoadContext__FindInstanceByName(&gDataPath, name, 0, 0);
     if (instance) Instance__Hide_80275DE0(instance);
     if (owned && name) delete[] name;
 }
@@ -74,7 +74,7 @@ void Instance__SetAlphaOther(ts_Actor* ts, int thread) {
 void Instance__ExistsByName(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
-    if (LoadContext__FindInstanceByName((char*)&gDataPath, name, 0, 0) == 0) ts_PushInt(ts, thread, 0);
+    if (LoadContext__FindInstanceByName(&gDataPath, name, 0, 0) == 0) ts_PushInt(ts, thread, 0);
     else ts_PushInt(ts, thread, 1);
     if (owned && name) delete[] name;
 }

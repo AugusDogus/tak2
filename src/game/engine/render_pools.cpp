@@ -1,8 +1,6 @@
 // Fixed pools for the renderer: matrices, view volumes for the projected shadows, and instances for the attachers.
 // A pool allocates all its records once and moves them between a free and a used list.
-#define OWNS_8028B854
 #include "game/functions.h"
-#include "game/offset.h"
 #include "game/list.h"
 #include "game/camera.h"
 #include "game/model.h"
@@ -34,15 +32,10 @@ SIZE_CHECK(FrustumPool, 0x20);
 extern "C" {
 extern MatrixPool lbl_803D6EE4;
 extern FrustumPool lbl_803D6F04;
-extern const F32 kPi asm("lbl_80406F68");
-
-void MatrixPool__Free(void* matrix);
-void FrustumPool__Free(void* frustum);
-void InstancePool__Free(void* instance);
+extern const F32 kPi asm("lbl_80406F68");   // const, unlike in math/geom.h: the compiler loads it once
 
 // ---- Matrices ----
 
-// The link of a matrix is its second word.
 int MatrixPool__Initialize(int count)
 {
     memset(&lbl_803D6EE4, 0, sizeof(MatrixPool));

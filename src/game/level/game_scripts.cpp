@@ -127,7 +127,7 @@ void Game__RestoreForReset() {
 void Game__RestoreOnTaksDeath() {
     CWorld__RespawnPlayer(gWorld, 0);
     if (gGame->IsTwoPlayerLevel(gWorld->setup->level)) CWorld__RespawnPlayer(gWorld, 1);
-    SaveGame__RespawnActors((char*)PORT_ADDR(gGame->saveGame));
+    SaveGame__RespawnActors(PORT_ADDR(gGame->saveGame));
 }
 
 // Arguments: the number of the text, 1 to show it or 0 to hide it, and the seconds.
@@ -237,7 +237,7 @@ void Game__GetNewRandomIntList(ts_Actor* ts, int thread) {
     ts_PushInt(ts, thread, Game__GetNewRandomIntListImpl(list, count, lo, hi));
 }
 
-void SaveGame__BookmarkLevel() { SaveGame__SaveBookmark((int)PORT_ADDR(gGame->saveGame)); }
+void SaveGame__BookmarkLevel() { SaveGame__SaveBookmark(PORT_ADDR(gGame->saveGame)); }
 
 void SaveGame__UseBookmarkForSaves(ts_Actor* ts, int thread) {
     int use = ts_PopInt(ts, thread) != 0;

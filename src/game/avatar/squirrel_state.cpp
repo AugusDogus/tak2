@@ -262,7 +262,7 @@ void AvatarRoamSquirrel::Begin()
         flapTimer = 0.0f;
     } else {
         wasOnGround = 0;
-        if (ControllerMap__IsHeld(CAvatar__GetControllerMap(avatar), 0, 0)) {
+        if (ControllerMap__IsHeld((ControllerMap*)CAvatar__GetControllerMap(avatar), 0, 0)) {
             flapTimer = 0.0f;
             CActor__SetAnimScriptVarInt(avatar, "squirrelFlap", 1, 0);
         } else {

@@ -1,12 +1,10 @@
 // Doubly linked lists whose link words are at an offset inside the nodes.
-#define OWNS_801B76F4
 #include "game/functions.h"
 #include "game/list.h"
 
 extern "C" {
-void IntrusiveList__Remove(IntrusiveList* list, char* node);
-
-void IntrusiveList__Init(IntrusiveList* list, int nextOff, int prevOff) {
+void IntrusiveList__Init(void* self, int nextOff, int prevOff) {
+    IntrusiveList* list = (IntrusiveList*)self;
     list->head = 0;
     list->tail = 0;
     list->nextOff = nextOff;
@@ -14,7 +12,9 @@ void IntrusiveList__Init(IntrusiveList* list, int nextOff, int prevOff) {
 }
 
 // Makes the list out of an array of `count` nodes of `stride` bytes.
-void IntrusiveList__LinkArray(IntrusiveList* list, char* node, int count, int stride) {
+void IntrusiveList__LinkArray(void* self, void* nodes, int count, int stride) {
+    IntrusiveList* list = (IntrusiveList*)self;
+    char* node = (char*)nodes;
     for (int i = 0; i < count; i++) {
         if (i == 0) {
             list->head = node;
@@ -32,7 +32,9 @@ void IntrusiveList__LinkArray(IntrusiveList* list, char* node, int count, int st
     }
 }
 
-void IntrusiveList__Remove(IntrusiveList* list, char* node) {
+void IntrusiveList__Remove(void* self, void* item) {
+    IntrusiveList* list = (IntrusiveList*)self;
+    char* node = (char*)item;
     if (list->head == node) {
         list->head = list->Next(node);
         if (list->head) list->Prev(list->head) = 0;
@@ -48,14 +50,17 @@ void IntrusiveList__Remove(IntrusiveList* list, char* node) {
 }
 
 // Takes the first node out; 0 if the list is empty.
-char* IntrusiveList__PopFront(IntrusiveList* list) {
+void* IntrusiveList__PopFront(void* self) {
+    IntrusiveList* list = (IntrusiveList*)self;
     char* node = list->head;
     if (!node) return 0;
     IntrusiveList__Remove(list, node);
     return node;
 }
 
-void IntrusiveList__PushFront(IntrusiveList* list, char* node) {
+void IntrusiveList__PushFront(void* self, void* item) {
+    IntrusiveList* list = (IntrusiveList*)self;
+    char* node = (char*)item;
     list->Next(node) = list->head;
     if (list->head) list->Prev(list->Next(node)) = node;
     list->Prev(node) = 0;
@@ -64,7 +69,10 @@ void IntrusiveList__PushFront(IntrusiveList* list, char* node) {
 }
 
 // Swaps two neighbours: `node`, which follows `at`, is moved in front of it.
-void IntrusiveList__InsertBefore(IntrusiveList* list, char* at, char* node) {
+void IntrusiveList__InsertBefore(void* self, void* before, void* item) {
+    IntrusiveList* list = (IntrusiveList*)self;
+    char* node = (char*)item;
+    char* at = (char*)before;
     list->Prev(node) = list->Prev(at);
     if (list->Prev(node)) list->Next(list->Prev(node)) = node;
     else list->head = node;

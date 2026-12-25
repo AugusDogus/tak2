@@ -300,7 +300,7 @@ void* GameMenu::LoadTextures(const char* name) {
 
 int GameMenu::ReleaseTextures() {
     if (textures == ownTextures) textures = 0;
-    if (ownTextures) Database__UnloadFile(ownTextures, 0);
+    if (ownTextures) Database__UnloadFile((DatabaseFile*)ownTextures, 0);
     ownTextures = 0;
     return 0;
 }

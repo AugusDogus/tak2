@@ -1,23 +1,10 @@
 // File: a whole file in memory for reading, or a file written through a 64 KB buffer.
-#define OWNS_801BD470
 #include "game/functions.h"
 #include "game/files.h"
 #include "newlib/stdarg.h"
 
 extern "C" {
 char* __builtin_saveregs();         // with this type va_start copies in place, without a call of memcpy
-void CopyBytes(void*, const void*, unsigned) asm("memcpy");
-FileHandle* OpenHandle(const char* name, S32* error, int flags) asm("FileHandle__Open");
-char* FindSection(int type, const char* name, DatabaseFile* database, S32* size) asm("dblFindSection");
-
-File* File__FindRegistered(const char* name);
-CompressedBlock* CompressedBlock__FindRegistered(const char* name);
-int File__Register(File* file, const char* name);
-int File__Open_801BF63C(File* file, const char* name, int mode, int);
-int File__Release(File* file);
-void File__Flush(File* file);
-int File__Write(File* file, const char* data, int size);
-void File__RemapPath(char* path, const char* name);
 
 // Makes an empty file.
 File* File__Construct(File* file) {
@@ -68,7 +55,7 @@ int File__Open_801BF63C(File* file, const char* name, int mode, int) {
     file->pos = 0;
     file->ownsData = 1;
     if (mode == File::kWrite) {
-        file->handle = OpenHandle(name, &error, kFileOpenLoose);
+        file->handle = FileHandle__Open(name, &error, kFileOpenLoose);
         file->writeBuffer = (char*)MemAlloc(File::kWriteBufferSize, 0x20);
         file->writeCount = 0;
         return file->handle != 0;
@@ -83,27 +70,27 @@ int File__Open_801BF63C(File* file, const char* name, int mode, int) {
     }
     CompressedBlock* packed = CompressedBlock__FindRegistered(name);
     if (packed) {
-        file->size = Compress__GetUnpackedSize((char*)packed);
+        file->size = Compress__GetUnpackedSize(packed);
         file->data = (char*)MemAlloc(file->size, 0x20);
-        Compress__UnpackBlock((char*)packed, file->data);
+        Compress__UnpackBlock(packed, file->data);
         file->ownsData = 1;
         file->pos = 0;
         return 1;
     }
     File__RemapPath(path, name);
     DatabaseFile* database = 0;
-    if (strcasecmp(path, name)) database = (DatabaseFile*)dblLoad(path, 0, 0);
+    if (strcasecmp(path, name)) database = dblLoad(path, 0, 0);
     if (!database) {
-        FileHandle* handle = OpenHandle(name, &error, 0);
+        FileHandle* handle = FileHandle__Open(name, &error, 0);
         if (!handle) return 0;
-        size = FileHandle__GetSize((int*)handle);
+        size = FileHandle__GetSize(handle);
         if (size <= 0) {
             FileHandle__Close(handle, 0);
             return 0;
         }
         file->data = (char*)MemAlloc(size, 0x20);
         if (!file->data) return 0;
-        int ok = FileHandle__Read((int*)handle, file->data, size, 0);
+        int ok = FileHandle__Read(handle, file->data, size, 0);
         FileHandle__Close(handle, 0);
         if (!ok) {
             MemFree(file->data);
@@ -111,7 +98,7 @@ int File__Open_801BF63C(File* file, const char* name, int mode, int) {
             return 0;
         }
     } else {
-        file->data = FindSection(kChunkFile, "1000", database, &size);
+        file->data = dblFindSection(kChunkFile, "1000", database, &size);
         file->ownsData = 0;
     }
     file->pos = 0;
@@ -167,17 +154,17 @@ int File__Seek(File* file, int offset, int whence) {
         file->pos = offset;
         break;
     }
-    if (!file->data) FileHandle__Seek((int*)file->handle, file->pos);
+    if (!file->data) FileHandle__Seek(file->handle, file->pos);
     return 1;
 }
 
 // Only for a file opened for writing.
-int File__Write(File* file, const char* data, int size) {
+int File__Write(File* file, const void* data, int size) {
     if (file->data) return 0;
     int end = file->pos + size;
     file->pos = end;
     if (end > file->size) file->size = end;
-    const char* src = data;
+    const char* src = (const char*)data;
     while (size) {
         if (file->writeCount == File::kWriteBufferSize) {
             if (!FileHandle__Write(file->handle, file->writeBuffer, File::kWriteBufferSize, 0)) return 0;

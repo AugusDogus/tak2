@@ -52,7 +52,7 @@ LevelScript::LevelScript(const char* levelPath)
     sprintf(file, "%s.adb", levelPath);
     if (AnimScript__LoadActorThread(&script, file, 0)) {
         AnimScript__RunActorThread(&script);
-        CEventDispatcher__Register((char*)&gEvents, (char*)this, EVENT_TO_LEVEL);
+        CEventDispatcher__Register(&gEvents, this, EVENT_TO_LEVEL);
     }
 }
 

@@ -326,7 +326,7 @@ void CMover::Protagonist_v27(F32 dt)
         CSimple::Protagonist_v27(dt);
         BallisticPath* path = &ballistic;
         if (ballistic.active) {
-            MathUtil__AdvanceBallisticPathTime((char*)path, dt);
+            MathUtil__AdvanceBallisticPathTime(path, dt);
             int active = ballistic.active;
             if (!active) {
                 CMover__PushOutOfOthers(this);

@@ -51,7 +51,7 @@ void MemoryCardMenu::ShowStatus(const char* title, const char* text) {
 }
 
 // Reads the save file from the card.
-void MemoryCardMenu::MemoryCardMenu_v119() { SaveGame__ReadDataFromCard((char*)gGame->saveGame); }
+void MemoryCardMenu::MemoryCardMenu_v119() { SaveGame__ReadDataFromCard(gGame->saveGame); }
 
 void MemoryCardMenu::SetSaveSlot(int i) { gGame->saveGame->slot = i; }
 

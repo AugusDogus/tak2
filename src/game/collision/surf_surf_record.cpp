@@ -33,7 +33,6 @@ extern GP(char) lbl_804055D4;   // directory of the .var files, "var/"
 // Reads the rest of the line of the table file.
 char* GetRowName(SurfacePairTable* table, int row) asm("SurfacePairMap__GetRowName");
 char* GetColumnName(SurfacePairTable* table, int column) asm("SurfacePairMap__GetColumnName");
-int WriteData(void* file, const void* data, int size) asm("File__Write");
 
 SurfacePairGrid* SurfSurfGrid__Construct(SurfacePairGrid* self);
 void SurfSurfGrid__Destroy(SurfacePairGrid* self, int flags);
@@ -282,7 +281,7 @@ void SurfSurfGrid__SetPath(SurfacePairGrid* self, char* name)
 }
 
 // Read, slot 13: one cell of the file.
-int SurfSurfGrid__ReadCell(SurfacePairGrid* self, void* file, void* cell, int size) { return File__Read(file, cell, size); }
+int SurfSurfGrid__ReadCell(SurfacePairGrid* self, void* file, void* cell, int size) { return File__Read((File*)file, cell, size); }
 
 // Loads the names and the cells from the .var file; the table is empty if there is no such file.
 int SurfSurfGrid__LoadFile(SurfacePairGrid* self, char* name)
@@ -291,7 +290,7 @@ int SurfSurfGrid__LoadFile(SurfacePairGrid* self, char* name)
     FreeNames(*self);
     FreeCells(*self);
     SurfSurfGrid__SetPath(self, name);
-    File* file = (File*)File__Open_801BF5C4(self->path, File::kRead, 0);
+    File* file = File__Open_801BF5C4(self->path, File::kRead, 0);
     if (!file) {
         self->columnCount = 0;
         self->rowCount = 0;
@@ -344,7 +343,7 @@ int SurfSurfGrid__SaveFile(SurfacePairGrid* self, char* name)
         return 0;
     }
     SurfSurfGrid__SetPath(self, name);
-    void* file = File__Open_801BF5C4(self->path, File::kWrite, 0);
+    File* file = File__Open_801BF5C4(self->path, File::kWrite, 0);
     if (!file) {
         sprintf(message, "Error creating '%s' for output.", (char*)self->path);
         return 0;
@@ -353,24 +352,24 @@ int SurfSurfGrid__SaveFile(SurfacePairGrid* self, char* name)
     int i;
     int length;
     version = self->GetVersion();
-    WriteData(file, &version, 4);
-    WriteData(file, &self->rowCount, 4);
-    WriteData(file, &self->columnCount, 4);
+    File__Write(file, &version, 4);
+    File__Write(file, &self->rowCount, 4);
+    File__Write(file, &self->columnCount, 4);
     for (i = 0; i < self->rowCount; i++) {
         length = strlen(self->rowNames[i]) + 1;
-        WriteData(file, &length, 4);
-        WriteData(file, self->rowNames[i], length);
+        File__Write(file, &length, 4);
+        File__Write(file, self->rowNames[i], length);
     }
     for (i = 0; i < self->columnCount; i++) {
         length = strlen(self->columnNames[i]) + 1;
-        WriteData(file, &length, 4);
-        WriteData(file, self->columnNames[i], length);
+        File__Write(file, &length, 4);
+        File__Write(file, self->columnNames[i], length);
     }
     length = sizeof(SurfacePair);
-    WriteData(file, &length, 4);
+    File__Write(file, &length, 4);
     for (i = 0; i < self->rowCount; i++)
         for (int j = 0; j < self->columnCount; j++)
-            WriteData(file, &self->cells[i * self->columnCount + j], sizeof(SurfacePair));
+            File__Write(file, &self->cells[i * self->columnCount + j], sizeof(SurfacePair));
     if (file) File__Close(file, 3);
     return 1;
 }

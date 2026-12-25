@@ -1,74 +1,32 @@
 // Loaders of the .dbl chunks that need little work, and the fix-up of their records: partition volumes, sets of levels of
 // detail, particle libraries, sounds, paths. Also the bones of a posed skeleton, and the scene tree.
-#define OWNS_8028201C
 #include "game/functions.h"
 #include "game/files.h"
 #include "game/collision.h"
 #include "game/effect.h"
 #include "game/model.h"
-#include "game/offset.h"
 #include "game/particle.h"
 #include "game/texture.h"
 
-// Chunk types that game/files.h lacks
+// Tables that Database__LoadChunk517 looks up, meaning unknown
 enum {
-    kChunkInstanceGroups = 0x61,
-    kChunk63 = 0x63,
-    kChunkEmitterDefs = 0x64,
-    kChunkParticles = 0x65,
-    kChunkSwooshes = 0x6A,
-    kChunkSwooshGenerators = 0x6C,
-    kChunkEmitters = 0x90,
-    kChunkInstanceItems = 0x205,
     kChunkItems206 = 0x206,
     kChunkItems207 = 0x207,
     kChunkItems208 = 0x208
 };
 
-// Bits of SceneNode::flags and PartitionVolume::flags
+// SceneNode::flags
 enum { kNodeHidden = 0x40000000 };
-enum { kVolumeActive = 2, kVolumeLoaded = 4 };
 
 // Node of a scene tree, only what the partitions need (all of it: world/scene_tree.cpp).
 struct SceneNode {
-    GP(void) item;
+    GP(Instance) instance;
     GP(SceneNode) child;            // 0x04
     GP(SceneNode) next;             // 0x08
     GP(SceneNode) parent;           // 0x0C
-    GP(SceneNode) nextDrawn;        // 0x10
+    GP(SceneNode) nextInBucket;     // 0x10
     U32 flags;                      // 0x14
 };
-
-// All of a PartitionVolume (game/files.h): a box of the level with the part of the scene tree that is shown while the
-// camera is in it or in a neighbour.
-struct LevelVolume {
-    struct Neighbour {
-        union {
-            S32 index;              // in the file
-            GP(LevelVolume) volume;
-        };
-        S32 unk_04;
-    };
-    Aabb bounds;                    // 0x00
-    char unk_018[0x20];
-    GP(ObbShape) box;               // 0x38, made by PartitionVolume__Fixup
-    Vec3f half;                     // 0x3C, size of the box
-    char unk_048[0xC];
-    Mtx33 rot;                      // 0x54
-    Vec3f pos;                      // 0x78
-    U32 flags;                      // 0x84
-    union {
-        U32 nodeIndex;              // 0x88, in the file: which child of the root
-        GP(SceneNode) node;
-    };
-    S32 fileNumber;                 // 0x8C, of the Partition, -1 when it is a part of the level file
-    U32 neighbourCount;             // 0x90
-    Neighbour neighbours[1];        // 0x94
-};
-OFFSET_CHECK(LevelVolume, box, 0x38);
-OFFSET_CHECK(LevelVolume, rot, 0x54);
-OFFSET_CHECK(LevelVolume, flags, 0x84);
-OFFSET_CHECK(LevelVolume, neighbours, 0x94);
 
 // Record of a kChunkInstanceGroups table: two lists of instances. The file has the item numbers of all lists behind the
 // last record.
@@ -100,13 +58,6 @@ enum {
 };
 
 extern "C" {
-void Database__FixupChunk98Element(LodSet* set, DatabaseTable* models);
-void Database__FixupChunk97Element(InstanceGroup* group, DatabaseTable* instances, GP(char)* lists);
-void ParticleLibrary__ResolveDefs(ParticleEffectDef* effect, DatabaseTable* particles);
-void ParticleDef__Fixup(ParticleDef* def);
-void SwooshDef__Fixup(SwooshDef* def);
-void SceneTree__Relocate(SceneNode* node);
-
 ObbShape* ObbShape_Construct(void* self, Mtx33* rot, Vec3f* pos, Vec3f* half) asm("OrientedBox__Construct");
 S16 ScreenTexture(int, int, F32) asm("TextureMgr__GetScreenTexture");
 TextureSet* CurrentTextureSet() asm("TextureMgr__GetCurrentSet");
@@ -131,7 +82,7 @@ static inline int Keep(void* data, DatabaseChunk* chunk, GP(void)* out, S32* siz
 }
 
 // Turns the numbers in a volume into pointers and makes its box. `root` is the scene tree of the file.
-extern "C" int PartitionVolume__Fixup(LevelVolume* self, SceneNode* root, DatabaseTable* volumes)
+extern "C" int PartitionVolume__Fixup(PartitionVolume* self, SceneNode* root, DatabaseTable* volumes)
 {
     unsigned i;
     unsigned index = self->nodeIndex;
@@ -139,7 +90,7 @@ extern "C" int PartitionVolume__Fixup(LevelVolume* self, SceneNode* root, Databa
     for (i = 0; i < index; i++) node = node->next;
     self->node = node;
     for (i = 0; i < self->neighbourCount; i++)
-        self->neighbours[i].volume = (LevelVolume*)dblGetItem(volumes, self->neighbours[i].index);
+        self->neighbours[i].volume = (PartitionVolume*)dblGetItem(volumes, self->neighbours[i].index);
     self->box = ObbShape_Construct(Heap_New(sizeof(ObbShape)), &self->rot, &self->pos, &self->half);
     if (self->fileNumber == -1) self->flags |= kVolumeLoaded;
     else self->flags &= ~kVolumeLoaded;
@@ -147,7 +98,7 @@ extern "C" int PartitionVolume__Fixup(LevelVolume* self, SceneNode* root, Databa
 }
 
 // Shows or hides the part of the scene in the volume, and asks for its file when it has one.
-extern "C" void PartitionVolume__SetActive(LevelVolume* self, int active)
+extern "C" void PartitionVolume__SetActive(PartitionVolume* self, int active)
 {
     if (active != (int)((self->flags >> 1) & 1)) {
         SceneNode* node = self->node;
@@ -155,7 +106,7 @@ extern "C" void PartitionVolume__SetActive(LevelVolume* self, int active)
         else node->flags |= kNodeHidden;
         if (active) {
             self->flags |= kVolumeActive;
-            if (self->fileNumber != -1) PartitionMgr__RequestPartition(&gDataPath, (int)self);
+            if (self->fileNumber != -1) PartitionMgr__RequestPartition(&gDataPath, self);
         } else {
             self->flags &= ~kVolumeActive;
         }
@@ -163,7 +114,7 @@ extern "C" void PartitionVolume__SetActive(LevelVolume* self, int active)
 }
 
 // Draws the box of the volume unless it is a huge one.
-extern "C" void PartitionVolume__DebugDrawBox(LevelVolume* self, int color)
+extern "C" void PartitionVolume__DebugDrawBox(PartitionVolume* self, int color)
 {
     ObbShape* box = self->box;
     if (box->radius < 10000.0f) OrientedBox__DebugDraw(box, color);
@@ -253,28 +204,28 @@ extern "C" int Database__LoadNamedPoints(DatabaseTable* table, DatabaseChunk* ch
     return Keep(table, chunk, out, size);
 }
 
-// Loader of the environment sounds (0x600).
+// Loader of the environment sounds (kChunkEnvSounds).
 extern "C" int Database__LoadEnvSounds(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
 {
     Database__FixupPointerArray(table);
     return Result(table, chunk, out, size);
 }
 
-// Loader of the zones of the environment sounds (0x601).
+// Loader of the zones of the environment sounds (kChunkEnvZones).
 extern "C" int Database__LoadEnvZones(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
 {
     Database__FixupPointerArray(table);
     return Result(table, chunk, out, size);
 }
 
-// Loader of the lamp glows (0x608).
+// Loader of the lamp glows (kChunkLightGlows).
 extern "C" int Database__LoadLightGlows(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
 {
     Database__FixupPointerArray(table);
     return Result(table, chunk, out, size);
 }
 
-// Loader of the water surfaces (0x610).
+// Loader of the water surfaces (kChunkWaterSurfaces).
 extern "C" int Database__LoadWaterSurfaces(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
 {
     Database__FixupPointerArray(table);
@@ -287,7 +238,7 @@ extern "C" int Database__LoadChunk99(void* data, DatabaseChunk* chunk, GP(void)*
     return Keep(data, chunk, out, size);
 }
 
-// Loader of the particle effects (kChunkParticleDefs).
+// Loader of the particle effects (kChunkEffects).
 extern "C" int Database__LoadChunk102(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
 {
     Database__FixupPointerArray(table);
@@ -465,7 +416,7 @@ extern "C" int Database__LoadChunk517(DatabaseTable* table, DatabaseChunk* chunk
     return Keep(table, chunk, out, size);
 }
 
-// Loader of the emitters of a level (kChunkEmitters).
+// Loader of the emitters of a level (kChunkLevelEmitters).
 extern "C" int Database__LoadLevelEmitters(DatabaseTable* table, DatabaseChunk* chunk, GP(void)* out, S32* size)
 {
     Database__FixupPointerArray(table);

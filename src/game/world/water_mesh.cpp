@@ -320,7 +320,7 @@ int WaterMesh__SetupMaterial(WaterMesh* self, Color* color, const char* textureF
     if (textureFile) {
         void* file = (void*)dblLoad(textureFile, 0, 0);
         if (!file) return 0;
-        self->textures = (TextureSet*)dblFindSection(kChunkTextures, "1000", file, 0);
+        self->textures = (TextureSet*)dblFindSection(kChunkTextures, "1000", (DatabaseFile*)file, 0);
         if (!self->textures) return 0;
         self->material->count = count;
         self->stageCount = count;
@@ -628,7 +628,7 @@ static inline float Evaluate(WaterSignal& s, float time, float phase)
     case kWaterSignal_Sin: return s.amp * sinf(time * s.freq + phase);
     case kWaterSignal_Cos: return s.amp * cosf(time * s.freq + phase);
     case kWaterSignal_Noise:
-        return s.amp * PerlinNoise__TileableNoise1(lbl_803E3BFC, fmodf(time * s.freq + phase, s.freq), s.freq);
+        return s.amp * PerlinNoise__TileableNoise1((const PerlinNoise*)lbl_803E3BFC, fmodf(time * s.freq + phase, s.freq), s.freq);
     case kWaterSignal_FastNoise: return s.amp * NearestNoise(s.noise, time + phase);
     case kWaterSignal_FastSmoothNoise: return s.amp * SmoothNoise(s.noise, time + phase);
     }

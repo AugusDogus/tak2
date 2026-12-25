@@ -1,10 +1,8 @@
 // The entry point, the system side of the engine (start of the hardware, reset, thread that reads the controllers) and
 // the constructors of the memory card.
-#define OWNS_801AADF0
 #include "game/functions.h"
 #include "game/files.h"
 #include "game/gfx.h"
-#include "game/offset.h"
 
 // Actions of OSResetSystem: start the game again, or restart the console.
 enum { OS_RESET_RESTART = 0, OS_RESET_HOTRESET = 1 };
@@ -27,19 +25,12 @@ int OSGetResetButtonState();
 void OSResetSystem(int reset, int resetCode, int forceMenu);
 void DVDInit();
 void DVDSetAutoFatalMessaging(int on);
-int DVDGetDriveStatus();
 int DVDCheckDisk();
 void VIInit();
-void VISetBlack(int black);
-void VIFlush();
-void VIWaitForRetrace();
 void PADInit();
 int PADRead(PadState* pads);
 void CARDInit();
 void ARInit(int* stack, int entries);
-void EngineBase__InitializeSystem(EngineBase* self, int argc, char** argv);
-void EngineBase__SystemThread(EngineBase* self);
-void EngineBase__Reset(EngineBase* self, int reset, int resetCode, int forceMenu);
 }
 
 StorageDevice::StorageDevice() {
@@ -96,7 +87,7 @@ void EngineBase__InitializeSystem(EngineBase* self, int argc, char** argv) {
     self->mainThread = OSGetCurrentThread();
     char* stack = new char[kThreadStackSize];
     self->threadStack = stack;
-    OSCreateThread(self->thread, (void*)EngineBase__SystemThread, self, stack + kThreadStackSize, kThreadStackSize, 1, 1);
+    OSCreateThread(self->thread, EngineBase__SystemThread, self, stack + kThreadStackSize, kThreadStackSize, 1, 1);
     OSInitMessageQueue(self->queue, self->messages, 2);
     OSResumeThread(self->thread);
 }
@@ -188,8 +179,8 @@ MemoryCard::MemoryCard() {
     fileName = text;
     // Work areas of the CARD library for the two slots. Heap__SetNextAlign sets the alignment of the next block.
     Heap__SetNextAlign(0x20);
-    OFF(char*, this, 0x54) = new char[2 * 0xA000];
-    OFF(char*, this, 0x58) = OFF(char*, this, 0x54) + 0xA000;
+    workAreas[0] = new char[2 * 0xA000];
+    workAreas[1] = workAreas[0] + 0xA000;
     Heap__SetNextAlign(0x20);
     work = new char[0x10000];
     memset(comment, ' ', sizeof(comment));

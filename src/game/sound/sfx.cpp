@@ -4,12 +4,6 @@
 #include "game/files.h"
 #include "game/sound.h"
 
-// Chunks of the level database with the sounds of the environment.
-enum {
-    kChunkEnvSounds = 0x600,    // table of EnvSoundDef
-    kChunkEnvZones = 0x601      // table of EnvZoneDef
-};
-
 extern "C" {
 // Loads the bank of the 2D sounds and makes their player.
 int Sfx__Init2D(const char* bank, int maxChannels)

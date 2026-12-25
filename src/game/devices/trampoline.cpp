@@ -14,7 +14,6 @@ enum { kEventTrampolineSpeed = EVENT_TO_ACTORS | 0x13A };   // data: vertical sp
 static const int kMaxTrampolineRiders = 3;
 
 extern "C" {
-extern char gAttrReader[];              // reader of the level settings
 
 Instance* FindInstance(LoadContext* files, const char* name, const char* kind, int searchActors) asm("LoadContext__FindInstanceByName");
 }
@@ -154,7 +153,7 @@ int CTrampoline::Simple_v45()
             char* targetName = Attr__ReadString(gAttrReader, "tramp_target_name", "tramp_target_name");
             if (type && *type && targetName && *targetName) {
                 if (strcasecmp(type, "point") == 0) {
-                    Vec3f* point = NamedPoint__FindByName((char*)&gDataPath, targetName, 0);
+                    Vec3f* point = &NamedPoint__FindByName(&gDataPath, targetName, 0)->pos;
                     if (point) {
                         target->Target = *point;
                         target->HasTarget = 1;
@@ -486,7 +485,7 @@ extern "C" void CTrampoline__GetRebound(CTrampoline* self, F32* height, F32* spe
     float y = Y((Cross(self->angVel, arm) + self->axis * self->impactSpeed) * self->rot + self->vel);
     *speed = y;
     EventHandler& handler = *self;
-    CEventDispatcher__Send((char*)&gEvents, kEventTrampolineSpeed, (int)y, self, &handler);
+    CEventDispatcher__Send(&gEvents, kEventTrampolineSpeed, (void*)(int)y, self, &handler);
 }
 
 void CTrampoline::StageEntity_v03(Contact* contact)

@@ -371,7 +371,7 @@ void CEnemy__GroundBlow(CEnemy* self, Vec3f* at, float radius, float innerRadius
         blast.radius = radius;
         blast.power = 0.25f;
         blast.knockUp = 1;
-        CEventDispatcher__SendTo(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_TO_LEVEL | EVENT_BLAST, (int)&blast, self,
+        CEventDispatcher__SendTo(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_TO_LEVEL | EVENT_BLAST, &blast, self,
                                 self->target);
     }
     AreaAttackEvent attack;
@@ -384,6 +384,6 @@ void CEnemy__GroundBlow(CEnemy* self, Vec3f* at, float radius, float innerRadius
     attack.found = 0;
     attack.bestAngle = 0.0f;
     attack.maxPitch = 0.0f;
-    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | EVENT_AREA_ATTACK, (int)&attack, self, 0);
+    CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | EVENT_AREA_ATTACK, &attack, self, 0);
 }
 }

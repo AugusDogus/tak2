@@ -46,12 +46,6 @@ struct TonguePoint {
 };
 SIZE_CHECK(TonguePoint, sizeof(AvatarTonguePoint));
 
-// Named point of the level.
-struct NamedPoint {
-    Vec3f pos;
-    char name[32];
-};
-
 extern "C" {
 extern const F32 kPi asm("lbl_80406F68");     // const, the compiler loads it once
 extern const F32 kHalfPi asm("lbl_80406F70");
@@ -299,7 +293,7 @@ void AvatarRoamFrog::AfterSteps()
             axis = axis * m;
             arm = arm * m;
         }
-        Vec3f offset = Vec3__RotateAboutAxis(angle, &arm, &axis);
+        Vec3f offset = Vec3__RotateAboutAxis(angle, arm, axis);
         Vec3f place = offset + target;
         avatar->vel = (place - avatar->pos) * (1.2f / dt);
         float v = LenXZ(avatar->vel);
@@ -370,9 +364,9 @@ void fn_8015FEE8(AvatarRoamFrog* self) {}
 // swing on. "FrogTongueSwingDir<key>" gives the direction of that swing, the distance to "FrogTongueSwingGnd<key>" its range.
 void AvatarRoamFrog__CollectTonguePoints(AvatarRoamFrog* self)
 {
-    int n = NamedPoint__GetCount((char*)&gDataPath, 0);
+    int n = NamedPoint__GetCount(&gDataPath, 0);
     for (int i = 0; i < n; i++) {
-        NamedPoint* point = (NamedPoint*)NamedPoint__GetByIndex((char*)&gDataPath, i, 0);
+        NamedPoint* point = NamedPoint__GetByIndex(&gDataPath, i, 0);
         if (strncasecmp(point->name, "FrogTongueGrapnel", 17) == 0) {
             TonguePoint mark;
             mark.pos = point->pos;
@@ -386,7 +380,7 @@ void AvatarRoamFrog__CollectTonguePoints(AvatarRoamFrog* self)
             mark.kind = TONGUE_POINT_SWING;
             mark.rangeSq = 3.39e38f;
             for (int j = 0; j < n; j++) {
-                NamedPoint* other = (NamedPoint*)NamedPoint__GetByIndex((char*)&gDataPath, j, 0);
+                NamedPoint* other = NamedPoint__GetByIndex(&gDataPath, j, 0);
                 if (strncasecmp(other->name, "FrogTongueSwingDir", 18) == 0 && strcasecmp(point->name + 15, other->name + 18) == 0) {
                     mark.kind = TONGUE_POINT_SWING_ALONG;
                     Vec3f d = point->pos - other->pos;
@@ -397,7 +391,7 @@ void AvatarRoamFrog__CollectTonguePoints(AvatarRoamFrog* self)
             }
             Array<TonguePoint>* marks = &Points(self);
             for (int j = 0; j < n; j++) {
-                NamedPoint* other = (NamedPoint*)NamedPoint__GetByIndex((char*)&gDataPath, j, 0);
+                NamedPoint* other = NamedPoint__GetByIndex(&gDataPath, j, 0);
                 if (strncasecmp(other->name, "FrogTongueSwingGnd", 18) == 0 && strcasecmp(point->name + 15, other->name + 18) == 0) {
                     Vec3f d = point->pos - other->pos;
                     mark.rangeSq = LenSq(d);

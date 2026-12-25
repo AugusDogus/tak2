@@ -468,7 +468,7 @@ void RenderInstance__AllocInstanceData(Instance* self)
             self->skeleton = skeleton;
             Bone* bones = (Bone*)MemAlloc(skeleton->boneCount * sizeof(Bone), 8);
             skeleton->bones = bones;
-            Bone__InitTree(bones, bones, 0, skeleton, (int)skeleton->defs, (int)skeleton->defs, 0);
+            Bone__InitTree(bones, bones, 0, skeleton, skeleton->defs, skeleton->defs, 0);
             BoneGroup* groups = (BoneGroup*)MemAlloc(skeleton->groupCount * sizeof(BoneGroup), 8);
             skeleton->groups = groups;
             memset(groups, 0, skeleton->groupCount * sizeof(BoneGroup));
@@ -493,15 +493,15 @@ void Instance__SetHolographic(Instance* self, int enabled)
 int Database__LoadChunk96(DatabaseTable* table, DatabaseChunk* chunk, GP(DatabaseTable)* out, S32* size)
 {
     Database__FixupPointerArray(table);
-    int models = Database__FindInCurrentFile(kChunkModels22, Database__GetObjectName(chunk), 0);
+    DatabaseTable* models = (DatabaseTable*)Database__FindInCurrentFile(kChunkModels22, Database__GetObjectName(chunk), 0);
     if (!models) {
-        models = Database__FindInCurrentFile(kChunkModels23, Database__GetObjectName(chunk), 0);
-        if (!models) models = Database__FindInCurrentFile(kChunkModels28, Database__GetObjectName(chunk), 0);
+        models = (DatabaseTable*)Database__FindInCurrentFile(kChunkModels23, Database__GetObjectName(chunk), 0);
+        if (!models) models = (DatabaseTable*)Database__FindInCurrentFile(kChunkModels28, Database__GetObjectName(chunk), 0);
     }
-    int lods = Database__FindInCurrentFile(kChunkLodSets, Database__GetObjectName(chunk), 0);
+    DatabaseTable* lods = (DatabaseTable*)Database__FindInCurrentFile(kChunkLodSets, Database__GetObjectName(chunk), 0);
     for (U16 i = 0; i < table->count; i++) {
         Instance* instance = (Instance*)dblGetItem(table, i);
-        RenderInstance__Initialize(instance, table, (DatabaseTable*)models, (DatabaseTable*)lods);
+        RenderInstance__Initialize(instance, table, models, lods);
         instance->id = IdGenerator__Allocate(&gScriptSystem);
     }
     chunk->flags &= ~kChunkDiscard;

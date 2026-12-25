@@ -228,7 +228,7 @@ void CActor__Place(CActor* self, const Vec3f* pos, const Mtx33* rot)
 // none. A null or empty name loads nothing.
 void CActor__LoadMotion(CActor* self, const char* animations, const char* script, int entry, const char* script2, int entry2)
 {
-    LoadContext__LoadActorMotion(&gDataPath, (int)(ts_Actor*)self->ts, (int)animations, (int)script, entry, (int)script2, entry2);
+    LoadContext__LoadActorMotion(&gDataPath, self->ts, animations, script, entry, script2, entry2);
 }
 
 // The same from another directory, if one is given. Returns 0 if nothing was loaded.
@@ -236,8 +236,8 @@ int CActor__LoadMotionFrom(CActor* self, const char* path, const char* animation
                            const char* script2, int entry2)
 {
     if (path) LoadContext__PushPath(&gDataPath, path);
-    int loaded = LoadContext__LoadActorMotion(&gDataPath, (int)(ts_Actor*)self->ts, (int)animations, (int)script, entry,
-        (int)script2, entry2);
+    int loaded = LoadContext__LoadActorMotion(&gDataPath, self->ts, animations, script, entry,
+        script2, entry2);
     if (path) LoadContext__PopPath(&gDataPath);
     return loaded;
 }

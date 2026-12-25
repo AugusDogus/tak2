@@ -24,17 +24,6 @@ enum {
     kOverlay_AfterParticles = 0x20
 };
 
-// A partition volume with the list of the volumes that can be seen from it.
-struct LinkedVolume : PartitionVolume {
-    U32 neighbourCount;             // 0x90
-    struct {
-        GP(PartitionVolume) volume;
-        S32 unk_04;
-    } neighbours[1];                // 0x94
-};
-OFFSET_CHECK(LinkedVolume, neighbours, 0x94);
-#define VOLUME_BOX(v) OFF(GP(ObbShape), v, 0x38)
-enum { kVolumeSkipped = 1 };        // PartitionVolume::flags: not tested for the camera
 
 extern "C" {
 extern Vec3f lbl_803D5C0C;          // the x axis, a static of Scene__Render
@@ -47,7 +36,7 @@ int Frustum_TestBox(PartitionVolume* volume, int sky) asm("Frustum__IsAABBVisibl
 }
 
 #define VOLUMES(scene) ((DatabaseTable*)(scene)->partitions)
-static inline LinkedVolume* GetVolume(DatabaseTable* volumes, int i) { return (LinkedVolume*)dblGetItem(volumes, i); }
+static inline PartitionVolume* GetVolume(DatabaseTable* volumes, int i) { return (PartitionVolume*)dblGetItem(volumes, i); }
 
 // Distance of an instance in front of the camera.
 static inline float ViewDepth(const Instance* instance)
@@ -411,7 +400,7 @@ extern "C" void Scene__UpdatePartitionVolumes(Scene* scene, int useFrustum)
         if (scene->cullPartitions) {
             Frustum__SetCurrent(&scene->view.frustum);
             for (i = 0; i < VOLUMES(scene)->count; i++) {
-                LinkedVolume* volume = GetVolume(VOLUMES(scene), i);
+                PartitionVolume* volume = GetVolume(VOLUMES(scene), i);
                 if (Frustum_TestBox(volume, 0)) PartitionVolume__SetActive(volume, 1);
             }
         } else {
@@ -421,27 +410,27 @@ extern "C" void Scene__UpdatePartitionVolumes(Scene* scene, int useFrustum)
     int found = 0;
     // The last volume is left out.
     for (i = 0; i < VOLUMES(scene)->count - 1; i++) {
-        LinkedVolume* volume = GetVolume(VOLUMES(scene), i);
+        PartitionVolume* volume = GetVolume(VOLUMES(scene), i);
         if (volume->flags & kVolumeSkipped) continue;
-        int inside = VOLUME_BOX(volume)->Contains(scene->pos);
+        int inside = volume->box->Contains(scene->pos);
         if (lbl_803D6A08.partitionMode == kPartitions_Probe) {
-            inside = VOLUME_BOX(volume)->Contains(lbl_803D6A08.probe);
+            inside = volume->box->Contains(lbl_803D6A08.probe);
             DebugDraw__Point_801BDB48(lbl_803D6A08.probe, kDebugWhite, 0.2f);
         }
         if (inside) {
             PartitionVolume__SetActive(volume, 1);
             found = 1;
-            if (lbl_803D6A08.partitionMode > kPartitions_All) PartitionVolume__DebugDrawBox((char*)volume, kDebugWhite);
+            if (lbl_803D6A08.partitionMode > kPartitions_All) PartitionVolume__DebugDrawBox(volume, kDebugWhite);
             for (unsigned j = 0; j < volume->neighbourCount; j++) {
                 PartitionVolume__SetActive(volume->neighbours[j].volume, 1);
-                if (lbl_803D6A08.partitionMode > kPartitions_All) PartitionVolume__DebugDrawBox((char*)volume->neighbours[j].volume, kDebugYellow);
+                if (lbl_803D6A08.partitionMode > kPartitions_All) PartitionVolume__DebugDrawBox(volume->neighbours[j].volume, kDebugYellow);
             }
         }
     }
     if (!found && useFrustum) {
         Frustum__SetCurrent(&scene->view.frustum);
         for (i = 0; i < VOLUMES(scene)->count; i++) {
-            LinkedVolume* volume = GetVolume(VOLUMES(scene), i);
+            PartitionVolume* volume = GetVolume(VOLUMES(scene), i);
             if (Frustum_TestBox(volume, 0)) PartitionVolume__SetActive(volume, 1);
         }
     }

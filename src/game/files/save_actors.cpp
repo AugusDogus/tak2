@@ -1,8 +1,8 @@
 // The actors in a save record: which are saved and how, and how they are found, changed, removed and created on loading.
-#define OWNS_80070A14
 #include "game/functions.h"
 #include "game/actor_mgr.h"
 #include "game/actor_types.h"
+#include "game/files.h"
 #include "game/missile.h"
 #include "game/pickups.h"
 #include "game/save.h"
@@ -11,29 +11,11 @@
 #include "game/variables.h"
 #include "game/world.h"
 
-// Results of SaveGame__GetActorSaveKind (names descriptive).
-enum SavedActorKind {
-    SAVED_PICKUP = 0,
-    SAVED_AVATAR = 1,
-    SAVED_MISSILE = 2,
-    SAVED_SIMPLE = 3
-};
-
 enum { SAVE_GAME_ANY = SAVE_GAME_RESPAWN | SAVE_GAME_STATE | SAVE_GAME_NO_STATE };
 
 extern "C" {
-int StartScript(ts_Actor* ts, int thread, int source, int type, int arg) asm("AnimScript__LoadThread");
 Flags GetTypeLayers(const char* type) asm("ActorTypeCategoryFromName");
-
-int SaveGame__SavesActorState(SaveGame* self, CActor* actor);
-char* SaveGame__SerializeActor(SaveGame* self, char* data, CActor* actor, SavedActor* saved, int kind, int save);
-int SaveGame__FindActor(SaveGame* self, int key);
-int SaveGame__SavesPickup(SaveGame* self, CActor* actor);
-SavedPickup* SaveGame__FindSavedPickup(SaveGame* self, U32 count, SavedPickup* pickups, CActor* actor);
-SavedActor* SaveGame__FindSavedActor(SaveGame* self, U32 count, SavedActor* actors, CActor* actor);
 }
-
-static inline int Align16(int n) { return n + (((n ^ 0xF) + 1) & 0xF); }
 
 // Next node of the list of all actors, the first one after 0.
 static inline ActorListNode* NextActor(ActorListNode* node)
@@ -66,7 +48,7 @@ static inline int LevelDataSize(SaveGame* self, CActor* actor)
 static inline void DeleteEnvActor(SaveGame* self, CActor* actor)
 {
     CActor__MarkForDeath(actor, 0.0f);
-    SaveGame__PrintActor(self, "- Deleting Env Actor -", (char*)actor);
+    SaveGame__PrintActor(self, "- Deleting Env Actor -", actor);
 }
 
 // Size of the pickup section of a record.
@@ -95,7 +77,7 @@ extern "C" int SaveGame__GetActorsSize(SaveGame* self)
         CActor* actor = node->actor;
         U32 kind = SaveGame__GetActorSaveKind(actor);
         switch (kind) {
-        case SAVED_PICKUP:
+        case kSavePickup:
             if (AnimScript__HasThreads(actor->ts)) {
                 if (SaveGame__SavesActorState(self, actor)) {
                     size += actor->Actor_v22();
@@ -105,9 +87,9 @@ extern "C" int SaveGame__GetActorsSize(SaveGame* self)
                 size += sizeof(SavedActor);
             }
             break;
-        case SAVED_AVATAR:
-        case SAVED_MISSILE:
-        case SAVED_SIMPLE:
+        case kSaveAvatar:
+        case kSaveMissile:
+        case kSaveSimple:
             if (SaveGame__SavesActorState(self, actor)) {
                 if (self->checkpoint == 0) size += actor->Actor_v22();
                 if (IsType(actor, kClass_Simple) && (actor->saveKey & SAVE_GAME_RESPAWN) && self->environment->loaded)
@@ -132,7 +114,7 @@ extern "C" void SaveGame__SaveActors(SaveGame* self, SavedPickup* pickups, Saved
         if (IsDead(actor)) continue;
         U32 kind = SaveGame__GetActorSaveKind(actor);
         switch (kind) {
-        case SAVED_PICKUP: {
+        case kSavePickup: {
             CPickup* pickup = (CPickup*)actor;
             if (AnimScript__HasThreads(actor->ts)) {
                 end = SaveGame__SerializeActor(self, end, actor, actors, kind, 1);
@@ -147,7 +129,7 @@ extern "C" void SaveGame__SaveActors(SaveGame* self, SavedPickup* pickups, Saved
                 pickups->kind = pickup->kind;
                 pickups->scale = pickup->scale;
                 pickups->id = pickup->id;
-                pickups->phases = SaveGame__GetActorPhases((char*)self, actor);
+                pickups->phases = SaveGame__GetActorPhases(self, (CSimple*)actor);
                 pickups->visibilitySet = pickup->visibilitySet;
                 pickups->takes = *(volatile S32*)&pickup->takes;     // volatile: the whole word is read
                 pickups++;
@@ -157,13 +139,13 @@ extern "C" void SaveGame__SaveActors(SaveGame* self, SavedPickup* pickups, Saved
             }
             break;
         }
-        case SAVED_SIMPLE: {
+        case kSaveSimple: {
             int type = ((CSimple*)actor)->actorType;
             actors->type = type;
             if (type == ACTOR_NONE) break;
         }
-        case SAVED_AVATAR:
-        case SAVED_MISSILE:
+        case kSaveAvatar:
+        case kSaveMissile:
             end = SaveGame__SerializeActor(self, end, actor, actors, kind, 1);
             numActors++;
             actors = (SavedActor*)end;
@@ -190,7 +172,7 @@ extern "C" char* SaveGame__SerializeActor(SaveGame* self, char* data, CActor* ac
         saved->dataSize = 0;
         saved->flags = 0;
         SetPos(saved, actor->pos);
-        saved->phases = SaveGame__GetActorPhases((char*)self, actor);
+        saved->phases = SaveGame__GetActorPhases(self, (CSimple*)actor);
         if (((CProtagonist*)actor)->nonProtagonist == 0) saved->flags &= ~SAVED_NON_PROTAGONIST;
         else saved->flags |= SAVED_NON_PROTAGONIST;
         char* start = (char*)(saved + 1);
@@ -246,7 +228,7 @@ extern "C" void SaveGame__RestoreActors(SaveGame* self, SavedPickup* pickups, Sa
         U32 kind = SaveGame__GetActorSaveKind(actor);
         if (actor->saveKey & savedMask) {
             switch (kind) {
-            case SAVED_PICKUP:
+            case kSavePickup:
                 if (AnimScript__HasThreads(actor->ts)) {
                     SavedActor* saved = SaveGame__FindSavedActor(self, self->record->numActors, actors, actor);
                     if (saved) {
@@ -274,14 +256,14 @@ extern "C" void SaveGame__RestoreActors(SaveGame* self, SavedPickup* pickups, Sa
                     }
                 }
                 break;
-            case SAVED_AVATAR:
+            case kSaveAvatar:
                 if (self->keepPlayer) break;
-            case SAVED_MISSILE:
-            case SAVED_SIMPLE: {
+            case kSaveMissile:
+            case kSaveSimple: {
                 SavedActor* saved = SaveGame__FindSavedActor(self, self->record->numActors, actors, actor);
                 if (saved) {
                     int restore = 0;
-                    if (kind == SAVED_AVATAR) restore = 1;
+                    if (kind == kSaveAvatar) restore = 1;
                     else restore = SaveGame__SavesActorState(self, actor);
                     if (restore) {
                         if (!(saved->flags & SAVED_RESTORED)) {
@@ -334,13 +316,13 @@ extern "C" void SaveGame__CreateMissingActors(SaveGame* self, U32 stateMask)
             CSimple__SetScale(pickup, &savedPickup->scale);
             pickup->ts->flags = flags;
         }
-        SaveGame__PrintActor(self, "- Creating Pickup -", (char*)pickup);
+        SaveGame__PrintActor(self, "- Creating Pickup -", pickup);
     }
     for (i = 0; i < self->record->numActors; i++) {
         CActor* created = 0;
         if (!SaveGame__FindActor(self, saved->key) && (saved->key & stateMask) && (saved->phases & phaseBit)) {
             switch (saved->kind) {
-            case SAVED_PICKUP: {
+            case kSavePickup: {
                 Vec3f origin(0.0f, 0.0f, 0.0f);
                 CPickup* pickup = new CPickup(saved->type, origin, saved->visibilitySet);
                 created = pickup;
@@ -348,10 +330,10 @@ extern "C" void SaveGame__CreateMissingActors(SaveGame* self, U32 stateMask)
                 pickup->id = savedPickup->id;
                 pickup->saveKey = saved->key;
                 CPickup__SetTakes(pickup, savedPickup->takes);
-                SaveGame__PrintActor(self, "- Creating Pickup -", (char*)pickup);
+                SaveGame__PrintActor(self, "- Creating Pickup -", pickup);
                 break;
             }
-            case SAVED_SIMPLE: {
+            case kSaveSimple: {
                 CSimple* simple;
                 if (saved->settingsSize) {
                     simple = Environment__CreateActorFromSettings(self->environment, (char*)(saved + 1), saved->settingsUsed);
@@ -381,26 +363,26 @@ extern "C" void SaveGame__CreateMissingActors(SaveGame* self, U32 stateMask)
                     simple->category |= GetTypeLayers(ActorTypeNameFromId(saved->type));
                     created = simple;
                 }
-                SaveGame__PrintActor(self, "- Creating Env Actor -", (char*)simple);
+                SaveGame__PrintActor(self, "- Creating Env Actor -", simple);
                 break;
             }
-            case SAVED_MISSILE: {
+            case kSaveMissile: {
                 CMissile* missile = new CMissile();
                 Cast__AddProtagonist(gActorMgr, missile);
                 missile->deleteWhenUnlisted = 1;
                 missile->saveKey = saved->key;
                 break;
             }
-            case SAVED_AVATAR:
+            case kSaveAvatar:
                 break;
             }
             if (created) {
                 for (int thread = TS_THREAD_AI; thread >= 0; thread--) {
                     int source = saved->anims[thread];
                     if (!source || created->ts->threads[thread]) continue;
-                    int file = Database__GetFileNameForObject(source, 0);
-                    int type = thread == TS_THREAD_AI ? 0x25 : 0x26;
-                    if (StartScript(created->ts, thread, file, type, 1) && thread == TS_THREAD_AI) {
+                    char* file = Database__GetFileNameForObject(source, 0);
+                    int type = thread == TS_THREAD_AI ? kChunkAiScript : kChunkAnimScript;
+                    if (AnimScript__LoadThread(created->ts, thread, file, type, 1) && thread == TS_THREAD_AI) {
                         created->ts->threads[TS_THREAD_AI]->flags |= TS_STARTED;
                         AnimScript__SetLabelAddress(created->ts, TS_THREAD_AI, 0);
                         ts_Advance(created->ts, TS_THREAD_AI, 1);

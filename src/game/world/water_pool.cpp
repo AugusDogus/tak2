@@ -133,8 +133,8 @@ float WaterPool__GetNoiseHeight(WaterPool* self, float time, float x, float z)
     char* noise = lbl_803E3BFC;
     Vec3f* scale = &self->noiseScale;
     float amp = scale->y;
-    float height = PerlinNoise__Noise2(noise, time * self->noiseFrequency, x * self->noiseScale.x);
-    height *= PerlinNoise__Noise2(noise, time * self->noiseFrequency, z * scale->z + 100.0f);
+    float height = PerlinNoise__Noise2((const PerlinNoise*)noise, time * self->noiseFrequency, x * self->noiseScale.x);
+    height *= PerlinNoise__Noise2((const PerlinNoise*)noise, time * self->noiseFrequency, z * scale->z + 100.0f);
     return amp * height;
 }
 

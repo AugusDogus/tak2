@@ -1,5 +1,4 @@
 // CMenuItem__Printf: formats a text into a static buffer.
-#define OWNS_802D4B74
 #include "game/functions.h"
 #include "newlib/stdarg.h"
 

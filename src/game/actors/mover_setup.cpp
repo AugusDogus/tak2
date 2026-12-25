@@ -12,7 +12,6 @@ enum { kScriptOnGround = 0x10000000 };
 #define NO_GROUND (-100000.0f)
 
 extern "C" {
-extern char gAttrReader[];              // reader of the level settings
 extern U32 moverLayer asm("lbl_80405BDC");      // kLayer01000000, as a plain number
 }
 
@@ -56,9 +55,9 @@ int CMover::Simple_v45() {
     oldBallistic = 0;
     attachment = 0;
     if (hasAttributes) {
-        fn_801E1DFC(gAttrReader);
-        AttribReader_BeginSection(gAttrReader, "mover_info");
-        float height = Attr__ReadFloat(gAttrReader, "mover_step_up", "stepup_height");
+        fn_801E1DFC((PropertyStream*)gAttrReader);
+        AttribReader_BeginSection((PropertyStream*)gAttrReader, "mover_info");
+        float height = Attr__ReadFloat((PropertyStream*)gAttrReader, "mover_step_up", "stepup_height");
         if (height != NO_FLOAT) CMover__SetStepUpHeight(this, height);
     } else {
         CMover__SetStepUpHeight(this, 0.0f);

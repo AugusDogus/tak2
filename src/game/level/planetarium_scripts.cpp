@@ -59,7 +59,7 @@ void Planetarium__MonitorLOD(ts_Actor* ts, int thread) {
             d = actor->pos - center;
             float distSq = LenSq(d);
             if (distSq < rangeSq) {
-                CEventDispatcher__SendTo(&gEvents, EVENT_TO_ACTORS | 0x14F, 1, 0, actor);
+                CEventDispatcher__SendTo(&gEvents, EVENT_TO_ACTORS | 0x14F, (void*)1, 0, actor);
                 CProtagonist__EnableCollision(actor);
                 node = prev;
             }

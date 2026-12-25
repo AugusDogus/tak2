@@ -45,7 +45,6 @@ struct TriggerBoxRecord {
 SIZE_CHECK(TriggerBoxRecord, 0x1C);
 
 extern "C" {
-extern char gAttrReader[];              // reader of the level settings
 extern Vec3f lbl_803D613C;              // zero
 extern const char* lbl_8040509C[1];     // surface names for TriggerType::surface
 extern char lbl_80344EA0[];             // vtable of PooledObject

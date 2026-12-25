@@ -1,8 +1,8 @@
 // The save file on a GameCube memory card: mounting, space, reading, writing, the file with its banner, and the comment.
-#define OWNS_801ACD7C
 #include "game/functions.h"
 #include "game/array.h"
 #include "game/files.h"
+#include "game/heap.h"
 #include "game/save.h"
 
 // Results of the CARD library.
@@ -76,18 +76,7 @@ struct CardText {
 };
 
 extern "C" {
-extern S32 gVirtualPool[];
-
-long long OSGetTime();
-int OSDisableInterrupts();
-void OSRestoreInterrupts(int enabled);
-void OSDisableScheduler();
-void OSEnableScheduler();
 int CARDUnmount(int chan);
-int CARDDeleteFile(int chan, const char* fileName) asm("CARDDelete");
-
-int MemoryCard__CreateFileInSlot(MemoryCard* card, int slot, int size);
-int MemoryCard__TranslateCardResult(MemoryCard* card, int error);
 }
 
 DateTime MemoryCard::GetCurrentDateTime() {
@@ -128,10 +117,10 @@ char* MemoryCard::Alloc(int size) {
     int enabled = OSDisableInterrupts();
     OSDisableScheduler();
     OSRestoreInterrupts(enabled);
-    int pool = MemPool__SetCurrent(gVirtualPool[0]);
+    MemHeap* previous = MemPool__SetCurrent(gHeapInfo.virtualHeap);
     int bytes = BytesToBlocks(((size + 7) & ~7) + kDataOverhead) << kBlockShift;
     char* data = (char*)MemAlloc(bytes, 8);
-    MemPool__SetCurrent(pool);
+    MemPool__SetCurrent(previous);
     if (!data) data = (char*)MemAlloc(bytes, 8);
     enabled = OSDisableInterrupts();
     OSEnableScheduler();
@@ -377,7 +366,7 @@ int MemoryCard::WriteFileInSlot(int slot, void* data, int size) {
 int MemoryCard::WriteFile(void* data, int size) { return WriteFileInSlot(slot, data, size); }
 
 int MemoryCard::DeleteFileInSlot(int slot) {
-    int result = MemoryCard__TranslateCardResult(this, CARDDeleteFile(slot, fileName));
+    int result = MemoryCard__TranslateCardResult(this, CARDDelete(slot, fileName));
     results[slot] = result;
     return result;
 }
@@ -385,7 +374,6 @@ int MemoryCard::DeleteFileInSlot(int slot) {
 int MemoryCard::DeleteFile() { return DeleteFileInSlot(slot); }
 
 extern "C" {
-
 // Creates the save file for size bytes of data: the header block with banner, icons and comment, then a first data
 // block without a valid stamp.
 int MemoryCard__CreateFileInSlot(MemoryCard* card, int slot, int size) {
@@ -405,7 +393,7 @@ int MemoryCard__CreateFileInSlot(MemoryCard* card, int slot, int size) {
         return result;
     }
 
-    File* bannerFile = (File*)File__Open_801BF5C4(card->banner, File::kRead, 0);
+    File* bannerFile = File__Open_801BF5C4(card->banner, File::kRead, 0);
     int length = File__GetSize(bannerFile);
     char* image = (char*)MemAlloc(length, 0x20);
     File__Read(bannerFile, image, length);
@@ -476,7 +464,7 @@ int MemoryCard::SetCommentInSlot(int slot, const char* newComment) {
         return result;
     }
 
-    File* bannerFile = (File*)File__Open_801BF5C4(banner, File::kRead, 0);
+    File* bannerFile = File__Open_801BF5C4(banner, File::kRead, 0);
     int length = File__GetSize(bannerFile);
     char* image = (char*)MemAlloc(length, 0x20);
     File__Read(bannerFile, image, length);

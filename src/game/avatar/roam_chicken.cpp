@@ -188,7 +188,7 @@ void AvatarRoamChicken::Begin()
         flags &= ~kOnGround;
         AvatarInputMap* map = &inputs;
         map->handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &onFlap;
-        if (ControllerMap__IsHeld(CAvatar__GetControllerMap(avatar), 0, 0) != 0) {
+        if (ControllerMap__IsHeld((ControllerMap*)CAvatar__GetControllerMap(avatar), 0, 0) != 0) {
             flapTimer = 0.0f;
             CActor__SetAnimScriptVarInt((CAvatar*)avatar, "chickenFlap", 1, 0);
         } else {
@@ -212,7 +212,7 @@ void AvatarRoamChicken::BeginStep(F32 dt)
     if (flags & kGliding) mode->fallDrag = glideDrag;
     else mode->fallDrag = flapDrag * lift;
     AvatarModeRoam__BeginStep(mode);
-    if (ControllerMap__IsPressed(CAvatar__GetControllerMap(avatar), 7, 1)) AvatarRoamChicken__DropEgg(this);
+    if (ControllerMap__IsPressed((ControllerMap*)CAvatar__GetControllerMap(avatar), 7, 1)) AvatarRoamChicken__DropEgg(this);
 }
 
 // In the air: the end of flapping, the lift, and the sound of the egg that hits the ground, if that is more than 7 units

@@ -67,7 +67,7 @@ extern "C" {
 // Takes the model that the avatar has now as the first one, and the current directory as the one of the character.
 void AvatarGuises__Init(AvatarGuises* self)
 {
-    LoadContext__CopyCurrentPath((char*)&gDataPath, (char*)&self->directory);
+    LoadContext__CopyCurrentPath(&gDataPath, &self->directory);
     CAvatar* avatar = self->avatar;
     self->models[0].loaded = 1;
     self->models[0].model = avatar->ts;

@@ -715,7 +715,7 @@ void CCatapult__EjectDriver(CCatapult* self)
 {
     CAvatar* driver = gWorld->GetPlayer(self->avatarIndex);
     Sfx__Play3DAtPos("eject_drvr", &self->CActor::pos, 0);
-    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_AVATARS | EVENT_DISMOUNT, 0, self, (EventHandler*)driver);
+    CEventDispatcher__Send(&gEvents, EVENT_TO_AVATARS | EVENT_DISMOUNT, 0, self, driver);
 }
 
 // Breaks it into its pieces, which keep a thousandth of its velocity.

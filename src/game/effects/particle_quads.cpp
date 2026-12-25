@@ -125,7 +125,7 @@ extern "C" void Particle__ComputeQuad(Particle* p, Vec3f* center, Vec3f* quad, V
                 turn.SetRotZ(a);
                 m.Mul(turn, m);
             }
-            Matrix__RotateVectors(&m.m[0][0], src, corner, 2);
+            Matrix__RotateVectors((const Mtx44*)&m.m[0][0], src, corner, 2);
         } else if (p->flags & kParticleSpins) {
             Mtx44 m(lbl_803D5FF8);
             float a = Z(p->rot);
@@ -133,9 +133,9 @@ extern "C" void Particle__ComputeQuad(Particle* p, Vec3f* center, Vec3f* quad, V
             Mtx44& turn = t;
             turn.SetRotZ(a);
             m.Mul(turn, m);
-            Matrix__RotateVectors(&m.m[0][0], src, corner, 2);
+            Matrix__RotateVectors((const Mtx44*)&m.m[0][0], src, corner, 2);
         } else {
-            Matrix__RotateVectors(&lbl_803D5FF8.m[0][0], src, corner, 2);
+            Matrix__RotateVectors((const Mtx44*)&lbl_803D5FF8.m[0][0], src, corner, 2);
         }
         break;
     }
@@ -176,7 +176,7 @@ extern "C" void Particle__ComputeQuad(Particle* p, Vec3f* center, Vec3f* quad, V
         } else {
             m.SetIdentity();
         }
-        Matrix__RotateVectors(&m.m[0][0], src, corner, 2);
+        Matrix__RotateVectors((const Mtx44*)&m.m[0][0], src, corner, 2);
         if (options & kParticleDefNormal) *normal = m.Transform(lbl_803D6148);
         break;
     }
@@ -201,7 +201,7 @@ extern "C" void Particle__ComputeQuad(Particle* p, Vec3f* center, Vec3f* quad, V
         } else {
             m.SetIdentity();
         }
-        Matrix__RotateVectors(&m.m[0][0], src, corner, 2);
+        Matrix__RotateVectors((const Mtx44*)&m.m[0][0], src, corner, 2);
         if (options & kParticleDefNormal) *normal = m.Transform(lbl_803D6148);
         break;
     }

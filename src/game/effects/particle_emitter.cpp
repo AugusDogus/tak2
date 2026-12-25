@@ -135,7 +135,7 @@ extern "C" unsigned Emitter__CreateFromDef(int library, int index, const Vec3f* 
 {
     U16 group = groupArg;
     if (!gParticleSystem.emitterDefs) return 0;     // never
-    EmitterDef* def = (EmitterDef*)dblGetItem(gParticleSystem.emitterDefs[library], index);
+    EmitterDef* def = (EmitterDef*)dblGetItem((DatabaseTable*)gParticleSystem.emitterDefs[library], index);
     float life = Particle__RandomizeFloat((float)def->life * (30.0f / 255.0f), def->lifeVar);
     float interval = (float)def->interval * (100.0f / 65535.0f);
     int intervalVar = def->intervalVar;

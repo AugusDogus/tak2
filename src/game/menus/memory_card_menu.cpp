@@ -88,7 +88,7 @@ MemoryCardMenu::MemoryCardMenu() {
 }
 
 MemoryCardMenu::~MemoryCardMenu() {
-    if (task) Task__Kill(task);
+    if (task) Task__Kill((Task*)task);
     task = 0;
     if (lbl_80404E9C == this) {
         lbl_80404E9C = nextMenu;

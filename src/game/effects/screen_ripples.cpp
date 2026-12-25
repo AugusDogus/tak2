@@ -215,7 +215,7 @@ static inline float Evaluate(WaterSignal& wave, float time, float phase)
     case kWaterSignal_Sin: return wave.amp * sinf(time * wave.freq + phase);
     case kWaterSignal_Cos: return wave.amp * cosf(time * wave.freq + phase);
     case kWaterSignal_Noise:
-        return wave.amp * PerlinNoise__TileableNoise1(lbl_803E3BFC, fmodf(time * wave.freq + phase, wave.freq), wave.freq);
+        return wave.amp * PerlinNoise__TileableNoise1((const PerlinNoise*)lbl_803E3BFC, fmodf(time * wave.freq + phase, wave.freq), wave.freq);
     case kWaterSignal_FastNoise: return wave.amp * NearestNoise(wave.noise, time + phase);
     case kWaterSignal_FastSmoothNoise: return wave.amp * SmoothNoise(wave.noise, time + phase);
     }

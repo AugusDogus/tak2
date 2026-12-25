@@ -145,7 +145,7 @@ void AttackEnemyRadius(ts_Actor* ts, int thread) {
     attack.heading = ts_PopFloat(ts, thread);
     attack.found = 0;
     attack.maxPitch = attack.bestAngle = 0.0f;
-    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | EVENT_AREA_ATTACK, (int)&attack, ts, 0);
+    CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | EVENT_AREA_ATTACK, &attack, (CActor*)ts, 0);
 }
 
 // Looks for the target nearest to the middle of an arc. Arguments: x, y, z, range, arc, kind, heading of the arc.
@@ -165,7 +165,7 @@ void KungLaoEnemyTargetCheck(ts_Actor* ts, int thread) {
     search.unk_C = zero;
     search.bestAngle = zero;
     search.maxPitch = zero;
-    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | EVENT_FIND_TARGET, (int)&search, ts, 0);
+    CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | EVENT_FIND_TARGET, &search, (CActor*)ts, 0);
     if (!search.found) {
         ts_PushInt(ts, thread, 0);
         ts_PushFloat(ts, thread, zero);
@@ -202,7 +202,7 @@ static inline bool IsTarget(ts_Actor* ts, CActor* actor) {
     int ok = 1;
     {
         S32 answer = ok;
-        CEventDispatcher__SendTo(&gEvents, EVENT_TO_ACTORS | EVENT_CHECK_TARGET, (int)&answer, ts, actor);
+        CEventDispatcher__SendTo(&gEvents, EVENT_TO_ACTORS | EVENT_CHECK_TARGET, &answer, (CActor*)ts, actor);
         ok = answer;
     }
     return ok == 1;
@@ -229,11 +229,11 @@ void ThwarkThrowTargetCheck(ts_Actor* ts, int thread) {
         CActor* actor = node->actor;
         if (IsType(actor, kClass_Avatar)) {
             if ((int)gWorld->setup->numPlayers > 1) {
-                CEventDispatcher__SendTo(&gEvents, EVENT_TO_ACTORS | EVENT_FIND_TARGET, (int)&search, ts, gWorld->GetPlayer(0));
-                CEventDispatcher__SendTo(&gEvents, EVENT_TO_ACTORS | EVENT_FIND_TARGET, (int)&search, ts, gWorld->GetPlayer(1));
+                CEventDispatcher__SendTo(&gEvents, EVENT_TO_ACTORS | EVENT_FIND_TARGET, &search, (CActor*)ts, gWorld->GetPlayer(0));
+                CEventDispatcher__SendTo(&gEvents, EVENT_TO_ACTORS | EVENT_FIND_TARGET, &search, (CActor*)ts, gWorld->GetPlayer(1));
             }
         } else if (IsType(actor, kClass_Enemy)) {
-            CEventDispatcher__SendTo(&gEvents, EVENT_TO_ACTORS | EVENT_FIND_TARGET, (int)&search, ts, actor);
+            CEventDispatcher__SendTo(&gEvents, EVENT_TO_ACTORS | EVENT_FIND_TARGET, &search, (CActor*)ts, actor);
         } else if (IsType(actor, kClass_Exploder)) {
             CExploder* exploder = (CExploder*)actor;
             if (exploder->projectileBreaks || exploder->takGrenadeBreaks) {

@@ -95,7 +95,7 @@ static inline CMover* Flea(AvatarRoamFlea* self) { return (CMover*)self->flea; }
 static inline EventHandler* Receiver(CActor* actor) { return (CSimple*)actor; }
 static inline void SendEvent(int id, CActor* sender, CActor* to)
 {
-    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | id, 0, sender, Receiver(to));
+    CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | id, 0, sender, Receiver(to));
 }
 // A macro, because an inline function gives other code in AvatarRoamFlea__Cancel.
 #define ShowHint(hint, seconds) CGameMgr__ShowHint(&gGame->hints, hint, seconds, 0)

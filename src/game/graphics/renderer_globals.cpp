@@ -10,8 +10,6 @@
 #include "game/script.h"
 
 // Priority of the constructors of ordinary globals, given by the compiler.
-enum { kDefaultInitPriority = 0xFFFF };
-
 inline void* operator new(unsigned, void* at) { return at; }
 
 // Arrays of vectors whose constructors do nothing: only the empty loops over them are left. Which globals they belong to

@@ -5,6 +5,7 @@
 #include "game/actor_types.h"
 #include "game/devices.h"
 #include "game/events.h"
+#include "game/files.h"
 #include "game/pickups.h"
 #include "game/query.h"
 #include "game/script.h"
@@ -14,7 +15,6 @@
 
 extern "C" {
 extern GP(GroundShadowMgr) gShadows;
-extern char gAttrReader[];              // reader of the level settings
 extern char lbl_80404DF8[4];            // ""
 
 void PushString(ts_Actor* ts, int thread, const char* text, int temporary, int heap) asm("ScriptPushPointer");
@@ -384,7 +384,7 @@ void Catapult__LaunchWeapon(ts_Actor* ts) { CCatapult__LaunchWeapon((CCatapult*)
 
 // Asks all avatars; the nearest one to event->pos enters itself. The range that the callers set is no limit.
 static inline void SendFindAvatar(ts_Actor* ts, FindNearestEvent* event) {
-    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_AVATARS | EVENT_FIND_NEAREST_AVATAR, (int)event, ts->actorInfo.actor, 0);
+    CEventDispatcher__Send(&gEvents, EVENT_TO_AVATARS | EVENT_FIND_NEAREST_AVATAR, event, ts->actorInfo.actor, 0);
 }
 // The number of the script that its animation thread runs.
 static inline int GetAction(CActor* actor) { return actor->ts->threads[TS_THREAD_ANIM]->label; }

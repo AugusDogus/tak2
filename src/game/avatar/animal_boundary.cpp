@@ -172,7 +172,7 @@ void AvatarItemUse__End(AvatarItemUse* self)
     if (Level() == LEVEL_D_GLIDE) {
         CAvatar* avatar = self->avatar;
         if (avatar->inventory->guise != AVATAR_ITEM_SQUIRREL)
-            CEventDispatcher__Send((char*)&gEvents, EVENT_TO_LEVEL | 0x58, 0xDEADBEEF, avatar, 0);
+            CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | 0x58, (void*)0xDEADBEEF, avatar, 0);
     }
 }
 }

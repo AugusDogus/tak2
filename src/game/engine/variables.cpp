@@ -1,8 +1,8 @@
 // The variables of the console: each kind reads its value from text and writes it as text.
-#define OWNS_801C4748
 #include "game/functions.h"
 #include "game/events.h"
 #include "game/offset.h"
+#include "game/string.h"
 #include "game/variables.h"
 
 // VarRealUnit::toValue and toText when `scaled` is set. The scale is a float, passed as its bits.
@@ -11,16 +11,10 @@ typedef float (*VarScaledConvertFn)(int scaleBits, float value);
 static const float kRadiansPerDegree = 0.017453292f;
 
 extern "C" {
-extern const char _ctype_[];    // character classes of the C library; bit 0: upper case
 extern char lbl_803D52E8[0x40]; // text returned by VarReal::GetTypeName
 extern char lbl_8037AE18[];     // vtable of VarRealUnit
 extern char lbl_8037AEA8[];     // vtable of VariableBase
-
-void VarRealUnit__SetUnitName(VarRealUnit* self, const char* unit);
-int VarInt__ParseDigit(VarInteger* self, char c, int hex, int* digit);
 }
-
-static inline int ToLower(int c) { return (_ctype_ + 1)[(unsigned)c] & 1 ? c - 'A' + 'a' : c; }
 
 // Sets a bool: text that starts with t, y or 1, and "on", mean true, everything else means false.
 static inline void SetBool(VarBool* self, const char* text)
@@ -46,7 +40,7 @@ void Variable::PostChangeEvent()
 {
     int id = changeEvent;
     if (id < 0) return;
-    CEventDispatcher__Send((char*)&gEvents, id, (int)GetTarget(), 0, listener);
+    CEventDispatcher__Send(&gEvents, id, GetTarget(), 0, listener);
 }
 
 VarRealUnit::VarRealUnit(int flags, const char* name, F32* target, const char* unit, void* toValue, void* toText,
@@ -261,7 +255,7 @@ char* VarInt32::GetAsString(char* out, int size)
     return out;
 }
 
-// Bug of the original: a negative number keeps the upper half of the 32-bit value, so it becomes 0xFFFF (0 for multiples of 0x8000).
+// Bug: a negative number keeps the upper half of the 32-bit value, so it becomes 0xFFFF (0 for multiples of 0x8000).
 int VarInt16::SetFromString(const char* text)
 {
     if (flags & VAR_NO_WRITE) return 0;
@@ -417,7 +411,7 @@ int VarVector::SetFromString(const char* text)
 char* VarVector::GetAsString(char* out, int size)
 {
     if (flags & VAR_NO_READ) return 0;
-    // The same text in both cases, as in the original.
+    // The same text in both cases.
     if (normalize) sprintf(out, "[%g %g %g]", target->x, target->y, target->z);
     else sprintf(out, "[%g %g %g]", target->x, target->y, target->z);
     return out;

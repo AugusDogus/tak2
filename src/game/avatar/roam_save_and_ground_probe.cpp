@@ -1,15 +1,11 @@
 // The roam mode of the avatar: debug lines, the saved game and the choice of the state by number, then the ground probe.
 #include "game/functions.h"
+#include "game/box.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
 #include "game/collision.h"
 #include "game/offset.h"
 #include "math/geom.h"
-
-// Corners of a box, joined by an edge.
-struct BoxEdge {
-    S32 a, b;
-};
 
 // The roam mode in the saved game.
 struct RoamSave {
@@ -54,7 +50,6 @@ struct RoamSave {
 SIZE_CHECK(RoamSave, 0xA0);
 
 extern "C" {
-extern BoxEdge boxEdges[12] asm("lbl_803A8104");
 extern char groundProbeVtable[] asm("_vt.17AvatarGroundProbe");
 extern char groundVolumeVtable[] asm("_vt.18AvatarGroundVolume");
 }
@@ -89,7 +84,7 @@ void AvatarModeRoam__DrawDebug(AvatarModeRoam* self)
     { float x = t->minExtents->halfWidth, y = t->minExtents->top, z = t->minExtents->front; c[7].Set(x, y, z); }
     int i;
     for (i = 0; i < 8; i++) c[i] = c[i] * self->avatar->rot + self->avatar->CActor::pos;
-    for (unsigned e = 0; e < 12; e++) DebugDraw__Line_801BDA74(c[boxEdges[e].a], c[boxEdges[e].b], 5);
+    for (unsigned e = 0; e < 12; e++) DebugDraw__Line_801BDA74(c[lbl_803A8104[e].a], c[lbl_803A8104[e].b], 5);
 
     Vec3f low[2];                       // the last point and this one
     Vec3f high[2];

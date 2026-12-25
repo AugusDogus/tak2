@@ -232,7 +232,6 @@ struct LocalQueryXZ : LocalQueryXZBase {
 };
 SIZE_CHECK(LocalQueryXZ, sizeof(CQueryXZ));
 
-static inline int Align16(int n) { return n + (((n ^ 15) + 1) & 15); }
 static inline void SetUnitX(Vec3f& v) { v.x = 1.0f; v.y = 0.0f; v.z = 0.0f; }
 
 // Pushes the mover sideways out of every floater whose box overlaps its own, by the size of both boxes, and puts it

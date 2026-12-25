@@ -1,44 +1,12 @@
 // Registry of the loaded objects and their records: registration, removal, searches by type, name and id, and path comparison.
-#define OWNS_80272E10
 #include "game/functions.h"
 #include "game/files.h"
 #include "game/list.h"
 #include "game/script.h"
-
-enum {
-    kEntryPermanent = 4,            // DatabaseObjectEntry::flags
-    kRecordOwnsData = 1,            // DatabaseRecord::flags
-    kRecordPermanent = 2
-};
-
-extern "C" {
-extern const char _ctype_[];        // character classes of the C library; bit 0: upper case
-
-DatabaseObjectEntry* Database__GetOrCreateType(void* object, int kind);
-int Database__RegisterRecord(void* object, int kind, char* data, int type, int flags, const char* name, int size);
-void Database__UnloadRecord(void* object, char* data);
-void* Database__FindRecordByPath(int kind, const char* path);
-char* Database__FindObjectByType(void* object, int type, const char* name, int id, U16* outType, GP(char)* outName,
-                                 S32* outSize, S32* outId);
-void Database__SkipRemovedObject(DatabaseObjectEntry* entry);
-void Database__SkipRemovedRecord(DatabaseRecord* record);
-void* Database__NextObjectFrom(DatabaseObjectEntry* from);
-void* Database__FirstObject(int kind);
-void* Database__NextObject();
-char* Database__NextRecordFrom(DatabaseRecord* from);
-char* Database__NextRecord();
-int Database__ComparePaths(const char* a, const char* b);
-void Database__TraceObject(DatabaseObjectEntry* entry, const char* event);
-void Database__TraceRecord(DatabaseRecord* record, DatabaseObjectEntry* entry, const char* event);
-}
+#include "game/string.h"
 
 // Illegal instruction: stops the game.
 #define TRAP() asm volatile(".long 1")
-
-static inline int ToLower(int c) {
-    if ((_ctype_ + 1)[c] & 1) c += 'a' - 'A';
-    return c;
-}
 
 // Member by member: an assignment of the struct copies words.
 #define COPY_QUERY(to, from) \

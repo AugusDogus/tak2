@@ -1,6 +1,5 @@
 // CGameMgr: start of the game, change between the title, the memory card check, the movies and a level, the data that stays
 // loaded all the time, and the thread that shows disc errors while that data loads.
-#define OWNS_80052EAC
 #include "math/plain_calls.h"
 #include "game/functions.h"
 #include "game/engine.h"
@@ -13,12 +12,6 @@
 #include "game/sound.h"
 #include "game/text.h"
 #include "game/world.h"
-
-// Chunks of the script databases.
-enum {
-    kChunkAiScript = 0x25,          // .adb
-    kChunkAnimScript = 0x26         // .sdb
-};
 
 struct DiscMessage {
     TextItem text;
@@ -41,31 +34,9 @@ extern char lbl_803C6B70[];             // OSThread of the disc error thread
 
 int OSResumeThread(void* thread);
 void OSCancelThread(void* thread);
-void VISetBlack(int black);
-void VIFlush();
-void VIWaitForRetrace();
-int DVDGetDriveStatus();
 
-void SetGameTitle(const char* title) asm("File__SetGameName");
-void* LoadDatabase(const char* name, int, int) asm("dblLoad");
 // The caller sets no argument for the volume: it is still in f1 from Audio__GetMasterSfxVolume.
 int SetDialogVolumeToSfx(void* sound) asm("Audio__SetMasterDialogVolume");
-
-int CGameMgr__SetDisplayDefaults();
-void CGameMgr__NewGame(CGameMgr* self);
-void CGameMgr__LoadPermanentData(CGameMgr* self);
-void* CGameMgr__LoadPersistentDatabase(CGameMgr* self, const char* name);
-void CGameMgr__RegisterBuiltInFile(CGameMgr* self, const char* name, void* data, int size);
-void CGameMgr__LoadPersistentAnimations(CGameMgr* self, const char* name);
-void CGameMgr__LoadPersistentAnimScript(CGameMgr* self, const char* name);
-int CGameMgr__LoadPersistentAiScript(CGameMgr* self, const char* name);
-int fn_80053D10(CGameMgr* self);
-void DiscErrorThread__Start(char* stack, unsigned int size);
-void DiscErrorThread__Stop();
-void* DiscErrorThread__Main(void*);
-int CGameMgr__LoadAvatarData(CGameMgr* self);
-void CPersistentData__SetInt(PersistentData* self, const char* name, int value);
-int CPersistentData__AddInt(PersistentData* self, const char* name, int n);
 }
 
 static inline int GetDiscError() { return DVD__MapStatusToFileError(DVDGetDriveStatus(), 0); }
@@ -98,13 +69,13 @@ int CGameMgr::Init()
     if (!CGameMgr__SetDisplayDefaults()) return 0;
     CEngine* engine = gEngine;
     unk_010C = zero;
-    CompressedBlock__Register(lbl_80391720, "fonts\\Karavan.dbl");
+    CompressedBlock__Register((CompressedBlock*)lbl_80391720, "fonts\\Karavan.dbl");
     unsigned int titleShown = 0;        // time in milliseconds
     CGameMgr__RegisterBuiltInFile(this, "fonts\\Karavan.fnt", lbl_803963C0, sizeof(FontFile));
     Database__FinalizeRegistration();
     CGameMgr__RegisterBuiltInFile(this, "jjgcn.ico", lbl_80397FE0, 0x1460);
     DefaultFont__Load("fonts\\karavan");
-    Database__SetPersistent(DefaultFont__Get()->textures, 1);
+    Database__SetPersistent((DatabaseFile*)DefaultFont__Get()->textures, 1);
     Database__FinalizeRegistration();
     gGfxContext->keepMaterials = 1;
     if (!lbl_80404EE4 && !lbl_80404EE8) {
@@ -140,7 +111,7 @@ int CGameMgr::Init()
     Script__RegisterGameNatives();
     dinkyTemple = new DinkyTemple;
     CGameMgr__ResetCharacters(this);
-    saveGame = (SaveGame*)SaveGame__ctor((char*)Heap_New(sizeof(SaveGame)));
+    saveGame = SaveGame__ctor((SaveGame*)Heap_New(sizeof(SaveGame)));
     cutscenePlayer = new CutscenePlayer;
     nextIdleMovie = 0;
     DiscErrorThread__Start(lbl_80404F48, 0x2000);
@@ -153,7 +124,7 @@ int CGameMgr::Init()
     optionsFromMainMenu = 0;
     twoPlayers = zero;
     gMemoryCard->Initialize("jjgcn.ico", "Bigjuj0_2003.hdr", 1);
-    SetGameTitle("Tak 2: The Staff of Dreams");
+    File__SetGameName("Tak 2: The Staff of Dreams");
     Audio__SetMasterSfxVolume(gSound, 0.7f);
     Audio__SetMasterMusicVolume(gSound, 0.7f);
     CSoundMgr* volumes = gSound;
@@ -173,14 +144,14 @@ int CGameMgr::Init()
     CGameMgr__NewGame(this);
     currentState = new TitleState(this, &setup);
     if (!GameApp__SetCurrentLoop(this, currentState)) return 0;
-    if (titleShown) ((TitleState*)(AppState*)currentState)->timeLeft -= (float)(Timer__GetMilliseconds() - titleShown) * 0.001f;
+    if (titleShown) ((TitleState*)currentState)->timeLeft -= (float)(Timer__GetMilliseconds() - titleShown) * 0.001f;
     return 1;
 }
 
 int CGameMgr::Shutdown()
 {
     CompressedBlock__UnregisterAll();
-    CutscenePlayer__Unload((CutscenePlayer*)cutscenePlayer, 1);
+    CutscenePlayer__Unload(cutscenePlayer, 1);
     File__DestroyAll(1);
     return 1;
 }
@@ -290,7 +261,7 @@ void CGameMgr__LoadPermanentData(CGameMgr* self)
     int one = 1;
     gGfxContext->keepMaterials = one;
     void* preload = LoadingScreen__LoadLevelArchive(&self->loadingScreen, "preload");
-    if (preload) Database__SetPersistent(preload, 1);
+    if (preload) Database__SetPersistent((DatabaseFile*)preload, 1);
     LoadContext__SetBasePath(&gDataPath, "");
     Sfx__Init2D("m\\menu", 4);
     CGameMgr__LoadPersistentDatabase(self, "MiscObj\\BoneInfo.dbl");
@@ -330,31 +301,31 @@ void CGameMgr__LoadPermanentData(CGameMgr* self)
 }
 
 // Loads a database that stays in memory.
-void* CGameMgr__LoadPersistentDatabase(CGameMgr*, const char* name)
+DatabaseFile* CGameMgr__LoadPersistentDatabase(CGameMgr*, const char* name)
 {
-    void* database = LoadDatabase(name, 0, 0);
+    DatabaseFile* database = dblLoad(name, 0, 0);
     Database__SetPersistent(database, 1);
     return database;
 }
 
 // Registers a built-in file that is kept, so that opening `name` reads the data in memory.
-void CGameMgr__RegisterBuiltInFile(CGameMgr*, const char* name, void* data, int size)
+void CGameMgr__RegisterBuiltInFile(CGameMgr*, const char* name, char* data, int size)
 {
-    File* file = (File*)File__OpenRegistered(name, data, size);
+    File* file = File__OpenRegistered(name, data, size);
     if (file) file->persistent = 1;
 }
 
 // Loads a database with animations that stays in memory.
 void CGameMgr__LoadPersistentAnimations(CGameMgr*, const char* name)
 {
-    Database__SetPersistent(LoadDatabase(name, 0, 0), 1);
+    Database__SetPersistent(dblLoad(name, 0, 0), 1);
     AnimationTable__Load(name, 0, 0);
 }
 
 // Loads and registers an animation script that stays in memory. The actor is not used: the last argument is 0.
 void CGameMgr__LoadPersistentAnimScript(CGameMgr*, const char* name)
 {
-    Database__SetPersistent(LoadDatabase(name, 0, 0), 1);
+    Database__SetPersistent(dblLoad(name, 0, 0), 1);
     char actor[sizeof(ts_Actor)];
     AnimScript__LoadThread((ts_Actor*)actor, TS_THREAD_ANIM, name, kChunkAnimScript, 0);
 }
@@ -362,7 +333,7 @@ void CGameMgr__LoadPersistentAnimScript(CGameMgr*, const char* name)
 // The same for the AI script of an object.
 int CGameMgr__LoadPersistentAiScript(CGameMgr*, const char* name)
 {
-    Database__SetPersistent(LoadDatabase(name, 0, 0), 1);
+    Database__SetPersistent(dblLoad(name, 0, 0), 1);
     char actor[sizeof(ts_Actor)];
     AnimScript__LoadThread((ts_Actor*)actor, TS_THREAD_AI, name, kChunkAiScript, 0);
 }
@@ -373,7 +344,7 @@ int fn_80053D10(CGameMgr*) { return 1; }
 void DiscErrorThread__Start(char* stack, unsigned int size)
 {
     DefaultFont__Load("fonts\\karavan");
-    OSCreateThread(lbl_803C6B70, (void*)DiscErrorThread__Main, 0, stack + size, size, 3, 1);
+    OSCreateThread(lbl_803C6B70, DiscErrorThread__Main, 0, stack + size, size, 3, 1);
     OSResumeThread(lbl_803C6B70);
 }
 
@@ -430,7 +401,7 @@ int CGameMgr__LoadAvatarData(CGameMgr* self)
 // Model of the guise the avatar wears.
 ModelRef* CGameMgr__GetGuiseModel(CGameMgr* self)
 {
-    Database__ResolveRootObject(&lbl_80405B78, (int)(void*)self->guiseData, 0);
+    Database__ResolveRootObject(&lbl_80405B78, (DatabaseFile*)self->guiseData, 0);
     return &lbl_80405B78;
 }
 }

@@ -288,7 +288,7 @@ void CAvatar__Die(CAvatar* self)
     CAvatar__UseGlideCamera(self, 0);
     CAvatar__SetHealth(self, 0.0f);
     CAvatar__Kill(self, 1);
-    if (!(gLevels[Level()].flags & LEVEL_DINKY_GAME)) SaveGame__RespawnActors((char*)gGame->saveGame);
+    if (!(gLevels[Level()].flags & LEVEL_DINKY_GAME)) SaveGame__RespawnActors(gGame->saveGame);
 }
 }
 

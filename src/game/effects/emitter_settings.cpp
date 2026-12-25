@@ -194,7 +194,7 @@ extern "C" void Emitter__FreeParticles(Emitter* e, float interval)
 // Spawns the particles of a requested effect. Those of one item are spread over its duration.
 extern "C" int ParticleMgr__SpawnRequest(ParticleSpawnRequest* request)
 {
-    ParticleEffectDef* def = (ParticleEffectDef*)dblGetItem(gParticleSystem.effectDefs[request->library], request->effect);
+    ParticleEffectDef* def = (ParticleEffectDef*)dblGetItem((DatabaseTable*)gParticleSystem.effectDefs[request->library], request->effect);
     ParticleEffectDef::Item* item = def->items;
     for (int i = 0; i < def->count; i++, item++) {
         float delay = item->delay;

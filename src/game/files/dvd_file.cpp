@@ -1,10 +1,8 @@
 // Files on the disc: opening, asynchronous reads, waiting for them, and the paths of the data directories.
-#define OWNS_801B8D10
 #include "game/functions.h"
 #include "game/array.h"
 #include "game/engine.h"
 #include "game/files.h"
-#include "game/offset.h"
 
 enum {
     kDvdBlockSize = 0x20,           // the drive reads whole blocks of this size
@@ -15,34 +13,25 @@ enum {
 extern "C" {
 extern char lbl_803A6A60[];         // name of the game, "App Title" until it is set
 
-typedef void (*DvdCallback)(int result, char* info);
+typedef void (*DvdCallback)(int result, DvdFileInfo* info);
 int DVDConvertPathToEntrynum(const char* path);
 int DVDClose(void* info);
 int DVDReadAsyncPrio(void* info, void* buffer, int size, int offset, DvdCallback callback, int priority);
 int DVDGetCommandBlockStatus(void* info);
-int DVDGetDriveStatus();
 void DCStoreRange(void* start, int size);
-
-void FileHandle__LogOpenedFile(const char* path);
-void DvdFile__ReadCallback(int result, char* info);
-int DVD__MapStatusToFileError(int status, int other);
-int DvdFile__PollStatus(DvdFile* file, S32* outTransferred);
-int DvdFile__WaitForCompletion(DvdFile* file, int wait, GP(void)* outBuffer, S32* outSize, S32* outError);
-DvdFile* DvdFile__Create();
-void DvdFile__Destroy(DvdFile* file);
 }
 
 // Ends an operation that the drive did not accept.
 inline void SetReadError(DvdFile* file) {
     file->operation = kDvdNone;
     file->busy = 0;
-    gFileError = DVD__MapStatusToFileError(DVDGetCommandBlockStatus(file->info), kFileReadFailed);
+    gFileError = DVD__MapStatusToFileError(DVDGetCommandBlockStatus(&file->info), kFileReadFailed);
     file->error = gFileError;
 }
 
 inline int OpenOnDisc(const char* path, DvdFile* file) {
     int entry = DVDConvertPathToEntrynum(path);
-    if (entry != -1 && DVDFastOpen(entry, file->info)) return 1;
+    if (entry != -1 && DVDFastOpen(entry, &file->info)) return 1;
     return 0;
 }
 
@@ -61,8 +50,8 @@ int DvdFile__Open(const char* path, GP(DvdFile)* out, int flags) {
         file->flags = flags;
         file->unk_06C = -1;
         if (OpenOnDisc(path, file)) {
-            file->self = file;
-            file->size = file->length;
+            file->info.block.userData = file;
+            file->size = file->info.length;
             *out = file;
             FileHandle__LogOpenedFile(path);
             return 1;
@@ -75,7 +64,7 @@ int DvdFile__Open(const char* path, GP(DvdFile)* out, int flags) {
 
 void DvdFile__Close(DvdFile* file) {
     gFileError = kFileOk;
-    DVDClose(file->info);
+    DVDClose(&file->info);
     DvdFile__Destroy(file);
 }
 
@@ -134,9 +123,9 @@ int DvdFile__Read(void* buffer, int size, DvdFile* file) {
     file->alignedSize = alignedSize;
     if (file->alignedSize == 0) {
         file->restSize = 0;
-        if (!DVDReadAsyncPrio(file->info, lbl_803D48C0, kDvdBlockSize, file->pos, DvdFile__ReadCallback, kDvdReadPriority)) SetReadError(file);
+        if (!DVDReadAsyncPrio(&file->info, lbl_803D48C0, kDvdBlockSize, file->pos, DvdFile__ReadCallback, kDvdReadPriority)) SetReadError(file);
     } else {
-        if (!DVDReadAsyncPrio(file->info, buffer, alignedSize, file->pos, DvdFile__ReadCallback, kDvdReadPriority)) SetReadError(file);
+        if (!DVDReadAsyncPrio(&file->info, buffer, alignedSize, file->pos, DvdFile__ReadCallback, kDvdReadPriority)) SetReadError(file);
     }
     if (file->flags & kFileOpenAsync) return 1;
     return DvdFile__WaitForCompletion(file, -1, 0, 0, 0);
@@ -158,8 +147,8 @@ int DvdFile__Write(const void* data, int size, DvdFile* file) {
 }
 
 // Called by the DVD library at the end of a read: starts the read of the last block, or copies it into the buffer.
-void DvdFile__ReadCallback(int result, char* info) {
-    DvdFile* file = OFF(GP(DvdFile), info, 0x2C);       // DVDFileInfo::userData
+void DvdFile__ReadCallback(int result, DvdFileInfo* info) {
+    DvdFile* file = (DvdFile*)info->block.userData;
     if (result < 0) {
         file->busy = 0;
         if (result == kDvdCanceled) return;
@@ -229,7 +218,7 @@ int DvdFile__PollStatus(DvdFile* file, S32* outTransferred) {
         return 1;
     }
     int status = DVDGetDriveStatus();
-    if ((status == 1 || status == 2) && outTransferred) *outTransferred = DVDGetTransferredSize(file->info);
+    if ((status == 1 || status == 2) && outTransferred) *outTransferred = DVDGetTransferredSize(&file->info);
     int result = DVD__MapStatusToFileError(status, error);
     gFileError = result;
     file->error = result;
@@ -254,7 +243,7 @@ void File__BuildPath(const char* name, char* out, int platformData) {
 // Returns 1 when no operation is pending any more, with its buffer, size and error. wait = 0: only looks once, and returns 0
 // if the drive is still busy; any other value waits for the end. The outputs may be null.
 int DvdFile__WaitForCompletion(DvdFile* file, int wait, GP(void)* outBuffer, S32* outSize, S32* outError) {
-again:              // as a loop statement this compiles to other code
+again:              // as a loop statement this gives other code
     if (file->operation == kDvdNone) {
         gFileError = kFileNothingPending;
         file->error = kFileNothingPending;
@@ -288,32 +277,13 @@ again:              // as a loop statement this compiles to other code
 DvdFile* DvdFile__Create() {
     DvdFile* file = DvdFile__New();
     if (!file) return 0;
-    DvdFileList* list = &lbl_803D40B4;
-    if (!list->head) {
-        list->head = file;
-        list->tail = file;
-        file->next = 0;
-        file->prev = 0;
-    } else {
-        file->next = 0;
-        file->prev = list->tail;
-        list->tail->next = file;
-        list->tail = file;
-    }
-    list->count++;
+    lbl_803D40B4.AddTail(file);
     return file;
 }
 
 void DvdFile__Destroy(DvdFile* file) {
     if (file) {
-        DvdFileList* list = &lbl_803D40B4;
-        if (list->head == file) list->head = file->next;
-        else file->prev->next = file->next;
-        if (list->tail == file) list->tail = file->prev;
-        else file->next->prev = file->prev;
-        file->prev = 0;
-        file->next = 0;
-        list->count--;
+        lbl_803D40B4.Remove(file);
         delete file;
     }
 }

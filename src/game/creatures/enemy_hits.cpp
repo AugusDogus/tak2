@@ -55,7 +55,7 @@ void Enemy_SetStateByName(CEnemy* self, const char* name, CEnemy* partner, const
         self->partner = partner;
         state = ENEMY_STATE_ATTACK_ACTOR;
     } else if (strcasecmp(name, "jumptopoint") == 0) {
-        Vec3f* pos = NamedPoint__FindByName((char*)&gDataPath, point, 0);
+        Vec3f* pos = &NamedPoint__FindByName(&gDataPath, point, 0)->pos;
         state = ENEMY_STATE_JUMP_TO_POINT;
         if (pos != 0) self->effectPos = *pos;
         else state = -1;
@@ -233,7 +233,7 @@ int CEnemy__ReactByState(CEnemy* self)
     case ENEMY_STATE_BOUND:
         return 1;
     case ENEMY_STATE_HOLD_BRIDGE:
-        CEventDispatcher__Send((char*)&gEvents, EVENT_TO_LEVEL | 0xD2, 0, self, 0);
+        CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | 0xD2, 0, self, 0);
         return 0;
     }
     return 0;
@@ -652,7 +652,7 @@ int CEnemy__HandleBlast(CEnemy* self, BlastEvent* blast)
         CActor__StartAnimation(self, 0x2100, 0, 0, 0);
         return 0;
     }
-    if (self->state == ENEMY_STATE_HOLD_BRIDGE) CEventDispatcher__Send((char*)&gEvents, EVENT_TO_LEVEL | 0xD2, 0, self, 0);
+    if (self->state == ENEMY_STATE_HOLD_BRIDGE) CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | 0xD2, 0, self, 0);
     if (self->phasing != 0 && self->phasingState != ENEMY_OPAQUE) {
         if (self->kind != ENEMY_SPIDER) self->phasing = 0;
         CEnemy__StartPhasing(self, ENEMY_OPAQUE);

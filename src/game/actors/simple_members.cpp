@@ -3,6 +3,7 @@
 #include "game/actor.h"
 #include "game/chain.h"
 #include "game/devices.h"
+#include "game/files.h"
 #include "game/floater.h"
 #include "game/offset.h"
 #include "game/path.h"
@@ -71,7 +72,6 @@ OFFSET_CHECK(SimpleRecord, carrierKey, 0xC8);
 OFFSET_CHECK(SimpleRecord, ignoredActorKey, 0xD8);
 
 extern "C" {
-extern char gAttrReader[];          // reader of the level settings
 }
 
 // Size of the part of the save record that belongs to CSimple.

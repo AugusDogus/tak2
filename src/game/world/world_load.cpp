@@ -26,7 +26,6 @@ extern char lbl_80373600[];                 // vtable of ActorInterface
 extern char lbl_80381108[];                 // vtable of SurfaceMap
 extern char lbl_80345390[];                 // vtable of Camera
 extern char lbl_8037F5E8[];                 // vtable of CameraStack
-extern S32 gVirtualPool[];                  // heap in virtual memory
 extern char lbl_803E0300[];                 // a record of gSurfaceMaterials
 extern EventNameEntry lbl_8039AA98[];       // SpawnGremlin, Go, Stop, NewState, Activate, Deactivate; ends with a null name
 extern S32 lbl_80405684;                    // 1 while a level is loaded or removed, never read
@@ -69,7 +68,7 @@ extern "C" {
 // Constructor. The menus come from the virtual heap.
 CWorld* CWorld__ctor(CWorld* self, CGameMgr* game, GameSetup* setup) {
     OFF(void*, self, 0) = lbl_80373740;
-    EventListener__Construct((char*)self + 4);
+    EventListener__Construct((EventHandler*)((char*)self + 4));
     OFF(void*, self, 0x1C) = lbl_8036E668;
     OFF(void*, self, 0) = lbl_8036E688;
     WeaponRegistry__ctor(&self->weapons);
@@ -107,7 +106,7 @@ CWorld* CWorld__ctor(CWorld* self, CGameMgr* game, GameSetup* setup) {
     CONSTRUCT(StickCamera, stickCameras);
     new (&self->actorLod) CameraLOD;
 
-    int heap = MemPool__SetCurrent(gVirtualPool[0]);
+    MemHeap* heap = MemPool__SetCurrent(gHeapInfo.virtualHeap);
     self->hud = new PauseMenu;
     self->mainMenu = 0;
     if (gRequestedLevel[0] == LEVEL_INTRO || gRequestedLevel[0] == LEVEL_TAK2_END) self->mainMenu = new MainMenu;
@@ -259,7 +258,7 @@ void CWorld__dtor(CWorld* self, const int flags) {
     gSurfaceMaterials = 0;
     for (unsigned i = 0; i < self->numPlayerModels; i++) {
         if (self->playerModels[i]) {
-            LoadContext__UnloadObject((char*)&gDataPath, self->playerModels[i]);
+            LoadContext__UnloadObject(&gDataPath, (ModelRef*)self->playerModels[i]);
             ::operator delete(self->playerModels[i]);
             self->playerModels[i] = 0;
         }
@@ -275,7 +274,7 @@ void CWorld__dtor(CWorld* self, const int flags) {
     lbl_80405684 = 1;
     gWorld = 0;
     LightMgr__Clear(&lbl_803D617C);
-    SaveGame__EnableSaveLevel((char*)gGame->saveGame);
+    SaveGame__EnableSaveLevel(gGame->saveGame);
 
     DESTROY(StickCamera, stickCameras);
     DESTROY(FlexibleCamera, flexibleCameras);
@@ -307,7 +306,7 @@ void CWorld__dtor(CWorld* self, const int flags) {
     OFF(void*, &self->surfaceMap, 0) = lbl_80381108;
     OFF(void*, &self->surfaceMap, 0) = lbl_80373600;
     WeaponRegistry__dtor(&self->weapons, 2);
-    EventListener__Destroy((char*)self + 4, 0);
+    EventListener__Destroy((EventHandler*)((char*)self + 4), 0);
     OFF(void*, self, 0) = lbl_80373740;
     if (flags & 1) ::operator delete(self);
 }
@@ -386,7 +385,7 @@ int CWorld__Load(CWorld* self) {
     LoadIdleCallback();
     self->environment = Environment__ctor((Environment*)::operator new(sizeof(Environment)));
     self->splashes = new SplashSpawner;
-    gTuning = (TuningTableList*)TuningTableList__Construct((char*)::operator new(sizeof(TuningTableList)));
+    gTuning = TuningTableList__Construct((TuningTableList*)((char*)::operator new(sizeof(TuningTableList))));
     LoadContext__Clear(&gDataPath);
     LoadContext__SetBasePath(&gDataPath, "");
     ItemDisplay__LoadIcons();
@@ -397,8 +396,8 @@ int CWorld__Load(CWorld* self) {
     DisplayShake__Reset(&lbl_803E0370);
     Gfx__SetClearColorEnabled(gLevels[self->setup->level].unk_14);
     ControllerMap__ResetAll();
-    CEventDispatcher__Init((char*)&gEvents, 0xFFFF0000, (int)CAvatar__AsEventHandler);
-    CEventDispatcher__Register((char*)&gEvents, (char*)self + 4, EVENT_TO_GAME);
+    CEventDispatcher__Init(&gEvents, 0xFFFF0000, (EventHandler* (*)(CActor*))CAvatar__AsEventHandler);
+    CEventDispatcher__Register(&gEvents, (EventHandler*)((char*)self + 4), EVENT_TO_GAME);
     EventNameRegistry__Initialize(&lbl_803D5328, -0x101, -2, -1);
     for (int i = 0; lbl_8039AA98[i].name; i++) EventAddName(&lbl_803D5328, lbl_8039AA98[i].name, lbl_8039AA98[i].id);
     LoadIdleCallback();
@@ -469,8 +468,8 @@ int CWorld__Load(CWorld* self) {
     self->unk_3900 = 0;
     Environment__Load(self->environment, CWorld__GetLevelDir(self));
     Profiler__Stop(PROFILE_ENV_ACTOR_INIT);
-    PartitionMgr__LoadInitialPartitions((char*)&gDataPath, self->setup->numPlayers + self->setup->numExtraActors, (float*)self->startPos,
-                (char*)self->startRot);
+    PartitionMgr__LoadInitialPartitions(&gDataPath, self->setup->numPlayers + self->setup->numExtraActors, self->startPos,
+                                         self->startRot);
     LoadIdleCallback();
     char scriptPath[0x100];
     CWorld__GetLevelPath(self, scriptPath);
@@ -504,7 +503,7 @@ int CWorld__Load(CWorld* self) {
     self->frame = 0;
     AvatarInventory__ClearRiftPieces(self->players[0]->inventory);
     LoadIdleCallback();
-    SaveGame__SaveCheckpoint((char*)gGame->saveGame, (int)self->environment);
+    SaveGame__SaveCheckpoint(gGame->saveGame, self->environment);
     LoadIdleCallback();
     self->environment->loaded = 0;
     VariableContext__CloseWorldDbv(CWorld__GetLevelDir(self));

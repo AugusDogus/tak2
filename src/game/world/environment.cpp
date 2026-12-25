@@ -3,6 +3,7 @@
 #include "game/actor_types.h"
 #include "game/array.h"
 #include "game/devices.h"
+#include "game/files.h"
 #include "game/floater.h"
 #include "game/pickups.h"
 #include "game/script.h"
@@ -10,19 +11,7 @@
 #include "game/variables.h"
 #include "game/world.h"
 
-// Reader of the level settings, a list of values without names: a setting is found by its position alone.
-struct AttribReader {
-    GP(char) pos;               // next value, 0 without a level file
-    GP(char) start;
-    S32 unk_08;                 // 0 while the passes read, no reader is known
-    S32 unk_0C;
-
-    int IsOpen() const { return pos != 0; }
-    char* Pos() const { return pos; }
-};
-
 extern "C" {
-extern AttribReader gAttrReader;
 extern char lbl_803BF66C[16];           // "ENV:" and the type of the actor that was created last
 
 // Without the varargs flag of memcpy in game/array.h.
@@ -149,12 +138,12 @@ int Environment__Load(Environment* self, char* level)
     CSimple* actor;
     int i;
     self->actors = new Array<EnvironmentActor>(128);
-    if (!PropertyStream__Open((char*)&gAttrReader, level)) return 0;
-    self->loaded = gAttrReader.IsOpen();
+    if (!PropertyStream__Open(gAttrReader, level)) return 0;
+    self->loaded = gAttrReader->IsOpen();
     int phase = CPersistentData__GetInt(&gGame->persistentData, "phase");
 
-    gAttrReader.unk_08 = 0;
-    char* name = PropertyStream__ReadFirstEnvName((char*)&gAttrReader);
+    gAttrReader->unk_08 = 0;
+    char* name = PropertyStream__ReadFirstEnvName(gAttrReader);
     if (name) {
         do {
             LoadIdleCallback();
@@ -163,58 +152,58 @@ int Environment__Load(Environment* self, char* level)
                 entry.settings[0] = name;
                 actor = CreateActorByTypeName(name);
                 if (actor) {
-                    PropertyStream__SetHasAttributes(&gAttrReader, actor);
+                    PropertyStream__SetHasAttributes(gAttrReader, actor);
                     int created = actor->Simple_v45();
                     actor->category |= ActorTypeCategoryFromName(name);
                     if (created) {
                         entry.actor = actor;
-                        entry.settingsSize[0] = gAttrReader.pos - entry.settings[0];
+                        entry.settingsSize[0] = gAttrReader->cursor - entry.settings[0];
                         self->actors->Add(entry);
                     } else {
                         delete actor;
                     }
                 }
             }
-            name = PropertyStream__ReadEnvName(&gAttrReader);
+            name = PropertyStream__ReadEnvName(gAttrReader);
         } while (!IsNull(name));
     }
-    gAttrReader.unk_08 = 1;
-    fn_801E1C98(&gAttrReader);
+    gAttrReader->unk_08 = 1;
+    fn_801E1C98(gAttrReader);
     for (i = 0; i < self->actors->Count(); i++) Environment__SetActorType(self, self->actors->At(i).actor);
 
-    gAttrReader.unk_08 = 0;
+    gAttrReader->unk_08 = 0;
     for (i = 0; i < self->actors->Count(); i++) {
         LoadIdleCallback();
         actor = self->actors->At(i).actor;
-        self->actors->At(i).settings[1] = gAttrReader.Pos();
+        self->actors->At(i).settings[1] = gAttrReader->Cursor();
         CSimple__LoadAIScript(actor, 0);
         if (actor->ts->threads[TS_THREAD_AI]) {
             actor->ts->threads[TS_THREAD_AI]->flags |= TS_STARTED;
             CSimple__ReadAIParameters(actor);
             actor->ts->threads[TS_THREAD_AI]->flags &= ~TS_STARTED;
         }
-        self->actors->At(i).settingsSize[1] = gAttrReader.Pos() - self->actors->At(i).settings[1];
+        self->actors->At(i).settingsSize[1] = gAttrReader->Cursor() - self->actors->At(i).settings[1];
     }
 
-    gAttrReader.unk_08 = 0;
+    gAttrReader->unk_08 = 0;
     for (i = 0; i < self->actors->Count(); i++) {
         LoadIdleCallback();
         actor = self->actors->At(i).actor;
-        self->actors->At(i).settings[2] = gAttrReader.Pos();
+        self->actors->At(i).settings[2] = gAttrReader->Cursor();
         if (actor->ts->threads[TS_THREAD_AI]) CSimple__RunAIScript(actor);
-        self->actors->At(i).settingsSize[2] = gAttrReader.Pos() - self->actors->At(i).settings[2];
+        self->actors->At(i).settingsSize[2] = gAttrReader->Cursor() - self->actors->At(i).settings[2];
     }
 
-    gAttrReader.unk_08 = 0;
+    gAttrReader->unk_08 = 0;
     for (i = 0; i < self->actors->Count(); i++) {
         LoadIdleCallback();
         actor = self->actors->At(i).actor;
-        self->actors->At(i).settings[3] = gAttrReader.Pos();
+        self->actors->At(i).settings[3] = gAttrReader->Cursor();
         actor->Simple_v46();
-        self->actors->At(i).settingsSize[3] = gAttrReader.Pos() - self->actors->At(i).settings[3];
+        self->actors->At(i).settingsSize[3] = gAttrReader->Cursor() - self->actors->At(i).settings[3];
     }
-    gAttrReader.unk_08 = 1;
-    PropertyStream__Close((int*)&gAttrReader, level);
+    gAttrReader->unk_08 = 1;
+    PropertyStream__Close(gAttrReader, level);
 
     for (i = 0; i < self->actors->Count(); i++) {
         LoadIdleCallback();
@@ -282,14 +271,14 @@ int Environment__CopySettings(Environment* self, int index, char* out)
 // Creates one actor from settings that Environment__CopySettings copied.
 CSimple* Environment__CreateActorFromSettings(Environment* self, char* settings, int)
 {
-    PropertyStream__SetData((char*)&gAttrReader, (int)settings);
-    char* name = Attr__ReadString((char*)&gAttrReader, 0, 0);
+    PropertyStream__SetData(gAttrReader, settings);
+    char* name = Attr__ReadString(gAttrReader, 0, 0);
     CSimple* actor = CreateActorByTypeName(name);
     if (!actor) return 0;
     actor->hasAttributes = 1;
     if (!actor->Simple_v45()) {
         delete actor;
-        PropertyStream__SetData((char*)&gAttrReader, 0);
+        PropertyStream__SetData(gAttrReader, 0);
         return 0;
     }
     Flags category = ActorTypeCategoryFromName(name);
@@ -304,7 +293,7 @@ CSimple* Environment__CreateActorFromSettings(Environment* self, char* settings,
         if (actor->ts->threads[TS_THREAD_AI]) CSimple__RunAIScript(actor);
     }
     actor->Simple_v46();
-    PropertyStream__SetData((char*)&gAttrReader, 0);
+    PropertyStream__SetData(gAttrReader, 0);
     return actor;
 }
 

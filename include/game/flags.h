@@ -16,6 +16,7 @@ struct Flags {
     void operator&=(const Flags& o) { v &= o.v; }
     Flags operator|(const Flags& o) const { return Flags(v | o.v); }
     Flags operator&(const Flags& o) const { return Flags(v & o.v); }
+    Flags operator~() const { Flags r(~v); return r; }
     // The same in two steps, through a copy: other code. For callers that do not match with the operators.
     Flags Plus(const Flags& o) const { Flags r(*this); r.v |= o.v; return r; }
     Flags Only(const Flags& o) const { Flags r(*this); r.v &= o.v; return r; }

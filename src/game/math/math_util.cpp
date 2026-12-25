@@ -1,5 +1,4 @@
 // Numeric helpers: roots of polynomials, ballistic paths, systems of linear equations and a secant root finder.
-#define OWNS_801B5FC4
 #include "game/functions.h"
 #include "game/offset.h"
 #include "game/floater.h"
@@ -35,9 +34,6 @@ extern const char lbl_80379BC0[];                   // vtable of its base
 // Static local of MathUtil__GetBallisticPathPosition and its guard.
 extern Vec3f sPathPosition asm("lbl_803D3C88");
 extern S32 sPathPositionReady asm("lbl_80405F18");
-
-int MathUtil__StartBallisticPathWithRise(BallisticPath* path, const Vec3f* from, const Vec3f* to, Vec3f* vel, float gravity, int rising);
-int MathUtil__StartBallisticPathWithSpeed(BallisticPath* path, const Vec3f* from, const Vec3f* to, Vec3f* vel, int onlyRise, int rising, float gravity);
 
 // ---- Polynomials ----
 

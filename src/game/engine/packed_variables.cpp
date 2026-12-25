@@ -1,7 +1,7 @@
 // Reader of the packed .var files of a world (chunk 0x404 of its .dbv file). They hold the values as binary records that
 // name a variable by its context and its index there.
-#define OWNS_801C66FC
 #include "game/functions.h"
+#include "game/files.h"
 #include "game/variables.h"
 
 // Records, all aligned to 4 bytes:
@@ -28,12 +28,8 @@ enum {
     kPackedMatrix3 = 13
 };
 
-enum { kChunkPackedVariables = 0x404 };
-
 extern "C" {
 extern GP(VariableContext) lbl_804056AC;    // context of the values that are read
-void* CopyBytes(void*, const void*, unsigned) asm("memcpy");
-int PackedVars__ReadValue();
 }
 
 // Size of a string in a record, with its terminator and padding.
@@ -44,13 +40,13 @@ extern "C" void VariableContext__LoadWorldDbv(const char* world)
 {
     char path[200];
     sprintf(path, "Worlds\\%s\\%s.dbv", world, world);
-    char* file = dblFind(path);
+    DatabaseFile* file = dblFind(path);
     if (file) lbl_804056A8 = dblFindSection(kChunkPackedVariables, "1000", file, 0);
-    else lbl_804056A8 = file;
+    else lbl_804056A8 = (char*)file;
 }
 
-// Ends the reading of packed variables.
-extern "C" void VariableContext__CloseWorldDbv() { lbl_804056A8 = 0; }
+// Ends the reading of packed variables. The world is not used.
+extern "C" void VariableContext__CloseWorldDbv(const char* world) { lbl_804056A8 = 0; }
 
 // Reads the context records at the cursor, the last one stays selected.
 extern "C" void PackedVars__ReadContexts()
@@ -59,7 +55,7 @@ extern "C" void PackedVars__ReadContexts()
     if (!record) return;
     while (*(S32*)record == kPackedContext) {
         lbl_804056A8 = record + 4;
-        lbl_804056AC = (VariableContext*)CmdCon__FindContext(gConsole, record + 4);
+        lbl_804056AC = CmdCon__FindContext(gConsole, record + 4);
         int size = PACKED_STRING_SIZE(lbl_804056A8);
         char* text = lbl_804056A8;
         lbl_804056A8 = text + size;

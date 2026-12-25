@@ -319,8 +319,8 @@ void MenuItem::SetTexture(void* textures, U32 image, int, int, int)
 {
     if (textures) {
         if (props.textures != textures) {
-            props.textureSet = (TextureSet*)dblFindSection(kChunkTextures, "1000", textures, 0);
-            if (!props.textureSet) props.textureSet = (TextureSet*)dblFindSection(kChunkTextures86, "1000", textures, 0);
+            props.textureSet = (TextureSet*)dblFindSection(kChunkTextures, "1000", (DatabaseFile*)textures, 0);
+            if (!props.textureSet) props.textureSet = (TextureSet*)dblFindSection(kChunkTextures86, "1000", (DatabaseFile*)textures, 0);
         }
     }
     if (!textures) {

@@ -247,7 +247,7 @@ void Frog__WatchFlea(ts_Actor* ts, int thread)
             if (distance <= 4.0f) {
                 self->sounds->PlaySoundNoOffset("tongue_whip");
                 state = kTongueOut;
-                if (target->actorType == ACTOR_FLEA) CEventDispatcher__Send((char*)&gEvents, EVENT_TO_LEVEL | 0x155, 0, self, 0);
+                if (target->actorType == ACTOR_FLEA) CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | 0x155, 0, self, 0);
                 start = CActor__GetBoneStartPos(self, tongue);
                 Vec3f d = target->Pos() - end;    // end is not set yet, the direction is arbitrary
                 d.Normalize();
@@ -274,8 +274,8 @@ void Frog__WatchFlea(ts_Actor* ts, int thread)
         save = 1;
         draw = 1;
         if (length >= distance) {
-            if (target->actorType == ACTOR_FLEA) CEventDispatcher__Send((char*)&gEvents, EVENT_TO_AVATARS | 0x0BD, 0, self, 0);
-            else CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | EVENT_STOP, 0, self, (EventHandler*)target);
+            if (target->actorType == ACTOR_FLEA) CEventDispatcher__Send(&gEvents, EVENT_TO_AVATARS | 0x0BD, 0, self, 0);
+            else CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | EVENT_STOP, 0, self, target);
             state = kTongueBack;
         } else if (length >= 4.0) {
             state = kTongueBack;

@@ -118,9 +118,9 @@ extern "C" void ReflectionMgr__RenderEntry(Reflection* r, Scene* scene)
         atexit(fn_80298A5C);
     }
     Scene__Copy(&lbl_803D57AC, scene);
-    Plane__MirrorPoint(&r->normal.x, &scene->pos, &scene->pos);
+    Plane__MirrorPoint((const Plane*)&r->normal.x, &scene->pos, &scene->pos);
     if (!lbl_8040602C) lbl_8040602C = 1;
-    Matrix__LookAt(&scene->pos, &r->pos, &lbl_803D6148, (char*)&lbl_803D5B54);
+    Matrix__LookAt(&scene->pos, &r->pos, &lbl_803D6148, &lbl_803D5B54);
     scene->camera = &lbl_803D5B54;
     Matrix__InvertAffine(&lbl_803D5B54, &scene->cameraToWorld);
     View__SetPixelSize(view, r->width, r->height);

@@ -178,7 +178,7 @@ extern "C" void GroundDecalMgr__Clear(GroundDecalMgr* self)
         self->sets.Remove(set);
         delete set;
     }
-    for (int i = 0; i < self->models.count; i++) LoadContext__UnloadObject((char*)&gDataPath, &self->models[i]);
+    for (int i = 0; i < self->models.count; i++) LoadContext__UnloadObject(&gDataPath, &self->models[i]);
     self->models.Clear();
 }
 

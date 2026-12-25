@@ -1,43 +1,10 @@
 // The .dbl loader's read buffer, and the item tables in the chunks.
-#define OWNS_802756BC
 #include "game/functions.h"
+#include "game/byte_order.h"
 #include "game/files.h"
 #include "game/array.h"
 
 extern "C" {
-extern S32 lbl_80406070;            // the file has the other byte order
-
-void Database__DiscardBufferBytes(int size);
-void Database__SkipBufferBytes(int size);
-void Database__FixupPointerArray(DatabaseTable* table);
-}
-
-static inline U32 Swapped(U32 v)
-{
-    U32 r;
-    char* from = (char*)&v;
-    char* to = (char*)&r;
-    to[0] = from[3];
-    to[1] = from[2];
-    to[2] = from[1];
-    to[3] = from[0];
-    return r;
-}
-static inline char* Bytes(U16& v) { return (char*)&v; }
-static inline void Swap(U16& x)
-{
-    U16 v = x;
-    U16 r;
-    char* from = Bytes(v);
-    char* to = Bytes(r);
-    to[0] = from[1];
-    to[1] = from[0];
-    x = r;
-}
-static inline void Swap(S32& x) { x = Swapped(x); }
-
-extern "C" {
-
 // Takes the next chunk header out of the buffer into lbl_803D6DE0.chunk. *data is the chunk's data.
 int Database__ReadObjectHeader(GP(char)* data)
 {

@@ -1,30 +1,30 @@
 // Event handlers and the dispatcher that sends them events, singly or by groups.
-#define OWNS_801C9E10
 #include "game/functions.h"
 #include "game/events.h"
-#include "game/offset.h"
 #include "game/simple.h"
 
-// Object with a buffer and a part; nothing in the game refers to it or to its vtable.
-struct BufferOwnerPart {
+// Class of a part that the object below owns (descriptive name). Its destructor is in engine_globals.cpp.
+class UnusedOwnedObject {
+public:
     char unk_00[0x24];
-    virtual ~BufferOwnerPart();
+    // vtable pointer at 0x24
+
+    virtual ~UnusedOwnedObject();
 };
+
+// Object with a buffer and a part; nothing in the game refers to it or to its vtable (descriptive name).
 struct BufferOwner {
     GP(void) buffer;
-    GP(BufferOwnerPart) part;
+    GP(UnusedOwnedObject) part;     // 0x04
     GP(const char) vtable;          // 0x08
 };
 
 extern "C" {
-extern const char lbl_8037B988[];
-void CEventDispatcher__Unregister(CEventDispatcher* self, EventHandler* handler);
-void EventDispatcher__LinkListener(CEventDispatcher* self, EventHandler* handler);
-void EventDispatcher__UnlinkListener(CEventDispatcher* self, EventHandler* handler);
+extern const char lbl_8037B988[];           // vtable of BufferOwner
 
-// Destructor.
+// Destructor of BufferOwner.
 void fn_801CA374(BufferOwner* self, int flags) {
-    BufferOwnerPart* part = self->part;
+    UnusedOwnedObject* part = self->part;
     self->vtable = lbl_8037B988;
     if (part) delete part;
     if (self->buffer) MemFree(self->buffer);

@@ -58,14 +58,14 @@ extern "C" int AnimScript__LoadThread(ts_Actor* ts, int thread, const char* name
     if (script == 0) {
         void* file = (void*)dblLoad(name, 0, 0);
         if (file == 0) return 0;
-        script = dblFindSection(type, "1000", file, 0);
+        script = dblFindSection(type, "1000", (DatabaseFile*)file, 0);
         AnimScript__RegisterCode(script, name);
     }
     if (script != 0) {
         if (create == 0) return 1;
         int unused;
         AnimScript__CreateThread(ts, thread, (ts_Script*)script);
-        ts->threads[thread]->source = Database__GetFirstRecordId((int)name, (int)&unused);
+        ts->threads[thread]->source = Database__GetFirstRecordId(name, (U16*)&unused);
         if ((unsigned)thread <= TS_THREAD_ANIM3) ts->threads[thread]->flags |= TS_STARTED;
         return 1;
     }

@@ -448,7 +448,7 @@ void AvatarModeRoam__Hit(AvatarModeRoam* self, const Vec3f* pos, const Vec3f* di
         return;
     }
     damage = -damage;
-    if (kind == kWeapon_66) CEventDispatcher__SendToAll(&gEvents, EVENT_TO_ACTORS | 0xDB, (void*)(int)damage, self);
+    if (kind == kWeapon_66) CEventDispatcher__SendToAll(&gEvents, EVENT_TO_ACTORS | 0xDB, (void*)(int)damage, (CActor*)self);
     CAvatar__AdjustHealth(self->avatar, damage);
     self->avatar->invulnerableTime = 0.5f;
     Vec3f v = -*dir;

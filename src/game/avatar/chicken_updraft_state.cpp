@@ -92,7 +92,7 @@ void AvatarUpdraftChicken::Begin()
     effect = CreateEmitter("Suit_Displacement", &avatar->CActor::pos, &avatar->vel, 0, 0, 0, 0, 0, -1);
     SetScriptVarInt(avatar, "chickenFlap", 0, 0);
     flapTimeLeft = 0.0f;
-    flapPressed = ControllerMap__IsHeld(CAvatar__GetControllerMap(avatar), 0, 0);
+    flapPressed = ControllerMap__IsHeld((ControllerMap*)CAvatar__GetControllerMap(avatar), 0, 0);
     F32 share;
     avatar->chickenMeter->Get(&share);
     speed = share * (ChickenUpdraftMaxSpeed - ChickenUpdraftTargetReleasedSpeed) + ChickenUpdraftTargetReleasedSpeed;

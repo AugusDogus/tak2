@@ -366,9 +366,6 @@ extern "C" void MoviePlayer__SetupRendering()
     VertexStream__Disable(kVertexStream_Normal);
 }
 
-// Priority of the constructors of ordinary globals, given by the compiler.
-enum { kDefaultInitPriority = 0xFFFF };
-
 // Construction of the globals: the quad covers the whole screen.
 extern "C" void fn_80239768(int initialize, int priority)
 {

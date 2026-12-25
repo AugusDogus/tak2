@@ -1,13 +1,6 @@
 // VariableContext, a named set of console variables: it owns them and finds them by name.
-#define OWNS_801C4748
 #include "game/functions.h"
 #include "game/variables.h"
-
-extern "C" {
-Variable* VariableContext__FindVariable(VariableContext* self, const char* name);
-int VariableContext__FindVariableIndex(VariableContext* self, const char* name);
-void fn_801C6544(VariableContext* self);
-}
 
 VariableContext::VariableContext(const char* name, int checkTargets) : variables(8, 8, 1)
 {
@@ -108,7 +101,7 @@ extern "C" void VariableContext__AddTarget(VariableContext* self, void* target, 
         for (int i = 0; i < self->targets->Count(); i++)
             if (target == self->targets->At(i)) return;
     }
-    struct { GP(void) target; } entry;    // the original adds a copy
+    struct { GP(void) target; } entry;    // a copy that has to be in memory
     entry.target = target;
     self->targets->Add(entry.target);
 }

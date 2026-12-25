@@ -29,7 +29,6 @@ struct SceneMgr {
 };
 
 extern "C" {
-extern char gAttrReader[];          // reader of the level settings
 extern SceneMgr lbl_803D6A08;
 extern char lbl_803A8040[0x64];     // directory of the models, set by CSimple__SetModelPath, may be empty
 extern const S32 lbl_80407060;      // kChainWind

@@ -1,5 +1,6 @@
 // PathFollower: speed, movement along the path, orientation, random paths between two bounding paths, saving.
 #include "game/functions.h"
+#include "game/files.h"
 #include "game/floater.h"
 #include "game/offset.h"
 #include "game/path.h"
@@ -11,7 +12,6 @@
 extern "C" {
 extern S32 lbl_80405F88;                // random seed
 extern S32 lbl_803D6A94[];              // number of the frame that is drawn, compare InstanceInfo::drawnFrame
-extern char gAttrReader[];              // reader of the level settings
 
 }
 

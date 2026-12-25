@@ -623,12 +623,12 @@ int CutsceneCommand__UpdateTrigger(CutsceneCommand* self, float t)
             else return 0;
             if (!ReadToken(self, kToken_Name)) return 0;
             if (!strcasecmp(self->stringValue, "all")) {
-                CEventDispatcher__Send((char*)&gEvents, event, 0, 0, 0);
+                CEventDispatcher__Send(&gEvents, event, 0, 0, 0);
             } else if (event == (EVENT_TO_LEVEL | EVENT_LEVEL_GO) || event == (EVENT_TO_LEVEL | EVENT_LEVEL_STOP)) {
-                CEventDispatcher__Send((char*)&gEvents, event, 0, 0, 0);
+                CEventDispatcher__Send(&gEvents, event, 0, 0, 0);
             } else if (!strcasecmp(self->stringValue, "level")) {
                 event &= 0xFFFF;
-                CEventDispatcher__Send((char*)&gEvents, event | EVENT_TO_LEVEL, 0, 0, 0);
+                CEventDispatcher__Send(&gEvents, event | EVENT_TO_LEVEL, 0, 0, 0);
             } else {
                 CActor* actor = (CActor*)CActorMgr__FindSimpleByName(self->stringValue);
                 if (!actor) return 0;

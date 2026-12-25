@@ -1,25 +1,24 @@
 #ifndef GAME_BOX_H
 #define GAME_BOX_H
+// The corners and edges of a box as tables of indices.
+#include "port/types.h"
+#include "game/check.h"
 
-#include "math/vec.h"
-
-// Oriented bounding box (SceneMgr__IsOutsidePartitions). Points are tested in box space: subtract origin,
-// rotate by rot. Min()/Max() accessors are required for matching: each call forms the
-// pointer at its point of use.
-struct Box {
-    S32 pad0;
-    Vec3f min;      // 0x04
-    Vec3f max;      // 0x10
-    S32 pad1c;
-    GP(Mtx33) rot;     // 0x20
-    GP(Vec3f) origin;  // 0x24
-
-    const Vec3f& Min() const { return min; }
-    const Vec3f& Max() const { return max; }
-    bool Contains(const Vec3f& p) const {
-        return p.x >= Min().x && p.x <= Max().x && p.y >= Min().y && p.y <= Max().y &&
-               p.z >= Min().z && p.z <= Max().z;
-    }
+// Corner of a box: which of the six floats of an Aabb are its x, y and z.
+struct BoxCorner {
+    S32 x, y, z;
 };
+SIZE_CHECK(BoxCorner, 0xC);
+
+// Two corners that an edge joins.
+struct BoxEdge {
+    S32 a, b;
+};
+SIZE_CHECK(BoxEdge, 0x8);
+
+extern "C" {
+extern BoxCorner lbl_803A80A4[8];
+extern BoxEdge lbl_803A8104[12];
+}
 
 #endif

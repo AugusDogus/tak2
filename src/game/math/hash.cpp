@@ -16,7 +16,8 @@
 }
 
 // The hash function lookup2 of Bob Jenkins (1996, public domain).
-extern "C" U32 Hash__Buffer32(const U8* key, U32 length, U32 seed) {
+extern "C" U32 Hash__Buffer32(const void* data, U32 length, U32 seed) {
+    const U8* key = (const U8*)data;
     U32 a, b, c, left;
     left = length;
     a = b = 0x9E3779B9;             // the golden ratio

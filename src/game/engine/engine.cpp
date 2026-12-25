@@ -1,33 +1,17 @@
 // The engine: construction, start-up with the settings of the game, the frame and the shutdown.
-#define OWNS_801AADF0
 #include "game/functions.h"
 #include "game/files.h"
 #include "game/offset.h"
 #include "game/variables.h"
-
-struct EngineObject818 {
-    S32 unk_00[2];
-    // vtable pointer at 0x08
-
-    virtual ~EngineObject818();
-};
 
 extern "C" {
 extern char lbl_80378E18[];         // vtable of CEngine
 extern char lbl_803791E8[];         // vtable of EngineBase
 extern S32 lbl_804055B8;            // only cleared here
 extern S32 lbl_804055BC;            // the controllers exist
-void EngineConfig__SetDefaults(EngineConfig* config);
-EngineBase* EngineBase_ctor(EngineBase* self) asm("EngineBase__ctor");
-MemoryCard* MemoryCard__ctor(MemoryCard* self);
-void EngineBase__Quit(EngineBase* self);
-int fn_801AC490(CEngine* self);
-int Platform__CreateControllers(CEngine* self);
-int Platform__InitializeAudio(CEngine* self);
-int fn_801AC51C(CEngine* self);
 
 CEngine* CEngine__ctor(CEngine* self) {
-    EngineBase_ctor(self);
+    EngineBase__ctor(self);
     OFF(char*, self, 0x384) = lbl_80378E18;
     CInputMgr__ctor(&self->input);
     CSoundMgr__ctor(&self->sound);
@@ -68,33 +52,33 @@ int CEngine::Init(const char* commandLine) {
     gGameStatic->Configure(&config);
     if (console) {
         consoleLink = new ConsoleLink(console);
-        CmdCon__SetOutput((char*)(CConsole*)console, (int)(ConsoleLink*)consoleLink);
+        CmdCon__SetOutput(console, consoleLink);
         fn_801AC51C(this);
-        CmdCon__SetDirectory((char*)(CConsole*)console, config.varDir);
+        CmdCon__SetDirectory(console, config.varDir);
     }
-    App__SetMaxOpenFiles(config.unk_20);
-    App__SetHeapHandles(config.unk_24);
-    App__SetHeapSize(config.unk_28);
-    fn_801B88A4(config.unk_2C);
-    fn_801B88B0(config.unk_30);
+    App__SetMaxOpenFiles(config.openFiles);
+    App__SetHeapHandles(config.heapHandles);
+    App__SetHeapSize(config.heapSize);
+    fn_801B88A4(config.mainHeapPools);
+    fn_801B88B0(config.virtualHeapPools);
     if (!App__InitializeRuntime()) return 0;
     if (!fn_801AC490(this)) return 0;
-    RenderSystem__SetParticleCount(config.unk_34);
-    RenderSystem__SetEmitterCount(config.unk_38);
-    RenderSystem__SetEffectHandleCount(config.unk_3C);
-    RenderSystem__SetForceCount(config.unk_40);
-    RenderSystem__SetAttacherCount(config.unk_44);
-    RenderSystem__SetSwooshStreakCount(config.unk_48);
-    RenderSystem__SetSwooshGeneratorCount(config.unk_4C);
-    RenderSystem__SetSceneNodeCount(config.unk_54);
-    RenderSystem__SetSceneCount(config.unk_50);
-    RenderSystem__SetTextureCount(config.unk_58);
-    RenderSystem__SetDatabaseObjectCount(config.unk_5C);
-    RenderSystem__SetDatabaseRecordCount(config.unk_60);
-    RenderSystem__SetChunkHandlerCount(config.unk_64);
-    RenderSystem__SetMatrixCount(config.unk_68);
-    RenderSystem__SetViewCount(config.unk_6C);
-    RenderSystem__SetAttacherInstanceCount(config.unk_70);
+    RenderSystem__SetParticleCount(config.particles);
+    RenderSystem__SetEmitterCount(config.emitters);
+    RenderSystem__SetEffectHandleCount(config.effectHandles);
+    RenderSystem__SetForceCount(config.forces);
+    RenderSystem__SetAttacherCount(config.attachers);
+    RenderSystem__SetSwooshStreakCount(config.swooshStreaks);
+    RenderSystem__SetSwooshGeneratorCount(config.swooshGenerators);
+    RenderSystem__SetSceneNodeCount(config.sceneNodes);
+    RenderSystem__SetSceneCount(config.scenes);
+    RenderSystem__SetTextureCount(config.textures);
+    RenderSystem__SetDatabaseObjectCount(config.databaseObjects);
+    RenderSystem__SetDatabaseRecordCount(config.databaseRecords);
+    RenderSystem__SetChunkHandlerCount(config.chunkHandlers);
+    RenderSystem__SetMatrixCount(config.matrices);
+    RenderSystem__SetViewCount(config.views);
+    RenderSystem__SetAttacherInstanceCount(config.attacherInstances);
     if (!RenderSystem__Initialize()) return 0;
     if (!gGameStatic->Init()) return 0;
     lbl_804055B8 = 0;
@@ -114,9 +98,9 @@ int Platform__InitializeDevices(CEngine* self) {
 void CEngine::Shutdown() {
     gGameStatic->Shutdown();
     Audio__Shutdown(&sound);
-    CInputMgr__Shutdown((char*)&input);
+    CInputMgr__Shutdown(&input);
     if (consoleLink) {
-        CmdCon__SetOutput((char*)(CConsole*)console, 0);
+        CmdCon__SetOutput(console, 0);
         delete consoleLink;
         consoleLink = 0;
     }
@@ -147,26 +131,26 @@ void EngineConfig__SetDefaults(EngineConfig* config) {
     config->unk_10 = 0;
     config->unk_18 = 0;
     config->unk_14 = 1;
-    config->unk_38 = 250;
-    config->unk_3C = 250;                   // effect handles
-    config->unk_40 = 0;                     // for WindMgr__Initialize
-    config->unk_44 = 0;
-    config->unk_34 = 500;
-    config->unk_48 = 100;
-    config->unk_4C = 10;
-    config->unk_5C = 100;
-    config->unk_64 = 10;                    // for DBFileMgr__Initialize
-    config->unk_70 = 0;
-    config->SetCount(2, 200);
-    config->unk_58 = 32;
-    config->unk_60 = 250;
-    config->unk_68 = 100;                   // for MatrixPool__Initialize
-    config->unk_2C = 0;
-    config->unk_6C = 16;
-    config->unk_20 = 10;                    // open files
-    config->unk_24 = 1000;                  // heap handles
-    config->unk_30 = 0;
-    config->unk_28 = 24 * 1024 * 1024;      // size of the main heap, which MemInit replaces
+    config->emitters = 250;
+    config->effectHandles = 250;
+    config->forces = 0;
+    config->attachers = 0;
+    config->particles = 500;
+    config->swooshStreaks = 100;
+    config->swooshGenerators = 10;
+    config->databaseObjects = 100;
+    config->chunkHandlers = 10;
+    config->attacherInstances = 0;
+    config->SetSceneCounts(2, 200);
+    config->textures = 32;
+    config->databaseRecords = 250;
+    config->matrices = 100;
+    config->mainHeapPools = 0;
+    config->views = 16;
+    config->openFiles = 10;
+    config->heapHandles = 1000;
+    config->virtualHeapPools = 0;
+    config->heapSize = 24 * 1024 * 1024;
     strcpy(config->varDir, "var\\");
     strcpy(config->varFile, "game.vap");
 }

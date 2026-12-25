@@ -25,7 +25,7 @@ OFFSET_CHECK(ScenePartition, obb, 0x38);
 OFFSET_CHECK(ScenePartition, flags, 0x84);
 enum { kPartitionLoaded = 4 };          // ScenePartition::flags: the tree is there, always set without a file
 
-static inline ScenePartition* GetPartition(const Scene* scene, int i) { return (ScenePartition*)dblGetItem(scene->partitions, i); }
+static inline ScenePartition* GetPartition(const Scene* scene, int i) { return (ScenePartition*)dblGetItem((DatabaseTable*)scene->partitions, i); }
 
 // Static object of 0x148 bytes (lbl_803D68C0) that nothing but its constructor and destructor uses.
 struct UnusedStatic {

@@ -56,7 +56,7 @@ void CGameMgr__ShowHint(HintTable* self, int hint, float seconds, int locked) {
         gWorld->hud->CloseHintBox();
     } else {
         PauseMenu__OpenHintBox(gWorld->hud, lbl_8039A420[hint]);
-        CEventDispatcher__Send((char*)&gEvents, EVENT_TO_LEVEL | EVENT_HINT_SHOWN, (int)&hint, 0, 0);
+        CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | EVENT_HINT_SHOWN, &hint, 0, 0);
     }
     self->timeLeft = seconds;
     self->locked = locked;

@@ -28,7 +28,7 @@ void Level__EnvActorGoToSet(ts_Actor* ts, int thread) {
     strcat(full, number);
     Array<CActor*>* actors = new Array<CActor*>(8, 8);
     int count = CActorMgr__FindSimplesByPrefix(actors, full);
-    for (int i = 0; i < count; i++) CEventDispatcher__SendTo(&gEvents, EVENT_TO_ACTORS | EVENT_GO, 0, self, (*actors)[i]);
+    for (int i = 0; i < count; i++) CEventDispatcher__SendTo(&gEvents, EVENT_TO_ACTORS | EVENT_GO, 0, self, (CActor*)(*actors)[i]);
     if (owned && name) delete[] name;
     if (full) delete[] full;
     if (actors) {
@@ -279,11 +279,11 @@ extern "C" {
 void Night4__SpawnManaForSectionFromBasename(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
-    Array<char*>* points = new Array<char*>(8, 8);
+    Array<NamedPoint*>* points = new Array<NamedPoint*>(8, 8);
     int count = 0;
-    if (name && strcasecmp(name, "")) count = NamedPoint__FindAllByPrefix((char*)&gDataPath, points, name, 0);
+    if (name && strcasecmp(name, "")) count = NamedPoint__FindAllByPrefix(&gDataPath, points, name, 0);
     for (int i = 0; i < count; i++) {
-        CSimple* mana = SpawnMana(*(Vec3f*)(*points)[i]);
+        CSimple* mana = SpawnMana((*points)[i]->pos);
         Flags mask(0x04000012);
         Flags layers;
         Flags all = kLayer1FBFFFFF | kLayer00400000;

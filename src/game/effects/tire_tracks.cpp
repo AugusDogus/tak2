@@ -269,7 +269,7 @@ TireTrackSet* TireTrackSet__Construct(TireTrackSet* self, TireTrackMgr* mgr, con
     List<PooledTireTrack>* pieces = new (&self->pieces) List<PooledTireTrack>(1);
     self->name = new char[strlen(name) + 1];
     strcpy(self->name, name);
-    int library = dblLoad(name, 0, 0);
+    int library = (int)dblLoad(name, 0, 0);
     self->library = library;
     TireTrackSet__InitMaterial(self, (void*)library, alpha);
     pieces->owns = 0;                   // the pieces belong to the pool
@@ -325,7 +325,7 @@ void TireTrackSet__InitMaterial(TireTrackSet* self, void* database, float alpha)
     ((Color&)self->material.color).b = 255;
     ((Color&)self->material.color).a = (int)(alpha * 255.0f);
     if (database) {
-        self->textureSet = (TextureSet*)dblFindSection(kChunkTextures, "1000", database, 0);
+        self->textureSet = (TextureSet*)dblFindSection(kChunkTextures, "1000", (DatabaseFile*)database, 0);
         if (self->textureSet) {
             self->material.count = 1;
             self->material.stages[0].texture = TextureSet__GetTexture(self->textureSet, 0);

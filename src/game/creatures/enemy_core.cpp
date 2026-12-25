@@ -34,7 +34,6 @@ struct GatherTargets {
 SIZE_CHECK(GatherTargets, 0x28);
 
 extern "C" {
-extern char gAttrReader[];              // reader of the level settings
 extern Vec3f lbl_803D6148;              // up
 extern Vec3f lbl_803D613C;              // zero
 

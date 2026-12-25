@@ -11,7 +11,7 @@
 #include "game/events.h"
 #include "game/ring.h"
 
-class ConsoleOutput;
+class ConsoleOutput;          // game/engine.h
 class Variable;
 
 // Variable::flags
@@ -53,6 +53,14 @@ public:
 };
 SIZE_CHECK(Variable, 0x40);
 OFFSET_CHECK(Variable, changeEvent, 0x38);
+
+// Unit in which the text gives a float variable, for VarRealUnit__CreateWithUnit. The inverse units hold 1 / value.
+enum FloatUnit {
+    UNIT_REAL = 0,
+    UNIT_INVERSE_REAL = 1,
+    UNIT_DEGREES = 2,               // the game keeps radians
+    UNIT_INVERSE_DEGREES = 3
+};
 
 typedef float (*VarConvertFn)(float value);
 typedef float (*VarScaleFn)(int scaleBits, float value);    // the scale is a float, passed as its bits
@@ -256,16 +264,6 @@ struct VariableContext {
 };
 SIZE_CHECK(VariableContext, 0x34);
 OFFSET_CHECK(VariableContext, variables, 0x28);
-
-// Where the console prints; no class of the game was found that implements it.
-class ConsoleOutput {
-public:
-    S32 unk_0;
-    // vtable pointer at 0x04
-
-    virtual void ConsoleOutput_v00();
-    virtual void Print(const char* text);               // slot 1
-};
 
 // Command of the console. The handler is a method of CConsole stored as a pointer to member: exec, global, context, end,
 // verbosity, help, contexts, list, save and echo.

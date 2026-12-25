@@ -290,7 +290,7 @@ extern "C" unsigned Particle__SpawnOwned(const char* name, const Vec3f* pos, con
     S32 library;
     S32 index;
     if (ParticleMgr__FindParticle(name, &library, &index)) {
-        ParticleDef* def = (ParticleDef*)dblGetItem(mgr->particleDefs[library], index);
+        ParticleDef* def = (ParticleDef*)dblGetItem((DatabaseTable*)mgr->particleDefs[library], index);
         unsigned id = Particle__Spawn(library, pos, dir, speed, vel, 0, 0.0f, size, alpha, 1.0f, 0.01f, def, -1, mtx, target,
                                       0, 0, 0);
         if (id) {
@@ -568,11 +568,11 @@ extern "C" void ParticleMgr__CullLibrary(int library, int view)
 
 extern "C" SwooshDef* ParticleMgr__GetSwooshDef(int library, int index)
 {
-    return (SwooshDef*)dblGetItem(gParticleSystem.swooshDefs[library], index);
+    return (SwooshDef*)dblGetItem((DatabaseTable*)gParticleSystem.swooshDefs[library], index);
 }
 
 // Definition of a swoosh generator.
 extern "C" SwooshGeneratorDef* ParticleMgr__GetSwooshGeneratorDef(int library, int index)
 {
-    return (SwooshGeneratorDef*)dblGetItem(gParticleSystem.swooshGeneratorDefs[library], index);
+    return (SwooshGeneratorDef*)dblGetItem((DatabaseTable*)gParticleSystem.swooshGeneratorDefs[library], index);
 }

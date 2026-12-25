@@ -135,7 +135,7 @@ void Timer__Create() {
     if (gTimer == 0) {
         GameTimer* timer = PORT_NEW(GameTimer);
         timer->Place(64.0f, 128.0f, 32.0f);
-        timer->textures = dblLoad("fluff\\timer.dbl", 0, 0);
+        timer->textures = (S32)dblLoad("fluff\\timer.dbl", 0, 0);
         EffectHandle__SelectTextureSet(timer->textures);
         timer->MakeQuads();
         gTimer = timer;

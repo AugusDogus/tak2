@@ -56,7 +56,7 @@ static inline bool HasLayer(const Flags& layers, const Flags& layer) { return (l
 static inline int HasType(const CSimple* actor, int type) { return actor->actorType == type; }
 static inline void SendEvent(int id, CActor* data, CActor* sender, EventHandler* to)
 {
-    CEventDispatcher__Send((char*)&gEvents, id, (int)data, sender, to);
+    CEventDispatcher__Send(&gEvents, id, data, sender, to);
 }
 
 // Tells the AI script of the object how many hits are left.

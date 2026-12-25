@@ -1,13 +1,10 @@
 // Quaternions: conversions, product and interpolation; rotation of a vector about an axis; the infinite float constants.
-#define OWNS_8020C6D4
 #include "game/functions.h"
 #include "math/geom.h"
 #include "math/quat.h"
 
 extern "C" {
 float call_sqrtf(float) asm("sqrtf");   // not the built-in function of the compiler
-void Quat__Lerp(Quat* a, Quat* b, float t, Quat* out);
-void Quat__Slerp(const Quat* a, const Quat* b, float t, Quat* out);
 }
 
 static inline float Square(float f) { return f * f; }
@@ -57,7 +54,7 @@ extern "C" int Quat__FromAxisAngle(const Vec3f* axis, Quat* q, float angle)
     q->w = c;
 }
 
-// Product a * b with 8 multiplications. The original has a mistake: C needs b->y + b->z, so out->y is only right when b->z is 0
+// Product a * b with 8 multiplications. Bug: C needs b->y + b->z, so out->y is only right when b->z is 0
 // (or a->x equals a->w).
 extern "C" void Quat__Multiply(const Quat* a, const Quat* b, Quat* out)
 {
@@ -187,7 +184,7 @@ extern "C" void Quat__SlerpShortest(const Quat* a, const Quat* b, float t, Quat*
     }
 }
 
-// Spherical interpolation. The original has a mistake: the dot product takes x, y, z of a twice instead of those of a and b.
+// Spherical interpolation. Bug: the dot product takes x, y, z of a twice instead of those of a and b.
 extern "C" void Quat__Slerp(const Quat* a, const Quat* b, float t, Quat* out)
 {
     float ka, kb;
@@ -233,11 +230,11 @@ static inline float FloatFromBits(int bits) { return *(F32*)&bits; }
 //     float kFloatMin = FloatFromBits(0xff800000);
 extern "C" void fn_80210188(int initialize, int priority)
 {
-    if (priority == 0xffff && initialize) {
+    if (priority == kDefaultInitPriority && initialize) {
         kFloatMax = FloatFromBits(0x7f800000);
         kFloatMin = FloatFromBits(0xff800000);
     }
 }
 
 // Runs before main.
-extern "C" void fn_802101BC() { fn_80210188(1, 0xffff); }
+extern "C" void fn_802101BC() { fn_80210188(1, kDefaultInitPriority); }

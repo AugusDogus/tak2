@@ -339,27 +339,6 @@ OFFSET_CHECK(DisplayInfo, fifoSize, 0x44);
 OFFSET_CHECK(DisplayInfo, mode, 0x50);
 OFFSET_CHECK(DisplayInfo, blurSize, 0x58);
 
-// Colours of the functions DebugDraw__*.
-enum DebugColor {
-    kDebugRed,
-    kDebugGreen,
-    kDebugBlue,
-    kDebugCyan,
-    kDebugMagenta,
-    kDebugYellow,
-    kDebugWhite,
-    kDebugBlack,
-    kDebugClearRed,       // from here on the same colours with alpha 0x40
-    kDebugClearGreen,
-    kDebugClearBlue,
-    kDebugClearCyan,
-    kDebugClearMagenta,
-    kDebugClearYellow,
-    kDebugClearWhite,
-    kDebugClearBlack,
-    kDebugInvisible
-};
-
 // Line queued for the debug overlay (name from the recovered function name DebugDraw__QueueLine).
 struct DebugLine {
     Vec3f from, to;

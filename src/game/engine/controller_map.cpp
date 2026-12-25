@@ -1,29 +1,14 @@
 // ControllerMap: the actions of a player, mapped to the buttons of an input device, and the filtered stick.
-#define OWNS_80052EAC
 #include "game/functions.h"
 #include "game/engine.h"
-
-extern "C" {
-void ControllerMap__Reset(ControllerMap* self);
-void ControllerMap__Update(ControllerMap* self);
-void ControllerMap__SetAxisX(ControllerMap* self, int axis);
-void ControllerMap__SetAxisY(ControllerMap* self, int axis);
-void ControllerMap__SetAxisZ(ControllerMap* self, int axis);
-void ControllerMap__MapAction(ControllerMap* self, int action, int key, int needsShift);
-void ControllerMap__SetDefaults(ControllerMap* self, int);
-void StickFilter__Reset(F32* filter);
-void StickFilter__Push(F32* history, float v);
-void ControllerMap__ClearShiftAtPress(ControllerMap* self);
-float StickFilter__Step(F32* filter, float v);
-}
 
 enum { kNumMaps = 4 };
 
 static inline int IsReleased(InputDevice* device, int key)
 {
-    int off = 0;
-    if (device->keys[key].was == 1) off = device->keys[key].now == 0;
-    return off;
+    int released = 0;
+    if (device->keys[key].was == 1) released = device->keys[key].now == 0;
+    return released;
 }
 
 extern "C" {
@@ -195,9 +180,9 @@ void ControllerMap__SetDefaults(ControllerMap* self, int)
     ControllerMap__MapAction(self, 14, PADKEY_R, 1);
     ControllerMap__MapAction(self, 6, PADKEY_Z, 0);
     ControllerMap__MapAction(self, 15, PADKEY_Z, 1);
-    ControllerMap__MapAction(self, 4, 12, 0);
-    ControllerMap__MapAction(self, 13, 12, 1);
-    ControllerMap__MapAction(self, 18, 16, 0);
+    ControllerMap__MapAction(self, 4, PADKEY_R2, 0);
+    ControllerMap__MapAction(self, 13, PADKEY_R2, 1);
+    ControllerMap__MapAction(self, 18, PADKEY_R3, 0);
     ControllerMap__MapAction(self, 23, PADKEY_Z, 0);
     ControllerMap__MapAction(self, 24, PADKEY_L, 0);
     ControllerMap__MapAction(self, 25, PADKEY_R, 0);

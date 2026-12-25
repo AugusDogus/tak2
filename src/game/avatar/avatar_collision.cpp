@@ -159,7 +159,7 @@ void CAvatar::Protagonist_v33(CActor* other, Contact* contact)
 {
     if (kClass_Simple[0].Is(other->type.value) && ((CSimple*)other)->actorType == ACTOR_RIFT_KILL_FLOATER &&
         mode != AVATAR_MODE_INTERACT) {
-        CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | 0xEE, 0, this, Handler(other));
+        CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | 0xEE, 0, this, Handler(other));
         interactMode.goal = Unit(other->rot.Fwd());
         interactMode.goal *= -13.0f;
         interactMode.goal += Center((CSimple*)other);
@@ -213,7 +213,7 @@ int CAvatar__Damage(CAvatar* self, CActor* by, int kind, Vec3f* point, Vec3f* no
     bool removed = false;
     if (by->dying && by->holdCount <= 0) removed = true;
     if (!removed) CEventDispatcher__SendTo(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | 0x37, 0, self, by);
-    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_LEVEL | 0x37, 0, self, 0);
+    CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | 0x37, 0, self, 0);
     if (self->invulnerableTime == 0.0f && self->mode != AVATAR_MODE_NONE)
         ((HitMode*)(AvatarMode*)self->modes[self->mode])->Hit(*point, *normal, force, damage, kind, -1, (int)result);
     return 1;

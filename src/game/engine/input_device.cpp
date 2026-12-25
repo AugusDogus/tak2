@@ -1,5 +1,4 @@
 // Base class of the input devices: state of the buttons and axes, and the response curves of the sticks.
-#define OWNS_801AADF0
 #include "game/functions.h"
 
 // Shape of a response curve, argument of InputDevice::SetResponse.
@@ -35,26 +34,26 @@ extern "C" int Controller__IsAnyButtonReleased(InputDevice* self) {
         || JustPressed(self, PADKEY_X)
         || JustPressed(self, PADKEY_Y)
         || JustPressed(self, PADKEY_START)
-        || JustPressed(self, 14)
+        || JustPressed(self, PADKEY_SELECT)
         || JustPressed(self, PADKEY_R)
-        || JustPressed(self, 12)
+        || JustPressed(self, PADKEY_R2)
         || JustPressed(self, PADKEY_L)
-        || JustPressed(self, 11)
+        || JustPressed(self, PADKEY_L2)
         || JustPressed(self, PADKEY_LEFT)
         || JustPressed(self, PADKEY_DOWN)
         || JustPressed(self, PADKEY_RIGHT)
         || JustPressed(self, PADKEY_UP)
-        || JustPressed(self, 15)
-        || JustPressed(self, 16)
+        || JustPressed(self, PADKEY_L3)
+        || JustPressed(self, PADKEY_R3)
         || JustPressed(self, PADKEY_Z))
         any = 1;
     return any;
 }
 
-// Never true for a GameCube controller, which has no keys 11, 12 and 14.
+// Never true for a GameCube controller, which has no L2, R2 and SELECT.
 int InputDevice::IsSoftResetComboHeld() {
     int held = 0;
-    if (IsDown(11) && IsDown(12) && IsDown(PADKEY_START) && IsDown(14)) held = 1;
+    if (IsDown(PADKEY_L2) && IsDown(PADKEY_R2) && IsDown(PADKEY_START) && IsDown(PADKEY_SELECT)) held = 1;
     return held;
 }
 

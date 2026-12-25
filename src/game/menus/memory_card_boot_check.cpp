@@ -23,7 +23,7 @@ struct CardErrorMenu : MenuItem {
 };
 
 // Blocks on the card that a save into the slot needs.
-static inline int BlocksOfSlot(int slot) { return SaveGame__GetSlotBlocks((char*)(SaveGame*)gGame->saveGame, slot); }
+static inline int BlocksOfSlot(int slot) { return SaveGame__GetSlotBlocks(gGame->saveGame, slot); }
 
 // MemoryCardBootCheck::Setup. As a member it would put the vtable and a copy of the destructor into this file.
 extern "C" void MemoryCardBootCheck__Setup(MemoryCardBootCheck* menu) {
@@ -99,7 +99,7 @@ void MemoryCardBootCheck::MemoryCardMenu_v142() {
         if (gGame->saveGame->slotErrors[i]) missing++;
     }
     if (missing == 3) missing = 1;
-    U32 needed = missing * SaveGame__GetSlotBlocks((char*)(SaveGame*)gGame->saveGame, 0);
+    U32 needed = missing * SaveGame__GetSlotBlocks(gGame->saveGame, 0);
     gMemoryCard->GetFreeSpaceInSlot(0, &files, &blocks);
     if ((U32)files < (U32)missing || (U32)blocks < needed) {
         ShowCardStatus(CARD_NO_SPACE);

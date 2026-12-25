@@ -1,35 +1,32 @@
 // Loaded objects in the registry of the database, found again by the name of their file.
-#define OWNS_801BD470
 #include "game/functions.h"
 #include "game/files.h"
 #include "game/model.h"
 
-enum { kObjectAnimScript = 0xF };   // DatabaseObjectEntry::kind of the code of an animation script
-
 extern "C" {
 // Those of the register functions that are declared int return nothing.
-int Model__Register(Model* model, const char* name) { Database__RegisterRecordByPath(model, kObjectModel, (int)name); }
+int Model__Register(Model* model, const char* name) { Database__RegisterRecordByPath(model, kObjectModel, name); }
 
-Model* Model__FindRegistered(const char* name) { return (Model*)Database__FindRecordByPath(kObjectModel, (void*)name); }
+Model* Model__FindRegistered(const char* name) { return (Model*)Database__FindRecordByPath(kObjectModel, name); }
 
-int LodSet__Register(LodSet* lods, const char* name) { Database__RegisterRecordByPath(lods, kObjectLodSet, (int)name); }
+int LodSet__Register(LodSet* lods, const char* name) { Database__RegisterRecordByPath(lods, kObjectLodSet, name); }
 
-LodSet* LodSet__FindRegistered(const char* name) { return (LodSet*)Database__FindRecordByPath(kObjectLodSet, (void*)name); }
+LodSet* LodSet__FindRegistered(const char* name) { return (LodSet*)Database__FindRecordByPath(kObjectLodSet, name); }
 
-void AnimScript__RegisterCode(char* code, const char* name) { Database__RegisterRecordByPath(code, kObjectAnimScript, (int)name); }
+void AnimScript__RegisterCode(char* code, const char* name) { Database__RegisterRecordByPath(code, kObjectAnimScript, name); }
 
-char* AnimScript__FindCode(const char* name) { return (char*)Database__FindRecordByPath(kObjectAnimScript, (void*)name); }
+char* AnimScript__FindCode(const char* name) { return (char*)Database__FindRecordByPath(kObjectAnimScript, name); }
 
-int File__Register(File* file, const char* name) { Database__RegisterRecordByPath(file, kObjectFile, (int)name); }
+int File__Register(File* file, const char* name) { Database__RegisterRecordByPath(file, kObjectFile, name); }
 
-File* File__FindRegistered(const char* name) { return (File*)Database__FindRecordByPath(kObjectFile, (void*)name); }
+File* File__FindRegistered(const char* name) { return (File*)Database__FindRecordByPath(kObjectFile, name); }
 
 void CompressedBlock__Register(CompressedBlock* block, const char* name) {
-    Database__RegisterRecordByPath(block, kObjectCompressedBlock, (int)name);
+    Database__RegisterRecordByPath(block, kObjectCompressedBlock, name);
 }
 
 CompressedBlock* CompressedBlock__FindRegistered(const char* name) {
-    return (CompressedBlock*)Database__FindRecordByPath(kObjectCompressedBlock, (void*)name);
+    return (CompressedBlock*)Database__FindRecordByPath(kObjectCompressedBlock, name);
 }
 
 // Takes all compressed blocks out of the registry.

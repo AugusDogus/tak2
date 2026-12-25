@@ -74,7 +74,7 @@ void AvatarMountState_36BC58::Begin()
 {
     CAvatar__SetInputMap(avatar, &inputs);
     AnimPlayer__Rewind(&AvatarModeMount__GetMountInstance(mode)->players[0]);
-    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | EVENT_AVATAR_MOUNTED, 0, avatar, AvatarModeMount__GetMountEventHandler(mode));
+    CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | EVENT_AVATAR_MOUNTED, 0, avatar, (EventHandler*)AvatarModeMount__GetMountEventHandler(mode));
     if (AvatarModeMount__IsMover(mode)) {
         CMover* mover = CAvatar__GetMount(mode);
         mover->pad = avatar->playerIndex;
@@ -95,7 +95,7 @@ void AvatarMountState_36BC58::Begin()
         CProtagonist__AttachTo(avatar, mover);
         mover->rider = (CMover*)(CActor*)avatar;
     } else {
-        CEventDispatcher__Send((char*)&gEvents, EVENT_TO_LEVEL | EVENT_TO_ACTORS | EVENT_AVATAR_MOUNTED, 0, avatar, 0);
+        CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | EVENT_TO_ACTORS | EVENT_AVATAR_MOUNTED, 0, avatar, 0);
         CCatapult* catapult = AvatarModeMount__GetCatapult(mode);
         CCatapult__SetDriver(catapult, avatar->playerIndex);
         CAvatar__StartAnimation(avatar, ANIM_ENTER_CATAPULT, 1, 1, 0, 1);

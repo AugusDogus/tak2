@@ -207,8 +207,8 @@ extern "C" void EffectHandle__DrawAll()
 
 static inline TextureSet* FindTextureSet(int library)
 {
-    char* set = dblFindSection(kChunkTextures, "1000", (void*)library, 0);
-    if (!set) set = dblFindSection(kChunkTextures86, "1000", (void*)library, 0);
+    char* set = dblFindSection(kChunkTextures, "1000", (DatabaseFile*)library, 0);
+    if (!set) set = dblFindSection(kChunkTextures86, "1000", (DatabaseFile*)library, 0);
     return (TextureSet*)set;
 }
 

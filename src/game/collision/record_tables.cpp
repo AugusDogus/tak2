@@ -135,7 +135,7 @@ template <class T> static inline int LoadTable(RecordTable<T>* self, char* name)
 {
     Clear(self);
     SetPath(self, name);
-    void* file = File__Open_801BF5C4(self->path, File::kRead, 0);
+    File* file = File__Open_801BF5C4(self->path, File::kRead, 0);
     if (!file) {
         self->columnCount = 0;
         self->rowCount = 0;
@@ -190,7 +190,7 @@ template <class T> static inline int SaveTable(RecordTable<T>* self, char* name)
         return 0;
     }
     SetPath(self, name);
-    void* file = File__Open_801BF5C4(self->path, File::kWrite, 0);
+    File* file = File__Open_801BF5C4(self->path, File::kWrite, 0);
     if (!file) {
         sprintf(error, "Error creating '%s' for output.", (char*)self->path);
         return 0;
@@ -198,24 +198,24 @@ template <class T> static inline int SaveTable(RecordTable<T>* self, char* name)
     S32 version;
     S32 size;
     version = self->GetVersion();
-    File__Write(file, (char*)&version, 4);
-    File__Write(file, (char*)&self->rowCount, 4);
-    File__Write(file, (char*)&self->columnCount, 4);
+    File__Write(file, &version, 4);
+    File__Write(file, &self->rowCount, 4);
+    File__Write(file, &self->columnCount, 4);
     for (int i = 0; i < self->rowCount; i++) {
         size = strlen(self->rowNames[i]) + 1;
-        File__Write(file, (char*)&size, 4);
+        File__Write(file, &size, 4);
         File__Write(file, self->rowNames[i], size);
     }
     for (int i = 0; i < self->columnCount; i++) {
         size = strlen(self->columnNames[i]) + 1;
-        File__Write(file, (char*)&size, 4);
+        File__Write(file, &size, 4);
         File__Write(file, self->columnNames[i], size);
     }
     size = sizeof(T);
-    File__Write(file, (char*)&size, 4);
+    File__Write(file, &size, 4);
     for (int row = 0; row < self->rowCount; row++)
         for (int column = 0; column < self->columnCount; column++)
-            File__Write(file, (char*)&self->cells[row * self->columnCount + column], sizeof(T));
+            File__Write(file, &self->cells[row * self->columnCount + column], sizeof(T));
     if (file) File__Close(file, 3);
     return 1;
 }
@@ -270,7 +270,7 @@ void AvatarSurfaceGrid__dtor(AvatarSurfaceGrid* self, int flags) { Destroy(self,
 
 // Tyre spray
 void WheelParticleGrid__SetPath(WheelSprayGrid* self, char* name) { MakePath(self, name); }
-int WheelParticleGrid__Read(WheelSprayGrid* self, void* file, void* cell, int size) { return File__Read(file, cell, size); }
+int WheelParticleGrid__Read(WheelSprayGrid* self, void* file, void* cell, int size) { return File__Read((File*)file, cell, size); }
 int WheelParticleGrid__Load(WheelSprayGrid* self, char* name) { return LoadTable(self, name); }
 int WheelParticleGrid__Apply(WheelSprayGrid* self, RecordEdit<U16>* edit) { return ApplyEdit(self, edit); }
 int WheelParticleGrid__Save(WheelSprayGrid* self, char* name) { return SaveTable(self, name); }
@@ -279,7 +279,7 @@ int WheelParticleGrid__AddName(WheelSprayGrid* self, const char* name, int isRow
 
 // Tyre friction
 void WheelSurfaceGrid__SetPath(WheelFrictionGrid* self, char* name) { MakePath(self, name); }
-int WheelSurfaceGrid__Read(WheelFrictionGrid* self, void* file, void* cell, int size) { return File__Read(file, cell, size); }
+int WheelSurfaceGrid__Read(WheelFrictionGrid* self, void* file, void* cell, int size) { return File__Read((File*)file, cell, size); }
 int WheelSurfaceGrid__Load(WheelFrictionGrid* self, char* name) { return LoadTable(self, name); }
 int WheelSurfaceGrid__Apply(WheelFrictionGrid* self, RecordEdit<WheelSurface>* edit) { return ApplyEdit(self, edit); }
 int WheelSurfaceGrid__Save(WheelFrictionGrid* self, char* name) { return SaveTable(self, name); }
@@ -290,7 +290,7 @@ int WheelSurfaceGrid__AddName(WheelFrictionGrid* self, const char* name, int isR
 void AvatarSurfaceGrid__SetPath(AvatarSurfaceGrid* self, char* name) { MakePath(self, name); }
 void fn_8017F67C(AvatarSurfaceGrid* self) {}
 void AvatarSurfaceGrid__Refresh(AvatarSurfaceGrid* self) { RefreshTable(self); }
-int AvatarSurfaceGrid__Read(AvatarSurfaceGrid* self, void* file, void* cell, int size) { return File__Read(file, cell, size); }
+int AvatarSurfaceGrid__Read(AvatarSurfaceGrid* self, void* file, void* cell, int size) { return File__Read((File*)file, cell, size); }
 int AvatarSurfaceGrid__Load(AvatarSurfaceGrid* self, char* name) { return LoadTable(self, name); }
 int AvatarSurfaceGrid__Apply(AvatarSurfaceGrid* self, RecordEdit<AvatarSurface>* edit) { return ApplyEdit(self, edit); }
 int AvatarSurfaceGrid__Save(AvatarSurfaceGrid* self, char* name) { return SaveTable(self, name); }

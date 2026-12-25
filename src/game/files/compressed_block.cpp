@@ -1,5 +1,4 @@
 // Blocks of data packed with zlib, with a header that has the sizes and checksums.
-#define OWNS_801CDDE0
 #include "game/functions.h"
 #include "game/files.h"
 

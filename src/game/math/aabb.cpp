@@ -1,5 +1,4 @@
 // Axis-aligned boxes: growing, tests against points, boxes and spheres, transformation, debug drawing.
-#define OWNS_8026F704
 #include "game/functions.h"
 #include "math/geom.h"
 
@@ -85,7 +84,7 @@ struct Vec3Ptr {
     const Vec3f* operator->() const { return p; }
 };
 
-// The box around a transformed box. Quirk of the original: of the eight corners, (lo, hi, lo) and (hi, hi, lo) are left out
+// The box around a transformed box. Bug: of the eight corners, (lo, hi, lo) and (hi, hi, lo) are left out
 // (x, y, z), while (lo, lo, hi) and (hi, lo, hi) are added twice. The result can be too small.
 extern "C" void AABB__Transform(const Aabb* box, Aabb* out, const Mtx44* mtx)
 {
@@ -117,7 +116,7 @@ static inline const Vec3f* Wanted(const Vec3f* p, bool on) { return on ? p : 0; 
 // Draws the twelve edges of the box as debug lines.
 extern "C" void AABB__DebugDraw(const Aabb* box)
 {
-    const int color = 6;
+    const int color = kDebugWhite;
     Vec3f c[8];
     const Vec3f* hi = Wanted(&box->hi, true);
     c[0] = box->lo;

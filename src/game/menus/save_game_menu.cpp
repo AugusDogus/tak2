@@ -105,7 +105,7 @@ void SaveGameMenu::MemoryCardMenu_v142() {
             status = SaveGame__ScanStorageSlots(game->saveGame);
             if (status == CARD_OK || status == CARD_NO_FILE) {
                 status = gMemoryCard->MountSlot(0);
-                if (status == CARD_NO_FILE) status = SaveGame__CheckSpaceInAnySlot((char*)(SaveGame*)gGame->saveGame);
+                if (status == CARD_NO_FILE) status = SaveGame__CheckSpaceInAnySlot(gGame->saveGame);
             }
         }
         if (status) {
@@ -138,7 +138,7 @@ void SaveGameMenu::MemoryCardMenu_v142() {
         if (status == CARD_NO_FILE) {
             SaveGame__GetCardDataSize(gGame->saveGame);
             gMemoryCard->MountSlot(0);
-            status = SaveGame__CheckSpaceInAnySlot((char*)(SaveGame*)gGame->saveGame);
+            status = SaveGame__CheckSpaceInAnySlot(gGame->saveGame);
             gGame->saveGame->slot = 0;
         }
         if (status) {

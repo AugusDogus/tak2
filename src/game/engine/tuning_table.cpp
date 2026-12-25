@@ -1,19 +1,8 @@
 // TuningTable, a named set of tuning values that a .var file fills, and the list of all loaded tables.
-#define OWNS_801CC34C
 #include "game/functions.h"
 #include "game/variables.h"
 
 extern "C" {
-// Each creates a variable `name` in the context of that name. unit: 0 real, 1 its reciprocal, 2 degrees, 3 reciprocal of degrees.
-int BindFloat(CConsole* console, const char* context, const char* name, F32* target, int unit, int flags, int changeEvent,
-              EventHandler* listener) asm("VarRealUnit__CreateWithUnit");
-int BindBool(CConsole* console, const char* context, const char* name, S32* target, int flags, int changeEvent,
-             EventHandler* listener) asm("VarBool__Create");
-int BindString(CConsole* console, const char* context, const char* name, char* target, int size, int flags, int changeEvent,
-               EventHandler* listener) asm("VarString__Create");
-int BindVector(CConsole* console, const char* context, const char* name, Vec3f* target, int normalize, int flags, int changeEvent,
-               EventHandler* listener) asm("VarVector__Create");
-
 TuningTableList* TuningTableList__Construct(TuningTableList* self)
 {
     self->first = 0;
@@ -63,7 +52,6 @@ TuningTable::~TuningTable()
 }
 
 extern "C" {
-
 // Binds the values of the table and reads them from the file "directory\name". Without a name they get their defaults.
 void TuningTable__Load(TuningTable* self, const char* name, const char* directory)
 {
@@ -96,7 +84,7 @@ void TuningTable__Load(TuningTable* self, const char* name, const char* director
 void CTuningSet__BindFloat(TuningTable* self, F32* target, const char* name, float value, float min, float max, int changeEvent)
 {
     *target = value;
-    if (self->name) BindFloat(gConsole, self->name, name, target, 0, 0, changeEvent, self);
+    if (self->name) VarRealUnit__CreateWithUnit(gConsole, self->name, name, target, UNIT_REAL, 0, changeEvent, self);
 }
 
 void DataVarInt(TuningTable* self, S32* target, const char* name, int value, int min, int max, int changeEvent)
@@ -108,13 +96,13 @@ void DataVarInt(TuningTable* self, S32* target, const char* name, int value, int
 void DataVarBool(TuningTable* self, S32* target, const char* name, int value, int changeEvent)
 {
     *target = value;
-    if (self->name) BindBool(gConsole, self->name, name, target, 0, changeEvent, self);
+    if (self->name) VarBool__Create(gConsole, self->name, name, target, 0, changeEvent, self);
 }
 
 void TuningTable__AddString(TuningTable* self, char* target, const char* name, const char* value, int size, int changeEvent)
 {
     strncpy(target, value, size);
-    if (self->name) BindString(gConsole, self->name, name, target, size, 0, changeEvent, self);
+    if (self->name) VarString__Create(gConsole, self->name, name, target, size, 0, changeEvent, self);
 }
 
 void TuningTable__AddVector(TuningTable* self, Vec3f* target, const char* name, float x, float y, float z, float minX, float minY,
@@ -123,7 +111,7 @@ void TuningTable__AddVector(TuningTable* self, Vec3f* target, const char* name, 
     target->x = x;
     target->y = y;
     target->z = z;
-    if (self->name) BindVector(gConsole, self->name, name, target, 0, 0, changeEvent, self);
+    if (self->name) VarVector__Create(gConsole, self->name, name, target, 0, 0, changeEvent, self);
 }
 
 }

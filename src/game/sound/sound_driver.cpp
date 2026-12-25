@@ -7,7 +7,6 @@
 
 inline void* operator new(unsigned, void* p) { return p; }
 
-enum { kChunkSoundBank = 0x302 };       // chunk type of a sound bank in a database
 
 extern "C" {
 extern const char soundDriverVtable[] asm("_vt.11SoundDriver");
@@ -60,15 +59,15 @@ SoundBank* SoundDriver::LoadBank(const char* name)
     int size;
     int done;
     Dba__BuildPath(name, GetBankDirectory(), path);
-    void* file = UberFile__OpenAsync(path, &data, &size);
+    FileHandle* file = UberFile__OpenAsync(path, (GP(void)*)&data, &size);
     SoundBank* bank;
     if (file) {
         do {
             LoadIdleCallback();
         } while (FileHandle__WaitForCompletion(file, 0, 0, 0, &done) != 1);
         FileHandle__Close(file, 0);
-        int database = Database__LoadFromMemory(path, data, size, 0, 0, 0);
-        bank = (SoundBank*)dblFindSection(kChunkSoundBank, "1000", (void*)database, 0);
+        DatabaseFile* database = Database__LoadFromMemory(path, (char*)data, size, 0, 0, 0);
+        bank = (SoundBank*)dblFindSection(kChunkSoundBank, "1000", database, 0);
     } else {
         bank = 0;
     }

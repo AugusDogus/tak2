@@ -308,7 +308,7 @@ void CRiverRunWoody__Die(CRiverRunWoody* self)
     if (!self->deathStarted) {
         CFighter__EnableWeapon(self, 0);
         CActor__StartAnimation(self, kWoodyAnimDie, 1, 0, 0);
-        CEventDispatcher__Send((char*)&gEvents, EVENT_TO_LEVEL | EVENT_WOODY_DIED, 0, self, 0);
+        CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | EVENT_WOODY_DIED, 0, self, 0);
         self->deathStarted = 1;
     }
 }

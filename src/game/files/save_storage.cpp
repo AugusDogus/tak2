@@ -1,16 +1,6 @@
 // The save game: the names of its files, the packed records in the save file, and reading their heads from the memory card.
-#define OWNS_80070A14
 #include "game/functions.h"
 #include "game/save.h"
-
-extern "C" {
-int SaveGame__GetRecordIndex(SaveGame* self, int levelKey);
-int SaveGame__VerifySmallBlockHash(SaveGame* self, SaveFile* file, SaveRecord* records);
-int SaveGame__FindStorageFileIndex(SaveGame* self, const char* name, U32* index);
-void SaveGame__RemovePackedRecord(SaveGame* self, int levelKey);
-}
-
-static inline int Align16(int n) { return n + (((n ^ 0xF) + 1) & 0xF); }
 
 // Makes a file the current one, and adds its name to the list if it is new.
 extern "C" void SaveGame__SelectOrAddStorageFile(SaveGame* self, const char* name)

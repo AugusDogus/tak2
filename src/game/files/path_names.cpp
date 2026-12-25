@@ -1,5 +1,4 @@
 // Extensions of file names, and names put together from their parts. Only a backslash separates directories here.
-#define OWNS_801BD470
 #include "game/functions.h"
 
 extern "C" {
