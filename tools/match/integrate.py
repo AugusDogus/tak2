@@ -19,6 +19,7 @@ from typing import Dict, List, Optional
 
 VERSION = "G2FE78"
 CONFIGURE = Path("configure.py")
+SYMBOLS = Path("config") / VERSION / "symbols.txt"
 RETAIL = Path("orig") / VERSION / "sys" / "main.dol"
 BUILT = Path("build") / VERSION / "main.dol"
 JOBS = 8
@@ -52,6 +53,22 @@ def build() -> Optional[str]:
     if named is None:
         raise BuildFailed(output[-2000:])
     return named[1]
+
+
+def text_size(name: str) -> int:
+    obj = (BUILT.parent / "src" / "game" / f"{name}.o").read_bytes()
+    shoff = struct.unpack_from(">I", obj, 0x20)[0]
+    shentsize, shnum, shstrndx = struct.unpack_from(">HHH", obj, 0x2E)
+    headers = [struct.unpack_from(">10I", obj, shoff + i * shentsize) for i in range(shnum)]
+    names = headers[shstrndx][4]
+    return next(h[5] for h in headers if obj[names + h[0] :].startswith(b".text\0"))
+
+
+def oversized(names: List[str]) -> Optional[str]:
+    """Name a unit that emits more code than its function, such as an unused inline."""
+    sizes = {m[1]: int(m[2], 16) for m in re.finditer(
+        r"(?m)^(fn_[0-9A-F]{8}) = \.text:.*size:0x([0-9A-F]+)", SYMBOLS.read_text())}
+    return next((name for name in names if text_size(name) != sizes[name]), None)
 
 
 def first_difference(names: List[str]) -> Optional[str]:
@@ -90,7 +107,7 @@ def promote(candidates: Dict[str, Path], originals: Dict[Path, str]) -> List[str
         for path, text in wanted.items():
             if path.read_text() != text:
                 path.write_text(text)
-        bad = build() or first_difference(list(accepted))
+        bad = build() or oversized(list(accepted)) or first_difference(list(accepted))
         if bad is None:
             return list(accepted)
         if bad not in accepted:
