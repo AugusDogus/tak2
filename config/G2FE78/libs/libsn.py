@@ -22,4 +22,11 @@ LIBS = [
             Object(Matching, "libsn/malloc.c"),
         ],
     },
+    {
+        "lib": "libsn_commons",  # what SN's linker did with the common variables of the game
+        "mw_version": "ProDG/3.9.3",
+        "cflags": cflags_prodg,
+        "progress_category": "game",
+        "objects": [Object(Matching, "libsn/commons.cpp")],
+    },
 ]

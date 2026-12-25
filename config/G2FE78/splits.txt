@@ -2788,3 +2788,7 @@ dolphin/os/OSAlloc.c:
 	.data       start:0x803BE5F0 end:0x803BE988
 	.sdata      start:0x80405B38 end:0x80405B40
 	.sbss       start:0x80406370 end:0x80406380
+
+libsn/commons.cpp:
+	.bss        start:0x80404830 end:0x80404CCC
+	.sbss       start:0x80406380 end:0x8040644C

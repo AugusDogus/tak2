@@ -623,19 +623,55 @@ class Report:
         return [f"variables of retail that this unit perhaps has to define, by their place: {len(lines)}", *shown] if lines else []
 
 
-def compile_unit(name: str, output: Path) -> str:
-    """Compile a unit; returns the compiler's errors."""
+def compile_source(source: Path, output: Path) -> str:
+    """Compile a file like a unit; returns the compiler's errors."""
     compiler = ROOT / "build" / "compilers" / "ProDG" / "3.9.3"
     flags = [part for flag in [*units.UNIT_CFLAGS, *BUILD_FLAGS] for part in flag.split()]
     command = [
         sys.executable, "tools/prodg_cc.py", "--dir", str(compiler), "--wrapper", "build/tools/wibo", "-o", str(output),
-        "--", *flags, f"src/{units.UNIT_DIR}/{name}.cpp",
+        "--", *flags, str(source),
     ]
     result = subprocess.run(command, cwd=ROOT, stderr=subprocess.PIPE, text=True, errors="replace", check=False)
     if result.returncode == 0:
         return ""
     lines = [l for l in result.stderr.splitlines() if "warning:" not in l and not l.lstrip().startswith(("from ", "In file included"))]
     return "\n".join(lines) or f"the compiler stopped with exit code {result.returncode}"
+
+
+def has_crashed(errors: str, output: Path) -> bool:
+    """Whether the compiler crashed, which it does without a message: the assembler gets half a file, or an empty one."""
+    if errors:
+        return ": error:" not in errors.replace(" : error:", "") and ".TMP(" in errors
+    data = output.read_bytes()
+    return b".text\0" not in data or any(not size for _, size in functions_of(data))
+
+
+def failing_parts(name: str, folder: Path) -> Tuple[List[str], str]:
+    """The includes of the shortest run of parts that does not compile, with the errors: a short run often gives a message
+    where the whole unit crashes the compiler."""
+    text = (ROOT / "src" / units.UNIT_DIR / f"{name}.cpp").read_text(encoding="utf-8")
+    lines = re.findall(r"(?m)^#include .*$", text)
+    head = [line for line in lines if line.endswith('.h"')]
+    parts = [line for line in lines if line not in head]
+    source, output = folder / "crash.cpp", folder / "crash.o"
+
+    def fails(run: List[str]) -> bool:
+        source.write_text("\n".join([*head, *run]) + "\n", encoding="utf-8")
+        output.unlink(missing_ok=True)
+        errors.append(compile_source(source, output))
+        return bool(errors[-1]) or has_crashed("", output)
+
+    errors: List[str] = []
+    low, high = 0, len(parts)  # parts[:low] compile, parts[:high] do not
+    while high - low > 1:
+        middle = (low + high) // 2
+        low, high = (low, middle) if fails(parts[:middle]) else (middle, high)
+    end, low, high = high, 0, high  # parts[low:end] crash, parts[high:end] do not
+    while high - low > 1:
+        middle = (low + high) // 2
+        low, high = (middle, high) if fails(parts[middle:end]) else (low, middle)
+    fails(parts[low:end])
+    return parts[low:end], errors[-1]
 
 
 def check(retail: Retail, name: str, args: argparse.Namespace) -> Tuple[bool, List[str]]:
@@ -646,16 +682,17 @@ def check(retail: Retail, name: str, args: argparse.Namespace) -> Tuple[bool, Li
         sys.exit(f"unit.py: {name} is not in config/{VERSION}/units.tsv; the units are the files in src/{units.UNIT_DIR}")
     with tempfile.TemporaryDirectory(prefix="unit-") as tmp:
         path = args.object or Path(tmp) / f"{name}.o"
-        if not args.object:
-            errors = compile_unit(name, path)
-            if errors:
-                return False, [f"{name}: does not compile", *("  " + line for line in errors.splitlines()[:60])]
+        errors = "" if args.object else compile_source(Path(f"src/{units.UNIT_DIR}/{name}.cpp"), path)
+        if has_crashed(errors, path):
+            text = [f"{name}: the compiler crashed without a message, see the traps in docs/source_layout.md. Often two parts define the same thing."]
+            if not args.object:
+                parts, errors = failing_parts(name, Path(tmp))
+                text += ["  The shortest run of parts that fails; its first and last part do not go together:", *("    " + line for line in parts)]
+                text += [f"  {line}" for line in errors.splitlines()[:60]] if errors and not has_crashed(errors, path) else []
+            return False, text
+        if errors:
+            return False, [f"{name}: does not compile", *("  " + line for line in errors.splitlines()[:60])]
         data = path.read_bytes()
-        if b".text\0" not in data:
-            return False, [f"{name}: the compiler crashed without a message and left an empty object (see the traps in docs/source_layout.md)"]
-    broken = [name for name, size in functions_of(data) if not size]
-    if broken:
-        return False, [f"{name}: the compiler crashed without a message in {broken[-1]} or in what follows it, see the traps in docs/source_layout.md"]
     everywhere = {section: ranges[section] for section in ranges}
     unit = Unit(retail, data, everywhere, name)
     for section, _, address in (place.partition("=") for place in args.at or []):

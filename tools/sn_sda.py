@@ -350,6 +350,7 @@ def adopt_vtables(data: bytes, symbols: Dict[str, Tuple[str, int]], retail: "Dol
 
 
 STT_FUNC, STT_SECTION = 2, 3
+SHN_COMMON = 0xFFF2
 CONSTRUCTORS = ("_GLOBAL_.I.", "_GLOBAL_.D.")
 SDATA_ALIGNMENT = 8
 
@@ -398,6 +399,8 @@ def own_data(
         if known != name:
             symbol[0] = len(strtab)
             strtab += known.encode() + b"\0"
+        if shndx == SHN_COMMON and known in symbols:  # its storage is in src/libsn/commons.cpp
+            symbol[1:] = [0, 0, (STB_GLOBAL << 4) | STT_NOTYPE, 0, 0]
         if not 0 < shndx < len(sections):
             continue
         if shndx == text and info & 15 == STT_FUNC:
