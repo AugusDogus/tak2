@@ -13,10 +13,6 @@
 #include "game/simple.h"
 #include "game/world.h"
 
-extern "C" {
-extern Vec3f kUpVector;              // y axis
-}
-
 static inline int HasActorType(const CSimple* actor, const char* name)
 {
     int type = actor->actorType;

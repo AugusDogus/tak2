@@ -12,8 +12,6 @@
 
 extern "C" {
 // Both attach something to the bone box that the ray from start along dir hits; life is in seconds, 0 for ever.
-int AttachEmitterAtHit(const char* name, CActor* actor, const Vec3f* start, const Vec3f* dir, float life) asm("Attacher__AttachEmitterAtHit");
-int AttachModelAtHit(Model* model, CActor* actor, const Vec3f* start, const Vec3f* dir, float life) asm("Attacher__AttachModelAtHit");
 
 // Pushes 1 for a hit by a melee weapon of type 0 or 2, nothing for other melee weapons and 0 for the rest. A projectile
 // sets fire to the mummy and sticks in it.
@@ -26,8 +24,8 @@ void Mummy__ShouldHeBeBonked(ts_Actor* ts, int thread) {
     } else if (weapon->def->GetKind() == kWeaponProjectile) {
         Vec3f* point = hit->point;
         Vec3f* dir = hit->vel;
-        AttachEmitterAtHit("Mummy_Fire_Small", hit->actor, point, dir, 0.0f);
-        AttachModelAtHit(weapon->model->model, hit->actor, point, dir, 0.0f);
+        Attacher__AttachEmitterAtHit("Mummy_Fire_Small", hit->actor, point, dir, 0.0f);
+        Attacher__AttachModelAtHit(weapon->model->model, hit->actor, point, dir, 0.0f);
         ts_PushInt(ts, thread, 0);
     } else {
         ts_PushInt(ts, thread, 0);

@@ -31,13 +31,8 @@ static S32 dartGroupOrders[10][12] = {
 };
 
 extern "C" {
-int SpawnParticles(const char* name, const Vec3f* pos, const Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
 // Distorts the picture behind a disc of rings around pos; the axis is dir. The colours are those at the centre, at
 // keyRadius and at the edge. The disc grows for attack seconds, stays for hold and shrinks for decay.
-int SpawnDistortion(const Vec3f* pos, const Vec3f* dir, int sides, int rings, float scaleY, float keyRadius, float radius,
-                    float attack, float hold, float decay, float phaseScale, int randomPhase, float twist, WaterSignal* wave,
-                    const Vec4f* color0, const Vec4f* color1, const Vec4f* color2, float twistPeriod, float twistPhase,
-                    int looping, float spin, float pull) asm("Distort__Create");
 
 void DinkyDart__EnablePlate(ts_Actor* ts, int thread) {
     CTriggerBox* plate = (CTriggerBox*)ts_PopActor(ts, thread, 0);
@@ -48,7 +43,7 @@ void DinkyDart__EnablePlate(ts_Actor* ts, int thread) {
     Vec3f* v = &vel;
     p->x = from->x; p->y = from->y; p->z = from->z;
     { float zero = 0.0f; v->z = zero; v->y = zero; v->x = zero; }
-    SpawnParticles("PPAppear", p, v, 0, 0, 0, 1, 0, -1);
+    ParticleEmitter__Create("PPAppear", p, v, 0, 0, 0, 1, 0, -1);
     plate->enabled = 1;
     CSimple__UpdateCollisionMask(plate);
     plate->Hide(0);
@@ -160,7 +155,7 @@ void Rift__SpawnEffect(ts_Actor* ts, int thread) {
     Vec4f color0(1.0f, 1.0f, 1.0f, 1.0f);
     Vec4f color1(1.0f, 1.0f, 1.0f, 1.0f);
     Vec4f color2(1.0f, 1.0f, 1.0f, 0.0f);
-    SpawnDistortion(&pos, &dir, 10, 15, 1.8f, 1.0f, 1.6f, 0.4f, 3.0f, 2.0f, 10.0f, 0, 0.025f,
+    Distort__Create(&pos, &dir, 10, 15, 1.8f, 1.0f, 1.6f, 0.4f, 3.0f, 2.0f, 10.0f, 0, 0.025f,
                     new WaterSignal(kWaterSignal_Sin, -10.0f, 0.05f), &color0, &color1, &color2, 0.125f, 0.0f, 0, 0.0f, 0.0f);
 }
 
@@ -180,7 +175,7 @@ void Rift__OpenCloseEffect(ts_Actor* ts, int thread) {
         Vec4f color0(1.0f, 1.0f, 1.0f, 1.0f);
         Vec4f color1(1.0f, 1.0f, 1.0f, 1.0f);
         Vec4f color2(1.0f, 1.0f, 1.0f, 0.0f);
-        SpawnDistortion(&pos, &dir, 10, 15, 1.8f, 1.0f, 1.6f, 0.1f, 0.0f, 2.0f, 10.0f, 0, 0.05f,
+        Distort__Create(&pos, &dir, 10, 15, 1.8f, 1.0f, 1.6f, 0.1f, 0.0f, 2.0f, 10.0f, 0, 0.05f,
                         new WaterSignal(kWaterSignal_Sin, -10.0f, 0.1f), &color0, &color1, &color2, 0.125f, 0.0f, 0, 0.0f, 0.0f);
     }
 }
@@ -201,9 +196,9 @@ void DreamCollapse__Create(ts_Actor* ts, int thread) {
     Vec4f color1(0.95f, 0.95f, 0.95f, 1.0f);
     Vec4f color2(1.0f, 1.0f, 1.0f, 0.0f);
     WaterSignal* wave = new WaterSignal(kWaterSignal_Sin, -10.0f, 0.1f);
-    int distortion = SpawnDistortion(&pos, &dir, 20, 30, scaleY, radius * 0.99f, radius, 0.0f, 0.0f, 0.0f, 5.0f, 0, 0.1f,
-                                     wave, &color0, &color1, &color2, 1.0f, 0.0f, 1, 0.75f, depth);
-    SpawnParticles("VortexSwirl", &self->pos, 0, 0, 0, 0, 0, 0, -1);
+    int distortion = (int)Distort__Create(&pos, &dir, 20, 30, scaleY, radius * 0.99f, radius, 0.0f, 0.0f, 0.0f, 5.0f, 0, 0.1f,
+                                          wave, &color0, &color1, &color2, 1.0f, 0.0f, 1, 0.75f, depth);
+    ParticleEmitter__Create("VortexSwirl", &self->pos, 0, 0, 0, 0, 0, 0, -1);
     ts_PushInt(ts, thread, distortion);
 }
 
@@ -235,7 +230,7 @@ void RiftBreakEffect(ts_Actor* ts, int thread) {
     Vec3f* p = &pos;
     Vec3f* d = &dir;
     WaterSignal* wave = new WaterSignal(kWaterSignal_Sin, -10.0f, 0.2f);
-    SpawnDistortion(p, d, 10, 15, 1.8f, 1.6f, 2.6f, 0.0f, 0.0f, 4.0f, 8.0f, 0, 0.0f,
+    Distort__Create(p, d, 10, 15, 1.8f, 1.6f, 2.6f, 0.0f, 0.0f, 4.0f, 8.0f, 0, 0.0f,
                     wave, &color0, &color1, &color2, 0.0f, 0.0f, 0, 0.0f, 0.0f);
 }
 }

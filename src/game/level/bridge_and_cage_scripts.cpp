@@ -2,26 +2,15 @@
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
+#include "game/camera.h"
 #include "game/devices.h"
 #include "game/enemy.h"
 #include "game/engine.h"
 #include "game/floater.h"
+#include "game/gfx.h"
+#include "game/scene.h"
 #include "game/script.h"
 #include "math/mtx.h"
-
-// Variables of the scene code; the frame number is gDrawnFrame.
-struct SceneState {
-    char unk_0[0x8C];
-    S32 frame;                      // number of the frame that is drawn
-};
-
-extern "C" {
-extern SceneState gSceneMgr;
-
-int SpawnParticles(const char* name, const Vec3f* pos, int, int, int, int, int, int, int) asm("ParticleEmitter__Create");
-int KillParticles(int emitter) asm("ParticleEmitter__Kill");
-float SinOf(float) asm("sinf");
-}
 
 // Pins the first node of a rope to a point.
 static inline void Hang(CRope* rope, const Vec3f& pos) { rope->chain.SetControlPos(0, pos); }
@@ -94,7 +83,8 @@ void HangingBridge__Advance(ts_Actor* ts, int thread)
     names[3] = ts_PopString(ts, thread, &owned[3]);
     float time = ts_PopFloat(ts, thread);
     CActor* self = ts->actorInfo.actor;
-    CSimple__SetAngleY((CSimple*)self, SinOf(time * 0.5f) * Rad(5.0f));
+    float swing = sinf(time * 0.5f);
+    CSimple__SetAngleY((CSimple*)self, swing * Rad(5.0f));
     int i;
     for (i = 0; i < 4; i++) {
         CRope* rope = (CRope*)CActorMgr__FindSimpleByName(names[i]);
@@ -184,7 +174,7 @@ void Cage__AdvanceMagicEmitter(ts_Actor* ts, int thread)
                         Vec3f* from = group->members.At(index).enemy->box.pos;
                         index++;
                         if (LenSq(self->pos - *from) <= 2500.0f)
-                            emitter = SpawnParticles("Woody2Cage", from, 0, 0, 0, 0, 1, 0, -1);
+                            emitter = ParticleEmitter__Create("Woody2Cage", from, 0, 0, 0, 0, 1, 0, -1);
                     }
                 }
             }
@@ -206,7 +196,7 @@ void Cage__AdvanceMagicEmitter(ts_Actor* ts, int thread)
         vel *= speed;
         pos += vel * gTime.dt;
         if (LenSq(goal - pos) < 0.25f * 0.25f) {
-            KillParticles(emitter);
+            ParticleEmitter__Kill(emitter);
             emitter = 0;
             startTime = gTime.prevTime + 1.0f;
         } else {

@@ -12,7 +12,6 @@
 #include "game/inline/custom_hints.h"
 
 extern "C" {
-void StartFadeOut(int flags, float seconds, Color color, int additive, float, float, int gameTime, int view) asm("Fade__StartOut");
 
 void Game__IsCurrentLevel(ts_Actor* ts, int thread) {
     int owned;
@@ -167,7 +166,7 @@ void Game__FadeOutLikeThis(ts_Actor* ts, int thread) {
     color.y = green;
     color.z = blue;
     color.w = 1.0f;
-    StartFadeOut(kind, seconds, ToColor(color), additive, distort1, distort2, gameTime, 0);
+    Fade__StartOut(kind, seconds, ToColor(color), additive, distort1, distort2, gameTime, 0);
 }
 
 // The same without the colour, which is that of the last fade.

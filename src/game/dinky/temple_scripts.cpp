@@ -8,10 +8,6 @@
 #include "game/vtab.h"
 #include "game/world.h"
 
-extern "C" {
-void OpenHintBox(PauseMenu* hud, const char* text) asm("PauseMenu__OpenHintBox");
-}
-
 // The pictures of the mini games, by level from LEVEL_D_PHNX.
 static const char* gameTextureNames[18] = {
     "arena1", "arena2", "arena3", "arena4", "arena5", "arena6", "arena7", "arena8", "arena9", "arena10", "arena11",
@@ -182,18 +178,18 @@ void DinkyTemple__LockControls(ts_Actor* ts, int thread) {
 void DinkyTemple__ShowSelectionDescription(ts_Actor* ts, int thread) {
     switch (ts_PopInt(ts, thread)) {
     case 0:
-    default: OpenHintBox(gWorld->hud, "Select the number of players"); break;
-    case 1: OpenHintBox(gWorld->hud, "Select Dinky challenge or free play"); break;
-    case 2: OpenHintBox(gWorld->hud, "Select the number of wins to the top"); break;
-    case 3: OpenHintBox(gWorld->hud, "Select your character"); break;
+    default: PauseMenu__OpenHintBox(gWorld->hud, "Select the number of players"); break;
+    case 1: PauseMenu__OpenHintBox(gWorld->hud, "Select Dinky challenge or free play"); break;
+    case 2: PauseMenu__OpenHintBox(gWorld->hud, "Select the number of wins to the top"); break;
+    case 3: PauseMenu__OpenHintBox(gWorld->hud, "Select your character"); break;
     case 4:
-        if (gGame->dinkyTemple->roundPlay) OpenHintBox(gWorld->hud, "Press    +    to begin round");
-        else OpenHintBox(gWorld->hud, "Select your mini-game.  Press    +    to begin game");
+        if (gGame->dinkyTemple->roundPlay) PauseMenu__OpenHintBox(gWorld->hud, "Press    +    to begin round");
+        else PauseMenu__OpenHintBox(gWorld->hud, "Select your mini-game.  Press    +    to begin game");
         break;
-    case 5: OpenHintBox(gWorld->hud, "You LOST!!!! Press    +    to restart."); break;
-    case 6: OpenHintBox(gWorld->hud, "You WIN!!!! Press    +    to restart."); break;
-    case 7: OpenHintBox(gWorld->hud, "Player 1 wins.Press    +    to restart."); break;
-    case 8: OpenHintBox(gWorld->hud, "Player 2 wins.Press    +    to restart."); break;
+    case 5: PauseMenu__OpenHintBox(gWorld->hud, "You LOST!!!! Press    +    to restart."); break;
+    case 6: PauseMenu__OpenHintBox(gWorld->hud, "You WIN!!!! Press    +    to restart."); break;
+    case 7: PauseMenu__OpenHintBox(gWorld->hud, "Player 1 wins.Press    +    to restart."); break;
+    case 8: PauseMenu__OpenHintBox(gWorld->hud, "Player 2 wins.Press    +    to restart."); break;
     }
 }
 

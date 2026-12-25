@@ -27,12 +27,7 @@ enum {
 };
 
 extern "C" {
-extern S32 gRandomSeed;                // random seed
-extern Vec3f kZeroVector;              // zero
-
-int FindActorType(const char* name) asm("ActorTypeIdFromName");
-void SendEvent(CEventDispatcher* events, int id, void* data, CActor* sender, EventHandler* to) asm("CEventDispatcher__Send");
-int SplashMgr_CastSegment(CSplashMgr* pools, const Segment* segment, void* hit, Vec3f* flow) asm("Water__CastSegmentPools");
+extern Vec3f kZeroVector;
 }
 
 // Actor types that bees attack.
@@ -117,7 +112,7 @@ void Animal__CheckForActor(ts_Actor* ts, int thread)
         S32* types = 0;
         int count;
         int avatars = 0;
-        S32 type = FindActorType(name);
+        S32 type = ActorTypeIdFromName(name);
         if (type != ACTOR_NONE) {
             target = (CActor*)CActorMgr__FindNearestOfTypes((int*)&type, 1, self, exclude, 1);
         } else if (strcasecmp(name, "avatar") == 0) {
@@ -145,7 +140,7 @@ void Animal__CheckForActor(ts_Actor* ts, int thread)
                 nearest.found = 0;
                 nearest.range = 100000.0f;
                 nearest.pos = self->pos;
-                SendEvent(&gEvents, EVENT_TO_AVATARS | EVENT_FIND_NEAREST_AVATAR, &nearest, self, 0);
+                CEventDispatcher__Send(&gEvents, EVENT_TO_AVATARS | EVENT_FIND_NEAREST_AVATAR, &nearest, self, 0);
                 CAvatar* avatar = (CAvatar*)(CActor*)nearest.found;
                 // Bees do not follow into the water or attack a frog, boars leave a boar alone.
                 if (avatar == exclude) {
@@ -563,7 +558,7 @@ void Bear__GrabTak(ts_Actor* ts, int thread)
     nearest.found = 0;
     nearest.range = 3.39e38f;
     nearest.pos = self->pos;
-    SendEvent(&gEvents, EVENT_TO_AVATARS | EVENT_FIND_NEAREST_AVATAR, &nearest, self, 0);
+    CEventDispatcher__Send(&gEvents, EVENT_TO_AVATARS | EVENT_FIND_NEAREST_AVATAR, &nearest, self, 0);
     CActor* avatar = nearest.found;
     U8 neck;
     CActor__FindBoneId(avatar, "neck", &neck);
@@ -803,7 +798,7 @@ void Gator__GetLeaperGuard2Position(ts_Actor* ts, int thread)
     Vec3f& landing = p;
     probe.a.y = landing.y + 5.0f;
     probe.b.y = landing.y - 5.0f;
-    if (!Water__CastSegment(gWater, &probe, &hit, 0) && SplashMgr_CastSegment(gSplashes, &probe, &hit, 0) == -1) {
+    if (!Water__CastSegment(gWater, &probe, &hit, 0) && Water__CastSegmentPools(gSplashes, &probe, &hit.pos, 0) == -1) {
         ZeroVec(p);
         self->ts->scriptFlags |= kGatorOverLand;
     }
@@ -840,7 +835,7 @@ void Gator__Leap(ts_Actor* ts, int thread)
     WaterHit hit;
     Segment probe(nosePos, self->CActor::pos);
     probe.a += probe.a - probe.b;
-    if (Water__CastSegment(gWater, &probe, &hit, 0) || SplashMgr_CastSegment(gSplashes, &probe, &hit, 0) != -1)
+    if (Water__CastSegment(gWater, &probe, &hit, 0) || Water__CastSegmentPools(gSplashes, &probe, &hit.pos, 0) != -1)
         SplashSpawner__Spawn(gWorld->splashes, 0, &hit.pos);
     ts_PushFloat(ts, thread, nosePos.y);
 }
@@ -883,7 +878,7 @@ void Gator__CheckLeap(ts_Actor* ts, int thread)
             WaterHit hit;
             Segment probe(nosePos, nosePos);
             probe.a.y = nosePos.y + 5.0f;
-            if (Water__CastSegment(gWater, &probe, &hit, 0) || SplashMgr_CastSegment(gSplashes, &probe, &hit, 0) != -1) {
+            if (Water__CastSegment(gWater, &probe, &hit, 0) || Water__CastSegmentPools(gSplashes, &probe, &hit.pos, 0) != -1) {
                 self->ts->scriptFlags ^= kGatorSplashed;
                 result = 2;
                 Vec3f p = self->CActor::pos;
@@ -924,7 +919,7 @@ void DeathGator__IsWaterValid(ts_Actor* ts, int thread)
         if (Water__CastSegment(gWater, &probe, &hit, 0)) {
             water = hit.mesh->instanceInfo->name;
         } else {
-            int pool = SplashMgr_CastSegment(gSplashes, &probe, &flow, &flow);
+            int pool = Water__CastSegmentPools(gSplashes, &probe, &flow, &flow);
             if (pool != -1) water = ((WaterPool*)Water__GetPool(gSplashes, pool))->name;
         }
         if (water && gWorld->setup->level == LEVEL_ST2RAB && !strcasecmp(water, "clear_water")) isValid = 0;

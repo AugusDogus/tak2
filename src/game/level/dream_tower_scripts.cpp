@@ -34,11 +34,6 @@ static FloorRange wallPieceFloors[kNumWallPieces][2] = {
     { { 140, 143 }, { 116, 119 } }
 };
 
-extern "C" {
-Path* FindPath(PathManager* mgr, const char* name, int group) asm("PathManager__FindPath");
-PathManager* GetPathManager() asm("GetPathMgr");
-}
-
 // Vertical segment through a point.
 struct VerticalSegment : Segment {
     VerticalSegment(const Vec3f& c, float h) : Segment(c, c) { a.y = c.y + h; b.y = c.y - h; }
@@ -197,7 +192,7 @@ void DreamTower__SetStageTwoCamera(ts_Actor* ts, int thread) {
 void DreamTower__MoveSplineToCamera(ts_Actor* ts, int thread) {
     int owned = 0;
     char* name = ts_PopString(ts, thread, &owned);
-    Path* path = FindPath(GetPathManager(), name, -1);
+    Path* path = PathManager__FindPath(GetPathMgr(), name, -1);
     CAvatar* player = gWorld->GetPlayer(0);
     Mtx44 view;
     Mtx44 place;
@@ -229,7 +224,7 @@ void DreamTower__TurnOnFallingEffect(ts_Actor* ts, int thread) {
 // along the path than the player.
 void DreamTower__FireWeaponLead(ts_Actor* ts, int thread) {
     float speed = ts_PopFloat(ts, thread);
-    Path* path = FindPath(GetPathManager(), "shot_curve", -1);
+    Path* path = PathManager__FindPath(GetPathMgr(), "shot_curve", -1);
     CAvatar* player = gWorld->GetPlayer(0);
     Vec3f vel = player->vel;
     Vec3f* v = &vel;

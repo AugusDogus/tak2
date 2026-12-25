@@ -13,10 +13,8 @@
 #include "game/world.h"
 
 extern "C" {
-void ShakeCamera(float amplitude, float speed, float time, float near, float far, CCameraMgr* camera, Vec3f pos) asm("CCameraMgr__ShakeFrom");
 // The matrix with z along dir and y as near to up as possible (for 2, 1, 1).
 Mtx33 FacingMatrix(const Vec3f* dir, int row, int secondRow, int upAxis) asm("Matrix3__FromDirection");
-void SendBlast(CEventDispatcher* events, int id, BlastEvent* blast, CActor* sender, CActor* to) asm("CEventDispatcher__SendTo");
 
 void Nightmare__IsActorSrLac(ts_Actor* ts, int thread) {
     CSimple* actor = (CSimple*)ts_PopActor(ts, thread, 0);
@@ -110,7 +108,7 @@ void Nightmare__SrlacTenticleGroundPound(ts_Actor* ts, int thread) {
     float above = 0.5f;
     Vec3f* p = &pos;
     p->y = tentacle->pos.y + above;
-    ShakeCamera(0.75f, 0.2f, 20.0f, 3.0f, 15.0f, gCameraMgr, pos);
+    CCameraMgr__ShakeFrom(0.75f, 0.2f, 20.0f, 3.0f, 15.0f, gCameraMgr, pos);
     ParticleEffect__Spawn("AxeSwing", p, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
     if (LenXZ(d) < 3.5f && avatarPos->y - p->y < above) {
         BlastEvent blast;
@@ -119,7 +117,7 @@ void Nightmare__SrlacTenticleGroundPound(ts_Actor* ts, int thread) {
         blast.innerRadius = 2.5f;
         blast.power = 0.25f;
         blast.knockUp = 1;
-        SendBlast(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_TO_LEVEL | EVENT_BLAST, &blast, tentacle, avatar);
+        CEventDispatcher__SendTo(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_TO_LEVEL | EVENT_BLAST, &blast, tentacle, avatar);
     }
 }
 

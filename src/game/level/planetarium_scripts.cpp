@@ -9,11 +9,6 @@
 #include "game/script.h"
 #include "game/world.h"
 
-extern "C" {
-int GetMountState(AvatarMode* mode) asm("AvatarModeMount__GetStateId");     // 0 rides, 1 is attached, 2 sits on the throne
-CActor* GetMount(AvatarMode* mode) asm("CAvatar__GetMount");
-}
-
 static inline float GetScriptFloat(CActor* actor, const char* name) {
     return ScriptGetVariableFloat((ts_Actor*)actor->ts, TS_THREAD_AI, name);
 }
@@ -104,7 +99,9 @@ void Planetarium__GetNtcrkrSpeed(ts_Actor* ts, int thread) {
     float speed = 0.0f;
     if (player->mode == AVATAR_MODE_MOUNT) {
         GP(AvatarMode)* modes = player->modes;
-        if (GetMountState(modes[AVATAR_MODE_MOUNT]) == 2) speed = ((CNutcracker*)GetMount(modes[player->mode]))->lastSpeed;
+        // State 0 rides, 1 is attached, 2 sits on the throne.
+        if (AvatarModeMount__GetStateId((AvatarModeMount*)modes[AVATAR_MODE_MOUNT]) == 2)
+            speed = ((CNutcracker*)CAvatar__GetMount((AvatarModeMount*)modes[player->mode]))->lastSpeed;
     }
     ts_PushFloat(ts, thread, speed);
 }
@@ -115,8 +112,8 @@ void Planetarium__GetNtcrkrDistFromT(ts_Actor* ts, int thread) {
     float t = 0.0f;
     if (player->mode == AVATAR_MODE_MOUNT) {
         GP(AvatarMode)* modes = player->modes;
-        if (GetMountState(modes[AVATAR_MODE_MOUNT]) == 2) {
-            PathFollower& follower = *(CNutcracker*)GetMount(modes[player->mode]);
+        if (AvatarModeMount__GetStateId((AvatarModeMount*)modes[AVATAR_MODE_MOUNT]) == 2) {
+            PathFollower& follower = *(CNutcracker*)CAvatar__GetMount((AvatarModeMount*)modes[player->mode]);
             t = follower.distance / CPath__GetLength(follower.path);
         }
     }
@@ -151,7 +148,7 @@ void Planetarium__IsRidingCannon(ts_Actor* ts, int thread) {
     CAvatar* avatar = (CAvatar*)ts_PopActor(ts, thread, 0);
     CActor* cannon = ts_PopActor(ts, thread, 1);
     int riding = 0;
-    if (avatar->mode == AVATAR_MODE_MOUNT) riding = GetMount(avatar->modes[AVATAR_MODE_MOUNT]) == cannon;
+    if (avatar->mode == AVATAR_MODE_MOUNT) riding = CAvatar__GetMount((AvatarModeMount*)avatar->modes[AVATAR_MODE_MOUNT]) == cannon;
     ts_PushInt(ts, thread, riding);
 }
 

@@ -15,11 +15,6 @@
 #include "game/world.h"
 #include "game/inline/helpers.h"
 
-extern "C" {
-void PushString(ts_Actor* ts, int thread, const char* text, int temporary, int heap) asm("ScriptPushPointer");
-int FindActorType(const char* name) asm("ActorTypeIdFromName");
-}
-
 static inline void PushVec(ts_Actor* ts, int thread, const Vec3f& v) {
     ts_PushFloat(ts, thread, v.x);
     ts_PushFloat(ts, thread, v.y);
@@ -308,13 +303,13 @@ void Simple__GetStringAttribute(ts_Actor* ts, int thread) {
     if (ownsSection && section) delete[] section;
     if (ownsKey && key) delete[] key;
     if (!text) {
-        PushString(ts, thread, 0, 0, 0);
+        ScriptPushPointer(ts, thread, 0, 0, 0);
     } else if (!*text) {
-        PushString(ts, thread, emptyString, 0, 0);
+        ScriptPushPointer(ts, thread, emptyString, 0, 0);
     } else {
         char* copy = (char*)MemAlloc(strlen(text) + 1, 8);
         strcpy(copy, text);
-        PushString(ts, thread, copy, 0, 1);
+        ScriptPushPointer(ts, thread, copy, 0, 1);
     }
 }
 
@@ -473,7 +468,7 @@ void GetNearestEnvActorByName(ts_Actor* ts, int thread) {
     char* name = ts_PopString(ts, thread, &owned);
     CActor* exclude = ts_PopActor(ts, thread, 1);
     CActor* self = ts->actorInfo.actor;
-    S32 type = FindActorType(name);
+    S32 type = ActorTypeIdFromName(name);
     CActor* nearest = CActorMgr__FindNearestOfTypes(&type, 1, self, exclude, 1);
     if (owned && name) delete[] name;
     ts_PushInt(ts, thread, (int)nearest);
@@ -484,7 +479,7 @@ void GetNearestEnvActorByNameNoConditions(ts_Actor* ts, int thread) {
     char* name = ts_PopString(ts, thread, &owned);
     CActor* exclude = ts_PopActor(ts, thread, 0);
     CActor* self = ts->actorInfo.actor;
-    S32 type = FindActorType(name);
+    S32 type = ActorTypeIdFromName(name);
     CActor* nearest = CActorMgr__FindNearestOfTypes(&type, 1, self, exclude, 0);
     if (owned && name) delete[] name;
     ts_PushInt(ts, thread, (int)nearest);

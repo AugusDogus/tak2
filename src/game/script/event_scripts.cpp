@@ -6,10 +6,6 @@
 #include "game/simple.h"
 #include "game/world.h"
 
-extern "C" {
-void SendEventToAll(CEventDispatcher* events, int id, int data, CActor* sender) asm("CEventDispatcher__SendToAll");
-}
-
 // Pops the data of an event: a number, a string (owned: to be freed after the event), or nothing.
 // A macro, since an inline function keeps the address of owned in a register.
 #define POP_EVENT_DATA(ts, thread, data, owned)         \
@@ -137,7 +133,7 @@ void TriggerEventToAll(ts_Actor* ts, int thread) {
     int data = 0;
     int owned = 0;
     POP_EVENT_DATA(ts, thread, data, owned)
-    SendEventToAll(&gEvents, event, data, ts->actorInfo.actor);
+    CEventDispatcher__SendToAll(&gEvents, event, (void*)data, ts->actorInfo.actor);
     if (owned && data) delete[] (char*)data;
 }
 

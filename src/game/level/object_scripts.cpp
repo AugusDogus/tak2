@@ -13,7 +13,6 @@
 #include "game/world.h"
 
 extern "C" {
-void ShakeCamera(float seconds, float amplitude, float speed, float near, float far, CCameraMgr* camera, Vec3f pos) asm("CCameraMgr__ShakeFrom");
 
 void Sheep__IsActorSheep(ts_Actor* ts, int thread) {
     CSimple* actor = (CSimple*)ts_PopActor(ts, thread, 0);
@@ -283,7 +282,7 @@ void Explode(ts_Actor* ts, int thread) {
     blast.radius = radius;
     blast.power = power;
     CEventDispatcher__SendToAll(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_TO_LEVEL | EVENT_BLAST, &blast, self);
-    ShakeCamera(0.6f, 0.25f, 20.0f, 3.0f, 15.0f, gCameraMgr, pos);
+    CCameraMgr__ShakeFrom(0.6f, 0.25f, 20.0f, 3.0f, 15.0f, gCameraMgr, pos);
     if (owned) delete effect;
 }
 
