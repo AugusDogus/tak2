@@ -1,5 +1,5 @@
 #include "port/types.h"
-struct V3 { F32 x, y, z; };
-extern "C" F32 lbl_8035F48C[];
-extern "C" V3* fn_801092D4(V3* out, V3* a, char* q, float t) { if (__builtin_fabsf(t) < lbl_8035F48C[0]) { *out = PORT_F(V3, q, 0x8c); } else { V3 b = PORT_F(V3, q, 0x8c); V3* v = (V3*)((char*)a + 8); out->z = b.z + v->z; out->x = b.x + v->x; out->y = b.y + v->y; } return out; }
+#include "math/vec.h"
+struct A { char pad[8]; Vec3f pos; }; struct Q { char pad[0x8c]; Vec3f pos; Vec3f GetPos() const { return pos; } };
+extern "C" Vec3f fn_801092D4(A* a, Q* q, float t) { if (!(__builtin_fabsf(t) >= 1e-07f)) return q->pos; return q->GetPos() + a->pos; }
 // ppcdiff-run: PPC_ARGS=f1=0.0

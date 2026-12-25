@@ -23,6 +23,7 @@ extern "C" WorldDef lbl_80399440[];
 struct LevelInfo { S32 pad0; S32 world; char pad8[8]; S32 players; char pad14[4]; S32 views; };
 struct Game { char pad[0x3a0]; GP(LevelInfo) info; };
 // Load the two light sets and create one viewport, or two in split-screen worlds (owns its literals).
+static inline bool Split(int w) { return (lbl_80399440[w].flags & 0x20) || (lbl_80399440[w].flags & 0x2000); }
 extern "C" int fn_80068928(Game* g)
 {
     char buf[0x80];
@@ -30,14 +31,7 @@ extern "C" int fn_80068928(Game* g)
     fn_802F7BEC((char*)g + 0x1684, 0);
     F(int, g, 0x1adc) = 0;
     fn_802F79BC((char*)g + 0x18ac, fn_80068070(g, buf, "light2"), "light2", -1);
-    int split = 0;
-    if (g->info->players == 2) {
-        unsigned f = lbl_80399440[g->info->world].flags;
-        if (f & 0x20) split = 1;
-        else if (f & 0x2000) split = 1;
-    }
-    int n;
-    if (split) {
+    if (g->info->players == 2 && Split(g->info->world)) {
         char* v = fn_8029A7A4(lbl_8040572C, 0, 0);
         char* l = lbl_8040572C;
         F(char*, g, 0x3d0) = v;
@@ -49,13 +43,13 @@ extern "C" int fn_80068928(Game* g)
             fn_802B6F90(fn_8029ABE0(F(char*, g, 0x3d0)) + 0xc, 0.0f, 0.0f, 1.0f, 0.5f);
             fn_802B6F90(fn_8029ABE0(F(char*, g, 0x3d4)) + 0xc, 0.0f, 0.5f, 1.0f, 0.5f);
         }
-        n = 2;
+        F(int, g, 0x3d8) = 2;
+        g->info->views = 2;
     } else {
         F(char*, g, 0x3d0) = fn_8029A7A4(lbl_8040572C, 0, 0);
-        n = 1;
+        F(int, g, 0x3d8) = 1;
+        g->info->views = 1;
     }
-    F(int, g, 0x3d8) = n;
-    g->info->views = n;
     char* a = fn_80274F60(0x68, lbl_8034BD84, lbl_803D53E4.lang, 0);
     char* b = fn_80274F60(0x69, lbl_8034BD84, lbl_803D53E4.lang, 0);
     fn_8029ACC0(a, b, 0);

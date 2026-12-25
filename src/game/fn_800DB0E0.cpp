@@ -1,5 +1,27 @@
 #include "port/types.h"
-struct P3 { S32 x, y, z; };
-extern "C" F32 lbl_8035D3A8[];
-extern "C" F32 lbl_8035D3AC[];
-extern "C" void fn_800DB0E0(char* p) { PORT_F(P3, p, 0x5c) = PORT_F(P3, PORT_F(GP(char), p, 0x11c), 0x34); F32* d = (F32*)(p + 0x74); const F32* s = (F32*)(PORT_F(GP(char), p, 0x11c) + 0x40); float z = lbl_8035D3A8[0]; d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = z; d[4] = s[3]; d[5] = s[4]; d[6] = s[5]; d[7] = z; d[8] = s[6]; d[9] = s[7]; d[10] = s[8]; d[11] = z; d[12] = z; d[13] = z; d[14] = z; d[15] = lbl_8035D3AC[0]; PORT_F(P3, p, 0x68) = PORT_F(P3, PORT_F(GP(char), p, 0x11c), 0x64); PORT_F(F32, p, 0x4c) = z; PORT_F(F32, p, 0x58) = PORT_F(F32, p, 0xb8); }
+#include "math/vec.h"
+struct Mtx44 {
+    F32 m[16];
+    void SetRot(const Mtx33& r) {
+        m[0] = r.m[0]; m[1] = r.m[1]; m[2] = r.m[2]; m[3] = 0.0f;
+        m[4] = r.m[3]; m[5] = r.m[4]; m[6] = r.m[5]; m[7] = 0.0f;
+        m[8] = r.m[6]; m[9] = r.m[7]; m[10] = r.m[8]; m[11] = 0.0f;
+        m[12] = 0.0f; m[13] = 0.0f; m[14] = 0.0f; m[15] = 1.0f;
+    }
+};
+struct Actor { char pad0[0x34]; Vec3f pos; Mtx33 rot; Vec3f scale; };
+struct Attach {
+    char pad0[0x4c]; F32 time; char pad50[8]; F32 m58;
+    Vec3f pos, scale;     // +0x5c, +0x68
+    Mtx44 mtx;            // +0x74
+    char padb4[4]; F32 mb8; char padbc[0x11c - 0xbc];
+    GP(Actor) actor;      // +0x11c
+};
+extern "C" void fn_800DB0E0(Attach* p)
+{
+    p->pos = p->actor->pos;
+    p->mtx.SetRot(p->actor->rot);
+    p->scale = p->actor->scale;
+    p->time = 0.0f;
+    p->m58 = p->mb8;
+}

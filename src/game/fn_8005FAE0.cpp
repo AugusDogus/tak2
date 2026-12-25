@@ -56,8 +56,7 @@ extern "C" void fn_8005FAE0(Spr* s)
     fn_802D3EEC(i0, -1);
     fn_802D3EEC(i1, -1);
     fn_802D3EEC(i2, -1);
-    float w = fn_802D2388();
-    s->SetSize(w, fn_802D23D4());
+    s->SetSize(fn_802D2388(), fn_802D23D4());
     s->Ve0(0.5f, 0.5f);
     s->Vb0(0.5f, 0.5f);
 }

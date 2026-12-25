@@ -22,29 +22,24 @@ void fn_80248804(void*, N*, GP(D)*, int, L*);
 int fn_80248928(void*, void*, N*, GP(D)*, int, L*);
 }
 extern "C" int fn_80248928(void* a, void* b, N* n, GP(D)* cur, int k, L* l) {
-    for (;;) {
-        D* d = n->d;
-        int flag = 1;
-        if (!(n->f10 & lbl_80405BD0)) flag = 0;
-        if (!flag) {
-            fn_80248A58(a, b, d->p1c, n, cur, k, l);
-            if (d->i40 != k) {
-                fn_8023E5B8(d, k, *cur);
-                d->i40 = k;
-            } else if (d->i10 != (int)*cur) {
-                fn_8023E690(d, *cur);
-            }
-            *cur = d;
-            if (d->p28) fn_80248804(a, (N*)d->p28, cur, k, l);
-            return 1;
+    D* d = n->d;
+    int flag = 1;
+    if (!(n->f10 & lbl_80405BD0)) flag = 0;
+    if (!flag) {
+        fn_80248A58(a, b, d->p1c, n, cur, k, l);
+        if (d->i40 != k) {
+            fn_8023E5B8(d, k, *cur);
+            d->i40 = k;
+        } else if (d->i10 != (int)*cur) {
+            fn_8023E690(d, *cur);
         }
-        if (d->p24) {
-            if (fn_80248928(a, b, (N*)d->p24, cur, k, l)) return 1;
-        }
-        if (d->p28) {
-            n = (N*)d->p28;
-            continue;
-        }
-        return 0;
+        *cur = d;
+        if (d->p28) fn_80248804(a, (N*)d->p28, cur, k, l);
+        return 1;
     }
+    if (d->p24) {
+        if (fn_80248928(a, b, (N*)d->p24, cur, k, l)) return 1;
+    }
+    if (d->p28) return fn_80248928(a, b, (N*)d->p28, cur, k, l);
+    return 0;
 }

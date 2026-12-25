@@ -7,6 +7,7 @@ struct Heap { char pad[0xc]; virtual int v0(); virtual int Probe(int); virtual v
     virtual Blk Stamp(); virtual int Mount(int); virtual char* Alloc(int); virtual void Free(char*); virtual void v20();
     virtual int Create(char*); };
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
+struct Track { S32 d[0x28]; };
 struct Levels { S32 pad0; S32 cur; S32 prev; };
 struct WorldDef { char pad[8]; GP(char) title; char pad0c[0x34 - 0xc]; };
 extern "C" {
@@ -47,21 +48,18 @@ extern "C" int fn_80071A48(char* o)
         F(float, p, 0x114) = v;
     } else
         F(int, o, 0x1c) = F(int, o, 0x34);
-    F(int, F(char*, o, 0x40), 0) = fn_801BFEA8(F(char*, o, 0x30), 0x140, 0);
-    int c = fn_801BFEA8(F(char*, o, 0x34), 0x11800, 0);
-    Heap* h = lbl_804055C0;
-    F(int, F(char*, o, 0x40), 4) = c;
-    int r = h->Mount(F(int, o, 0x28));
+    F(S32*, o, 0x40)[0] = fn_801BFEA8(F(char*, o, 0x30), 0x140, 0);
+    F(S32*, o, 0x40)[1] = fn_801BFEA8(F(char*, o, 0x34), 0x11800, 0);
+    int r = lbl_804055C0->Mount(F(int, o, 0x28));
+    if (r) return r;
+    r = lbl_804055C0->Probe(0);
+    lbl_804055C0->Unmount(0);
     if (r == 0) {
-        r = lbl_804055C0->Probe(0);
-        lbl_804055C0->Unmount(0);
-        if (r == 0) {
-            char name[0x40];
-            fn_8018E650(name, "%d. %s", F(int, o, 0x48) + 1, lbl_80399440[lbl_803C64B8[0]].title);
-            r = lbl_804055C0->Create(name);
-            if (r == 0) r = lbl_804055C0->Write(F(char*, o, 0x40), 0x11810);
-        }
-        fn_80071000(o);
+        char name[0x40];
+        fn_8018E650(name, "%d. %s", F(int, o, 0x48) + 1, lbl_80399440[lbl_803C64B8[0]].title);
+        r = lbl_804055C0->Create(name);
+        if (r == 0) r = lbl_804055C0->Write(F(char*, o, 0x40), 0x11810);
     }
+    fn_80071000(o);
     return r;
 }

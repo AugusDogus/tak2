@@ -1,6 +1,18 @@
 #include "port/types.h"
-struct R { S32 w[5]; };
+struct T5 { S32 w[5]; };
+struct O { GP(char) name; S32 useAlt; T5 a; T5 b; GP(T5) cur; T5 c; T5 d; char pad5c[0x18]; GP(T5) target; char pad78[0x28]; S32 xa0; GP(S32) xa4; };
 extern "C" GP(char) lbl_804056A0;
 extern "C" void fn_801C239C(char*, char*);
 extern "C" void fn_801C1D78(char*, char*);
-extern "C" void fn_8011D124(char* p) { if (PORT_F(GP(char), p, 0)) { fn_801C239C(lbl_804056A0, PORT_F(GP(char), p, 0)); fn_801C1D78(lbl_804056A0, PORT_F(GP(char), p, 0)); } PORT_F(R, p, 0x1c) = PORT_F(R, p, 8); PORT_F(GP(char), p, 0x30) = p + 8; PORT_F(GP(char), p, 0x74) = PORT_F(S32, p, 4) ? p + 0x34 : p + 0x48; PORT_F(GP(char), p, 0xa4) = p + 0xa0; }
+extern "C" void fn_8011D124(O* p)
+{
+    if (p->name) {
+        fn_801C239C(lbl_804056A0, p->name);
+        fn_801C1D78(lbl_804056A0, p->name);
+    }
+    p->b = p->a;
+    p->cur = &p->a;
+    if (p->useAlt) p->target = &p->c;
+    else p->target = &p->d;
+    p->xa4 = &p->xa0;
+}

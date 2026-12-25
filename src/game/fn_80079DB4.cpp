@@ -5,7 +5,7 @@
 #include "math/vec.h"
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 struct V3i { S32 x, y, z; };
-struct Seg { Vec3f a; Vec3f b; };
+struct Seg { Vec3f a; Vec3f b; Seg(const Vec3f& p, const Vec3f& q) : a(p), b(q) {} Seg() {} };
 struct HitRec { Vec3f p; Vec3f n; S32 a, b; };
 struct Def { char pad[0x1c]; GP(char) trail; S32 pad20; F32 trailTime; char pad28[0x54 - 0x28];
     GFN(void, onHit, (char*, Vec3f*, Vec3f*, int)); };
@@ -24,20 +24,18 @@ int fn_802FC184(char*, Seg*, HitRec*, int);   // in a2=6f
 void fn_80088880(int, int, Vec3f*);
 void fn_801C0BFC(char*, Vec3f*, int);
 }
+static inline int IsDead(char* a) { int dead = 0; if (F(int, a, 0x8c) && F(int, a, 0x90) <= 0) dead = 1; return dead; }
 // Projectile/thrown-object update: follow the carrier, expire, trail effect, and the water/ground
 // test along the frame's movement (splash, hit hook, bounce once) (owns its literals).
 extern "C" void fn_80079DB4(char* o)
 {
     if (F(int, o, 0x44c)) return;
-    char* att = F(char*, o, 0x3c4);
-    if (att) {
-        int dead = 0;
-        if (F(int, att, 0x8c) && F(int, att, 0x90) <= 0) dead = 1;
-        if (dead || !(F(float, att, 0x114) <= 0.0f)) {
+    if (F(char*, o, 0x3c4)) {
+        if (IsDead(F(char*, o, 0x3c4)) || !(F(float, F(char*, o, 0x3c4), 0x114) <= 0.0f)) {
             fn_8007FA3C(o);
             return;
         }
-        F(V3i, att, 0x34) = F(V3i, o, 0x34);
+        F(V3i, F(char*, o, 0x3c4), 0x34) = F(V3i, o, 0x34);
     }
     float now = lbl_803D5280[0];
     if (!(now <= F(float, o, 0x360))) {
@@ -49,19 +47,18 @@ extern "C" void fn_80079DB4(char* o)
         F(float, o, 0x368) = now + F(Def*, o, 0x36c)->trailTime;
     }
     HitRec hit;
-    Seg s;
-    s.a = F(Vec3f, o, 0x34);
-    s.b = F(Vec3f, o, 0x3b8);
+    Seg s(F(Vec3f, o, 0x34), F(Vec3f, o, 0x3b8));
     if (F(int, o, 0x454)) {
         if (fn_802DD678(lbl_80405948, &s, &hit, 0) || fn_802FC184(lbl_804060DC, &s, &hit, 0) != -1) {
-            fn_80088880(F(int, lbl_80404F64, 0x38fc), 2, &hit.p);
-            fn_801C0BFC(lbl_8035485C, &hit.p, 0);
-            if (F(Def*, o, 0x36c)->onHit) F(Def*, o, 0x36c)->onHit(o, &hit.p, lbl_803D6148, 0);
+            Vec3f* p = &hit.p;
+            fn_80088880(F(int, lbl_80404F64, 0x38fc), 2, p);
+            fn_801C0BFC(lbl_8035485C, p, 0);
+            if (F(Def*, o, 0x36c)->onHit) F(Def*, o, 0x36c)->onHit(o, p, lbl_803D6148, 0);
             Vec3f* v = &F(Vec3f, o, 0x64);
             if (!(v->y > 0.0f)) {
                 F(int, o, 0x454) = 0;
                 F(int, o, 0x458) = 1;
-                F(float, o, 0x41c) = hit.p.y;
+                F(float, o, 0x41c) = p->y;
                 v->x = 0.0f;
                 v->z = 0.0f;
                 v->y = v->y * 0.5f;

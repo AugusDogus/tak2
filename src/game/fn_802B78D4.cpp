@@ -29,10 +29,10 @@ extern char lbl_803DAF28[];              // set pool
 extern char lbl_803DAF34[];              // set list
 TexSet* fn_801BBBB8(char*);              // pool alloc
 void fn_801BBC00(char*, TexSet*);        // append
-void fn_80190DEC(char*, const char*);    // strcpy
+int fn_80190DEC(char*, const char*);    // strcpy
 void fn_801BBAB8(List*, int);            // list ctor
 char* fn_801BA0CC(int, int);             // aligned alloc
-void memcpy(void*, const void*, ...);
+void* memcpy(void*, const void*, __SIZE_TYPE__);
 void fn_802B7874(TexDesc*, char*);       // relocate
 unsigned short fn_802B80DC(TexSet*, int, TexDesc*, TexFile*, int);   // create texture
 }
@@ -40,12 +40,13 @@ unsigned short fn_802B80DC(TexSet*, int, TexDesc*, TexFile*, int);   // create t
 extern "C" int fn_802B78D4(const char*, TexFile* f, Hdr* h, GP(TexSet)* out, S32* size)
 {
     TexSet* s = fn_801BBBB8(lbl_803DAF28);
+    int none = 0;
     fn_801BBC00(lbl_803DAF34, s);
     s->count = f->count;
     s->nPal = f->nPal;
-    s->x34 = 0;
     s->pal = 0;
     s->x48 = 0;
+    s->x34 = none;
     fn_80190DEC(s->name, f->name);
     fn_801BBAB8(&s->list, 0);
     s->ids = (U16*)fn_801BA0CC(s->count * 2, 8);

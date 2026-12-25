@@ -30,6 +30,7 @@ extern "C" int fn_8021D9C8(Box* b, V3* p, V3* q)
     int ia = Inside(b, p);
     int ib = Inside(b, q);
     PORT_TEMP0(V3, out);   // filled by the guest callee
+    if (ia && ib) return 1;
     if (!ia) {
         if (!fn_8021DB80(lbl_8037F758[0], b, p, q, &out))
             return 0;

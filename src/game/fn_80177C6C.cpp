@@ -1,7 +1,41 @@
 #include "port/types.h"
-extern "C" F32 lbl_80365DB8[];
-extern "C" const F32 lbl_80365DB4[];
-extern "C" void fn_801788B0(char*, int);
-extern "C" void fn_8017854C(char*, int, float);
+struct Seg { char d[0x24]; GP(Seg) next; };
+struct Trail {
+    S32 a, b;
+    F32 x, y, z;
+    F32 px, py, pz;
+    S32 owner, n24;
+    F32 scale;
+    S32 n2c, n30, n34;
+    char d38[0x24];
+    S32 on;
+    char d60[0x104];
+    GP(Seg) segs;
+    F32 t168, t16c, t170;
+};
+extern "C" void fn_801788B0(Trail*, int);
+extern "C" void fn_8017854C(Trail*, int, float);
 extern "C" void fn_8020F138(char*);
-extern "C" void fn_80177C6C(char* p, int a) { if (PORT_F(GP(char), p, 0x164)) { char* n = PORT_F(GP(char), p, 0x164); do { char* x = n; n = PORT_F(GP(char), x, 0x24); delete x; } while (n); PORT_F(GP(char), p, 0x164) = n; } fn_801788B0(p, a); float k = lbl_80365DB4[0]; PORT_F(F32, p, 0x28) = lbl_80365DB8[0]; PORT_F(S32, p, 4) = 0; PORT_F(F32, p, 0x14) = k; PORT_F(F32, p, 0x18) = k; PORT_F(F32, p, 0x1c) = k; PORT_F(S32, p, 0) = 0; if (PORT_F(S32, p, 0x5c)) fn_8017854C(p, a, k); fn_8020F138(p + 0x38); PORT_F(F32, p, 0x170) = k; PORT_F(F32, p, 0x168) = k; PORT_F(F32, p, 0x16c) = k; }
+extern "C" void fn_80177C6C(Trail* p, int a) {
+    if (p->segs) {
+        Seg* n = p->segs;
+        while (n) {
+            Seg* next = n->next;
+            delete n;
+            n = next;
+        }
+        p->segs = 0;
+    }
+    fn_801788B0(p, a);
+    p->px = 0.0f;
+    p->py = 0.0f;
+    p->pz = 0.0f;
+    p->scale = 1.0f;
+    p->a = 0;
+    p->b = 0;
+    if (p->on) fn_8017854C(p, a, 0.0f);
+    fn_8020F138(p->d38);
+    p->t168 = 0.0f;
+    p->t16c = 0.0f;
+    p->t170 = 0.0f;
+}

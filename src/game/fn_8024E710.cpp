@@ -12,7 +12,5 @@ extern "C" void fn_8024E710(int unused, int sel, O* o, Vec3f* a, Vec3f* in, Vec3
     case 5: a->z = in->z; break;
     default: break;
     }
-    Vec3f v = *a * *o->m;
-    Vec3f r = v + *o->t;
-    *res = r;
+    *res = *a * *o->m + *o->t;
 }

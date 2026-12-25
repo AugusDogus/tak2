@@ -1,3 +1,20 @@
 #include "port/types.h"
 extern "C" const F32 lbl_80406F70;
-extern "C" void fn_8011EFE4(char* p, float a, float b) { float k = lbl_80406F70; char* q = PORT_F(GP(char), p, 0xf0); float v = b * k; float c = PORT_F(F32, p, 0x128); PORT_F(S32, q, 0x6b8) = 1; if (v < -k) PORT_F(F32, q, 0x6bc) = -k; else if (v > k) PORT_F(F32, q, 0x6bc) = k; else PORT_F(F32, q, 0x6bc) = v; PORT_F(F32, q, 0x6c0) = c; q = PORT_F(GP(char), p, 0xf0); PORT_F(F32, q, 0x6b4) = PORT_F(F32, p, 0x13c); PORT_F(S32, q, 0x6ac) = 0; PORT_F(F32, q, 0x6b0) = -a * PORT_F(F32, p, 0x12c); }
+struct Mover {
+    char pad[0x6ac]; S32 x6ac; F32 x6b0, x6b4; S32 x6b8; F32 x6bc, x6c0;
+    void Turn(float v, float c)
+    {
+        x6b8 = 1;
+        if (v < -lbl_80406F70) x6bc = -lbl_80406F70;
+        else if (v > lbl_80406F70) x6bc = lbl_80406F70;
+        else x6bc = v;
+        x6c0 = c;
+    }
+    void Move(float s, float a) { x6ac = 0; x6b0 = s; x6b4 = a; }
+};
+struct P { char p0[0xf0]; GP(Mover) q; char pf4[0x34]; F32 x128, x12c; char p130[0xc]; F32 x13c; };
+extern "C" void fn_8011EFE4(P* p, float a, float b)
+{
+    p->q->Turn(b * lbl_80406F70, p->x128);
+    p->q->Move(-a * p->x12c, p->x13c);
+}

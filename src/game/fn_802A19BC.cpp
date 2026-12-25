@@ -40,16 +40,11 @@ extern "C" void fn_802A19BC(O* o, S* s) {
     o->f74 = s->f20;
     o->f78 = s->f24;
     R* r = fn_8028E860(o->p0c, s->h0);
-    float t = o->f50 / o->f54 + (float)r->b2 * lbl_80384048[0];
+    float t = o->f50 / o->f54 + (float)r->b2 * 0.039215688f;
     o->i38 = o->i70;
-    if (t > lbl_8038404C[0]) {
-        int n = o->i70;
-        int acc = n;
-        do {
-            t = t - o->f74;
-            acc += n;
-        } while (t > lbl_8038404C[0]);
-        o->i38 = acc;
+    while (t > 0.0f) {
+        t -= o->f74;
+        o->i38 += o->i70;
     }
     fn_802A1BE4(o, s);
     o->p7c = (S32*)fn_801BA0CC(o->i38 * 4, 8);
@@ -59,8 +54,8 @@ extern "C" void fn_802A19BC(O* o, S* s) {
     o->p8c = (S32*)fn_801BA0CC(o->i38 * 4, 8);
     o->p90 = (S32*)fn_801BA0CC(o->i38 * 4, 8);
     o->p94 = (S32*)fn_801BA0CC(o->i38 * 4, 8);
-    o->f98 = lbl_8038404C[0];
     o->f8 = o->f8 & ~7u;
     o->i34 = 0;
-    o->f30 = lbl_8038404C[0];
+    o->f30 = 0.0f;
+    o->f98 = 0.0f;
 }

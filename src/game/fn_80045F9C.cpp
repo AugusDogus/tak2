@@ -141,10 +141,13 @@ struct Card {
     virtual int Poll();             // vtable +0x40
 };
 struct Clock { char pad[0xc]; U32 ms; };
+struct SavePanel { char pad[0x5c]; S32 busy; };
+struct Hud { char pad[0x54a4]; GP(SavePanel) panel; };
+struct FrontEnd { char pad[8]; S32 busy; };
 extern "C" {
-extern GP(char) lbl_804055B0;
+extern GP(FrontEnd) lbl_804055B0;
 extern GP(Card) lbl_804055C0;
-extern GP(char) lbl_80404EDC;              // HUD
+extern GP(Hud) lbl_80404EDC;              // HUD
 extern Clock lbl_803D525C;
 extern char lbl_8034D3D0[];             // "Deleting Game"
 extern char lbl_8034D1C4[];             // "Please wait..."
@@ -160,22 +163,23 @@ void fn_802CDA1C(void*, int, float);
 // Delete the selected game from the memory card (show progress for at least 2.75 s), update
 // the HUD panel, then report an error or return to the file list.
 extern "C" void fn_80045F9C(Wd* w) {
-    F(int, lbl_804055B0, 0x8) = 1;
+    lbl_804055B0->busy = 1;
     w->ShowBox(lbl_8034D3D0, lbl_8034D1C4);
+    int r = lbl_804055C0->Delete(0);
     float t = 0.0f;
-    int r;
-    for (r = lbl_804055C0->Delete(0); !r; r = lbl_804055C0->Poll()) {
+    while (!r) {
         fn_801BC144(0);
         t += (float)lbl_803D525C.ms * 0.001f;
         if (!(t <= 2.75f)) break;
+        r = lbl_804055C0->Poll();
     }
-    char* panel = F(char*, lbl_80404EDC, 0x54a4);
+    SavePanel* panel = lbl_80404EDC->panel;
     if (!r) {
         fn_80181DE0(panel, fn_802CF198((char*)w + 0x220f8) - 0x210, 1);
-        r = fn_80071A48(F(void*, lbl_80404EDC, 0x54a4));
-        F(int, F(char*, lbl_80404EDC, 0x54a4), 0x5c) = 0;
+        r = fn_80071A48(lbl_80404EDC->panel);
+        lbl_80404EDC->panel->busy = 0;
     }
-    F(int, lbl_804055B0, 0x8) = 0;
+    lbl_804055B0->busy = 0;
     if (r) {
         w->Error(r);
         return;

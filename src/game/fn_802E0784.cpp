@@ -1,63 +1,84 @@
 #include "port/types.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-struct E { char pad[0x10]; S32 i10; char pad2[8]; S32 i1c; char pad3[4]; S32 i24; char pad4[8]; S32 i30; char pad5[0x60 - 0x34]; };
 extern "C" {
 extern char lbl_8038B490[];
-extern F32 lbl_8038A01C[];
-void fn_802C0BCC(char*);
-void fn_802BD850(char*);
-void fn_802BD944(char*, int);
+void fn_802C0BCC(void*);
+void fn_802BD850(void*);
+void fn_802BD944(void*, int);
 void* memset(void*, int, unsigned);
 }
-extern "C" char* fn_802E0784(char* o) {
-    F(char*, o, 0) = lbl_8038B490;
-    fn_802C0BCC(o + 0xac);
-    fn_802BD850(o + 0xb0);
-    int z = 0;
-    F(int, o, 0x108) = z;
-    F(int, o, 0xec) = z;
-    int zz = 0;
-    F(int, o, 0xe0) = z;
-    F(int, o, 0x100) = z;
-    F(int, o, 0xf4) = z;
-    F(int, o, 0x114) = z;
-    E* e = (E*)(o + 0x124);
-    for (int i = 6; i; i--) {
-        e->i1c = zz;
-        e->i10 = zz;
-        e->i30 = zz;
-        e->i24 = zz;
-        e++;
+inline void* operator new(unsigned, void* p) { return p; }
+struct Wave {
+    S32 mode;
+    F32 f4, f8;
+    GP(void) noise;
+    S32 i10;
+};
+struct Layer {
+    char pad[0x10];
+    Wave a, b;
+    char pad38[0x60 - 0x38];
+};
+struct MatRef { S32 v; MatRef() { fn_802C0BCC(this); } };
+struct Material { char d[0x1c]; Material() { fn_802BD850(this); } };
+struct Base { GP(char) vt; Base() { vt = lbl_8038B490; } };
+struct Decal : Base {
+    char pad4[0x40 - 4];
+    S32 i40, i44;
+    char pad48[0x8c - 0x48];
+    S32 i8c, i90;
+    char pad94[0xac - 0x94];
+    MatRef ref;
+    Material mat;
+    S32 icc, id0;
+    F32 fd4, fd8, fdc;
+    Wave w0, w1, w2;
+    S32 i11c, i120;
+    Layer layers[6];
+    S32 i364, i368, i36c, i370, i374;
+    char pad378[0x394 - 0x378];
+    S32 i394;
+    F32 f398, f39c, f3a0;
+    char pad3a4[0x3ac - 0x3a4];
+    S32 i3ac;
+    Decal();
+};
+inline Decal::Decal() {
+    w0.noise = 0;
+    w0.mode = 0;
+    w1.noise = 0;
+    w1.mode = 0;
+    w2.noise = 0;
+    w2.mode = 0;
+    Layer* l = layers;
+    for (int i = 0; i < 6; i++, l++) {
+        l->a.noise = 0;
+        l->a.mode = 0;
+        l->b.noise = 0;
+        l->b.mode = 0;
     }
-    float k = lbl_8038A01C[0];
-    F(int, o, 0x36c) = 0;
-    char* base = o + 0xb0;
-    char* p = o + 0x124;
-    F(float, o, 0x398) = k;
-    int n = 6;
-    F(int, o, 0x90) = 0;
-    F(int, o, 0x8c) = 0;
-    F(int, o, 0xcc) = 0;
-    F(int, o, 0x11c) = 0;
-    F(int, o, 0x120) = 0;
-    F(float, o, 0xd4) = k;
-    F(float, o, 0xd8) = k;
-    F(float, o, 0xdc) = k;
-    F(int, o, 0x370) = 0;
-    F(int, o, 0xd0) = 0;
-    F(int, o, 0x368) = 0;
-    F(int, o, 0x364) = 0;
-    F(float, o, 0x3a0) = k;
-    F(float, o, 0x39c) = k;
-    do {
-        memset(p, 0, 0x60);
-        p += 0x60;
-    } while (--n);
-    F(int, o, 0x374) = n;
-    fn_802BD944(base, 0);
-    F(int, o, 0x3ac) = n;
-    F(int, o, 0x40) = -1;
-    F(int, o, 0x394) = n;
-    F(int, o, 0x44) = n;
-    return o;
+    float zero = 0.0f;
+    i90 = 0;
+    i8c = 0;
+    icc = 0;
+    i11c = 0;
+    i120 = 0;
+    fd4 = zero;
+    fd8 = zero;
+    fdc = zero;
+    i370 = 0;
+    id0 = 0;
+    i368 = 0;
+    i364 = 0;
+    f3a0 = zero;
+    f39c = zero;
+    i36c = 0;
+    f398 = zero;
+    for (int i = 0; i < 6; i++) memset(&layers[i], 0, sizeof(Layer));
+    i374 = 0;
+    fn_802BD944(&mat, 0);
+    i40 = -1;
+    i394 = 0;
+    i44 = 0;
+    i3ac = 0;
 }
+extern "C" void* fn_802E0784(void* o) { return new (o) Decal; }

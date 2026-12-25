@@ -1,70 +1,97 @@
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-struct V3i { int x, y, z; };
-struct State { int d[15]; };
-struct Rec { float t0, t1, t2; V3i prev; int pad18[2]; int owner; int pad24; int carrier; State st; float floor;
-    unsigned dead : 1; unsigned hit : 1; unsigned moving : 1; unsigned landed : 1; };
-struct Kind { char pad[0x48]; virtual void v0(); virtual int Mode(); };
+#include "port/types.h"
+struct V3i { S32 x, y, z; };
+struct State { S32 d[15]; };
+struct Rec { F32 t0, t1, t2; V3i prev; S32 pad18[2]; S32 owner; S32 pad24; S32 carrier; State st; F32 floor;
+    U32 dead : 1; U32 hit : 1; U32 moving : 1; U32 landed : 1; };
+struct Model { char pad0[0x10]; F32 radius; };
+struct Def { char pad0[0x10]; F32 shadow; char pad14[0xc]; S32 effect; };
+struct KindBase { S32 type; GP(Model) model; char pad8[0x40]; virtual void v0(); virtual int Mode(); };
+struct Kind : KindBase { char pad4c[0x2c]; Def def; };
+struct World { char pad0[0x1be8]; S32 shadowTex; };
+struct Actor { char pad0[0x108]; S32 id; };
+struct Obj {
+    char pad0[0x28];
+    GP(Actor) source;        // +0x28
+    char pad2c[8];
+    char pos[0xc];        // +0x34
+    char rot[0x24];       // +0x40
+    char vel[0xc];        // +0x64
+    char pad70[0x34c - 0x70];
+    GP(GP(Kind)) kind;          // +0x34c
+    char pad350[0x10];
+    F32 t0, t1, t2;     // +0x360
+    GP(Def) def;             // +0x36c
+    S32 effect;           // +0x370
+    GP(Actor) owner;         // +0x374
+    State st;             // +0x378
+    S32 shadow;           // +0x3b4
+    V3i prev;             // +0x3b8
+    GP(Actor) carrier;       // +0x3c4
+    char pad3c8[0x41c - 0x3c8];
+    F32 floor;          // +0x41c
+    char pad420[0x44c - 0x420];
+    S32 dead, hit, moving, landed;   // +0x44c
+};
 extern "C" {
-extern char* lbl_8040594C;
-extern char* lbl_80404F64;
-int fn_800846A0(char*, char*, int);
-char* fn_802A5D44(int);
+extern GP(char) lbl_8040594C;
+extern GP(World) lbl_80404F64;
+int fn_800846A0(Obj*, Rec*, int);
+Actor* fn_802A5D44(int);
 int fn_802E82E0(char*, int, char*, char*, int, int, int, float, float, float, float, float, float, float);
 void fn_802E8454(char*, int, float);
 int fn_80293088(int, char*, char*, int, int, int, int, int, int);
-void fn_8008020C(char*);
+void fn_8008020C(Obj*);
 }
 // Save (save != 0) or restore the projectile state record; restoring relinks owner/carrier by id
 // and rebuilds the definition, shadow and model (owns its literals).
-extern "C" void fn_80080248(char* o, char* buf, int save)
+extern "C" void fn_80080248(Obj* o, Rec* r, int save)
 {
-    buf += fn_800846A0(o, buf, save);
-    Rec* r = (Rec*)buf;
+    r = (Rec*)((char*)r + fn_800846A0(o, r, save));
     if (save) {
-        r->t0 = F(float, o, 0x360);
-        r->t1 = F(float, o, 0x364);
-        r->t2 = F(float, o, 0x368);
-        r->prev = F(V3i, o, 0x3b8);
-        r->carrier = 0;
+        r->t0 = o->t0;
+        r->t1 = o->t1;
+        r->t2 = o->t2;
+        r->prev = o->prev;
         r->owner = 0;
-        r->st = F(State, o, 0x378);
-        r->floor = F(float, o, 0x41c);
-        r->dead = F(int, o, 0x44c);
-        r->hit = F(int, o, 0x450);
-        r->moving = F(int, o, 0x454);
-        r->landed = F(int, o, 0x458);
-        if (F(char*, o, 0x374)) r->owner = F(int, F(char*, o, 0x374), 0x108);
-        if (F(char*, o, 0x3c4)) r->carrier = F(int, F(char*, o, 0x3c4), 0x108);
+        r->carrier = 0;
+        r->st = o->st;
+        r->floor = o->floor;
+        r->dead = o->dead;
+        r->hit = o->hit;
+        r->moving = o->moving;
+        r->landed = o->landed;
+        if (o->owner) r->owner = o->owner->id;
+        if (o->carrier) r->carrier = o->carrier->id;
     } else {
-        F(float, o, 0x360) = r->t0;
-        F(float, o, 0x364) = r->t1;
-        F(float, o, 0x368) = r->t2;
-        F(V3i, o, 0x3b8) = r->prev;
-        F(State, o, 0x378) = r->st;
-        F(float, o, 0x41c) = r->floor;
-        F(int, o, 0x44c) = r->dead;
-        F(int, o, 0x450) = r->hit;
-        F(int, o, 0x454) = r->moving;
-        F(char*, o, 0x374) = 0;
-        F(char*, o, 0x3c4) = 0;
-        F(int, o, 0x458) = r->landed;
-        if (r->owner) F(char*, o, 0x374) = fn_802A5D44(r->owner);
-        F(char*, o, 0x28) = F(char*, o, 0x374);
-        if (r->carrier) F(char*, o, 0x3c4) = fn_802A5D44(r->carrier);
-        Kind* k = *F(Kind**, o, 0x34c);
-        char* d = 0;
-        if (k->Mode() == 1) d = (char*)k + 0x78;
-        F(int, o, 0x3b4) = 0;
-        F(char*, o, 0x36c) = d;
-        F(int, o, 0x370) = 0;
-        if (F(float, d, 0x10) != 0.0f) {
-            float rad = F(float, F(char*, k, 4), 0x10) + F(float, F(char*, k, 4), 0x10);
-            F(int, o, 0x3b4) = fn_802E82E0(lbl_8040594C, F(int, lbl_80404F64, 0x1be8), o + 0x34, o + 0x40,
+        o->t0 = r->t0;
+        o->t1 = r->t1;
+        o->t2 = r->t2;
+        o->prev = r->prev;
+        o->st = r->st;
+        o->floor = r->floor;
+        o->dead = r->dead;
+        o->hit = r->hit;
+        o->moving = r->moving;
+        o->landed = r->landed;
+        o->owner = 0;
+        o->carrier = 0;
+        if (r->owner) o->owner = fn_802A5D44(r->owner);
+        o->source = o->owner;
+        if (r->carrier) o->carrier = fn_802A5D44(r->carrier);
+        Kind* k = *o->kind;
+        Def* d = 0;
+        if (k->Mode() == 1) d = &k->def;
+        o->def = d;
+        o->effect = 0;
+        o->shadow = 0;
+        if (d->shadow != 0.0f) {
+            float rad = k->model->radius + k->model->radius;
+            o->shadow = fn_802E82E0(lbl_8040594C, lbl_80404F64->shadowTex, o->pos, o->rot,
                 0, 0, 0, rad, rad, 5.0f, 20.0f, 25.0f, 0.0f, 0.06f);
-            fn_802E8454(lbl_8040594C, F(int, o, 0x3b4), 0.8f);
+            fn_802E8454(lbl_8040594C, o->shadow, 0.8f);
         }
-        if (F(int, F(char*, o, 0x36c), 0x20))
-            F(int, o, 0x370) = fn_80293088(F(int, F(char*, o, 0x36c), 0x20), o + 0x34, o + 0x64, 0, 0, 0, 0, 0, -1);
+        if (o->def->effect)
+            o->effect = fn_80293088(o->def->effect, o->pos, o->vel, 0, 0, 0, 0, 0, -1);
     }
     fn_8008020C(o);
 }

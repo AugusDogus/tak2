@@ -30,15 +30,37 @@ void fn_801CA6EC(char*, int, char*, char*, int);
 void fn_801CA81C(char*, int, char*, char*, char*);
 }
 struct Proj { char pad[0x30]; virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void Attach(int); virtual void w12(); virtual void w13(); virtual void w14(); virtual void w15(); virtual void w16(); virtual void w17(); virtual void w18(); virtual void w19(); virtual void w20(); virtual void w21(); virtual void w22(); virtual void w23(); virtual void w24(); virtual void w25(); virtual void w26(); virtual void w27(); virtual void w28(); virtual void w29(); virtual void w30(); virtual void w31(); virtual void w32(); virtual void w33(); virtual void w34(); virtual void w35(); virtual void w36(); virtual void w37(); virtual void w38(); virtual void w39(); virtual void w40(); virtual void w41(); virtual void w42(); virtual void w43(); virtual void w44(); virtual void w45(); virtual void w46(); virtual void w47(); virtual void w48(); virtual void StartTrail(char* name); };
-struct Node { virtual void v0(); virtual void v1(); virtual void v2(); virtual void Hide(); };
+struct Sphere { S32 pad; Vec3f c; };
+struct Bounder { virtual void v0(); virtual void v1(); virtual void v2(); virtual void Update(char* owner); };
 static inline bool IsType(char* o, TypeId* t) { return (F(unsigned, o, 0x0) & t->mask) == t->value; }
-static inline char* Lod(char* m, float d)
-{
-    if (!(F(unsigned short, m, 2) & 4)) return F(char*, m, 0x78);
-    char* l = F(char*, m, 0x78);
-    if (!(d >= F(float, l, 8))) return F(char*, l, 0);
-    if (!(d >= F(float, l, 0xc))) return F(char*, l, 4);
-    return F(char*, l, 8);
+static inline Vec3f Xform(const Vec3f& v, const F32* m) {
+    return Vec3f(v.x * m[0] + v.y * m[4] + v.z * m[8] + m[12],
+                 v.x * m[1] + v.y * m[5] + v.z * m[9] + m[13],
+                 v.x * m[2] + v.y * m[6] + v.z * m[10] + m[14]);
+}
+static inline Vec3f Sub(const Vec3f& v, float r) { return Vec3f(v.x - r, v.y - r, v.z - r); }
+static inline Vec3f Add(const Vec3f& v, float r) { return Vec3f(v.x + r, v.y + r, v.z + r); }
+
+static inline void Bounds(char* o) {
+    if (F(unsigned char, o, 0x1) & 0x20) {
+        F(Bounder*, o, 0x78)->Update(o);
+    } else {
+        Sphere* s;
+        float k = 0.0f;
+        if (!(F(unsigned short, o, 0x2) & 4)) {
+            s = F(Sphere*, o, 0x78);
+        } else {
+            char* l = F(char*, o, 0x78);
+            if (!(k >= F(float, l, 0x8))) s = F(Sphere*, l, 0x0);
+            else if (!(k >= F(float, l, 0xc))) s = F(Sphere*, l, 0x4);
+            else s = F(Sphere*, l, 0x8);
+        }
+        if (s) {
+            F(Vec3f, o, 0x50) = Xform(s->c, &F(float, o, 0x10));
+            F(Vec3f, o, 0x60) = Sub(F(Vec3f, o, 0x50), F(float, o, 0x5c));
+            F(Vec3f, o, 0x6c) = Add(F(Vec3f, o, 0x50), F(float, o, 0x5c));
+        }
+    }
 }
 
 // Spawn the projectile of weapon definition d (+0x4 type) for weapon w / owner o at start with
@@ -62,8 +84,9 @@ extern "C" char* fn_80080810(char* d, Mtx33* rot, Vec3f* start, Vec3f* v, Vec3f*
         else
             F(unsigned char, pr, 0x468) = 0xff;
         F(int, pr, 0x128) = lbl_8040706C;
+        Vec3f s;
         if (tgt) {
-            Vec3f s = *start;
+            s = *start;
             int ok;
             if (F(int, d, 0) == 0x35 && IsType(o, lbl_803C5D5C))
                 ok = fn_801B6534(pr + 0x378, &s, tgt, &vel, extra, 0, -9.8f);
@@ -74,12 +97,12 @@ extern "C" char* fn_80080810(char* d, Mtx33* rot, Vec3f* start, Vec3f* v, Vec3f*
         Mtx33 m;
         if (F(unsigned, d, 0x40) & 0x1000) {
             F32* ang = (F32*)(d + 0x14);
-            float a = ang[0];
-            float s0 = fn_8018D424(a), c0 = fn_8018D25C(a);
-            a = ang[1];
-            float s1 = fn_8018D424(a), c1 = fn_8018D25C(a);
-            a = ang[2];
-            float s2 = fn_8018D424(a), c2 = fn_8018D25C(a);
+            float a0 = ang[0];
+            float s0 = fn_8018D424(a0), c0 = fn_8018D25C(a0);
+            float a1 = ang[1];
+            float s1 = fn_8018D424(a1), c1 = fn_8018D25C(a1);
+            float a2 = ang[2];
+            float s2 = fn_8018D424(a2), c2 = fn_8018D25C(a2);
             m.m[0] = c1 * c2;
             m.m[1] = s2;
             m.m[2] = -s1 * c2;
@@ -109,24 +132,7 @@ extern "C" char* fn_80080810(char* d, Mtx33* rot, Vec3f* start, Vec3f* v, Vec3f*
                 if (F(unsigned, F(char*, st, 0x1a4), F(int, st, 0x1b0) * 0xd0) & 0x8000) fn_8011BDD8(st, 0);
             }
         }
-        char* mdl = F(char*, pr, 0x80);
-        if (F(unsigned char, mdl, 1) & 0x20) {
-            ((Node*)F(char*, mdl, 0x78))->Hide();
-        } else {
-            char* l = Lod(mdl, 0.0f);
-            if (l) {
-                Vec3f c = F(Vec3f, l, 4);
-                float (*M)[4] = (float (*)[4])(mdl + 0x10);
-                F(Vec3f, mdl, 0x50) = Vec3f(c.x * M[0][0] + c.y * M[1][0] + c.z * M[2][0] + M[3][0],
-                                            c.x * M[0][1] + c.y * M[1][1] + c.z * M[2][1] + M[3][1],
-                                            c.x * M[0][2] + c.y * M[1][2] + c.z * M[2][2] + M[3][2]);
-                float r = F(float, mdl, 0x5c);
-                Vec3f& ctr = F(Vec3f, mdl, 0x50);
-                F(Vec3f, mdl, 0x60) = Vec3f(ctr.x - r, ctr.y - r, ctr.z - r);
-                r = F(float, mdl, 0x5c);
-                F(Vec3f, mdl, 0x6c) = Vec3f(ctr.x + r, ctr.y + r, ctr.z + r);
-            }
-        }
+        Bounds(F(char*, pr, 0x80));
     }
     if (F(char*, d, 0xac)) fn_8008462C(pr, F(char*, d, 0xac), 0.75f);
     if (F(char*, d, 0xb0) && *F(char*, d, 0xb0)) ((Proj*)pr)->StartTrail(F(char*, d, 0xb0));   // the name goes in r4 too

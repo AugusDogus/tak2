@@ -13,11 +13,6 @@
 // ppcdiff-run: PPC_ARGS=a1=0x92000000,f1=0.99 PPC_POKE=0x92000000=0x92100000,0x92100010=3,0x92100014=0x00000000,0x92100018=0x40400000,0x9210001c=0x00000000,0x92100020=0x3f800000,0x92100024=0x3ea8f5c3,0x92100028=0x40400000,0x9210002c=0x3f28f5c3,0x92100030=0x40a00000,0x92100034=0x3f800000,0x92100038=0x41300000,0x9210003c=0x3faa3d71,0x92100040=0x41500000,0x92100044=0x3fd47ae1,0x92100048=0x41700000,0x9210004c=0x40000000,0x92100050=0x41a80000,0x92100054=0x40151eb8,0x92100058=0x41b80000,0x9210005c=0x402a3d71,0x92100060=0x41c80000,0x92100064=0x40400000,0x92100068=0x41f80000,0x9210006c=0x40551eb8,0x92100070=0x42040000,0x92100074=0x406a3d71,0x92100078=0x420c0000,0x92000004=0x9210001c,0x92000034=0,0x92000030=0
 // ppcdiff-run: PPC_ARGS=a1=0x92000000,f1=0.25 PPC_POKE=0x92000000=0x92100000,0x92100010=3,0x92100014=0x00000000,0x92100018=0x40400000,0x9210001c=0x00000000,0x92100020=0x3f800000,0x92100024=0x3ea8f5c3,0x92100028=0x40400000,0x9210002c=0x3f28f5c3,0x92100030=0x40a00000,0x92100034=0x3f800000,0x92100038=0x41300000,0x9210003c=0x3faa3d71,0x92100040=0x41500000,0x92100044=0x3fd47ae1,0x92100048=0x41700000,0x9210004c=0x40000000,0x92100050=0x41a80000,0x92100054=0x40151eb8,0x92100058=0x41b80000,0x9210005c=0x402a3d71,0x92100060=0x41c80000,0x92100064=0x40400000,0x92100068=0x41f80000,0x9210006c=0x40551eb8,0x92100070=0x42040000,0x92100074=0x406a3d71,0x92100078=0x420c0000,0x92000004=0x9210001c,0x92000034=1,0x92000030=2,0x92000008=0x00000000,0x9200000c=0x3dcccccd,0x92000010=0x3e4ccccd,0x92000014=0x3e99999a,0x92000018=0x3ecccccd,0x9200001c=0x3f000000,0x92000020=0x3f19999a,0x92000024=0x3f333333,0x92000028=0x3f4ccccd,0x9200002c=0x3f800000
 // ppcdiff-run: PPC_ARGS=a1=0x92000000,f1=0.75 PPC_POKE=0x92000000=0x92100000,0x92100010=3,0x92100014=0x00000000,0x92100018=0x40400000,0x9210001c=0x00000000,0x92100020=0x3f800000,0x92100024=0x3ea8f5c3,0x92100028=0x40400000,0x9210002c=0x3f28f5c3,0x92100030=0x40a00000,0x92100034=0x3f800000,0x92100038=0x41300000,0x9210003c=0x3faa3d71,0x92100040=0x41500000,0x92100044=0x3fd47ae1,0x92100048=0x41700000,0x9210004c=0x40000000,0x92100050=0x41a80000,0x92100054=0x40151eb8,0x92100058=0x41b80000,0x9210005c=0x402a3d71,0x92100060=0x41c80000,0x92100064=0x40400000,0x92100068=0x41f80000,0x9210006c=0x40551eb8,0x92100070=0x42040000,0x92100074=0x406a3d71,0x92100078=0x420c0000,0x92000004=0x9210001c,0x92000034=1,0x92000030=2,0x92000008=0x00000000,0x9200000c=0x3dcccccd,0x92000010=0x3e4ccccd,0x92000014=0x3e99999a,0x92000018=0x3ecccccd,0x9200001c=0x3f000000,0x92000020=0x3f19999a,0x92000024=0x3f333333,0x92000028=0x3f4ccccd,0x9200002c=0x3f800000
-extern "C" {
-extern const F32 lbl_8037AEF0[];       // 1/9
-extern const F32 lbl_8037AEF4[];       // 1.0
-extern const F32 lbl_8037AEF8[];       // 3.0
-}
 // Curve key: (time, value) point followed by two (time, value) control points; the next key's
 // point ends the segment.
 struct Key { F32 t0, v0, t1, v1, t2, v2; };
@@ -34,60 +29,53 @@ struct CurveReader {
     F32 tab[10];                       // +0x8
     S32 idx;                             // +0x30
     S32 valid;                           // +0x34
+    Key* Nxt() { return seg + 1; }
 };
+// Cubic Bernstein weights and the Bezier value for end points p0, p3 and control points p1, p2.
+static inline float Mul3(float a) { return a * 3.0f; }
+static inline float B0(float u) { float w = 1.0f - u; return w * w * w; }
+static inline float B1(float u) { float w = 1.0f - u; return w * w * Mul3(u); }
+static inline float B2(float u) { float w = 1.0f - u; return w * Mul3(u * u); }
+static inline float B3(float u) { return u * u * u; }
+static inline float Bezier(float u, float p0, float p1, float p2, float p3)
+{
+    return B0(u) * p0 + B1(u) * p1 + B2(u) * p2 + B3(u) * p3;
+}
 // Value of the curve at time t: clamped outside [tmin, tmax]; inside, the Bezier segment's time
 // function is inverted through a 10-sample table, and the value Bezier is evaluated there.
 extern "C" float fn_801C6F94(CurveReader* r, float t)
 {
     Curve* c = r->c;
     if (!(t > c->tmin)) return c->keys[0].v0;
-    if (!(t < c->tmax)) return c->keys[c->n].v0;
+    if (!(t < c->tmax)) {
+        Key* k = &c->keys[c->n];
+        return k->v0;
+    }
     if (!(t >= r->seg->t0)) {
         r->seg = c->keys;
         r->valid = 0;
     }
-    if (!(t <= r->seg[1].t0)) {
-        do {
-            r->valid = 0;
-            r->seg++;
-        } while (t > r->seg[1].t0);
+    while (t > r->Nxt()->t0) {
+        r->seg++;
+        r->valid = 0;
     }
     if (!r->valid) {
-        Key* k = r->seg;
-        float u = lbl_8037AEF0[0];
-        float du = u;
-        float one = lbl_8037AEF4[0];
-        float three = lbl_8037AEF8[0];
-        r->tab[0] = k->t0;
-        r->tab[9] = k[1].t0;
-        F32* p = &r->tab[1];
-        for (int i = 0; i < 8; i++) {
+        float du = 1.0f / 9.0f;
+        float u = du;
+        r->tab[0] = r->seg->t0;
+        r->tab[9] = r->seg[1].t0;
+        for (int i = 1; i < 9; i++) {
             Key* s = r->seg;
-            float w = one - u;
-            float w2 = w * w;
-            *p++ = w2 * w * s->t0 + w2 * (u * three) * s->t1 + w * (u * u * three) * s->t2 +
-                   u * u * u * s[1].t0;
-            u += du;
+            r->tab[i] = Bezier(u, s->t0, s->t1, s->t2, s[1].t0);
+            u += 1.0f / 9.0f;
         }
         r->valid = 1;
         r->idx = 0;
     }
+    while (t > r->tab[r->idx + 1]) r->idx++;
     int i = r->idx;
-    if (!(t <= r->tab[i + 1])) {
-        do {
-            i++;
-            r->idx = i;
-        } while (t > r->tab[i + 1]);
-    }
-    i = r->idx;
-    float lo = r->tab[i];
-    float frac = (t - lo) / (r->tab[i + 1] - lo);
-    float step = lbl_8037AEF0[0];
-    float u = (float)i * step + frac * step;
-    float w = lbl_8037AEF4[0] - u;
+    float frac = (t - r->tab[i]) / (r->tab[i + 1] - r->tab[i]);
+    float u = (float)i * (1.0f / 9.0f) + frac * (1.0f / 9.0f);
     Key* s = r->seg;
-    float w2 = w * w;
-    float u2 = u * u;
-    return w2 * w * s->v0 + w2 * (u * lbl_8037AEF8[0]) * s->v1 + w * (u2 * lbl_8037AEF8[0]) * s->v2 +
-           u2 * u * s[1].v0;
+    return Bezier(u, s->v0, s->v1, s->v2, s[1].v0);
 }

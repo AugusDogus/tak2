@@ -1,41 +1,34 @@
 #include "port/types.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+struct Obj { int a, b; U32 flags; int len, end; };
+struct Slot { int c, unk4, a, b, d; GP(Obj) obj; GP(void) outp; };
+struct Pool { U32 count; int unk4, unk8; GP(Slot) slots; };
 extern "C" {
-extern const F32 lbl_80384430[];
-int fn_802B115C(void*);
-void fn_802B01AC(void*, float);
-void fn_802B02D0(void*, int);
+int fn_802B115C(Slot*);
+void fn_802B01AC(Obj*, float);
+void fn_802B02D0(Obj*, int);
 }
-extern "C" int fn_802B102C(char* l, int a, int b, int c, int d, char* obj, S32* outp)
+extern "C" int fn_802B102C(Pool* l, int a, int b, int c, int d, Obj* obj, GP(Slot)* outp)
 {
     if (l) {
-        unsigned i = 0;
-        int off = 0;
-        if (i < F(unsigned, l, 0)) {
-            do {
-                if (fn_802B115C(F(char*, l, 0xc) + off)) {
-                    F(int, F(char*, l, 0xc), off) = c;
-                    F(int, F(char*, l, 0xc) + off, 8) = a;
-                    F(int, F(char*, l, 0xc) + off, 0xc) = b;
-                    F(int, F(char*, l, 0xc) + off, 0x10) = d;
-                    F(char*, F(char*, l, 0xc) + off, 0x14) = obj;
-                    F(S32*, F(char*, l, 0xc) + off, 0x18) = outp;
-                    *(GP(char)*)outp = F(char*, l, 0xc) + off;
-                    if (obj) {
-                        fn_802B01AC(obj, lbl_80384430[0]);
-                        if (!(F(unsigned, obj, 8) & 0x20)) {
-                            fn_802B02D0(obj, 2);
-                            unsigned fl = F(unsigned, obj, 8);
-                            int v = F(int, obj, 0xc);
-                            F(unsigned, obj, 8) = fl | 8;
-                            F(int, obj, 0x10) = v;
-                        }
+        for (U32 i = 0; i < l->count; i++) {
+            if (fn_802B115C(&l->slots[i])) {
+                l->slots[i].c = c;
+                l->slots[i].a = a;
+                l->slots[i].b = b;
+                l->slots[i].d = d;
+                l->slots[i].obj = obj;
+                l->slots[i].outp = outp;
+                *outp = &l->slots[i];
+                if (obj) {
+                    fn_802B01AC(obj, 1.0f);
+                    if (!(obj->flags & 0x20)) {
+                        fn_802B02D0(obj, 2);
+                        obj->end = obj->len;
+                        obj->flags |= 8;
                     }
-                    return 1;
                 }
-                i++;
-                off += 0x1c;
-            } while (i < F(unsigned, l, 0));
+                return 1;
+            }
         }
     }
     return 0;

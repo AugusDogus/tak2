@@ -1,4 +1,4 @@
 #include "port/types.h"
 #include "math/vec.h"
-extern "C" F32 lbl_8035F25C[]; extern "C" F32 lbl_8035F260[]; extern "C" F32 lbl_8035F264[];
-extern "C" void fn_801023F8(char* p) { char* o = PORT_F(GP(char), p, 0x10); Vec3f* a = (Vec3f*)(p + 0x20); Vec3f* b = (Vec3f*)(p + 0x2c); *a = *(Vec3f*)(o + 0x34); a->y += 0.5f; b->Set(0.0f, 0.0f, -2.0f); *b = *b * *(Mtx33*)(PORT_F(GP(char), p, 0x10) + 0x40); *b += *a; }
+struct O { char pad[0x34]; Vec3f pos; Mtx33 m; }; struct C2 { char pad[0x10]; GP(O) o; char pad2[0xc]; Vec3f a, b; };
+extern "C" void fn_801023F8(C2* p) { Vec3f* a = &p->a; *a = p->o->pos; a->y += 0.5f; p->b.Set(0.0f, 0.0f, -2.0f); p->b = p->b * p->o->m; p->b += p->a; }

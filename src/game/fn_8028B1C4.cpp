@@ -3,32 +3,36 @@
 // ppcdiff-run: PPC_POKE=0x803D6238=0,0x803D6244=0x82000000 PPC_AFTER=fn_801BBB44#1:0x803D6244+0=0x82000100;fn_801BBB44#2:0x803D6244+0=0
 // ppcdiff-run: PPC_POKE=0x803D6238=0,0x803D6244=0
 #include "port/types.h"
-#include "game/vtab.h"
-struct N { GP(N) next; U32 fl; };
+struct Node { GP(Node) next; U32 flags; char pad[0x38 - 8]; S32 id; char rest[0x5c - 0x3c]; };
+struct List { GP(Node) head; GP(Node) tail; S32 count; };
 extern "C" {
-extern GP(N) lbl_803D6238[];
-struct G { char d[0x20]; GP(char) a20; };
-extern G lbl_803D6224;
-void fn_801BBB44(void* l, void* p);
-void fn_801BBC00(void* l, void* p);
-void fn_8028B01C(int h);
+void fn_801BBB44(List* l, Node* p);      // unlink
+void fn_801BBC00(List* l, Node* p);      // append
+void fn_8028B01C(int id);
 void fn_802BA81C(void* p);
 void fn_8028B2EC(void);
 }
+struct Mgr {
+    S32 count;
+    GP(Node) records;
+    List free;
+    List used;
+    List done;
+};
+extern "C" Mgr lbl_803D6224;
 extern "C" void fn_8028B1C4(void)
 {
-    N* n = lbl_803D6238[0];
+    Node* n = lbl_803D6224.used.head;
     while (n) {
-        N* c = n;
-        n = c->next;
-        if (c->fl & 4) fn_8028B01C(PORT_F(S32, c, 0x38));
+        Node* c = n;
+        n = n->next;
+        if (c->flags & 4) fn_8028B01C(c->id);
     }
-    G* g = &lbl_803D6224;
-    if (g->a20) do {
-        char* c = g->a20;
-        fn_801BBB44((char*)g + 0x20, c);
-        fn_801BBC00((char*)g + 0x14, c);
-        fn_802BA81C(c + 4);
-    } while (g->a20);
+    while (lbl_803D6224.done.head) {
+        Node* n = lbl_803D6224.done.head;
+        fn_801BBB44(&lbl_803D6224.done, n);
+        fn_801BBC00(&lbl_803D6224.used, n);
+        fn_802BA81C((char*)n + 4);
+    }
     fn_8028B2EC();
 }

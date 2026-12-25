@@ -67,6 +67,8 @@ extern F32 lbl_803D5278[];            // frame time
 extern GP(Text) lbl_80404EB4;
 }
 
+static inline bool TimerRunning(int i) { return lbl_803916DC[i] > 0.0f; }
+
 // Draw the counter and message texts; hide messages whose timer ran out.
 extern "C" void fn_8004F8BC(void) {
     float dt = lbl_803D5278[0];
@@ -74,9 +76,9 @@ extern "C" void fn_8004F8BC(void) {
         if (lbl_8039165C[i]) lbl_8039165C[i]->Draw();
         if (lbl_803916AC[i]) {
             lbl_803916AC[i]->Draw();
-            if (lbl_803916DC[i] > 0.0f) {
+            if (TimerRunning(i)) {
                 lbl_803916DC[i] -= dt;
-                if (!(lbl_803916DC[i] > 0.0f)) {
+                if (!TimerRunning(i)) {
                     lbl_803916AC[i]->Hide();
                     if (i == 2) {
                         lbl_80404EB4->Reset();

@@ -8,11 +8,13 @@ char* fn_801D5FBC(void* o, int ch, int stop);
 void fn_801BBA44(void* p);   // operator delete[]
 }
 struct Sub0 {
-    char d[0xa0]; VS2(a)
-    virtual void Start(char* name, int h, int g, int f, int e, int d2, int c, int b2, int a2, int one, float f1, float f2, float f3, float f4, float f5);   // slot 2... see below
+    S32 pad0;
+    S32 handle;
+    char d[0x98]; VS2(a)
+    virtual void Start(float, float, float, float, float, char*, int, int, int, int, int, int, int, int, int);   // slot 3
 };
-struct Gb { char d[0x40c]; Sub0 s[1]; };
-// Starts the entry's sub-object (+0x40c) from eight integer and five float channel arguments and a name, then records whether it got a handle (+0x4b0).
+struct Gb { char d[0x40c]; Sub0 s[1]; S32 on; };
+// Starts the entry's sub-object (+0x40c) from five float and eight integer channel arguments and a name, then records whether it got a handle (+0x4b0).
 extern "C" void fn_801DCB84(char* o, int ch)
 {
     int own;
@@ -31,9 +33,11 @@ extern "C" void fn_801DCB84(char* o, int ch)
     float f5 = fn_802AB6B8(o, ch);
     char* name = fn_802AB73C(o, ch, &own);
     Gb* en = (Gb*)fn_801D5FBC(o, ch, 0);
-    en->s[0].Start(name, h, g, f, e, d, c, b, a, 1, f5, f4, f3, f2, f1);
+    Sub0* s = &en->s[0];
+    en->s[0].Start(f5, f4, f3, f2, f1, name, h, g, f, e, d, c, b, a, 1);
     int on = 0;
-    if (PORT_F(S32, (char*)&en->s[0], 4) != 0) on = 1;
-    PORT_F(S32, (char*)en, 0x4b0) = on;
+    if (s->handle != 0) on = 1;
+    en->on = on;
     if (own && name) fn_801BBA44(name);
 }
+

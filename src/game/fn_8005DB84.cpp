@@ -1,8 +1,11 @@
+#include "port/types.h"
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
 extern char* lbl_80404F64;
 extern char* lbl_80404EDC;               // save data
-extern char lbl_80399440[];              // level table (0x34-byte entries from +0x20)
+struct LevelRow { U32 flags; char p4[0x30]; };
+struct LevelTable { char p0[0x20]; LevelRow rows[1]; };
+extern LevelTable lbl_80399440;          // level table
 extern char lbl_80350968[];              // "End of Level"
 extern char lbl_80350978[];              // "Paused"
 extern char lbl_80350930[];              // "bossFightRunning"
@@ -55,7 +58,7 @@ void fn_802D8ADC(char*, float);
 #define BAR (o + 0x1771c)
 #define OPT (o + 0x1c558)
 #define OBAR (o + 0x223c4)
-static inline unsigned LevelFlags(char* lv) { return F(unsigned, lbl_80399440 + 0x20, F(int, lv, 4) * 0x34); }
+struct Level { S32 x0; S32 id; unsigned Flags() { return lbl_80399440.rows[id].flags; } };
 
 // Build the pause menu (or end-of-level menu when +0x6cf1c is set): title panel, menu frame and
 // items (Continue, Quit, Save Game unless disallowed, Control Information, Options, Juju Potions)
@@ -103,8 +106,8 @@ extern "C" void fn_8005DB84(char* o)
         if (!F(int, o, 0x6cf1c)) fn_802CE8B8(MENU, lbl_8034D7D8, 0x100);
         fn_802CE8B8(MENU, lbl_80350980, 0x101);
         if (fn_800744A0(F(int, lbl_80404EDC, 0x54a4))) {
-            char* lv = F(char*, lbl_80404F64, 0x3a0);
-            if (!(LevelFlags(lv) & 0x80) && F(int, lv, 4) != 0x17) fn_802CE8B8(MENU, lbl_8034DB04, 0x108);
+            Level* lv = F(Level*, lbl_80404F64, 0x3a0);
+            if (!(lv->Flags() & 0x80) && lv->id != 0x17) fn_802CE8B8(MENU, lbl_8034DB04, 0x108);
         }
         fn_802CE8B8(MENU, lbl_8034DFB0, 0x116);
         fn_802CE8B8(MENU, lbl_8034C6CC, 0x10d);

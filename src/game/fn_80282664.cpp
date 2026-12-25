@@ -14,7 +14,6 @@ int fn_80275B34(void*, int);
 int fn_802B7EE4(void);
 }
 extern "C" void fn_80282664(O* o, void* a, void* b) {
-    int z = 0;
     o->f4 = (int)o + o->f4;
     o->f8 = (int)o + o->f8;
     o->fc = (int)o + o->fc;
@@ -23,19 +22,12 @@ extern "C" void fn_80282664(O* o, void* a, void* b) {
     o->p18 = (Ent*)((int)o + (int)o->p18);
     o->f1c = (int)o + o->f1c;
     for (int i = 0; i < o->h32; i++) {
-        int off = i * 0x18;
-        int v = *(S32*)((char*)(off + (int)o->p18));
-        void* r = a;
-        if (v & 0xff000000) r = b;
-        *(S32*)((char*)(off + (int)o->p18)) = fn_80275B34(r, v);
-        Ent* e = (Ent*)((char*)(off + (int)o->p18));
-        e->w4 = (int)o + e->w4;
-        e = (Ent*)((char*)(off + (int)o->p18));
-        e->w8 = (int)o + e->w8;
-        e = (Ent*)((char*)(off + (int)o->p18));
-        e->wc = (int)o + e->wc;
-        e = (Ent*)((char*)(off + (int)o->p18));
-        e->w10 = (int)o + e->w10;
+        if (o->p18[i].w0 & 0xff000000) o->p18[i].w0 = fn_80275B34(b, o->p18[i].w0);
+        else o->p18[i].w0 = fn_80275B34(a, o->p18[i].w0);
+        o->p18[i].w4 = (int)o + o->p18[i].w4;
+        o->p18[i].w8 = (int)o + o->p18[i].w8;
+        o->p18[i].wc = (int)o + o->p18[i].wc;
+        o->p18[i].w10 = (int)o + o->p18[i].w10;
     }
     o->i20 = fn_802B7EE4();
 }

@@ -1,3 +1,41 @@
 #include "port/types.h"
-struct A { GP(S32) d; S32 n; S32 cap; S32 grow; S32 a; S32 b; };
-extern "C" char* fn_800D7EB4(char* p, int a) { A* l = (A*)(p + 4); l->d = new S32[0x30]; { int n = 4; do { } while (--n); } l->b = 0; l->grow = 8; l->n = 0; l->cap = 8; l->a = 0; { int n = 0x384; do { } while (--n); } A* m = (A*)(p + 0x54d0); A* q = (A*)(p + 0x54e8); m->d = new S32[0x28]; m->b = 0; m->n = 0; m->cap = 8; m->grow = 8; m->a = 0; q->d = new S32[0x28]; q->b = 0; q->grow = 8; q->n = 0; q->cap = 8; q->a = 0; PORT_F(S32, p, 0) = a; PORT_F(S32, p, 0x68) = 1; S32* z = (S32*)(p + 0x4c); for (int i = 3; i >= 0; i--) z[i] = 0; return p; }
+#include "math/vec.h"
+// The project's growable array (game/array.h) with its header cleared in layout order.
+template <class T> struct Array {
+    GP(T) data;
+    S32 count, cap, grow, clearOnFree, f14;
+    Array(int n) {
+        data = PORT_NEW_ARR(T, n);
+        count = 0;
+        cap = n;
+        grow = n;
+        clearOnFree = 0;
+        f14 = 0;
+    }
+};
+#ifdef TAK2_HOST
+#include <new>
+#else
+inline void* operator new(unsigned int, void* p) { return p; }
+#endif
+struct Actor { GP(char) o; S32 w[5]; };   // 0x18
+struct Goal { S32 w[5]; };                // 0x14
+struct Cell { Vec3f a; S32 w[3]; };       // 0x18
+struct Group {
+    S32 id;                 // +0
+    Array<Actor> actors;    // +4
+    Vec3f points[4];        // +0x1c
+    S32 used[4];            // +0x4c
+    S32 pad5c[3];
+    S32 on;                 // +0x68
+    S32 pad6c;
+    Cell cells[900];        // +0x70
+    Array<Goal> goals;      // +0x54d0
+    Array<Goal> targets;    // +0x54e8
+    Group(int i) : actors(8), goals(8), targets(8) {
+        id = i;
+        on = 1;
+        for (int k = 0; k < 4; k++) used[k] = 0;
+    }
+};
+extern "C" Group* fn_800D7EB4(void* p, int id) { return new (p) Group(id); }

@@ -23,14 +23,6 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
 extern char lbl_803D5340[];             // message dispatcher
-extern char lbl_8034BB54[];             // "go"
-extern char lbl_8034BB58[];             // "stop"
-extern char lbl_8034BB60[];             // "explode"
-extern char lbl_8034BB68[];             // "credits"
-extern char lbl_8034BB70[];             // "levelgo"
-extern char lbl_8034BB78[];             // "levelstop"
-extern char lbl_8034BB84[];             // "all"
-extern char lbl_8034BB88[];             // "level"
 int fn_8003A998(char*);
 int fn_80038374(char*, int, int, int);  // read next token of the given kind
 int fn_80190C20(const char*, const char*);   // strcmp
@@ -51,25 +43,24 @@ extern "C" int fn_80037CC0(char* p, float t) {
             switch (F(int, p, 0x20c)) {
             case 9: {
                 if (!fn_80038374(p, 0x2c, -1, -1)) return 0;
-                char* name;
                 int msg;
-                if (!fn_80190C20(name = p + 0x1a8, lbl_8034BB54)) msg = 0x2000c;
-                else if (!fn_80190C20(name, lbl_8034BB58)) msg = 0x2000d;
-                else if (!fn_80190C20(name, lbl_8034BB60)) msg = 0x2010c;
-                else if (!fn_80190C20(name, lbl_8034BB68)) msg = 0x8010f;
-                else if (!fn_80190C20(name, lbl_8034BB70)) msg = 0x80149;
-                else if (!fn_80190C20(name, lbl_8034BB78)) msg = 0x8014a;
+                if (!fn_80190C20(p + 0x1a8, "go")) msg = 0x2000c;
+                else if (!fn_80190C20(p + 0x1a8, "stop")) msg = 0x2000d;
+                else if (!fn_80190C20(p + 0x1a8, "explode")) msg = 0x2010c;
+                else if (!fn_80190C20(p + 0x1a8, "credits")) msg = 0x8010f;
+                else if (!fn_80190C20(p + 0x1a8, "levelgo")) msg = 0x80149;
+                else if (!fn_80190C20(p + 0x1a8, "levelstop")) msg = 0x8014a;
                 else return 0;
                 if (!fn_80038374(p, 0xd, -1, -1)) return 0;
-                if (!fn_80190C20(name, lbl_8034BB84)) {
+                if (!fn_80190C20(p + 0x1a8, "all")) {
                     fn_801CA6EC(lbl_803D5340, msg, 0, 0, 0);
                 } else if ((unsigned)(msg - 0x80149) <= 1) {
                     fn_801CA6EC(lbl_803D5340, msg, 0, 0, 0);
-                } else if (!fn_80190C20(name, lbl_8034BB88)) {
+                } else if (!fn_80190C20(p + 0x1a8, "level")) {
                     msg &= 0xffff;
                     fn_801CA6EC(lbl_803D5340, msg | 0x80000, 0, 0, 0);
                 } else {
-                    char* o = fn_801D5A28(name);
+                    char* o = fn_801D5A28(p + 0x1a8);
                     if (!o) return 0;
                     char* m = F(char*, o, 0x80);
                     char* a = F(char*, m, 0xfc);

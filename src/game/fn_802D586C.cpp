@@ -1,3 +1,4 @@
+#include "math/vec.h"
 struct W { char d[0x198];
     virtual void s0();
     virtual void s1();
@@ -94,17 +95,18 @@ struct W { char d[0x198];
     virtual void A();
     virtual void B();
 };
-struct S32 { int a[8]; };
+struct Rgba { U8 r, g, b, a; };
+struct QuadUV { S32 d[8]; };
+struct QuadPtrs { GP(Vec3f) pos; GP(QuadUV) uv; GP(Rgba) col; GP(void) nrm; };
 struct O {
-    char pad[0x14]; int i14; char pad1[0x118 - 0x18]; int i118; unsigned char b11c; signed char b11d, b11e;
-    char pad2[0x168 - 0x11f]; int* a168; int pad16c; int* a170; int n174;
+    char pad[0x14]; S32 i14; char pad1[0x118 - 0x18]; S32 i118; U8 b11c; S8 b11d, b11e;
+    char pad2[0x168 - 0x11f]; GP(S32) a168; S32 pad16c; GP(S32) a170; S32 n174;
 };
 extern "C" {
-extern float lbl_803853F4[];
 float fn_802D2388(void);
 float fn_802D23D4(void);
 void fn_8029F1D4(int);
-int fn_8029F760(int, int*, int*, int*, int*);   // out a3=1 a4=1 a5=1
+int fn_8029F760(int, int, GP(Vec3f)*, GP(QuadUV)*, GP(Rgba)*);   // out a3=1 a4=1 a5=1
 int fn_8029F85C(int);
 int fn_8029F828(int, int);
 int fn_8029F8F0(int);
@@ -120,37 +122,21 @@ extern "C" void fn_802D586C(W* w)
         w->A();
         if (o->a170 == 0) return;
     }
-    float k = lbl_803853F4[0];
-    float f30 = k / fn_802D2388();
-    float f31 = k / fn_802D23D4();
+    float sx = 1.0f / fn_802D2388();
+    float sy = 1.0f / fn_802D23D4();
     fn_8029F1D4(o->i14);
     for (int i = 0; i < o->n174; i++) {
-        if (!o->a168[i]) continue;
-        if (!o->a170[i]) continue;
-        int p8;
-        int pc;
-        int p10;
-        int p18;
-        int p1c;
-        int p20;
-        fn_8029F760(o->a168[i], 0, &p8, &pc, &p10);
-        fn_8029F760(o->a170[i], 0, &p18, &p1c, &p20);
-        *(S32*)p1c = *(S32*)pc;
-        for (int j = 0; j < 4; j++) {
-            float s1 = (float)o->b11d;
-            float s2 = (float)o->b11e;
-            float* a = (float*)p8 + j * 3;
-            float* d = (float*)p18 + j * 3;
-            d[0] = s1 * f30 + a[0];
-            d[2] = a[2];
-            d[1] = s2 * f31 + a[1];
-            int c = ((unsigned char*)p10)[j * 4 + 3] * o->b11c;
-            ((unsigned char*)p20)[j * 4 + 3] = c / 255;
+        if (o->a168[i] && o->a170[i]) {
+            QuadPtrs s, d;
+            fn_8029F760(o->a168[i], 0, &s.pos, &s.uv, &s.col);
+            fn_8029F760(o->a170[i], 0, &d.pos, &d.uv, &d.col);
+            *d.uv = *s.uv;
+            for (int j = 0; j < 4; j++) {
+                d.pos[j].Set(o->b11d * sx + s.pos[j].x, o->b11e * sy + s.pos[j].y, s.pos[j].z);
+                d.col[j].a = s.col[j].a * o->b11c / 255;
+            }
+            fn_8029F828(o->a170[i], (U16)(fn_8029F85C(o->a168[i]) - 1));
+            fn_8029F8F0(o->a170[i]);
         }
-        int h2 = o->a168[i];
-        int o2 = o->a170[i];
-        int n = fn_8029F85C(h2);
-        fn_8029F828(o2, (unsigned short)(n - 1));
-        fn_8029F8F0(o->a170[i]);
     }
 }

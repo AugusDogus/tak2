@@ -1,4 +1,11 @@
 #include "port/types.h"
-struct V3 { S32 x, y, z; };
-extern "C" F32 lbl_8036174C[];
-extern "C" void fn_8013368C(char* p, F32* a, V3* b, V3* out) { PORT_F(V3, PORT_F(GP(char), p, 0), 0x64) = *b; F32* o = (F32*)(p + 0x2868); F32 t[3]; t[2] = a[2] - o[2]; t[1] = a[1] - o[1]; t[0] = a[0] - o[0]; *out = *(V3*)t; float k = lbl_8036174C[0]; F32* w = (F32*)(p + 0x28b0); w[0] = k; w[2] = k; w[1] = k; }
+#include "math/vec.h"
+struct Vel : Vec3f { void Zero() { x = 0.0f; y = 0.0f; z = 0.0f; } };
+struct Pl { char pad[0x64]; Vec3f pos; };
+struct P { GP(Pl) pl; char p4[0x2864]; Vec3f base; char p2874[0x3c]; Vel vel; };
+extern "C" void fn_8013368C(P* p, Vec3f* a, Vec3f* b, Vec3f* out)
+{
+    p->pl->pos = *b;
+    *out = *a - p->base;
+    p->vel.Zero();
+}

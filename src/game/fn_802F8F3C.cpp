@@ -1,9 +1,7 @@
 #include "port/types.h"
+#include "math/vec.h"
 // ppcdiff-run: PPC_CMPVALS=1
 extern "C" {
-extern const F32 lbl_8038A6B8[];
-extern const F32 lbl_8038A6BC[];
-extern char lbl_803E748C[];
 extern S32 lbl_80406104;
 void* memset(void*, int, unsigned int);
 void* memcpy(void*, const void*, ...);
@@ -11,16 +9,30 @@ void* memmove(void*, const void*, unsigned int);
 void fn_802B7A88(int, int, float);
 void fn_802B7B4C(void);
 }
-extern "C" void* __builtin_new(unsigned);
 struct Nd {
-    F32 v0, v1, v2; char pad[0x14 - 0xc]; F32 f14, f18, f1c, f20, f24, f28; S32 f2c, f30, f34, f38;
+    F32 vx, vy, vz; char pad[0x14 - 0xc]; F32 f14, f18, f1c, f20, f24, f28; S32 f2c, f30, f34, f38;
+    Nd(int p1, int p2, int p3, float a, float b, float c, float t, float x, float y, float z) {
+        f1c = a;
+        f20 = b;
+        f24 = c;
+        f28 = 1.0f / t;
+        f2c = p1;
+        f30 = p3;
+        f34 = p2;
+        vx = x;
+        vy = y;
+        vz = z;
+        if (x == 0.0f && y == 0.0f && z == 0.0f) f38 = 1;
+        else f38 = 0;
+        f18 = 1.0f;
+        f14 = 0.0f;
+    }
 };
 struct PList {
     GP(GP(Nd)) data;
     S32 count, cap, grow, clearOnFree;
-    void Add(Nd* const& v)
+    void Insert(int i, Nd* const& v)
     {
-        int i = count;
         if (count == cap) {
             int oldSize = count * 4 /* guest pointer size */;
             int newSize = (count + grow) * 4 /* guest pointer size */;
@@ -45,32 +57,16 @@ struct PList {
         d[i] = v;
         count++;
     }
+    void Add(Nd* const& v) { Insert(count, v); }
 };
-extern "C" Nd* fn_802F8F3C(int a, int p1, int p2, int kind, int p3, float f28, float f29, float f30, float f31, float f27, float f26, float f25)
+struct ListOwner { GP(PList) l; S32 owns; void Add(Nd* n) { l->Add(n); } };
+extern "C" ListOwner lbl_803E748C[][2];
+extern "C" Nd* fn_802F8F3C(int a, float f28, int p1, float f29, int p2, float f30, float f31, int kind, float f27, float f26, float f25, int p3)
 {
-    Nd* n = (Nd*)__builtin_new(0x3c);
-    float k = lbl_8038A6B8[0] / f31;
-    n->f1c = f28;
-    n->f20 = f29;
-    n->f24 = f30;
-    n->f2c = p1;
-    n->f30 = p3;
-    n->f34 = p2;
-    n->v0 = f27;
-    n->v1 = f26;
-    n->v2 = f25;
-    n->f28 = k;
-    int z = 0;
-    if (f27 == lbl_8038A6BC[0] && f26 == lbl_8038A6BC[0] && f25 == lbl_8038A6BC[0])
-        z = 1;
-    n->f38 = z;
-    n->f18 = lbl_8038A6B8[0];
-    n->f14 = lbl_8038A6BC[0];
-    PList* l = *(GP(PList)*)(lbl_803E748C + (a * 8 + kind * 16));
-    Nd* t = n;
-    l->Add(t);
+    Nd* n = new Nd(p1, p2, p3, f28, f29, f30, f31, f27, f26, f25);
+    lbl_803E748C[kind][a].Add(n);
     if (kind == 0)
-        fn_802B7A88(1, lbl_80406104, lbl_8038A6B8[0]);
+        fn_802B7A88(1, lbl_80406104, 1.0f);
     else
         fn_802B7B4C();
     return n;

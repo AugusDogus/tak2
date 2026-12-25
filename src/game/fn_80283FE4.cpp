@@ -1,29 +1,25 @@
 #include "port/types.h"
-#include "game/vtab.h"
-// Registers the object in the 32-bucket table (8 bytes per bucket, first slot at +4) by its kind byte, chaining at +0xc4, then recurses into the two children (+0xc8, +0xcc).
-extern "C" void fn_80283FE4(char* o, char* t)
+struct Kind { char pad[0xc8]; U8 kind; };
+struct Obj { char pad[0xc4]; GP(Obj) next; GP(Obj) a; GP(Obj) b; char pad2[8]; GP(Kind) k; };
+struct Bucket { S32 w0; GP(Obj) head; };
+struct Table { Bucket b[32]; Bucket& operator[](int i) { return b[i]; } Bucket* At(int i) { return b + i; } };
+extern "C" void fn_80283FE4(Obj* o, Table* t)
 {
-    unsigned k = PORT_F(unsigned char, PORT_F(char*, o, 0xd8), 0xc8);
+    unsigned k = o->k->kind;
     if (k <= 0x1f) {
-        char* b = (char*)(k << 3);
-        b += (long)t;   // (long): 32-bit on the console, pointer-sized on the host (was (int): truncated the host pointer)
-        char* h = PORT_F(char*, b, 4);
+        Bucket* b = (Bucket*)(k * 8 + (long)t);
+        Obj* h = b->head;
         if (!h) {
-            PORT_F(char*, b, 4) = o;
+            b->head = o;
         } else {
-            char* n;
-            do {
-                n = PORT_F(char*, h, 0xc4);
-                if (!n) {
-                    PORT_F(char*, h, 0xc4) = o;
+            for (; h; h = h->next) {
+                if (!h->next) {
+                    h->next = o;
                     break;
                 }
-                h = n;
-            } while (h);
+            }
         }
     }
-    char* c = PORT_F(char*, o, 0xc8);
-    if (c) fn_80283FE4(c, t);
-    char* d = PORT_F(char*, o, 0xcc);
-    if (d) fn_80283FE4(d, t);
+    if (o->a) fn_80283FE4(o->a, t);
+    if (o->b) fn_80283FE4(o->b, t);
 }

@@ -1,26 +1,25 @@
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" float lbl_80344CD8[];   // 1.0f
-
+#include "port/types.h"
+struct Grid { S32 w, res; S32 pad[3]; GP(U8) d; };
 // Bilinear sample of a byte grid (w = row stride, res = cells per unit, data at +0x14),
 // result truncated to a byte.
-extern "C" unsigned char fn_80003D10(char* g, float u, float v) {
-    float res = (float)F(int, g, 0x4);
-    unsigned char* d = F(unsigned char*, g, 0x14);
-    int w = F(int, g, 0x0);
+extern "C" unsigned char fn_80003D10(Grid* g, float u, float v) {
+    int w = g->w;
+    float res = (float)g->res;
     float fx = u * res;
     float fy = v * res;
     int x0 = (int)fx;
-    int y0 = (int)fy;
     int x1 = x0 + 1;
+    int y0 = (int)fy;
     int r0 = y0 * w;
     int r1 = (y0 + 1) * w;
     fx -= (float)x0;
     fy -= (float)y0;
-    float one = lbl_80344CD8[0];
-    int d00 = d[x0 + r0];
-    int d10 = d[x1 + r0];
-    int d11 = d[x1 + r1];
-    int d01 = d[x0 + r1];
-    return (int)((float)d00 * ((one - fx) * (one - fy)) + (float)d10 * (fx * (one - fy))
-               + (float)d11 * (fx * fy) + (float)d01 * ((one - fx) * fy));
+    int d10, d00, d11, d01;
+    d00 = g->d[x0 + r0];
+    d10 = g->d[x1 + r0];
+    d11 = g->d[x1 + r1];
+    d01 = g->d[x0 + r1];
+    float r = (float)d00 * ((1.0f - fx) * (1.0f - fy)) + (float)d10 * (fx * (1.0f - fy))
+               + (float)d11 * (fx * fy) + (float)d01 * ((1.0f - fx) * fy);
+    return (int)r;
 }

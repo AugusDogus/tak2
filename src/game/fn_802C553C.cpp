@@ -15,7 +15,6 @@
 // ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
 // ppcdiff-run: PPC_FEWVALS=2
 // ppcdiff-run: PPC_ARGS=a1=1
-extern "C" const float lbl_80384D58[];
 struct O { char pad[8]; F32 x; char pad2[4]; F32 y; F32 r; };
 extern "C" int fn_802C553C(O* o, float x1, float y1, float x2, float y2) {
     float dy = y2 - y1;
@@ -26,11 +25,10 @@ extern "C" int fn_802C553C(O* o, float x1, float y1, float x2, float y2) {
     float b = ex * dx + ey * dy;
     float a = dx * dx + dy * dy;
     float disc = b * b - a * c;
-    if (!(disc >= lbl_80384D58[0])) return 0;
-    if (!(b < lbl_80384D58[0])) return b * b <= disc;
+    if (!(disc >= 0.0f)) return 0;
+    if (!(b < 0.0f)) return b * b <= disc;
     float s = a + b;
     int r = 0;
-    if (s >= lbl_80384D58[0]) return 1;
-    if (s * s > disc) return r;
-    return 1;
+    if (s >= 0.0f || s * s <= disc) r = 1;
+    return r;
 }

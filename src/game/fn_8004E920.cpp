@@ -1,45 +1,4 @@
 #include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
-extern "C" {
-// gptr=lbl_80404EDC gptr=lbl_80404F64 gptr=lbl_804055C4
-extern GP(char) lbl_80404F64;               // game globals (+0x388c: menu data, +0x38f4: sound table)
-extern GP(char) lbl_80404EDC;               // front-end state (+0xf0: player count - 1)
-extern GP(char) lbl_804055C4;               // pad manager
-extern F32 lbl_8034E228[];
-extern char lbl_8034E1FC[], lbl_803D5340[], lbl_803D525C[];
-int fn_802ABAD4(char*, int, char*);
-int fn_8004E918(void);
-int fn_8004E740(void);
-void fn_802CDD90(char*, int, float);
-void fn_800682D0(char*, int, int, int);
-void fn_801CA6EC(char*, int, int, int, int);
-int fn_801AB198(char*);
-void fn_8006A5AC(char*);
-int fn_8003CF38(int);
-int fn_8003D034(int);
-}
-
-#define VTHIS(o, vo, d) ((char*)(o) + F(S16, F(GP(char), o, vo), d))
-#define VFN(R, args, o, vo, d) PORT_FNAT(R, args, F(GP(char), o, vo), (d) + 4)
-// Pad controller object: vptr at +0xe8; entry 3 asks whether it is connected.
-#define CONNECTED(c) VFN(int, (char*), c, 0xe8, 0x20)(VTHIS(c, 0xe8, 0x20))
-// Pad manager (vptr at +0): 4 Assign(port, ctl), 6 Active(port), 7 Busy(ctl), 9 Count(), 10 State(port), 11 Get(ctl).
-static inline void Assign(int p, int c) { char* o = lbl_804055C4; VFN(void, (char*, int, int), o, 0, 0x28)(VTHIS(o, 0, 0x28), p, c); }
-static inline int Active(int p) { char* o = lbl_804055C4; return VFN(int, (char*, int), o, 0, 0x38)(VTHIS(o, 0, 0x38), p); }
-static inline int Busy(int c) { char* o = lbl_804055C4; return VFN(int, (char*, int), o, 0, 0x40)(VTHIS(o, 0, 0x40), c); }
-static inline unsigned Count() { char* o = lbl_804055C4; return VFN(unsigned, (char*), o, 0, 0x50)(VTHIS(o, 0, 0x50)); }
-static inline char* State(int p) { char* o = lbl_804055C4; return VFN(char*, (char*, int), o, 0, 0x58)(VTHIS(o, 0, 0x58), p); }
-static inline char* Get(int c) { char* o = lbl_804055C4; return VFN(char*, (char*, int), o, 0, 0x60)(VTHIS(o, 0, 0x60), c); }
-// Extras menu object: vptr at +0xc4, entries 5..9 are the pad button handlers.
-#define MENU(m, k, i) VFN(void, (char*, int), m, 0xc4, 0x30 + 8 * (k))(VTHIS(m, 0xc4, 0x30 + 8 * (k)), i)
-static inline int Edge(char* s, int a, int b) {
-    int e = 0;
-    if (F(S32, s, a) == 0) e = F(S32, s, b) == 1;
-    return e;
-}
-
-#define G() F(GP(char), lbl_80404F64, 0x388c)
-
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000 PPC_RET=fn_802ABAD4=3,fn_8004E918=0,fn_8004E740=0,V@93000050=2,V@93000058=0x92600000,V@93000060=0x92500000,fn_8003CF38=0,fn_8003D034=0 PPC_RETSEQ=V@93000038=1,V@93000040=0,V@93100020=1,fn_801AB198=0/1 PPC_POKE=0x80404F64=0x92300000,0x9230388c=0x92310000,0x923038f4=0x92320000,0x9237cf30=1,0x9237cf28=0,0x9237cf2c=0,0x9239ae00=0xffffffff,0x80404EDC=0x92330000,0x923300f0=0,0x9233014c=0x77,0x804055C4=0x92400000,0x92000078=0,0x920000c0=0x3f800000,0x803D5268=0x384,0x92400000=0x92410000,0x92410028=0,0x92410038=0,0x92410040=0,0x92410050=0,0x92410058=0,0x92410060=0,0x9241002c=0x93000028,0x9241003c=0x93000038,0x92410044=0x93000040,0x92410054=0x93000050,0x9241005c=0x93000058,0x92410064=0x93000060,0x925000e8=0x92510000,0x92510020=0,0x92510024=0x93100020,0x920000c4=0x92010000,0x92010030=0,0x92010038=0,0x92010040=0,0x92010048=0,0x92010050=0,0x92010034=0x93200030,0x9201003c=0x93200038,0x92010044=0x93200040,0x9201004c=0x93200048,0x92010054=0x93200050,0x92600030=0,0x92600034=1,0x92600038=0,0x9260003c=1,0x92600040=0,0x92600044=1
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000 PPC_RET=fn_802ABAD4=3,fn_8004E918=0,fn_8004E740=1,V@93000050=2,V@93000058=0x92600000,V@93000060=0x92500000,fn_8003CF38=0,fn_8003D034=0 PPC_RETSEQ=V@93000038=1,V@93000040=0,V@93100020=1,fn_801AB198=0/1 PPC_POKE=0x80404F64=0x92300000,0x9230388c=0x92310000,0x923038f4=0x92320000,0x9237cf30=1,0x9237cf28=0,0x9237cf2c=0,0x9239ae00=0xffffffff,0x80404EDC=0x92330000,0x923300f0=0,0x9233014c=0x77,0x804055C4=0x92400000,0x92000078=0,0x920000c0=0x3f800000,0x803D5268=0x21,0x92400000=0x92410000,0x92410028=0,0x92410038=0,0x92410040=0,0x92410050=0,0x92410058=0,0x92410060=0,0x9241002c=0x93000028,0x9241003c=0x93000038,0x92410044=0x93000040,0x92410054=0x93000050,0x9241005c=0x93000058,0x92410064=0x93000060,0x925000e8=0x92510000,0x92510020=0,0x92510024=0x93100020,0x920000c4=0x92010000,0x92010030=0,0x92010038=0,0x92010040=0,0x92010048=0,0x92010050=0,0x92010034=0x93200030,0x9201003c=0x93200038,0x92010044=0x93200040,0x9201004c=0x93200048,0x92010054=0x93200050,0x92600030=0,0x92600034=1,0x92600038=0,0x9260003c=1,0x92600040=0,0x92600044=1
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000 PPC_RET=fn_802ABAD4=3,fn_8004E918=1,fn_8004E740=0,V@93000050=2,V@93000058=0x92600000,V@93000060=0x92500000,fn_8003CF38=0,fn_8003D034=0 PPC_RETSEQ=V@93000038=1,V@93000040=0,V@93100020=1,fn_801AB198=0/1 PPC_POKE=0x80404F64=0x92300000,0x9230388c=0x92310000,0x923038f4=0x92320000,0x9237cf30=1,0x9237cf28=0,0x9237cf2c=0,0x9239ae00=0xffffffff,0x80404EDC=0x92330000,0x923300f0=0,0x9233014c=0x77,0x804055C4=0x92400000,0x92000078=0,0x920000c0=0x3f800000,0x803D5268=0xfa0,0x92400000=0x92410000,0x92410028=0,0x92410038=0,0x92410040=0,0x92410050=0,0x92410058=0,0x92410060=0,0x9241002c=0x93000028,0x9241003c=0x93000038,0x92410044=0x93000040,0x92410054=0x93000050,0x9241005c=0x93000058,0x92410064=0x93000060,0x925000e8=0x92510000,0x92510020=0,0x92510024=0x93100020,0x920000c4=0x92010000,0x92010030=0,0x92010038=0,0x92010040=0,0x92010048=0,0x92010050=0,0x92010034=0x93200030,0x9201003c=0x93200038,0x92010044=0x93200040,0x9201004c=0x93200048,0x92010054=0x93200050,0x92600030=0,0x92600034=1,0x92600038=0,0x9260003c=1,0x92600040=0,0x92600044=1
@@ -110,73 +69,140 @@ static inline int Edge(char* s, int a, int b) {
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000 PPC_RET=fn_802ABAD4=3,fn_8004E918=0,fn_8004E740=0,V@93000050=2,V@93000058=0x92600000,V@93000060=0x92500000,fn_8003CF38=0,fn_8003D034=0 PPC_RETSEQ=V@93000038=1/1,V@93000040=0,V@93100020=1,fn_801AB198=1/1 PPC_POKE=0x80404F64=0x92300000,0x9230388c=0x92310000,0x923038f4=0x92320000,0x9237cf30=0,0x9237cf28=0,0x9237cf2c=0,0x9239ae00=0xffffffff,0x80404EDC=0x92330000,0x923300f0=1,0x9233014c=0x77,0x804055C4=0x92400000,0x92000078=0,0x920000c0=0x3f800000,0x803D5268=0x384,0x92400000=0x92410000,0x92410028=0,0x92410038=0,0x92410040=0,0x92410050=0,0x92410058=0,0x92410060=0,0x9241002c=0x93000028,0x9241003c=0x93000038,0x92410044=0x93000040,0x92410054=0x93000050,0x9241005c=0x93000058,0x92410064=0x93000060,0x925000e8=0x92510000,0x92510020=0,0x92510024=0x93100020,0x920000c4=0x92010000,0x92010030=0,0x92010038=0,0x92010040=0,0x92010048=0,0x92010050=0,0x92010034=0x93200030,0x9201003c=0x93200038,0x92010044=0x93200040,0x9201004c=0x93200048,0x92010054=0x93200050,0x92600030=0,0x92600034=0,0x92600038=0,0x9260003c=1,0x92600040=1,0x92600044=1
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000 PPC_RET=fn_802ABAD4=3,fn_8004E918=0,fn_8004E740=0,V@93000050=2,V@93000058=0x92600000,V@93000060=0x92500000,fn_8003CF38=0,fn_8003D034=0 PPC_RETSEQ=V@93000038=1/1,V@93000040=0,V@93100020=1,fn_801AB198=0/0 PPC_POKE=0x80404F64=0x92300000,0x9230388c=0x92310000,0x923038f4=0x92320000,0x9237cf30=0,0x9237cf28=0,0x9237cf2c=0,0x9239ae00=0xffffffff,0x80404EDC=0x92330000,0x923300f0=1,0x9233014c=0x77,0x804055C4=0x92400000,0x92000078=0,0x920000c0=0x42c80000,0x803D5268=0xfa0,0x92400000=0x92410000,0x92410028=0,0x92410038=0,0x92410040=0,0x92410050=0,0x92410058=0,0x92410060=0,0x9241002c=0x93000028,0x9241003c=0x93000038,0x92410044=0x93000040,0x92410054=0x93000050,0x9241005c=0x93000058,0x92410064=0x93000060,0x925000e8=0x92510000,0x92510020=0,0x92510024=0x93100020,0x920000c4=0x92010000,0x92010030=0,0x92010038=0,0x92010040=0,0x92010048=0,0x92010050=0,0x92010034=0x93200030,0x9201003c=0x93200038,0x92010044=0x93200040,0x9201004c=0x93200048,0x92010054=0x93200050,0x92600030=0,0x92600034=0,0x92600038=0,0x9260003c=1,0x92600040=1,0x92600044=1
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000 PPC_RET=fn_802ABAD4=3,fn_8004E918=0,fn_8004E740=0,V@93000050=2,V@93000058=0x92600000,V@93000060=0x92500000,fn_8003CF38=0,fn_8003D034=0 PPC_RETSEQ=V@93000038=1/1,V@93000040=0,V@93100020=1,fn_801AB198=0/1 PPC_POKE=0x80404F64=0x92300000,0x9230388c=0x92310000,0x923038f4=0x92320000,0x9237cf30=0,0x9237cf28=0,0x9237cf2c=0,0x9239ae00=0xffffffff,0x80404EDC=0x92330000,0x923300f0=1,0x9233014c=0x77,0x804055C4=0x92400000,0x92000078=0,0x920000c0=0x41200000,0x803D5268=0xfa0,0x92400000=0x92410000,0x92410028=0,0x92410038=0,0x92410040=0,0x92410050=0,0x92410058=0,0x92410060=0,0x9241002c=0x93000028,0x9241003c=0x93000038,0x92410044=0x93000040,0x92410054=0x93000050,0x9241005c=0x93000058,0x92410064=0x93000060,0x925000e8=0x92510000,0x92510020=0,0x92510024=0x93100020,0x920000c4=0x92010000,0x92010030=0,0x92010038=0,0x92010040=0,0x92010048=0,0x92010050=0,0x92010034=0x93200030,0x9201003c=0x93200038,0x92010044=0x93200040,0x9201004c=0x93200048,0x92010054=0x93200050,0x92600030=0,0x92600034=0,0x92600038=0,0x9260003c=1,0x92600040=1,0x92600044=1
+#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+struct Ctl {
+    char data[0xe8];
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int Pressed();   // vtable +0x20
+};
+struct Pad {
+    char pad[0x30];
+    S32 x30, x34;
+    S32 x38, x3c;
+    S32 x40, x44;
+    char pad2[0xe4 - 0x48];
+    S32 rumbling;
+    int Edge30() { return !x30 && x34 == 1; }
+    int Edge38() { return !x38 && x3c == 1; }
+    int Edge40() { return !x40 && x44 == 1; }
+};
+struct Pads {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void Assign(int, unsigned int);   // vtable +0x28
+    virtual void s5();
+    virtual int Connected(int);   // vtable +0x38
+    virtual int Busy(unsigned int);   // vtable +0x40
+    virtual void s8();
+    virtual unsigned int Count();   // vtable +0x50
+    virtual Pad* Get(int);   // vtable +0x58
+    virtual Ctl* Controller(unsigned int);   // vtable +0x60
+};
+struct Menu {
+    char pad[0x78];
+    S32 x78;
+    char pad2[0xc0 - 0x7c];
+    F32 idle;
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void Left(int);   // vtable +0x30
+    virtual void Right(int);   // vtable +0x38
+    virtual void Select(int);   // vtable +0x40
+    virtual void Back(int);   // vtable +0x48
+    virtual void Extra(int);   // vtable +0x50
+};
+struct Hud { char pad[0xf0]; S32 xf0; char pad2[0x14c - 0xf4]; S32 rumble2; };
+struct Timer { S32 a, b, c; U32 ms; };
+struct Front {
+    char pad[0x61f28];
+    char panel[0x6cf28 - 0x61f28];
+    S32 x6cf28, x6cf2c, x6cf30;
+    char pad2[0x8ae00 - 0x6cf34];
+    S32 x8ae00;
+};
+struct Game { char pad[0x388c]; GP(Front) front; char pad2[0x38f4 - 0x3890]; GP(char) sounds; };
+extern "C" {
+extern GP(Game) lbl_80404F64;              // game globals
+extern GP(Hud) lbl_80404EDC;               // HUD (+0xf0: player count - 1)
+extern GP(Pads) lbl_804055C4;              // pad manager
+extern Timer lbl_803D525C;                 // frame timer
+extern char lbl_8034E1FC[], lbl_803D5340[];
+int fn_802ABAD4(char*, int, char*);
+int fn_8004E918(void);
+int fn_8004E740(void);
+void fn_802CDD90(void*, float, int);
+void fn_800682D0(void*, int, int, int);
+int fn_801CA6EC(void*, int, int, int, int);
+int fn_801AB198(void*);
+void fn_8006A5AC(void*);
+int fn_8003CF38(int);
+int fn_8003D034(int);
+}
+
 // Extras menu tick: finish a pending transition, else hand pad presses to the menu per port.
-extern "C" void fn_8004E920(char* t) {
-    char* m = t;
-    int st = fn_802ABAD4(F(GP(char), lbl_80404F64, 0x38f4) + 0x1c, 3, lbl_8034E1FC);
-    int a = F(S32, G() + 0x70000, -0x30d0);
-    if (a) {
+extern "C" void fn_8004E920(Menu* m) {
+    int st = fn_802ABAD4(lbl_80404F64->sounds + 0x1c, 3, lbl_8034E1FC);
+    if (lbl_80404F64->front->x6cf30) {
         if (fn_8004E918()) {
-            fn_802CDD90(G() + 0x60000 + 0x1f28, 0, 0.2f);
+            fn_802CDD90(lbl_80404F64->front->panel, 0.2f, 0);
             fn_800682D0(lbl_80404F64, 0, 0, 1);
-            F(S32, G() + 0x70000, -0x30d0) = 0;
-            MENU(m, 3, 0);
+            lbl_80404F64->front->x6cf30 = 0;
+            m->Back(0);
         }
         if (fn_8004E740()) {
-            fn_802CDD90(G() + 0x60000 + 0x1f28, 0, 0.2f);
+            fn_802CDD90(lbl_80404F64->front->panel, 0.2f, 0);
             fn_800682D0(lbl_80404F64, 0, 0, 1);
-            F(S32, G() + 0x70000, -0x30d0) = 0;
-            F(S32, lbl_80404EDC, 0xf0) = 0;
+            lbl_80404F64->front->x6cf30 = 0;
+            lbl_80404EDC->xf0 = 0;
             fn_801CA6EC(lbl_803D5340, 0x80157, 0, 0, 0);
         }
         return;
     }
-    char* g7 = G() + 0x70000;
-    if (F(S32, g7, -0x30d8) != 0 || F(S32, g7, -0x30d4) != 0) {
-        if (F(S32, g7, -0x30d4) != 0) F(S32, g7, -0x30d4) = a;
+    if (lbl_80404F64->front->x6cf28 || lbl_80404F64->front->x6cf2c) {
+        if (lbl_80404F64->front->x6cf2c) lbl_80404F64->front->x6cf2c = 0;
         return;
     }
-    if (F(S32, t, 0x78) != 0) return;
-    if (F(S32, G() + 0x90000, -0x5200) != -1) return;
-    int i = 0;
-    if (F(S32, lbl_80404EDC, 0xf0) + 1 <= 0) return;
-    char* tick = lbl_803D525C;
-    do {
-        int next = i + 1;
-        if (!Active(i)) {
-            if (st != 3) goto skip;
+    if (m->x78) return;
+    if (lbl_80404F64->front->x8ae00 != -1) return;
+    for (int i = 0; i < lbl_80404EDC->xf0 + 1; i++) {
+        if (!lbl_804055C4->Connected(i)) {
+            if (st != 3) continue;
             int found = 0;
-            for (unsigned j = 0; j < Count(); j++) {
-                if (Busy(j)) continue;
-                char* c = Get(j);
-                if (CONNECTED(c) && fn_801AB198(c)) {
-                    found = 1;
-                    Assign(i, j);
-                    fn_8006A5AC(lbl_80404F64);
-                    if (i == 1) F(S32, State(1), 0xe4) = F(S32, lbl_80404EDC, 0x14c);
-                    break;
+            for (unsigned int j = 0; j < lbl_804055C4->Count(); j++) {
+                if (!lbl_804055C4->Busy(j)) {
+                    Ctl* c = lbl_804055C4->Controller(j);
+                    if (c->Pressed() && fn_801AB198(c)) {
+                        lbl_804055C4->Assign(i, j);
+                        found = 1;
+                        fn_8006A5AC(lbl_80404F64);
+                        if (i == 1) lbl_804055C4->Get(1)->rumbling = lbl_80404EDC->rumble2;
+                        break;
+                    }
                 }
             }
-            if (!found) goto skip;
+            if (!found) continue;
         }
-        {
-            char* s = State(i);
-            if (!s) goto skip;
-            if (i == 1 && st != 3) goto skip;
-            float dt = (float)F(U32, tick, 0xc) * 0.001f;
-            if (!fn_801AB198(s)) F(F32, t, 0xc0) += dt;
-            else F(F32, t, 0xc0) = 0.0f;
-            if (F(F32, t, 0xc0) > lbl_8034E228[0]) {
-                fn_801CA6EC(lbl_803D5340, 0x80145, i, 0, 0);
-                F(F32, t, 0xc0) = 0.0f;
-            }
-            if (fn_8003CF38(i)) MENU(m, 0, i);
-            else if (fn_8003D034(i)) MENU(m, 1, i);
-            else if (Edge(s, 0x40, 0x44)) MENU(m, 2, i);
-            else if (Edge(s, 0x30, 0x34)) MENU(m, 3, i);
-            else if (Edge(s, 0x38, 0x3c)) MENU(m, 4, i);
+        Pad* p = lbl_804055C4->Get(i);
+        if (!p) continue;
+        if (i == 1 && st != 3) continue;
+        float dt = (float)lbl_803D525C.ms * 0.001f;
+        if (!fn_801AB198(p)) m->idle += dt;
+        else m->idle = 0.0f;
+        if (m->idle > 30.0f) {
+            fn_801CA6EC(lbl_803D5340, 0x80145, i, 0, 0);
+            m->idle = 0.0f;
         }
-    skip:
-        i = next;
-    } while (i < F(S32, lbl_80404EDC, 0xf0) + 1);
+        if (fn_8003CF38(i)) m->Left(i);
+        else if (fn_8003D034(i)) m->Right(i);
+        else if (p->Edge40()) m->Select(i);
+        else if (p->Edge30()) m->Back(i);
+        else if (p->Edge38()) m->Extra(i);
+    }
 }

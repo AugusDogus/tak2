@@ -20,29 +20,36 @@ struct Pads {
     virtual void v9();
     virtual PadState* Get(int);     // vtable +0x58
 };
-struct Clock {
-    char pad[0x28];
-    F32 rate;                     // +0x28
-    char pad2[0x10];
-    S32 mode;                       // +0x3c
-    S32 steps;                      // +0x40
+// Frame clock: SetMode undoes the scaling of the old mode, then enters the new one (the entry code of modes 1 and 2 is unused here).
+struct Fade {
+    char pad[0x28]; F32 level; char pad2c[0x3c - 0x2c]; S32 mode; S32 steps;
+    void SetMode(int m, int n = 0)
+    {
+        switch (mode) {
+        case 0: level = 0.017f; break;
+        case 1: for (int i = 0; i < steps; i++) level = level * 2.0f; break;
+        case 2: for (int i = 0; i < steps; i++) level = level * 0.5f; break;
+        }
+        switch (m) {
+        case 3: mode = 3; break;
+        case 0: mode = 0; level = 0.0f; break;
+        case 1: mode = 1; steps = n; for (int i = 0; i < steps; i++) level = level * 0.5f; break;
+        case 2: mode = 2; steps = n; for (int i = 0; i < steps; i++) level = level * 2.0f; break;
+        }
+    }
 };
+struct Hud { char pad[0x13c]; F32 musicVol; };
+struct Game { char pad[0x3fc]; F32 fadeA; F32 pad400; F32 fadeB; char pad408[0x388c - 0x408]; GP(void) hud; };
 extern "C" {
 extern char lbl_803D5340[];             // message dispatcher
 extern S32 lbl_803D5298[];              // skip-allowed flag
 extern GP(Pads) lbl_804055C4;
-extern char* const lbl_80404F64;              // game globals
-extern GP(char) lbl_80404EDC;              // HUD
+extern GP(Game) lbl_80404F64;              // game globals
+extern GP(Hud) lbl_80404EDC;              // HUD
 extern GP(char) lbl_8040572C;              // spawn point table (0xe0-byte entries)
 extern GP(char) lbl_80405788;
-extern Clock lbl_803D525C;
+extern Fade lbl_803D525C;
 extern F32 lbl_803D5278[];            // frame time
-extern const F32 lbl_8034BDD0[];      // 0.0
-extern const F32 lbl_8034BDD4[];      // 0.017
-extern const F32 lbl_8034BDD8[];      // 0.5
-extern const F32 lbl_8034BDDC[];      // 1.0
-extern const F32 lbl_8034BDE0[];      // 0.2
-extern const F32 lbl_8034BDE4[];      // 0.3
 void fn_801CA6EC(void*, int, void*, void*, void*);   // broadcast message
 int fn_8003B160(char*);                 // finish starting
 int fn_8003B564(char*, int);            // end
@@ -94,7 +101,7 @@ extern "C" void fn_8003BDDC(char* p) {
         F(unsigned, p, 0x4c) &= ~0x4000;
         if (F(char, p, 0x80)) {
             fn_80260484(lbl_80405788 + 0xcc);
-            if (fn_80261180(lbl_80405788 + 0xcc, p + 0x80, fn_8003C24C, 0, p, 0, lbl_8034BDD0[0], lbl_8034BDD0[0])) {
+            if (fn_80261180(lbl_80405788 + 0xcc, p + 0x80, fn_8003C24C, 0, p, 0, 0.0f, 0.0f)) {
                 F(unsigned, p, 0x4c) |= 0x8000;
                 F(unsigned, p, 0xa0) = fn_801BC6C4() + 3000;
             }
@@ -112,25 +119,12 @@ extern "C" void fn_8003BDDC(char* p) {
         if (!(F(unsigned, p, 0x4c) & 0x100)) fn_8003B8E8(p);
         fn_802152F4(lbl_8040572C + F(int, p, 0x64) * 0xe0, 0);
         fn_8003BAA0(p);
-        fn_8005F40C(F(void*, lbl_80404F64, 0x388c));
-        Clock* k = &lbl_803D525C;
-        switch (k->mode) {
-        case 0:
-            k->rate = lbl_8034BDD4[0];
-            break;
-        case 1:
-            for (int i = 0; i < k->steps; i++) k->rate += k->rate;
-            break;
-        case 2:
-            for (int i = 0; i < k->steps; i++) k->rate *= lbl_8034BDD8[0];
-            break;
-        }
-        k->mode = 3;
-        char* g = lbl_80404F64;
-        F(float, g, 0x3fc) = lbl_8034BDDC[0];
-        F(float, g, 0x404) = lbl_8034BDDC[0];
-        fn_8025BC0C(lbl_80405788, F(float, lbl_80404EDC, 0x13c));
-        if (F(char, p, 0x80)) fn_8006D900(lbl_80404F64, lbl_8034BDE0[0], lbl_8034BDE4[0], 1, 1);
+        fn_8005F40C(lbl_80404F64->hud);
+        lbl_803D525C.SetMode(3);
+        lbl_80404F64->fadeB = 1.0f;
+        lbl_80404F64->fadeA = 1.0f;
+        fn_8025BC0C(lbl_80405788, lbl_80404EDC->musicVol);
+        if (F(char, p, 0x80)) fn_8006D900(lbl_80404F64, 0.2f, 0.3f, 1, 1);
         if (F(unsigned, p, 0x4c) & 0x4000000) fn_8029BD18(2);
         F(unsigned, p, 0x4c) |= 0x10000;
     }

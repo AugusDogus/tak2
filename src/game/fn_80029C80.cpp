@@ -10,8 +10,6 @@ int fn_80214620(void*, int);             // camera mode switch
 char* fn_8021467C(void*, int);           // camera mode object
 void fn_80102178(void*, void*);          // set look target
 void fn_80102158(void*, Vec3f*);         // set look offset
-
-extern F32 lbl_80347330[];
 void fn_8006DB70(int);
 }
 static inline void CopyMtx(Mtx33& d, const Mtx33& s) {
@@ -46,18 +44,17 @@ extern "C" void fn_80029C80(char* a, void* b) {
     float z = fn_802AB6B8(a, b);
     char* p = Player0();
     char* cam = F(char*, p, 0x5bc4);
-    float zero = lbl_80347330[0];
-    Vec3f v(zero, zero, zero);
-    Vec3f* pv = &v;
-    v = ((Look*)(p + 0x190))->Point(*pv);
-    Vec3f m(x, pv->y, z);
-    Vec3f c(x, pv->y, z);
-    m = *pv - m;
+    Vec3f v(0.0f, 0.0f, 0.0f);
+    Vec3f& rv = v;
+    v = ((Look*)(p + 0x190))->Point(rv);
+    Vec3f m(x, rv.y, z);
+    Vec3f c(x, rv.y, z);
+    m = rv - m;
     v = c - m;
-    pv->y += dy;
-    if (fn_80214620(cam + 0x70, 6)) CamRestart(cam, zero);
+    rv.y += dy;
+    if (fn_80214620(cam + 0x70, 6)) CamRestart(cam, 0.0f);
     void* look = F(void*, cam, 0x80);
     fn_80102178(look, p);
-    fn_80102158(look, pv);
+    fn_80102158(look, &v);
     fn_8006DB70(2);
 }

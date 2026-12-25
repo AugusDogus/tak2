@@ -1,18 +1,41 @@
 #include "port/types.h"
 #define F(T, p, off) PORT_F(T, p, off)
+struct PadState {
+    char pad[0x40];
+    S32 held;                       // +0x40
+    S32 count;                      // +0x44
+    int Pressed() {
+        int r = 0;
+        if (!held) r = count == 1;
+        return r;
+    }
+};
+struct SaveTable {
+    char pad[0x60];
+    S32 empty[3];                   // +0x60
+    int Empty(int i) { return empty[i]; }
+};
+struct Hud { char pad[0x54a4]; GP(SaveTable) saves; };
+struct Menu {
+    char pad[0xc8f4];
+    char list[0xab0c];              // +0xc8f4
+    char page[0xacf8];              // +0x17400
+    char slots[0x196b8];            // +0x220f8 (part of the page)
+    char confirm[0x5c80];           // +0x3b7b0
+    char question[0x1ec];           // +0x41430 (part of the confirm panel)
+    char buttons[0x5030];           // +0x4161c
+    S32 cardStatus;                 // +0x4664c
+};
 extern "C" {
 // gptr=lbl_80404EDC
 extern char* lbl_804055C4;               // pad manager
 extern char* lbl_804055C0;               // memory card manager
-extern char* lbl_80404EDC;               // front-end state (+0x54a4: save slot table)
-extern F32 lbl_8034D368[], lbl_8034D36C[], lbl_8034D370[], lbl_8034D374[], lbl_8034D378[], lbl_8034D37C[], lbl_8034D380[], lbl_8034D384[], lbl_8034D388[], lbl_8034D38C[], lbl_8034D390[], lbl_8034D394[], lbl_8034D398[], lbl_8034D39C[], lbl_8034D3A0[];
-extern char lbl_8034C650[], lbl_8034C63C[], lbl_8034D2A8[], lbl_8034D358[], lbl_8034D118[], lbl_8034D11C[];
-extern char lbl_8034CC14[], lbl_8034CC1C[], lbl_8034CC24[];
+extern GP(Hud) lbl_80404EDC;               // front-end state (+0x54a4: save slot table)
 int fn_802CE0CC(char*);                  // widget is active/hovered
 int fn_802CF198(char*);                  // current entry of a list widget
 int fn_8003CD40(int); int fn_8003CE3C(int); int fn_8003CF38(int); int fn_8003D034(int);
 int fn_8003D130(int); int fn_8003D1BC(int);   // pad button edges
-void fn_801C09A4(char*, int, float, float);   // play a sound
+void fn_801C09A4(const char*, int, float, float);   // play a sound
 void fn_802CDD90(char*, int, float);
 char* fn_802CE570(char*);                // texture bank of a widget
 void fn_802D24E4(char*, char*, int, int, int, int);
@@ -29,7 +52,7 @@ void fn_802CE048(char*, float, float, float);
 void fn_802CE0A8(char*, int, int, int, int);
 void fn_802CED3C(char*, float, float, float);
 void fn_802D32EC(char*, float, float, float, float);
-void fn_802CE8B8(char*, char*, int);
+void fn_802CE8B8(char*, const char*, int);
 void fn_802CF0E8(char*, int);
 void fn_802CF558(char*, int);
 void fn_802CDA1C(char*, int, float);
@@ -38,7 +61,7 @@ void fn_802D31F4(char*, int);
 void fn_802CEAD4(char*, int);
 void fn_802CF0D8(char*, void (*)(void), void*);
 void fn_802CEE34(char*, float, float, float, float);
-void fn_802C8A1C(char*, int, char*, void*, int);
+void fn_802C8A1C(char*, int, const char*, void*, int);
 void fn_802C8BDC(char*, float, float, float);
 void fn_800463DC(void);                  // confirm-panel callback
 }
@@ -47,35 +70,34 @@ void fn_800463DC(void);                  // confirm-panel callback
 // Menu widget (vptr at +0x198): entries 0x3b0..0x3d8 are the pad button handlers, 0x468 refreshes, 0x4a8 handles a command.
 #define VTHIS(o, vo, d) ((char*)(o) + F(S16, F(char*, o, vo), d))
 #define VFN(R, args, o, vo, d) PORT_FNAT(R, args, F(char*, o, vo), (d) + 4)
-#define PADS(d) VFN(char*, (char*, int), lbl_804055C4, 0, d)(VTHIS(lbl_804055C4, 0, d), 0)
 #define PAN(o, d) VFN(void, (char*), o, 0x198, d)(VTHIS(o, 0x198, d))
 #define CMD(o, id) VFN(void, (char*, int), o, 0x198, 0x4a8)(VTHIS(o, 0x198, 0x4a8), id)
 
-#define K(n) lbl_8034##n[0]
+static inline PadState* GetPad(int i) {
+    if (VFN(int, (char*, int), lbl_804055C4, 0, 0x38)(VTHIS(lbl_804055C4, 0, 0x38), i))
+        return VFN(PadState*, (char*, int), lbl_804055C4, 0, 0x58)(VTHIS(lbl_804055C4, 0, 0x58), i);
+    return 0;
+}
 
 // Memory card screen update: the active widget (list, slot panel or confirm panel) gets the pad
 // presses; confirming a slot builds the confirm panel; the card status change cancels/refreshes.
-extern "C" void fn_8004577C(char* p) {
-    char* wA = p + 0x10000 - 0x370c;
-    char* wB = p + 0x10000 + 0x7400;
-    char* wC = p + 0x40000 - 0x4850;
-    char* wD = p + 0x20000 + 0x20f8;
-    char* pad = 0;
-    if (PADS(0x38)) pad = PADS(0x58);
+extern "C" void fn_8004577C(Menu* p) {
+    PadState* pad = GetPad(0);
     if (!pad) return;
     char* sel = 0;
-    if (fn_802CE0CC(wA)) sel = wA;
-    if (fn_802CE0CC(wB)) sel = wD;
-    if (fn_802CE0CC(wC)) sel = wC;
+    if (fn_802CE0CC(p->list)) sel = p->list;
+    char* page = p->page;
+    if (fn_802CE0CC(page)) sel = p->slots;
+    char* confirm = p->confirm;
+    if (fn_802CE0CC(confirm)) sel = confirm;
     if (!sel) return;
-    int isD = sel == wD;
-    int idx0 = fn_802CF198(wD);
+    int old = fn_802CF198(p->slots);
     if (fn_8003CD40(0)) {
-        fn_801C09A4(lbl_8034C650, 0, K(D368), K(D36C));
+        fn_801C09A4("menu_up", 0, 1.0f, 2.0f);
         PAN(sel, 0x3b0);
     }
     if (fn_8003CE3C(0)) {
-        fn_801C09A4(lbl_8034C63C, 0, K(D368), K(D36C));
+        fn_801C09A4("menu_down", 0, 1.0f, 2.0f);
         PAN(sel, 0x3b8);
     }
     if (fn_8003CF38(0)) PAN(sel, 0x3c0);
@@ -85,54 +107,49 @@ extern "C" void fn_8004577C(char* p) {
         PAN(sel, 0x3d8);
         return;
     }
-    int edge = 0;
-    if (F(S32, pad, 0x40) == 0) edge = F(S32, pad, 0x44) == 1;
-    if (isD && edge) {
-        int cur = fn_802CF198(sel);
-        int k = cur - 0x210;
-        if (F(S32, F(GP(char), lbl_80404EDC, 0x54a4) + 0x60, k * 4) == 0 && k <= 2) {
-            int n = cur - 0x20f;
-            char* sprite = p + 0x40000 + 0x161c;
-            fn_802CDD90(wB, 0, K(D370));
-            fn_802D24E4(wC, fn_802CE570(wB), 9, 0, 1, 1);
-            fn_802CED68(wC, fn_802D6284(lbl_8034D2A8, n));
-            fn_802D8B10(p + 0x40000 + 0x1430, fn_802D405C(wC) * K(D374));
-            fn_802CEDB0(wC, K(D378), K(D37C), K(D380));
-            fn_802CEE10(wC, 1, 0xff, 2, 2);
-            fn_802CED8C(wC, K(D368), K(D384), K(D388), K(D368));
-            fn_802CDFF0(wC, fn_802D6284(lbl_8034D358, n));
-            fn_802CE024(wC, K(D38C), K(D390), K(D394), K(D368));
-            fn_802CE048(wC, K(D398), K(D37C), K(D380));
-            fn_802CE0A8(wC, 1, 0xff, 2, 2);
-            fn_802CED3C(wC, K(D398), K(D37C), K(D39C));
-            fn_802D32EC(wC, K(D39C), K(D39C), K(D39C), K(D39C));
-            fn_802CE8B8(wC, lbl_8034D118, 0x206);
-            fn_802CE8B8(wC, lbl_8034D11C, 0x207);
-            fn_802CF0E8(wC, 0x207);
-            fn_802CF558(wC, 1);
-            fn_802CDA1C(wC, 0, K(D384));
-            fn_802CD864(wC, 1);
-            fn_802D31F4(wC, 0xf000);
-            fn_802CEAD4(wC, 0x207);
-            fn_802CF0D8(wC, fn_800463DC, p);
-            fn_802CEE34(wC, K(D3A0), K(D3A0), K(D39C), K(D398));
-            fn_802C8A1C(sprite, 0, lbl_8034CC14, fn_802CE570(wB), 0x12);
-            fn_802C8A1C(sprite, 1, lbl_8034CC1C, fn_802CE570(wB), 0x17);
-            fn_802C8A1C(sprite, 2, lbl_8034CC24, fn_802CE570(wB), 0x18);
-            fn_802C8BDC(sprite, K(D378), K(D37C), K(D39C));
+    if (sel == p->slots && pad->Pressed()) {
+        int k = fn_802CF198(sel) - 0x210;
+        if (!lbl_80404EDC->saves->Empty(k) && k <= 2) {
+            fn_802CDD90(page, 0, 0.2f);
+            fn_802D24E4(confirm, fn_802CE570(page), 9, 0, 1, 1);
+            fn_802CED68(confirm, fn_802D6284("Do you really want to delete Game %d?", k + 1));
+            fn_802D8B10(p->question, fn_802D405C(confirm) * 0.8f);
+            fn_802CEDB0(confirm, 32.0f, -4.0f, 0.5f);
+            fn_802CEE10(confirm, 1, 0xff, 2, 2);
+            fn_802CED8C(confirm, 1.0f, 0.75f, 0.3f, 1.0f);
+            fn_802CDFF0(confirm, fn_802D6284("Delete Game %d", k + 1));
+            fn_802CE024(confirm, 0.82f, 0.48f, 0.14f, 1.0f);
+            fn_802CE048(confirm, 48.0f, -4.0f, 0.5f);
+            fn_802CE0A8(confirm, 1, 0xff, 2, 2);
+            fn_802CED3C(confirm, 48.0f, -4.0f, 0.0f);
+            fn_802D32EC(confirm, 0.0f, 0.0f, 0.0f, 0.0f);
+            fn_802CE8B8(confirm, "Yes", 0x206);
+            fn_802CE8B8(confirm, "No", 0x207);
+            fn_802CF0E8(confirm, 0x207);
+            fn_802CF558(confirm, 1);
+            fn_802CDA1C(confirm, 0, 0.75f);
+            fn_802CD864(confirm, 1);
+            fn_802D31F4(confirm, 0xf000);
+            fn_802CEAD4(confirm, 0x207);
+            fn_802CF0D8(confirm, fn_800463DC, p);
+            fn_802CEE34(confirm, 8.0f, 8.0f, 0.0f, 48.0f);
+            fn_802C8A1C(p->buttons, 0, "Move", fn_802CE570(page), 0x12);
+            fn_802C8A1C(p->buttons, 1, "Select", fn_802CE570(page), 0x17);
+            fn_802C8A1C(p->buttons, 2, "Cancel", fn_802CE570(page), 0x18);
+            fn_802C8BDC(p->buttons, 32.0f, -4.0f, 0.0f);
         }
     }
     int st = VFN(int, (char*), lbl_804055C0, 0xc, 0x40)(VTHIS(lbl_804055C0, 0xc, 0x40));
-    if (st == 1 && F(S32, p + 0x40000, 0x664c) == 0) {
-        if (isD || sel == wA) {
+    if (st == 1 && p->cardStatus == 0) {
+        if (sel == p->slots || sel == p->list) {
             CMD(sel, 0x201);
-        } else if (sel == wC) {
+        } else if (sel == p->confirm) {
             CMD(sel, 0x207);
             CMD(sel, 0x201);
         }
     }
-    F(S32, p + 0x40000, 0x664c) = st;
-    if (idx0 != fn_802CF198(wD)) PAN(p, 0x468);
+    p->cardStatus = st;
+    if (old != fn_802CF198(p->slots)) PAN(p, 0x468);
     if (fn_8003D130(0)) PAN(sel, 0x3d0);
 }
 // ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_SEEDSTUB=1 PPC_RET=V@81000010=1,V@81000020=0x92320000,V@81000030=1 PPC_RETSEQ=fn_802CE0CC=0/1/0,fn_802CF198=528/528/528 PPC_POKE=0x804055C4=0x92500000,0x92500000=0x92510000,0x92510038=0x0,0x9251003c=0x81000010,0x92510058=0x0,0x9251005c=0x81000020,0x804055C0=0x92600000,0x9260000c=0x92610000,0x92610040=0x0,0x92610044=0x81000030,0x80404EDC=0x92700000,0x927054a4=0x92710000,0x92320040=0x0,0x92320044=0x1,0x92710060=0x0,0x92710064=0x1,0x92710068=0x0,0x9204664c=0x1

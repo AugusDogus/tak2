@@ -17,15 +17,11 @@ extern "C" void fn_8006462C(Meter* m)
     float d = m->target - m->q.t;
     float ad = __builtin_fabsf(d);
     if (ad < 1e-07f) return;
-    float lim = 0.1f;
-    float step = ad;
-    if (!(lim >= ad)) step = lim;
-    float t;
+float lim = 0.1f; float step; if (!(lim >= ad)) step = lim; else step = ad;
     if (!(d < 0.0f))
-        t = m->q.t + step;
+        m->q.t += step;
     else
-        t = m->q.t - step;
-    m->q.t = t;
+        m->q.t -= step;
     Vec3f pos[4];
     UV uv[4];
     fn_80064218(m, &m->q, pos, uv);

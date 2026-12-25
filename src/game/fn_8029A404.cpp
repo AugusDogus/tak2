@@ -1,5 +1,5 @@
 #include "port/types.h"
-extern "C" void memset(void*, int, int);
+extern "C" void* memset(void*, int, unsigned);
 struct Node { GP(Node) next; S32 inUse; char body[0x3a8 - 8]; };
 struct List { GP(Node) head; GP(Node) tail; S32 count; };
 struct Item { char b[0x18]; };
@@ -33,9 +33,8 @@ extern "C" void fn_8029A404(int n, int m)
     for (Node* p = lbl_803D6A08.free.head; p; p = p->next) p->inUse = 0;
     Mgr* h = &lbl_803D6A08;
     h->nItems = m;
-    int i = 0;
     h->items = (Item*)fn_801BA0CC(m * 0x18, 8);
-    for (; i < h->nItems; i++) fn_80281F58(&h->items[i]);
+    for (int i = 0; i < lbl_803D6A08.nItems; i++) fn_80281F58(&lbl_803D6A08.items[i]);
     lbl_803D6A08.ready2c = 1;
     lbl_803D6A08.ready30 = 1;
 }

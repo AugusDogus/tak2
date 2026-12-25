@@ -1,25 +1,21 @@
 #include "port/types.h"
-extern "C" float lbl_8037ED90[];
-extern "C" float lbl_80406F88;
-extern "C" float fn_8018D25C(float);
-extern "C" float fn_8018D424(float);
-extern "C" void fn_8020F25C(F32* q, float a, float b, float c) {
-    float hx = a * lbl_8037ED90[0];
-    float hz = c * lbl_8037ED90[0];
-    float hy = b * lbl_8037ED90[0];
-    float cx = fn_8018D25C(hx * lbl_80406F88);
-    float cy = fn_8018D25C(hy * lbl_80406F88);
-    float cz = fn_8018D25C(hz * lbl_80406F88);
-    float sx = fn_8018D424(hx * lbl_80406F88);
-    float sy = fn_8018D424(hy * lbl_80406F88);
-    float sz = fn_8018D424(hz * lbl_80406F88);
-    float syz = sy * sz;
-    float t13 = (sx * sy) * cz;
-    float t12 = (sx * cy) * sz;
-    float cyz = cy * cz;
-    float cxsy = cx * sy;
-    q[2] = (cx * cy) * sz - t13;
-    q[3] = cx * cyz + sx * syz;
-    q[1] = cxsy * cz + t12;
-    q[0] = sx * cyz - cx * syz;
+extern "C" F32 lbl_80406F88;   // one degree
+extern "C" float fn_8018D25C(float);   // cosf
+extern "C" float fn_8018D424(float);   // sinf
+struct Quat { F32 x, y, z, w; 
+  void Set(float ax, float ay, float az, float aw) { x = ax; y = ay; z = az; w = aw; } };
+// Euler angles in degrees to quaternion.
+extern "C" void fn_8020F25C(Quat* q, float a, float b, float c) {
+    a *= 0.5f; b *= 0.5f; c *= 0.5f;
+    float cx = fn_8018D25C(a * lbl_80406F88);
+    float cy = fn_8018D25C(b * lbl_80406F88);
+    float cz = fn_8018D25C(c * lbl_80406F88);
+    float sx = fn_8018D424(a * lbl_80406F88);
+    float sy = fn_8018D424(b * lbl_80406F88);
+    float sz = fn_8018D424(c * lbl_80406F88);
+    float cc = cy * cz; float ss = sy * sz;
+    q->x = sx * cc - cx * ss;
+    q->y = cx * sy * cz + sx * cy * sz;
+    q->z = cx * cy * sz - sx * sy * cz;
+    q->w = cx * cc + sx * ss;
 }

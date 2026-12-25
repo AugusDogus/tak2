@@ -16,12 +16,12 @@ extern "C" void fn_8006D948(Game* g)
     if (g->flags == 0) return;
     float rate = lbl_803D5278[0];
     if (rate == 0.0f) return;
+    float d, s, v, lim;
     if (g->flags & 0x1) {
-        float s = F(float, lbl_80404EDC, 0x140);
-        float d = (1.0f - g->x) * s;
-        d = d + d;
-        float v = fn_8025BC04(lbl_80405788) - d * rate;
-        float lim = g->x * s;
+        s = F(float, lbl_80404EDC, 0x140);
+        d = (1.0f - g->x) * s * 2.0f;
+        v = fn_8025BC04(lbl_80405788) - d * rate;
+        lim = g->x * s;
         if (!(v > lim)) {
             v = lim;
             g->flags = (g->flags & ~1) | 2;
@@ -29,11 +29,10 @@ extern "C" void fn_8006D948(Game* g)
         fn_8025BBB4(lbl_80405788, v);
     }
     if (g->flags & 0x8) {
-        float s = F(float, lbl_80404EDC, 0x13c);
-        float d = (1.0f - g->y) * s;
-        d = d + d;
-        float v = fn_8025BB94(lbl_80405788) - d * rate;
-        float lim = g->y * s;
+        s = F(float, lbl_80404EDC, 0x13c);
+        d = (1.0f - g->y) * s * 2.0f;
+        v = fn_8025BB94(lbl_80405788) - d * rate;
+        lim = g->y * s;
         if (!(v > lim)) {
             v = lim;
             g->flags = (g->flags & ~8) | 0x10;
@@ -45,10 +44,9 @@ extern "C" void fn_8006D948(Game* g)
         if (g->flags & 0x18) g->flags = (g->flags & ~0x18) | 0x20;
     }
     if (g->flags & 0x4) {
-        float s = F(float, lbl_80404EDC, 0x140);
-        float d = (1.0f - g->x) * s;
-        d = d + d;
-        float v = d * rate + fn_8025BC04(lbl_80405788);
+        s = F(float, lbl_80404EDC, 0x140);
+        d = (1.0f - g->x) * s * 2.0f;
+        v = d * rate + fn_8025BC04(lbl_80405788);
         if (!(v < s)) {
             v = s;
             g->flags &= ~4;
@@ -56,10 +54,9 @@ extern "C" void fn_8006D948(Game* g)
         fn_8025BBB4(lbl_80405788, v);
     }
     if (g->flags & 0x20) {
-        float s = F(float, lbl_80404EDC, 0x13c);
-        float d = (1.0f - g->y) * s;
-        d = d + d;
-        float v = d * rate + fn_8025BB94(lbl_80405788);
+        s = F(float, lbl_80404EDC, 0x13c);
+        d = (1.0f - g->y) * s * 2.0f;
+        v = d * rate + fn_8025BB94(lbl_80405788);
         if (!(v < s)) {
             v = s;
             g->flags &= ~0x20;

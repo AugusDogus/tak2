@@ -65,28 +65,23 @@ void fn_80323820(char*, int);            // GXLoadTexObj
 extern "C" int fn_802C00C0(unsigned short id, int unit, int map)
 {
     Tex* t = GetTex(id);
-    unsigned short fl;
     if (lbl_804060C0 & 1) {
-        fl = t->owned;
         unit++;
-    } else {
-        unsigned short f = t->owned;
-        if (lbl_803DAFA0[unit] == t && !(f & 8) && t->map[unit] == map) {
-            int r = unit + 1;
-            if (f & 4) r = unit + 2;
-            return r;
-        }
-        if ((f & 8) || t->map[unit] != map) {
-            fn_802C0538(t);
-            t->owned &= 0xfff7;
-        }
-        if (!t->texObj[unit]) fn_802C06E0(t, unit, map);
-        lbl_803DAFA0[unit] = t;
-        t->map[unit] = map;
-        fn_80323820(t->texObj[unit], t->region[unit]);
-        unit++;
-        fl = t->owned;
+        if (t->owned & 4) unit++;
+        return unit;
     }
-    if (fl & 4) unit++;
+    if (lbl_803DAFA0[unit] == t && !(t->owned & 8) && t->map[unit] == map) {
+        return t->owned & 4 ? unit + 2 : unit + 1;
+    }
+    if ((t->owned & 8) || t->map[unit] != map) {
+        fn_802C0538(t);
+        t->owned &= ~8;
+    }
+    if (!t->texObj[unit]) fn_802C06E0(t, unit, map);
+    lbl_803DAFA0[unit] = t;
+    t->map[unit] = map;
+    fn_80323820(t->texObj[unit], t->region[unit]);
+    unit++;
+    if (t->owned & 4) unit++;
     return unit;
 }

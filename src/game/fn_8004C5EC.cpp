@@ -220,6 +220,8 @@ struct Pads {
     virtual struct Pad* Get(int);   // vtable +0x58
 };
 struct Opts { char pad[0x28]; F32 music; F32 sfx; S32 stereo; };
+struct Level { S32 a; S32 id; char pad[0x18]; S32 mode; };
+struct LevelInfo { char pad[0x20]; S32 flags; char pad2[0x10]; };
 struct Hud { char pad[0xac]; S32 xac; char pad2[0x114 - 0xb0]; Opts opts; S32 fl[2]; };
 struct Opt : Wd {
     char pad[0x15aec - 0x19c];
@@ -237,17 +239,24 @@ extern GP(char) lbl_80405788;              // sound system
 extern GP(Hud) lbl_80404EDC;               // HUD
 extern GP(char) lbl_80404F64;              // game globals
 extern GP(Pads) lbl_804055C4;
-extern const F32 lbl_8034DFA4[];
-extern const F32 lbl_8034DFA8[];
-extern const F32 lbl_8034DFAC[];
+extern LevelInfo lbl_80399440[];        // level table
 int fn_802CF198(void*);                 // focused button
-void fn_8025BCDC(void*, int);
+int fn_8025BCDC(void*, int);
 void fn_802D2FB0(void*, int, int, int, int);   // set page frame
 float fn_8025BB94(void*);
 float fn_8025BC04(void*);
 void fn_8025B5C0(void*, int);
 void fn_8025B510(void*, int);
 void fn_802605D0(void*, float);
+}
+
+// Two players on a split-screen level or in mode 5 (same test as fn_8004C3E0).
+static inline int NumPlayers() {
+    Level* lv = F(Level*, lbl_80404F64, 0x3a0);
+    int n;
+    if (((lbl_80399440[lv->id].flags & 0x80) && F(int, lbl_80404EDC, 0xf0)) || lv->mode == 5) n = 2;
+    else n = 1;
+    return n;
 }
 
 // Options screen "select": reset to defaults, or leave (keeping the settings) on back.
@@ -259,11 +268,12 @@ extern "C" void fn_8004C5EC(Opt* w) {
     case 0x105:
         break;
     case 0x106: {
-        w->sfx = w->music = lbl_8034DFA4[0];
+        w->sfx = w->music = 0.7f;
         w->stereo = 1;
         fn_8025BCDC(lbl_80405788, 1);
         fn_802D2FB0((char*)w + 0x157b4, 0x26, 0, 1, 1);
         fn_802D2FB0((char*)w + 0x15950, 0x29, 0, 1, 1);
+        int n = NumPlayers();   // unused: both players are reset
         for (int i = 0; i < 2; i++) {
             w->fl[i] = 1;
             w->a[i].SetFrame(0x21, 0, 1, 1);
@@ -273,7 +283,7 @@ extern "C" void fn_8004C5EC(Opt* w) {
         break;
     }
     case 0x80000001: {
-        w->Close(lbl_8034DFA8[0], 0);
+        w->Close(0.2f, 0);
         Opts* o = &lbl_80404EDC->opts;
         o->stereo = w->stereo;
         o->music = fn_8025BB94(lbl_80405788);
@@ -291,7 +301,7 @@ extern "C" void fn_8004C5EC(Opt* w) {
             F(Task*, lbl_80404F64, 0x3878)->Run();
         } else {
             fn_8025B510(lbl_80405788, 0);
-            fn_802605D0(lbl_80405788, F(float, lbl_80404EDC, 0x140) * lbl_8034DFAC[0]);
+            fn_802605D0(lbl_80405788, F(float, lbl_80404EDC, 0x140) * 0.25f);
             F(Wd*, lbl_80404F64, 0x388c)->Resume();
         }
         break;

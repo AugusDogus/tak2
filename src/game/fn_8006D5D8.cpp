@@ -16,6 +16,7 @@ void fn_8006D900(void*, int, int, float, float);
 }
 // Play a voice-over line unless its "voiceover" record (kind 0xff00 | play count) or the flags forbid it;
 // bumps the count, remembers the interrupt flag and ducks the music (owns its literals).
+static inline int Busy(char* l) { return (F(int, l, 0x14c) != 0) + F(int, l, 0x178); }
 extern "C" int fn_8006D5D8(char* g, char* name, unsigned flags)
 {
     int play = 1;
@@ -23,9 +24,9 @@ extern "C" int fn_8006D5D8(char* g, char* name, unsigned flags)
     char* s = fn_80055060(lbl_80404EDC + 0x15c, lbl_803521E4, name, -1, 0, 3);
     int val = 0;
     if (s) val = F(int, s, 0x3c);
+    int count = val & 0xff;
     int kind = val & 0xff00;
     int nk = 0;
-    int count = val & 0xff;
     if (flags == 0) flags = 1;
     if (F(int, g, 0x38d8) && !(flags & 0x200)) stop = 1;
     else if (flags & 0x8) {
@@ -49,9 +50,7 @@ extern "C" int fn_8006D5D8(char* g, char* name, unsigned flags)
     }
     if (flags & 0x4) {
         char* l = lbl_80405788;
-        int busy = 1;
-        if (F(int, l, 0x14c) == 0) busy = 0;
-        if (busy + F(int, l, 0x178)) play = 0;
+        if (Busy(l)) play = 0;
     } else if (flags & 0x1)
         stop = 1;
     if (stop) fn_802602B8(lbl_80405788 + 0xcc, 0.0f);
@@ -63,13 +62,12 @@ extern "C" int fn_8006D5D8(char* g, char* name, unsigned flags)
         if (s || (flags & 0x1f8)) {
             count++;
             if (count > 0xff) count = 0xff;
-            int nv = nk | count;
-            if (s) F(int, s, 0x3c) = nv;
-            else fn_80054EBC(lbl_80404EDC + 0x15c, lbl_803521E4, name, -1, nv);
+            val = nk | count;
+            if (s) F(int, s, 0x3c) = val;
+            else fn_80054EBC(lbl_80404EDC + 0x15c, lbl_803521E4, name, -1, val);
         }
-        int b = flags & 0x200;
-        if (b) b = 1;
-        F(int, g, 0x38d8) = b;
+        if (flags & 0x200) F(int, g, 0x38d8) = 1;
+        else F(int, g, 0x38d8) = 0;
         if (!(flags & 0x800)) fn_8006D900(g, 1, 0, 0.5f, 0.6f);
         return 1;
     }

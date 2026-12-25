@@ -17,7 +17,6 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 extern "C" {
-extern const float lbl_8034591C[], lbl_80345920[], lbl_80345924[], lbl_80345928[], lbl_8034592C[];
 extern float lbl_80406F68, lbl_80406F6C;
 char* fn_802AB650(void*, void*);
 void fn_802AB5A4(void*, void*, float);
@@ -43,11 +42,11 @@ struct Follower {
 };
 
 static inline float Atan2(float y, float x) {
-    float z = lbl_80345924[0];
+    float z = 0.0f;
     if (x == z) {
         if (y == z) return z;
-        if (y > z) return lbl_80406F68 * lbl_80345920[0];
-        return -lbl_80406F68 * lbl_80345920[0];
+        if (y > z) return lbl_80406F68 * 0.5f;
+        return -lbl_80406F68 * 0.5f;
     }
     return fn_8018C24C(y, x);
 }
@@ -62,8 +61,7 @@ extern "C" void fn_80008838(char* a, void* b) {
         aim = F(Vec3f, tgt, 0x34);
     } else {
         const Mtx33& r = F(Mtx33, self, 0x40);
-        Vec3f fwd(r.m[6], r.m[7], r.m[8]);
-        aim = F(Vec3f, self, 0x34) - fwd;
+        aim = F(Vec3f, self, 0x34) - Vec3f(r.m[6], r.m[7], r.m[8]);
     }
     Follower* f = &F(Follower, self, 0x40c);
     Path* path = F(Path*, f, 0x4);
@@ -78,7 +76,7 @@ extern "C" void fn_80008838(char* a, void* b) {
         Vec3f q = pos;
         t = path->Nearest(&q);
     }
-    f->SetParam(t);
+    F(Follower, self, 0x40c).SetParam(t);
     {
         Vec3f q = path->Point(t);
         pos = q;
@@ -92,24 +90,24 @@ extern "C" void fn_80008838(char* a, void* b) {
     int has = tgt != 0;
 #define FLAGS F(unsigned, F(char*, self, 0x80), 0x104)
     if (has && !fn_8026BB24(path) &&
-        (t < lbl_8034591C[0] || !(t <= fn_8026BB1C(path) - lbl_8034591C[0]))) {
+        (t < 5.0f || !(t <= fn_8026BB1C(path) - 5.0f))) {
         // near an end of an open path: head for the farther end
         if (!(t >= fn_8026BB1C(path) - t)) FLAGS &= ~flag;
         else FLAGS |= flag;
-    } else if (!fn_8026BB24(path) && !(t >= lbl_80345920[0])) {
+    } else if (!fn_8026BB24(path) && !(t >= 0.5f)) {
         FLAGS &= ~flag;
-    } else if (!fn_8026BB24(path) && t > fn_8026BB1C(path) - lbl_80345920[0]) {
+    } else if (!fn_8026BB24(path) && t > fn_8026BB1C(path) - 0.5f) {
         FLAGS |= flag;
     } else {
         Vec3f d = F(Vec3f, self, 0x34) - aim;
-        if (!((p * d).Ref().Sum() < lbl_80345924[0])) FLAGS &= ~flag;
+        if (!((p * d).Ref().Sum() < 0.0f)) FLAGS &= ~flag;
         else FLAGS |= flag;
     }
 #undef FLAGS
     float h = Atan2(p.x, p.z);
     if (F(unsigned, F(char*, self, 0x80), 0x104) & flag) {
         h += lbl_80406F68;
-        if (h > lbl_80345928[0] || !(h >= lbl_8034592C[0])) h = lbl_80345924[0];
+        if (h > 1e+03f || !(h >= (-1e+03f))) h = 0.0f;
         float pi = lbl_80406F68;
         while (h < -pi) h += lbl_80406F6C;
         while (h > pi) h -= lbl_80406F6C;

@@ -1,4 +1,30 @@
 #include "port/types.h"
-extern "C" F32 lbl_8035D37C[];
-extern "C" F32 lbl_8035D380[];
-extern "C" void fn_800DA96C(char* p) { float o = lbl_8035D37C[0]; F32* m = (F32*)(p + 0xc4); m[0] = o; float z = lbl_8035D380[0]; m[15] = o; m[1] = z; m[2] = z; m[3] = z; m[4] = z; m[5] = o; m[6] = z; m[7] = z; m[8] = z; m[9] = z; m[10] = o; m[11] = z; m[12] = z; m[13] = z; m[14] = z; PORT_F(S32, p, 0xbc) = 1; PORT_F(F32, p, 0xb4) = o; PORT_F(S32, p, 0xc0) = 0; PORT_F(F32, p, 0xb8) = o; PORT_F(F32, p, 0x48) = z; F32* a = (F32*)(p + 0x104); a[0] = z; a[2] = z; a[1] = z; F32* b = (F32*)(p + 0x110); b[0] = z; b[2] = z; b[1] = z; PORT_F(S32, p, 0x54) = 0; }
+#include "math/vec.h"
+struct Mtx44 {
+    F32 m[16];
+    void Identity() {
+        m[0] = 1.0f; m[1] = 0.0f; m[2] = 0.0f; m[3] = 0.0f;
+        m[4] = 0.0f; m[5] = 1.0f; m[6] = 0.0f; m[7] = 0.0f;
+        m[8] = 0.0f; m[9] = 0.0f; m[10] = 1.0f; m[11] = 0.0f;
+        m[12] = 0.0f; m[13] = 0.0f; m[14] = 0.0f; m[15] = 1.0f;
+    }
+};
+struct V3 : public Vec3f { void Zero() { x = 0.0f; y = 0.0f; z = 0.0f; } };
+struct Sky {
+    char pad0[0x48]; F32 m48; char pad4c[8]; S32 m54; char pad58[0xb4 - 0x58];
+    F32 mb4, mb8; S32 mbc, mc0;
+    Mtx44 mtx;      // +0xc4
+    V3 a, b;        // +0x104, +0x110
+};
+extern "C" void fn_800DA96C(Sky* p)
+{
+    p->mtx.Identity();
+    p->mbc = 1;
+    p->mc0 = 0;
+    p->mb8 = 1.0f;
+    p->mb4 = 1.0f;
+    p->m48 = 0.0f;
+    p->a.Zero();
+    p->b.Zero();
+    p->m54 = 0;
+}

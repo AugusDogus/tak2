@@ -16,7 +16,6 @@ void fn_801BB9E0(void*);
 }
 extern "C" void fn_8028C4E8(void)
 {
-    int n = 20;
     fn_8028D47C(0);
     fn_8028D5A4(0);
     G* g = &lbl_803D62B4;
@@ -24,11 +23,9 @@ extern "C" void fn_8028C4E8(void)
     g->i520 = 0;
     g->i530 = 0;
     g->i534 = 0;
-    GP(void)* p = g->list;
-    do {
-        if (*p) fn_8028CBB4(*p);
-        p++;
-    } while (--n);
+    for (int i = 0; i < 20; i++) {
+        if (g->list[i]) fn_8028CBB4(g->list[i]);
+    }
     G* h = &lbl_803D62B4;
     h->s528 = -0x7000;
     h->i524 = 0;
@@ -67,7 +64,6 @@ extern "C" void fn_8028C4E8(void)
         t->c = 0;
         t->a = 0;
     }
-    h->i598 = 0;
     h->i554 = 0;
     h->i558 = 0;
     h->i55c = 0;
@@ -78,4 +74,5 @@ extern "C" void fn_8028C4E8(void)
     h->i58c = 0;
     h->i590 = 0;
     h->i594 = 0;
+    h->i598 = 0;
 }

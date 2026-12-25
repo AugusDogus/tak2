@@ -11,11 +11,14 @@ struct RingEnt { GP(char) obj; char pad[0x14]; };
 struct Ring {
     GP(RingEnt) data;
     S32 count;
-    RingEnt& Get(int i) {
-        while (i < 0) i += count;
-        while (i >= count) i -= count;
-        return data[i];
+    int Count() const { return count; }
+    int Wrap(int k) const {
+        int c = count;
+        while (k < 0) k += c;
+        while (k >= c) k -= c;
+        return k;
     }
+    RingEnt& Get(int i) const { i = Wrap(i); return data[i]; }
 };
 struct Group { S32 pad; Ring ring; };
 extern "C" Group* fn_800B6220(int);   // find group by id
@@ -26,7 +29,7 @@ extern "C" void fn_8002523C(char* a, void* b) {
     int bits = fn_802AB650(a, b);
     Group* g = fn_800B6220(id);
     if (g) {
-        Ring* r = &g->ring;
-        for (int i = 0; i < r->count; i++) F(int, r->Get(i).obj, 0x10c) |= bits;
+
+        for (int i = 0; i < g->ring.Count(); i++) F(int, g->ring.Get(i).obj, 0x10c) |= bits;
     }
 }

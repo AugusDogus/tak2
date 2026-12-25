@@ -6,8 +6,8 @@ struct WB {
     virtual void S100(int, float, float);
     virtual void S101(int);
     VS8(n) VS7(o1)
-    virtual void S118();
-    virtual int S119();
+    virtual void S118(float);
+    virtual float S119();
     virtual void S120(float);
 };
 struct W : WB {
@@ -16,15 +16,13 @@ struct W : WB {
     F32 f1b0;
 };
 extern "C" {
-extern F32 lbl_8038543C[];
 void fn_802D253C(W*, W*);
 int fn_802D68E0(char*);
 }
 extern "C" void fn_802D8314(W* a, W* b) {
     fn_802D253C(a, b);
-    a->S100(b->i19c, lbl_8038543C[0], lbl_8038543C[0]);
+    a->S100(b->i19c, 0.0f, 0.0f);
     a->S101(fn_802D68E0(b->sub1a0));
-    b->S119();
-    a->S118();
+    a->S118(b->S119());
     a->S120(b->f1b0);
 }

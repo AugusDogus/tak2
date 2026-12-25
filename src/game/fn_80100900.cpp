@@ -1,4 +1,7 @@
 #include "port/types.h"
-struct V3 { S32 x, y, z; };
-extern "C" V3* fn_8010099C(V3*, char*);
-extern "C" void fn_80100900(char* p) { V3 t; fn_8010099C(&t, p); PORT_F(V3, p, 0x10) = t; F32* s = (F32*)(PORT_F(GP(char), p, 0x34) + 0x58); ((F32*)&t)[0] = s[0]; ((F32*)&t)[1] = s[1]; ((F32*)&t)[2] = s[2]; PORT_F(V3, p, 0x1c) = t; PORT_F(F32, p, 0x38) = PORT_F(F32, PORT_F(GP(char), p, 0x34), 0x36c); }
+#include "math/vec.h"
+struct O { char pad[0x34]; Vec3f pos; Mtx33 rot; char pad64[0x308]; F32 yaw; };
+struct C { char pad[0x10]; Vec3f a, b; char pad28[0xc]; GP(O) o; F32 yaw; };
+extern "C" Vec3f fn_8010099C(C*);
+static inline Vec3f Row2(const Mtx33& m) { return Vec3f(m.m[6], m.m[7], m.m[8]); }
+extern "C" void fn_80100900(C* p) { p->a = fn_8010099C(p); p->b = Row2(p->o->rot); p->yaw = p->o->yaw; }

@@ -1,16 +1,12 @@
 #include "port/types.h"
 #include "game/vtab.h"
+struct Col { U32 v; };
 extern "C" {
-void fn_802998F0(S32* o, int d, ...);   // out a1=1 (returns a one-word struct through o)
-void fn_80299A9C(int a, S32* x, S32* y, int c, int d, int e, float f1, float f2, float f3);   // in a2=1 a3=1
+Col fn_802998F0(int d, ...);
+void fn_80299A9C(int a, Col x, Col y, float f1, int c, float f2, float f3, int d, int e);
 }
-extern "C" void fn_802996C4(int a, int b, int c, int d, float f1, float f2, float f3)
+extern "C" void fn_802996C4(int a, float f1, int b, int c, float f2, float f3, int d)
 {
-    int y;
-    int x;
-    int t;
-    fn_802998F0(&t, d);
-    x = t;
-    y = t;
-    fn_80299A9C(a | 0x40, &x, &y, b, c, d, f1, f2, f3);
+    Col x = fn_802998F0(d);
+    fn_80299A9C(a | 0x40, x, x, f1, b, f2, f3, c, d);
 }

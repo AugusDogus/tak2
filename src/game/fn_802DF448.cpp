@@ -1,21 +1,29 @@
 #include "port/types.h"
-extern "C" { int fn_802DF580(void* a, void* p, void* buf); int fn_802DEF9C(void* a, void* p); void fn_802E1F10(void* b, int i, int x, int y, float f1, float f2, float f3, float f4); void fn_802E1FF8(void* b, int i, float f1, float f2); }
-extern "C" int fn_802DF448(void* a, void* b, char* o) {
-    char* p = o + 0x1d8;
-    int i = 0;
-    char* q = o + 0x290;
-    char* r = o + 0x268;
-    int n = 6;
-    char buf[0x20];
-    do {
-        if (fn_802DF580(a, p, buf)) {
-            int x = fn_802DEF9C(a, r);
-            int y = fn_802DEF9C(a, q);
-            fn_802E1F10(b, i, x, y, *(F32*)(p + 0x90), *(F32*)(p + 0x94), *(F32*)(p + 0xb8), *(F32*)(p + 0xbc));
-            fn_802E1FF8(b, i, *(F32*)(p + 0xe0), *(F32*)(p + 0xe4));
-            i++;
+struct Wave { F32 f0, f4; char name[0x20]; };
+struct Stage {
+    char pad[0x90];
+    Wave w90, wb8;
+    F32 fe0, fe4;
+};
+struct Config { char pad[0x1d8]; Stage stages[6]; };
+struct Layer { S32 v[13]; };
+extern "C" {
+int fn_802DF580(void* a, Stage* p, Layer* out);
+int fn_802DEF9C(void* a, Wave* w);
+void fn_802E1F10(void* b, int i, int x, int y, float f1, float f2, float f3, float f4);
+void fn_802E1FF8(void* b, int i, float f1, float f2);
+}
+extern "C" int fn_802DF448(void* a, void* b, Config* o) {
+    int n = 0;
+    for (int i = 0; i < 6; i++) {
+        Layer buf;
+        if (fn_802DF580(a, &o->stages[i], &buf)) {
+            int x = fn_802DEF9C(a, &o->stages[i].w90);
+            int y = fn_802DEF9C(a, &o->stages[i].wb8);
+            fn_802E1F10(b, n, x, y, o->stages[i].w90.f0, o->stages[i].w90.f4, o->stages[i].wb8.f0, o->stages[i].wb8.f4);
+            fn_802E1FF8(b, n, o->stages[i].fe0, o->stages[i].fe4);
+            n++;
         }
-        q += 0xe8; r += 0xe8; p += 0xe8;
-    } while (--n);
+    }
     return 1;
 }

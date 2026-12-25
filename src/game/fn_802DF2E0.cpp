@@ -1,21 +1,28 @@
 #include "port/types.h"
-extern "C" { int fn_80307FE8(char* d, int a, void* b, ...); int fn_802DF580(int a, void* p, void* out); int fn_802E0A08(void* a, char* b, void* c, int d, void* e); }
-struct E { char c[4]; E() {} };
-struct Arr { E e[6]; char d[0x34 * 6 - 24]; };
-extern "C" int fn_802DF2E0(int a, void* b, char* o) {
-    char sbuf[0x140];
-    char* sp = sbuf;
-    fn_80307FE8(sp, a, o + 0x68);
-    Arr arr;
-    char* out = (char*)&arr;
+struct Stage { char d[0xe8]; };
+struct Config {
+    char pad0[0x68];
+    S32 rgba[4];
+    char pad78[0x158 - 0x78];
+    char env[0x1d8 - 0x158];
+    Stage stages[6];
+    S32 count;
+};
+struct Layer { S32 v[13]; Layer() {} };
+extern "C" {
+int fn_80307FE8(U8* d, void* a, S32* rgba, ...)  /* packs four S32 channels into RGBA8 */;
+int fn_802DF580(void* a, Stage* p, Layer* out);
+int fn_802E0A08(void* a, U8* b, char* c, int d, Layer* e);
+}
+extern "C" int fn_802DF2E0(void* a, void* b, Config* o) {
+    U8 color[4];
+    fn_80307FE8(color, a, o->rgba);
+    Layer arr[6];
     int n = 0;
-    char* p = o + 0x1d8;
-    int cnt = 6;
-    do {
-        if (fn_802DF580(a, p, out)) { out += 0x34; n++; }
-        p += 0xe8;
-    } while (--cnt);
-    *(S32*)(o + 0x748) = n;
-    if (n && *(unsigned char*)(o + 0x158)) return fn_802E0A08(b, sp, o + 0x158, n, &arr);
-    else return fn_802E0A08(b, sp, 0, 0, 0);
+    for (int i = 0; i < 6; i++) {
+        if (fn_802DF580(a, &o->stages[i], &arr[n])) n++;
+    }
+    o->count = n;
+    if (!n || !o->env[0]) return fn_802E0A08(b, color, 0, 0, 0);
+    return fn_802E0A08(b, color, o->env, n, arr);
 }

@@ -21,10 +21,10 @@ extern char lbl_803D5340[];              // message hub
 extern char lbl_8035BF70[];              // sound name
 extern char lbl_80354894[];              // effect name
 int fn_800B78E0(char*);
-void fn_800D0928(char*);
-void fn_801C0BFC(char*, Vec3f*, int);    // sound at position
-void fn_801CA6EC(void*, int, void*, void*, void*);   // post a message
-void fn_8023AF58(void*, float);
+int fn_800D0928(char*);
+int fn_801C0BFC(char*, Vec3f*, int);    // sound at position
+int fn_801CA6EC(void*, int, void*, void*, void*);   // post a message
+int fn_8023AF58(void*, float);
 int fn_8028D774(const char*, Vec3f*, int, int, int, int, float, float, float, float, int, int, int, int);   // spawn effect
 int fn_80294BF0(void*);
 int fn_802ABEEC(char*, int);             // current animation id
@@ -58,8 +58,7 @@ extern "C" int fn_800B6DB0(char* s)
         return 0;
     case 0x10:
     case 0x11:
-        if (fn_800B78E0(s) != 0) return 1;
-        return 0;
+        if (fn_800B78E0(s) == 0) break;
     case 6:
     case 0x18:
     case 0x19:

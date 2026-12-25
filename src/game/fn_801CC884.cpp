@@ -2,13 +2,9 @@
 struct Nd { GP(Nd) prev; GP(Nd) next; GP(struct Q) q; S32 ic; S32 i10; char pad[8]; F32 f1c; };
 struct Q { char pad[0x84]; U32 flags; };
 struct L { GP(Nd) head; GP(Nd) tail; S32 flag; S32 count; };
-struct O { char pad[0x114]; L l; char pad2[0x154 - 0x124]; S32 i154; char pad3[8]; GP(GP(Nd)) l2; };
+struct O { char pad[0x114]; L l; L l124; char pad2[0x154 - 0x134]; S32 i154; char pad3[8]; GP(GP(Nd)) l2; };
 extern "C" {
 extern F32 lbl_803D5278[];
-extern F32 lbl_8037B154[];
-extern F32 lbl_8037B158[];
-extern F32 lbl_8037B15C[];
-extern F32 lbl_8037B160[];
 extern char lbl_8037B0A8[];
 extern S32 lbl_80405750;
 int fn_801CC7C8(O*, void*, Q*);
@@ -17,45 +13,47 @@ void fn_80281F94(void* n);   // takes the previous call's result, left in r3 (pr
 void fn_8021D0B0(int, int);
 void fn_801CA940(Nd*, int);
 }
+static inline float Min(float a, float b) { if (!(a >= b)) return a; return b; }
+static inline void Unlink(L* l, Nd* n)
+{
+    if (l->head == n) l->head = n->next;
+    else n->prev->next = n->next;
+    if (l->tail == n) l->tail = n->prev;
+    else n->next->prev = n->prev;
+}
+static inline void Release(O* o, L* l, Nd* n)
+{
+    Unlink(l, n);
+    if (l->flag) {
+        if (n) fn_801CA940(n, 3);
+    } else {
+        n->prev = 0;
+        n->next = 0;
+    }
+    l->count--;
+    GP(Nd)* r = o->l2;
+    if (n) {
+        fn_801CA940(n, 2);
+        n->prev = *r;
+        *r = n;
+    }
+}
 extern "C" void fn_801CC884(O* o, int flag)
 {
-    float f31 = lbl_8037B154[0];
-    if (lbl_803D5278[0] < f31) f31 = lbl_803D5278[0];
-    if (flag) f31 = lbl_8037B158[0];
+    float dt = Min(lbl_803D5278[0], 1.0f / 15.0f);
+    if (flag) dt = 4.0f;
     Nd* n = o->l.head;
-    if (n) {
-        float f29 = lbl_8037B15C[0];
-        float f30 = lbl_8037B160[0];
-        do {
-            Nd* cur = n;
-            n = cur->next;
-            if (fn_801CC7C8(o, (char*)o + 0x124, cur->q)) cur->f1c = f29;
-            float t = cur->f1c - f31;
-            cur->f1c = t;
-            if (t < f30) {
-                L* l = &o->l;
-                fn_80281F94(fn_80274F60(0x68, lbl_8037B0A8, cur->ic, 0));
-                fn_8021D0B0(lbl_80405750, cur->i10);
-                cur->q->flags &= ~4u;
-                if (o->l.head == cur) o->l.head = cur->next;
-                else cur->prev->next = cur->next;
-                if (l->tail == cur) l->tail = cur->prev;
-                else cur->next->prev = cur->prev;
-                if (l->flag) {
-                    if (cur) fn_801CA940(cur, 3);
-                } else {
-                    cur->next = 0;
-                    cur->prev = 0;
-                }
-                l->count--;
-                GP(Nd)* l2 = o->l2;
-                if (cur) {
-                    fn_801CA940(cur, 2);
-                    cur->prev = *l2;
-                    *l2 = cur;
-                }
-                o->i154 = 1;
-            }
-        } while (n);
+    while (n) {
+        Nd* cur = n;
+        n = cur->next;
+        if (fn_801CC7C8(o, &o->l124, cur->q)) cur->f1c = 2.0f;
+        cur->f1c -= dt;
+        if (!(cur->f1c >= 0.0f)) {
+            fn_80281F94(fn_80274F60(0x68, lbl_8037B0A8, cur->ic, 0));
+            fn_8021D0B0(lbl_80405750, cur->i10);
+            cur->q->flags &= ~4u;
+            Release(o, &o->l, cur);
+            o->i154 = 1;
+        }
     }
 }

@@ -1,4 +1,20 @@
 #include "port/types.h"
-extern "C" const F32 lbl_8035D1E4[];
-extern "C" void fn_801BAC74(char*);
-extern "C" void fn_800D2E30(char* p, float v) { if (!PORT_F(GP(char), p, 0xa78)) return; GP(char) nx; do { char* o = PORT_F(GP(char), PORT_F(GP(char), p, 0xa78), 0); nx = PORT_F(GP(char), PORT_F(GP(char), p, 0xa78), 4); if (o) { bool b = false; if (PORT_F(S32, o, 0x8c) && PORT_F(S32, o, 0x90) <= 0) b = true; if (!b) { o = PORT_F(GP(char), PORT_F(GP(char), p, 0xa78), 0); if (!PORT_F(S32, o, 0x360)) PORT_F(F32, o, 0x354) = lbl_8035D1E4[0]; PORT_F(F32, o, 0x350) = v; } } fn_801BAC74(PORT_F(GP(char), p, 0xa78)); PORT_F(GP(char), p, 0xa78) = nx; } while (nx); }
+struct Helper {
+    char pad0[0x8c]; S32 timed, timeLeft;                    // +0x8c
+    char pad94[0x350 - 0x94]; F32 fadeTime, fadeStart; char pad358[8]; S32 fading;
+    bool Expired() { bool r = false; if (timed && timeLeft <= 0) r = true; return r; }
+    void Fade(float t) { if (!fading) fadeStart = 0.0f; fadeTime = t; }
+};
+struct Node { GP(Helper) obj; GP(Node) next; };
+struct Creature { char pad0[0xa78]; GP(Node) helpers; };
+extern "C" int fn_801BAC74(Node*);
+extern "C" void fn_800D2E30(Creature* p, float v)
+{
+    if (!p->helpers) return;
+    do {
+        Node* next = p->helpers->next;
+        if (p->helpers->obj && !p->helpers->obj->Expired()) p->helpers->obj->Fade(v);
+        fn_801BAC74(p->helpers);
+        p->helpers = next;
+    } while (p->helpers);
+}

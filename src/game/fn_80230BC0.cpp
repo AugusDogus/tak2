@@ -9,82 +9,87 @@
 // ppcdiff-run: PPC_CMPVALS=1
 // ppcdiff-run: PPC_ARGS=a1=0
 // ppcdiff-run: PPC_ARGS=a3=0
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" void fn_80230BC0(char* o, char* out, F32* q)
-{
-    int in = 0;
-    if (!(F(float, o, 8) < q[0]))
-        if (!(F(float, o, 0) > q[2]))
-            if (!(F(float, o, 4) > q[3]))
-                in = F(float, o, 0xc) >= q[1];
-    if (!in)
-        return;
-    int n = F(int, o, 0x24);
-    if (n) {
-        int cnt = F(int, out, 0x18);
-        int cap = F(int, out, 0x1c);
-        int need = n + cnt;
-        int extra = need - cap;
-        int ok = 1;
+struct Pool {
+    GP(char) base;
+    S32 p4, p8;
+    U32 cur;
+    S32 p10;
+    U32 end;
+};
+struct Tri { char d[0x5c]; };
+struct TriArray {
+    GP(Pool) pool;
+    S32 p4;
+    U32 top, end;
+    S32 p10;
+    S32 grow, count, cap;
+    GP(GP(Tri)) data;
+    char* Extend(int size)
+    {
+        Pool* p = pool;
+        unsigned old = p->cur;
+        unsigned top1 = old + size;
+        if (top1 >= p->end) return 0;
+        p->cur = top1;
+        top = p->cur;
+        end = p->cur;
+        return p->base + old;
+    }
+    bool Resize(int n)
+    {
+        GP(Tri)* nd = PORT_NEW_ARR(GP(Tri), n);
+        if (!nd) return false;
+        for (int i = 0; i < cap; i++) nd[i] = data[i];
+        if (data) operator delete[](data);
+        data = nd;
+        cap = n;
+        return true;
+    }
+    bool ExtendBy(int extra)
+    {
+        if (!Extend(extra * 4)) return false;
+        cap += extra;
+        return true;
+    }
+    GP(Tri)* Alloc(int n)
+    {
+        int extra = n + count - cap;
         if (extra > 0) {
-            char* ar = F(char*, out, 0);
-            if (!ar) {
-                int step = F(int, out, 0x14);
-                int add = step;
-                if (step < extra) {
-                    do add += step; while (add < extra);
-                }
-                int ncap = cap + add;
-                GP(char)* nd = new char*[ncap];
-                int done = 0;
-                if (nd) {
-                    GP(char)* old = F(GP(char)*, out, 0x20);
-                    for (int i = 0; i < F(int, out, 0x1c); i++)
-                        nd[i] = old[i];
-                    if (F(GP(char)*, out, 0x20))
-                        delete[] F(GP(char)*, out, 0x20);
-                    F(GP(char)*, out, 0x20) = nd;
-                    done = 1;
-                    F(int, out, 0x1c) = ncap;
-                }
-                ok = done != 0;
+            if (!pool) {
+                int add = grow;
+                while (add < extra) add += grow;
+                if (!Resize(cap + add)) return 0;
             } else {
-                int cur = F(int, ar, 0xc);
-                int end = cur + extra * 4;
-                int got;
-                if ((unsigned)end < F(unsigned, ar, 0x14)) {
-                    F(int, ar, 0xc) = end;
-                    F(int, out, 8) = end;
-                    F(int, out, 0xc) = F(int, ar, 0xc);
-                    got = F(int, ar, 0) + cur;
-                } else
-                    got = 0;
-                if (got == 0)
-                    ok = 0;
-                else {
-                    F(int, out, 0x1c) = F(int, out, 0x1c) + extra;
-                    ok = 1;
-                }
+                if (!ExtendBy(extra)) return 0;
             }
         }
-        GP(char)* slot;
-        if (!ok)
-            slot = 0;
-        else {
-            int c0 = F(int, out, 0x18);
-            GP(char)* d = F(GP(char)*, out, 0x20);
-            F(int, out, 0x18) = c0 + n;
-            slot = d + c0;
-        }
-        if (!slot)
-            return;
-        for (unsigned i = 0; i < F(unsigned, o, 0x24); i++) {
-            *slot = F(char*, o, 0x20) + i * 0x5c;
-            slot++;
-        }
+        GP(Tri)* d = data + count;
+        count += n;
+        return d;
     }
-    if (F(char*, o, 0x10)) fn_80230BC0(F(char*, o, 0x10), out, q);
-    if (F(char*, o, 0x14)) fn_80230BC0(F(char*, o, 0x14), out, q);
-    if (F(char*, o, 0x18)) fn_80230BC0(F(char*, o, 0x18), out, q);
-    if (F(char*, o, 0x1c)) fn_80230BC0(F(char*, o, 0x1c), out, q);
+};
+struct Rect {
+    F32 x0, y0, x1, y1;
+    bool Overlaps(const Rect& o) const { return !(x1 < o.x0) && !(x0 > o.x1) && !(y0 > o.y1) && y1 >= o.y0; }
+};
+struct Node {
+    Rect box;
+    GP(Node) child[4];
+    GP(Tri) tris;
+    U32 n;
+};
+// Collects the triangles of every quadtree node whose box overlaps q.
+extern "C" void fn_80230BC0(Node* o, TriArray* out, Rect* q)
+{
+    if (!o->box.Overlaps(*q)) return;
+    int n = o->n;
+    if (n) {
+        GP(Tri)* slot = out->Alloc(n);
+        if (!slot) return;
+        for (unsigned i = 0; i < o->n; i++) *slot++ = &o->tris[i];
+    }
+    if (o->child[0]) fn_80230BC0(o->child[0], out, q);
+    if (o->child[1]) fn_80230BC0(o->child[1], out, q);
+    if (o->child[2]) fn_80230BC0(o->child[2], out, q);
+    if (o->child[3]) fn_80230BC0(o->child[3], out, q);
 }

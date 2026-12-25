@@ -13,14 +13,14 @@ struct W {
     VS1(x)
     virtual void S128(float, float);
 };
+struct Item : W { char e[0x1ec - 0x19c]; };
 struct O {
     char pad[0x2c];
     F32 f2c, f30;
+    char pad34[0x5c80 - 0x34];
+    Item items[8];
 };
 extern "C" {
-extern F32 lbl_80385314[];
-extern const F32 lbl_80385318[];
-extern F32 lbl_8038531C[];
 void fn_802CE0D4(O*);
 float fn_802DBEA0(char*);
 float fn_802DBF10(char*);
@@ -29,18 +29,16 @@ float fn_802D8A90(char*);
 extern "C" void fn_802D107C(O* o) {
     char* s = (char*)o + 0x1a0;
     fn_802CE0D4(o);
-    W* w = (W*)((char*)o + 0x5c80);
     float a = fn_802DBEA0(s);
     float b = fn_802DBF10(s);
     float c = fn_802D8A90((char*)o + 0x2d14);
-    float x = o->f30 - (b + b) - c * lbl_80385314[0];
+    float x = o->f30 - (b + b) - c * 0.8f;
     float y = o->f2c - (a + a);
-    for (int i = 8; i; i--) {
-        w->S27(lbl_80385318[0], lbl_80385318[0]);
-        w->S19(y * lbl_80385318[0] + a, x * lbl_80385318[0] + c);
-        w->S128(lbl_8038531C[0], x);
-        w->S126(y);
-        w->S124(lbl_80385318[0]);
-        w = (W*)((char*)w + 0x1ec);
+    for (int i = 0; i < 8; i++) {
+        o->items[i].S27(0.5f, 0.5f);
+        o->items[i].S19(y * 0.5f + a, x * 0.5f + c);
+        o->items[i].S128(0.0f, x);
+        o->items[i].S126(y);
+        o->items[i].S124(0.5f);
     }
 }

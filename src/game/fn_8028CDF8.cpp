@@ -4,13 +4,19 @@
 extern "C" {
 extern char lbl_803831D4[];
 void* memset(void*, int, unsigned int);
-void* memcpy(void*, const void*, ...);
+void* memcpy(void*, const void*, unsigned int);
 void* memmove(void*, const void*, unsigned int);
 U16* fn_80274F60(int, char*, int, int);
 char* fn_80275B34(U16*, int);
 int fn_80190C20(char*, char*);
 }
-struct Ent { GP(char) s; U16 a, b; };
+struct Id { U16 a, b; };
+struct Ent {
+    GP(char) s;
+    Id id;
+    void Set(char* x, Id y) { s = x; id = y; }
+    Ent& operator=(const Ent& o) { Set(o.s, o.id); return *this; }
+};
 struct EList {
     GP(Ent) data;
     S32 count, cap, grow, clearOnFree;
@@ -54,24 +60,17 @@ extern "C" void fn_8028CDF8(int a, int b, unsigned c, EList* l)
 {
     U16* t = fn_80274F60(c & 0xffff, lbl_803831D4, a, 0);
     if (t) {
-        int i = 0;
-        while (i < *t) {
+        for (int i = 0; i < *t; i++) {
             Ent e;
             e.s = fn_80275B34(t, i);
-            int k = 0;
-            int next = i + 1;
-            e.a = b;
-            e.b = i;
-            while (k < l->count) {
-                if (fn_80190C20(e.s, l->Get(k).s) <= 0)
-                    break;
-                k++;
-            }
+            e.id.a = b;
+            e.id.b = i;
+            int k;
+            for (k = 0; k < l->count; k++)
+                if (fn_80190C20(e.s, l->Get(k).s) <= 0) break;
             int idx = k;
-            if (idx < 0 || idx > l->count)
-                idx = l->count;
+            if (idx < 0 || idx > l->count) idx = l->count;
             l->Insert(idx, e);
-            i = next;
         }
     }
 }

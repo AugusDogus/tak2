@@ -1,49 +1,57 @@
 #include "port/types.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-struct V3 { F32 x, y, z; void Set(float a, float b, float c) { x = a; y = b; z = c; } };
+struct Vec3f { F32 x, y, z; };
+struct Stage { char d[0xe8]; };
+struct Config {
+    char pad0[0x60];
+    F32 f60, f64;
+    S32 rgba68[4];
+    char pad78[8];
+    S32 i80, i84;
+    char pad88[8];
+    S32 rgba90[4];
+    Vec3f up;
+    S32 iac, ib0, ib4, ib8;
+    F32 fbc, fc0;
+    char padc4[4];
+    F32 fc8, fcc;
+    char padd0[4];
+    F32 fd4, fd8, fdc;
+    char pade0[0x1d8 - 0xe0];
+    Stage stages[6];
+    S32 count;
+};
 extern "C" {
-extern F32 lbl_80389BB8[];
-extern F32 lbl_80389BBC[];
-extern F32 lbl_80389BC0[];
-extern F32 lbl_80389BC4[];
-extern F32 lbl_80389BC8[];
-extern F32 lbl_80389BCC[];
-extern F32 lbl_80389BD0[];
 void* memset(void*, int, unsigned);
-void fn_802DD9C8(void*, char*);
+void fn_802DD9C8(void*, Stage*);
 }
-extern "C" void fn_802DD8BC(void* a, char* o) {
-    memset(o, 0, 0x74c);
-    char* p = o + 0x1d8;
-    int n = 6;
-    float k1 = lbl_80389BB8[0], k2 = lbl_80389BBC[0], k3 = lbl_80389BC0[0], k4 = lbl_80389BC4[0];
-    float k5 = lbl_80389BC8[0], k6 = lbl_80389BCC[0], k7 = lbl_80389BD0[0];
-    F(float, o, 0x60) = k1;
-    F(float, o, 0x64) = k1;
-    ((V3*)(o + 0xa0))->Set(k2, k1, k2);
-    F(int, o, 0xb8) = 100;
-    F(float, o, 0xbc) = k1;
-    F(int, o, 0x9c) = 255;
-    F(float, o, 0xc8) = k4;
-    F(float, o, 0xcc) = k5;
-    F(float, o, 0xd4) = k6;
-    F(float, o, 0xd8) = k7;
-    F(float, o, 0xdc) = k3;
-    F(int, o, 0x84) = 1;
-    F(int, o, 0xac) = 100;
-    F(int, o, 0xb0) = 100;
-    F(int, o, 0xb4) = 100;
-    F(float, o, 0xc0) = k3;
-    F(int, o, 0x68) = 255;
-    F(int, o, 0x6c) = 255;
-    F(int, o, 0x70) = 255;
-    F(int, o, 0x74) = 255;
-    F(int, o, 0x90) = 255;
-    F(int, o, 0x94) = 255;
-    F(int, o, 0x98) = 255;
-    F(int, o, 0x80) = 1;
-    do {
-        fn_802DD9C8(a, p);
-        p += 0xe8;
-    } while (--n);
+extern "C" void fn_802DD8BC(void* a, Config* o) {
+    memset(o, 0, sizeof(Config));
+    o->f60 = 1.0f;
+    o->f64 = 1.0f;
+    Vec3f* up = &o->up;
+    up->x = 0.0f;
+    up->y = 1.0f;
+    up->z = 0.0f;
+    o->iac = 100;
+    o->ib0 = 100;
+    o->ib4 = 100;
+    o->ib8 = 100;
+    o->fbc = 1.0f;
+    o->fc0 = 100.0f;
+    o->rgba68[0] = 255;
+    o->rgba68[1] = 255;
+    o->rgba68[2] = 255;
+    o->rgba68[3] = 255;
+    o->rgba90[0] = 255;
+    o->rgba90[1] = 255;
+    o->rgba90[2] = 255;
+    o->rgba90[3] = 255;
+    o->fc8 = 0.5f;
+    o->fcc = 0.01f;
+    o->fd4 = 10.0f;
+    o->fd8 = 20.0f;
+    o->fdc = 100.0f;
+    o->i80 = 1;
+    o->i84 = 1;
+    for (int i = 0; i < 6; i++) fn_802DD9C8(a, &o->stages[i]);
 }

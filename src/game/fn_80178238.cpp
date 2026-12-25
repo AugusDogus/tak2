@@ -1,5 +1,26 @@
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 #include "port/types.h"
-extern "C" F32 lbl_80365DD8[];
-extern "C" void fn_80178238(char* p, char* q) { PORT_F(F32, q, 0x6c) = lbl_80365DD8[0]; if (!PORT_F(S32, q, 0x14)) { int f = -1; S32* e = (S32*)(q + 0x1c); for (int i = 0; i <= 7; i++, e += 2) { int k = e[1]; if (k == 1 || k == 3 || (k == 0 && e[0] != 0x14)) { f = i; break; } } if (f != -1) for (int i = f; i <= 7; i++) { } } PORT_F(S32, q, 0x70) = PORT_F(S32, p, 0x24); PORT_F(GP(char), p, 0x24) = q; }
+struct Key { S32 id; S32 state; };
+struct Combo { char pad[0x14]; S32 kind; S32 n18; Key keys[8]; char p5c[0x10]; F32 time; GP(Combo) next; };
+struct List { char pad[0x24]; GP(Combo) head; };
+// Reset a combo's timer and push it on the list; the second loop only counts the keys left from the first usable one.
+extern "C" void fn_80178238(List* p, Combo* q) {
+    q->time = 1.0f;
+    if (q->kind == 0) {
+        int first = -1;
+        int i;
+        for (i = 0; i <= 7; i++) {
+            Key* k = &q->keys[i];
+            if (k->state == 1 || k->state == 3 || (k->state == 0 && k->id != 0x14)) {
+                first = i;
+                break;
+            }
+        }
+        if (first != -1)
+            for (i = first; i <= 7; i++) {
+            }
+    }
+    q->next = p->head;
+    p->head = q;
+}

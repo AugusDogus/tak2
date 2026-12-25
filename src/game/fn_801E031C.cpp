@@ -14,7 +14,7 @@ extern "C" void fn_801E031C(char* o, int ch)
     float a = fn_802AB6B8(o, ch);
     float b = fn_802AB6B8(o, ch);
     float c = fn_802AB6B8(o, ch);
-    float k = lbl_8037CA48[0];
+    float k = 0.0f;
     if (a == k) {
         fn_802AB5A4(o, ch, c);
         fn_802AB5A4(o, ch, b);
@@ -22,13 +22,14 @@ extern "C" void fn_801E031C(char* o, int ch)
         char* g = PORT_F(char*, o, 0xc8);
         float dz = PORT_F(F32, g, 0x3c) - b;
         float dx = PORT_F(F32, g, 0x34) - c;
-        float len = fn_8018CF54(dz * dz + dx * dx);
+        float len = fn_8018CF54(dx * dx + dz * dz);
         if (len == k) {
             dz = a;
             len = dz;
         }
         float t = a / len;
+        dz *= t;
         fn_802AB5A4(o, ch, dx * t + c);
-        fn_802AB5A4(o, ch, b + dz * t);
+        fn_802AB5A4(o, ch, b + dz);
     }
 }

@@ -11,7 +11,7 @@
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" {
-extern const float lbl_803D527C[];             // game time
+extern F32 lbl_803D527C[];             // game time
 extern char lbl_803D5340[];              // message hub
 void fn_800B5820(char*, Vec3f*);         // in a2=3
 void fn_800B65C8(char*, int);            // set state
@@ -23,6 +23,10 @@ int fn_8023B8C8(char*, int, int, int, int);   // play animation
 void fn_802523D0(void*);
 void fn_80252418(char*);
 }
+struct PtArr {
+    GP(Vec3f) a[5];
+    GP(Vec3f)& operator[](int i) { return a[i]; }
+};
 // Phase step of a creature's hop between perches (not while busy; a perch-bound creature, +0x86c, without perches,
 // +0x870, returns to state 1). Phase 0 picks the next of its five perch points (+0xaac, cursor +0xac0, skipping
 // empty ones), faces it and plays 0xb00 (action 1, busy). Phase 1 stops, tells its rider (+0x8f0, message
@@ -40,10 +44,9 @@ extern "C" void fn_800CC7F8(char* s)
         fn_80252418(s);
         if (F(S32, s, 0x870) != 0) {
             do {
-                F(S32, s, 0xac0) = F(S32, s, 0xac0) + 1;
-                if (F(S32, s, 0xac0) > 4) F(S32, s, 0xac0) = 0;
-            } while (F(GP(Vec3f), s, 0xaac + F(S32, s, 0xac0) * 4) == 0);
-            Vec3f p = *F(GP(Vec3f), s, 0xaac + F(S32, s, 0xac0) * 4);
+                if (++F(S32, s, 0xac0) > 4) F(S32, s, 0xac0) = 0;
+            } while ((*(PtArr*)(s + 0xaac))[F(S32, s, 0xac0)] == 0);
+            Vec3f p = *(*(PtArr*)(s + 0xaac))[F(S32, s, 0xac0)];
             fn_800B5820(s, &p);
         }
         fn_8023B8C8(s, 0xb00, 1, 0, 0);

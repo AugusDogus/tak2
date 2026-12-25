@@ -28,7 +28,7 @@ extern "C" int fn_80071CEC(char* o)
     if (r) return r;
     char* b = lbl_804055C0->Alloc(0x1f0);
     r = lbl_804055C0->Read(b, 0x1f0, 0);
-    *(Track*)(t * 0xa0 + F(char*, o, 0x30)) = *sp;
+    *(Track*)(t * 0xa0 + F(char*, o, 0x30)) = saved;
     if (r == 0) ok = fn_80071F20(o, b, b + 0x10);
     lbl_804055C0->Free(b);
     if (!ok) r = 7;

@@ -1,4 +1,24 @@
 #include "port/types.h"
-extern "C" F32 lbl_80377EE0[];
-extern "C" F32 lbl_80377EE4[];
-extern "C" void fn_80187F40(char* p, int keep, float a, float b, float c) { float t; if (keep) t = (PORT_F(F32, p, 0x9c) - PORT_F(F32, p, 0x34)) / PORT_F(F32, p, 0x38); c = c / b; PORT_F(F32, p, 0x34) = a; b = b - a; PORT_F(F32, p, 0x3c) = c; PORT_F(F32, p, 0x38) = b; if (!keep) return; if (t < lbl_80377EE0[0]) t = lbl_80377EE0[0]; if (t > lbl_80377EE4[0]) t = lbl_80377EE4[0]; t = t * b + a; PORT_F(F32, p, 0x9c) = t; PORT_F(F32, p, 0xa0) = c * t; }
+struct View {
+    U8 pad00[0x34];
+    F32 lo;    // 0x34
+    F32 range; // 0x38
+    F32 scale; // 0x3c
+    U8 pad40[0x5c];
+    F32 z;     // 0x9c
+    F32 sz;    // 0xa0
+};
+extern "C" void fn_80187F40(View* p, int keep, float a, float b, float c)
+{
+    float t;
+    if (keep) t = (p->z - p->lo) / p->range;
+    p->lo = a;
+    p->range = b - a;
+    p->scale = c / b;
+    if (keep) {
+        if (!(t >= 0.0f)) t = 0.0f;
+        if (!(t <= 1.0f)) t = 1.0f;
+        p->z = t * p->range + p->lo;
+        p->sz = p->scale * p->z;
+    }
+}

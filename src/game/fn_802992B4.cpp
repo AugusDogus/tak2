@@ -13,7 +13,7 @@ void fn_802B96B4(void);
 void fn_802B9BC8(float a, float b, float c);
 void fn_802B9B44(float a, float b, float c);
 void fn_80323820(void* p, int a);
-void fn_802BD6CC(int a, int b, Col* c);
+void fn_802BD6CC(G* g, int b, Col* c);
 }
 extern "C" void fn_802992B4(int on)
 {
@@ -34,10 +34,8 @@ extern "C" void fn_802992B4(int on)
     int one = 1;
     lbl_804058E4->p20 = one;
     Col c;
-    c.r = -1;
-    c.a = 0xff;
-    c.g = 0xff;
-    c.b = 0xff;
-    fn_802BD6CC(0, 0, &c);
-    lbl_804058E4->p24 = one;
+    c.r = -1; c.g = -1; c.b = -1; c.a = -1;
+
+    fn_802BD6CC(lbl_804058E4, 0, &c);
+    lbl_804058E4->p24 = 1;
 }

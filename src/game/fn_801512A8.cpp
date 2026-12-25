@@ -1,8 +1,30 @@
 #include "port/types.h"
-struct Q { S32 a, b; };
-extern "C" Q lbl_803640A8[];
-extern "C" Q lbl_803640B0[];
 extern "C" char lbl_8036D728[];
 extern "C" char lbl_8036D820[];
-extern "C" void fn_8013DBD8(char*, int, int);
-extern "C" char* fn_801512A8(char* p, int a, int b) { fn_8013DBD8(p, a, b); Q q = lbl_803640A8[0]; PORT_F(GP(char), p, 4) = lbl_8036D728; char* s = p + 0x110; PORT_F(GP(char), s, 0) = lbl_8036D820; PORT_F(Q, s, 8) = q; PORT_F(GP(char), s, 4) = p; char* t = p + 0x120; Q r = lbl_803640B0[0]; PORT_F(GP(char), t, 0) = lbl_8036D820; PORT_F(Q, t, 8) = r; PORT_F(GP(char), t, 4) = p; return p; }
+
+struct AvatarState;
+typedef void (AvatarState::*Handler)();
+// functor bound to a member function of the state
+struct Functor {
+    GP(char) vt;
+    GP(AvatarState) owner;
+    Handler fn;
+    void Init(AvatarState* o, Handler f) { vt = lbl_8036D820; owner = o; fn = f; }
+};
+struct AvatarState {
+    S32 avatar;
+    GP(char) vt;
+    char d[0x108];
+    Functor onA, onB;
+    void A() asm("fn_8018277C");
+    void B() asm("fn_8018278C");
+};
+extern "C" void fn_8013DBD8(AvatarState*, int, int);
+// state constructor
+extern "C" AvatarState* fn_801512A8(AvatarState* p, int a, int b) {
+    fn_8013DBD8(p, a, b);
+    p->vt = lbl_8036D728;
+    p->onA.Init(p, &AvatarState::A);
+    p->onB.Init(p, &AvatarState::B);
+    return p;
+}

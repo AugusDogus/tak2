@@ -4,9 +4,9 @@
 #include "game/vtab.h"
 extern "C" {
 void* fn_801BF5C4(char*, int, int);
-void fn_801BFBC8(void*, void*, int);
-void fn_801BF510(void*, int);
-void fn_801B52F8(void*, char*);
+int fn_801BFBC8(void*, void*, int);
+int fn_801BF510(void*, int);
+int fn_801B52F8(void*, char*);
 }
 struct O { S32 x; };
 struct E { S32 a; F32 b, c; };
@@ -15,7 +15,7 @@ struct T {
 };
 struct S : T {
     GP(E) grid; S32 n1, n2; GP(GP(O)) p1; GP(GP(O)) p2; GP(char) var;
-    int Load(char* name) {
+    void Clear() {
         int i;
         for (i = 0; i < n1; i++) delete p1[i];
         if (p1) delete[] p1;
@@ -24,6 +24,10 @@ struct S : T {
         if (p2) delete[] p2;
         p2 = 0; n2 = 0;
         if (grid) { delete[] grid; grid = 0; }
+    }
+    int Load(char* name) {
+        int i;
+        Clear();
         fn_801B52F8(this, name);
         void* f = fn_801BF5C4(var, 0, 0);
         if (!f) {

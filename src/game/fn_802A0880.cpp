@@ -1,92 +1,78 @@
 // ppcdiff-run: PPC_FEWVALS=2
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+#include "port/types.h"
+struct Nd { GP(Nd) prev; GP(Nd) next; };
+struct Arr {
+    GP(GP(char)) data;
+    S32 count;
+    ~Arr() { if (data) delete data; }
+    GP(char)& operator[](int i) { return data[i]; }
+};
+extern "C" void fn_802A179C(Nd*, int);
+struct Pool {
+    GP(Nd) head;
+    S32 n;
+    GP(Arr) arr;
+    void Free(Nd* n) { if (n) { fn_802A179C(n, 2); n->prev = head; head = n; } }
+    ~Pool()
+    {
+        if (arr) {
+            int n = arr->count;
+            for (int i = 0; i < n; i++) delete[] (*arr)[i];
+            delete arr;
+            arr = 0;
+        }
+    }
+};
+struct List {
+    GP(Nd) head;
+    GP(Nd) tail;
+    S32 own;
+    S32 count;
+    void Remove(Nd* n)
+    {
+        if (head == n) head = n->next; else n->prev->next = n->next;
+        if (tail == n) tail = n->prev; else n->next->prev = n->prev;
+    }
+    ~List()
+    {
+        if (own) {
+            while (head) {
+                Nd* n = head;
+                Remove(n);
+                if (own) { if (n) fn_802A179C(n, 3); }
+                else { n->prev = 0; n->next = 0; }
+                count--;
+            }
+        }
+    }
+};
+struct PList : List {
+    Pool pool;
+    ~PList()
+    {
+        while (head) {
+            Nd* n = head;
+            Remove(n);
+            n->prev = 0; n->next = 0;
+            count--;
+            pool.Free(n);
+        }
+    }
+};
+struct G { S32 c0; char pad[0x14]; GP(void) base18; char pad2[0xc]; GP(PList) list; char pad3[0x7c]; };
 extern "C" {
-extern struct Lst* lbl_803D70A0;
-extern char lbl_803D7078[];
+extern G lbl_803D7078;
 void fn_802A0BC8(int);
 void fn_802A0B44(int);
-void fn_802A179C(void*, int);
 void fn_801BAC74(void*);
 void* memset(void*, int, unsigned int);
 }
-struct Nd { Nd* prev; Nd* next; };
-struct Arr { char** data; int count; };
-struct Lst { Nd* head; Nd* tail; int own; int count; Nd* freeh; int p14; Arr* arr; };
-#define CLEAR(p) \
-    { \
-        Arr* a = F(Arr*, p, 8); \
-        if (a) { \
-            int cnt = a->count; \
-            if (cnt > 0) { \
-                int n = cnt; \
-                int off = 0; \
-                do { \
-                    char* e = *(char**)((int)F(Arr*, p, 8)->data + off); \
-                    if (e) \
-                        delete[] e; \
-                    off += 4; \
-                } while (--n); \
-            } \
-            Arr* b = F(Arr*, p, 8); \
-            if (b) { \
-                if (b->data) \
-                    delete b->data; \
-                delete b; \
-            } \
-            F(Arr*, p, 8) = 0; \
-        } \
-    }
 extern "C" void fn_802A0880(void)
 {
     fn_802A0BC8(0);
     fn_802A0B44(0);
-    Lst* l = lbl_803D70A0;
-    if (l) {
-        char* fl = (char*)l + 0x10;
-        if (l->head) {
-            int z = 0;
-            do {
-                Nd* n = l->head;
-                l->head = n->next;
-                if (l->tail == n)
-                    l->tail = n->prev;
-                else
-                    n->next->prev = n->prev;
-                n->prev = (Nd*)z;
-                n->next = (Nd*)z;
-                l->count--;
-                if (n) {
-                    fn_802A179C(n, 2);
-                    n->prev = l->freeh;
-                    l->freeh = n;
-                }
-            } while (l->head);
-        }
-        CLEAR(fl)
-        if (l->own && l->head) {
-            do {
-                Nd* n = l->head;
-                l->head = n->next;
-                if (l->tail == n)
-                    l->tail = n->prev;
-                else
-                    n->next->prev = n->prev;
-                if (l->own) {
-                    if (n)
-                        fn_802A179C(n, 3);
-                } else {
-                    n->next = 0;
-                    n->prev = 0;
-                }
-                l->count--;
-            } while (l->head);
-        }
-        delete l;
-    }
-    char* g = lbl_803D7078;
-    void* p = F(void*, g, 0x18);
-    F(int, g, 0x28) = 0;
-    if (p)
-        fn_801BAC74(p);
-    memset(g, 0, 0xa8);
+    if (lbl_803D7078.list) delete lbl_803D7078.list;
+    lbl_803D7078.list = 0;
+    if (lbl_803D7078.base18) fn_801BAC74(lbl_803D7078.base18);
+    memset(&lbl_803D7078, 0, 0xa8);
 }

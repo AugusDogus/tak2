@@ -15,70 +15,62 @@
 // ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=3,a3=1 PPC_POKE=0x92000144=0x92100000,0x92000138=7,0x9200013c=7,0x92000140=0x92200000,0x92000134=0x00090000,0x9210005c=0x00020100,0x92100060=0xffffffff
 // ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=3,a3=1 PPC_POKE=0x92000144=0x92100000,0x92000138=50,0x9200013c=7,0x92000140=0x92200000,0x92000134=0x00010000,0x9210005c=0x00020100,0x92100060=0xffffffff
 // ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=3,a3=5 PPC_POKE=0x92000144=0x92100000,0x92000138=50,0x9200013c=7,0x92000140=0x92200000,0x92000134=0x00090000,0x9210005c=0x00020100,0x92100060=0xffffffff,0x92100064=0xffffffff
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
+struct Node { U8 parent, quad, depth, kids[4], nbW, nbE, nbN, nbS; U8 rest[20]; };                                       // 31 bytes
+struct Patch { char pad[0x135]; U8 maxDepth; S16 pad136; S32 cap; S32 used; GP(Node) next; GP(Node) nodes; };
+static inline int Max(int a, int b) { if (a > b) return a; return b; }
 // Child `q` (0..3) of quadtree node `node` of a terrain patch (t; 31-byte nodes at +0x144, used +0x13c of +0x138,
 // next free node +0x140, depth limit byte +0x135), created on demand. A node holds its parent (+0), its quadrant
 // (+1), its depth (+2), its four children (+3..+6) and its four neighbours (+7..+0xa). A new child gets its two
 // outer neighbours by asking the parent's neighbours for their matching children (recursively created); if any of
 // those fails the new node is given back. Returns the child index, 0xff for no node, 0x101 when the pool is full
 // and 0x102 beyond the depth limit (the largest failure code wins).
-extern "C" int fn_8030531C(char* t, int node, int q)
+extern "C" int fn_8030531C(Patch* t, int node, int q)
 {
     if (node == 0xff) return 0xff;
-    char* n = F(GP(char), t, 0x144) + node * 0x1f;
-    U32 c = F(U8, n, 3 + q);
-    if (c != 0xff) return (int)c;
-    S32 used = F(S32, t, 0x13c);
-    if (used == F(S32, t, 0x138)) return 0x101;
-    if ((S32)F(U8, n, 2) + 1 > (S32)F(U8, t, 0x135)) return 0x102;
-    char* nn = F(GP(char), t, 0x140);
-    F(S32, t, 0x13c) = used + 1;
-    int id = used & 0xff;
-    F(GP(char), t, 0x140) = nn + 0x1f;
-    F(U8, n, 3 + q) = (U8)id;
-    F(U8, nn, 6) = 0xff;
-    F(U8, nn, 0) = (U8)node;
-    F(U8, nn, 1) = (U8)q;
-    F(U8, nn, 3) = 0xff;
-    F(U8, nn, 4) = 0xff;
-    F(U8, nn, 5) = 0xff;
-    F(U8, nn, 2) = (U8)(F(U8, n, 2) + 1);
-    int pq = F(U8, n, 1);
-    int n7 = node, n8 = node, n9 = node, n10 = node;
+    Node* n = &t->nodes[node];
+    if (n->kids[q] != 0xff) return n->kids[q];
+    if (t->used == t->cap) return 0x101;
+    if (n->depth + 1 > t->maxDepth) return 0x102;
+    U8 id = t->used++;
+    Node* nn = t->next++;
+    n->kids[q] = id;
+    nn->parent = node;
+    nn->quad = q;
+    nn->kids[0] = 0xff;
+    nn->kids[1] = 0xff;
+    nn->kids[2] = 0xff;
+    nn->kids[3] = 0xff;
+    nn->depth = n->depth + 1;
+    int pq = n->quad;
+    int s = node, w = node, e = node, nb = node;
     switch (q) {
     case 1:
-        n9 = fn_8030531C(t, F(U8, n, 9), pq ^ 2);
-        n8 = fn_8030531C(t, F(U8, n, 8), pq ^ 1);
+        nb = fn_8030531C(t, n->nbN, pq ^ 2);
+        e = fn_8030531C(t, n->nbE, pq ^ 1);
         break;
     case 3:
-        n10 = fn_8030531C(t, F(U8, n, 0xa), pq ^ 2);
-        n8 = fn_8030531C(t, F(U8, n, 8), pq ^ 1);
+        s = fn_8030531C(t, n->nbS, pq ^ 2);
+        e = fn_8030531C(t, n->nbE, pq ^ 1);
         break;
     case 0:
-        n9 = fn_8030531C(t, F(U8, n, 9), pq ^ 2);
-        n7 = fn_8030531C(t, F(U8, n, 7), pq ^ 1);
+        nb = fn_8030531C(t, n->nbN, pq ^ 2);
+        w = fn_8030531C(t, n->nbW, pq ^ 1);
         break;
     case 2:
-        n10 = fn_8030531C(t, F(U8, n, 0xa), pq ^ 2);
-        n7 = fn_8030531C(t, F(U8, n, 7), pq ^ 1);
-        break;
-    default:
+        s = fn_8030531C(t, n->nbS, pq ^ 2);
+        w = fn_8030531C(t, n->nbW, pq ^ 1);
         break;
     }
-    if (n9 > 0x100 || n8 > 0x100 || n7 > 0x100 || n10 > 0x100) {
-        F(GP(char), t, 0x140) = F(GP(char), t, 0x140) - 0x1f;
-        F(S32, t, 0x13c) = F(S32, t, 0x13c) - 1;
-        F(U8, n, 3 + q) = 0xff;
-        int m1 = n10;
-        if (n9 > n10) m1 = n9;
-        int m2 = n8;
-        if (n7 > n8) m2 = n7;
-        return m1 > m2 ? m1 : m2;
+    if (nb > 0x100 || e > 0x100 || w > 0x100 || s > 0x100) {
+        t->next--;
+        t->used--;
+        n->kids[q] = 0xff;
+        return Max(Max(nb, s), Max(w, e));
     }
-    F(U8, nn, 7) = (U8)n7;
-    F(U8, nn, 9) = (U8)n9;
-    F(U8, nn, 8) = (U8)n8;
-    F(U8, nn, 0xa) = (U8)n10;
+    nn->nbN = nb;
+    nn->nbE = e;
+    nn->nbS = s;
+    nn->nbW = w;
     return id;
 }

@@ -156,6 +156,8 @@ int fn_801C09A4(const char*, int, float, float);   // play sound
 void fn_801BC1C4(void);                 // end task
 }
 
+static inline Wd* Menu() { return F(Wd*, lbl_80404F64, 0x388c); }
+
 // File list result: select the chosen slot and load it; in game, start the level or ask again.
 extern "C" void fn_800471C8(Wd* w) {
     char* dlg = (char*)w + 0x220f8;
@@ -168,16 +170,14 @@ extern "C" void fn_800471C8(Wd* w) {
     case 0x212: F(int, F(char*, lbl_80404EDC, 0x54a4), 0x48) = 2; break;
     }
     char* hud = lbl_80404EDC;
-    int one = 1;
-    F(int, F(char*, hud, 0x54a4), 0x5c) = one;
-    char* pn = F(char*, hud, 0x54a4);
-    fn_800743A4(pn, F(int, pn, 0x48));
-    int r = fn_80071CEC(F(void*, lbl_80404EDC, 0x54a4));
-    if (r) {
+    F(int, F(char*, hud, 0x54a4), 0x5c) = 1;
+    char* save = F(char*, hud, 0x54a4);
+    fn_800743A4(save, F(int, save, 0x48));
+    if (fn_80071CEC(F(void*, lbl_80404EDC, 0x54a4))) {
         if (F(int, lbl_80404F64, 0x3888)) fn_800680E4(lbl_80404F64, -1, 0);
     } else if (F(int, lbl_80404F64, 0x3888)) {
-        F(Wd*, lbl_80404F64, 0x388c)->Ask(fn_802D6284(lbl_8034D90C, F(int, F(char*, lbl_80404EDC, 0x54a4), 0x48) + 1),
-               lbl_8034D91C, lbl_8034D118, lbl_8034D11C, 0x128, 0x129, fn_8005CBE4, r, one);
+        Menu()->Ask(fn_802D6284(lbl_8034D90C, F(int, F(char*, lbl_80404EDC, 0x54a4), 0x48) + 1),
+               lbl_8034D91C, lbl_8034D118, lbl_8034D11C, 0x128, 0x129, fn_8005CBE4, 0, 1);
     } else {
         fn_801C09A4(lbl_8034CE68, 0, lbl_8034D960[0], lbl_8034D964[0]);
         fn_802CDD90((char*)w + 0x17400, lbl_8034D95C[0], 0);

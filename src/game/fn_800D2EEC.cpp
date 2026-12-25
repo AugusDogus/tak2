@@ -15,7 +15,10 @@ void fn_801B20C4(Vec3f v);                      // in a1=3   set the gravity
 extern char lbl_803D53E4[];                     // level registry
 extern char* const lbl_80405778;                      // object list
 }
-// Equivalent (72%): saved-register numbering of the node / zero vector and the object-list store order; literal pool 0x8035D1E8-0x8035D1FC is private.
+struct Helper {
+    char pad0[0x19c]; F32 mass, invMass;
+    void SetMass(float m) { mass = m; invMass = 1.0f / m; }
+};
 // Spawns a named helper object for the creature: a 12-byte list node (object, next) is pushed on the creature's
 // list (+0xa78), the object is built from its description at pos/rot with the creature's rotation (+0x40), added
 // to the world with flag 0x40000000, gravity set to -25 and its mass 25000 (inverse at +0x1a0).
@@ -32,9 +35,8 @@ extern "C" void fn_800D2EEC(char* o, char* name, Vec3f* pos, Vec3f* rot)
     F(GP(char), node, 4) = F(GP(char), o, 0xa78);
     F(GP(char), o, 0xa78) = node;
     F(U32, F(GP(char), node, 0), 0x108) = 0x40000000;
-    zero.y = -25.0f;
+    Vec3f& g = zero;
+    g.y = -25.0f;
     fn_801B20C4(zero);
-    char* obj2 = F(GP(char), F(GP(char), o, 0xa78), 0);
-    F(F32, obj2, 0x19c) = 25000.0f;
-    F(F32, obj2, 0x1a0) = 1.0f / F(F32, obj2, 0x19c);
+    F(GP(Helper), F(GP(char), o, 0xa78), 0)->SetMass(25000.0f);
 }

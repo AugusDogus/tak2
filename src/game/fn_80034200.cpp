@@ -64,32 +64,28 @@ extern "C" int fn_80034200(char* p, int a, int b, int c, int d) {
     F(int, p, 0xc) = F(int, p, 0x1a0);
     if (!fn_80038374(p, 0x14, -1, -1)) return 0;
     F(int, p, 0x10) = F(int, p, 0x1a0);
-    if (fn_80038374(p, 0x15, -1, -1)) {
+    if (!fn_80038374(p, 0x15, -1, -1)) return 0;
     int n = F(int, p, 0x1a0);
     F(int, p, 0x218) = n;
     if (n > 0 && !F(void*, p, 0x214)) F(void*, p, 0x214) = fn_801BA0CC(n * 0x3c, 8);
     F(int, p, 0x21c) = 0;
-    int ok;
     switch (F(int, p, 0x18)) {
-    case 2: ok = fn_800344C4(p); break;
-    case 3: ok = fn_80034C68(p); break;
-    case 4: ok = fn_80034D78(p); break;
-    case 5: ok = fn_800356E8(p); break;
-    case 6: ok = fn_80035808(p); break;
-    case 7: ok = fn_80035844(p); break;
-    case 8: ok = fn_8003590C(p); break;
-    case 9: ok = fn_80035A24(p); break;
-    case 10: ok = fn_80035A74(p); break;
-    case 11: ok = fn_80035B78(p); break;
-    case 12: ok = fn_80035B58(p); break;
-    case 13: ok = fn_80035BE0(p); break;
-    case 14: ok = fn_80035CB0(p); break;
+    case 2: if (!fn_800344C4(p)) return 0; break;
+    case 3: if (!fn_80034C68(p)) return 0; break;
+    case 4: if (!fn_80034D78(p)) return 0; break;
+    case 5: if (!fn_800356E8(p)) return 0; break;
+    case 6: if (!fn_80035808(p)) return 0; break;
+    case 7: if (!fn_80035844(p)) return 0; break;
+    case 8: if (!fn_8003590C(p)) return 0; break;
+    case 9: if (!fn_80035A24(p)) return 0; break;
+    case 10: if (!fn_80035A74(p)) return 0; break;
+    case 12: if (!fn_80035B58(p)) return 0; break;
+    case 11: if (!fn_80035B78(p)) return 0; break;
+    case 13: if (!fn_80035BE0(p)) return 0; break;
+    case 14: if (!fn_80035CB0(p)) return 0; break;
     default: return 0;
     }
-    if (ok) return 1;
-    return 0;
-    }
-    return 0;
+    return 1;
 }
 // ppcdiff-run: PPC_RET=fn_80038374=0
 // ppcdiff-run: PPC_RET=fn_80190C20=1,fn_80038374=1 PPC_POKE=0x80404E6C=2

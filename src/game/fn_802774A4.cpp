@@ -23,6 +23,16 @@ int fn_802B7EE4(void);
 char* fn_802B8654(int a);   // takes the previous call's result, left in r3 (protoscan LEFTOVER, 2026-10-07)
 void fn_802B7464(char*);
 }
+struct Anim {
+    char pad[0x18];
+    F32 f18, f1c, f20, f24, f28, f2c;
+    void Set18(float v) { f18 = v; fn_802B7464((char*)this); }
+    void Set1c(float v) { f1c = v; fn_802B7464((char*)this); }
+    void Set20(float v) { f20 = v; fn_802B7464((char*)this); }
+    void Set24(float v) { f24 = v; fn_802B7464((char*)this); }
+    void Set28(float v) { f28 = v; fn_802B7464((char*)this); }
+    void Set2c(float v) { f2c = v; fn_802B7464((char*)this); }
+};
 extern "C" int fn_802774A4(const char* s, void* name)
 {
     char* obj = fn_80274FA8(0x60, fn_80273A7C(name), 0);
@@ -30,9 +40,10 @@ extern "C" int fn_802774A4(const char* s, void* name)
         return 0;
     char* cur = 0;
     const char* p = s;
+    int j;
     if (*p) {
         do {
-            int j = 0;
+            j = 0;
             for (;; j++) {
                 if (lbl_803A8CD0[j].kind == -1)
                     break;
@@ -44,12 +55,10 @@ extern "C" int fn_802774A4(const char* s, void* name)
                 return 0;
             switch (lbl_803A8CD0[j].kind) {
             case 0: {
-                int idx = fn_8018F71C(p);
-                if (idx < 0)
+                j = fn_8018F71C(p);
+                if (j < 0 || j >= F(unsigned short, obj, 0))
                     return 0;
-                if (idx >= F(unsigned short, obj, 0))
-                    return 0;
-                cur = fn_80275B34(obj, idx);
+                cur = fn_80275B34(obj, j);
                 break;
             }
             case 1:
@@ -60,28 +69,22 @@ extern "C" int fn_802774A4(const char* s, void* name)
                 }
                 break;
             case 2:
-                F(float, F(char*, cur, 0x90), 0x18) = fn_8018F6F8(p);
-                fn_802B7464(F(char*, cur, 0x90));
+                F(Anim*, cur, 0x90)->Set18(fn_8018F6F8(p));
                 break;
             case 3:
-                F(float, F(char*, cur, 0x90), 0x24) = fn_8018F6F8(p);
-                fn_802B7464(F(char*, cur, 0x90));
+                F(Anim*, cur, 0x90)->Set24(fn_8018F6F8(p));
                 break;
             case 4:
-                F(float, F(char*, cur, 0x90), 0x1c) = fn_8018F6F8(p);
-                fn_802B7464(F(char*, cur, 0x90));
+                F(Anim*, cur, 0x90)->Set1c(fn_8018F6F8(p));
                 break;
             case 5:
-                F(float, F(char*, cur, 0x90), 0x28) = fn_8018F6F8(p);
-                fn_802B7464(F(char*, cur, 0x90));
+                F(Anim*, cur, 0x90)->Set28(fn_8018F6F8(p));
                 break;
             case 6:
-                F(float, F(char*, cur, 0x90), 0x20) = fn_8018F6F8(p);
-                fn_802B7464(F(char*, cur, 0x90));
+                F(Anim*, cur, 0x90)->Set20(fn_8018F6F8(p));
                 break;
             case 7:
-                F(float, F(char*, cur, 0x90), 0x2c) = fn_8018F6F8(p);
-                fn_802B7464(F(char*, cur, 0x90));
+                F(Anim*, cur, 0x90)->Set2c(fn_8018F6F8(p));
                 break;
             default:
                 break;

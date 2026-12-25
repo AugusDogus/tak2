@@ -12,128 +12,118 @@
 // ppcdiff-run: PPC_FEWVALS=2
 // ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 // ppcdiff-run: PPC_ARGS=a1=1
-struct Cl { char d[0x60];
-    virtual ~Cl();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual unsigned T();
-    virtual void s9();
-    virtual void s10();
-    virtual int Mk(void*, void*, int, int);
+#include "game/vtab.h"
+struct Snd {
+    char d[0x28];
+    VS1(a) virtual void Play(); VS5(b) virtual void SetVolume(float v, float time);
 };
-struct Sb { char d[0x8];
-    virtual void s0();
-    virtual void A(float);
+struct Gx { S32 a, b; Gx(S32 x, S32 y) { a = x; b = y; } };
+struct Ob {
+    char pad[0x60];
+    VS8(a) virtual unsigned S8();   // unsigned: the original converts it with the unsigned magic double
+    VS2(b) virtual Snd* Make(char* name, Gx* g, int loop, int stream);
 };
-struct X { char d[0x28];
-    virtual void s0();
-    virtual void A();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void B(float, float);
+struct Fade {
+    F32 val, start;
+    VS1(a) virtual void Start(float now); virtual float Eval(float t);
 };
-struct Gx { S32 a, b; };
-struct Req { S32 kind; char pad[0x44 - 4]; S32 pad44; S32 i48; F32 f4c; S32 i50; F32 f54; S32 i58, i5c, i60; GP(Req) prev; GP(Req) next; };
-struct L { GP(Req) head; GP(Req) tail; S32 flag; S32 count; };
+struct FadeOut : Fade {
+    F32 fc, len;
+    void SetLen(float l) { len = l; }
+    void Go(float now) { Start(now); }
+};
+struct Req {
+    S32 kind; char name[0x44]; S32 delay; F32 fade; S32 loop; F32 vol; S32 i58, i5c, i60; GP(Req) prev; GP(Req) next;
+};
+struct L {
+    GP(Req) head; GP(Req) tail; S32 owns; S32 count;
+    void Unlink(Req* n) {
+        if (head == n) head = n->next;
+        else n->prev->next = n->next;
+        if (tail == n) tail = n->prev;
+        else n->next->prev = n->prev;
+    }
+    void Delete(Req* n) {
+        Unlink(n);
+        if (owns) delete n;
+        else { n->prev = 0; n->next = 0; }
+        count--;
+    }
+    void Remove(Req* n) {
+        Unlink(n);
+        n->prev = 0;
+        n->next = 0;
+        count--;
+    }
+    void Add(Req* n) {
+        if (!head) {
+            head = tail = n;
+            n->next = 0;
+            n->prev = 0;
+        } else {
+            n->next = 0;
+            n->prev = tail;
+            tail->next = n;
+            tail = n;
+        }
+        count++;
+    }
+};
 struct O {
-    GP(Cl) clk; char pad[0x4c - 4]; F32 f4c; S32 mode; char s54[0x10]; F32 f64;
-    char pad2[0x7c - 0x68]; S32 i7c; GP(X) x; char pad3[0x90 - 0x84]; S32 i90, i94, i98, i9c; L l;
+    GP(Ob) ob; char pad[0x48]; F32 f4c; S32 mode; FadeOut in, out; S32 keep; GP(Snd) snd;
+    char pad3[0xc]; S32 i90, i94, i98, i9c; L l;
+    float Now() { return (float)ob->S8() * 0.001f; }
 };
 extern "C" {
 extern S32 lbl_804070BC;
-extern F32 lbl_80381B2C[];
-extern F32 lbl_80381B30[];
-extern F32 lbl_80381B40[];
 void fn_80260B6C(O*);
-void fn_801BB9E0(void*);
 }
-static inline void Unlink(L* l, Req* r)
-{
-    if (l->head == r) l->head = r->next;
-    else r->prev->next = r->next;
-    if (l->tail == r) l->tail = r->prev;
-    else r->next->prev = r->prev;
-}
+static inline float Abs(float f) { return __builtin_fabs(f); }
 extern "C" int fn_80260CC8(O* o)
 {
     Req* r = o->l.head;
+    if (!r) return o->ob->S8() + 30000;
     int add;
-    if (!r) return o->clk->T() + 0x7530;
     if (r->kind == 2) {
-        add = r->i48;
+        add = r->delay;
     } else {
-        Gx g;
-        o->f4c = lbl_80381B2C[0];
+        o->f4c = 1.0f;
         o->i90 = r->i58;
         o->i94 = r->i5c;
         o->i98 = r->i60;
-        g.a = lbl_804070BC;
-        g.b = 0x5622;
-        o->x = 0;
+        Gx g(lbl_804070BC, 22050);
         o->i9c = 0;
-        int kind = r->kind;
-        if (kind == 0) {
-            o->x = (X*)o->clk->Mk((char*)r + 4, &g, r->i50, 0);
-        } else if (kind != 1) {
-            if (kind == 3) o->x = (X*)o->clk->Mk((char*)r + 4, &g, r->i50, 1);
+        o->snd = 0;
+        if (r->kind == 0) {
+            o->snd = o->ob->Make(r->name, &g, r->loop, 0);
+        } else if (r->kind == 1) {
+        } else if (r->kind == 3) {
+            o->snd = o->ob->Make(r->name, &g, r->loop, 1);
         }
-        if (!o->x) {
+        if (!o->snd) {
             add = 5000;
         } else {
-            float fa = r->f4c < 0 ? -r->f4c : r->f4c;
-            if (fa < lbl_80381B30[0]) {
+            if (Abs(r->fade) < 0.0000001f) {
                 o->mode = 2;
                 add = 100;
             } else {
-                char* p = o->s54;
                 o->mode = 0;
+                o->in.SetLen(r->fade);
+                o->in.Go(o->Now());
                 add = 30;
-                o->f64 = r->f4c;
-                unsigned t = o->clk->T();
-                ((Sb*)p)->A((float)t * lbl_80381B40[0]);
             }
             fn_80260B6C(o);
-            o->x->B(r->f54, lbl_80381B2C[0]);
-            o->x->A();
+            o->snd->SetVolume(r->vol, 1.0f);
+            o->snd->Play();
         }
     }
-    if (r->i50 == 0) {
-        L* l = &o->l;
-        if (o->i7c == 0) {
-            Unlink(l, r);
-            if (l->flag) {
-                fn_801BB9E0(r);
-            } else {
-                r->next = 0;
-                r->prev = 0;
-            }
-            l->count--;
+    if (r->loop == 0) {
+        if (o->keep == 0) {
+            o->l.Delete(r);
         } else {
-            Unlink(l, r);
-            r->prev = 0;
-            r->next = 0;
-            l->count--;
-            if (!o->l.head) {
-                l->tail = r;
-                o->l.head = r;
-                r->prev = 0;
-                r->next = 0;
-            } else {
-                r->next = 0;
-                r->prev = l->tail;
-                l->tail->next = r;
-                l->tail = r;
-            }
-            l->count++;
+            o->l.Remove(r);
+            o->l.Add(r);
         }
     }
-    return o->clk->T() + add;
+    return o->ob->S8() + add;
 }

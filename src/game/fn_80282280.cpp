@@ -21,8 +21,9 @@ extern "C" int fn_80282280(A* a, B* b, GP(A)* o1, S32* o2) {
     G* g = &lbl_803D53E4;
     if (g->f10) r = fn_80274F60(0x67, fn_80273A7C(b), g->f10, 0);
     switch (a->type) {
-    case 0x11: fn_80282664(a, r28, r); break;
     case 0x15: fn_8028278C(a, r28, r); break;
+    case 0x11: fn_80282664(a, r28, r); break;
+    case 0x10: case 0x13: break;
     }
     if (a->f2 & 0x40) fn_80282594(a, fn_80282998(a));
     b->f2 &= ~1;

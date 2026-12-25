@@ -8,23 +8,15 @@ struct Card { char pad[8]; U16 need[3]; char pad2[2]; S32 special; S32 found; ch
 extern "C" {
 extern GP(char) lbl_80404F64;
 extern Card lbl_8039A5CC[];
-extern char lbl_8034E610[];   // "%d"
-extern char lbl_80351698[];   // "Exit Card"
-extern char lbl_803515B8[];   // "Mix"
-extern char lbl_8034CFD4[];   // "Back"
-extern char lbl_803516A4[];   // "Universal Card"
-extern char lbl_803516B4[];   // "Try your hand at mixing your own formula"
-extern char lbl_8034E114[];   // "Use"
-extern char lbl_803516E0[];   // "?"
-void fn_80064074(char*, int);
-char* fn_802D6284(char*, ...);           // format into a static buffer
-void fn_802D7018(char*, char*);          // set text
+int fn_80064074(char*, int);
+char* fn_802D6284(const char*, ...);           // format into a static buffer
+void fn_802D7018(char*, const char*);          // set text
 void fn_802D3E30(char*);                 // hide
 void fn_802D3DB4(char*);                 // show
-void fn_802D8A88(char*, float);
-void fn_802D3010(char*, F32*, F32*); // get position; out a2=1 a3=1
-void fn_802D3004(char*, float, float);   // set position
-void fn_802D2FB0(char*, int, int, int, int);
+int fn_802D8A88(char*, float);
+int fn_802D3010(char*, F32*, F32*); // get position; out a2=1 a3=1
+int fn_802D3004(char*, float, float);   // set position
+int fn_802D2FB0(char*, int, int, int, int);
 }
 static inline char* Player0() {
     char* g = lbl_80404F64;
@@ -32,7 +24,6 @@ static inline char* Player0() {
     if (F(unsigned, g, 0x3e4)) p = F(char*, g, 0x3dc);
     return p;
 }
-static inline void SetNum(char* w, unsigned n) { fn_802D7018(w, fn_802D6284(lbl_8034E610, n)); }
 
 // Refresh the card-mixing screen: the player's three ingredient counts (+0x5bf8 -> +0xe4/+0xd8/
 // +0xcc); in mixing mode (+0x1b4) the chosen ingredient amounts (+0x1b8..) with the four arrows
@@ -42,20 +33,20 @@ extern "C" void fn_80062AE8(char* o)
 {
     if (!F(int, o, 0x3e7c)) fn_80064074(o, 0);
     char* p = Player0();
-    SetNum(o + 0x364, (unsigned)F(float, F(char*, p, 0x5bf8), 0xe4));
-    SetNum(o + 0x6ec, (unsigned)F(float, F(char*, p, 0x5bf8), 0xd8));
-    SetNum(o + 0xa74, (unsigned)F(float, F(char*, p, 0x5bf8), 0xcc));
+    fn_802D7018(o + 0x364, fn_802D6284("%d", (unsigned)F(float, F(char*, p, 0x5bf8), 0xe4)));
+    fn_802D7018(o + 0x6ec, fn_802D6284("%d", (unsigned)F(float, F(char*, p, 0x5bf8), 0xd8)));
+    fn_802D7018(o + 0xa74, fn_802D6284("%d", (unsigned)F(float, F(char*, p, 0x5bf8), 0xcc)));
     if (F(int, o, 0x1b4)) {
         fn_802D3E30(o + 0x3c90);
-        fn_802D7018(o + 0x23cc, lbl_80351698);
+        fn_802D7018(o + 0x23cc, "Exit Card");
         fn_802D8A88(o + 0x23cc, 28.0f);
         fn_802D3E30(o + 0x16f8);
         fn_802D3E30(o + 0x18e4);
         fn_802D3E30(o + 0x3484);
-        fn_802D7018(o + 0x2044, lbl_803515B8);
-        SetNum(o + 0x150c, F(int, o, 0x1b8));
-        SetNum(o + 0x1184, F(int, o, 0x1bc));
-        SetNum(o + 0xdfc, F(int, o, 0x1c0));
+        fn_802D7018(o + 0x2044, "Mix");
+        fn_802D7018(o + 0x150c, fn_802D6284("%d", F(int, o, 0x1b8)));
+        fn_802D7018(o + 0x1184, fn_802D6284("%d", F(int, o, 0x1bc)));
+        fn_802D7018(o + 0xdfc, fn_802D6284("%d", F(int, o, 0x1c0)));
         float x, y;
         int sel = F(int, o, 0x1c4);
         if (sel == 0) fn_802D3010(o + 0x1370, &x, &y);   // out a2=1 a3=1
@@ -72,12 +63,10 @@ extern "C" void fn_80062AE8(char* o)
         fn_802D2FB0(o + 0x2230, 0x16, 0, 1, 1);
         return;
     }
-    fn_802D7018(o + 0x23cc, lbl_8034CFD4);
-    char* name = o + 0x16f8;
-    char* desc = o + 0x18e4;
+    fn_802D7018(o + 0x23cc, "Back");
     fn_802D8A88(o + 0x23cc, 40.0f);
-    fn_802D3DB4(name);
-    fn_802D3DB4(desc);
+    fn_802D3DB4(o + 0x16f8);
+    fn_802D3DB4(o + 0x18e4);
     fn_802D3DB4(o + 0x3484);
     fn_802D3E30(o + 0x3620);
     fn_802D3E30(o + 0x37bc);
@@ -88,26 +77,26 @@ extern "C" void fn_80062AE8(char* o)
         fn_802D3E30(o + 0x1ad0);
         fn_802D3E30(o + 0x314c);
         fn_802D3E30(o + 0x3c90);
-        fn_802D7018(name, lbl_803516A4);
-        fn_802D7018(desc, lbl_803516B4);
-        fn_802D7018(o + 0x2044, lbl_8034E114);
-        fn_802D7018(o + 0xdfc, lbl_803516E0);
-        fn_802D7018(o + 0x1184, lbl_803516E0);
-        fn_802D7018(o + 0x150c, lbl_803516E0);
+        fn_802D7018(o + 0x16f8, "Universal Card");
+        fn_802D7018(o + 0x18e4, "Try your hand at mixing your own formula");
+        fn_802D7018(o + 0x2044, "Use");
+        fn_802D7018(o + 0xdfc, "?");
+        fn_802D7018(o + 0x1184, "?");
+        fn_802D7018(o + 0x150c, "?");
         return;
     }
-    fn_802D7018(o + 0x2044, lbl_803515B8);
+    fn_802D7018(o + 0x2044, "Mix");
     if (lbl_8039A5CC[F(int, o, 0x1a8)].found) {
-        SetNum(o + 0xdfc, lbl_8039A5CC[F(int, o, 0x1a8)].need[0]);
-        SetNum(o + 0x1184, lbl_8039A5CC[F(int, o, 0x1a8)].need[1]);
-        SetNum(o + 0x150c, lbl_8039A5CC[F(int, o, 0x1a8)].need[2]);
+        fn_802D7018(o + 0xdfc, fn_802D6284("%d", lbl_8039A5CC[F(int, o, 0x1a8)].need[0]));
+        fn_802D7018(o + 0x1184, fn_802D6284("%d", lbl_8039A5CC[F(int, o, 0x1a8)].need[1]));
+        fn_802D7018(o + 0x150c, fn_802D6284("%d", lbl_8039A5CC[F(int, o, 0x1a8)].need[2]));
     } else {
-        fn_802D7018(o + 0xdfc, lbl_803516E0);
-        fn_802D7018(o + 0x1184, lbl_803516E0);
-        fn_802D7018(o + 0x150c, lbl_803516E0);
+        fn_802D7018(o + 0xdfc, "?");
+        fn_802D7018(o + 0x1184, "?");
+        fn_802D7018(o + 0x150c, "?");
     }
-    fn_802D7018(name, lbl_8039A5CC[F(int, o, 0x1a8)].name);
-    fn_802D7018(desc, lbl_8039A5CC[F(int, o, 0x1a8)].desc);
+    fn_802D7018(o + 0x16f8, lbl_8039A5CC[F(int, o, 0x1a8)].name);
+    fn_802D7018(o + 0x18e4, lbl_8039A5CC[F(int, o, 0x1a8)].desc);
     if (lbl_8039A5CC[F(int, o, 0x1a8)].special) fn_802D3DB4(o + 0x3c90);
     else fn_802D3E30(o + 0x3c90);
 }

@@ -107,6 +107,7 @@ void fn_8005241C(int, int);
 void fn_801C09A4(const char*, int, float, float);   // play sound
 }
 
+static inline float Max(float a, float b) { if (a > b) return a; return b; }
 // Update gauge entry i with level v (0..1): tint the fill, and while low and shown, blink with
 // a sound at a rate depending on v.
 extern "C" void fn_80052178(int i, int show, float v) {
@@ -131,12 +132,9 @@ extern "C" void fn_80052178(int i, int show, float v) {
         lbl_803C6B10[i].p[1]->Draw();
     }
     if (lbl_803C6B10[i].active) return;
-    float t = lbl_803C6B10[i].timer += lbl_803D5278[0];
+    lbl_803C6B10[i].timer += lbl_803D5278[0];
     if (v < 0.25f && show) {
-        float x = v * 5.0f;
-        float lim = 0.1f;
-        if (x > 0.1f) lim = x;
-        if (t > lim) {
+        if (lbl_803C6B10[i].timer > Max(v * 5.0f, 0.1f)) {
             fn_8005241C(i, lbl_803C6B10[i].flag);
             lbl_803C6B10[i].timer = 0.0f;
             if (lbl_803C6B10[i].flag) fn_801C09A4(lbl_8034E8C0, 0, 1.0f, 0.0f);

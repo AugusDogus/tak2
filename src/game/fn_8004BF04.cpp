@@ -200,23 +200,21 @@ extern "C" void fn_8004BF04(Wd* w) {
             fn_801C09A4(lbl_8034CCE0, 0, 1.0f, 2.0f);
         }
         break;
-    case 0x103: {
-        float v = F(float, w, 0x1a1d8);
-        if (v > 0.0f) {
-            F(float, w, 0x1a1d8) = (float)(int)((v - 0.1f) * 10.0f + 0.5f) * 0.1f;
+    case 0x103:
+        if (F(float, w, 0x1a1d8) > 0.0f) {
+            F(float, w, 0x1a1d8) -= 0.1f;
+            F(float, w, 0x1a1d8) = (float)(int)(F(float, w, 0x1a1d8) * 10.0f + 0.5f) * 0.1f;
             w->VolumeChanged();
             fn_801C09A4(lbl_8034CCE0, 0, 1.0f, 2.0f);
         }
         break;
-    }
-    case 0x104: {
-        float v = F(float, w, 0x1a1dc);
-        if (v > 0.0f) {
-            F(float, w, 0x1a1dc) = (float)(int)((v - 0.1f) * 10.0f + 0.5f) * 0.1f;
+    case 0x104:
+        if (F(float, w, 0x1a1dc) > 0.0f) {
+            F(float, w, 0x1a1dc) -= 0.1f;
+            F(float, w, 0x1a1dc) = (float)(int)(F(float, w, 0x1a1dc) * 10.0f + 0.5f) * 0.1f;
             w->VolumeChanged();
         }
         break;
-    }
     case 0x105:
         if (!F(int, w, 0x1a1c0)) {
             w->ToggleRumble(0);

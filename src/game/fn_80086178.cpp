@@ -1,19 +1,17 @@
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" {
-char fn_80084CC0(char*, int, int);
-void fn_8023BF5C(Vec3f*, int, char);
-void fn_8023BE98(Vec3f*, int, char);
+unsigned char fn_80084CC0(char*, char*, int);
+Vec3f fn_8023BF5C(char*, int);
+Vec3f fn_8023BE98(char*, int);
 }
 // Position of a model point (bone or node, by the model's flag 4); the picked index goes to *out.
-extern "C" Vec3f fn_80086178(char* m, int idx, int b, char* out)
+extern "C" Vec3f fn_80086178(char* o, char* m, int part, char* out)
 {
-    char k = fn_80084CC0(m, idx, b);
+    unsigned char k = fn_80084CC0(o, m, part);
     if (out) *out = k;
     Vec3f r;
-    Vec3f t;
-    if (*(U32*)(*(GP(char)*)m + 0x40) & 4) fn_8023BF5C(&t, idx, k);
-    else fn_8023BE98(&t, idx, k);
-    r = t;
+    if (*(U32*)(*(GP(char)*)o + 0x40) & 4) r = fn_8023BF5C(m, k);
+    else r = fn_8023BE98(m, k);
     return r;
 }

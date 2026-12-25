@@ -19,7 +19,11 @@ int fn_801CE2C0(void* t, const char* s, int len);
 void fn_801CE0F0(void* t);
 }
 struct StrTab { S32 count; char vp[4]; GP(char) items; };
-struct Iter { S32 h; S32 pad; };
+struct Iter {
+    S32 h;
+    S32 pad;
+    bool IsOpen() { return h != 0; }
+};
 // Build the string table from the lines of the file iterator: count them, allocate, then add each distinct line (clearing the table on failure).
 extern "C" void fn_801CE17C(StrTab* t, int pa4)
 {
@@ -28,32 +32,26 @@ extern "C" void fn_801CE17C(StrTab* t, int pa4)
         Iter it;
         int n = 0;
         fn_801CEC8C(&it, pa4);
-        bool ok = it.h != 0;
-        if (ok) {
+        if (it.IsOpen()) {
             while (fn_801CEDE4(&it, buf, 0x100) > 0) n++;
         }
-        if (n > 0) {
-            t->items = new char[n * 8];
-            if (t->items) {
-                t->count = 0;
-                bool ok2 = it.h != 0;
-                if (ok2) {
-                    fn_801CEDB0(&it);
-                    int len;
-                    while ((len = fn_801CEDE4(&it, buf, 0x100)) > 0) {
-                        if (fn_801CE3A8(t, buf, -1) < 0) {
-                            if (t->count >= n || !fn_801CE2C0(t, buf, len)) {
-                                fn_801CE0F0(t);
-                                goto fail;
-                            }
-                        }
+        if (n <= 0) { fn_801CECC4(&it, 2); return; }
+        t->items = new char[n * 8];
+        if (!t->items) { fn_801CECC4(&it, 2); return; }
+        t->count = 0;
+        if (it.IsOpen()) {
+            fn_801CEDB0(&it);
+            int len;
+            while ((len = fn_801CEDE4(&it, buf, 0x100)) > 0) {
+                if (fn_801CE3A8(t, buf, -1) < 0) {
+                    if (t->count >= n || !fn_801CE2C0(t, buf, len)) {
+                        fn_801CE0F0(t);
+                        fn_801CECC4(&it, 2);
+                        return;
                     }
                 }
-                fn_801CECC4(&it, 2);
-                return;
             }
         }
-    fail:
         fn_801CECC4(&it, 2);
     }
 }

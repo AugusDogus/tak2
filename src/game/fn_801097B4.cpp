@@ -1,10 +1,12 @@
 #include "port/types.h"
-extern "C" {
-extern const F32 lbl_8035F4D0[];
-extern const F32 lbl_8035F4D4[];
-int fn_8010A0A8(char*, F32*, F32*); // out a2=1 a3=1
-void fn_80131DD0(char*);
-}
-extern "C" void fn_801097B4(char* p) { F32 a, b; int r = fn_8010A0A8(p, &a, &b); if (r) { char* q = PORT_F(GP(char), p, 0xf0); PORT_F(F32, q, 0x27ec) = PORT_F(F32, p, 0x16c); PORT_F(F32, q, 0x27e8) = lbl_8035F4D4[0]; PORT_F(F32, q, 0x27f0) = lbl_8035F4D0[0]; PORT_F(S32, q, 0x27e4) = 1; q = PORT_F(GP(char), p, 0xf0); PORT_F(S32, q, 0x27f4) = 1; PORT_F(F32, q, 0x27fc) = a; PORT_F(F32, q, 0x27f8) = b; } else { char* q = PORT_F(GP(char), p, 0xf0); PORT_F(S32, q, 0x27e4) = 3; PORT_F(F32, q, 0x27f0) = lbl_8035F4D0[0]; q = PORT_F(GP(char), p, 0xf0); PORT_F(F32, q, 0x27f8) = lbl_8035F4D0[0]; PORT_F(S32, q, 0x27f4) = r; } fn_80131DD0(PORT_F(GP(char), p, 0xf0)); }
+struct Out { char pad[0x27e4]; S32 yMode; F32 yB, yA, yT; S32 xMode; F32 xV, xS;
+    void StopY(int m, float t) { yMode = m; yT = t; }
+    void StopX() { xMode = 0; xV = 0.0f; }
+    void SetY(int m, float t, float b, float a) { yMode = m; yB = b; yT = t; yA = a; }
+    void SetX(int m, float v, float s) { xMode = m; xV = v; xS = s; } };
+struct C { char pad[0xf0]; GP(Out) o; char padf4[0x78]; F32 yaw; };
+extern "C" int fn_8010A0A8(C*, F32*, F32*);
+extern "C" void fn_80131DD0(Out*);
+extern "C" void fn_801097B4(C* p) { F32 a, b; if (fn_8010A0A8(p, &a, &b)) { p->o->SetY(1, 0.0f, 1.0f, p->yaw); p->o->SetX(1, b, a); } else { p->o->StopY(3, 0.0f); p->o->StopX(); } fn_80131DD0(p->o); }
 // ppcdiff-run: PPC_RET=fn_8010A0A8=1
 // ppcdiff-run: PPC_RET=fn_8010A0A8=0

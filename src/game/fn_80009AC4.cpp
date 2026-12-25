@@ -1,10 +1,8 @@
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
+#include "port/types.h"
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" const float lbl_803459C8[];
-#define VEC_ONE lbl_803459C8[0]
 #include "math/vec.h"
 extern "C" {
-extern const float lbl_803459C0[], lbl_803459C4[], lbl_803459CC[], lbl_803459D0[], lbl_803459D4[];
 char* fn_802AB650(void*, void*);
 float fn_802AB6B8(void*, void*);
 void fn_802AB5A4(void*, void*, float);
@@ -17,27 +15,28 @@ static inline float DistXZ2(const Vec3f& a, const Vec3f& b) { Vec3f d = a - b; r
 extern "C" void fn_80009AC4(char* a, void* b) {
     char* o = fn_802AB650(a, b);
     int pushed = 0;
-    Vec3f c(lbl_803459C0[0], lbl_803459C0[0], lbl_803459C0[0]);
-    c.x = fn_802AB6B8(a, b);
-    c.z = fn_802AB6B8(a, b);
+    Vec3f c(0.0f, 0.0f, 0.0f);
+    Vec3f& pc = c;
+    pc.x = fn_802AB6B8(a, b);
+    pc.z = fn_802AB6B8(a, b);
     float r2 = fn_802AB6B8(a, b);
     char* self = F(char*, a, 0xc8);
     Vec3f p;
     Vec3f d = F(Vec3f, o, 0x34) - F(Vec3f, self, 0x34);
-    if (!(d.x * d.x + d.z * d.z >= lbl_803459C4[0])) {
+    if (!(d.x * d.x + d.z * d.z >= 0.1f * 0.1f)) {
         p = F(Vec3f, o, 0x34);
     } else {
         d.Normalize();
-        d *= lbl_803459CC[0];
+        d *= 0.1f;
         p = F(Vec3f, self, 0x34) + d;
     }
     if (!(DistXZ2(p, c) >= r2)) {
         p = F(Vec3f, self, 0x34);
         pushed = 1;
-        if (!(DistXZ2(F(Vec3f, self, 0x34), c) <= r2 * lbl_803459D0[0])) {
+        if (!(DistXZ2(F(Vec3f, self, 0x34), c) <= r2 * (0.95f * 0.95f))) {
             d = c - F(Vec3f, self, 0x34);
             d.Normalize();
-            d *= lbl_803459D4[0];
+            d *= 0.5f;
             p += d;
         }
     }

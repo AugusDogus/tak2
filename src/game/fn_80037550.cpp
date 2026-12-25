@@ -23,6 +23,7 @@ struct LightDesc {
     Vec3f pos;
     char pad[0x8];
     Vec3f color;
+    char pad2[0x10];
 };
 extern "C" {
 extern LightMgr lbl_803D617C;
@@ -43,6 +44,7 @@ void fn_8028AE7C(void*, Vec3f*);        // light position
 void fn_8028AF88(void*, Vec3f*);        // light colour
 int fn_8019096C(const void*, const void*, int);   // memcmp
 }
+
 
 // Command type 7 (light) per-frame update: on first run set up the light (ambient, point 5 or
 // spot 3 by flags 0x3800), run the due script commands, then push position/colour changes.
@@ -112,7 +114,8 @@ extern "C" int fn_80037550(char* p, float t) {
         } while (F(float, p, 0x114) <= t);
     }
     fn_80039688(p, t);
-    bool changed = fn_8019096C(&F(Vec3f, p, 0x68), &oldPos, 0xc) != 0;
+    bool moved = fn_8019096C(&F(Vec3f, p, 0x68), &oldPos, 0xc) != 0;
+    bool changed = moved;
     changed |= fn_8019096C(&F(Quat, p, 0x74), &oldRot, 0x10) != 0;
     changed |= fn_8019096C(&F(Vec3f, p, 0xc8), &oldCol, 0xc) != 0;
     if (changed) {

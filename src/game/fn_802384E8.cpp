@@ -21,9 +21,11 @@ extern "C" int fn_802384E8(char* o, int a)
     if (!h) return 0;
     float f = fn_8025BB94(lbl_80405788);
     char* r = fn_80238C88(h, a, f);
-    if (r) return 1;
-    char* c = PORT_F(char*, o, 0);
-    if (c) fn_80238BA4(c, 3);
-    PORT_F(char*, o, 0) = r;
-    return 0;
+    if (!r) {
+        char* c = PORT_F(char*, o, 0);
+        if (c) fn_80238BA4(c, 3);
+        PORT_F(char*, o, 0) = 0;
+        return 0;
+    }
+    return 1;
 }

@@ -22,6 +22,7 @@ static inline float Atan2(float y, float x)
     }
     return fn_8018C24C(y, x);
 }
+static inline float Yaw(const Vec3f& v) { return Atan2(v.x, v.z); }
 // Deflected projectile: thrown items go back to the player, kinds 0x24-0x26/0x28 split, others
 // fly back at the guard's attacker at speed 8.5 under new ownership (owns its literals).
 extern "C" int fn_8007FB0C(char* o, void* pt, void* nrm, char* hit, int kind)
@@ -41,18 +42,18 @@ extern "C" int fn_8007FB0C(char* o, void* pt, void* nrm, char* hit, int kind)
         return 1;
     }
     Vec3f d;
+    Mtx33 m;
     d = F(Vec3f, F(char*, o, 0x374), 0x34) - F(Vec3f, hit, 0x34);
-    Atan2(d.x, d.z);
+    Yaw(d);
     d.Normalize();
-    F(Vec3f, o, 0x64) = (d *= 8.5f);
-    F(char*, o, 0x28) = hit;
-    F(int, o, 0x42c) = 0;
+    F(Vec3f, o, 0x64) = d = d * 8.5f;
     F(char*, o, 0x374) = hit;
+    F(int, o, 0x42c) = 0;
+    F(char*, o, 0x28) = hit;
     F(Kind*, o, 0x34c)->deflected = 0;
-    float now = lbl_803D5280[0];
-    F(float, o, 0x364) = now;
+    F(float, o, 0x364) = lbl_803D5280[0];
+    F(float, o, 0x360) = F(float, o, 0x364) + F(Def*, o, 0x36c)->life + 2.0f;
     F(int, o, 0x378) = 0;
-    F(float, o, 0x360) = now + F(Def*, o, 0x36c)->life + 2.0f;
     ((Obj*)o)->Restart();
     ((Obj*)o)->Refresh();
     return 1;

@@ -13,20 +13,20 @@ extern F32 lbl_803D6AB4[8];            // unit quad texture coordinates
 extern F32 lbl_803D6AE4[10];           // (0,0,0) (1,1,1) (0,0,0) 1
 extern S32 lbl_80406058;
 extern S32 lbl_8040605C;
-void fn_80278260(char*);                 // A ctor
-void fn_802782E0(char*, int);            // A dtor
-void fn_80280890(char*);                 // B ctor
-void fn_802808B0(char*, int);            // B dtor
-void fn_801CDE2C(S32*, int);
-void fn_8029A2C0(char*);                 // C ctor
-void fn_8029A340(char*, int);            // C dtor
-void fn_802A527C(char*);                 // D ctor
-void fn_802A52A0(char*, int);            // D dtor
+int fn_80278260(char*);                 // A ctor
+int fn_802782E0(char*, int);            // A dtor
+int fn_80280890(char*);                 // B ctor
+int fn_802808B0(char*, int);            // B dtor
+int fn_801CDE2C(S32*, int);
+int fn_8029A2C0(char*);                 // C ctor
+int fn_8029A340(char*, int);            // C dtor
+int fn_802A527C(char*);                 // D ctor
+int fn_802A52A0(char*, int);            // D dtor
 }
 struct E { char c[4]; E() {} };
-struct VV { F32 x, y, z; };
+struct VV { F32 x, y, z; void Set(F32 a, F32 b, F32 c) { x = a; y = b; z = c; } };
 struct Tb { VV a, b, c; F32 d; };
-struct A { E e[8]; A() { fn_80278260((char*)this); } };
+struct A { E e[8]; A() {} };
 struct Q { E a[4]; E b[4]; Q() {
         float z = lbl_80384548[0], o = lbl_8038454C[0];
         F32* p = lbl_803D6AB4;
@@ -41,6 +41,7 @@ extern "C" void fn_802B1210(int init, int prio)
     if (prio != 0xffff) return;
     if (init) {
         new (lbl_803D617C) A;
+        fn_80278260(lbl_803D617C);
         fn_80280890(lbl_803D61C4);
         fn_801CDE2C(&lbl_80406058, 0);
         fn_8029A2C0(lbl_803D68C0);
@@ -49,8 +50,10 @@ extern "C" void fn_802B1210(int init, int prio)
         fn_801CDE2C(&lbl_8040605C, 0);
         fn_802A527C(lbl_803D6AD4);
         Tb* t = (Tb*)lbl_803D6AE4;
-        VV* pb = &t->b; VV* pc = &t->c;
-        t->a.x = z; pc->z = z; t->d = o; pb->z = o; t->a.y = z; t->a.z = z; t->b.x = o; pb->y = o; t->c.x = z; pc->y = z;
+        t->a.Set(z, z, z);
+        t->b.Set(o, o, o);
+        t->c.Set(z, z, z);
+        t->d = o;
     } else {
         fn_802A52A0(lbl_803D6AD4, 2);
         fn_8029A340(lbl_803D68C0, 2);

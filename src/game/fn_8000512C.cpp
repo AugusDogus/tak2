@@ -1,23 +1,30 @@
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-#include "math/vec.h"
-extern "C" { extern char lbl_80345358[]; extern float lbl_8034530C[], lbl_80345310[]; }
-extern "C" char* fn_8000512C(char* p) {
-    F(void*, p, 0xc) = lbl_80345358;
-    F(int, p, 0x0) = 0;
-    F(int, p, 0x4) = 0;
-    F(int, p, 0x8) = 0;
-    F(int, p, 0x10) = 0;
-    F(int, p, 0x14) = 0;
-    float z = lbl_8034530C[0];
-    float o = lbl_80345310[0];
-    F(Vec3f, p, 0x48).Set(z, o, z);
-    F(Vec3f, p, 0x24).Set(z, z, z);
-    F(Vec3f, p, 0x18).Set(z, z, z);
-    F(float, p, 0x40) = z;
-    F(int, p, 0x44) = 0;
-    F(float, p, 0x30) = z;
-    F(float, p, 0x34) = z;
-    F(float, p, 0x38) = z;
-    F(float, p, 0x3c) = z;
-    return p;
+#include "port/types.h"
+extern "C" { extern char lbl_80345358[]; }   // vtable
+struct V {
+    F32 x, y, z;
+    void Zero() { x = 0.0f; y = 0.0f; z = 0.0f; }
+    void SetY(float v) { y = v; }
+};
+struct O {
+    S32 f0, f4, f8;
+    GP(char) vt;
+    S32 f10, f14;
+    V v18, v24;
+    F32 f30, f34, f38, f3c, f40;
+    S32 f44;
+    V v48;
+};
+// Constructor (vtable pointer at +0xc); one of these per player in the world object.
+extern "C" O* fn_8000512C(O* o) {
+    o->vt = lbl_80345358;
+    o->f0 = 0; o->f4 = 0; o->f8 = 0;
+    o->f10 = 0; o->f14 = 0;
+    o->v48.Zero();
+    o->v48.SetY(1.0f);
+    o->v24.Zero();
+    o->v18.Zero();
+    o->f30 = 0.0f; o->f34 = 0.0f; o->f38 = 0.0f; o->f3c = 0.0f;
+    o->f40 = 0.0f;
+    o->f44 = 0;
+    return o;
 }

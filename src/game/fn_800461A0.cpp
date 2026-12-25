@@ -141,10 +141,13 @@ struct Card {
     virtual void c14();
     virtual int Finish();           // vtable +0x80
 };
+struct SavePanel { char pad[0x5c]; S32 busy; };
+struct Hud { char pad[0x54a4]; GP(SavePanel) panel; };
+struct FrontEnd { char pad[8]; S32 busy; };
 extern "C" {
-extern GP(char) lbl_804055B0;
+extern GP(FrontEnd) lbl_804055B0;
 extern GP(Card) lbl_804055C0;
-extern GP(char) lbl_80404EDC;              // HUD
+extern GP(Hud) lbl_80404EDC;              // HUD
 extern U32 lbl_803D5268[];         // frame time (ms)
 extern char lbl_8034D400[];             // "Deleting File"
 extern char lbl_8034D410[];             // "The Tak 2: The Staff of Dreams file is being deleted. ..."
@@ -158,7 +161,7 @@ void fn_802CDD90(void*, float, int);
 // three save slots of the HUD panel, then report an error or go back.
 extern "C" void fn_800461A0(Wd* w) {
     w->ShowBox(lbl_8034D400, lbl_8034D410);
-    F(int, lbl_804055B0, 0x8) = 1;
+    lbl_804055B0->busy = 1;
     int r = lbl_804055C0->DeleteFile(0);
     if (r) {
         w->Fail(r);
@@ -171,17 +174,17 @@ extern "C" void fn_800461A0(Wd* w) {
         if (!(t <= 4.0f)) break;
         r = lbl_804055C0->Poll(0);
     }
-    char* panel = F(char*, lbl_80404EDC, 0x54a4);
+    SavePanel* panel = lbl_80404EDC->panel;
     fn_80181DD8(panel, 0);
     for (int i = 0; i <= 2; i++) fn_80181DB4(panel, i);
     if (!r) {
-        panel = F(char*, lbl_80404EDC, 0x54a4);
+        panel = lbl_80404EDC->panel;
         fn_80181DD8(panel, 0);
         for (int i = 0; i <= 2; i++) fn_80181DB4(panel, i);
-        F(int, panel, 0x5c) = 0;
+        panel->busy = 0;
         r = lbl_804055C0->Finish();
     }
-    F(int, lbl_804055B0, 0x8) = 0;
+    lbl_804055B0->busy = 0;
     fn_802CDD90((char*)w + 0x19c, 0.2f, 0);
     fn_802CDD90((char*)w + 0x6548, 0.2f, 0);
     if (r) w->Error(r);

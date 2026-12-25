@@ -1,108 +1,109 @@
 #include "port/types.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "game/widget.h"
+struct TextWidget : public Widget { char more[0x50]; TextWidget() asm("fn_802D6D08"); };
+struct SpriteWidget : public Widget { SpriteWidget() asm("fn_802D208C"); };
+struct DinkyHud {
+    char pad[0x88];
+    Widget *w88, *w8c, *w90, *w94, *w98, *w9c, *wa0, *wa4, *wa8, *wac, *wb0, *wb4, *wb8, *wbc;
+};
+struct Dinky {
+    char pad[0xdc];
+    DinkyHud* st;
+};
+struct Tex { char pad[0x19c]; void* icons; };
+struct Globals { char pad[0x388c]; Tex* tex; };
 extern "C" {
-extern GP(char) lbl_80404F64;
-extern GP(char) lbl_80404EDC;
-void* fn_801BB8D8(int);                 // new
-Widget* fn_802D6D08(void*);             // text widget ctor
-Widget* fn_802D208C(void*);             // sprite widget ctor
-extern F32 lbl_80346E54[], lbl_80346E58[], lbl_80346E5C[], lbl_80346E60[], lbl_80346E64[], lbl_80346E68[];
-extern F32 lbl_80346E6C[], lbl_80346E70[], lbl_80346E74[], lbl_80346E78[], lbl_80346E7C[], lbl_80346E80[];
-extern F32 lbl_80346E84[], lbl_80346E88[], lbl_80346E8C[], lbl_80346E90[], lbl_80346E94[], lbl_80346E98[];
-extern F32 lbl_80346E9C[];
-extern char lbl_80346E20[], lbl_80346E30[], lbl_80346E3C[], lbl_80346E4C[], lbl_80346DE4[], lbl_80346DF8[];
+extern Globals* lbl_80404F64;
+extern Dinky* lbl_80404EDC;
 }
-#define DINKY(off) F(Widget*, F(char*, lbl_80404EDC, 0xdc), off)
-#define K(a) lbl_80346##a[0]
 
 // Script: build the dinky-game HUD widgets (titles, labels, button sprites), all hidden.
 extern "C" void fn_80021838(void) {
-    { char* st = F(char*, lbl_80404EDC, 0xdc); F(Widget*, st, 0x88) = fn_802D6D08(fn_801BB8D8(0x1ec)); }
-    DINKY(0x88)->SetFont(1, 0xff, 2, 2);
-    DINKY(0x88)->SetColor(0xff, 0xff, 0xff, 0xff);
-    DINKY(0x88)->SetBox(K(E54), K(E58), K(E5C), K(E60), K(E60));
-    DINKY(0x88)->SetScale(K(E5C), K(E5C));
-    DINKY(0x88)->SetPos(K(E64), K(E68));
-    DINKY(0x88)->Hide();
-    { char* st = F(char*, lbl_80404EDC, 0xdc); F(Widget*, st, 0x98) = fn_802D6D08(fn_801BB8D8(0x1ec)); }
-    DINKY(0x98)->SetFont(1, 0xff, 2, 2);
-    DINKY(0x98)->SetColor(0xff, 0xff, 0xff, 0xff);
-    DINKY(0x98)->SetBox(K(E6C), K(E58), K(E5C), K(E60), K(E60));
-    DINKY(0x98)->SetScale(K(E5C), K(E5C));
-    DINKY(0x98)->SetPos(K(E70), K(E74));
-    DINKY(0x98)->SetText(lbl_80346E20);
-    DINKY(0x98)->Hide();
-    { char* st = F(char*, lbl_80404EDC, 0xdc); F(Widget*, st, 0x9c) = fn_802D6D08(fn_801BB8D8(0x1ec)); }
-    DINKY(0x9c)->SetFont(1, 0xff, 2, 2);
-    DINKY(0x9c)->SetColor(0xff, 0xff, 0xff, 0xff);
-    DINKY(0x9c)->SetBox(K(E6C), K(E58), K(E5C), K(E60), K(E60));
-    DINKY(0x9c)->SetScale(K(E5C), K(E5C));
-    DINKY(0x9c)->SetPos(K(E78), K(E74));
-    DINKY(0x9c)->SetText(lbl_80346E20);
-    DINKY(0x9c)->Hide();
-    { char* st = F(char*, lbl_80404EDC, 0xdc); F(Widget*, st, 0xa0) = fn_802D6D08(fn_801BB8D8(0x1ec)); }
-    DINKY(0xa0)->SetFont(1, 0xff, 2, 2);
-    DINKY(0xa0)->SetColor(0xff, 0xff, 0xff, 0xff);
-    DINKY(0xa0)->SetBox(K(E6C), K(E58), K(E5C), K(E60), K(E60));
-    DINKY(0xa0)->SetScale(K(E5C), K(E5C));
-    DINKY(0xa0)->SetPos(K(E78), K(E7C));
-    DINKY(0xa0)->SetText(lbl_80346E30);
-    DINKY(0xa0)->Hide();
-    { char* st = F(char*, lbl_80404EDC, 0xdc); F(Widget*, st, 0xa4) = fn_802D6D08(fn_801BB8D8(0x1ec)); }
-    DINKY(0xa4)->SetFont(1, 0xff, 2, 2);
-    DINKY(0xa4)->SetColor(0xff, 0xff, 0xff, 0xff);
-    DINKY(0xa4)->SetBox(K(E6C), K(E58), K(E5C), K(E60), K(E60));
-    DINKY(0xa4)->SetScale(K(E5C), K(E5C));
-    DINKY(0xa4)->SetPos(K(E70), K(E7C));
-    DINKY(0xa4)->SetText(lbl_80346E3C);
-    DINKY(0xa4)->Hide();
-    { char* st = F(char*, lbl_80404EDC, 0xdc); F(Widget*, st, 0xa8) = fn_802D208C(fn_801BB8D8(0x19c)); }
-    DINKY(0xa8)->Init(F(void*, F(char*, lbl_80404F64, 0x388c), 0x19c), 0x16, 0, 1, 1);
-    DINKY(0xa8)->Reset();
-    DINKY(0xa8)->SetScale(K(E60), K(E60));
-    DINKY(0xa8)->SetPos(K(E80), K(E84));
-    DINKY(0xa8)->SetFlags(0x1000);
-    DINKY(0xa8)->Hide();
-    DINKY(0xa8)->Refresh();
-    { char* st = F(char*, lbl_80404EDC, 0xdc); F(Widget*, st, 0xb4) = fn_802D6D08(fn_801BB8D8(0x1ec)); }
-    DINKY(0xb4)->SetFont(1, 0xff, 2, 2);
-    DINKY(0xb4)->SetColor(0xff, 0xff, 0xff, 0xff);
-    DINKY(0xb4)->SetBox(K(E88), K(E58), K(E60), K(E60), K(E60));
-    DINKY(0xb4)->SetScale(K(E60), K(E60));
-    DINKY(0xb4)->SetPos(K(E8C), K(E54));
-    DINKY(0xb4)->SetText(lbl_80346DE4);
-    DINKY(0xb4)->Hide();
-    { char* st = F(char*, lbl_80404EDC, 0xdc); F(Widget*, st, 0xac) = fn_802D208C(fn_801BB8D8(0x19c)); }
-    DINKY(0xac)->Init(F(void*, F(char*, lbl_80404F64, 0x388c), 0x19c), 0x17, 0, 1, 1);
-    DINKY(0xac)->Reset();
-    DINKY(0xac)->SetScale(K(E60), K(E60));
-    DINKY(0xac)->SetPos(K(E80), K(E90));
-    DINKY(0xac)->SetFlags(0x1000);
-    DINKY(0xac)->Hide();
-    DINKY(0xac)->Refresh();
-    { char* st = F(char*, lbl_80404EDC, 0xdc); F(Widget*, st, 0xb8) = fn_802D6D08(fn_801BB8D8(0x1ec)); }
-    DINKY(0xb8)->SetFont(1, 0xff, 2, 2);
-    DINKY(0xb8)->SetColor(0xff, 0xff, 0xff, 0xff);
-    DINKY(0xb8)->SetBox(K(E88), K(E58), K(E60), K(E60), K(E60));
-    DINKY(0xb8)->SetScale(K(E60), K(E60));
-    DINKY(0xb8)->SetPos(K(E8C), K(E94));
-    DINKY(0xb8)->SetText(lbl_80346DF8);
-    DINKY(0xb8)->Hide();
-    { char* st = F(char*, lbl_80404EDC, 0xdc); F(Widget*, st, 0xb0) = fn_802D208C(fn_801BB8D8(0x19c)); }
-    DINKY(0xb0)->Init(F(void*, F(char*, lbl_80404F64, 0x388c), 0x19c), 0x19, 0, 1, 1);
-    DINKY(0xb0)->Reset();
-    DINKY(0xb0)->SetScale(K(E60), K(E60));
-    DINKY(0xb0)->SetPos(K(E80), K(E98));
-    DINKY(0xb0)->SetFlags(0x1000);
-    DINKY(0xb0)->Hide();
-    DINKY(0xb0)->Refresh();
-    { char* st = F(char*, lbl_80404EDC, 0xdc); F(Widget*, st, 0xbc) = fn_802D6D08(fn_801BB8D8(0x1ec)); }
-    DINKY(0xbc)->SetFont(1, 0xff, 2, 2);
-    DINKY(0xbc)->SetColor(0xff, 0xff, 0xff, 0xff);
-    DINKY(0xbc)->SetBox(K(E88), K(E58), K(E60), K(E60), K(E60));
-    DINKY(0xbc)->SetScale(K(E60), K(E60));
-    DINKY(0xbc)->SetPos(K(E8C), K(E9C));
-    DINKY(0xbc)->SetText(lbl_80346E4C);
-    DINKY(0xbc)->Hide();
+    lbl_80404EDC->st->w88 = new TextWidget;
+    lbl_80404EDC->st->w88->SetFont(1, 0xff, 2, 2);
+    lbl_80404EDC->st->w88->SetColor(0xff, 0xff, 0xff, 0xff);
+    lbl_80404EDC->st->w88->SetBox(40.0f, -2.0f, 0.5f, 0.0f, 0.0f);
+    lbl_80404EDC->st->w88->SetScale(0.5f, 0.5f);
+    lbl_80404EDC->st->w88->SetPos(320.0f, 240.0f);
+    lbl_80404EDC->st->w88->Hide();
+    lbl_80404EDC->st->w98 = new TextWidget;
+    lbl_80404EDC->st->w98->SetFont(1, 0xff, 2, 2);
+    lbl_80404EDC->st->w98->SetColor(0xff, 0xff, 0xff, 0xff);
+    lbl_80404EDC->st->w98->SetBox(32.0f, -2.0f, 0.5f, 0.0f, 0.0f);
+    lbl_80404EDC->st->w98->SetScale(0.5f, 0.5f);
+    lbl_80404EDC->st->w98->SetPos(160.0f, 325.0f);
+    lbl_80404EDC->st->w98->SetText("Player Picked");
+    lbl_80404EDC->st->w98->Hide();
+    lbl_80404EDC->st->w9c = new TextWidget;
+    lbl_80404EDC->st->w9c->SetFont(1, 0xff, 2, 2);
+    lbl_80404EDC->st->w9c->SetColor(0xff, 0xff, 0xff, 0xff);
+    lbl_80404EDC->st->w9c->SetBox(32.0f, -2.0f, 0.5f, 0.0f, 0.0f);
+    lbl_80404EDC->st->w9c->SetScale(0.5f, 0.5f);
+    lbl_80404EDC->st->w9c->SetPos(480.0f, 325.0f);
+    lbl_80404EDC->st->w9c->SetText("Player Picked");
+    lbl_80404EDC->st->w9c->Hide();
+    lbl_80404EDC->st->wa0 = new TextWidget;
+    lbl_80404EDC->st->wa0->SetFont(1, 0xff, 2, 2);
+    lbl_80404EDC->st->wa0->SetColor(0xff, 0xff, 0xff, 0xff);
+    lbl_80404EDC->st->wa0->SetBox(32.0f, -2.0f, 0.5f, 0.0f, 0.0f);
+    lbl_80404EDC->st->wa0->SetScale(0.5f, 0.5f);
+    lbl_80404EDC->st->wa0->SetPos(480.0f, 200.0f);
+    lbl_80404EDC->st->wa0->SetText("Free Play");
+    lbl_80404EDC->st->wa0->Hide();
+    lbl_80404EDC->st->wa4 = new TextWidget;
+    lbl_80404EDC->st->wa4->SetFont(1, 0xff, 2, 2);
+    lbl_80404EDC->st->wa4->SetColor(0xff, 0xff, 0xff, 0xff);
+    lbl_80404EDC->st->wa4->SetBox(32.0f, -2.0f, 0.5f, 0.0f, 0.0f);
+    lbl_80404EDC->st->wa4->SetScale(0.5f, 0.5f);
+    lbl_80404EDC->st->wa4->SetPos(160.0f, 200.0f);
+    lbl_80404EDC->st->wa4->SetText("Dinky Challenge");
+    lbl_80404EDC->st->wa4->Hide();
+    lbl_80404EDC->st->wa8 = new SpriteWidget;
+    lbl_80404EDC->st->wa8->Init(lbl_80404F64->tex->icons, 0x16, 0, 1, 1);
+    lbl_80404EDC->st->wa8->Reset();
+    lbl_80404EDC->st->wa8->SetScale(0.0f, 0.0f);
+    lbl_80404EDC->st->wa8->SetPos(410.0f, 37.0f);
+    lbl_80404EDC->st->wa8->SetFlags(0x1000);
+    lbl_80404EDC->st->wa8->Hide();
+    lbl_80404EDC->st->wa8->Refresh();
+    lbl_80404EDC->st->wb4 = new TextWidget;
+    lbl_80404EDC->st->wb4->SetFont(1, 0xff, 2, 2);
+    lbl_80404EDC->st->wb4->SetColor(0xff, 0xff, 0xff, 0xff);
+    lbl_80404EDC->st->wb4->SetBox(24.0f, -2.0f, 0.0f, 0.0f, 0.0f);
+    lbl_80404EDC->st->wb4->SetScale(0.0f, 0.0f);
+    lbl_80404EDC->st->wb4->SetPos(450.0f, 40.0f);
+    lbl_80404EDC->st->wb4->SetText("Exit Dinky Temple");
+    lbl_80404EDC->st->wb4->Hide();
+    lbl_80404EDC->st->wac = new SpriteWidget;
+    lbl_80404EDC->st->wac->Init(lbl_80404F64->tex->icons, 0x17, 0, 1, 1);
+    lbl_80404EDC->st->wac->Reset();
+    lbl_80404EDC->st->wac->SetScale(0.0f, 0.0f);
+    lbl_80404EDC->st->wac->SetPos(410.0f, 72.0f);
+    lbl_80404EDC->st->wac->SetFlags(0x1000);
+    lbl_80404EDC->st->wac->Hide();
+    lbl_80404EDC->st->wac->Refresh();
+    lbl_80404EDC->st->wb8 = new TextWidget;
+    lbl_80404EDC->st->wb8->SetFont(1, 0xff, 2, 2);
+    lbl_80404EDC->st->wb8->SetColor(0xff, 0xff, 0xff, 0xff);
+    lbl_80404EDC->st->wb8->SetBox(24.0f, -2.0f, 0.0f, 0.0f, 0.0f);
+    lbl_80404EDC->st->wb8->SetScale(0.0f, 0.0f);
+    lbl_80404EDC->st->wb8->SetPos(450.0f, 75.0f);
+    lbl_80404EDC->st->wb8->SetText("Next Option");
+    lbl_80404EDC->st->wb8->Hide();
+    lbl_80404EDC->st->wb0 = new SpriteWidget;
+    lbl_80404EDC->st->wb0->Init(lbl_80404F64->tex->icons, 0x19, 0, 1, 1);
+    lbl_80404EDC->st->wb0->Reset();
+    lbl_80404EDC->st->wb0->SetScale(0.0f, 0.0f);
+    lbl_80404EDC->st->wb0->SetPos(410.0f, 107.0f);
+    lbl_80404EDC->st->wb0->SetFlags(0x1000);
+    lbl_80404EDC->st->wb0->Hide();
+    lbl_80404EDC->st->wb0->Refresh();
+    lbl_80404EDC->st->wbc = new TextWidget;
+    lbl_80404EDC->st->wbc->SetFont(1, 0xff, 2, 2);
+    lbl_80404EDC->st->wbc->SetColor(0xff, 0xff, 0xff, 0xff);
+    lbl_80404EDC->st->wbc->SetBox(24.0f, -2.0f, 0.0f, 0.0f, 0.0f);
+    lbl_80404EDC->st->wbc->SetScale(0.0f, 0.0f);
+    lbl_80404EDC->st->wbc->SetPos(450.0f, 110.0f);
+    lbl_80404EDC->st->wbc->SetText("Help");
+    lbl_80404EDC->st->wbc->Hide();
 }

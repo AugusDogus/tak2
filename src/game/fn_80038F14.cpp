@@ -5,7 +5,6 @@ extern GP(char) lbl_80404F64;               // game globals (+0x3dc players, +0x
 extern GP(char) lbl_80405778;               // object list owner (+0x2c head, node +0 object, +0x14 next)
 extern char lbl_8034BA98[];              // "tak"
 extern char lbl_8034BB90[];              // ""
-extern char lbl_8034BBB0[];              // ""
 extern char lbl_8034BBB4[];
 extern char lbl_8034BBBC[];              // "%s%s" style format
 extern F32 lbl_8034BBD0[];             // 0.0
@@ -61,14 +60,13 @@ extern "C" char* fn_80038F14(char* p) {
     PORT_TEMP0(char, name[32]);
     PORT_TEMP0(char, a[100]);
     PORT_TEMP0(char, b[100]);
-    PORT_TEMP0(char, c[100]);
-    PORT_TEMP0(char, buf[200]);
     char* obj;
     fn_80191044(name, p + 0x1a8, 0x20);
     name[31] = 0;
     if (!fn_80190C20(name, lbl_8034BA98)) {
-        obj = Player(0);
-        F(S32, F(GP(char), obj, 0x410), 8) = 1;
+        char* tak = Player(0);
+        F(S32, F(GP(char), tak, 0x410), 8) = 1;
+        obj = tak;
         if (OPT(0x30)) F(U32, p, 0x130) |= 0x10000;
         if (OPT(0x2d)) F(U32, p, 0x130) |= 0x400000;
         if (OPT(0x2e)) F(U32, p, 0x130) |= 0x800000;
@@ -80,14 +78,14 @@ extern "C" char* fn_80038F14(char* p) {
             fn_80190DEC(a, p + 0x1a8);
             if (!fn_80038374(p, 0x10, -1, -1)) return 0;
             fn_80190DEC(b, p + 0x1a8);
-            c[0] = lbl_8034BBB0[0];
-            memset(c + 1, 0, 99);
+            char c[100] = "";
             if (fn_800384C4(p, 0x34)) fn_80190DEC(c, p + 0x1a8);
             obj = fn_80099780(a, b, c, lbl_8034BB90, lbl_803D613C, -1, lbl_8034BBD0[0]);
             if (obj) {
                 fn_80190DEC(F(GP(char), F(GP(char), obj, 0x80), 0x94) + 0x20, name);
                 VFN(void, (char*, int), obj, 0x30, 0x60)(VTHIS(obj, 0x30, 0x60), 1);
                 if (F(S32, F(GP(char), obj, 0x80), 0xc) != 0 && fn_80190C20(a, lbl_8034BBB4)) {
+                    PORT_TEMP0(char, buf[200]);
                     fn_8018E650(buf, lbl_8034BBBC, a, a);
                     fn_8023B708(obj, buf, lbl_8034BB90, 0xffff, 0, 0xffff);
                 }

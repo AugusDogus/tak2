@@ -7,8 +7,8 @@ struct Flags {
     U32 v;
     Flags(unsigned x) : v(x) {}
     Flags(const Flags& o) : v(o.v) {}
-    Flags operator|(const Flags& o) const { return Flags(v | o.v); }
-    Flags operator&(const Flags& o) const { return Flags(v & o.v); }
+    Flags operator|(const Flags& o) const { Flags r(*this); r.v |= o.v; return r; }
+    Flags operator&(const Flags& o) const { Flags r(*this); r.v &= o.v; return r; }
 };
 struct Name5 { char c[5]; };
 struct Rec { GP(char) name; S32 id; S32 kind; S32 padc; U32 flags; };

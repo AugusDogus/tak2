@@ -1,6 +1,21 @@
 #include "port/types.h"
-extern "C" F32 lbl_8035E098[];
-extern "C" int fn_800ECCD0(char*, char*, float, float, float, float);
-extern "C" int fn_800ED060(char* p, F32* a, F32* o1, F32* o2, char* r, float t) { F32* v = (F32*)(p + 0x18c); if (fn_800ECCD0(p, r, -v[0], -v[2], v[2], t) || fn_800ECCD0(p, r, a[0], a[2], v[2], t)) { PORT_F(F32, r, 0x24) = lbl_8035E098[0]; float h = PORT_F(F32, r, 0x20) * PORT_F(F32, p, 0x24); *o1 = h; *o2 = h + PORT_F(F32, p, 0x9c); *o1 = *o1 - PORT_F(F32, p, 0x9c); PORT_F(U8, r, 0x28) = 5; return 1; } return 0; }
+#include "math/vec.h"
+struct Hit { char pad0[0x20]; F32 dist, m24; U8 kind; };
+struct Coll {
+    char pad0[0x24]; F32 length; char pad28[0x9c - 0x28]; F32 radius;
+    char pada0[0x18c - 0xa0]; Vec3f half;
+};
+extern "C" int fn_800ECCD0(Coll*, float, float, float, float, Hit*);
+extern "C" int fn_800ED060(Coll* p, Vec3f* a, F32* lo, F32* hi, float t, Hit* r)
+{
+    Vec3f& h = p->half;
+    if (!fn_800ECCD0(p, -h.x, -h.z, h.z, t, r) && !fn_800ECCD0(p, a->x, a->z, h.z, t, r)) return 0;
+    r->m24 = 0.0f;
+    *lo = r->dist * p->length;
+    *hi = *lo + p->radius;
+    *lo = *lo - p->radius;
+    r->kind = 5;
+    return 1;
+}
 // ppcdiff-run: PPC_RET=fn_800ECCD0=0
 // ppcdiff-run: PPC_RET=fn_800ECCD0=1

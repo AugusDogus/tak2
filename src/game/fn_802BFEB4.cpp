@@ -63,42 +63,41 @@ extern "C" void fn_802BFEB4(unsigned short id, int mode, int force)
     t->owned |= 8;
     switch (mode) {
     case 0:
-        t->w38 = mode; t->minFilter = mode; t->magFilter = mode;
+        t->minFilter = mode; t->magFilter = mode; t->w38 = mode;
         break;
     case 1:
-        t->w38 = 0; t->magFilter = mode; t->minFilter = mode;
+        t->minFilter = mode; t->magFilter = mode; t->w38 = 0;
         break;
     case 2:
-        if (!t->levels) goto none;
-        t->w38 = 0; t->minFilter = mode; t->magFilter = 1;
+        if (t->levels) {
+            t->minFilter = mode; t->magFilter = 1; t->w38 = 0;
+        } else {
+            t->minFilter = 0; t->magFilter = 0; t->w38 = 0;
+        }
         break;
     case 3:
         if (!t->levels) {
-        none:
-            t->w38 = 0; t->minFilter = 0; t->magFilter = 0;
-            break;
-        }
-        {
-            int m = 4;
-            if (t->flagsA0 & 2) m = 2;
-            t->w38 = 0; t->minFilter = m; t->magFilter = 0;
+            t->minFilter = 0; t->magFilter = 0; t->w38 = 0;
+        } else {
+            if (t->flagsA0 & 2) { t->minFilter = 2; t->magFilter = 0; t->w38 = 0; }
+            else { t->minFilter = 4; t->magFilter = 0; t->w38 = 0; }
         }
         break;
     case 4:
-        if (!t->levels) goto linear;
-        goto mip;
+        if (!t->levels) {
+            t->minFilter = 1; t->magFilter = 1; t->w38 = 0;
+        } else {
+            t->minFilter = 3; t->magFilter = 1; t->w38 = 0;
+        }
+        break;
     case 5:
-        if (t->levels) goto c5;
-    linear:
-        t->w38 = 0; t->magFilter = 1; t->minFilter = 1;
-        break;
-    c5:
-        if (!(t->flagsA0 & 2)) goto aniso;
-    mip:
-        t->w38 = 0; t->minFilter = 3; t->magFilter = 1;
-        break;
-    aniso:
-        t->minFilter = mode; t->aniso = 1; t->magFilter = 1; t->w38 = 1;
+        if (!t->levels) {
+            t->minFilter = 1; t->magFilter = 1; t->w38 = 0;
+        } else if (t->flagsA0 & 2) {
+            t->minFilter = 3; t->magFilter = 1; t->w38 = 0;
+        } else {
+            t->minFilter = mode; t->magFilter = 1; t->w38 = 1; t->aniso = 1;
+        }
         break;
     }
 }

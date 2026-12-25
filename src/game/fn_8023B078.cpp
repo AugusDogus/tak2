@@ -1,16 +1,22 @@
 #include "port/types.h"
 #include "game/vtab.h"
+extern "C" {
+float fn_8018D424(float);
+float fn_8018D25C(float);
+}
 struct V3 {
     F32 x, y, z;
     void Set(float a, float b, float c) { x = a; y = b; z = c; }
-    void Set(float a) { x = a; y = a; z = a; }
+    void Zero() { x = 0.0f; y = 0.0f; z = 0.0f; }
 };
 struct M3 {
     F32 m[9];
-    void Set(float c, float s, float k0, float k1) {
-        m[0] = c; m[1] = k0; m[2] = -s;
-        m[3] = k0; m[4] = k1; m[5] = k0;
-        m[6] = s; m[7] = k0; m[8] = c;
+    void SetRotationY(float ang) {
+        float s = fn_8018D424(ang);
+        float c = fn_8018D25C(ang);
+        m[0] = c;    m[1] = 0.0f; m[2] = -s;
+        m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
+        m[6] = s;    m[7] = 0.0f; m[8] = c;
     }
 };
 struct OB {
@@ -23,25 +29,14 @@ struct OB {
 struct O : OB {
     V3 v34;
     M3 m40;
-    char pad2[0x64 - 0x64];
     V3 v64;
     V3 v70;
 };
-extern "C" {
-extern const F32 lbl_803803D4[];
-extern F32 lbl_803803D8[];
-float fn_8018D424(float);
-float fn_8018D25C(float);
-}
 extern "C" void fn_8023B078(O* o, float x, float y, float ang) {
-    float k0 = lbl_803803D4[0];
-    o->v34.Set(x, k0, y);
-    M3* mp = &o->m40;
-    float s = fn_8018D424(ang);
-    float c = fn_8018D25C(ang);
-    mp->Set(c, s, k0, lbl_803803D8[0]);
-    o->v64.Set(k0);
-    o->v70.Set(k0);
+    o->v34.Set(x, 0.0f, y);
+    o->m40.SetRotationY(ang);
+    o->v64.Zero();
+    o->v70.Zero();
     o->P();
     o->Q();
 }
