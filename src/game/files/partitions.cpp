@@ -6,22 +6,10 @@
 #include "game/list.h"
 #include "game/pool.h"
 #include "game/query.h"
+#include "game/scene.h"
 
 // Seconds that a partition stays loaded after it was last wanted.
 #define kPartitionKeepTime 2.0f
-
-// SceneNode::flags
-enum { kNodeHidden = 0x40000000 };
-
-// Node of a scene tree, only what the partitions need (all of it: world/scene_tree.cpp).
-struct SceneNode {
-    GP(Instance) instance;
-    GP(SceneNode) child;                // 0x04
-    GP(SceneNode) next;                 // 0x08
-    GP(SceneNode) parent;               // 0x0C
-    GP(SceneNode) nextInBucket;         // 0x10
-    U32 flags;                          // 0x14
-};
 
 __asm__(".set _._9Partition,Partition__Destroy");      // the name g++ gives Partition::~Partition
 
@@ -203,7 +191,7 @@ void PartitionMgr__OnPartitionLoaded(void* owner, DatabaseFile* database)
     LoadContext* self = (LoadContext*)owner;
     self->loading->database = database;
     SceneNode* tree = FindSceneTree(self->loading->database);
-    tree->flags &= ~kNodeHidden;
+    tree->flags &= ~kSceneNode_Hidden;
     SceneNode__AddChild(self->loading->volume->node, (SceneNode*)tree);
     CCollisionMgr* collision = gCollision;
     self->loading->volume->flags |= kVolumeLoaded;

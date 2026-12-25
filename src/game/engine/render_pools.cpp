@@ -5,6 +5,7 @@
 #include "game/camera.h"
 #include "game/model.h"
 #include "game/particle.h"
+#include "game/scene.h"
 
 struct MatrixPool {
     S32 count;
@@ -13,13 +14,6 @@ struct MatrixPool {
     SList used;
 };
 SIZE_CHECK(MatrixPool, 0x20);
-
-// Entry of the pool of view volumes.
-struct PooledFrustum {
-    GP(PooledFrustum) next;
-    Frustum frustum;
-};
-SIZE_CHECK(PooledFrustum, 0x1D8);
 
 struct FrustumPool {
     S32 count;

@@ -3,16 +3,7 @@
 #include "game/actor.h"
 #include "game/chain.h"
 #include "game/model.h"
-
-// The manager of the scenes, up to the member that is used here.
-struct SceneMgr {
-    char unk_00[0x8C];
-    S32 frame;                          // 0x8C, number of the current frame
-};
-
-extern "C" {
-extern SceneMgr lbl_803D6A08;
-}
+#include "game/scene.h"
 
 // Adds the offset to the address as numbers: `instances + i` gives another order of the operands.
 static inline Instance* At(const SecondaryModelSet* set, int i) { return (Instance*)(i * sizeof(Instance) + (int)set->instances); }

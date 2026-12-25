@@ -5,20 +5,9 @@
 #include "game/functions.h"
 #include "game/animation.h"
 #include "game/model.h"
+#include "game/scene.h"
 #include "math/geom.h"
 #include "math/quat.h"
-
-// Counters of the renderer for the statistics on the screen.
-struct RenderStats {
-    char unk_00[0x7C];
-    S32 bonesComputed;              // 0x7C
-    S32 bonesUpdated;               // 0x80
-    S32 bonesRendered;              // 0x84
-};
-
-extern "C" {
-extern RenderStats lbl_803D6B0C;
-}
 
 static inline void Transpose(Mat33& m) {
     Mat33 t;
@@ -108,7 +97,7 @@ void Bone__MarkTransformDirty(Bone* bone) {
         MarkDirty(bone);
         bone->skeleton->dirty = 1;
     }
-    lbl_803D6B0C.bonesComputed++;
+    lbl_803D6B0C.total.bonesComputed++;
 }
 
 // Marks a bone, its siblings and all below them.
@@ -214,7 +203,7 @@ void Bone__UpdateHierarchy(Bone* bone) {
         bone->world.Mul(bone->local, bone->parent->world);
         if (bone->b.scale != kBoneFullScale) Bone__ApplyScale(bone);
         bone->flags &= ~kBoneDirty;
-        lbl_803D6B0C.bonesUpdated++;
+        lbl_803D6B0C.total.bonesUpdated++;
     }
     if (bone->child) Bone__UpdateHierarchy(bone->child);
     if (bone->next) Bone__UpdateHierarchy(bone->next);
@@ -274,7 +263,7 @@ Mtx44* Bone__GetWorldMatrix(Bone* bone) {
         }
         if (bone->b.scale != kBoneFullScale) Bone__ApplyScale(bone);
         bone->flags &= ~kBoneDirty;
-        lbl_803D6B0C.bonesUpdated++;
+        lbl_803D6B0C.total.bonesUpdated++;
     }
     return &bone->world;
 }

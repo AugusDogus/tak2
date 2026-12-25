@@ -6,27 +6,13 @@
 #include "game/camera.h"
 #include "game/engine.h"
 #include "game/menu.h"
+#include "game/scene.h"
 #include "game/world.h"
-
-// Counters of the renderer (descriptive name).
-struct RenderStats {
-    char unk_00[0x48];
-    S32 strips;                     // 0x48
-    U32 polygons;                   // 0x4C
-    char unk_50[0x24];
-    S32 shadowTriangles;            // 0x74
-    S32 frustumTriangles;           // 0x78
-    S32 bonesComputed;              // 0x7C
-    S32 bonesUpdated;               // 0x80
-    S32 bonesRendered;              // 0x84
-};
-SIZE_CHECK(RenderStats, 0x88);
 
 extern "C" {
 extern F32 gSecPerTick;             // average length of a frame in seconds, at most 0.1
 extern F32 lbl_803A9398[];           // field of view, set by Gfx__SetFov
 extern F32 lbl_80406F8C;            // 180 / pi
-extern RenderStats lbl_803D6B0C;
 extern S32 lbl_803D6C30[];           // debug display of the shadows
 extern U32 lbl_80404F54;            // polygons since the last full second
 extern U32 lbl_80404F58;            // polygons of the second before
@@ -123,8 +109,8 @@ void DebugOverlay::Draw() {
     }
     if (showAll || showCamera) cameraText.SetText(CMenuItem__Printf("%s", CameraModeName(gCameraMgr->stack.CurrentId())));
     if (showAll) {
-        U32 polygons = lbl_803D6B0C.polygons;
-        int strips = lbl_803D6B0C.strips;
+        U32 polygons = lbl_803D6B0C.total.polygons;
+        int strips = lbl_803D6B0C.total.vertices;     // the text calls the vertices strips
         float averageStrip;
         if (polygons) averageStrip = (float)polygons / (float)strips;
         else averageStrip = 0.0f;
@@ -134,10 +120,10 @@ void DebugOverlay::Draw() {
             lbl_80404F58 = lbl_80404F54;
             lbl_80404F54 = 0;
         }
-        statLines[2].SetText(CMenuItem__Printf("Strips/Plys/APPS/PPS: %5ld/%8ld/%3.1f/%8ld", strips, lbl_803D6B0C.polygons,
+        statLines[2].SetText(CMenuItem__Printf("Strips/Plys/APPS/PPS: %5ld/%8ld/%3.1f/%8ld", strips, lbl_803D6B0C.total.polygons,
                                               averageStrip, lbl_80404F58));
-        statLines[3].SetText(CMenuItem__Printf("Bones Comp/Updt/Rend: %4ld/%4ld/%4ld", lbl_803D6B0C.bonesComputed,
-                                              lbl_803D6B0C.bonesUpdated, lbl_803D6B0C.bonesRendered));
+        statLines[3].SetText(CMenuItem__Printf("Bones Comp/Updt/Rend: %4ld/%4ld/%4ld", lbl_803D6B0C.total.bonesComputed,
+                                              lbl_803D6B0C.total.bonesUpdated, lbl_803D6B0C.total.bonesRendered));
         if (gWorld->showHeap) {
             if (!gHeapInfo.heapBase) {
                 statLines[2].SetText("Not using Avalanche memory manager");
@@ -153,8 +139,8 @@ void DebugOverlay::Draw() {
             }
         }
         if (lbl_803D6C30[0]) {
-            statLines[2].SetText(CMenuItem__Printf("Shadow tris/tris in frustum: %d/%d", lbl_803D6B0C.shadowTriangles,
-                                                  lbl_803D6B0C.frustumTriangles));
+            statLines[2].SetText(CMenuItem__Printf("Shadow tris/tris in frustum: %d/%d", lbl_803D6B0C.total.shadowTriangles,
+                                                  lbl_803D6B0C.total.frustumTriangles));
         }
         int first = logStart;
         for (int i = 0; i < kLogLines; i++) {

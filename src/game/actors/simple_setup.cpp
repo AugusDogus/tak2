@@ -7,6 +7,7 @@
 #include "game/lodbounds.h"
 #include "game/model.h"
 #include "game/rigid_body.h"
+#include "game/scene.h"
 #include "game/script.h"
 #include "game/simple.h"
 #include "game/texture.h"
@@ -21,15 +22,7 @@ enum {
     kInstanceFlagsCopied = 0x7640   // and of Instance::flags
 };
 
-// The scene manager (graphics/scene_mgr.cpp), only the members that decide in which partition a new instance goes.
-struct SceneMgr {
-    char unk_0[0x30];
-    S32 attaching;                  // 0x30, 0: no instances are added
-    S32 usePartitions;              // 0x34, looks for the partition that the instance is in
-};
-
 extern "C" {
-extern SceneMgr lbl_803D6A08;
 extern char lbl_803A8040[0x64];     // directory of the models, set by CSimple__SetModelPath, may be empty
 extern const S32 lbl_80407060;      // kChainWind
 

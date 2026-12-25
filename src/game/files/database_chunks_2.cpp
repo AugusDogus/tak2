@@ -6,6 +6,7 @@
 #include "game/effect.h"
 #include "game/model.h"
 #include "game/particle.h"
+#include "game/scene.h"
 #include "game/texture.h"
 
 // Tables that Database__LoadChunk517 looks up, meaning unknown
@@ -13,19 +14,6 @@ enum {
     kChunkItems206 = 0x206,
     kChunkItems207 = 0x207,
     kChunkItems208 = 0x208
-};
-
-// SceneNode::flags
-enum { kNodeHidden = 0x40000000 };
-
-// Node of a scene tree, only what the partitions need (all of it: world/scene_tree.cpp).
-struct SceneNode {
-    GP(Instance) instance;
-    GP(SceneNode) child;            // 0x04
-    GP(SceneNode) next;             // 0x08
-    GP(SceneNode) parent;           // 0x0C
-    GP(SceneNode) nextInBucket;     // 0x10
-    U32 flags;                      // 0x14
 };
 
 // Record of a kChunkInstanceGroups table: two lists of instances. The file has the item numbers of all lists behind the
@@ -102,8 +90,8 @@ extern "C" void PartitionVolume__SetActive(PartitionVolume* self, int active)
 {
     if (active != (int)((self->flags >> 1) & 1)) {
         SceneNode* node = self->node;
-        if (active) node->flags &= ~kNodeHidden;
-        else node->flags |= kNodeHidden;
+        if (active) node->flags &= ~kSceneNode_Hidden;
+        else node->flags |= kSceneNode_Hidden;
         if (active) {
             self->flags |= kVolumeActive;
             if (self->fileNumber != -1) PartitionMgr__RequestPartition(&gDataPath, self);
