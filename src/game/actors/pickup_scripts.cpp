@@ -25,8 +25,8 @@ void Pickup__SpawnFeatherFromWeaponHit(ts_Actor* ts, int thread) {
     start = point + vel;
     vel = vel + vel;
     vel.y = 5.0f;
-    dir.x = RandRange(&gRandomSeed, -1.0f, 1.0f);
-    vel.z = RandRange(&gRandomSeed, -1.0f, 1.0f);
+    dir.x = RandRange(&gRandom.seed, -1.0f, 1.0f);
+    vel.z = RandRange(&gRandom.seed, -1.0f, 1.0f);
     Pickup__SpawnFeather(start, vel, self->visibilitySet, -1, 10.0f);
 }
 

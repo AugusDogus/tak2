@@ -21,10 +21,6 @@ enum VoiceOverLineType {
 
 struct VoiceOverLineName { char text[kLineNameSize]; };
 
-extern "C" {
-extern S32 gRandomSeed;            // state of the random numbers
-}
-
 static inline void AddLine(VoiceOverEntry* group, char* line) { group->lines.Add(line); }
 
 static inline void AddLineName(VoiceOverEntry* group, const char* name)
@@ -194,7 +190,7 @@ extern "C" const char* VoiceOverDB__NextLine(VoiceOverDB* db, const char* name)
             int line;
             switch (group->mode) {
             case kVoiceOverRandom:
-                line = Rand__RangeInt(&gRandomSeed, 0, count - 1);
+                line = Rand__RangeInt(&gRandom.seed, 0, count - 1);
                 break;
             case kVoiceOverRandomIteration:
                 group->current = (group->current + group->step) % count;
@@ -227,11 +223,11 @@ extern "C" inline void VoiceOverEntry__StartRound(VoiceOverEntry* group, int ran
 {
     int count = group->lines.count;
     if (randomStart) {
-        int line = Rand__RangeInt(&gRandomSeed, 0, count - 1);
+        int line = Rand__RangeInt(&gRandom.seed, 0, count - 1);
         group->current = line;
         group->start = line;
     } else {
         group->start = group->current;
     }
-    group->step = voiceOverSteps[Rand__RangeInt(&gRandomSeed, 0, kStepCount - 1)] % count;
+    group->step = voiceOverSteps[Rand__RangeInt(&gRandom.seed, 0, kStepCount - 1)] % count;
 }

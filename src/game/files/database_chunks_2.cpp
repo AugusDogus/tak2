@@ -45,9 +45,6 @@ enum {
     kTextureDefault = 0xFFFF
 };
 
-extern "C" {
-}
-
 // Result of a loader that uses the data where it is. With Result the flag of the chunk decides whether it stays in the file
 // buffer, with Keep it always stays.
 static inline int Result(void* data, DatabaseChunk* chunk, GP(void)* out, S32* size)

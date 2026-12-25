@@ -26,7 +26,7 @@ static const char* forceTypeNames[] = {
     "POINT_FORCE", "GLOBAL_WIND", "VORTEX_WIND", "WIND_GUST", "FORCEFIELD", "RIPPLE", "POINT_MULTIPLIER", "POINT_ROTATE", 0
 };
 
-#define RANDOM(lo, hi) RandRange(&gRandomSeed, lo, hi)
+#define RANDOM(lo, hi) RandRange(&gRandom.seed, lo, hi)
 
 static inline Vec3f Copy(const Vec3f& v) { return Vec3f(v.x, v.y, v.z); }
 static inline ForceEntry* FirstUsed() { return (ForceEntry*)gWindMgr.used.head; }

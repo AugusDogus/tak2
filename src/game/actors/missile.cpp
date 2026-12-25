@@ -23,7 +23,6 @@ enum {
 
 extern "C" {
 GP(CActor) gNextMissileOwner = 0;        // owner of the next missile, when it is not the one that fires
-extern S32 gRandomSeed;                // random seed
 extern GP(GroundShadowMgr) gShadows;
 extern Vec3f kUpVector;              // up
 }
@@ -383,7 +382,7 @@ void Missile__LaunchSendEvent(CMissile* self)
     CEventDispatcher__Send(&gEvents, EVENT_TO_AVATARS | 0xCA, self, self, 0);
 }
 
-#define RANDOM(lo, hi) RandRange(&gRandomSeed, lo, hi)
+#define RANDOM(lo, hi) RandRange(&gRandom.seed, lo, hi)
 
 // Launch of the pests of weapon 0x56: a random direction, mostly up and forward, in the frame of the owner.
 void Missile__LaunchPest(CMissile* self)

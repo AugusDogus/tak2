@@ -148,7 +148,6 @@ char* gLoadingThreadStack = 0;               // stack of the drawing thread
 static S32 sUnusedAlpha = 255;               // no code uses it
 
 extern "C" {
-extern S32 gRandomSeed;                // seed of the random numbers
 extern Vec3f kZeroVector;              // zero
 extern Vec3f kUpVector;              // y axis
 
@@ -220,7 +219,7 @@ void LoadingScreen__CreateTak(LoadingScreen*, void* database) {
     gLoadingTakPos.x = -2.2f;
     gLoadingTakPos.y = 0.0f;
     gLoadingTakPos.z = 0.0f;
-    gLoadingTakFromRight = Rand__IntInclusive(&gRandomSeed, 100) <= 49;
+    gLoadingTakFromRight = Rand__IntInclusive(&gRandom.seed, 100) <= 49;
     SetTranslation_LoadingScreen(tak->mtx, gLoadingTakPos);
 }
 
@@ -436,7 +435,7 @@ extern "C" void LoadingScreen__Begin(LoadingScreen* self, float loadTime) {
     if (gBallEmitter) Emitter__SetAlwaysActive((unsigned)gBallEmitter);
 
     // The ball starts ahead of him.
-    gBallPitch = (Rand__FloatMax(&gRandomSeed, 10.0f) + 70.0f) * kDegToRad;
+    gBallPitch = (Rand__FloatMax(&gRandom.seed, 10.0f) + 70.0f) * kDegToRad;
     gBallYaw = kDegToRad * 60.0f;
     if (gLoadingTakFromRight) gBallYaw = -gBallYaw;
     Mat33 turn;

@@ -42,7 +42,7 @@ extern "C" void NapalmBlob__Dropped(NapalmBlob* self, NapalmManager* mgr, const 
     self->vel = *vel;
     self->scale.Set(1.0f, 1.0f, 1.0f);
     self->fuse = 0.0f;
-    self->size = RandRange(&gRandomSeed, 0.8f, 1.2f);
+    self->size = RandRange(&gRandom.seed, 0.8f, 1.2f);
     self->pulseAngle = -1.0f;
     self->flyTime = 2.5f;
 }

@@ -70,7 +70,7 @@ void TrickText__Append(const char* s)
 }
 
 // A random remark in place of a text that is too long.
-const char* TrickText__GetRandomRemark() { return kTrickRemarks[Rand__RangeInt((int*)&gRandomSeed, 1, 14) - 1]; }
+const char* TrickText__GetRandomRemark() { return kTrickRemarks[Rand__RangeInt((int*)&gRandom.seed, 1, 14) - 1]; }
 
 // The text of the combo. The parameter is not used.
 char* TrickText__Get(int final) { return gTrickText; }

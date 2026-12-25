@@ -23,12 +23,11 @@ enum {
 };
 
 extern "C" {
-extern S32 gRandomSeed;                // random seed
 extern GP(GroundShadowMgr) gShadows;
 extern Vec3f kZeroVector;              // zero
 }
 
-#define RANDOM(lo, hi) RandRange(&gRandomSeed, lo, hi)
+#define RANDOM(lo, hi) RandRange(&gRandom.seed, lo, hi)
 static inline bool HasLayer(const Flags& layers, const Flags& layer) { return (layers.v & layer.v) != 0; }
 // Two tests of the type side by side would be merged into one range test.
 static inline int HasType(const CSimple* actor, int type) { return actor->actorType == type; }

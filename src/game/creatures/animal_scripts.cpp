@@ -604,7 +604,7 @@ void Bear__SetTrampolineDelayTimes(ts_Actor* ts, int thread)
 // Turns a heading by 30 degrees to a random side.
 static inline void Veer(float& heading)
 {
-    if (Rand__FloatInclusive((int*)&gRandomSeed) < 0.5f) heading -= Rad(30.0f);
+    if (Rand__FloatInclusive((int*)&gRandom.seed) < 0.5f) heading -= Rad(30.0f);
     else heading += Rad(30.0f);
 }
 static inline float Heading(const CSimple* actor) { return Y(actor->angles); }

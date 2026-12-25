@@ -2,10 +2,6 @@
 #include "game/functions.h"
 #include "game/water.h"
 
-extern "C" {
-extern S32 gRandomSeed;                // random seed
-}
-
 // Clears what the constructor sets again afterwards, but also some members that it has set before.
 static inline void Reset(WaterRipple* self)
 {
@@ -49,8 +45,8 @@ WaterRipple* WaterRipple__ctor(WaterRipple* self, int texture, Vec3f* pos, float
     Reset(self);
     self->pos = *pos;
     self->offset.Set(0.5f, 0.5f, 0.5f);
-    self->angle = angle + RandRange(&gRandomSeed, -angleVar, angleVar);
-    self->spin = spin + RandRange(&gRandomSeed, -spinVar, spinVar);
+    self->angle = angle + RandRange(&gRandom.seed, -angleVar, angleVar);
+    self->spin = spin + RandRange(&gRandom.seed, -spinVar, spinVar);
     self->angle *= kDegToRad;
     self->spin *= kDegToRad;
     return self;

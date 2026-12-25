@@ -300,9 +300,9 @@ void Actor__RandomParticleEffect(ts_Actor* ts, int thread)
     Vec3f pos = (actor->ts->box.hi + actor->ts->box.lo) * 0.5f;
     Vec3f range = (actor->ts->box.hi - actor->ts->box.lo) * 0.25f;
     Vec3f& p = pos;
-    float x = RandRange(&gRandomSeed, -range.x, range.x);
-    float y = RandRange(&gRandomSeed, -range.y, range.y);
-    float z = RandRange(&gRandomSeed, -range.z, range.z);
+    float x = RandRange(&gRandom.seed, -range.x, range.x);
+    float y = RandRange(&gRandom.seed, -range.y, range.y);
+    float z = RandRange(&gRandom.seed, -range.z, range.z);
     p += Vec3f(x, y, z);
     SPAWN_EFFECT(name, &p, 0);
     FreeString(name, owned);

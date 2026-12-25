@@ -40,17 +40,17 @@ static const char* mummyBones[15] = {
 
 // Sticks the model of the weapon in a random place of a random bone.
 void Mummy__AttachWeapon(ts_Actor* ts, int thread) {
-    const char* name = mummyBones[Rand__RangeInt(&gRandomSeed, 0, 14)];
+    const char* name = mummyBones[Rand__RangeInt(&gRandom.seed, 0, 14)];
     WeaponHitEvent* hit = (WeaponHitEvent*)ts_PopInt(ts, thread);
     CActor* actor = hit->actor;
     Model* model = hit->weapon->model->model;
     Bone* bone = (Bone*)CActor__GetBoneByName(actor, name);
     Vec3f angles;
     Vec3f* a = &angles;
-    angles.x = RandRange(&gRandomSeed, 0.0f, kQuarterPI);
-    a->y = RandRange(&gRandomSeed, 0.0f, kTwoPI);
-    a->z = RandRange(&gRandomSeed, 0.0f, kQuarterPI);
-    Attacher__AttachModelToBone(model, actor, bone, RandRange(&gRandomSeed, 0.0f, 1.0f), a, 0.0f);
+    angles.x = RandRange(&gRandom.seed, 0.0f, kQuarterPI);
+    a->y = RandRange(&gRandom.seed, 0.0f, kTwoPI);
+    a->z = RandRange(&gRandom.seed, 0.0f, kQuarterPI);
+    Attacher__AttachModelToBone(model, actor, bone, RandRange(&gRandom.seed, 0.0f, 1.0f), a, 0.0f);
 }
 
 // Throws the head up as a pickup and pushes it.

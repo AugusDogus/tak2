@@ -219,7 +219,7 @@ int AnimScript__OpRandomInt(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     int count = t->PopInt();
-    t->condition = Rand__RangeInt(&gRandomSeed, 0, count - 1);
+    t->condition = Rand__RangeInt(&gRandom.seed, 0, count - 1);
     return 0;
 }
 
@@ -277,7 +277,7 @@ int AnimScript__OpRandomChance(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     float chance = t->PopFloat();
-    t->condition = Rand__Float(&gRandomSeed) < chance;
+    t->condition = Rand__Float(&gRandom.seed) < chance;
     return 0;
 }
 

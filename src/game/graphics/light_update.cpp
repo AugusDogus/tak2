@@ -9,7 +9,7 @@ extern "C" {
 static F32 updateTime = 0.0f;                // seconds of real time in which the lights were updated
 }
 
-#define RANDOM(lo, hi) RandRange(&gRandomSeed, lo, hi)
+#define RANDOM(lo, hi) RandRange(&gRandom.seed, lo, hi)
 
 extern "C" {
 // The light of the level with this name, 0 if there is none.

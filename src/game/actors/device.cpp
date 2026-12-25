@@ -16,11 +16,6 @@ enum { kWarpMatch = MATCH_NAME | MATCH_KEY | MATCH_LEVEL };
 
 enum { kDeviceHovers = 4 };     // DeviceType::flags
 
-extern "C" {
-extern S32 gRandomSeed;                // random seed
-
-}
-
 DeviceName kDeviceNames[] = {
     { "shrine", DEVICE_SHRINE },
     { "health_shrine", DEVICE_HEALTH_SHRINE },
@@ -196,8 +191,8 @@ void CDevice::PreUpdate()
             float fast = sinf(hoverTime * three);
             CFloater__SetHeight(this, (slow + fast) * 0.15f + home.y);
             if (!(spinTimeLeft > 0.0f)) {
-                spinTimeLeft = RandRange(&gRandomSeed, 1.0f, three);
-                if (Rand__RangeInt(&gRandomSeed, 0, 10) <= 4) spinSpeed = three;
+                spinTimeLeft = RandRange(&gRandom.seed, 1.0f, three);
+                if (Rand__RangeInt(&gRandom.seed, 0, 10) <= 4) spinSpeed = three;
                 else spinSpeed = -3.0f;
             }
             CSimple__SetRotVelY(this, spinSpeed);

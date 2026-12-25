@@ -155,7 +155,7 @@ extern Color gEyeGlowOn;              // and of one that is on
 // Spawns the particles of an effect. A macro, since a function would load the constants in another order.
 #define SpawnEnemyEffect(name, pos) ParticleEffect__Spawn(name, pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0)
 
-#define RANDOM(lo, hi) RandRange(&gRandomSeed, lo, hi)
+#define RANDOM(lo, hi) RandRange(&gRandom.seed, lo, hi)
 
 // The target of an enemy is always an avatar.
 static inline CAvatar* TargetAvatar(const CEnemy* self) { return (CAvatar*)(CActor*)self->target; }

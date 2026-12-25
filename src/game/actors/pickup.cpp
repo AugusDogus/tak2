@@ -64,7 +64,6 @@ struct PickupRecord {
 SIZE_CHECK(PickupRecord, 0x40);
 
 extern "C" {
-extern S32 gRandomSeed;                // random seed
 extern Vec3f kZeroVector;              // zero
 }
 
@@ -447,7 +446,7 @@ int CPickup::Setup()
         else CPickup__SetEmitter(this, info->emitter);
     }
     float variation = info->spin * 0.1f;
-    float change = RandRange(&gRandomSeed, -variation, variation);
+    float change = RandRange(&gRandom.seed, -variation, variation);
     CSimple__SetRotVelY(this, info->spin + change);
     CSimple__SetSurfaceTypeByName(this, gPickupSurfaceNames[info->surface], 0);
     CPickup__SetStationary(this, (info->flags & (kPickupWaitsForGo | kPickupMoves)) != kPickupMoves || stationary);
@@ -595,7 +594,7 @@ void CPickup::PreUpdate()
                 blinkTime = lifeLeft * 0.25f;
                 Hide(0);
             } else {
-                blinkTime = RandRange(&gRandomSeed, 0.1f, 0.25f);
+                blinkTime = RandRange(&gRandom.seed, 0.1f, 0.25f);
                 Hide(1);
             }
         }
@@ -613,7 +612,7 @@ void CPickup::PreUpdate()
     }
     if ((info->flags & kPickupBob) && !fuseLit) {
         if (forceFirstFrame) {
-            bobTime += RandRange(&gRandomSeed, 0.0f, 1.0f);
+            bobTime += RandRange(&gRandom.seed, 0.0f, 1.0f);
             CPickup__UpdateBob(this);
         }
         if (ts->info->drawnFrame == gSceneMgr.frame) {
@@ -910,7 +909,7 @@ void Pickup__SpawnFeather(const Vec3f& pos, const Vec3f& vel, int visibilitySet,
         else if (player->health < 0.5f) chance = 0.15f;
         else if (player->health < 0.74f) chance = 0.1f;
         else chance = 0.0f;
-        float random = RandRange(&gRandomSeed, 0.0f, 1.0f);
+        float random = RandRange(&gRandom.seed, 0.0f, 1.0f);
         feather = 1;
         if (random < chance) feather = chance == 0.0f;
     }
@@ -941,7 +940,7 @@ void CPickup__SetDeathTimer(CPickup* self, float seconds)
     float left = self->lifeLeft;
     if (left != 0.0f && seconds > left) return;
     self->lifeLeft = seconds;
-    float part = RandRange(&gRandomSeed, 0.75f, 0.85f);
+    float part = RandRange(&gRandom.seed, 0.75f, 0.85f);
     self->blinkTime = self->lifeLeft * part;
 }
 

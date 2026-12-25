@@ -12032,7 +12032,7 @@ address	name	origin	evidence
 80405F74	gFoundModelRef	descriptive	found in Model__FindLoaded, its result
 80405F7C	gLoadedModelRef	descriptive	result of Model__LoadFromDirectory, a static of that function
 80405F84	gUnpackCount	descriptive	counts unpacked blocks, a static of Compress__UnpackBlock
-80405F88	gRandomSeed	descriptive	State of the random numbers
+80405F88	gRandom	descriptive	the Random whose state most users of RandRange and Rand__* pass
 80405F90	sNoVectorReady	descriptive	guard of sNoVector
 80405F94	sDummyPointReady	descriptive	guard of sDummyPoint
 80405F98	sDummyPoint1Ready	descriptive	guard of sDummyPoint1

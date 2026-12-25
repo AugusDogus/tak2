@@ -14,7 +14,6 @@
 
 extern "C" {
 extern Vec3f kZeroVector;              // zero
-extern S32 gRandomSeed;                // random seed
 }
 
 // Animations of the avatar in this state.
@@ -202,7 +201,7 @@ void AvatarRoamBoomDust::AfterSteps()
         nextPuffTime -= gTime.dt;
         if (nextPuffTime <= 0.0f) {
             AvatarRoamBoomDust__SpawnPuff(this, 0);
-            nextPuffTime = RandRange(&gRandomSeed, 0.05f, 0.2f);
+            nextPuffTime = RandRange(&gRandom.seed, 0.05f, 0.2f);
             if (CurrentAnimation(avatar) == ANIM_CARRY_THROW) nextPuffTime = 0.1f;
         }
     }

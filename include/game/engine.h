@@ -4,6 +4,7 @@
 #include "port/types.h"
 #include "game/app_state.h"
 #include "game/check.h"
+#include "game/random.h"
 #include "game/sound.h"
 
 class CConsole;
@@ -40,7 +41,6 @@ extern F32 gSecPerTick;               // real length of a frame in seconds, the 
 extern U32 gLastTime;              // result of the last Timer__GetMilliseconds
 extern S32 gUseRecordedTime;              // recorded input is played back: Timer__GetMilliseconds returns gRecordedTime
 extern S32 gRecordedTime;              // recorded time in milliseconds
-extern S32 gRandomSeed;              // seed of the shared random generator, for RandRange and Rand__*
 }
 
 // The frame clock (descriptive name).

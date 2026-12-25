@@ -321,7 +321,7 @@ void DinkyTemple__RandomizeDinkyGame(ts_Actor* ts, int thread) {
     int i;
     CGameMgr* game;
     do {
-        i = Rand__RangeInt(&gRandomSeed, 0, gGame->dinkyTemple->numLevels - 1);
+        i = Rand__RangeInt(&gRandom.seed, 0, gGame->dinkyTemple->numLevels - 1);
         game = gGame;
         game->dinkyLevel = game->dinkyTemple->levels[i];
     } while (!game->twoPlayers ? (gLevels[game->dinkyLevel].flags & LEVEL_TWO_PLAYERS)

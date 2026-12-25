@@ -25,10 +25,6 @@ enum {
 };
 enum { MAX_RIPPLES = 10 };                                  // no splash in a pool that has as many
 
-extern "C" {
-extern S32 gRandomSeed;                // random seed
-}
-
 AvatarSwimSurface::AvatarSwimSurface(CAvatar* avatar, AvatarModeSwim* mode)
     : AvatarSwimState(avatar, mode),
       animalForm(avatar, &inputs),
@@ -274,12 +270,12 @@ void AvatarSwimSurface__ChoosePropulsion(AvatarSwimSurface* self)
         if (self->wantedSpeed < self->tuning->KickSpeed) {
             float afterStroke = (self->speed - self->tuning->StrokeSpeed) * self->strokeDecay + self->tuning->StrokeSpeed;
             if (self->wantedSpeed < afterStroke) {
-                float r = sqrtf(Rand__FloatInclusive(&gRandomSeed));
+                float r = sqrtf(Rand__FloatInclusive(&gRandom.seed));
                 self->propulsionTime =
                     (self->tuning->MaxPropulsionTime - self->tuning->MinPropulsionTime) * r + self->tuning->MinPropulsionTime;
                 float left = expf(-self->propulsionTime * self->mode->forwardDrag);
                 float afterKick = (self->speed - self->tuning->KickSpeed) * left + self->tuning->KickSpeed;
-                if (self->wantedSpeed <= afterKick || self->wantedSpeed < RandRange(&gRandomSeed, afterKick, afterStroke)) {
+                if (self->wantedSpeed <= afterKick || self->wantedSpeed < RandRange(&gRandom.seed, afterKick, afterStroke)) {
                     self->maxWantedSpeed = afterStroke;
                     self->propulsion = PROPEL_KICK | PROPEL_STROKE;
                 } else {
@@ -295,7 +291,7 @@ void AvatarSwimSurface__ChoosePropulsion(AvatarSwimSurface* self)
     } else {
         self->minWantedSpeed = 0.0f;
         self->maxWantedSpeed = self->speed + self->tuning->PropulsionThresholdBuffer;
-        float r = sqrtf(Rand__FloatInclusive(&gRandomSeed));
+        float r = sqrtf(Rand__FloatInclusive(&gRandom.seed));
         self->propulsionTime =
             (self->tuning->MaxPropulsionTime - self->tuning->MinPropulsionTime) * r + self->tuning->MinPropulsionTime;
         if (self->wantedSpeed > self->tuning->KickSpeed) {
@@ -303,7 +299,7 @@ void AvatarSwimSurface__ChoosePropulsion(AvatarSwimSurface* self)
             float afterGlide = self->speed * left;
             if (self->wantedSpeed > afterGlide) {
                 float afterKick = (self->speed - self->tuning->KickSpeed) * left + self->tuning->KickSpeed;
-                if (self->wantedSpeed >= afterKick || self->wantedSpeed > RandRange(&gRandomSeed, afterGlide, afterKick)) {
+                if (self->wantedSpeed >= afterKick || self->wantedSpeed > RandRange(&gRandom.seed, afterGlide, afterKick)) {
                     self->minWantedSpeed = afterGlide;
                     self->propulsion = PROPEL_KICK;
                 } else {
@@ -347,11 +343,11 @@ extern "C" void AvatarSwimSurface__ResetSplashTimer(AvatarSwimSurface* self)
     float time;
     if (speed > t->SpriteEmitSpeedThreshold) {
         float range = t->MoveSpriteEmitFreqRandomness;
-        random = RandRange(&gRandomSeed, -range, range);
+        random = RandRange(&gRandom.seed, -range, range);
         time = self->tuning->MoveSpriteEmitFrequency;
     } else {
         float range = t->StillSpriteEmitFreqRandomness;
-        random = RandRange(&gRandomSeed, -range, range);
+        random = RandRange(&gRandom.seed, -range, range);
         time = self->tuning->StillSpriteEmitFrequency;
     }
     self->splashTime = time + random;

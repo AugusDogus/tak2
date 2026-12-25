@@ -141,7 +141,7 @@ void DinkPhoenix__FindRandomNamedPoint(ts_Actor* ts, int thread) {
         count--;
     }
     Vec3f* r = &result;
-    result = points[Rand__RangeInt(&gRandomSeed, 0, count - 1)];
+    result = points[Rand__RangeInt(&gRandom.seed, 0, count - 1)];
     if (owned && name) delete[] name;
     ts_PushFloat(ts, thread, result.x);
     ts_PushFloat(ts, thread, r->y);

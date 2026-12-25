@@ -115,7 +115,7 @@ void SwingingBlock__RammedActor(ts_Actor* ts, int thread) {
     if (!avatar->held) return;
     angles = Angles(self);
     float yaw = angles->y;
-    if (Rand__FloatInclusive(&gRandomSeed) < 0.5f) yaw -= kDegToRad * 30.0f;
+    if (Rand__FloatInclusive(&gRandom.seed) < 0.5f) yaw -= kDegToRad * 30.0f;
     else yaw += kDegToRad * 30.0f;
     goal.Set(sinf(yaw), 0.0f, cosf(yaw));
     goal *= 3.75f;

@@ -9,7 +9,6 @@
 #include "game/simple.h"
 
 extern "C" {
-extern S32 gRandomSeed;                // seed of the random numbers
 
 Flags GetActorTypeCategory(const char* name) asm("ActorTypeCategoryFromName");
 }
@@ -162,7 +161,7 @@ extern "C" CSimple* Simple__CreateFromType(const char* type, const char* model, 
 extern "C" int Game__GetNewRandomIntImpl(S32* last, int lo, int hi)
 {
     int number;
-    do number = Rand__RangeInt(&gRandomSeed, lo, hi);
+    do number = Rand__RangeInt(&gRandom.seed, lo, hi);
     while (number == *last);
     *last = number;
     return number;
@@ -178,7 +177,7 @@ extern "C" int Game__GetNewRandomIntListImpl(S32* list, int count, int lo, int h
     int i;
     do {
         found = 0;
-        number = Rand__RangeInt(&gRandomSeed, lo, hi);
+        number = Rand__RangeInt(&gRandom.seed, lo, hi);
         for (i = 0; i < count; i++) {
             if (number == list[i]) {
                 found = 1;

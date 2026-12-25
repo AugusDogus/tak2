@@ -23,7 +23,6 @@
 enum { kEventRideOver = 0x68 };         // the race or the trick run has ended
 
 extern "C" {
-extern S32 gRandomSeed;                // random seed
 
 S32 gBoardDebug = 0;                    // debug switch, 1: the board stands still and the path of the rail is shown
 S32 gBoardDebugUnused = 0;              // no code uses it
@@ -608,14 +607,14 @@ void AvatarBoardState::EndStep(F32 dt)
 {
     soundTimer -= dt;
     if (soundTimer > 0.0f) return;
-    soundTimer = RandRange(&gRandomSeed, 60.0f, 120.0f);
-    float x = X(avatar->pos) + RandRange(&gRandomSeed, -30.0f, 30.0f);
-    float y = Y(avatar->pos) + RandRange(&gRandomSeed, 0.0f, 30.0f);
-    float z = Z(avatar->pos) + RandRange(&gRandomSeed, -30.0f, 30.0f);
+    soundTimer = RandRange(&gRandom.seed, 60.0f, 120.0f);
+    float x = X(avatar->pos) + RandRange(&gRandom.seed, -30.0f, 30.0f);
+    float y = Y(avatar->pos) + RandRange(&gRandom.seed, 0.0f, 30.0f);
+    float z = Z(avatar->pos) + RandRange(&gRandom.seed, -30.0f, 30.0f);
     soundPos.Set(x, y, z);
-    soundDirection.Set(RandRange(&gRandomSeed, -1.0f, 1.0f),
-                       RandRange(&gRandomSeed, -1.0f, 1.0f),
-                       RandRange(&gRandomSeed, -1.0f, 1.0f));
+    soundDirection.Set(RandRange(&gRandom.seed, -1.0f, 1.0f),
+                       RandRange(&gRandom.seed, -1.0f, 1.0f),
+                       RandRange(&gRandom.seed, -1.0f, 1.0f));
     soundDirection.Normalize();
     Sound__Play3DWithVolumePitch("Hawk_screech", &soundPos, &soundDirection, 0, 1.0f, 0.0f);
 }

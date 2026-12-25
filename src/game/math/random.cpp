@@ -8,8 +8,7 @@
 extern const F32 kInv65536;
 const F32 kInv65536 = 0.0000152f;
 
-// The generator that most of the game uses. The other files know it as its seed, gRandomSeed.
-Random gRandom asm("gRandomSeed") = -1;
+Random gRandom = -1;                // the generator that most of the game uses
 
 // -1 takes the seed from rand().
 Random::Random(int value) {

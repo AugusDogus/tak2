@@ -20,10 +20,6 @@
 
 SIZE_CHECK(GatherTargets, 0x28);
 
-extern "C" {
-extern S32 gRandomSeed;                // random seed
-}
-
 static inline float HalfAngle(float degrees) { return kDegToRad * degrees * 0.5f; }
 // Heading and pitch of the flight.
 static inline float FlightYaw(const CActor* self)
@@ -83,8 +79,8 @@ extern "C" void CMissile__Dropped1(CMissile* self, Vec3f* point, Vec3f*, CActor*
     Vec3f start = *point + Vec3f(0.0f, 1.0f, 0.0f) * 0.3f;
     for (int i = 0; i < 5; i++) {
         Vec3f vel = self->vel * 0.1f;
-        vel.y += RandRange(&gRandomSeed, 1.5f, 2.5f);
-        vel *= RandRange(&gRandomSeed, 2.0f, 3.0f);
+        vel.y += RandRange(&gRandom.seed, 1.5f, 2.5f);
+        vel *= RandRange(&gRandom.seed, 2.0f, 3.0f);
         NapalmBlob__Dropped(napalm->blobs.pool.Alloc(), napalm, &start, &vel, kNapalmPuddle);
     }
 }
@@ -96,7 +92,7 @@ extern "C" void CMissile__Dropped2(CMissile* self, Vec3f* point, Vec3f*, CActor*
     for (int i = 0; i < 5; i++) {
         Vec3f vel = self->vel * 0.2f;
         vel.y += 4.0f;
-        vel *= RandRange(&gRandomSeed, 0.8f, 1.2f);
+        vel *= RandRange(&gRandom.seed, 0.8f, 1.2f);
         NapalmBlob__Dropped(napalm->blobs.pool.Alloc(), napalm, &start, &vel, kNapalmFuel);
     }
 }
@@ -163,7 +159,7 @@ extern "C" void Merv__FireTripleShot(CAvatar* owner, Vec3f* pos, CActor* bomb)
     }
     if (count < 3) {
         if (count == 0) {
-            yaw = RandRange(&gRandomSeed, 0.0f, 360.0f) * kDegToRad;
+            yaw = RandRange(&gRandom.seed, 0.0f, 360.0f) * kDegToRad;
             for (i = 0; i < 3; i++) {
                 v.Set(0.0f, 0.0f, 5.0f);
                 rot.SetRotY((float)i * Rad(120.0f) + yaw);
@@ -333,7 +329,7 @@ extern "C" void CMissile__BounceOff(CMissile* self, Vec3f* point, Vec3f* normal,
         dir = self->owner->pos - hit->pos;
         dir.Normalize();
         ZeroVec(dir);
-        SetY(dir, RandRange(&gRandomSeed, 0.3f, 1.0f));
+        SetY(dir, RandRange(&gRandom.seed, 0.3f, 1.0f));
         dir *= 10.0f;
     }
     self->vel = dir;
@@ -368,8 +364,8 @@ extern "C" void CMissile__Dropped3(CMissile* self, Vec3f* point, Vec3f* normal, 
     MissileDef* def = self->def;
     ParticleEffect__Spawn(def->hitEffect, point, normal, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
     Vec3f start = *point + *normal * 0.1f;
-    start.x += RandRange(&gRandomSeed, -0.25f, 0.25f);
-    start.z += RandRange(&gRandomSeed, -0.25f, 0.25f);
+    start.x += RandRange(&gRandom.seed, -0.25f, 0.25f);
+    start.z += RandRange(&gRandom.seed, -0.25f, 0.25f);
     start.y += 0.6f;
     ParticleEffect__Spawn(def->puffEffect, &start, normal, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
 }
@@ -587,9 +583,9 @@ extern "C" void CMissile__ThinkPiranha(CMissile* self, F32*)
         if (self->wanderTime > 0.25f) {
             Vec3f r;
             r.x = 0.0f; r.y = 0.0f; r.z = 0.0f;
-            r.x = RandRange(&gRandomSeed, -7.5f, 7.5f);
-            r.y = RandRange(&gRandomSeed, -2.0f, 0.0f);
-            r.z = RandRange(&gRandomSeed, -1.0f, 5.0f);
+            r.x = RandRange(&gRandom.seed, -7.5f, 7.5f);
+            r.y = RandRange(&gRandom.seed, -2.0f, 0.0f);
+            r.z = RandRange(&gRandom.seed, -1.0f, 5.0f);
             r = r * self->owner->rot;
             d += r;
             self->wanderDirection = d;

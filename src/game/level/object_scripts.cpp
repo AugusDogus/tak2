@@ -314,7 +314,7 @@ void SpawnGenerator__GetSpawnPoint(ts_Actor* ts, int thread) {
         y = CopyY(points[i]);
         z = CopyZ(points[i]);
     } else {
-        int i = Rand__RangeInt(&gRandomSeed, 0, count - 1);
+        int i = Rand__RangeInt(&gRandom.seed, 0, count - 1);
         x = CopyX(points[i]);
         y = CopyY(points[i]);
         z = CopyZ(points[i]);
@@ -341,7 +341,7 @@ void SpawnGenerator__GetRandomVelocity(ts_Actor* ts, int thread) {
     ZeroVec(vel);
     vel = to - *from;
     NormFast(vel);
-    vel = vel * RandRange(&gRandomSeed, 2.0f, 8.0f);
+    vel = vel * RandRange(&gRandom.seed, 2.0f, 8.0f);
     float velX = vel.x, velY = vel.y, velZ = vel.z;
     ts_PushFloat(ts, thread, velX);
     ts_PushFloat(ts, thread, velY);

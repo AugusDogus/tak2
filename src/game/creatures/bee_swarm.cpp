@@ -23,13 +23,13 @@ CBeeSwarm::~CBeeSwarm()
 // Random point near center, on the side of the positive axes: three random weights with the sum 1, scaled by at most radius.
 extern "C" Vec3f CBeeSwarm__RandomPointNear(CBeeSwarm* self, Vec3f center)
 {
-    int a = Rand__RangeInt(&gRandomSeed, 0, 20000);
-    int b = Rand__RangeInt(&gRandomSeed, 0, 20000);
-    int c = Rand__RangeInt(&gRandomSeed, 0, 20000);
+    int a = Rand__RangeInt(&gRandom.seed, 0, 20000);
+    int b = Rand__RangeInt(&gRandom.seed, 0, 20000);
+    int c = Rand__RangeInt(&gRandom.seed, 0, 20000);
     int sum = a + b + c;
     Vec3f weights((float)a / sum, (float)b / sum, (float)c / sum);
     Vec3f& w = weights;
-    float r = RandRange(&gRandomSeed, 0.0f, 1.0f);
+    float r = RandRange(&gRandom.seed, 0.0f, 1.0f);
     Vec3f p(w.x * r * self->radius, w.y * r * self->radius, w.z * r * self->radius);
     p = p + center;
     return p;
@@ -64,7 +64,7 @@ extern "C" int CBeeSwarm__AddBee(CBeeSwarm* self, int index)
     InsertBee(self->bees, index, bee);
     self->bees[index].position = self->startPosition;
     self->bees[index].goal = CBeeSwarm__RandomPointNear(self, self->lastPosition);
-    self->bees[index].leash = RandRange(&gRandomSeed, 0.2f, 0.35f);
+    self->bees[index].leash = RandRange(&gRandom.seed, 0.2f, 0.35f);
     Vec3f way = self->bees[index].goal - self->bees[index].position;
     if (way.Length() > self->bees[index].leash) self->bees[index].velocity = Unit(way) * self->bees[index].leash;
     else self->bees[index].velocity = way;

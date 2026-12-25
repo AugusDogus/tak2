@@ -79,10 +79,6 @@ struct AvatarRecord {
 };
 SIZE_CHECK(AvatarRecord, 0x330);
 
-extern "C" {
-extern S32 gRandomSeed;                // state of the random numbers
-}
-
 // A rectangle, a segment or a box on the ground plane, for a search in the tree of the entities.
 struct SearchArea {
     S32 kind;                           // as in StageVolume
@@ -695,7 +691,7 @@ void CAvatar__SayStream(CAvatar* self, const char* line, unsigned flags)
 // `own`: with the voice of the avatar, otherwise as a voice-over of the level.
 void CAvatar__SayRandomLine(CAvatar* self, const char** lines, int count, S32* recent, int chance, int memory, int flags, int own)
 {
-    if (Rand__IntInclusive(&gRandomSeed, 100) >= chance) return;
+    if (Rand__IntInclusive(&gRandom.seed, 100) >= chance) return;
     int kept = memory;
     if (kept > count - 1) kept = count - 1;
     int i = Game__GetNewRandomIntListImpl(recent, kept, 0, count - 1);

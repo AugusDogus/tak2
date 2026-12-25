@@ -21,7 +21,6 @@ struct CurvePoints_SuspensionBridge { Vec3f at[kMaxPosts]; };
 struct EdgePoints { Vec3f at[2]; };     // one point on each cable
 
 extern "C" {
-extern S32 gRandomSeed;                // random seed
 extern Mat33 kQuarterTurnY;              // rotation by 90 degrees about y
 }
 
@@ -525,12 +524,12 @@ void CSuspensionBridge__ApplyLoad(CSuspensionBridge* bridge, const Vec3f& load)
 // starts to sway, in a direction that depends on the side of the point.
 void CSuspensionBridge__Shake(CSuspensionBridge* bridge, Vec3f point)
 {
-    bridge->cables[0].angleSpeed[0] += RandRange(&gRandomSeed, -3.0f, 2.0f);
-    bridge->cables[0].angleSpeed[1] += RandRange(&gRandomSeed, -2.0f, 3.0f);
-    bridge->cables[1].angleSpeed[0] += RandRange(&gRandomSeed, -3.0f, 2.0f);
-    bridge->cables[1].angleSpeed[1] += RandRange(&gRandomSeed, -2.0f, 3.0f);
+    bridge->cables[0].angleSpeed[0] += RandRange(&gRandom.seed, -3.0f, 2.0f);
+    bridge->cables[0].angleSpeed[1] += RandRange(&gRandom.seed, -2.0f, 3.0f);
+    bridge->cables[1].angleSpeed[0] += RandRange(&gRandom.seed, -3.0f, 2.0f);
+    bridge->cables[1].angleSpeed[1] += RandRange(&gRandom.seed, -2.0f, 3.0f);
     if (!bridge->user) {
-        float kick = RandRange(&gRandomSeed, 0.5f, 1.5f);
+        float kick = RandRange(&gRandom.seed, 0.5f, 1.5f);
         Vec3f closest = ClosestOnLine(point, bridge->start, bridge->end - bridge->start);
         if (!(Dot(bridge->side, point - closest) < 0.0f)) kick = -kick;
         bridge->swaySpeed += kick;

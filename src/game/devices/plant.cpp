@@ -20,7 +20,7 @@ extern "C" {
 extern S32 gShowPlants;                // 0 hides all plants
 }
 
-#define RANDOM(lo, hi) RandRange(&gRandomSeed, (lo), (hi))
+#define RANDOM(lo, hi) RandRange(&gRandom.seed, (lo), (hi))
 
 // The chain after c in the set of a plant.
 static inline ModelBoneChain* NextChain(ModelBoneChain* c)
@@ -341,8 +341,8 @@ void CPlant::UpdateModel()
             }
             if (IsType(toucher, kClass_Avatar) && gPlantFeatherDelay == 0.0f && LenSq(tipVel) > 1.5f * 1.5f && !feathersDone) {
                 feathersDone = 1;
-                if (Rand__FloatMax(&gRandomSeed, 100.0f) < 15.0f) {
-                    CPlant__DropFeathers(this, Rand__RangeInt(&gRandomSeed, 3, 6));
+                if (Rand__FloatMax(&gRandom.seed, 100.0f) < 15.0f) {
+                    CPlant__DropFeathers(this, Rand__RangeInt(&gRandom.seed, 3, 6));
                     gPlantFeatherDelay = RANDOM(0.75f, 1.0f) * 30.0f;
                 }
             }

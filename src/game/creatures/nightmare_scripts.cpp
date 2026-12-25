@@ -226,23 +226,23 @@ void Nightmare__SpawnMiniPickups(ts_Actor* ts, int thread) {
         vel.x = 0.0f; vel.y = 0.0f; vel.z = 0.0f;
         switch (avatar->ts->threads[TS_THREAD_ANIM]->label) {
         case 0x3E01:
-            vel.x = RandRange(&gRandomSeed, 2.5f, 1.5f);
-            vel.z = RandRange(&gRandomSeed, 1.5f, 0.5f);
+            vel.x = RandRange(&gRandom.seed, 2.5f, 1.5f);
+            vel.z = RandRange(&gRandom.seed, 1.5f, 0.5f);
             SetY(vel, 4.0f);
             break;
         case 0x3E02:
-            vel.x = RandRange(&gRandomSeed, -2.5f, -1.5f);
-            vel.z = RandRange(&gRandomSeed, 1.5f, 0.5f);
+            vel.x = RandRange(&gRandom.seed, -2.5f, -1.5f);
+            vel.z = RandRange(&gRandom.seed, 1.5f, 0.5f);
             SetY(vel, 4.0f);
             break;
         case 0x3E04:
-            vel.x = RandRange(&gRandomSeed, -0.75f, 0.75f);
-            vel.z = RandRange(&gRandomSeed, 3.5f, 2.0f);
+            vel.x = RandRange(&gRandom.seed, -0.75f, 0.75f);
+            vel.z = RandRange(&gRandom.seed, 3.5f, 2.0f);
             SetY(vel, 7.0f);
             break;
         default:
-            vel.x = RandRange(&gRandomSeed, -0.75f, 0.75f);
-            vel.z = RandRange(&gRandomSeed, -2.5f, -1.5f);
+            vel.x = RandRange(&gRandom.seed, -0.75f, 0.75f);
+            vel.z = RandRange(&gRandom.seed, -2.5f, -1.5f);
             SetY(vel, 3.0f);
             break;
         }
@@ -251,7 +251,7 @@ void Nightmare__SpawnMiniPickups(ts_Actor* ts, int thread) {
         SetVel(pickup, vel);
         pickup->excludeMask = With(With(pickup->excludeMask, kLayer00000001.v), kLayer00000020.v);
         pickup->magnetDelay = 1.0f;
-        CPickup__SetDeathTimer(pickup, RandRange(&gRandomSeed, 3.0f, 4.0f));
+        CPickup__SetDeathTimer(pickup, RandRange(&gRandom.seed, 3.0f, 4.0f));
     }
 }
 }

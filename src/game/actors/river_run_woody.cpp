@@ -25,10 +25,6 @@ enum {
     EVENT_WOODY_DIED = 0xF8             // to the level script
 };
 
-extern "C" {
-extern S32 gRandomSeed;                // state of the random numbers
-}
-
 static inline CAvatar* NearestAvatar(Vec3f* point, F32* distance) { return CWorld__FindNearestPlayer(gWorld, point, distance); }
 
 static inline bool IsRemoved(CActor* actor)
@@ -241,7 +237,7 @@ void CRiverRunWoody::HandleEvent(int id, void* data, CActor* sender)
         Vec3f at = CActor::pos;
         F32 distance;
         if (sender != NearestAvatar(&at, &distance)) return;
-        int roll = Rand__RangeInt(&gRandomSeed, 0, 99);
+        int roll = Rand__RangeInt(&gRandom.seed, 0, 99);
         if (tuning->chance_to_die_when_hit_by_tak > roll) {
             if (!IsRemoved(this)) {
                 CRiverRunWoody__PlayEffect(this, "RRWoody_DieHit");
@@ -296,7 +292,7 @@ void CRiverRunWoody::OnTouched(CActor*, Contact*)
     float now = gTime.prevTime;
     if (now - lastHitTime < 0.25f) return;
     lastHitTime = now;
-    int roll = Rand__RangeInt(&gRandomSeed, 0, 99);
+    int roll = Rand__RangeInt(&gRandom.seed, 0, 99);
     if (tuning->chance_to_die_when_colliding > roll && (ts->flags2 & 2)) {
         if (!IsRemoved(this)) {
             CRiverRunWoody__PlayEffect(this, "RRWoody_DieCrash");

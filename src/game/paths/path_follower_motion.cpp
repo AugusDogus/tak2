@@ -262,7 +262,7 @@ void PathFollower__SetupBoundingMatePaths(PathFollower* self)
     }
     BezierPath__MeasureSegments(self->boundPaths[0]);
     BezierPath__MeasureSegments(self->boundPaths[1]);
-    self->boundBlend = RandRange(&gRandomSeed, 0.3f, 0.7f);
+    self->boundBlend = RandRange(&gRandom.seed, 0.3f, 0.7f);
     PathFollower__MakeRandomPath(self);
     Attr__ReadInt(&gAttrReader, "draw_bounding_path", "draw_bounding_path");
 }
@@ -290,7 +290,7 @@ void PathFollower__MakeRandomPath(PathFollower* self)
         u = u / CPath__GetLength(self->boundPaths[more]);
         Vec3f p = PosAt(self->boundPaths[other], u);
         Vec3f dir = DirAt(self->boundPaths[other], u);
-        float blend = RandRange(&gRandomSeed, Max(0.0f, last - maxDown), Min(1.0f, last + maxUp));
+        float blend = RandRange(&gRandom.seed, Max(0.0f, last - maxDown), Min(1.0f, last + maxUp));
         if (knots - i <= 4) {
             float range = (float)(knots - i) * 0.1f;
             blend = Max(blend, self->boundBlend - range);

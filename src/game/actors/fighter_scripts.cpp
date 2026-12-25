@@ -74,7 +74,7 @@ void Fighter__FireWeaponInAccurately(ts_Actor* ts, int thread) {
         Vec3f& aim = point;
         Vec3f d;
         d = aim - self->CActor::pos;
-        float angle = Rad(RandRange(&gRandomSeed, -error, error));
+        float angle = Rad(RandRange(&gRandom.seed, -error, error));
         Mtx33 turn;
         turn.SetRotY(angle);
         d = d * turn;
@@ -116,7 +116,7 @@ void Fighter__LobWeaponInAccurately(ts_Actor* ts, int thread) {
         Vec3f& aim = point;
         Vec3f d;
         d = aim - self->CActor::pos;
-        float angle = RandRange(&gRandomSeed, -error, error);
+        float angle = RandRange(&gRandom.seed, -error, error);
         Mtx33 turn;
         turn.SetRotY(angle);
         d = d * turn;
@@ -166,9 +166,9 @@ void Fighter__FireWeaponRandomCube(ts_Actor* ts, int thread) {
         Vec3f point = target->box.Pos();
         Vec3f& aim = point;
         if (error != 0.0f) {
-            float x = RandRange(&gRandomSeed, -error, error);
-            float y = RandRange(&gRandomSeed, -error, error);
-            float z = RandRange(&gRandomSeed, -error, error);
+            float x = RandRange(&gRandom.seed, -error, error);
+            float y = RandRange(&gRandom.seed, -error, error);
+            float z = RandRange(&gRandom.seed, -error, error);
             Vec3f offset(x, y, z);
             aim += offset;
         }

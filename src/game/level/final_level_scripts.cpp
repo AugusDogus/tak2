@@ -223,7 +223,7 @@ void Eagle__Create() {
     Vec3f side;
     ZeroVec(side);
     SetZ(side, 1.0f);
-    float angle = RandRange(&gRandomSeed, 0.0f, kTwoPi);
+    float angle = RandRange(&gRandom.seed, 0.0f, kTwoPi);
     Mtx33 turn;
     turn.SetRotY(angle);
     side = side * turn;
