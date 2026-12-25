@@ -4,6 +4,8 @@
 
 #include "__ax.h"
 
+// Gains of the compressor for the DSP program, 0x8000 is 1.0: 21 ramps of 160 samples (one audio frame). The first ten
+// fall from 0, -0.4 .. -3.6 dB to -4 dB, the next stays at -4 dB, the last ten rise by 0.4 dB each, from -0.4, -0.8 .. -4 dB.
 u16 __AXCompressorTable[3360] = {
     0x7FA1, 0x7F43, 0x7EE6, 0x7E88, 0x7E2B, 0x7DCE,
 	0x7D72, 0x7D16, 0x7CBA, 0x7C5E, 0x7C02, 0x7BA7,

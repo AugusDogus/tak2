@@ -13,6 +13,8 @@ static u8* WidthTable;
 static int CharsInSheet;
 
 // clang-format off
+// Index of a character in the font of the console by its Shift-JIS code: one byte codes from 0x20 to 0xDF, then two byte
+// codes from 0x8140 to 0x879E, 188 for each first byte.
 static u16 HankakuToCode[]
 	= { 0x20C, 0x20D, 0x20E, 0x20F, 0x210, 0x211, 0x212, 0x213,
 		0x214, 0x215, 0x216, 0x217, 0x218, 0x219, 0x21A, 0x21B,

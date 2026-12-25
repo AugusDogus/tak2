@@ -180,6 +180,8 @@ typedef struct HUFF8 {
     U32 prev;
 } HUFF8;
 
+/* The 16 fixed Huffman codes for the numbers 0 to 15. The index is the next 4 to 7 bits of the stream (huff4reads), the
+   entry has the length of the code in its upper four bits and the number in its lower ones. See HUFF4GET. */
 static const F64 huff4decode00align = 0;
 
 static const U8 huff4decode00[16] __attribute__((aligned(32))) = {

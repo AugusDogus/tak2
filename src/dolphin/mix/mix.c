@@ -2,6 +2,7 @@
 #include <dolphin.h>
 #include <dolphin/mix.h>
 
+// Volume for -90.4 to +6.0 dB in steps of 0.1 dB: 32768 * 10^(dB / 20), rounded down (0x7FFF at 0 dB).
 u16 __MIXVolumeTable[965] = {
     0,      1,      1,      1,      1,      1,      1,      1,
     1,      1,      1,      1,      1,      1,      1,      1,
@@ -126,6 +127,7 @@ u16 __MIXVolumeTable[965] = {
     62438,  63161,  63892,  64632,  65380
 };
 
+// Attenuation in 0.1 dB of one side for a pan of 0 (all on this side) to 127 (nothing).
 int __MIXPanTable[128] = {
     0x00000000,
     0x00000000,
@@ -257,6 +259,7 @@ int __MIXPanTable[128] = {
     0xFFFFFC78
 };
 
+// The same for Dolby Pro Logic II: the front channels, then the rear ones, which only go from -6.1 to -1.1 dB.
 s16 __MIX_DPL2_front[128] = {
     0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
 	0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
@@ -307,6 +310,7 @@ s16 __MIX_DPL2_rear[128] = {
 	0xFFF4, 0xFFF5
 };
 
+// Volume of the disc stream for -49 to 0 dB in steps of 1 dB, 0xFF is 1.0.
 u8 __MIXAIVolumeTable[50] = {
     0x00, 0x01, 0x01, 0x01,
     0x01, 0x01, 0x01, 0x02,
