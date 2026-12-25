@@ -22,10 +22,10 @@ AvatarModeLedge::AvatarModeLedge(CAvatar* avatar) : AvatarMode(avatar), hang(ava
 
 AvatarLedgeState::AvatarLedgeState(CAvatar* avatar, AvatarModeLedge* mode)
     : AvatarState(avatar),
-      on_13C(this, &AvatarLedgeState::On_8012590C),
-      on_14C(this, &AvatarLedgeState::On_80125B1C),
-      on_15C(this, &AvatarLedgeState::On_80125BB4),
-      on_16C(this, &AvatarLedgeState::On_80125BB8)
+      on_13C(this, &AvatarLedgeState::OnStick),
+      on_14C(this, &AvatarLedgeState::ClimbUp),
+      on_15C(this, &AvatarLedgeState::UnusedHandlerA),
+      on_16C(this, &AvatarLedgeState::UnusedHandlerB)
 {
     this->mode = mode;
     AvatarRegisterScriptFunction(this->avatar, (void*)ScriptThunk_LedgeGravity, "LedgeGravity", this, 0);

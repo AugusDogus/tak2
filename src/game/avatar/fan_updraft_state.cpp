@@ -19,9 +19,9 @@ AvatarState* AvatarIdleMode::Begin()
 
 AvatarUpdraftFan::AvatarUpdraftFan(CAvatar* avatar, AvatarModeUpdraft* mode)
     : AvatarUpdraftState(avatar, mode),
-      on_F4(this, &AvatarUpdraftFan::On_8011EFE4),
-      on_104(this, &AvatarUpdraftFan::On_8011E8A0),
-      on_114(this, &AvatarUpdraftFan::On_8011E8AC)
+      on_F4(this, &AvatarUpdraftFan::OnStick),
+      on_104(this, &AvatarUpdraftFan::OnThrust),
+      on_114(this, &AvatarUpdraftFan::OnThrustEnd)
 {
     accepted[0] = 5.0f;
     accepted[1] = -6.0f;
@@ -32,13 +32,11 @@ AvatarUpdraftFan::AvatarUpdraftFan(CAvatar* avatar, AvatarModeUpdraft* mode)
     accepted[6] = 5.0f;
 }
 
-extern "C" {
 // A pressed: forward thrust.
-void AvatarUpdraftFan__OnThrust(AvatarUpdraftFan* self) { self->thrust = self->FanUpdraftForwardThrust; }
+void AvatarUpdraftFan::OnThrust() { thrust = FanUpdraftForwardThrust; }
 
 // A released.
-void AvatarUpdraftFan__OnThrustEnd(AvatarUpdraftFan* self) { self->thrust = 0.0f; }
-}
+void AvatarUpdraftFan::OnThrustEnd() { thrust = 0.0f; }
 
 // Registers a setting of the avatar with its default and its range.
 #define SETTING(name, value, lo, hi, flag) \
@@ -147,10 +145,10 @@ void AvatarUpdraftFan::TuningChanged()
 }
 
 // The stick: y is the pitch, x the turn rate.
-extern "C" void AvatarUpdraftFan__OnStick(AvatarUpdraftFan* self, float x, float y)
+void AvatarUpdraftFan::OnStick(float x, float y)
 {
-    SetPitch(self->mode, y * kHalfPI, self->FanUpdraftPitchTimeConstant);
-    SetYawRate(self->mode, -x * self->FanUpdraftMaxTurnRate, self->FanUpdraftTurnTimeConstant);
+    SetPitch(mode, y * kHalfPI, FanUpdraftPitchTimeConstant);
+    SetYawRate(mode, -x * FanUpdraftMaxTurnRate, FanUpdraftTurnTimeConstant);
 }
 
 void AvatarUpdraftFan::Begin()

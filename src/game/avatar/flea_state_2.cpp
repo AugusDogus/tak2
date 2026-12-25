@@ -135,7 +135,7 @@ void AvatarRoamFlea::Begin()
     distance = 0.0f;
     lean = 0.0f;
     if (!flea) {
-        AvatarRoamFlea__Cancel(this);
+        Cancel();
         return;
     }
     CAvatar__SetInputMap(avatar, &inputs);
@@ -215,7 +215,7 @@ void AvatarRoamFlea::End()
 void AvatarRoamFlea::Think()
 {
     AvatarRoamFlea__UpdateIgnite(this);
-    if (Level() == LEVEL_D_FLEA && gDinkyScores[0] == -1.0f) AvatarRoamFlea__Cancel(this);
+    if (Level() == LEVEL_D_FLEA && gDinkyScores[0] == -1.0f) Cancel();
     if (step <= FLEA_THROW) {
         ts_Actor* ts = flea->ts;
         if (ts->scriptFlags & 2) ts->players[0].frame = avatar->ts->players[0].frame;
@@ -306,7 +306,7 @@ void AvatarRoamFlea::Think()
             step = FLEA_ON_TARGET;
             timer = gTime.prevTime + 3.0f;
             if (Level() == LEVEL_D_FLEA) {
-                AvatarRoamFlea__ThrowOrBite(this);
+                ThrowOrBite();
             } else if (target->ts->scriptFlags & 0x1000000) {
                 ShowHint(HINT_FLEA_BITE_OR_SLEEP, 0.0f);
                 SetHandler(inputs, AVATAR_INPUT_X, AVATAR_INPUT_PRESSED, &on_130);
@@ -370,7 +370,7 @@ void AvatarRoamFlea::Think()
 // Keeps the flea on its target, ends the flight in water and places the camera behind the flying flea.
 void AvatarRoamFlea::AfterSteps()
 {
-    if (step == FLEA_AIM && LenSq(avatar->vel) > 0.1f * 0.1f) AvatarRoamFlea__Cancel(this);
+    if (step == FLEA_AIM && LenSq(avatar->vel) > 0.1f * 0.1f) Cancel();
     if (step == FLEA_ON_TARGET) flea->pos = target->pos + grip * target->rot;
     if (step == FLEA_FLY) {
         Segment line;
@@ -441,47 +441,47 @@ void AvatarRoamFlea::AfterSteps()
 }
 
 // Z: puts the flea away without throwing it. Also called when the avatar cannot go on aiming.
-extern "C" void AvatarRoamFlea__Cancel(AvatarRoamFlea* self)
+void AvatarRoamFlea::Cancel()
 {
-    if (self->step != FLEA_AIM) return;
-    self->step = FLEA_CANCEL;
-    if (!InGuise(self->avatar->inventory)) {
-        CAvatar__StartAnimation(self->avatar, ANIM_AVATAR_FLEA_CANCEL, 0, 0, 0, 1);
-        CActor__StartAnimation(self->flea, ANIM_FLEA_CANCEL, 0, 0, 0);
+    if (step != FLEA_AIM) return;
+    step = FLEA_CANCEL;
+    if (!InGuise(avatar->inventory)) {
+        CAvatar__StartAnimation(avatar, ANIM_AVATAR_FLEA_CANCEL, 0, 0, 0, 1);
+        CActor__StartAnimation(flea, ANIM_FLEA_CANCEL, 0, 0, 0);
     }
     ShowHint(HINT_NONE, 0.0f);
-    KillReticle(self);
-    self->avatar->camera->SetMode(kFollowCam);
-    FollowCamera__Reset(&gWorld->followCameras[self->avatar->playerIndex]);
+    KillReticle(this);
+    avatar->camera->SetMode(kFollowCam);
+    FollowCamera__Reset(&gWorld->followCameras[avatar->playerIndex]);
 }
 
 // A: throws the flea, or lets it bite the target it sits on.
-extern "C" void AvatarRoamFlea__ThrowOrBite(AvatarRoamFlea* self)
+void AvatarRoamFlea::ThrowOrBite()
 {
-    if (self->step == FLEA_AIM) {
-        self->step = FLEA_THROW;
-        self->timer = gTime.prevTime + 0.5f;
-        CAvatar__StartAnimation(self->avatar, ANIM_AVATAR_FLEA_THROW, 0, 0, 0, 1);
-        CActor__StartAnimation(self->flea, ANIM_FLEA_THROW, 0, 0, 0);
+    if (step == FLEA_AIM) {
+        step = FLEA_THROW;
+        timer = gTime.prevTime + 0.5f;
+        CAvatar__StartAnimation(avatar, ANIM_AVATAR_FLEA_THROW, 0, 0, 0, 1);
+        CActor__StartAnimation(flea, ANIM_FLEA_THROW, 0, 0, 0);
         HintTable_Show(&gGame->hints, HINT_NONE, 0, 0.0f);
         HintTable_Show(&gGame->hints, HINT_FLEA_STEER, 0, 3.0f);
     }
-    if (self->step == FLEA_ON_TARGET) {
-        SendEvent(FLEA_EVENT_BITE, self->flea, self->target);
-        Sfx__Play3DAtPos("flea_bite", &self->flea->pos, 0);
-        self->step = FLEA_BITE;
-        self->timer = gTime.prevTime + 1.0f;
+    if (step == FLEA_ON_TARGET) {
+        SendEvent(FLEA_EVENT_BITE, flea, target);
+        Sfx__Play3DAtPos("flea_bite", &flea->pos, 0);
+        step = FLEA_BITE;
+        timer = gTime.prevTime + 1.0f;
         ShowHint(HINT_NONE, 0.0f);
     }
 }
 
 // X: puts the target to sleep and lets go of it without a bite.
-extern "C" void AvatarRoamFlea__LetGo(AvatarRoamFlea* self)
+void AvatarRoamFlea::LetGo()
 {
-    if (self->step != FLEA_ON_TARGET) return;
-    SendEvent(FLEA_EVENT_LET_GO, self->flea, self->target);
-    self->step = FLEA_LET_GO;
-    self->timer = gTime.prevTime + 2.0f;
+    if (step != FLEA_ON_TARGET) return;
+    SendEvent(FLEA_EVENT_LET_GO, flea, target);
+    step = FLEA_LET_GO;
+    timer = gTime.prevTime + 2.0f;
     ShowHint(HINT_NONE, 0.0f);
 }
 
@@ -503,67 +503,67 @@ extern "C" void AvatarRoamFlea__LetGo(AvatarRoamFlea* self)
     }
 
 // The stick aims, and steers the flying flea more slowly. The angles are limited to 60 degrees up and down.
-extern "C" void AvatarRoamFlea__OnStick(AvatarRoamFlea* self, float x, float y)
+void AvatarRoamFlea::OnStick(float x, float y)
 {
-    self->rollTarget = 0.0f;
-    if (self->step == FLEA_FLY) {
-        self->rollTarget = -x * Rad(10.0f);
-        self->stickTimes[self->stickCursor] = gTime.prevTime;
-        self->stickX[self->stickCursor] = x;
-        self->stickY[self->stickCursor] = y;
-        self->stickCursor++;
-        if (self->stickCursor > 63) self->stickCursor = 0;
+    rollTarget = 0.0f;
+    if (this->step == FLEA_FLY) {
+        rollTarget = -x * Rad(10.0f);
+        stickTimes[stickCursor] = gTime.prevTime;
+        stickX[stickCursor] = x;
+        stickY[stickCursor] = y;
+        stickCursor++;
+        if (stickCursor > 63) stickCursor = 0;
         float lean = (x + 1.0f) * 0.5f;
         float step = gTime.dt * 4.0f;
-        if (lean < self->lean) {
-            self->lean -= step;
-            self->lean = Max(self->lean, lean);
-        } else if (lean > self->lean) {
-            self->lean += step;
-            self->lean = Min(self->lean, lean);
+        if (lean < this->lean) {
+            this->lean -= step;
+            this->lean = Max(this->lean, lean);
+        } else if (lean > this->lean) {
+            this->lean += step;
+            this->lean = Min(this->lean, lean);
         }
-        CActor__SetFrameFraction(self->flea, 1, self->lean);
-        AvatarRoamFlea__FilterFlick(self, &x, &self->flickX.value, &self->flickX.rate, self->stickX);
-        AvatarRoamFlea__FilterFlick(self, &y, &self->flickY.value, &self->flickY.rate, self->stickY);
+        CActor__SetFrameFraction(flea, 1, this->lean);
+        AvatarRoamFlea__FilterFlick(this, &x, &flickX.value, &flickX.rate, stickX);
+        AvatarRoamFlea__FilterFlick(this, &y, &flickY.value, &flickY.rate, stickY);
     }
     if (Avatar__AreInputAxesNearZero(x, y)) return;
-    if (self->step != FLEA_AIM && self->step != FLEA_FLY) return;
+    if (this->step != FLEA_AIM && this->step != FLEA_FLY) return;
     float speed;
-    if (self->step == FLEA_FLY) speed = Rad(10.0f);
+    if (this->step == FLEA_FLY) speed = Rad(10.0f);
     else speed = Rad(120.0f);
-    self->aimYaw += speed * -x * gTime.dt;
-    self->aimPitch += speed * -y * gTime.dt;
-    self->aimPitch = Max(self->aimPitch, Rad(-60.0f));
-    self->aimPitch = Min(self->aimPitch, Rad(60.0f));
+    aimYaw += speed * -x * gTime.dt;
+    aimPitch += speed * -y * gTime.dt;
+    aimPitch = Max(aimPitch, Rad(-60.0f));
+    aimPitch = Min(aimPitch, Rad(60.0f));
     Vec3f dir;
-    if (self->step != FLEA_FLY) {
-        self->shownYaw = self->aimYaw;
-        self->shownPitch = self->aimPitch;
+    if (this->step != FLEA_FLY) {
+        shownYaw = aimYaw;
+        shownPitch = aimPitch;
     } else {
         float step = Rad(2.0f) * gTime.dt;
         float d;
-        FOLLOW_ANGLE(d, self->shownYaw, self->aimYaw, step);
-        FOLLOW_ANGLE(d, self->shownPitch, self->aimPitch, step);
+        FOLLOW_ANGLE(d, shownYaw, aimYaw, step);
+        FOLLOW_ANGLE(d, shownPitch, aimPitch, step);
     }
-    dir.Set(sinf(self->shownYaw), sinf(self->shownPitch), cosf(self->shownYaw));
-    GeneralCamera* view = AimCamera(self->avatar);
+    dir.Set(sinf(shownYaw), sinf(shownPitch), cosf(shownYaw));
+    GeneralCamera* view = AimCamera(avatar);
     GeneralCamera__SetDir(view, dir);
-    if (self->step == FLEA_AIM) {
-        self->mode->yawMode = 4;
-        self->avatar->yaw = self->aimYaw;
-        self->avatar->rot.SetRotY(self->avatar->yaw);
+    if (this->step == FLEA_AIM) {
+        mode->yawMode = 4;
+        avatar->yaw = aimYaw;
+        avatar->rot.SetRotY(avatar->yaw);
         Mtx33 rot;
-        rot.SetRotY(self->aimYaw);
-        Vec3f shoulder = self->avatar->CActor::pos + kFleaAimEye * rot;
+        rot.SetRotY(aimYaw);
+        Vec3f shoulder = avatar->CActor::pos + kFleaAimEye * rot;
         GeneralCamera__SetEye(view, shoulder - dir * 0.625f);
     }
-    if (self->step == FLEA_FLY) {
-        dir.Set(sinf(self->aimYaw), sinf(self->aimPitch), cosf(self->aimYaw));
+    if (this->step == FLEA_FLY) {
+        dir.Set(sinf(aimYaw), sinf(aimPitch), cosf(aimYaw));
         dir.Normalize();
-        self->direction = dir;
+        direction = dir;
         dir *= kFleaSpeed;
-        self->flea->vel = dir;
-        CSimple_TurnTo(Flea(self), self->flea->pos + self->direction, 0.1f, 0.0f);
+        flea->vel = dir;
+        CSimple_TurnTo(Flea(this), flea->pos + direction, 0.1f, 0.0f);
     }
 }
 

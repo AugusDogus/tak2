@@ -35,13 +35,13 @@ char* CreateEmitter_RoamGuardianState(const char* name, Vec3f* pos, Vec3f* vel, 
 static inline int CurrentAnimation_RoamGuardianState(CAvatar* avatar) { return ts_GetCurrentScript((ts_Actor*)avatar->ts, 0); }
 
 // B or X released, also called when the time of the catch is over: ends the catch.
-extern "C" void AvatarRoamGuardian__EndCatch(AvatarRoamGuardian* self)
+void AvatarRoamGuardian::EndCatch()
 {
-    int animation = CurrentAnimation_RoamGuardianState(self->avatar);
-    self->catching = 0;
+    int animation = CurrentAnimation_RoamGuardianState(avatar);
+    catching = 0;
     if ((animation & ANIM_CLASS_MASK) == ANIM_CATCH) {
-        if (self->holding) CAvatar__StartAnimation(self->avatar, ANIM_CATCH_END_HOLDING, 1, 1, 0, 1);
-        else CAvatar__StartAnimation(self->avatar, ANIM_CATCH_END, 1, 1, 0, 1);
+        if (holding) CAvatar__StartAnimation(avatar, ANIM_CATCH_END_HOLDING, 1, 1, 0, 1);
+        else CAvatar__StartAnimation(avatar, ANIM_CATCH_END, 1, 1, 0, 1);
     }
 }
 
@@ -119,7 +119,7 @@ void AvatarRoamGuardian::EndStep(F32 dt)
     }
     if (catching) {
         Approach(catchTime, 0.0f, dt);
-        if (__builtin_fabsf(catchTime) < 1e-7f) AvatarRoamGuardian__EndCatch(this);
+        if (__builtin_fabsf(catchTime) < 1e-7f) EndCatch();
     }
 }
 
@@ -135,7 +135,6 @@ void AvatarRoamGuardian::End()
     if (savedCameraMode == kFollowCam) FollowCamera__Reset((FollowCamera*)(Camera*)camera->stack.cur);
 }
 
-extern "C" {
 // Drops the fireball: ends its particles, sound and light.
 void AvatarRoamGuardian__DropFireball(AvatarRoamGuardian* self)
 {
@@ -160,19 +159,18 @@ void AvatarRoamGuardian__DropFireball(AvatarRoamGuardian* self)
 }
 
 // The stick: moves sideways only, and not to a side that is blocked.
-void AvatarRoamGuardian__OnStick(AvatarRoamGuardian* self, float x)
+void AvatarRoamGuardian::OnStick(F32 x, F32 y)
 {
-    if (self->leftBlocked) {
+    if (leftBlocked) {
         if (x < 0.0f) x = 0.0f;
-    } else if (self->rightBlocked) {
+    } else if (rightBlocked) {
         if (x > 0.0f) x = 0.0f;
     }
     Vec3f stick(x, 0.0f, 0.0f);
     float heading = Avatar__GetInputAngleRadians(stick.x, 0.0f);
     float speed = stick.Length();
-    speed *= AvatarRoamTuning__GetMaxSpeed(&self->mode->tuning, self->mode->surface, self->mode->onGround);
-    self->mode->SetSpeed(AVATAR_SPEED_RELATIVE, speed, heading);
-}
+    speed *= AvatarRoamTuning__GetMaxSpeed(&mode->tuning, mode->surface, mode->onGround);
+    mode->SetSpeed(AVATAR_SPEED_RELATIVE, speed, heading);
 }
 
 // Four events block and open the two sides for the stick.
@@ -230,7 +228,7 @@ int AvatarRoamGuardian::OnHit(int pos, int dir, int kind, int a, float speed, fl
             Sfx__Play3DDefault("guardian_orange_loop", avatar, &fireSound);
             AvatarRoamGuardian__CreateLight(this);
         }
-        AvatarRoamGuardian__EndCatch(this);
+        EndCatch();
         return 1;
     default:
         break;

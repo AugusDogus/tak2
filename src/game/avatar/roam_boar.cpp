@@ -18,11 +18,11 @@ AvatarRoamBoar::AvatarRoamBoar(CAvatar* avatar, AvatarModeRoam* mode)
     : AvatarRoamState(avatar, mode),
       animalForm(avatar, &inputs),
       onStick(this, &AvatarRoamBoar::OnStick),
-      onJump(this, &AvatarRoamBoar::OnJump),
-      onAttack(this, &AvatarRoamBoar::OnAttack),
-      onAttack2(this, &AvatarRoamBoar::OnAttack2),
-      onEndAttack(this, &AvatarRoamBoar::OnEndAttack),
-      onEndAttack2(this, &AvatarRoamBoar::OnEndAttack2)
+      onJump(this, &AvatarRoamBoar::Jump),
+      onAttack(this, &AvatarRoamBoar::Attack),
+      onAttack2(this, &AvatarRoamBoar::Attack2),
+      onEndAttack(this, &AvatarRoamBoar::EndAttack),
+      onEndAttack2(this, &AvatarRoamBoar::EndAttack2)
 {
 }
 
@@ -37,29 +37,27 @@ void AvatarRoamBoar::Init()
 
 void AvatarRoamBoar::TuningChanged() {}
 
-extern "C" {
 // A: jumps, but not from a steep slope.
-void AvatarRoamBoar__Jump(AvatarRoamBoar* self)
+void AvatarRoamBoar::Jump()
 {
-    if (!self->mode->OnSteepGround() && self->mode->onGround) CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_JUMP, 0, 0, 0, 1);
+    if (!mode->OnSteepGround() && mode->onGround) CAvatar__StartAnimation(avatar, AVATAR_ANIM_JUMP, 0, 0, 0, 1);
 }
 
 // B: attacks.
-void AvatarRoamBoar__Attack(AvatarRoamBoar* self)
+void AvatarRoamBoar::Attack()
 {
-    if (self->mode->onGround) CAvatar__StartAnimation(self->avatar, ANIM_ATTACK_RoamBoar, 0, 0, 0, 1);
+    if (mode->onGround) CAvatar__StartAnimation(avatar, ANIM_ATTACK_RoamBoar, 0, 0, 0, 1);
 }
 
 // The next three are handlers without a button: the end of the attack, and another attack with its end.
-int AvatarRoamBoar__EndAttack(AvatarRoamBoar* self) { return CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_STAND, 0, 0, 0, 1); }
+void AvatarRoamBoar::EndAttack() { CAvatar__StartAnimation(avatar, AVATAR_ANIM_STAND, 0, 0, 0, 1); }
 
-void AvatarRoamBoar__Attack2(AvatarRoamBoar* self)
+void AvatarRoamBoar::Attack2()
 {
-    if (self->mode->onGround) CAvatar__StartAnimation(self->avatar, ANIM_ATTACK_2, 0, 0, 0, 1);
+    if (mode->onGround) CAvatar__StartAnimation(avatar, ANIM_ATTACK_2, 0, 0, 0, 1);
 }
 
-int AvatarRoamBoar__EndAttack2(AvatarRoamBoar* self) { return CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_STAND, 0, 0, 0, 1); }
-}
+void AvatarRoamBoar::EndAttack2() { CAvatar__StartAnimation(avatar, AVATAR_ANIM_STAND, 0, 0, 0, 1); }
 
 // The bones of the feet are looked up again, because the model is another one. End puts the old ones back.
 void AvatarRoamBoar::Begin()
@@ -110,12 +108,10 @@ void AvatarRoamBoar::End()
     roam->toesRightBone = right;
 }
 
-extern "C" {
 // The stick (x, y).
-void AvatarRoamBoar__Stick(AvatarRoamBoar* self, float x, float y) { AvatarRoamState__OnStick(self, x, y); }
+void AvatarRoamBoar::OnStick(float x, float y) { AvatarRoamState__OnStick(this, x, y); }
 
 void fn_8015ADD0(AvatarRoamBoar* self) {}
-}
 
 int AvatarRoamBoar::GetSaveSize() { return 16; }
 

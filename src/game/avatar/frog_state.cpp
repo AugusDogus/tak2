@@ -63,10 +63,10 @@ extern "C" Vec3f AvatarRoamFrog__GetTongueRoot(AvatarRoamFrog* self) { return CA
 AvatarRoamFrog::AvatarRoamFrog(CAvatar* avatar, AvatarModeRoam* mode)
     : AvatarRoamState(avatar, mode),
       animalForm(avatar, &inputs),
-      on_120(this, &AvatarRoamFrog::On_8015FEA0),
-      on_130(this, &AvatarRoamFrog::On_8015E1B0),
-      on_140(this, &AvatarRoamFrog::On_8015E2A8),
-      on_150(this, &AvatarRoamFrog::On_8015E29C),
+      on_120(this, &AvatarRoamFrog::OnStick),
+      on_130(this, &AvatarRoamFrog::OnJumpPressed),
+      on_140(this, &AvatarRoamFrog::OnTonguePressed),
+      on_150(this, &AvatarRoamFrog::OnTongueReleased),
       marks(8, 8)
 {
 }
@@ -86,64 +86,62 @@ void AvatarRoamFrog::Init()
 
 void AvatarRoamFrog::TuningChanged() {}
 
-extern "C" {
 // A pressed: jumps from the ground, and once more in the air while the first jump still rises.
-void AvatarRoamFrog__OnJumpPressed(AvatarRoamFrog* self)
+void AvatarRoamFrog::OnJumpPressed()
 {
-    int steep = OnSteepGround(self->mode);
+    int steep = OnSteepGround(mode);
     if (steep) return;
-    int onGround = self->mode->onGround;
+    int onGround = mode->onGround;
     if (onGround) {
-        CAvatar__StartAnimation(self->avatar, ANIM_JUMP, 0, 0, 0, 1);
-        self->canDoubleJump = 1;
-        self->unk_1FC = steep;
-        self->mode->doubleJumping = steep;
+        CAvatar__StartAnimation(avatar, ANIM_JUMP, 0, 0, 0, 1);
+        canDoubleJump = 1;
+        unk_1FC = steep;
+        mode->doubleJumping = steep;
         return;
     }
-    if (!self->canDoubleJump) return;
-    if (self->avatar->vel.y <= 0.0f) return;
-    CAvatar__StartAnimation(self->avatar, ANIM_JUMP, 1, 0, 0, 1);
-    self->unk_1FC = 1;
-    self->mode->doubleJumping = 1;
-    self->canDoubleJump = onGround;
+    if (!canDoubleJump) return;
+    if (avatar->vel.y <= 0.0f) return;
+    CAvatar__StartAnimation(avatar, ANIM_JUMP, 1, 0, 0, 1);
+    unk_1FC = 1;
+    mode->doubleJumping = 1;
+    canDoubleJump = onGround;
 }
 
 // B released: lets go with the tongue.
-void AvatarRoamFrog__OnTongueReleased(AvatarRoamFrog* self) { self->tonguePhase = TONGUE_RELEASE; }
+void AvatarRoamFrog::OnTongueReleased() { tonguePhase = TONGUE_RELEASE; }
 
 // Throws the tongue: at the best point of the level or, if none is near, 15 units ahead, up to the first thing in the way.
-void AvatarRoamFrog__OnTonguePressed(AvatarRoamFrog* self)
+void AvatarRoamFrog::OnTonguePressed()
 {
-    if (self->tonguePhase) return;
-    CAvatar__StartAnimation(self->avatar, ANIM_TONGUE_THROW, 1, 1, 0, 1);
-    Frog__NewTongueSwoosh((int*)&self->tongue);
-    self->tonguePhase = TONGUE_THROWN;
-    self->avatar->sounds->PlaySoundNoOffset("tongue_whip");
-    self->tip = AvatarRoamFrog__GetTongueRoot(self);
-    int i = AvatarRoamFrog__FindTonguePoint(self);
+    if (tonguePhase) return;
+    CAvatar__StartAnimation(avatar, ANIM_TONGUE_THROW, 1, 1, 0, 1);
+    Frog__NewTongueSwoosh((int*)&tongue);
+    tonguePhase = TONGUE_THROWN;
+    avatar->sounds->PlaySoundNoOffset("tongue_whip");
+    tip = AvatarRoamFrog__GetTongueRoot(this);
+    int i = AvatarRoamFrog__FindTonguePoint(this);
     if (i >= 0) {
-        self->target = Points(self)[i].Pos();
-        self->targetKind = Points(self)[i].kind;
-        self->rangeSq = Points(self)[i].rangeSq;
-        self->direction = Points(self)[i].Direction();
-        self->locked = 1;
+        target = Points(this)[i].Pos();
+        targetKind = Points(this)[i].kind;
+        rangeSq = Points(this)[i].rangeSq;
+        direction = Points(this)[i].Direction();
+        locked = 1;
     } else {
-        self->targetKind = TONGUE_POINT_NONE;
-        Vec3f ahead = self->avatar->rot.Fwd();
-        self->target = ahead * 15.0f + self->tip;
+        targetKind = TONGUE_POINT_NONE;
+        Vec3f ahead = avatar->rot.Fwd();
+        target = ahead * 15.0f + tip;
         gCollision->pool.Rewind();
         CQueryLine query;
-        query.GetRay().SetSegment(self->tip, self->target);
+        query.GetRay().SetSegment(tip, target);
         query.GetRay().SetMode(RayShape::kNearest);
-        query.Ignore(self->avatar);
-        self->locked = 0;
+        query.Ignore(avatar);
+        locked = 0;
         RayHit hit;
-        if (Cast(query, hit)) self->target = hit.pos;
+        if (Cast(query, hit)) target = hit.pos;
     }
-    self->reach = (self->target - self->tip).Length() - 0.01f;
-    self->length = 0.0f;
-    self->moveSpeed = 0.0f;
-}
+    reach = (target - tip).Length() - 0.01f;
+    length = 0.0f;
+    moveSpeed = 0.0f;
 }
 
 void AvatarRoamFrog::Begin()
@@ -328,14 +326,13 @@ void AvatarRoamFrog::End()
     if (tongue) SwooshStreak__Free(tongue);
 }
 
-extern "C" {
 // The stick, ignored while the tongue is out.
-void AvatarRoamFrog__OnStick(AvatarRoamFrog* self, float x, float y)
+void AvatarRoamFrog::OnStick(float x, float y)
 {
-    switch (self->tonguePhase) {
+    switch (tonguePhase) {
     case TONGUE_IDLE:
     case TONGUE_RELEASE:
-        AvatarRoamState__OnStick(self, x, y);
+        AvatarRoamState__OnStick(this, x, y);
         break;
     case TONGUE_THROWN:
     case TONGUE_PULL:
@@ -417,7 +414,6 @@ int AvatarRoamFrog__FindTonguePoint(AvatarRoamFrog* self)
         }
     }
     return found;
-}
 }
 
 int AvatarRoamFrog::GetSaveSize() { return 16; }

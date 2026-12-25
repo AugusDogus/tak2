@@ -250,13 +250,13 @@ static inline AvatarFloatKayakState* InitEmitters(AvatarFloatKayakState* s)
 
 AvatarFloatKayakState::AvatarFloatKayakState(CAvatar* a, AvatarModeFloat* m)
     : AvatarFloatState(a, m),
-      on_10C(InitEmitters(this), &AvatarFloatKayakState::On_80169D38),
-      on_11C(this, &AvatarFloatKayakState::On_801696F8),
-      on_12C(this, &AvatarFloatKayakState::On_80169998),
-      on_13C(this, &AvatarFloatKayakState::On_80169B04),
-      on_14C(this, &AvatarFloatKayakState::On_80169BB0),
-      on_15C(this, &AvatarFloatKayakState::On_80169CA0),
-      on_16C(this, &AvatarFloatKayakState::On_80169C08)
+      on_10C(InitEmitters(this), &AvatarFloatKayakState::Steer),
+      on_11C(this, &AvatarFloatKayakState::JumpPressed),
+      on_12C(this, &AvatarFloatKayakState::JumpReleased),
+      on_13C(this, &AvatarFloatKayakState::DuckPressed),
+      on_14C(this, &AvatarFloatKayakState::DuckReleased),
+      on_15C(this, &AvatarFloatKayakState::AttackA),
+      on_16C(this, &AvatarFloatKayakState::AttackB)
 {
     jumpTime = 0.0f;
     duckTime = 0.0f;
@@ -290,7 +290,7 @@ void AvatarFloatKayakState::Begin()
     FloatEmitter__Create(Emitter(this, EMITTER_WAKE), "WakeEmitter", avatar);
     F32 x, y;
     CAvatar__GetStick(avatar, &x, &y);
-    AvatarFloatKayakState__Steer(this, x, y);
+    Steer(x, y);
     mode->body.force.Zero();
     // Everything is allowed at once.
     SetJump(this, 0, mode->tuning->MinTimeBetweenJumps);
@@ -330,141 +330,140 @@ void AvatarFloatKayakState::Appear()
     CAvatar__EnableControl(avatar, 1);
 }
 
-extern "C" {
 // A pressed, in the water. With HardSurface the float jumps at once, otherwise the jump is charged until the
 // button is released. FloatingBody::riding is 1 from a jump until the float is back in the water.
-void AvatarFloatKayakState__JumpPressed(AvatarFloatKayakState* self)
+void AvatarFloatKayakState::JumpPressed()
 {
-    if (self->jumpTime < self->mode->tuning->MinTimeBetweenJumps) return;
-    if (self->jumping || self->ducking) return;
-    if (!AvatarGetScriptVarInt(self->avatar, "RR_jump_enabled", 0)) return;
-    FloatingBody* body = &self->mode->body;
+    if (jumpTime < mode->tuning->MinTimeBetweenJumps) return;
+    if (jumping || ducking) return;
+    if (!AvatarGetScriptVarInt(avatar, "RR_jump_enabled", 0)) return;
+    FloatingBody* body = &mode->body;
     if (body->submersion <= 0.0f) return;
-    if (HasHardSurface(self->mode)) {
-        float up = self->mode->tuning->JumpReleaseForceScale;
+    if (HasHardSurface(mode)) {
+        float up = mode->tuning->JumpReleaseForceScale;
         body->riding = 1;
-        self->mode->Push(self->mode->body.surface.ToLocal(Vec3f(0.0f, up, 0.0f)), gTime.dt);
-        CActor__SetAnimScriptVarInt(self->avatar, "jumpType", 1, 0);
-        AvatarModeFloat__PlayEvent(self->mode, "Float_JumpTrigger", ANIM_JUMP_FloatStates, 0.0f);
-        self->jumpTime = 0.0f;
+        mode->Push(mode->body.surface.ToLocal(Vec3f(0.0f, up, 0.0f)), gTime.dt);
+        CActor__SetAnimScriptVarInt(avatar, "jumpType", 1, 0);
+        AvatarModeFloat__PlayEvent(mode, "Float_JumpTrigger", ANIM_JUMP_FloatStates, 0.0f);
+        jumpTime = 0.0f;
     } else {
-        CurrentAnimation_FloatStates(self->avatar);
-        self->jumpTime = 0.0f;
-        self->jumping = 1;
-        CActor__SetAnimScriptVarInt(self->avatar, "jumpType", 0, 0);
-        AvatarModeFloat__PlayEvent(self->mode, "Float_JumpCharge", ANIM_JUMP_FloatStates, 0.0f);
+        CurrentAnimation_FloatStates(avatar);
+        jumpTime = 0.0f;
+        jumping = 1;
+        CActor__SetAnimScriptVarInt(avatar, "jumpType", 0, 0);
+        AvatarModeFloat__PlayEvent(mode, "Float_JumpCharge", ANIM_JUMP_FloatStates, 0.0f);
     }
 }
 
 // A released: jumps with the share of the force that the button was held for.
-void AvatarFloatKayakState__JumpReleased(AvatarFloatKayakState* self)
+void AvatarFloatKayakState::JumpReleased()
 {
-    if (!self->jumping) return;
-    if (HasHardSurface(self->mode)) return;
-    float up = self->jumpTime * self->mode->tuning->JumpReleaseForceScale / self->mode->tuning->MaxJumpPressTime;
-    self->mode->body.riding = 1;
-    self->mode->Push(Vec3f(0.0f, up, 0.0f), gTime.dt);
-    CActor__SetAnimScriptVarInt(self->avatar, "jumpType", 1, 0);
-    AvatarModeFloat__PlayEvent(self->mode, "Float_JumpTrigger", ANIM_JUMP_FloatStates, 0.0f);
-    self->jumpTime = 0.0f;
-    self->jumping = 0;
+    if (!jumping) return;
+    if (HasHardSurface(mode)) return;
+    float up = jumpTime * mode->tuning->JumpReleaseForceScale / mode->tuning->MaxJumpPressTime;
+    mode->body.riding = 1;
+    mode->Push(Vec3f(0.0f, up, 0.0f), gTime.dt);
+    CActor__SetAnimScriptVarInt(avatar, "jumpType", 1, 0);
+    AvatarModeFloat__PlayEvent(mode, "Float_JumpTrigger", ANIM_JUMP_FloatStates, 0.0f);
+    jumpTime = 0.0f;
+    jumping = 0;
 }
 
 // X pressed, in the water: ducks.
-void AvatarFloatKayakState__DuckPressed(AvatarFloatKayakState* self)
+void AvatarFloatKayakState::DuckPressed()
 {
-    AvatarModeFloat* mode = self->mode;
-    if (self->duckTime < mode->tuning->MinTimeBetweenDucks) return;
-    if (self->ducking || self->jumping) return;
+    AvatarModeFloat* mode = this->mode;
+    if (duckTime < mode->tuning->MinTimeBetweenDucks) return;
+    if (ducking || jumping) return;
     if (!(mode->body.submersion > 0.0f)) return;
-    CurrentAnimation_FloatStates(self->avatar);
-    self->duckTime = 0.0f;
-    self->ducking = 1;
-    AvatarModeFloat__PlayEvent(self->mode, "Float_DuckStart", ANIM_DUCK, 0.0f);
+    CurrentAnimation_FloatStates(avatar);
+    duckTime = 0.0f;
+    ducking = 1;
+    AvatarModeFloat__PlayEvent(this->mode, "Float_DuckStart", ANIM_DUCK, 0.0f);
 }
 
 // X released: comes up again.
-void AvatarFloatKayakState__DuckReleased(AvatarFloatKayakState* self)
+void AvatarFloatKayakState::DuckReleased()
 {
-    if (self->ducking) {
-        self->ducking = 0;
-        self->duckTime = 0.0f;
-        AvatarModeFloat__PlayEvent(self->mode, "Float_DuckEnd", ANIM_DUCK_END, 0.0f);
+    if (ducking) {
+        ducking = 0;
+        duckTime = 0.0f;
+        AvatarModeFloat__PlayEvent(mode, "Float_DuckEnd", ANIM_DUCK_END, 0.0f);
     }
 }
 
 // The two attacks. They exist only in Silverfin River, without HardSurface and with a MinTimeBetweenAttacks.
-void AvatarFloatKayakState__AttackB(AvatarFloatKayakState* self)
+void AvatarFloatKayakState::AttackB()
 {
-    AvatarModeFloat* mode = self->mode;
+    AvatarModeFloat* mode = this->mode;
     if (HasHardSurface(mode)) return;
     if (gWorld->setup->level != LEVEL_ST1RR2) return;
     float pause = mode->tuning->MinTimeBetweenAttacks;
     if (Abs(pause) < 1e-07f) return;
-    if (self->attackTime < pause) return;
-    self->attackTime = 0.0f;
+    if (attackTime < pause) return;
+    attackTime = 0.0f;
     AvatarModeFloat__PlayEvent(mode, "whoosh", ANIM_ATTACK_B, 0.0f);
 }
 
-void AvatarFloatKayakState__AttackA(AvatarFloatKayakState* self)
+void AvatarFloatKayakState::AttackA()
 {
-    AvatarModeFloat* mode = self->mode;
+    AvatarModeFloat* mode = this->mode;
     if (HasHardSurface(mode)) return;
     if (gWorld->setup->level != LEVEL_ST1RR2) return;
     float pause = mode->tuning->MinTimeBetweenAttacks;
     if (Abs(pause) < 1e-07f) return;
-    if (self->attackTime < pause) return;
-    self->attackTime = 0.0f;
+    if (attackTime < pause) return;
+    attackTime = 0.0f;
     AvatarModeFloat__PlayEvent(mode, "whoosh", ANIM_ATTACK_A, 0.0f);
 }
 
 // Steers with the stick: x turns the float and pushes it sideways, y pushes it forward or brakes. The avatar leans with x,
 // except in Bedlam Falls and Barrel Blitz.
-void AvatarFloatKayakState__Steer(AvatarFloatKayakState* self, float x, float y)
+void AvatarFloatKayakState::Steer(float x, float y)
 {
     int level = gWorld->setup->level;
-    ts_Actor* ts = self->avatar->ts;
+    ts_Actor* ts = avatar->ts;
     if (level != LEVEL_ST1RR1 && level != LEVEL_D_KUALIFIER) {
         int animation = (S16)ts_GetCurrentScript(ts, TS_THREAD_ANIM);
         if (Abs(x) >= 0.1f) {
             if (x > 0.0f) {
                 if (animation == ANIM_FLOAT) {
-                    AvatarModeFloat__PlayEvent(self->mode, 0, ANIM_LEAN_RIGHT, 0.0f);
+                    AvatarModeFloat__PlayEvent(mode, 0, ANIM_LEAN_RIGHT, 0.0f);
                     animation = ANIM_LEAN_RIGHT;
                 } else if (animation == ANIM_LEAN_LEFT) {
-                    AvatarModeFloat__PlayEvent(self->mode, 0, ANIM_LEFT_TO_RIGHT, 0.0f);
+                    AvatarModeFloat__PlayEvent(mode, 0, ANIM_LEFT_TO_RIGHT, 0.0f);
                     animation = ANIM_LEAN_RIGHT;
                 }
             } else {
                 if (animation == ANIM_FLOAT) {
-                    AvatarModeFloat__PlayEvent(self->mode, 0, ANIM_LEAN_LEFT, 0.0f);
+                    AvatarModeFloat__PlayEvent(mode, 0, ANIM_LEAN_LEFT, 0.0f);
                     animation = ANIM_LEAN_LEFT;
                 } else if (animation == ANIM_LEAN_RIGHT) {
-                    AvatarModeFloat__PlayEvent(self->mode, 0, ANIM_RIGHT_TO_LEFT, 0.0f);
+                    AvatarModeFloat__PlayEvent(mode, 0, ANIM_RIGHT_TO_LEFT, 0.0f);
                     animation = ANIM_LEAN_LEFT;
                 }
             }
         } else if (animation == ANIM_LEAN_LEFT || animation == ANIM_LEAN_RIGHT) {
-            AvatarModeFloat__PlayEvent(self->mode, 0, ANIM_FLOAT, 0.0f);
+            AvatarModeFloat__PlayEvent(mode, 0, ANIM_FLOAT, 0.0f);
             animation = ANIM_FLOAT;
         }
         // The lean animations hold a pose for each stick position.
         if (animation == ANIM_LEAN_LEFT || animation == ANIM_LEAN_RIGHT)
-            CActor__SetFrameFraction(self->avatar, 0, (-x * self->mode->tuning->TurnLeanScale + 1.0f) * 0.5f);
+            CActor__SetFrameFraction(avatar, 0, (-x * mode->tuning->TurnLeanScale + 1.0f) * 0.5f);
     }
-    self->mode->body.torque = Vec3f(0.0f, -x * self->mode->tuning->TurningTorqueScale, 0.0f);
+    mode->body.torque = Vec3f(0.0f, -x * mode->tuning->TurningTorqueScale, 0.0f);
     float force;
-    if (self->mode->body.submersion < 0.2f) force = self->mode->tuning->ControlForceOutOfWater;
-    else force = self->mode->tuning->ControlForceInWater;
-    AddForce(self->mode, Vec3f(x * force, 0.0f, 0.0f));
+    if (mode->body.submersion < 0.2f) force = mode->tuning->ControlForceOutOfWater;
+    else force = mode->tuning->ControlForceInWater;
+    AddForce(mode, Vec3f(x * force, 0.0f, 0.0f));
     if (y < 0.0f) {
-        if (self->mode->body.submersion < 0.2f) force = self->mode->tuning->BrakeForceOutOfWater;
-        else force = self->mode->tuning->BrakeForceInWater;
+        if (mode->body.submersion < 0.2f) force = mode->tuning->BrakeForceOutOfWater;
+        else force = mode->tuning->BrakeForceInWater;
     } else {
-        if (self->mode->body.submersion < 0.2f) force = self->mode->tuning->AccelForceOutOfWater;
-        else force = self->mode->tuning->AccelForceInWater;
+        if (mode->body.submersion < 0.2f) force = mode->tuning->AccelForceOutOfWater;
+        else force = mode->tuning->AccelForceInWater;
     }
-    AddForce(self->mode, Vec3f(0.0f, 0.0f, y * -force));
+    AddForce(mode, Vec3f(0.0f, 0.0f, y * -force));
 }
 
 // Speed of the paddling, 1 is normal.
@@ -477,7 +476,7 @@ void AvatarFloatKayakState__SetPaddleRate(AvatarFloatKayakState* self, float rat
 
 // The functions named Dropped are not in retail: its linker dropped what nothing calls, but kept the constants and strings. What the
 // code did with them is a guess.
-float AvatarFloatKayakState__Dropped1(float percent) { return percent > 80.0f ? 100.0f : percent; }
+extern "C" float AvatarFloatKayakState__Dropped1(float percent) { return percent > 80.0f ? 100.0f : percent; }
 
 // Pushes the float forward with juju, less when it is not fully in the water.
 void AvatarFloatKayakState__JujuAccelerate(AvatarFloatKayakState* self)
@@ -489,8 +488,7 @@ void AvatarFloatKayakState__JujuAccelerate(AvatarFloatKayakState* self)
 }
 
 // Text of the share of the float that is in the water.
-void AvatarFloatKayakState__Dropped2(AvatarFloatKayakState* self, char* out) { sprintf(out, "Coverage=%f", self->mode->body.submersion); }
-}
+extern "C" void AvatarFloatKayakState__Dropped2(AvatarFloatKayakState* self, char* out) { sprintf(out, "Coverage=%f", self->mode->body.submersion); }
 
 // Burns juju to speed the float up, as long as the avatar uses it and has enough.
 void AvatarFloatKayakState::BeginStep(F32 dt)
@@ -562,11 +560,11 @@ void AvatarFloatKayakState::Step(F32 dt)
 {
     if (!(Abs(dt) < 1e-07f)) {
         if (jumping) {
-            if (jumpTime >= mode->tuning->MaxJumpPressTime) AvatarFloatKayakState__JumpReleased(this);
+            if (jumpTime >= mode->tuning->MaxJumpPressTime) JumpReleased();
             else mode->Push(Vec3f(0.0f, -mode->tuning->JumpHoldForceScale, 0.0f), dt);
         }
         if (ducking) {
-            if (duckTime >= mode->tuning->MaxDuckPressTime) AvatarFloatKayakState__DuckReleased(this);
+            if (duckTime >= mode->tuning->MaxDuckPressTime) DuckReleased();
             else mode->Push(Vec3f(0.0f, -mode->tuning->DuckForceScale, 0.0f), dt);
         }
     }

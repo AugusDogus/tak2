@@ -21,12 +21,12 @@ const U32 kCameraHeld = 0x08000000;     // the button of AvatarRoamChicken__Came
 AvatarRoamChicken::AvatarRoamChicken(CAvatar* avatar, AvatarModeRoam* mode)
     : AvatarRoamState(avatar, mode),
       onStick(this, &AvatarRoamChicken::OnStick),
-      onDropEgg(this, &AvatarRoamChicken::OnDropEgg),
-      onFlap(this, &AvatarRoamChicken::OnFlap),
-      onFlapReleased(this, &AvatarRoamChicken::OnFlapReleased),
-      onJump(this, &AvatarRoamChicken::OnJump),
-      onCameraPressed(this, &AvatarRoamChicken::OnCameraPressed),
-      onCameraReleased(this, &AvatarRoamChicken::OnCameraReleased)
+      onDropEgg(this, &AvatarRoamChicken::DropEgg),
+      onFlap(this, &AvatarRoamChicken::Flap),
+      onFlapReleased(this, &AvatarRoamChicken::FlapReleased),
+      onJump(this, &AvatarRoamChicken::Jump),
+      onCameraPressed(this, &AvatarRoamChicken::CameraPressed),
+      onCameraReleased(this, &AvatarRoamChicken::CameraReleased)
 {
 }
 
@@ -64,84 +64,82 @@ void AvatarRoamChicken::TuningChanged()
 
 static inline void SetShotDirection(AvatarWeapons& weapons, Vec3f direction) { weapons.shotDirection = direction; }
 
-extern "C" {
 // Drops an egg, at most one per second and only in the air. It is a projectile of the weapon inventory, shot forwards.
-void AvatarRoamChicken__DropEgg(AvatarRoamChicken* self)
+void AvatarRoamChicken::DropEgg()
 {
-    if (gTime.mode != Clock::kPaused && self->mode->onGround == 0 && self->eggCooldown == 0.0f) {
+    if (gTime.mode != Clock::kPaused && mode->onGround == 0 && eggCooldown == 0.0f) {
         Vec3f direction(0.0f, 0.0f, 4.25f);
-        Sfx__Play3DDefault("egg_squirt1", self->avatar, 0);
+        Sfx__Play3DDefault("egg_squirt1", avatar, 0);
         int hand = kPartEgg;
-        WeaponInventory__Add(&self->avatar->weapons.inventory, kWeaponEgg);
-        AvatarWeapons* weapons = &self->avatar->weapons;
+        WeaponInventory__Add(&avatar->weapons.inventory, kWeaponEgg);
+        AvatarWeapons* weapons = &avatar->weapons;
         WeaponInventory__Select(&weapons->inventory, kWeaponEgg);
         weapons->hand = hand;
-        AvatarWeapons__Show(&self->avatar->weapons, 0);
-        direction = direction * self->avatar->rot;
-        SetShotDirection(self->avatar->weapons, direction);
-        self->avatar->weapons.hasTarget = 0;
-        AvatarWeapons__LaunchNow(&self->avatar->weapons);
-        self->flags |= kEggFalling;
-        self->eggCooldown = 1.0f;
+        AvatarWeapons__Show(&avatar->weapons, 0);
+        direction = direction * avatar->rot;
+        SetShotDirection(avatar->weapons, direction);
+        avatar->weapons.hasTarget = 0;
+        AvatarWeapons__LaunchNow(&avatar->weapons);
+        flags |= kEggFalling;
+        eggCooldown = 1.0f;
     }
 }
 
 // A in the air: one stroke of the wings. Near the greatest lift the feathers leave a trail.
-void AvatarRoamChicken__Flap(AvatarRoamChicken* self)
+void AvatarRoamChicken::Flap()
 {
-    if (self->flags & kGliding) {
-        self->flags &= ~kGliding;
-        self->flapTimer = 0.0f;
+    if (flags & kGliding) {
+        flags &= ~kGliding;
+        flapTimer = 0.0f;
     }
-    CActor__SetAnimScriptVarInt(self->avatar, "chickenFlap", 1, 0);
-    float lift = self->liftGoal;
+    CActor__SetAnimScriptVarInt(this->avatar, "chickenFlap", 1, 0);
+    float lift = liftGoal;
     if (lift <= 0.0f) {
-        self->liftGoal = self->mode->tuning.LiftTargetStep;
+        liftGoal = mode->tuning.LiftTargetStep;
     } else {
-        AvatarRoamTuning* tuning = &self->mode->tuning;
+        AvatarRoamTuning* tuning = &mode->tuning;
         float raised = lift + tuning->LiftTargetStep;
-        self->liftGoal = raised;
-        if (raised >= tuning->LiftTargetMax * 0.7f && !self->effect) {
-            CAvatar* avatar = self->avatar;
-            self->effect = (char*)ParticleEmitter__Create("FeatherTrail", &avatar->pos, &avatar->vel, 0, 0, 0, 0, 0, -1);
+        liftGoal = raised;
+        if (raised >= tuning->LiftTargetMax * 0.7f && !effect) {
+            CAvatar* avatar = this->avatar;
+            effect = (char*)ParticleEmitter__Create("FeatherTrail", &avatar->pos, &avatar->vel, 0, 0, 0, 0, 0, -1);
         }
     }
-    if (self->liftGoal > self->mode->tuning.LiftTargetMax) self->liftGoal = self->mode->tuning.LiftTargetMax;
+    if (liftGoal > mode->tuning.LiftTargetMax) liftGoal = mode->tuning.LiftTargetMax;
 }
 
 // A released: the wings flap for a while longer.
-void AvatarRoamChicken__FlapReleased(AvatarRoamChicken* self) { self->flapTimer = self->mode->tuning.FlapTime; }
+void AvatarRoamChicken::FlapReleased() { flapTimer = mode->tuning.FlapTime; }
 
 // R: changes the camera in the air for as long as the button is held.
-void AvatarRoamChicken__CameraPressed(AvatarRoamChicken* self)
+void AvatarRoamChicken::CameraPressed()
 {
-    if (!self->mode->onGround) {
-        self->flags |= kCameraHeld;
-        AvatarRoamChicken__SetCamera(self, 1);
+    if (!mode->onGround) {
+        flags |= kCameraHeld;
+        AvatarRoamChicken__SetCamera(this, 1);
     }
 }
 
 // R released.
-void AvatarRoamChicken__CameraReleased(AvatarRoamChicken* self)
+void AvatarRoamChicken::CameraReleased()
 {
-    self->flags &= ~kCameraHeld;
-    AvatarRoamChicken__SetCamera(self, 0);
+    flags &= ~kCameraHeld;
+    AvatarRoamChicken__SetCamera(this, 0);
 }
 
 // A on the ground.
-void AvatarRoamChicken__Jump(AvatarRoamChicken* self)
+void AvatarRoamChicken::Jump()
 {
-    if (self->mode->onGround) {
-        CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_JUMP, 0, 0, 0, 1);
-        AvatarRoamTuning* tuning = &self->mode->tuning;
+    if (mode->onGround) {
+        CAvatar__StartAnimation(avatar, AVATAR_ANIM_JUMP, 0, 0, 0, 1);
+        AvatarRoamTuning* tuning = &mode->tuning;
         float lift = tuning->LiftTargetMax;
-        self->liftGoal = lift;
-        self->liftNow = lift;
-        self->lift = lift;
-        self->flapTimer = tuning->FlapTime;
-        CActor__SetAnimScriptVarInt(self->avatar, "chickenFlap", 1, 0);
+        liftGoal = lift;
+        liftNow = lift;
+        this->lift = lift;
+        flapTimer = tuning->FlapTime;
+        CActor__SetAnimScriptVarInt(avatar, "chickenFlap", 1, 0);
     }
-}
 }
 
 // The bones of the feet have other names in the chicken suit; End puts the old numbers back.
@@ -199,7 +197,7 @@ void AvatarRoamChicken::BeginStep(F32 dt)
     if (flags & kGliding) mode->fallDrag = glideDrag;
     else mode->fallDrag = flapDrag * lift;
     AvatarModeRoam__BeginStep(mode);
-    if (ControllerMap__IsPressed((ControllerMap*)CAvatar__GetControllerMap(avatar), 7, 1)) AvatarRoamChicken__DropEgg(this);
+    if (ControllerMap__IsPressed((ControllerMap*)CAvatar__GetControllerMap(avatar), 7, 1)) DropEgg();
 }
 
 // In the air: the end of flapping, the lift, and the sound of the egg that hits the ground, if that is more than 7 units
@@ -285,14 +283,13 @@ void AvatarRoamChicken::End()
     }
 }
 
-extern "C" {
 // The stick: the speed depends on what the avatar does.
-void AvatarRoamChicken__Stick(AvatarRoamChicken* self, float x, float y)
+void AvatarRoamChicken::OnStick(float x, float y)
 {
-    AvatarModeRoam* mode = self->mode;
-    if (mode->onGround) AvatarRoamState__OnStick(self, x, y);
-    else if (self->flags & kGliding) AvatarRoamState__SteerFromStick(self, x, y, mode->tuning.ChickenMaxGlideSpeed);
-    else AvatarRoamState__SteerFromStick(self, x, y, mode->tuning.ChickenMaxFlapSpeed);
+    AvatarModeRoam* mode = this->mode;
+    if (mode->onGround) AvatarRoamState__OnStick(this, x, y);
+    else if (flags & kGliding) AvatarRoamState__SteerFromStick(this, x, y, mode->tuning.ChickenMaxGlideSpeed);
+    else AvatarRoamState__SteerFromStick(this, x, y, mode->tuning.ChickenMaxFlapSpeed);
 }
 
 static inline int IsCameraMoved(AvatarRoamChicken* self) { return (self->flags >> 30) & 1; }    // kCameraMoved
@@ -324,8 +321,7 @@ void AvatarRoamChicken__SetCamera(AvatarRoamChicken* self, int on)
 }
 
 // CAvatar::chickenMeter: the state sets the value itself.
-void AvatarRoamChicken__ComputeGlide(AvatarRoamChicken* self) { self->glide.valid = 1; }
-}
+void AvatarRoamChicken::ComputeGlide() { glide.valid = 1; }
 
 // What the state saves.
 struct ChickenRecord {

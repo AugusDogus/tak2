@@ -814,20 +814,20 @@ public:
     virtual void FollowSupport();                                         // slot 13, 0x80147DC4
     virtual ActorInterface* GetIgnoredInterface();                              // slot 19, 0x80149A04
 
-    void On_801475E8() asm("AvatarInteractState__OnYReleased");
-    void On_80147678() asm("AvatarInteractState__OnYPressed");
-    void On_801476C8() asm("AvatarInteractState__Cancel");
-    void On_801477F4(F32 x, F32 y) asm("AvatarInteractState__OnStick");
-    void ComputeSmoothTransition(int thread) asm("ComputeSmoothTransition_80148234");
-    void SmoothTransition(int thread) asm("SmoothTransition_80148510");
-    void SmoothTransitionFinish(int thread) asm("SmoothTransitionFinish_80148648");
-    void SetPickupObjectVisibility(int thread) asm("SetPickupObjectVisibility_801486A4");
-    void ShowPlaceObject(int thread) asm("ShowPlaceObject_80148760");
-    void DoActionPickup(int thread) asm("DoActionPickup_80148810");
-    void PickupObject(int thread) asm("PickupObject_80148834");
-    void SetCamera(int thread) asm("SetCamera_80148FE8");
-    void GremlinAttack(int thread) asm("GremlinAttack_8014900C");
-    void StumbleToTarget(int thread) asm("StumbleToTarget_80149434");
+    void OnYReleased();
+    void OnYPressed();
+    void Cancel();
+    void OnStick(F32 x, F32 y);
+    void ComputeSmoothTransition(int thread);
+    void SmoothTransition(int thread);
+    void SmoothTransitionFinish(int thread);
+    void SetPickupObjectVisibility(int thread);
+    void ShowPlaceObject(int thread);
+    void DoActionPickup(int thread);
+    void PickupObject(int thread);
+    void SetCamera(int thread);
+    void GremlinAttack(int thread);
+    void StumbleToTarget(int thread);
 };
 SIZE_CHECK(AvatarInteractState, 0x244);
 OFFSET_CHECK(AvatarInteractState, savedCameraMode, 0xEC);
@@ -1033,8 +1033,8 @@ public:
     virtual int GetSaveSize();                                              // slot 25, 0x8010AB7C
     virtual int Save(void* data, int save);                                 // slot 26, 0x8010AB84
 
-    void OnStick(F32 x, F32 y) asm("AvatarRoamGoTo__OnStick");
-    void ComputeGoal() asm("AvatarRoamGoTo__ComputeGoal");
+    void OnStick(F32 x, F32 y);
+    void ComputeGoal();
 };
 SIZE_CHECK(AvatarRoamGoTo, 0x178);
 OFFSET_CHECK(AvatarRoamGoTo, goal, 0x15C);
@@ -1271,13 +1271,13 @@ public:
     virtual int GetSaveSize();                                              // slot 25, 0x8015A854
     virtual int Save(void* data, int save);                                 // slot 26, 0x8015A85C
 
-    void OnStick(F32 x, F32 y) asm("AvatarRoamBear__Stick");
-    void OnJump() asm("AvatarRoamBear__Jump");
-    void OnAttack() asm("AvatarRoamBear__Attack");
-    void OnPushBlock() asm("AvatarRoamBear__PushBlock");
-    void OnPushTreeOver() asm("AvatarRoamBear__PushTreeOver");
-    void OnStartShakeTree() asm("AvatarRoamBear__StartShakeTree");
-    void OnStopShakeTree() asm("AvatarRoamBear__StopShakeTree");
+    void OnStick(F32 x, F32 y);
+    void Jump();
+    void Attack();
+    void PushBlock();
+    void PushTreeOver();
+    void StartShakeTree();
+    void StopShakeTree();
 };
 SIZE_CHECK(AvatarRoamBear, 0x21C);
 
@@ -1305,12 +1305,12 @@ public:
     virtual int GetSaveSize();                                              // slot 25, 0x8015ADD4
     virtual int Save(void* data, int save);                                 // slot 26, 0x8015ADDC
 
-    void OnStick(F32 x, F32 y) asm("AvatarRoamBoar__Stick");
-    void OnJump() asm("AvatarRoamBoar__Jump");
-    void OnAttack() asm("AvatarRoamBoar__Attack");
-    void OnAttack2() asm("AvatarRoamBoar__Attack2");
-    void OnEndAttack() asm("AvatarRoamBoar__EndAttack");
-    void OnEndAttack2() asm("AvatarRoamBoar__EndAttack2");
+    void OnStick(F32 x, F32 y);
+    void Jump();
+    void Attack();
+    void Attack2();
+    void EndAttack();
+    void EndAttack2();
 };
 SIZE_CHECK(AvatarRoamBoar, 0x18C);
 
@@ -1369,10 +1369,10 @@ public:
     virtual int GetSaveSize();                                              // slot 25, 0x801606F0
     virtual int Save(void* data, int save);                                 // slot 26, 0x801606F8
 
-    void On_8015FEA0(F32 x, F32 y) asm("AvatarRoamFrog__OnStick");
-    void On_8015E1B0() asm("AvatarRoamFrog__OnJumpPressed");
-    void On_8015E2A8() asm("AvatarRoamFrog__OnTonguePressed");
-    void On_8015E29C() asm("AvatarRoamFrog__OnTongueReleased");
+    void OnStick(F32 x, F32 y);
+    void OnJumpPressed();
+    void OnTonguePressed();
+    void OnTongueReleased();
 };
 SIZE_CHECK(AvatarRoamFrog, 0x200);
 OFFSET_CHECK(AvatarRoamFrog, length, 0x1C0);
@@ -1417,10 +1417,10 @@ public:
     virtual int GetSaveSize();                                              // slot 25, 0x8017D508
     virtual int Save(void* data, int save);                                 // slot 26, 0x8017D510
 
-    void OnStick(F32 x, F32 y) asm("AvatarRoamGuardian__OnStick");
-    void OnThrow() asm("AvatarRoamGuardian__Throw");
-    void OnCatch() asm("AvatarRoamGuardian__StartCatch");
-    void OnEndCatch() asm("AvatarRoamGuardian__EndCatch");
+    void OnStick(F32 x, F32 y);
+    void Throw();
+    void StartCatch();
+    void EndCatch();
 };
 SIZE_CHECK(AvatarRoamGuardian, 0x1A0);
 
@@ -1461,14 +1461,14 @@ public:
     virtual int GetSaveSize();                                              // slot 25, 0x8015DE98
     virtual int Save(void* data, int save);                                 // slot 26, 0x8015DEA0
 
-    void OnStick(F32 x, F32 y) asm("AvatarRoamChicken__Stick");
-    void OnDropEgg() asm("AvatarRoamChicken__DropEgg");
-    void OnFlap() asm("AvatarRoamChicken__Flap");
-    void OnFlapReleased() asm("AvatarRoamChicken__FlapReleased");
-    void OnJump() asm("AvatarRoamChicken__Jump");
-    void OnCameraPressed() asm("AvatarRoamChicken__CameraPressed");
-    void OnCameraReleased() asm("AvatarRoamChicken__CameraReleased");
-    void ComputeGlide() asm("AvatarRoamChicken__ComputeGlide");
+    void OnStick(F32 x, F32 y);
+    void DropEgg();
+    void Flap();
+    void FlapReleased();
+    void Jump();
+    void CameraPressed();
+    void CameraReleased();
+    void ComputeGlide();
 };
 SIZE_CHECK(AvatarRoamChicken, 0x1D4);
 
@@ -1580,10 +1580,10 @@ public:
     virtual void AdjustModelMatrix();                                         // slot 12, 0x80165690
     virtual void HandleEvent(int id, void* data, CActor* sender);           // slot 21, 0x801651A4
 
-    void On_80163C28() asm("AvatarRoamFlea__Cancel");
-    void On_80163DAC() asm("AvatarRoamFlea__ThrowOrBite");
-    void On_80163EFC() asm("AvatarRoamFlea__LetGo");
-    void On_80163F9C(F32 x, F32 y) asm("AvatarRoamFlea__OnStick");
+    void Cancel();
+    void ThrowOrBite();
+    void LetGo();
+    void OnStick(F32 x, F32 y);
 };
 SIZE_CHECK(AvatarRoamFlea, 0x508);
 OFFSET_CHECK(AvatarRoamFlea, anchor, 0x1A8);
@@ -1914,9 +1914,9 @@ public:
     virtual void BeginStep(F32 dt);                                         // slot 8, 0x8011F11C
     virtual int AllowsCameraPitch();                                          // slot 23, 0x80182950
 
-    void On_8011EFE4(F32 x, F32 y) asm("AvatarUpdraftFan__OnStick");
-    void On_8011E8A0() asm("AvatarUpdraftFan__OnThrust");
-    void On_8011E8AC() asm("AvatarUpdraftFan__OnThrustEnd");
+    void OnStick(F32 x, F32 y);
+    void OnThrust();
+    void OnThrustEnd();
 };
 SIZE_CHECK(AvatarUpdraftFan, 0x1AC);
 #ifdef UNIT_COPIES       // see game/unit.h
@@ -2338,14 +2338,14 @@ public:
     virtual void HandleEvent(int id, void* data, CActor* sender);           // slot 21, 0x80121098
     virtual int AllowsCameraPitch();                                          // slot 23, 0x8011F400
 
-    void On_801209FC() asm("AvatarRideState__SendEvent18");
-    void On_8011F860() asm("AvatarRideState__JumpOff");
-    void On_801209BC() asm("AvatarRideState__JumpOffCreature");
-    void On_80120AA4() asm("AvatarRideState__MountAction");
-    void On_80120BB4() asm("AvatarRideState__LeaveRhinoOrCatapult");
-    void On_80121EB4() asm("AvatarRideState__UnusedHandlerA");
-    void On_80121EB8() asm("AvatarRideState__UnusedHandlerB");
-    void On_80121818(F32 x, F32 y) asm("AvatarRideState__OnStick");
+    void OnJumpPressed();
+    void JumpOff();
+    void JumpOffCreature();
+    void MountAction();
+    void LeaveRhinoOrCatapult();
+    void UnusedHandlerA();
+    void UnusedHandlerB();
+    void OnStick(F32 x, F32 y);
 };
 SIZE_CHECK(AvatarRideState, 0x1A4);
 
@@ -2611,13 +2611,13 @@ public:
     virtual void Touch(CActor* other, Contact* contact);                    // slot 18, 0x8016A8A4
     virtual void HandleEvent(int id, void* data, CActor* sender);           // slot 21, 0x8016A964
 
-    void On_80169D38(F32 x, F32 y) asm("AvatarFloatKayakState__Steer");
-    void On_801696F8() asm("AvatarFloatKayakState__JumpPressed");
-    void On_80169998() asm("AvatarFloatKayakState__JumpReleased");
-    void On_80169B04() asm("AvatarFloatKayakState__DuckPressed");
-    void On_80169BB0() asm("AvatarFloatKayakState__DuckReleased");
-    void On_80169CA0() asm("AvatarFloatKayakState__AttackA");
-    void On_80169C08() asm("AvatarFloatKayakState__AttackB");
+    void Steer(F32 x, F32 y);
+    void JumpPressed();
+    void JumpReleased();
+    void DuckPressed();
+    void DuckReleased();
+    void AttackA();
+    void AttackB();
 };
 SIZE_CHECK(AvatarFloatKayakState, 0x1A8);
 
@@ -2667,8 +2667,8 @@ public:
     virtual void EndStep();                                     // slot 17, 0x80182A7C
     virtual void AfterSteps();                                     // slot 18, 0x80182A80
 
-    void ComputeHit() asm("AvatarModeFloat__ComputeHit");
-    void ComputeRiverDistance() asm("AvatarModeFloat__ComputeRiverDistance");
+    void ComputeHit();
+    void ComputeRiverDistance();
 
     // Force for one frame that changes the speed like v would in a thirtieth of a second.
     void Push(const Vec3f& v) { body.force += v * 0.03333f * (1.0f / gTime.dt); }
@@ -2731,10 +2731,10 @@ public:
     virtual void AvatarLedgeState_v30();                                    // slot 30, 0x80124644
     virtual int Attach();                                     // slot 31, 0x80125838
 
-    void On_8012590C(F32 x, F32 y) asm("AvatarLedgeState__HandleStick");
-    void On_80125B1C() asm("AvatarLedgeState__ClimbUp");
-    void On_80125BB4() asm("AvatarLedgeState__UnusedHandlerA");
-    void On_80125BB8() asm("AvatarLedgeState__UnusedHandlerB");
+    void OnStick(F32 x, F32 y);
+    void ClimbUp();
+    void UnusedHandlerA();
+    void UnusedHandlerB();
 };
 SIZE_CHECK(AvatarLedgeState, 0x180);
 OFFSET_CHECK(AvatarLedgeState, inputs, 0x54);

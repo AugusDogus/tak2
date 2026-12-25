@@ -19,7 +19,6 @@ enum LedgeAnimation {
     ANIM_CLIMB = 0xB01
 };
 
-extern "C" {
 // Called by the animation script: from here on the avatar counts as standing on the ground.
 void SetLedgeCriteriaGround(AvatarLedgeState* self)
 {
@@ -29,44 +28,43 @@ void SetLedgeCriteriaGround(AvatarLedgeState* self)
 
 // Stick handler: pushed more than half way against the facing of a hanging avatar it lets go. With the cameras below the
 // stick is relative to the view.
-void AvatarLedgeState__HandleStick(AvatarLedgeState* self, float stickX, float stickY)
+void AvatarLedgeState::OnStick(float stickX, float stickY)
 {
     F32 x;
     F32 y;
     x = stickX;
     y = stickY;
-    if (AnimationLabel(self->avatar) != ANIM_HANG) return;
-    CCameraMgr* camera = self->avatar->camera;
+    if (AnimationLabel(avatar) != ANIM_HANG) return;
+    CCameraMgr* camera = avatar->camera;
     int type = camera->stack.CurrentId();
     float yaw;
     if (type == kBanjoCam || type == kSpectatorCam || type == kLinkCam || type == kFollowCam || type == kFixedCam || type == kUserCam)
         yaw = WrapPi(Atan2(-camera->rot.m[6], -camera->rot.m[8]));
     else
         yaw = 0.0f;
-    AvatarInput__GetStick(self->avatar->input, &x, &y);
+    AvatarInput__GetStick(avatar->input, &x, &y);
     float magnitude = Avatar__GetInputLength(x, y);
-    float forward = magnitude * cosf(Avatar__GetInputAngleRadians(x, y) + yaw - self->avatar->yaw);
-    if (forward < -0.5f) AvatarLedgeState__LetGo(self);
+    float forward = magnitude * cosf(Avatar__GetInputAngleRadians(x, y) + yaw - avatar->yaw);
+    if (forward < -0.5f) AvatarLedgeState__LetGo(this);
 }
 
 // A pressed: a hanging avatar climbs up.
-void AvatarLedgeState__ClimbUp(AvatarLedgeState* self)
+void AvatarLedgeState::ClimbUp()
 {
-    if (AnimationLabel(self->avatar) != ANIM_HANG) return;
+    if (AnimationLabel(avatar) != ANIM_HANG) return;
     int none = 0;
-    CSimple* base = (CSimple*)(CActor*)self->base;
-    self->hanging = none;
-    self->flags &= ~LEDGE_ATTACHED;
+    CSimple* base = (CSimple*)(CActor*)this->base;
+    hanging = none;
+    flags &= ~LEDGE_ATTACHED;
     if (base) {
-        base->ProtagonistOff(self->avatar);
-        self->base = 0;
+        base->ProtagonistOff(avatar);
+        this->base = 0;
     }
-    CAvatar__StartAnimation(self->avatar, ANIM_CLIMB, 0, 0, 0, 1);
+    CAvatar__StartAnimation(avatar, ANIM_CLIMB, 0, 0, 0, 1);
 }
 
-void AvatarLedgeState__UnusedHandlerA(AvatarLedgeState* self) {}
-void AvatarLedgeState__UnusedHandlerB(AvatarLedgeState* self) {}
-}
+void AvatarLedgeState::UnusedHandlerA() {}
+void AvatarLedgeState::UnusedHandlerB() {}
 
 // Not in a guise, while dying or with a sheep in the arms.
 int AvatarModeLedge::WantsControl()

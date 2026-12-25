@@ -29,12 +29,12 @@ AvatarRoamBear::AvatarRoamBear(CAvatar* avatar, AvatarModeRoam* mode)
     : AvatarRoamState(avatar, mode),
       animalForm(avatar, &inputs),
       onStick(this, &AvatarRoamBear::OnStick),
-      onJump(this, &AvatarRoamBear::OnJump),
-      onAttack(this, &AvatarRoamBear::OnAttack),
-      onPushBlock(this, &AvatarRoamBear::OnPushBlock),
-      onPushTreeOver(this, &AvatarRoamBear::OnPushTreeOver),
-      onStartShakeTree(this, &AvatarRoamBear::OnStartShakeTree),
-      onStopShakeTree(this, &AvatarRoamBear::OnStopShakeTree)
+      onJump(this, &AvatarRoamBear::Jump),
+      onAttack(this, &AvatarRoamBear::Attack),
+      onPushBlock(this, &AvatarRoamBear::PushBlock),
+      onPushTreeOver(this, &AvatarRoamBear::PushTreeOver),
+      onStartShakeTree(this, &AvatarRoamBear::StartShakeTree),
+      onStopShakeTree(this, &AvatarRoamBear::StopShakeTree)
 {
 }
 
@@ -56,58 +56,56 @@ void AvatarRoamBear::Init()
 
 void AvatarRoamBear::TuningChanged() {}
 
-extern "C" {
 // A: jumps, but not from a steep slope or the ice slide.
-void AvatarRoamBear__Jump(AvatarRoamBear* self)
+void AvatarRoamBear::Jump()
 {
-    if (self->mode->OnSteepGround()) return;
-    AvatarModeRoam* mode = self->mode;
+    if (this->mode->OnSteepGround()) return;
+    AvatarModeRoam* mode = this->mode;
     if (mode->surface != (int)gWorld->surfaceIceSlide && mode->onGround)
-        CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_JUMP, 0, 0, 0, 1);
+        CAvatar__StartAnimation(avatar, AVATAR_ANIM_JUMP, 0, 0, 0, 1);
 }
 
 // X in front of a block: pushes it.
-void AvatarRoamBear__PushBlock(AvatarRoamBear* self)
+void AvatarRoamBear::PushBlock()
 {
-    AvatarModeRoam* mode = self->mode;
+    AvatarModeRoam* mode = this->mode;
     if (mode->onGround && mode->goalSpeed > 0.01f) {
-        CAvatar__StartAnimation(self->avatar, ANIM_PUSH, 0, 0, 0, 1);
-        self->pushing = 1;
+        CAvatar__StartAnimation(avatar, ANIM_PUSH, 0, 0, 0, 1);
+        pushing = 1;
     }
 }
 
 // X in front of a notched tree: pushes it over.
-void AvatarRoamBear__PushTreeOver(AvatarRoamBear* self)
+void AvatarRoamBear::PushTreeOver()
 {
-    if (self->mode->onGround) {
-        CAvatar__StartAnimation(self->avatar, ANIM_PUSH, 0, 1, 0, 1);
-        CActor* tree = self->tree;
-        self->pushingTree = 1;
-        CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | EVENT_GO, 0, (CActor*)self, Handler(tree));
-        self->pushedTree = self->tree;
+    if (mode->onGround) {
+        CAvatar__StartAnimation(avatar, ANIM_PUSH, 0, 1, 0, 1);
+        CActor* tree = this->tree;
+        pushingTree = 1;
+        CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | EVENT_GO, 0, (CActor*)this, Handler(tree));
+        pushedTree = this->tree;
     }
 }
 
 // X in front of a tree: shakes it until the button is released.
-void AvatarRoamBear__StartShakeTree(AvatarRoamBear* self)
+void AvatarRoamBear::StartShakeTree()
 {
-    if (self->mode->onGround) {
-        CAvatar__StartAnimation(self->avatar, ANIM_PUSH, 0, 1, 0, 1);
-        CActor* tree = self->tree;
-        self->shakingTree = 1;
-        CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | EVENT_GO, 0, (CActor*)self, Handler(tree));
+    if (mode->onGround) {
+        CAvatar__StartAnimation(avatar, ANIM_PUSH, 0, 1, 0, 1);
+        CActor* tree = this->tree;
+        shakingTree = 1;
+        CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | EVENT_GO, 0, (CActor*)this, Handler(tree));
     }
 }
 
 // X released.
-void AvatarRoamBear__StopShakeTree(AvatarRoamBear* self)
+void AvatarRoamBear::StopShakeTree()
 {
-    if (self->shakingTree) {
-        CActor* tree = self->tree;
-        self->shakingTree = 0;
-        CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | EVENT_STOP, 0, (CActor*)self, Handler(tree));
+    if (shakingTree) {
+        CActor* tree = this->tree;
+        shakingTree = 0;
+        CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | EVENT_STOP, 0, (CActor*)this, Handler(tree));
     }
-}
 }
 
 // The bones of the feet are looked up again, because the model is another one. End puts the old ones back.
@@ -214,30 +212,29 @@ void AvatarRoamBear::End()
     roam->toesRightBone = right;
 }
 
-extern "C" {
 // The stick (x, y). On the ice slide the avatar follows the nearest path of the group "bear": BearSlideSplinePull is its
 // speed along the path, the stick adds to it. While it pushes a block it faces the block, at a tree it stands still.
-void AvatarRoamBear__Stick(AvatarRoamBear* self, float x, float y)
+void AvatarRoamBear::OnStick(float x, float y)
 {
-    float speed = AvatarRoamTuning__GetMaxSpeed(&self->mode->tuning, self->mode->surface, self->mode->onGround);
-    if (self->pushingTree || self->shakingTree) {
+    float speed = AvatarRoamTuning__GetMaxSpeed(&mode->tuning, mode->surface, mode->onGround);
+    if (pushingTree || shakingTree) {
         speed = 0.0f;
         x = 0.0f;
         y = 0.0f;
     }
-    if (self->mode->onGround && self->mode->surface == (int)gWorld->surfaceIceSlide) {
+    if (mode->onGround && mode->surface == (int)gWorld->surfaceIceSlide) {
         if (PathManager__FindFirstPath(GetPathMgr(), "bear")) {
-            Path* path = PathManager__FindNearestPath(GetPathMgr(), self->avatar->CActor::pos, PathManager__GetGroupMask(GetPathMgr(), "bear"));
+            Path* path = PathManager__FindNearestPath(GetPathMgr(), avatar->CActor::pos, PathManager__GetGroupMask(GetPathMgr(), "bear"));
             if (path) {
                 Path__SetMeasureHeight(path, 1);
-                float distance = path->GetNearestDistance(self->avatar->CActor::pos);
+                float distance = path->GetNearestDistance(avatar->CActor::pos);
                 Vec3f at = path->EvaluateAtDistance(distance);
                 Vec3f along = path->GetTangentAtDistance(distance);
                 SetY(along, 0.0f);
                 NormFast(along);
                 float pathYaw = WrapPi(Yaw(along));
-                y = y * self->BearSlideJoystickYEffect + self->BearSlideSplinePull;
-                x *= self->BearSlideJoystickXEffect;
+                y = y * BearSlideJoystickYEffect + BearSlideSplinePull;
+                x *= BearSlideJoystickXEffect;
                 Vec3f move(x, 0.0f, y);
                 Vec3f n = move;
                 NormFast(n);
@@ -247,18 +244,18 @@ void AvatarRoamBear__Stick(AvatarRoamBear* self, float x, float y)
                 float c = cosf(turn);
                 Vec3f direction(s, 0.0f, c);    // not used
                 float yaw = pathYaw + turn;
-                self->mode->SetSpeed(AVATAR_SPEED_WORLD, length, yaw);
-                self->mode->SetYaw(AVATAR_YAW_SPRING, yaw, 0.0f, 1.0f);
+                mode->SetSpeed(AVATAR_SPEED_WORLD, length, yaw);
+                mode->SetYaw(AVATAR_YAW_SPRING, yaw, 0.0f, 1.0f);
             }
         }
     } else {
-        AvatarRoamState__SteerFromStick(self, x, y, speed);
+        AvatarRoamState__SteerFromStick(this, x, y, speed);
     }
-    if (self->pushing) {
+    if (pushing) {
         Vec3f d;
-        d = self->block->pos - self->avatar->CActor::pos;
+        d = block->pos - avatar->CActor::pos;
         float yaw = WrapPi(Yaw(d));
-        self->mode->SetYaw(AVATAR_YAW_SPRING, yaw, 0.0f, 1.0f);
+        mode->SetYaw(AVATAR_YAW_SPRING, yaw, 0.0f, 1.0f);
     }
 }
 
@@ -291,14 +288,13 @@ void AvatarRoamBear__FindPushTarget(AvatarRoamBear* self)
 }
 
 // B: attacks.
-void AvatarRoamBear__Attack(AvatarRoamBear* self)
+void AvatarRoamBear::Attack()
 {
-    S16 animation = ts_GetCurrentScript(self->avatar->ts, TS_THREAD_ANIM);
-    if (self->mode->onGround) {
-        if (animation != ANIM_ATTACK) CAvatar__StartAnimation(self->avatar, ANIM_ATTACK, 0, 1, 0, 1);
-        CActor__SetAnimScriptVarInt(self->avatar, "rattleSwingRequest", 1, 0);
+    S16 animation = ts_GetCurrentScript(avatar->ts, TS_THREAD_ANIM);
+    if (mode->onGround) {
+        if (animation != ANIM_ATTACK) CAvatar__StartAnimation(avatar, ANIM_ATTACK, 0, 1, 0, 1);
+        CActor__SetAnimScriptVarInt(avatar, "rattleSwingRequest", 1, 0);
     }
-}
 }
 
 // Contact with a block while the avatar pushes: lets the block be displaced. A mistake of the original: the test of the class

@@ -12,9 +12,9 @@ enum {
 AvatarRoamGuardian::AvatarRoamGuardian(CAvatar* avatar, AvatarModeRoam* mode)
     : AvatarRoamState(avatar, mode),
       onStick(this, &AvatarRoamGuardian::OnStick),
-      onThrow(this, &AvatarRoamGuardian::OnThrow),
-      onCatch(this, &AvatarRoamGuardian::OnCatch),
-      onEndCatch(this, &AvatarRoamGuardian::OnEndCatch)
+      onThrow(this, &AvatarRoamGuardian::Throw),
+      onCatch(this, &AvatarRoamGuardian::StartCatch),
+      onEndCatch(this, &AvatarRoamGuardian::EndCatch)
 {
 }
 
@@ -31,21 +31,19 @@ void AvatarRoamGuardian::Init()
 
 void AvatarRoamGuardian::TuningChanged() {}
 
-extern "C" {
 // Y: throws the fireball that is held. It leaves the hand in EndStep, when the animation has got that far.
-void AvatarRoamGuardian__Throw(AvatarRoamGuardian* self)
+void AvatarRoamGuardian::Throw()
 {
-    if (self->holding) {
-        CAvatar__StartAnimation(self->avatar, ANIM_THROW, 1, 1, 0, 1);
-        self->throwing = 1;
+    if (holding) {
+        CAvatar__StartAnimation(avatar, ANIM_THROW, 1, 1, 0, 1);
+        throwing = 1;
     }
 }
 
 // B or X: gets ready to catch a fireball, for at most 1.5 seconds.
-int AvatarRoamGuardian__StartCatch(AvatarRoamGuardian* self)
+void AvatarRoamGuardian::StartCatch()
 {
-    self->catching = 1;
-    self->catchTime = 1.5f;
-    return CAvatar__StartAnimation(self->avatar, ANIM_CATCH, 1, 1, 0, 1);
-}
+    catching = 1;
+    catchTime = 1.5f;
+    CAvatar__StartAnimation(avatar, ANIM_CATCH, 1, 1, 0, 1);
 }

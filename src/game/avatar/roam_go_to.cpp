@@ -49,20 +49,20 @@ static inline float TenthZ(const Vec3f& v) { return v.z * 0.1f; }
 
 // The stick: moves the goal by up to 0.1 per call along the axes of the avatar, and changes to the FollowCamera with a
 // height of 0.5. Does nothing on the ground or when the goal is fixed.
-extern "C" void AvatarRoamGoTo__OnStick(AvatarRoamGoTo* self, float x, float y)
+void AvatarRoamGoTo::OnStick(float x, float y)
 {
-    if (self->mode->onGround) return;
-    if (!self->steerable) return;
-    CCameraMgr* view = self->avatar->camera;
+    if (mode->onGround) return;
+    if (!steerable) return;
+    CCameraMgr* view = avatar->camera;
     view->SetMode(kFollowCam);
     FollowCamera* camera = (FollowCamera*)CameraStack__Find(&view->stack, kFollowCam);
     FollowCamera__ClearFlags(camera, kFollowUseTargetHeading);
     FollowCamera__SetHeight(camera, 0, 0.5f);
 
-    AddX(self->goal, -x * TenthX(self->avatar->rot.Right()));
-    AddZ(self->goal, -x * TenthZ(self->avatar->rot.Right()));
-    AddX(self->goal, y * TenthX(self->avatar->rot.Fwd()));
-    AddZ(self->goal, y * TenthZ(self->avatar->rot.Fwd()));
+    AddX(goal, -x * TenthX(avatar->rot.Right()));
+    AddZ(goal, -x * TenthZ(avatar->rot.Right()));
+    AddX(goal, y * TenthX(avatar->rot.Fwd()));
+    AddZ(goal, y * TenthZ(avatar->rot.Fwd()));
 }
 
 static inline void SetYawRate(AvatarModeRoam* mode, int yawMode, float rate) { mode->yawMode = yawMode; mode->goalYawRate = rate; }
@@ -261,7 +261,7 @@ extern "C" void AvatarRoamGoTo__SetGoal(AvatarRoamGoTo* self, const Vec3f& goal,
 }
 
 // Computes nothing: the goal is whatever was set last.
-extern "C" void AvatarRoamGoTo__ComputeGoal(AvatarRoamGoTo* self) { self->sentTo.valid = 1; }
+void AvatarRoamGoTo::ComputeGoal() { sentTo.valid = 1; }
 
 // What the state saves.
 struct GoToRecord {

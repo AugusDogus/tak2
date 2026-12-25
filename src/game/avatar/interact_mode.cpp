@@ -140,10 +140,10 @@ int AvatarModeInteract::Save(void* data, int save) { return AvatarModeInteract::
 
 AvatarInteractState::AvatarInteractState(CAvatar* avatar, AvatarModeInteract* mode)
     : AvatarState(avatar),
-      on_8(this, &AvatarInteractState::On_801475E8),
-      on_18(this, &AvatarInteractState::On_80147678),
-      on_28(this, &AvatarInteractState::On_801476C8),
-      on_38(this, &AvatarInteractState::On_801477F4),
+      on_8(this, &AvatarInteractState::OnYReleased),
+      on_18(this, &AvatarInteractState::OnYPressed),
+      on_28(this, &AvatarInteractState::Cancel),
+      on_38(this, &AvatarInteractState::OnStick),
       mode(mode)
 {
     step = 0;
@@ -345,20 +345,19 @@ void AvatarInteractState::Begin()
     }
 }
 
-extern "C" {
 // Y released: ends the moves that last as long as the button is held.
-void AvatarInteractState__OnYReleased(AvatarInteractState* self)
+void AvatarInteractState::OnYReleased()
 {
-    switch (self->step) {
+    switch (step) {
     case 1: case 2: case 3: case 4: case 5:
         break;
     case INTERACT_STEP_6:
-        CAvatar__StartAnimation(self->avatar, 0x501, 1, 1, 0, 1);
-        self->animation = 0x501;
+        CAvatar__StartAnimation(avatar, 0x501, 1, 1, 0, 1);
+        animation = 0x501;
         break;
     case INTERACT_TURN_DEVICE:
-        CAvatar__StartAnimation(self->avatar, 0x1001, 1, 1, 0, 1);
-        self->animation = 0x1001;
+        CAvatar__StartAnimation(avatar, 0x1001, 1, 1, 0, 1);
+        animation = 0x1001;
         break;
     case 8: case 9: case 11: case 12:
         break;
@@ -366,9 +365,9 @@ void AvatarInteractState__OnYReleased(AvatarInteractState* self)
 }
 
 // Y pressed: ends two moves early, once PickupObject has done its work.
-void AvatarInteractState__OnYPressed(AvatarInteractState* self)
+void AvatarInteractState::OnYPressed()
 {
-    switch (self->step) {
+    switch (step) {
     case 1: case 2:
         break;
     case 4: case 5: case 6: case 7: case 8:
@@ -376,30 +375,30 @@ void AvatarInteractState__OnYPressed(AvatarInteractState* self)
     case 10: case 11: case 12: case 13: case 15:
         break;
     case INTERACT_STEP_3: case INTERACT_PICK_UP_InteractMode:
-        if (self->canEnd) self->active = 0;
+        if (canEnd) active = 0;
         break;
     }
 }
 
 // A pressed: breaks off the moves that wait for the player.
-void AvatarInteractState__Cancel(AvatarInteractState* self)
+void AvatarInteractState::Cancel()
 {
-    switch (self->step) {
+    switch (step) {
     case 1: case 2: case 3: case 4: case 5: case 6: case 7: case 8: case 9: case 11: case 12:
     case 15: case 16: case 17: case 18: case 19: case 20: case 21:
         break;
     case INTERACT_STEP_10:
-        self->active = 0;
-        CAvatar__StartAnimation(self->avatar, 0x300, 1, 1, 0, 1);
-        AddY(self->avatar->pos, 0.25f);
+        active = 0;
+        CAvatar__StartAnimation(avatar, 0x300, 1, 1, 0, 1);
+        AddY(avatar->pos, 0.25f);
         break;
     case INTERACT_TREADMILL:
-        AvatarInteractState__StopWalking(self);
-        self->active = 0;
-        CAvatar__StartAnimation(self->avatar, 0x300, 1, 1, 0, 1);
+        AvatarInteractState__StopWalking(this);
+        active = 0;
+        CAvatar__StartAnimation(avatar, 0x300, 1, 1, 0, 1);
         break;
     case INTERACT_LISTEN:
-        self->active = 0;
+        active = 0;
         SendEvent_InteractMode(&gEvents, EVENT_TO_LEVEL | 0x15B, 0, 0, 0);
         CutscenePlayer__RemoveBars((CutscenePlayer*)gGame->cutscenePlayer);
         StreamQueue__Kill(&gSound->dialog);
@@ -410,11 +409,11 @@ void AvatarInteractState__Cancel(AvatarInteractState* self)
 }
 
 // Stick handler: whether it is pushed forward.
-void AvatarInteractState__OnStick(AvatarInteractState* self, float x, float y)
+void AvatarInteractState::OnStick(float x, float y)
 {
-    switch (self->step) {
+    switch (step) {
     case INTERACT_STEP_10: {
-        CAvatar* avatar = self->avatar;
+        CAvatar* avatar = this->avatar;
         int current = AnimationLabel(avatar);
         int next;
         if (current == 0x300) break;
@@ -429,11 +428,10 @@ void AvatarInteractState__OnStick(AvatarInteractState* self, float x, float y)
         break;
     }
     case INTERACT_TREADMILL:
-        if (y > 0.25f) AvatarInteractState__StartWalking(self);
-        else AvatarInteractState__StopWalking(self);
+        if (y > 0.25f) AvatarInteractState__StartWalking(this);
+        else AvatarInteractState__StopWalking(this);
         break;
     }
-}
 }
 
 void AvatarInteractState::End()
@@ -554,81 +552,80 @@ void AvatarInteractState::FollowSupport()
     }
 }
 
-extern "C" {
 // Starts a smooth move to a place beside the target, looking the same way. Arguments: distance to the side, one that is not
 // used, distance in front, and the duration in animation frames of 1/30 s.
-void ComputeSmoothTransition_80148234(AvatarInteractState* self, int thread)
+void AvatarInteractState::ComputeSmoothTransition(int thread)
 {
-    float side = AvatarPopFloat(self->avatar, thread);
-    AvatarPopFloat(self->avatar, thread);
-    float front = AvatarPopFloat(self->avatar, thread);
-    self->transitionEnd = (float)AvatarPopInt(self->avatar, thread) * 0.033333335f;
+    float side = AvatarPopFloat(avatar, thread);
+    AvatarPopFloat(avatar, thread);
+    float front = AvatarPopFloat(avatar, thread);
+    transitionEnd = (float)AvatarPopInt(avatar, thread) * 0.033333335f;
     Mtx33 rot;
-    rot.Ref().SetRotY(self->avatar->targetYaw);
+    rot.Ref().SetRotY(avatar->targetYaw);
     Vec3f offset(side, 0.0f, front);
     Vec3f d = offset * rot;
-    self->avatar->transitionGoal = self->avatar->targetPos - d;
-    self->avatar->transitionGoal.y = self->avatar->pos.y;
-    self->transitionVelocity = (self->avatar->transitionGoal - self->avatar->pos) * (1.0f / self->transitionEnd);
-    SetY(self->transitionVelocity, 0.0f);
-    self->transitionTurn = WrapPi(self->avatar->targetYaw - self->avatar->yaw) / self->transitionEnd;
-    self->transitionLast = 0.0f;
+    avatar->transitionGoal = avatar->targetPos - d;
+    avatar->transitionGoal.y = avatar->pos.y;
+    transitionVelocity = (avatar->transitionGoal - avatar->pos) * (1.0f / transitionEnd);
+    SetY(transitionVelocity, 0.0f);
+    transitionTurn = WrapPi(avatar->targetYaw - avatar->yaw) / transitionEnd;
+    transitionLast = 0.0f;
 }
 
 // Moves on to the time of the animation, 300 ticks per second.
-void SmoothTransition_80148510(AvatarInteractState* self, int thread)
+void AvatarInteractState::SmoothTransition(int thread)
 {
-    float t = (float)AnimPlayer__GetTicks(&self->avatar->ts->players[0]) * 0.0033333334f;
-    if (!(t <= self->transitionEnd)) t = self->transitionEnd;
-    float dt = t - self->transitionLast;
-    self->transitionLast = t;
-    self->avatar->pos += self->transitionVelocity * dt;
-    self->avatar->yaw += self->transitionTurn * dt;
-    self->avatar->UpdateInstanceMatrix();
+    float t = (float)AnimPlayer__GetTicks(&avatar->ts->players[0]) * 0.0033333334f;
+    if (!(t <= transitionEnd)) t = transitionEnd;
+    float dt = t - transitionLast;
+    transitionLast = t;
+    avatar->pos += transitionVelocity * dt;
+    avatar->yaw += transitionTurn * dt;
+    avatar->UpdateInstanceMatrix();
 }
 
-void SmoothTransitionFinish_80148648(AvatarInteractState* self, int thread)
+void AvatarInteractState::SmoothTransitionFinish(int thread)
 {
-    self->avatar->pos.x = self->avatar->transitionGoal.x;
-    self->avatar->pos.z = self->avatar->transitionGoal.z;
-    self->avatar->yaw = self->avatar->targetYaw;
-    self->avatar->UpdateInstanceMatrix();
+    avatar->pos.x = avatar->transitionGoal.x;
+    avatar->pos.z = avatar->transitionGoal.z;
+    avatar->yaw = avatar->targetYaw;
+    avatar->UpdateInstanceMatrix();
 }
 
 // Argument: whether to show the pickup, and let go of it. Otherwise it is hidden and the others are told that it is taken.
-void SetPickupObjectVisibility_801486A4(AvatarInteractState* self, int thread)
+void AvatarInteractState::SetPickupObjectVisibility(int thread)
 {
-    if (AvatarPopInt(self->avatar, thread)) {
-        self->avatar->carried->Hide(0);
-        self->avatar->carried = 0;
+    if (AvatarPopInt(this->avatar, thread)) {
+        this->avatar->carried->Hide(0);
+        this->avatar->carried = 0;
     } else {
-        CAvatar* avatar = self->avatar;
+        CAvatar* avatar = this->avatar;
         GP(CActor) pickup = avatar->carried;
         SendEvent_InteractMode(&gEvents, EVENT_TO_LEVEL | EVENT_TO_ACTORS | 0x6, &pickup, avatar, 0);
-        self->avatar->carried->Hide(1);
+        this->avatar->carried->Hide(1);
     }
 }
 
 // Argument: 1 takes the item for the device into the hand, 0 puts it into the device.
-void ShowPlaceObject_80148760(AvatarInteractState* self, int thread)
+void AvatarInteractState::ShowPlaceObject(int thread)
 {
-    if (AvatarPopInt(self->avatar, thread)) {
-        CAvatar* avatar = self->avatar;
+    if (AvatarPopInt(this->avatar, thread)) {
+        CAvatar* avatar = this->avatar;
         int flags = 0;
         CDevice* device = (CDevice*)(CActor*)avatar->usedDevice;
         if (device) flags = device->id;
         AvatarInventory__TakeInHand(avatar->inventory, avatar->inventory->itemToPlace, flags);
     } else {
-        AvatarInventory__ClearHand(self->avatar->inventory, 0);
-        CAvatar* avatar = self->avatar;
+        AvatarInventory__ClearHand(this->avatar->inventory, 0);
+        CAvatar* avatar = this->avatar;
         CDevice__Use((CDevice*)avatar->usedDevice, avatar);
-        GP(CActor) device = self->avatar->usedDevice;
-        SendEvent_InteractMode(&gEvents, EVENT_TO_ACTORS | 0x7, &device, self->avatar, (CSimple*)(CActor*)device);
+        GP(CActor) device = this->avatar->usedDevice;
+        SendEvent_InteractMode(&gEvents, EVENT_TO_ACTORS | 0x7, &device, this->avatar, (CSimple*)(CActor*)device);
     }
 }
 
 // Only takes its argument.
-int DoActionPickup_80148810(AvatarInteractState* self, int thread) { return AvatarPopInt(self->avatar, thread); }
+void AvatarInteractState::DoActionPickup(int thread) { AvatarPopInt(avatar, thread); }
 
 static inline int HandItemFlagsOf(AvatarInventory* inventory) { return inventory->defs[inventory->handItem].flags; }
 static inline void SetShotDirection_InteractMode(CAvatar* avatar, Vec3f v) { avatar->weapons.shotDirection = v; }
@@ -662,53 +659,53 @@ enum HandStep {
 
 // Argument: what to do with the thing in the hand, a HandStep. That is the pickup that the avatar carries; without one, a
 // pickup is made from the item in the hand.
-void PickupObject_80148834(AvatarInteractState* self, int thread)
+void AvatarInteractState::PickupObject(int thread)
 {
-    unsigned phase = AvatarPopInt(self->avatar, thread);
-    CActor* carried = self->avatar->carried;
+    unsigned phase = AvatarPopInt(avatar, thread);
+    CActor* carried = avatar->carried;
     if (carried) {
         switch (phase) {
         case HAND_BEGIN:
             carried->Hide(0);
-            self->avatar->carried->OnMoved();
-            self->avatar->carried->UpdateInstanceMatrix();
-            AvatarInventory__ClearHand(self->avatar->inventory, 0);
+            avatar->carried->OnMoved();
+            avatar->carried->UpdateInstanceMatrix();
+            AvatarInventory__ClearHand(avatar->inventory, 0);
             break;
         case HAND_TAKE:
-            AvatarInventory__TakeCarried(self->avatar->inventory);
+            AvatarInventory__TakeCarried(avatar->inventory);
             break;
         case HAND_RELEASE: {
             HintTable__Show(&gGame->hints, 0, 0.0f, 0);
-            int flags = HandItemFlagsOf(self->avatar->inventory);
+            int flags = HandItemFlagsOf(avatar->inventory);
             if (flags & HAND_ITEM_THROWN) {
-                { Vec3f zero(0.0f, 0.0f, 0.0f); SetShotDirection_InteractMode(self->avatar, zero); }
-                self->avatar->weapons.hasTarget = 0;
-                AvatarWeapons__LaunchNow(&self->avatar->weapons);
+                { Vec3f zero(0.0f, 0.0f, 0.0f); SetShotDirection_InteractMode(avatar, zero); }
+                avatar->weapons.hasTarget = 0;
+                AvatarWeapons__LaunchNow(&avatar->weapons);
             } else if (flags & HAND_ITEM_IN_HAND) {
-                Vec3f& pos = self->avatar->carried->pos;
-                pos = AvatarWeapons__GetWeaponPos(&self->avatar->weapons);
-                self->avatar->carried->Hide(0);
-                AvatarInventory__ClearHand(self->avatar->inventory, 0);
+                Vec3f& pos = avatar->carried->pos;
+                pos = AvatarWeapons__GetWeaponPos(&avatar->weapons);
+                avatar->carried->Hide(0);
+                AvatarInventory__ClearHand(avatar->inventory, 0);
             }
             break;
         }
         case HAND_PUT_DOWN: {
             HintTable__Show(&gGame->hints, 0, 0.0f, 0);
-            int flags = HandItemFlagsOf(self->avatar->inventory);
+            int flags = HandItemFlagsOf(avatar->inventory);
             if (flags & HAND_ITEM_CARRIED) {
-                CPickup* pickup = (CPickup*)(CActor*)self->avatar->carried;
+                CPickup* pickup = (CPickup*)(CActor*)avatar->carried;
                 Vec3f offset(-0.2f, 0.0f, 0.3f);
-                Vec3f pos = AvatarWeapons__GetWeaponPos(&self->avatar->weapons) + offset * self->avatar->rot;
-                AvatarInventory__ClearHand(self->avatar->inventory, 0);
+                Vec3f pos = AvatarWeapons__GetWeaponPos(&avatar->weapons) + offset * avatar->rot;
+                AvatarInventory__ClearHand(avatar->inventory, 0);
                 pickup->CActor::pos = pos;
                 pickup->vel.x = 0.0f;
                 pickup->vel.z = 0.0f;
                 pickup->OnMoved();
                 pickup->UpdateInstanceMatrix();
-                IgnoreActor(pickup, CollisionOf(self->avatar));
+                IgnoreActor(pickup, CollisionOf(avatar));
             } else if (flags & HAND_ITEM_THROWN) {
-                CActor__MarkForDeath(self->avatar->carried, 0.0f);
-                AvatarInventory__ClearHand(self->avatar->inventory, 1);
+                CActor__MarkForDeath(avatar->carried, 0.0f);
+                AvatarInventory__ClearHand(avatar->inventory, 1);
             }
             break;
         }
@@ -718,60 +715,60 @@ void PickupObject_80148834(AvatarInteractState* self, int thread)
     } else {
         switch (phase) {
         case HAND_BEGIN:
-            if (HandItemFlagsOf(self->avatar->inventory) & HAND_ITEM_CARRIED) {
-                Vec3f pos(AvatarWeapons__GetWeaponPos(&self->avatar->weapons));
-                CPickup* pickup = ConstructPickup(operator new(sizeof(CPickup)), Pickup__KindFromInventoryId(self->avatar->inventory->handItem), pos, -2);
+            if (HandItemFlagsOf(avatar->inventory) & HAND_ITEM_CARRIED) {
+                Vec3f pos(AvatarWeapons__GetWeaponPos(&avatar->weapons));
+                CPickup* pickup = ConstructPickup(operator new(sizeof(CPickup)), Pickup__KindFromInventoryId(avatar->inventory->handItem), pos, -2);
                 CPickup__SetStationary(pickup, 0);
-                if (HandItemFlagsOf(self->avatar->inventory) & HAND_ITEM_SPECIAL) pickup->unk_63C = 1;
-                self->avatar->carried = pickup;
-                AvatarInventory__ClearHand(self->avatar->inventory, 0);
+                if (HandItemFlagsOf(avatar->inventory) & HAND_ITEM_SPECIAL) pickup->unk_63C = 1;
+                avatar->carried = pickup;
+                AvatarInventory__ClearHand(avatar->inventory, 0);
             }
             break;
         case HAND_TAKE:
             break;
         case HAND_RELEASE: {
             HintTable__Show(&gGame->hints, 0, 0.0f, 0);
-            int flags = HandItemFlagsOf(self->avatar->inventory);
+            int flags = HandItemFlagsOf(avatar->inventory);
             if (flags & HAND_ITEM_THROWN) {
-                { Vec3f zero(0.0f, 0.0f, 0.0f); SetShotDirection_InteractMode(self->avatar, zero); }
-                self->avatar->weapons.hasTarget = 0;
-                AvatarWeapons__LaunchNow(&self->avatar->weapons);
+                { Vec3f zero(0.0f, 0.0f, 0.0f); SetShotDirection_InteractMode(avatar, zero); }
+                avatar->weapons.hasTarget = 0;
+                AvatarWeapons__LaunchNow(&avatar->weapons);
             } else if (flags & HAND_ITEM_IN_HAND) {
-                AvatarInventory__ClearHand(self->avatar->inventory, 0);
+                AvatarInventory__ClearHand(avatar->inventory, 0);
             }
             break;
         }
         case HAND_PUT_DOWN: {
             HintTable__Show(&gGame->hints, 0, 0.0f, 0);
-            int flags = HandItemFlagsOf(self->avatar->inventory);
+            int flags = HandItemFlagsOf(avatar->inventory);
             if (flags & HAND_ITEM_CARRIED) {
-                Vec3f offset(AvatarWeapons__GetWeaponPos(&self->avatar->weapons));
-                CPickup* pickup = ConstructPickup(operator new(sizeof(CPickup)), Pickup__KindFromInventoryId(self->avatar->inventory->handItem), offset, -2);
+                Vec3f offset(AvatarWeapons__GetWeaponPos(&avatar->weapons));
+                CPickup* pickup = ConstructPickup(operator new(sizeof(CPickup)), Pickup__KindFromInventoryId(avatar->inventory->handItem), offset, -2);
                 offset.Set(0.0f, 0.0f, -0.2f);
-                Vec3f pos = AvatarWeapons__GetWeaponPos(&self->avatar->weapons) + offset * self->avatar->rot;
-                AvatarInventory__ClearHand(self->avatar->inventory, 0);
+                Vec3f pos = AvatarWeapons__GetWeaponPos(&avatar->weapons) + offset * avatar->rot;
+                AvatarInventory__ClearHand(avatar->inventory, 0);
                 pickup->CActor::pos = pos;
                 pickup->vel.x = 0.0f;
                 pickup->vel.z = 0.0f;
                 pickup->OnMoved();
                 pickup->UpdateInstanceMatrix();
-                IgnoreActor(pickup, CollisionOf(self->avatar));
+                IgnoreActor(pickup, CollisionOf(avatar));
             } else if (flags & HAND_ITEM_THROWN) {
-                AvatarInventory__ClearHand(self->avatar->inventory, 1);
+                AvatarInventory__ClearHand(avatar->inventory, 1);
             }
             break;
         }
         case HAND_END:
             HintTable__Show(&gGame->hints, 0, 0.0f, 0);
-            AvatarInventory__ClearHand(self->avatar->inventory, 0);
+            AvatarInventory__ClearHand(avatar->inventory, 0);
             break;
         }
     }
-    self->canEnd = 1;
+    canEnd = 1;
 }
 
 // Only takes its argument.
-int SetCamera_80148FE8(AvatarInteractState* self, int thread) { return AvatarPopInt(self->avatar, thread); }
+void AvatarInteractState::SetCamera(int thread) { AvatarPopInt(avatar, thread); }
 
 // The way from one heading to another, -pi to pi. Both are wrapped first, but these results are not used.
 static inline float HeadingChange(float from, float to)
@@ -802,69 +799,68 @@ static inline float TurnTowards(float heading, float to, float dt)
 
 // Pulls the avatar into the grab of the gremlin for 2.3 seconds. The argument is the phase, which is written back for the
 // next call.
-void GremlinAttack_8014900C(AvatarInteractState* self, int thread)
+void AvatarInteractState::GremlinAttack(int thread)
 {
-    float heading = self->avatar->yaw;
-    float goal = GrabHeading(self->mode);
-    int phase = AvatarPopInt(self->avatar, thread);
+    float heading = avatar->yaw;
+    float goal = GrabHeading(mode);
+    int phase = AvatarPopInt(avatar, thread);
     switch (phase) {
     case 0:
-        self->avatar->includeMask.v = kLayerNone.v;
-        GrabTime(self->mode) = 2.3f;
-        self->avatar->vel.Zero();
+        avatar->includeMask.v = kLayerNone.v;
+        GrabTime(mode) = 2.3f;
+        avatar->vel.Zero();
         phase = 1;
         break;
     case 1: {
         float change = HeadingChange(heading, goal);
         heading = Turn(heading, change, kPI * gTime.dt);
-        self->avatar->yaw = heading;
+        avatar->yaw = heading;
         Vec3f d;
-        d = GrabPos(self->mode) - self->avatar->Pos();
-        self->avatar->pos += d * (gTime.dt * 2.0f);
-        Approach(GrabTime(self->mode), 0.0f, gTime.dt);
-        if (GrabTime(self->mode) == 0.0f) {
+        d = GrabPos(mode) - avatar->Pos();
+        avatar->pos += d * (gTime.dt * 2.0f);
+        Approach(GrabTime(mode), 0.0f, gTime.dt);
+        if (GrabTime(mode) == 0.0f) {
             phase++;
-            self->avatar->pos = GrabPos(self->mode);
+            avatar->pos = GrabPos(mode);
         }
         break;
     }
     case 2:
-        self->avatar->includeMask.v = kLayerAll.v;
-        self->active = 0;
-        self->avatar->stepVel.Zero();
+        avatar->includeMask.v = kLayerAll.v;
+        active = 0;
+        avatar->stepVel.Zero();
         phase = 3;
-        CAvatar__StartAnimation(self->avatar, 0x100, 1, 1, thread, 1);
+        CAvatar__StartAnimation(avatar, 0x100, 1, 1, thread, 1);
         break;
     }
-    AvatarPushInt(self->avatar, phase, thread);
+    AvatarPushInt(avatar, phase, thread);
 }
 
 // Moves the avatar backwards to its goal; the speed approaches 2 units per second. At the goal the move ends.
-void StumbleToTarget_80149434(AvatarInteractState* self, int thread)
+void AvatarInteractState::StumbleToTarget(int thread)
 {
     float dt = gTime.dt;
-    self->avatar->includeMask.v = kLayerNone.v;
-    Vec3f d = self->mode->goal - self->avatar->Pos();
+    avatar->includeMask.v = kLayerNone.v;
+    Vec3f d = mode->goal - avatar->Pos();
     Vec3f direction = d;
     direction.Normalize();
-    Vec3f move = direction * self->mode->goalSpeed * dt;
+    Vec3f move = direction * mode->goalSpeed * dt;
     if (move.y < 0.0f) DebugPrintf("speed.y %f \n", move.y);
     float change = dt * 3.0f;
-    Approach(self->mode->goalSpeed, 2.0f, change);
-    self->avatar->vel = move;
-    if (LenSq(self->avatar->vel) > LenSq(d)) {
-        self->avatar->pos = self->mode->goal;
-        self->avatar->includeMask.v = kLayerAll.v;
-        self->active = 0;
-        self->avatar->vel.Zero();
-        self->avatar->stepVel.Zero();
-        CAvatar__StartAnimation(self->avatar, 0x100, 1, 1, thread, 1);
+    Approach(mode->goalSpeed, 2.0f, change);
+    avatar->vel = move;
+    if (LenSq(avatar->vel) > LenSq(d)) {
+        avatar->pos = mode->goal;
+        avatar->includeMask.v = kLayerAll.v;
+        active = 0;
+        avatar->vel.Zero();
+        avatar->stepVel.Zero();
+        CAvatar__StartAnimation(avatar, 0x100, 1, 1, thread, 1);
     } else {
-        self->avatar->pos += self->avatar->vel;
+        avatar->pos += avatar->vel;
         float back = Yaw(direction) + kPI;
-        self->avatar->yaw = TurnTowards(self->avatar->yaw, back, dt);
+        avatar->yaw = TurnTowards(avatar->yaw, back, dt);
     }
-}
 }
 
 // The avatar does not collide with what it carries, or with the device it works.

@@ -156,17 +156,16 @@ AvatarState* AvatarModeFloat::Continue()
 int AvatarModeFloat::GetSaveSize() { return 0; }
 int AvatarModeFloat::Save(void* data, int save) { return AvatarModeFloat::GetSaveSize(); }
 
-extern "C" {
 // AvatarModeFloat::ComputeHit: the value of CAvatar::floatHit is the surface of the river at the avatar.
-void AvatarModeFloat__ComputeHit(AvatarModeFloat* self)
+void AvatarModeFloat::ComputeHit()
 {
-    void* surface = FloatingBody__FindSurface(&self->body);
-    self->avatar->floatHit->Set(surface);
+    void* surface = FloatingBody__FindSurface(&body);
+    avatar->floatHit->Set(surface);
 }
 
 // AvatarModeFloat::ComputeRiverDistance: the value of CAvatar::riverDistance is the distance along the path "ATiki",
 // which follows the river, or 0 without that path.
-void AvatarModeFloat__ComputeRiverDistance(AvatarModeFloat* self)
+void AvatarModeFloat::ComputeRiverDistance()
 {
     F32 distance = 0.0f;
     PathManager* paths = GetPathMgr();
@@ -174,15 +173,14 @@ void AvatarModeFloat__ComputeRiverDistance(AvatarModeFloat* self)
         Path* river = PathManager__FindPath(paths, "ATiki", PathManager::kAllGroups);
         if (river) {
             Path__SetMeasureHeight(river, 1);
-            distance = river->GetNearestDistance(self->avatar->CActor::pos);
+            distance = river->GetNearestDistance(avatar->CActor::pos);
         }
     }
-    self->avatar->riverDistance->Set(&distance);
+    avatar->riverDistance->Set(&distance);
 }
 
 // What the mode itself does after a step of the body: nothing.
 void AvatarModeFloat__AfterBodyStep(AvatarModeFloat* self) {}
-}
 
 // Adds a push that was set for 30 frames per second.
 

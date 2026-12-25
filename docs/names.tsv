@@ -2851,7 +2851,7 @@ address	name	origin	evidence
 8011F7F0	AvatarRideState__End	descriptive	slot 6 of the ride state: resets camera flags and hint, dismounts if there still is a mount
 8011F860	AvatarRideState__JumpOff	descriptive	input 6 and helper of the other handlers: get-off animation, launch velocity, then Dismount
 801209BC	AvatarRideState__JumpOffCreature	descriptive	input 5: JumpOff unless in a catapult
-801209FC	AvatarRideState__SendEvent18	descriptive	input 4: sends event 0x18 to the mount, also leaves a boar after half a second
+801209FC	AvatarRideState__OnJumpPressed	descriptive	input 4: sends event 0x18 to the mount, also leaves a boar after half a second
 80120AA4	AvatarRideState__MountAction	descriptive	input 0: sends event 0x6C to the mount and plays the action animation 0x2B00
 80120BB4	AvatarRideState__LeaveRhinoOrCatapult	descriptive	input 2: JumpOff only from a rhino or a catapult
 80120C24	AvatarRideState__Think	descriptive	slot 7: exchanges the speed with the creature, sets lean frame and animation rates
@@ -2898,7 +2898,7 @@ address	name	origin	evidence
 80125838	AvatarLedgeState__Attach	descriptive	slot 31: sets flag 1, clears the fall flag and calls Simple_v48(avatar, 1.0) on the actor of the ledge
 801258B4	LedgeGravity	original: registered for scripts	
 801258C4	SetLedgeCriteriaGround	original: registered for scripts	
-8012590C	AvatarLedgeState__HandleStick	descriptive	stick handler on_13C: lets go when the stick is pushed more than half way against the facing
+8012590C	AvatarLedgeState__OnStick	descriptive	stick handler on_13C: lets go when the stick is pushed more than half way against the facing
 80125B1C	AvatarLedgeState__ClimbUp	descriptive	button handler on_14C: while hanging (0x901) releases the base and starts animation 0xB01; that 0xB01 is the climb is inferred from the let-go animation being 0xA01
 80125BB4	AvatarLedgeState__UnusedHandlerA	descriptive	Empty handler, bound to no input
 80125BB8	AvatarLedgeState__UnusedHandlerB	descriptive	Empty handler, bound to no input
@@ -3495,7 +3495,7 @@ address	name	origin	evidence
 8015966C	AvatarRoamBear__EndStep	descriptive	AvatarRoamBear::EndStep
 80159730	AvatarRoamBear__AfterSteps	descriptive	AvatarRoamBear::AfterSteps
 801598F8	AvatarRoamBear__End	descriptive	AvatarRoamBear::End
-80159954	AvatarRoamBear__Stick	descriptive	stick handler: steering, slide along the path group "bear", facing the pushed block
+80159954	AvatarRoamBear__OnStick	descriptive	stick handler: steering, slide along the path group "bear", facing the pushed block
 80159F58	AvatarRoamBear__FindPushTarget	descriptive	looks for a block or tree nearby, installs the handler of input X for it and shows the hint
 8015A27C	AvatarRoamBear__Attack	descriptive	input B pressed: starts script 0x4500 and sets rattleSwingRequest
 8015A304	AvatarRoamBear__ResolvePair	descriptive	AvatarRoamBear::AvatarState_v15
@@ -3517,7 +3517,7 @@ address	name	origin	evidence
 8015ACE8	AvatarRoamBoar__BeginStep	descriptive	AvatarRoamBoar::BeginStep
 8015AD0C	AvatarRoamBoar__AfterSteps	descriptive	AvatarRoamBoar::AfterSteps
 8015AD54	AvatarRoamBoar__End	descriptive	AvatarRoamBoar::End
-8015ADB0	AvatarRoamBoar__Stick	descriptive	stick handler, passes x and y to the common one fn_8013DE5C
+8015ADB0	AvatarRoamBoar__OnStick	descriptive	stick handler, passes x and y to the common one fn_8013DE5C
 8015ADD4	AvatarRoamBoar__GetSaveSize	descriptive	AvatarRoamBoar::GetSaveSize
 8015ADDC	AvatarRoamBoar__Save	descriptive	AvatarRoamBoar::Save
 8015AE54	AvatarRoamBoomDust__ctor	descriptive	constructor of AvatarRoamBoomDust
@@ -3547,7 +3547,7 @@ address	name	origin	evidence
 8015D064	AvatarRoamChicken__BeginStep	descriptive	AvatarRoamChicken::BeginStep
 8015D0E4	AvatarRoamChicken__AfterSteps	descriptive	AvatarRoamChicken::AfterSteps
 8015DBE0	AvatarRoamChicken__End	descriptive	AvatarRoamChicken::End
-8015DCBC	AvatarRoamChicken__Stick	descriptive	stick handler: passes x, y with ChickenMaxGlideSpeed or ChickenMaxFlapSpeed
+8015DCBC	AvatarRoamChicken__OnStick	descriptive	stick handler: passes x, y with ChickenMaxGlideSpeed or ChickenMaxFlapSpeed
 8015DD10	AvatarRoamChicken__SetCamera	descriptive	on: saves the FollowCamera defaults and sets distance -5, height 3; off: restores them
 8015DE8C	AvatarRoamChicken__ComputeGlide	descriptive	compute method of the lazy value CAvatar::chickenMeter, only marks it valid
 8015DE98	AvatarRoamChicken__GetSaveSize	descriptive	AvatarRoamChicken::GetSaveSize

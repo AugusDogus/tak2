@@ -28,14 +28,14 @@ FollowCamera* FindFollowCamera(CameraStack* stack, int type) asm("CameraStack__F
 
 AvatarRideState::AvatarRideState(CAvatar* avatar, AvatarModeMount* mode)
     : AvatarMountState(avatar, mode),
-      on_F4(this, &AvatarRideState::On_801209FC),
-      on_104(this, &AvatarRideState::On_8011F860),
-      on_114(this, &AvatarRideState::On_801209BC),
-      on_124(this, &AvatarRideState::On_80120AA4),
-      on_134(this, &AvatarRideState::On_80120BB4),
-      on_144(this, &AvatarRideState::On_80121EB4),
-      on_154(this, &AvatarRideState::On_80121EB8),
-      on_164(this, &AvatarRideState::On_80121818)
+      on_F4(this, &AvatarRideState::OnJumpPressed),
+      on_104(this, &AvatarRideState::JumpOff),
+      on_114(this, &AvatarRideState::JumpOffCreature),
+      on_124(this, &AvatarRideState::MountAction),
+      on_134(this, &AvatarRideState::LeaveRhinoOrCatapult),
+      on_144(this, &AvatarRideState::UnusedHandlerA),
+      on_154(this, &AvatarRideState::UnusedHandlerB),
+      on_164(this, &AvatarRideState::OnStick)
 {
 }
 
