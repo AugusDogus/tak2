@@ -608,7 +608,7 @@ void CAvatar::EndStep(F32 dt)
 }
 
 // Whether the bounding spheres of the two boxes touch.
-static inline int SpheresTouch(StackObbObbPair& pair)
+static inline int SpheresTouch(ObbObbPair& pair)
 {
     if (!(pair.done & kObbObbSpheres)) {
         Vec3f d = pair.a->Pos() - pair.b->Pos();
@@ -656,7 +656,7 @@ void CAvatar::PostUpdate()
         } else {
             ObbShape* shape = (ObbShape*)other->collision->GetBox();
             if (shape) {
-                StackObbObbPair pair(shape, &box);
+                ObbObbPair pair(0, shape, &box);
                 if (!SpheresTouch(pair)) CAvatar__SetNoCollideActor(this, 0);
             }
         }

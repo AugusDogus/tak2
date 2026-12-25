@@ -259,6 +259,8 @@ SIZE_CHECK(ObbMeshPair, 0xB0);
 OFFSET_CHECK(ObbMeshPair, normalSum, 0x80);
 OFFSET_CHECK(ObbMeshPair, crossings, 0xA8);
 
+#include "game/collision_interface.h"
+
 // Two oriented boxes, vtable 0x803736A8.
 struct ObbObbPair : CollisionPair {
     GP(ObbShape) a;             // 0x18
@@ -350,46 +352,6 @@ inline int GetHitNormal(const RayShape& ray, Vec3f& out)
     return 1;
 }
 
-// ---- Pairs on the stack ----
-
-extern "C" {
-extern char PooledObject__vtable[];             // vtable of PooledObject
-extern char ObbObbPair__vtable[];             // vtable of ObbObbPair
-}
-
-// Base of the pairs that a test makes on the stack. Their destructor is inline; the virtual one of the classes above would be a call.
-struct StackPooledObject {
-    GP(MarkPool) pool;
-    S32 prev, self, end;
-    GP(char) vtable;            // 0x10
-
-    StackPooledObject(MarkPool* p) { vtable = PooledObject__vtable; pool = p; }
-    ~StackPooledObject() { vtable = PooledObject__vtable; }
-};
-
-// ObbObbPair on the stack.
-struct StackObbObbPairBase : StackPooledObject {
-    S32 kind;                   // 0x14
-    GP(ObbShape) a;             // 0x18
-    GP(ObbShape) b;             // 0x1C
-
-    StackObbObbPairBase(MarkPool* p, int k, ObbShape* x, ObbShape* y) : StackPooledObject(p) { kind = k; vtable = ObbObbPair__vtable; a = x; b = y; }
-};
-struct StackObbObbPair : StackObbObbPairBase {
-    U32 done;                   // 0x20
-    S32 spheresHit;             // 0x24
-    S32 hit;                    // 0x28
-    char unk_2C[0x14C];
-    Vec3f points[48];           // 0x178: as an array, because its construction leaves a loop
-    char unk_3B8[0x28];
-
-    StackObbObbPair(ObbShape* x, ObbShape* y) : StackObbObbPairBase(0, kPairObbObb, x, y) { done = 0; }
-    ObbObbPair* Pair() { return (ObbObbPair*)(void*)this; }
-    int Test() { return Pair()->Test(); }
-};
-SIZE_CHECK(StackObbObbPair, sizeof(ObbObbPair));
-OFFSET_CHECK(StackObbObbPair, points, 0x178);
-
 // ---- Quadtree of the moving entities ----
 
 struct SpatialNode;
@@ -462,56 +424,6 @@ public:
 };
 SIZE_CHECK(CStageTerrain, 0x1050);
 OFFSET_CHECK(CStageTerrain, mesh, 0x34);
-
-#include "game/collision_interface.h"
-
-// The interface of an entity with one shape, vtable 0x80344E68 (descriptive name).
-class SingleShapeInterface : public CollisionInterface {
-public:
-    GP(CollisionShape) shape;   // 0x04
-
-    SingleShapeInterface() { shape = 0; }
-    void SetShape(void* s) { shape = (CollisionShape*)s; }
-    virtual void* GetCollisionShape() { return shape; }            // slot 0, 0x80003EC0
-};
-SIZE_CHECK(SingleShapeInterface, 8);
-
-// Result of a query: the contacts found (name from the class evidence, descriptive). Its destructor deletes the owned ones.
-struct PooledListChunk : PooledObject {
-    GP(Contact) items;          // 0x14
-    PooledListChunk(MarkPool* p) : PooledObject(p)
-    {
-        items = 0;
-    }
-    void Add(Contact* n, int own);
-    virtual ~PooledListChunk(); // slot 0, 0x80003EC8, vtable 0x80344E50
-};
-SIZE_CHECK(PooledListChunk, 0x18);
-
-inline Contact* Contact::First(const PooledListChunk* list) { return list->items; }
-inline void PooledListChunk::Add(Contact* n, int own)
-{
-    Contact* head = items;
-    n->list = this;
-    n->prev = 0;
-    n->next = head;
-    n->owned = own;
-    items = n;
-}
-
-// Deletes the contacts that belong to the list.
-inline PooledListChunk::~PooledListChunk()
-{
-    while (items) {
-        Contact* c = items;
-        if (c->owned) {
-            items = c->next;
-            if (c) PoolDelete(c);
-        } else {
-            items = c->next;
-        }
-    }
-}
 
 // The static boxes near the entity that asks, one shape after the other, vtable 0x8037FCE8 (descriptive name).
 class FoundBoxes : public CollisionInterface {

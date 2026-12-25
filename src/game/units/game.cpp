@@ -3,6 +3,7 @@
 #include "game/inline/near_zero.h"
 #include "game/app_state.h"
 #include "game/camera_base.h"
+#include "game/collision_interface.h"
 #include "game/text.h"
 #include "game/protagonist.h"
 #include "game/engine.h"

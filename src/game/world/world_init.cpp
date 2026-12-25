@@ -185,12 +185,7 @@ int CWorld__InitCameras(CWorld* self) {
         case LEVEL_ANMLPZZL:
             FlexibleCamera__AddWeightedBehavior(&self->flexibleCameras[i], kFCBAnchor, new FCB_ActorPosition(self->players[i]), 1.0f, 0.0f);
             FlexibleCamera__AddWeightedBehavior(&self->flexibleCameras[i], kFCBLook, new FCB_SplineBased("target", 12.0f), 1.0f, 0.0f);
-            {
-                FCB_SplineBased* eye = new FCB_SplineBased;
-                eye->name = "camera";
-                eye->lead = -2.0f;
-                FlexibleCamera__AddWeightedBehavior(&self->flexibleCameras[i], kFCBEye, eye, 0.5f, 0.0f);
-            }
+            FlexibleCamera__AddWeightedBehavior(&self->flexibleCameras[i], kFCBEye, new FCB_SplineBased("camera", -2.0f), 0.5f, 0.0f);
             break;
         case LEVEL_D_SNOW:
         case LEVEL_D_SANDAIR:

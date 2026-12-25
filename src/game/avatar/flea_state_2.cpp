@@ -84,7 +84,7 @@ extern Vec3f kFleaAimEye, kFleaStart, kFleaScale;
 #endif
 extern Vec3f kZeroVector;              // (0, 0, 0)
 extern Vec3f kUpVector;              // (0, 1, 0)
-extern F32 gFlickFadeTime;                // 5: seconds in which a flick of the stick fades out
+F32 gFlickFadeTime = 5.0f;              // seconds in which a flick of the stick fades out
 
 const Vec3f* GeneralCamera_GetEye(GeneralCamera* camera) asm("GeneralCamera__GetEye");
 const Vec3f* GeneralCamera_GetDir(GeneralCamera* camera) asm("GeneralCamera__GetDir");

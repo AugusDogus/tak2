@@ -6,6 +6,7 @@
 #include "game/actor_list.h"
 #include "game/check.h"
 #include "game/collision.h"
+#include "game/contact_list.h"
 #include "game/pool.h"
 
 // Collision data of the level or of a level section.

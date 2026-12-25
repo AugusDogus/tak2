@@ -805,8 +805,8 @@ public:
     F32 time;                             // seconds to fade out after the fade in, 0: stays
     // vtable pointer at 0x4
 
-    FCB_Behavior() { time = 0.0f; }
-    FCB_Behavior(float t) { time = t; }
+    // As an argument the zero is loaded before the vtable is stored. So that store is dead, and retail has no vtable of this class.
+    FCB_Behavior(float t = 0.0f) { time = t; }
     virtual Vec3f Evaluate(FlexibleCamera* camera, float dt) = 0;  // slot 0: the value
     virtual void Start() {}      // slot 1, 0x80182544: called when added and when the camera starts
 };
@@ -862,8 +862,7 @@ public:
     GP(const char) name;                  // 0x8, path group; "A" and "B" in front of it name a pair of groups
     F32 lead;                             // 0xC, distance ahead on the path
 
-    FCB_SplineBased() {}
-    void Set(const char* n, float l) { lead = l; name = n; }  // the constructor needs it, declared first
+    void Set(const char* n, float l) { name = n; lead = l; }
     FCB_SplineBased(const char* n, float l) { Set(n, l); }
     virtual Vec3f Evaluate(FlexibleCamera* camera, float dt);  // 0x80107980
     virtual void Start();      // 0x80107B10

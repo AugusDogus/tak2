@@ -27,7 +27,7 @@ enum { kPartEgg = 10 }; // AvatarWeapons::hand
 const U32 kGliding = 0x80000000;        // has stopped flapping
 const U32 kCameraMoved = 0x40000000;    // the camera settings are changed
 const U32 kOnGround = 0x20000000;
-const U32 kEggFalling = 0x10000000;     // the sound of the egg on the ground is due
+enum { kEggFalling = 0x10000000 };      // bit of flags: the sound of the egg on the ground is due
 const U32 kCameraHeld = 0x08000000;     // the button of AvatarRoamChicken__CameraPressed is held
 
 AvatarRoamChicken::AvatarRoamChicken(CAvatar* avatar, AvatarModeRoam* mode)

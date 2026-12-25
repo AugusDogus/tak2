@@ -324,6 +324,9 @@ public:
 };
 
 SIZE_CHECK(BoxQuery, 0xB4);
+#ifdef WHOLE_UNIT
+__asm__(".set _vt.8BoxQuery,_vt.9CQueryObb");     // the vtable of the real class, which this file has too
+#endif
 
 // CCollisionMgr::Find.
 static inline PooledListChunk* Find(HitQuery* query)
