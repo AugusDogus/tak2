@@ -109,7 +109,7 @@ section	start	end	unit	confidence
 .sdata	0x80405680	0x804056A0	debug_draw	high
 .sdata	0x804056A0	0x804056B0	console	high
 .sdata	0x804056B0	0x804056E8	resources	high
-.sdata	0x80405714	0x80405750	cameras	low
+.sdata	0x80405710	0x80405750	cameras	high
 .sdata	0x80405788	0x804057B0	sound	high
 .sdata	0x804057B0	0x804057E0	paths	high
 .sdata	0x804057E0	0x80405848	models	medium
@@ -161,3 +161,5 @@ section	start	end	unit	confidence
 .sdata2	0x80407108	0x8040711C	world_effects	high
 .bss	0x803D4A40	0x803D52A8	debug_draw	high
 .sbss	0x80405F74	0x80405F7C	debug_draw	high
+.sbss	0x80405FB0	0x80405FB4	cameras	high
+.bss	0x803D5610	0x803D56AC	cameras	high

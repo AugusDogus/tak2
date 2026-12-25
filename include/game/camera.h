@@ -98,9 +98,18 @@ public:
     GP(Camera) cur;                       // 0x10
 
     CameraStack() { cur = 0; }
-    virtual ~CameraStack();               // 0x80218DFC
-    virtual void ComputeMatrix(Mtx44* out);  // 0x80218E30
-    virtual int GetType();             // 0x80218E70
+    virtual ~CameraStack() {}             // 0x80218DFC
+    virtual void ComputeMatrix(Mtx44* out)  // 0x80218E30
+    {
+        if (cur) cur->ComputeMatrix(out);
+    }
+    virtual int GetType()                 // 0x80218E70, type of the current camera, 0 without one
+    {
+        int type;
+        if (cur) type = cur->GetType();
+        else type = 0;
+        return type;
+    }
 
     int SetCurrent(int type) asm("CameraStack__SetCurrent");  // 1 when there is a camera of that type
     // Type of the current camera, 0 without one.
@@ -276,19 +285,11 @@ public:
     S32 scriptDone;                       // 0x9C
     S32 doneMessage;                      // 0xA0
 
+    CinematicCamera();
     virtual ~CinematicCamera();               // 0x80215ADC
     virtual void ComputeMatrix(Mtx44* out);  // 0x80215B50
 };
 SIZE_CHECK(CinematicCamera, 0xA4);
-
-// Looks along bone 1 of a camera model, whose length sets the field of view. Nothing constructs it. Descriptive name.
-class ModelCamera : public Camera {
-public:
-    GP(CActor) model;                     // 0x10
-
-    virtual void ComputeMatrix(Mtx44* out);  // ModelCamera__ComputeMatrix
-};
-SIZE_CHECK(ModelCamera, 0x14);
 
 // Looks along a direction. Name from the type string "1stPersonCam".
 class FirstPersonCamera : public Camera {
@@ -397,6 +398,7 @@ public:
     GP(CActor) target;                    // 0x10
     Vec3f eye;                            // 0x14
 
+    WatchCamera();
     virtual void ComputeMatrix(Mtx44* out);  // WatchCamera__ComputeMatrix
 };
 SIZE_CHECK(WatchCamera, 0x20);
@@ -420,6 +422,15 @@ public:
     virtual void ComputeMatrix(Mtx44* out);  // 0x802186F4
 };
 SIZE_CHECK(TetherCamera, 0x5C);
+
+// Looks along bone 1 of a camera model, whose length sets the field of view. Nothing constructs it. Descriptive name.
+class ModelCamera : public Camera {
+public:
+    GP(CActor) model;                     // 0x10
+
+    virtual void ComputeMatrix(Mtx44* out);  // ModelCamera__ComputeMatrix
+};
+SIZE_CHECK(ModelCamera, 0x14);
 
 // The game's FreeCamera; starts near an actor. The Tak prefix is ours.
 class TakFreeCamera : public FreeCamera {
@@ -1118,13 +1129,14 @@ extern F32 gPlatCamMaxHeight;                  // MaxHeight
 extern F32 gPlatCamLeadDistance;                  // LeadDistance
 extern F32 gPlatCamLeadHeight;                  // LeadHeight
 extern F32 gPlatCamLeadGain;                  // LeadGain
-// Defaults of the tether camera
-extern F32 gTetherCamFullSpeed;                  // fullSpeed
-extern F32 gTetherCamMinDist;                  // minDist
-extern F32 gTetherCamClosest;                  // closest
-extern F32 gTetherCamMaxDist;                  // maxDist
-extern F32 gTetherCamLookHeight;                  // lookHeight
-extern F32 gTetherCamEyeHeight;                  // eyeHeight
+// Settings "TetherCam", the defaults of the tether camera
+extern F32 gTetherCamMinVelocity;             // MinVelocity
+extern F32 gTetherCamMaxVelocity;             // MaxVelocity
+extern F32 gTetherCamSoftMinDistance;         // SoftMinDistance
+extern F32 gTetherCamHardMinDistance;         // HardMinDistance
+extern F32 gTetherCamMaxDistance;             // MaxDistance
+extern F32 gTetherCamFocalOffsetY;            // FocalOffsetY
+extern F32 gTetherCamFollowOffsetY;           // FollowOffsetY
 }
 
 #endif

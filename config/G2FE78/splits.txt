@@ -1475,20 +1475,12 @@ game/units/matrix.cpp:
 	.sbss       start:0x80405FA8 end:0x80405FB0
 	.sdata2     start:0x80406F68 end:0x80406F94
 
-game/camera/banjo_camera.cpp:
-	.text       start:0x802101E8 end:0x802140F8
-
-game/camera/camera_mgr.cpp:
-	.text       start:0x802140F8 end:0x80215320
-
-game/camera/camera_shake.cpp:
-	.text       start:0x80215320 end:0x80215820
-
-game/camera/cinematic_camera.cpp:
-	.text       start:0x80215820 end:0x80215EE4
-
-game/camera/engine_cameras.cpp:
-	.text       start:0x80215EE4 end:0x8021912C
+game/units/cameras.cpp:
+	.text       start:0x802101E8 end:0x8021912C
+	.rodata     start:0x8037EDF8 end:0x8037F6C0
+	.bss        start:0x803D5610 end:0x803D56AC
+	.sdata      start:0x80405710 end:0x80405750
+	.sbss       start:0x80405FB0 end:0x80405FB4
 
 game/units/collision.cpp:
 	.text       start:0x8021912C end:0x802383FC

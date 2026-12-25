@@ -3,8 +3,7 @@
 #include "game/camera.h"
 #include "game/engine.h"
 
-extern "C" {
-}
+CCameraMgr* gCameraMgr = 0;
 
 // ---- View matrices ----
 
@@ -35,6 +34,20 @@ static inline void SetElements(Mtx44& o, float m00, float m01, float m02, float 
     o.m[1][0] = m10; o.m[1][1] = m11; o.m[1][2] = m12; o.m[1][3] = m13;
     o.m[2][0] = m20; o.m[2][1] = m21; o.m[2][2] = m22; o.m[2][3] = m23;
     o.m[3][0] = m30; o.m[3][1] = m31; o.m[3][2] = m32; o.m[3][3] = m33;
+}
+
+// Only the axes of a camera, as rows.
+extern "C" void Mtx44__Dropped1(const Vec3f* right, const Vec3f* up, const Vec3f* back, Mtx44* out)
+{
+    SetElements(*out, right->x, right->y, right->z, 0.0f, up->x, up->y, up->z, 0.0f, back->x, back->y, back->z, 0.0f,
+                0.0f, 0.0f, 0.0f, 1.0f);
+}
+
+// The inverse of Mtx44__SetView: the place of a camera in the world.
+extern "C" void Mtx44__Dropped2(const Vec3f* right, const Vec3f* up, const Vec3f* back, const Vec3f* eye, Mtx44* out)
+{
+    SetElements(*out, right->x, right->y, right->z, 0.0f, up->x, up->y, up->z, 0.0f, back->x, back->y, back->z, 0.0f,
+                eye->x, eye->y, eye->z, 1.0f);
 }
 
 // View matrix of an eye with the three axes, which become the columns.

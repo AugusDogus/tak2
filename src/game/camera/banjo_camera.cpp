@@ -6,35 +6,41 @@
 #include "game/engine.h"
 #include "game/query.h"
 #include "game/variables.h"
-#include "game/inline/placement_new.h"
 
-extern "C" {
-// The query of BanjoCamera__IsLevelBetween is a static local there.
-extern CQueryLine sBetweenQuery asm("gBetweenQuery");
-extern S32 sBetweenQueryReady asm("gBetweenQueryReady");
-}
+// Settings of all banjo cameras, the section PlatCam of a file.
+F32 gPlatCamDistance = 3.0f;
+F32 gPlatCamHeight = 1.0f;
+F32 gPlatCamMinHeight = 0.0f;
+F32 gPlatCamMaxHeight = 5.0f;
+F32 gPlatCamLeadDistance = 0.0f;    // how far ahead of the target they look
+F32 gPlatCamLeadHeight = 0.0f;
+F32 gPlatCamLeadGain = 1.0f;
 
 static inline int IsInfOrNan(float f) { return (*(unsigned*)&f & 0x7f800000) == 0x7f800000; }
 
 // ---- Tests against the level ----
 
-// Destroys the query of BanjoCamera__IsLevelBetween at exit.
-extern "C" void BanjoCamera__DestroyBetweenQuery() { sBetweenQuery.~CQueryLine(); }
-
 // 1 if the level has something between the two points.
 extern "C" int BanjoCamera__IsLevelBetween(const Vec3f* a, const Vec3f* b)
 {
     gCollision->pool.Rewind();
-    if (!sBetweenQueryReady) {
-        new (&sBetweenQuery) CQueryLine;
-        sBetweenQueryReady = 1;
-        atexit((void*)BanjoCamera__DestroyBetweenQuery);
-    }
-    CQueryLine& q = sBetweenQuery;
+    static CQueryLine query;
+    CQueryLine& q = query;
     q.includeMask = kLayerWorld;
     q.ray.SetSegment(*a, *b);
     q.ray.SetMode(kRayAny);
     return gCollision->Find(&q) != 0;
+}
+
+// The functions named Dropped in the files of the cameras are not in retail: its linker left out what nothing calls, but kept the
+// constants and strings. Their code is a guess.
+
+// Speed of the eye towards a place: 4 m/s, less in the last metre.
+extern "C" float BanjoCamera__Dropped1(float distance)
+{
+    float share = 1.0f - distance;
+    if (share < 0.0f) share = 0.0f;
+    return share * 4.0f;
 }
 
 // Sets the directions of the wall test. Only the first eight are used; the last four repeat some of them.
@@ -242,6 +248,15 @@ extern "C" void BanjoCamera__SetSpin(BanjoCamera* self, float spin, float decay)
 {
     self->spin = spin;
     self->decay = decay;
+}
+
+// Starts an ease from the current view, which BanjoCamera::ComputeMatrix finishes.
+extern "C" void BanjoCamera__Dropped2(BanjoCamera* self)
+{
+    if (self->easeLeft > 0.0f) return;
+    self->easeLeft = 0.5f;
+    self->easeEye = self->viewEye;
+    self->easeLook = self->look;
 }
 
 // ---- Update ----

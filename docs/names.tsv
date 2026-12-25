@@ -10768,12 +10768,13 @@ address	name	origin	evidence
 80405728	gPlatCamLeadGain	descriptive	PlatCam setting LeadGain
 8040572C	gCameraMgr	descriptive	
 80405730	gNextFreeCameraPort	descriptive	pad port of the next FreeCamera
-80405738	gTetherCamFullSpeed	descriptive	default of TetherCamera::fullSpeed
-8040573C	gTetherCamMinDist	descriptive	default of TetherCamera::minDist
-80405740	gTetherCamClosest	descriptive	default of TetherCamera::closest
-80405744	gTetherCamMaxDist	descriptive	default of TetherCamera::maxDist
-80405748	gTetherCamLookHeight	descriptive	default of TetherCamera::lookHeight
-8040574C	gTetherCamEyeHeight	descriptive	default of TetherCamera::eyeHeight
+80405734	gTetherCamMinVelocity	corrected	named after the string "MinVelocity" of the lost loader of the TetherCam settings; nothing reads it
+80405738	gTetherCamMaxVelocity	corrected	default of TetherCamera::fullSpeed, registered as "MaxVelocity"
+8040573C	gTetherCamSoftMinDistance	corrected	default of TetherCamera::minDist, registered as "SoftMinDistance"
+80405740	gTetherCamHardMinDistance	corrected	default of TetherCamera::closest, registered as "HardMinDistance"
+80405744	gTetherCamMaxDistance	corrected	default of TetherCamera::maxDist, registered as "MaxDistance"
+80405748	gTetherCamFocalOffsetY	corrected	default of TetherCamera::lookHeight, registered as "FocalOffsetY"
+8040574C	gTetherCamFollowOffsetY	corrected	default of TetherCamera::eyeHeight, registered as "FollowOffsetY"
 80405750	gCollision	descriptive	
 80405754	gCollisionPool	descriptive	&gWorld->collision.pool
 80405758	kInsideSigns	descriptive	bit mask of the sign combinations that mean a point is inside, pair_destructors.cpp

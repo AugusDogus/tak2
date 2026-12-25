@@ -3,22 +3,23 @@
 #include "game/actor.h"
 #include "game/camera.h"
 #include "game/engine.h"
+#include "game/variables.h"
 
-extern "C" {
-extern Vec3f lbl_803D56A0;                // (0, 1, 0), not used
+S32 gNextFreeCameraPort = 0;                // pad port of the next FreeCamera
 
-}
+// Default settings of the tether cameras, the section TetherCam of a file.
+F32 gTetherCamMinVelocity = 0.0f;           // nothing reads it
+F32 gTetherCamMaxVelocity = 50.0f;
+F32 gTetherCamSoftMinDistance = 2.0f;
+F32 gTetherCamHardMinDistance = 1.0f;
+F32 gTetherCamMaxDistance = 4.0f;
+F32 gTetherCamFocalOffsetY = 1.32f;
+F32 gTetherCamFollowOffsetY = 2.0f;
 
-// Body of the destructors that are not written as members.
-static inline void Destroy(Camera* self, int flags)
-{
-    self->Camera::~Camera();
-    if (flags & 1) Heap_Delete(self);
-}
+static Vec3f sUnusedUp(0.0f, 1.0f, 0.0f);   // nothing uses it
 
 static inline float WithSignOf(float v, float s) { if (s < 0.0f) v = -v; return v; }
 static inline float WithOppositeSignOf(float v, float s) { if (s >= 0.0f) v = -v; return v; }
-static inline int IsInfOrNan(float f) { return (*(int*)&f & 0x7f800000) == 0x7f800000; }
 static inline float Elevation(const Vec3f& d) { float y = d.y; return Atan2(y, LenXZ(d)); }
 static inline float Degrees(float rad) { return rad * (360.0f / (kPI + kPI)); }
 
@@ -174,6 +175,14 @@ void FixedCamera::ComputeMatrix(Mtx44* out)
     Mtx44__LookAt(&eye, &at, &kUpVector, out);
 }
 
+// A point half a metre in front of the eye.
+extern "C" Vec3f FixedCamera__Dropped1(FixedCamera* self)
+{
+    Vec3f fwd(0.0f, 0.0f, 1.0f);
+    fwd *= 0.5f;
+    return self->eye + fwd;
+}
+
 // ---- General camera ----
 
 GeneralCamera::GeneralCamera()
@@ -184,6 +193,18 @@ GeneralCamera::GeneralCamera()
     ZeroVec(eye);
     up.Set(0.0f, 1.0f, 0.0f);
 }
+
+// Sets a direction and an up vector that is not parallel to it.
+extern "C" void GeneralCamera__Dropped1(GeneralCamera* self, const Vec3f& dir)
+{
+    Vec3f d = dir;
+    NormFast(d);
+    self->dir = d;
+    self->up.Set(0.0f, 1.0f, 0.0f);
+    if (d.y > 0.9f) self->up.Set(0.0f, 0.0f, 1.0f);
+}
+
+extern "C" void GeneralCamera__Dropped2(GeneralCamera* self) { self->up.Set(0.0f, 1.0f, 0.0f); }
 
 void GeneralCamera::ComputeMatrix(Mtx44* out)
 {
@@ -285,6 +306,14 @@ void LinkCamera::ComputeMatrix(Mtx44* out)
     look = at;
 }
 
+// Turns the camera so that its eye is on the side of a point.
+extern "C" void LinkCamera__Dropped1(LinkCamera* self, const Vec3f& eye)
+{
+    Vec3f d = eye - self->look;
+    self->yaw = Yaw(d);
+    self->pitch = Elevation(d);
+}
+
 // The look point: the middle between the two actors, raised by the height.
 extern "C" void LinkCamera__GetLookPoint(LinkCamera* self, Vec3f* out)
 {
@@ -299,16 +328,16 @@ extern "C" void LinkCamera__GetLookPoint(LinkCamera* self, Vec3f* out)
 
 // ---- Model camera ----
 
-// ModelCamera::ComputeMatrix. A hundredth of a unit of bone length is 1 mm of focal length for 35 mm film (17.5 is half of its
+// A hundredth of a unit of bone length is 1 mm of focal length for 35 mm film (17.5 is half of its
 // width). Three quarters of the horizontal angle are the vertical one, which is set in all scenes that go to the screen.
-extern "C" void ModelCamera__ComputeMatrix(ModelCamera* self, Mtx44* out)
+void ModelCamera::ComputeMatrix(Mtx44* out)
 {
-    if (!self->model) {
+    if (!model) {
         out->SetIdentity();
         return;
     }
-    Vec3f at = CActor__GetBonePos(self->model, 1);     // the end of the bone
-    Vec3f from = CActor__GetBoneStartPos(self->model, 1);
+    Vec3f at = CActor__GetBonePos(model, 1);     // the end of the bone
+    Vec3f from = CActor__GetBoneStartPos(model, 1);
     float length = (at - from).Length();
     float halfWidth = atanf(17.5f / (length * 100.0f));
     float fov = Degrees((halfWidth + halfWidth) * 0.75f);
@@ -354,11 +383,16 @@ void OrbitCamera::ComputeMatrix(Mtx44* out)
 
 // ---- Watch camera ----
 
-// WatchCamera::ComputeMatrix.
-extern "C" void WatchCamera__ComputeMatrix(WatchCamera* self, Mtx44* out)
+WatchCamera::WatchCamera()
 {
-    Vec3f at = *self->target->GetPosition();
-    Mtx44__LookAt(&self->eye, &at, &kUpVector, out);
+    target = 0;
+    ZeroVec(eye);
+}
+
+void WatchCamera::ComputeMatrix(Mtx44* out)
+{
+    Vec3f at = *target->GetPosition();
+    Mtx44__LookAt(&eye, &at, &kUpVector, out);
 }
 
 // ---- Tether camera ----
@@ -407,18 +441,34 @@ void TetherCamera::ComputeMatrix(Mtx44* out)
 // Takes over the default settings.
 extern "C" void TetherCamera__SetDefaults(TetherCamera* self)
 {
-    float closest = gTetherCamClosest;
-    float minDist = gTetherCamMinDist;
-    float maxDist = gTetherCamMaxDist;
-    float fullSpeed = gTetherCamFullSpeed;
-    float eyeHeight = gTetherCamEyeHeight;
-    float lookHeight = gTetherCamLookHeight;
+    float closest = gTetherCamHardMinDistance;
+    float minDist = gTetherCamSoftMinDistance;
+    float maxDist = gTetherCamMaxDistance;
+    float fullSpeed = gTetherCamMaxVelocity;
+    float eyeHeight = gTetherCamFollowOffsetY;
+    float lookHeight = gTetherCamFocalOffsetY;
     self->lookHeight = lookHeight;
     self->minDist = minDist;
     self->maxDist = maxDist;
     self->fullSpeed = fullSpeed;
     self->eyeHeight = eyeHeight;
     self->closest = closest;
+}
+
+// Reads the settings of one camera.
+extern "C" void TetherCamera__Dropped1(TetherCamera* self, PropertyStream* settings)
+{
+#define READ_FLOAT(key) Attr__ReadFloat(settings, key, key)
+    self->minDist = READ_FLOAT("distanceMin");
+    self->maxDist = READ_FLOAT("distanceMax");
+    self->fullSpeed = READ_FLOAT("velocityMax");
+    self->closest = READ_FLOAT("distanceMinHard");
+    self->eyeHeight = READ_FLOAT("offsetFollow");
+    self->lookHeight = READ_FLOAT("offsetFocal");
+    int side = Attr__ReadInt(settings, "startPosition", "startPosition");
+#undef READ_FLOAT
+    if (self->fullSpeed < 1.0f) self->fullSpeed = 1.0f;
+    TetherCamera__PlaceBeside(self, side);
 }
 
 // Places the eye on a side of the target: 1, 2 or 3 against its x, y or z axis, negative along the axis. 3 is behind it.
@@ -440,53 +490,20 @@ extern "C" void TetherCamera__PlaceBeside(TetherCamera* self, int side)
     AddY(self->look, self->lookHeight);
 }
 
-// Constructor of the static vector lbl_803D56A0.
-extern "C" void fn_80218DBC(int construct, int priority)
+// Loads the default settings from a file, as BanjoCamera__LoadSettings does.
+extern "C" void TetherCamera__Dropped2(TetherCamera* self, char* file)
 {
-    if (priority == 0xffff && construct) lbl_803D56A0.Set(0.0f, 1.0f, 0.0f);
+    char* section = "TetherCam";
+    CmdCon__RemoveContext(gConsole, section);
+    CmdCon__SetContextScriptPath(gConsole, section, file);
+    CConsole__BindFloat(1.0f, gConsole, section, "MinVelocity", &gTetherCamMinVelocity, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "MaxVelocity", &gTetherCamMaxVelocity, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "SoftMinDistance", &gTetherCamSoftMinDistance, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "HardMinDistance", &gTetherCamHardMinDistance, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "MaxDistance", &gTetherCamMaxDistance, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "FocalOffsetY", &gTetherCamFocalOffsetY, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, section, "FollowOffsetY", &gTetherCamFollowOffsetY, 0, 0, -1, 0);
+    CConsole__ExecFile(gConsole, file);
+    CmdCon__RemoveContext(gConsole, section);
+    TetherCamera__SetDefaults(self);
 }
-
-// ---- Camera stack ----
-
-extern "C" void CameraStack__dtor(CameraStack* self, int flags) { Destroy(self, flags); }
-
-void CameraStack::ComputeMatrix(Mtx44* out)
-{
-    if (cur) cur->ComputeMatrix(out);
-}
-
-// Type of the current camera, 0 without one.
-int CameraStack::GetType()
-{
-    int type;
-    if (cur) type = cur->GetType();
-    else type = 0;
-    return type;
-}
-
-// ---- Destructors ----
-
-#ifndef WHOLE_UNIT      // there the compiler writes them
-extern "C" void BanjoCamera__dtor(BanjoCamera* self, int flags) { Destroy(self, flags); }
-
-extern "C" void FirstPersonCamera__dtor(FirstPersonCamera* self, int flags) { Destroy(self, flags); }
-
-FreeCamera::~FreeCamera() { gNextFreeCameraPort = 0; }
-
-extern "C" void FixedCamera__dtor(FixedCamera* self, int flags) { Destroy(self, flags); }
-
-extern "C" void GeneralCamera__dtor(GeneralCamera* self, int flags) { Destroy(self, flags); }
-
-extern "C" void LinkCamera__dtor(LinkCamera* self, int flags) { Destroy(self, flags); }
-
-extern "C" void OrbitCamera__dtor(OrbitCamera* self, int flags) { Destroy(self, flags); }
-
-extern "C" void WatchCamera__dtor(WatchCamera* self, int flags) { Destroy(self, flags); }
-
-extern "C" void TetherCamera__dtor(TetherCamera* self, int flags) { Destroy(self, flags); }
-
-extern "C" void ModelCamera__dtor(ModelCamera* self, int flags) { Destroy(self, flags); }
-#endif
-
-// Calls it at the start of the game.
-extern "C" void fn_80219100() { fn_80218DBC(1, 0xffff); }
