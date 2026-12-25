@@ -16,7 +16,7 @@ extern void Sound__ConstructStatics(void);
 extern void EngineGlobals__ConstructStatics(void);
 extern void AttrReader__GlobalCtor(void);
 extern void Quat__ConstructStatics(void);
-extern void fn_80219100(void);
+extern void Cameras__GlobalCtor(void);
 extern void Collide__StaticInit(void);
 extern void MoviePlayer__ConstructGlobals(void);
 extern void Actors__GlobalCtor(void);
@@ -57,7 +57,7 @@ __attribute__((section(".ctordtor"))) const func_ptr __CTOR_LIST__[32] = {
     EngineGlobals__ConstructStatics,
     AttrReader__GlobalCtor,
     Quat__ConstructStatics,
-    fn_80219100,
+    Cameras__GlobalCtor,
     Collide__StaticInit,
     MoviePlayer__ConstructGlobals,
     Actors__GlobalCtor,

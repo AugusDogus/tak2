@@ -6093,6 +6093,7 @@ address	name	origin	evidence
 802186F4	TetherCamera__ComputeMatrix	descriptive	slot 1 of the TetherCamera vtable
 80218B4C	TetherCamera__SetDefaults	descriptive	copies the six default settings lbl_80405738 to lbl_8040574C
 80218B80	TetherCamera__PlaceBeside	descriptive	places the eye along an axis of the target, on the side given by a signed axis number
+80218DBC	Cameras__StaticInit	descriptive	g++ __static_initialization_and_destruction of the unit cameras: sets the unused up vector sUnusedUp
 80218DFC	CameraStack__dtor	descriptive	slot 0 of the vtable at 8037F5E8
 80218E30	CameraStack__ComputeMatrix	descriptive	slot 1, forwards to the current camera
 80218E70	CameraStack__GetType	descriptive	slot 4, type id of the current camera or 0
@@ -6106,6 +6107,7 @@ address	name	origin	evidence
 80219064	WatchCamera__dtor	descriptive	slot 0 of the vtable at 8037F3E0
 80219098	TetherCamera__dtor	descriptive	slot 0 of the vtable at 8037F3A8
 802190CC	ModelCamera__dtor	descriptive	slot 0 of the vtable at 8037F370
+80219100	Cameras__GlobalCtor	descriptive	entry in the ctors table for the unit cameras, calls Cameras__StaticInit(1, 0xFFFF)
 8021912C	AabbObbPair__Test	descriptive	Separating axis test of the two boxes, cached in done and hit; the header already declares it as AabbObbPair::Test
 802195CC	AabbMeshPair__dtor	descriptive	Sets vtable 8037FE90, releases the walk and the face arrays, then deletes on flag 1
 802198D0	AabbMeshPair__Test	descriptive	Collects the terrain triangles that touch the box and sets done and hit

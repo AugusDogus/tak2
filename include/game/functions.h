@@ -6625,7 +6625,6 @@ TetherCamera* TetherCamera__ctor(TetherCamera* self);
 void TetherCamera__ComputeMatrix(TetherCamera* self, Mtx44* out);
 void TetherCamera__SetDefaults(TetherCamera* self);
 void TetherCamera__PlaceBeside(TetherCamera* self, int side);
-void fn_80218DBC(int construct, int priority);
 void CameraStack__dtor(CameraStack* self, int flags);
 void CameraStack__ComputeMatrix(CameraStack* self, Mtx44* out);
 int CameraStack__GetType(CameraStack* self);
@@ -6639,7 +6638,6 @@ void OrbitCamera__dtor(OrbitCamera* self, int flags);
 void WatchCamera__dtor(WatchCamera* self, int flags);
 void TetherCamera__dtor(TetherCamera* self, int flags);
 void ModelCamera__dtor(ModelCamera* self, int flags);
-void fn_80219100();
 #endif
 #ifndef OWNS_8021912C
 void CCollisionMgr__dtor(CCollisionMgr* self, int flags);
@@ -10281,5 +10279,7 @@ int File__Exists(const char* name);
 File* File__Open(const char* name, int mode, int unused);
 int File__OpenInto(File* file, const char* name, int mode, int);
 void CWeapon__BeginStep(CWeapon* self);
+void Cameras__StaticInit(int construct, int priority);
+void Cameras__GlobalCtor();
 }
 #endif
