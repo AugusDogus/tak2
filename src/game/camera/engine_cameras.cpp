@@ -1,4 +1,4 @@
-// The cameras of the engine: first person, free, fixed, general, link, model, orbit, watch and tether camera, and their destructors.
+// The cameras of the engine: first person, free, fixed, general, link, model, orbit, watch and tether camera.
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/camera.h"

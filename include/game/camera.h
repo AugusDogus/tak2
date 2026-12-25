@@ -1014,7 +1014,7 @@ OFFSET_CHECK(View, clearColor, 0x260);
 struct SceneStats {
     S32 drawn;
     S32 culled;
-    S32 unk_008;
+    S32 unk_008;                          // unk_008 and unk_00C are added up as well, but no code raises them
     S32 unk_00C;
     S32 triangles;                        // 0x10
     S32 clippedTriangles;                 // 0x14, of instances that cross the frustum
