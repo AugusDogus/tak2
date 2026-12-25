@@ -91,8 +91,6 @@ extern "C" int Emitter__SetDistances(unsigned id, float nearDist, float farDist)
     return 1;
 }
 
-inline bool operator==(const Vec3f& a, const Vec3f& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
-
 // Keeps the box around the anchor of a kEmitterBox filled. When the anchor has moved, only the parts of the box that are
 // new are filled; the fraction of a particle that is left over is kept for each axis.
 extern "C" void Emitter__UpdateBox(Emitter* e, int view)

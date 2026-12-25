@@ -100,6 +100,8 @@ inline float ACos(float c)
 // Components. Reading or writing one through these goes by the address of the vector, `v.y` by its name.
 inline float X(const Vec3f& v) { return v.x; }
 inline float Y(const Vec3f& v) { return v.y; }
+inline float X(const Vec2f& v) { return v.x; }
+inline float Y(const Vec2f& v) { return v.y; }
 inline float Z(const Vec3f& v) { return v.z; }
 inline Vec3f& Self(Vec3f& v) { return v; }
 inline void SetX(Vec3f& v, float x) { v.x = x; }

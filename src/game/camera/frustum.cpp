@@ -75,15 +75,6 @@ extern "C" void Frustum__SetFog(Frustum* f, int fogOn, float fogStart, float fog
     }
 }
 
-// Rotates a direction; the result goes to r and is returned as well.
-static inline Vec3f RotateTo(Vec3f& r, const Vec3f& v, const Mtx44& m)
-{
-    r.Set(v.x * m.m[0][0] + v.y * m.m[1][0] + v.z * m.m[2][0],
-          v.x * m.m[0][1] + v.y * m.m[1][1] + v.z * m.m[2][1],
-          v.x * m.m[0][2] + v.y * m.m[1][2] + v.z * m.m[2][2]);
-    return r;
-}
-
 // Moves the planes and corners to world space and rebuilds the bounds.
 extern "C" void Frustum__TransformToWorld(Frustum* f, const Mtx44* cameraToWorld)
 {

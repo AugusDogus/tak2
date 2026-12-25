@@ -1,6 +1,7 @@
 // Animation files (.dbl chunk 0x100): conversion after loading, and the tables that an actor uses.
 #include "game/functions.h"
 #include "game/animation.h"
+#include "game/byte_order.h"
 #include "game/files.h"
 #include "game/heap.h"
 #include "game/script.h"
@@ -14,7 +15,6 @@ void* CopyMemory(void* to, const void* from, unsigned size) asm("memcpy");    //
 }
 
 // The files are little-endian.
-static inline char* Bytes(U16& v) { return (char*)&v; }
 static inline char* Bytes(S16& v) { return (char*)&v; }
 static inline void SwapBytes(U16& x)
 {

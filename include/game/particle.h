@@ -15,17 +15,9 @@ struct Particle;
 
 enum {
     kParticleLibraries = 20,        // also the result of ParticleMgr__FindLibrary for a library that is not loaded
-    kParticleHideBoxes = 5
+    kParticleHideBoxes = 5,
+    kMaxQuads = 200                 // in one set of vertex buffers
 };
-
-// Sets out to v turned by the matrix. Returns it by value as well; the unused copy is in the original.
-static inline Vec3f RotateTo(Vec3f& out, const Vec3f& v, const Mtx44& m)
-{
-    out.Set(v.x * m.m[0][0] + v.y * m.m[1][0] + v.z * m.m[2][0],
-            v.x * m.m[0][1] + v.y * m.m[1][1] + v.z * m.m[2][1],
-            v.x * m.m[0][2] + v.y * m.m[1][2] + v.z * m.m[2][2]);
-    return out;
-}
 
 // Numbers of the groups of emitters (ParticleMgr::nextGroup) and of forces (WindMgr::nextGroup).
 enum {

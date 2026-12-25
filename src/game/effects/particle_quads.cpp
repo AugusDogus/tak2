@@ -4,7 +4,6 @@
 #include "game/particle.h"
 
 enum {
-    kMaxQuads = 200,                                            // in one set of buffers
     kQuadPosSize = kMaxQuads * 4 * sizeof(Vec3f),
     kQuadColorSize = kMaxQuads * sizeof(U32)
 };
@@ -83,8 +82,6 @@ extern "C" int Particle__AddQuad(Particle* p, int options, S32* next, int hidden
 
 static inline void AddTo(Vec3f& a, const Vec3f& b) { a.x += b.x; a.y += b.y; a.z += b.z; }
 static inline void SubFrom(Vec3f& a, const Vec3f& b) { a.x -= b.x; a.y -= b.y; a.z -= b.z; }
-static inline float X(const Vec2f& v) { return v.x; }
-static inline float Y(const Vec2f& v) { return v.y; }
 static inline float LengthXZ(const Vec3f& v) { return sqrtf(X(v) * X(v) + Z(v) * Z(v)); }
 // Turns about the y axis and then the z axis that lay the x axis along v.
 static inline float HeadingX(const Vec3f& v) { return Atan2N(-Z(v), X(v)); }

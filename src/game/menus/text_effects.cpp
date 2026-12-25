@@ -3,8 +3,6 @@
 #include "game/text.h"
 #include "math/geom.h"
 
-static inline float X(const Vec2f& v) { return v.x; }
-static inline float Y(const Vec2f& v) { return v.y; }
 static inline void SetY(Vec2f& v, float y) { v.y = y; }
 
 // With animate the centre swings sideways between the left and the right edge, in a loop of two seconds after the

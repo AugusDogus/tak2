@@ -3,8 +3,6 @@
 #include "game/chain.h"
 #include "game/devices.h"
 
-static inline float X(const Vec2f& v) { return v.x; }
-static inline float Y(const Vec2f& v) { return v.y; }
 static inline Vec3f& LinkPos(ZiplineChain* self, int i) { return self->links[i].pos; }
 static inline Vec3f Lerp(const Vec3f& a, const Vec3f& b, float t) { return a + (b - a) * t; }
 

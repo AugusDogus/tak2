@@ -51,11 +51,6 @@ S16 ScreenTexture(int, int, F32) asm("TextureMgr__GetScreenTexture");
 TextureSet* CurrentTextureSet() asm("TextureMgr__GetCurrentSet");
 }
 
-static inline DatabaseTable* FindTable(int type, DatabaseChunk* chunk)
-{
-    return (DatabaseTable*)Database__FindInCurrentFile(type, Database__GetChunkName(chunk), 0);
-}
-
 // Result of a loader that leaves the data in the file buffer.
 static inline int Result(void* data, DatabaseChunk* chunk, GP(void)* out, S32* size)
 {

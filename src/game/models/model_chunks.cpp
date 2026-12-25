@@ -1,6 +1,7 @@
 // Loads the models of a .dbl file: turns the offsets in models, cloths and bones into pointers, and makes their skeletons.
 #include "game/functions.h"
 #include "game/files.h"
+#include "game/byte_order.h"
 #include "game/model.h"
 #include "game/chain.h"
 #include "game/gfx.h"
@@ -20,11 +21,6 @@ TextureSet* CurrentTextureSet() asm("TextureMgr__GetCurrentSet");
 
 // Turns the offset from the object at `base` that the file has in place of the pointer p into the pointer.
 #define RELOCATE(p, base) ((p) = (__typeof__(p))((char*)(base) + (int)PORT_ADDR(p)))
-
-static inline DatabaseTable* FindTable(int type, DatabaseChunk* chunk)
-{
-    return (DatabaseTable*)Database__FindInCurrentFile(type, Database__GetChunkName(chunk), 0);
-}
 
 static inline DatabaseTable* FindLevelTable(int type, DatabaseChunk* chunk, LoadContext* level)
 {
@@ -229,24 +225,6 @@ extern "C" BoneDef* Model__GetBoneDefs(Model* model)
     return (BoneDef*)bones;
 }
 
-static inline float SwapBytes(float v)
-{
-    float r;
-    char* s = (char*)&v;
-    char* d = (char*)&r;
-    d[0] = s[3];
-    d[1] = s[2];
-    d[2] = s[1];
-    d[3] = s[0];
-    return r;
-}
-static inline void SwapBytes(Vec3f& v)
-{
-    v.x = SwapBytes(v.x);
-    v.y = SwapBytes(v.y);
-    v.z = SwapBytes(v.z);
-}
-
 // Prepares a bone, its children and its next bones: links them to their parent and turns the bone numbers into pointers.
 // Adds the bit of each group to `groups`. A box whose values only make sense in the other byte order is swapped; an empty
 // one (hi -3.39e38, lo 3.39e38) stays. `count` is not used.
@@ -267,9 +245,9 @@ extern "C" void BoneDef__FixupTree(BoneDef* bones, BoneDef* bone, BoneDef* paren
         bad = 0;
     if (bad) {
         Aabb box = bone->box;
-        SwapBytes(box.lo);
+        Swap(box.lo);
         Vec3f& hi = box.hi;
-        SwapBytes(hi);
+        Swap(hi);
         if (Abs(X(box.hi)) < 10000.0f && Abs(Y(box.hi)) < 10000.0f && Abs(Z(box.hi)) < 10000.0f &&
             Abs(X(box.lo)) < 10000.0f && Abs(Y(box.lo)) < 10000.0f && Abs(Z(box.lo)) < 10000.0f)
             bone->box = box;

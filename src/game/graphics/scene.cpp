@@ -123,15 +123,6 @@ extern "C" void SceneMgr__SetSceneLocked(unsigned handle, int locked)
     if (scene) scene->locked = locked;
 }
 
-// Writes the rotated direction and returns it as well.
-static inline Vec3f RotateTo(Vec3f& d, const Vec3f& v, const Mtx44& m)
-{
-    d.Set(v.x * m.m[0][0] + v.y * m.m[1][0] + v.z * m.m[2][0],
-          v.x * m.m[0][1] + v.y * m.m[1][1] + v.z * m.m[2][1],
-          v.x * m.m[0][2] + v.y * m.m[1][2] + v.z * m.m[2][2]);
-    return d;
-}
-
 // Draws a scene. keepCamera: the caller has set cameraToWorld and pos (mirror images).
 extern "C" void Scene__Render(Scene* scene, int keepCamera)
 {

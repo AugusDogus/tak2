@@ -9,7 +9,9 @@
 
 // SceneNode::flags
 enum SceneNodeFlag {
-    kSceneNode_KindMask = 3,             // 0: an instance, 1: a partition; others are not drawn themselves
+    kSceneNode_Instance = 0,
+    kSceneNode_Group = 1,                // of the nodes of a partition, with a box
+    kSceneNode_KindMask = 3,             // the other two kinds are not drawn themselves
     kSceneNode_Done = 0x10000000,        // scenes can share a tree: mark of the loops over all scenes
     kSceneNode_Sky = 0x20000000,         // tested against the frustum of the sky
     kSceneNode_Hidden = 0x40000000,
@@ -18,14 +20,28 @@ enum SceneNodeFlag {
 
 // Node in the tree of a scene (name from the recovered function names). An instance has a node in each tree it is in.
 struct SceneNode {
-    GP(Instance) instance;               // of a partition: its Aabb
+    union {
+        GP(Instance) instance;
+        GP(Aabb) bounds;                 // of a group: its own box
+        S32 index;                       // of the instance in its table, before SceneTree__Relocate
+    };
     GP(SceneNode) child;                 // 0x04, the first one
     GP(SceneNode) next;                  // 0x08, next child of the parent
     GP(SceneNode) parent;                // 0x0C
     GP(SceneNode) nextInBucket;          // 0x10
     U32 flags;                           // 0x14, SceneNodeFlag
+
+    int Visible() const { return (flags & kSceneNode_Hidden) == 0; }
+    int Kind() const { return flags & kSceneNode_KindMask; }
 };
 SIZE_CHECK(SceneNode, 0x18);
+
+// Node of a scene tree in a level file (kChunkSceneTree) that has a box around its children. The links of the nodes in the file are
+// offsets from the start of the tree, -1 for none.
+struct SceneGroupNode : SceneNode {
+    Aabb box;                            // 0x18
+};
+SIZE_CHECK(SceneGroupNode, 0x30);
 
 // Buckets of a scene, drawn one after the other. Each is cut into slices by distance, so that its instances are drawn
 // roughly in order.

@@ -668,4 +668,14 @@ extern S32 gSwapDatabase;            // the numbers in the file that is loaded a
 extern Database gDatabase;
 }
 
+extern "C" {
+char* Database__GetChunkName(DatabaseChunk* chunk);
+char* Database__FindInCurrentFile(int type, const char* name, S32* outSize);
+}
+// The table with the name of `chunk` in the same file.
+static inline DatabaseTable* FindTable(int type, DatabaseChunk* chunk)
+{
+    return (DatabaseTable*)Database__FindInCurrentFile(type, Database__GetChunkName(chunk), 0);
+}
+
 #endif

@@ -2,34 +2,7 @@
 #include "game/functions.h"
 #include "game/files.h"
 #include "game/model.h"
-
-// SceneNode::flags, the low two bits say what the node holds
-enum {
-    kNodeInstance = 0,
-    kNodeGroup = 1,                 // has a box around its children
-    kNodeKindMask = 0x3,
-    kNodeSky = 0x20000000,          // holds an instance with kInstanceSky
-    kNodeHidden = 0x40000000
-};
-
-// Node of a scene tree (chunk kChunkSceneTree). The links are offsets from the start of the tree in the file, -1 for none.
-struct SceneNode {
-    union {
-        S32 index;                  // 0x00, of the instance in the file
-        GP(Instance) instance;
-        GP(Aabb) bounds;            // of a group: its own box
-    };
-    GP(SceneNode) child;            // 0x04
-    GP(SceneNode) next;             // 0x08
-    GP(SceneNode) parent;           // 0x0C
-    GP(SceneNode) nextDrawn;        // 0x10, in a list of the renderer
-    U32 flags;                      // 0x14
-    Aabb box;                       // 0x18, only in a group
-
-    int Visible() const { return (flags & kNodeHidden) == 0; }
-    int Kind() const { return flags & kNodeKindMask; }
-};
-SIZE_CHECK(SceneNode, 0x30);
+#include "game/scene.h"
 
 extern "C" {
 extern S32 gSceneNodeVisible;            // the node being drawn is in the frustum
@@ -41,14 +14,14 @@ extern GP(DatabaseTable) gSceneTreeInstances; // instances of its file
 void SceneTree__Render(SceneNode* node)
 {
     int flags = node->flags;
-    if (((flags ^ kNodeHidden) & kNodeHidden) == 0) return;
+    if (((flags ^ kSceneNode_Hidden) & kSceneNode_Hidden) == 0) return;
     gSceneNodeVisible = 1;
-    switch (flags & kNodeKindMask) {
-    case kNodeInstance:
+    switch (node->Kind()) {
+    case kSceneNode_Instance:
         SceneMgr__QueueNode(node);
         break;
-    case kNodeGroup:
-        gSceneNodeVisible = Frustum__IsAABBVisible(node->bounds, ((unsigned)flags >> 29) & 1);     // kNodeSky
+    case kSceneNode_Group:
+        gSceneNodeVisible = Frustum__IsAABBVisible(node->bounds, ((unsigned)flags >> 29) & 1);     // kSceneNode_Sky
         break;
     case 2:
     case 3:
@@ -64,11 +37,11 @@ void SceneTree__DebugDrawBounds(SceneNode* node)
     if (node->Visible()) {
         gSceneNodeDebugVisible = 1;
         switch (node->Kind()) {
-        case kNodeInstance:
+        case kSceneNode_Instance:
             AABB__DebugDraw(&node->instance->box);
             break;
-        case kNodeGroup:
-            gSceneNodeDebugVisible = Frustum__IsAABBVisible(node->bounds, (node->flags >> 29) & 1);     // kNodeSky
+        case kSceneNode_Group:
+            gSceneNodeDebugVisible = Frustum__IsAABBVisible(node->bounds, (node->flags >> 29) & 1);     // kSceneNode_Sky
             if (gSceneNodeDebugVisible == 0) return;
             AABB__DebugDraw(node->bounds);
             break;
@@ -95,18 +68,18 @@ void SceneTree__Relocate(SceneNode* node)
     RelocateLink(node->child);
     RelocateLink(node->next);
     switch (node->Kind()) {
-    case kNodeInstance:
+    case kSceneNode_Instance:
         if (gSceneTreeInstances != 0) {
             node->instance = (Instance*)dblGetItem(gSceneTreeInstances, node->index);
             if (node->instance->flags & kInstanceSky) {
-                for (SceneNode* n = node; n != 0; n = n->parent) n->flags |= kNodeSky;
+                for (SceneNode* n = node; n != 0; n = n->parent) n->flags |= kSceneNode_Sky;
             }
         } else {
             node->instance = 0;
         }
         break;
-    case kNodeGroup:
-        node->bounds = &node->box;
+    case kSceneNode_Group:
+        node->bounds = &static_cast<SceneGroupNode*>(node)->box;
         break;
     case 2:
         break;

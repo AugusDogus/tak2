@@ -5,7 +5,6 @@
 #include "game/gfx.h"
 #include "game/camera.h"
 
-enum { kMaxQuads = 200 };                       // in one set of vertex buffers
 
 extern "C" {
 extern S32 gParticleFogAllowed[];                      // fog is allowed
@@ -531,8 +530,6 @@ extern "C" void ParticleMgr__RenderLibrary(int library, int view, S32* quads)
     }
 }
 
-// The visibility test only comes out right with the height read through this inline.
-static inline float Y(const Vec2f& v) { return v.y; }
 static inline float Larger(const Vec2f& v) { return Max(v.x, v.y); }
 
 // Marks the particles of a library that this view does not show with kParticleSkip, the others with kParticleSeen.

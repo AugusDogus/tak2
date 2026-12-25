@@ -7,7 +7,7 @@
 #include "game/offset.h"
 #include "game/texture.h"
 
-inline RenderEffect::~RenderEffect() {}
+#include "game/inline/render_effect.h"
 
 // Bits of SoftBodyParams::controlFlags: what is done for a cloth at a level of detail. The original keeps them in
 // constants, which the code loads from memory. One of the first three moves the vertices, simulation before rest pose

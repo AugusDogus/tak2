@@ -102,10 +102,12 @@ Scene* Scene__Copy(Scene* to, const Scene* from) {
 
 }
 
+#ifndef WHOLE_UNIT
 RenderEffect::~RenderEffect() {}
 
 // Clears the name of the instance: an effect without a name of its own.
 void RenderEffect::GetName(Instance* inst) { inst->info->name[0] = 0; }
+#endif
 
 Aabb* SecondaryModel::GetBox() { return &box; }
 

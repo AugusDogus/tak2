@@ -712,4 +712,13 @@ inline Vec3f operator*(const Vec3f& v, const Mtx44& M)
                  v.x * M.m[0][2] + v.y * M.m[1][2] + v.z * M.m[2][2] + M.m[3][2]);
 }
 
+// Sets out to v turned by the matrix. Returns it by value as well; the unused copy is in the original.
+static inline Vec3f RotateTo(Vec3f& out, const Vec3f& v, const Mtx44& m)
+{
+    out.Set(v.x * m.m[0][0] + v.y * m.m[1][0] + v.z * m.m[2][0],
+            v.x * m.m[0][1] + v.y * m.m[1][1] + v.z * m.m[2][1],
+            v.x * m.m[0][2] + v.y * m.m[1][2] + v.z * m.m[2][2]);
+    return out;
+}
+
 #endif

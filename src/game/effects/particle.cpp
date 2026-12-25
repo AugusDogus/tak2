@@ -17,7 +17,6 @@ extern S32 gParticleOrbitPosReady;
 }
 
 static inline U8 ColorByte(float v, float scale) { float c = v * 255.0f; return (U8)(int)(scale * c); }
-static inline bool operator==(const Vec3f& a, const Vec3f& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
 // Brings one angle of a rotation between -270 and 90 degrees. The code of Particle__Spawn needs a macro here.
 #define WRAP_ANGLE(Get, Set, rot) \
     if (Get(rot) < -kTwoPi * 0.75f) { \
