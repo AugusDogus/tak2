@@ -394,6 +394,8 @@ class Report:
                 continue
             stop = content.find(b"\0", at)
             text = content[at : stop if stop >= 0 else len(content)]
+            if any(first + i in pointers for i in range(at + 4, at + len(text) + 1, 4)):
+                text = b""  # a number before a pointer that is still zero, such as 0.9f, "?fff"
             # A short text can be a float as well: 2f is "@". The marks do not decide it, retail's have false ones.
             is_float = len(word) == 4 and 1e-7 < abs(struct.unpack(">f", word)[0]) < 1e12
             if text and all(32 <= c < 127 or c in b"\t\n\r\x1b" for c in text) and (len(text) > 2 or at in marks and not is_float or len(text) == 2 and text.isalnum()):

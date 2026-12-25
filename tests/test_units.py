@@ -280,6 +280,10 @@ class Items(unittest.TestCase):
     def test_pointers_are_shown_by_their_target(self):
         self.assertEqual(self.texts(b"\0\0\0\x10\0\0\0\0", pointers={0: "-> Shape__Area"}), [(0, "-> Shape__Area"), (4, "0")])
 
+    def test_numbers_that_look_like_a_text_are_numbers(self):
+        self.assertEqual(self.texts(struct.pack(">f", 2.0), cuts=[0]), [(0, "2f")])
+        self.assertEqual(self.texts(struct.pack(">fI", 0.9, 0), pointers={4: "-> Shape__Area"}), [(0, "0.899999976f"), (4, "-> Shape__Area")])
+
 
 @unittest.skipUnless(RETAIL.is_file() and COMPILER.is_dir() and WIBO.is_file(), "needs main.dol and the compiler")
 class ConvertedUnit(unittest.TestCase):
