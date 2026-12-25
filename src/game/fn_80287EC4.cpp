@@ -3,177 +3,223 @@
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a3=0xffff PPC_POKE=0x803D6EDC=3,0x803D6ED8=0x91400000,0x91400000=0x91401000,0x91400004=0x91402000,0x91400008=0x91403000,0x91401002=0x0000,0x91402001=0x0100,0x91403001=0x0200
 // ppcdiff-run: PPC_CMPVALS=1 PPC_ARGS=a3=0xffff PPC_POKE=0x803D6EDC=3,0x803D6ED8=0x91400000,0x91400000=0x91401000,0x91400004=0x91402000,0x91400008=0x91403000,0x91401002=0x0000,0x91402001=0x0100,0x91403001=0x0200
 #include "math/vec.h"
-#include "game/cross.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+struct M4 {
+    F32 m[4][4];
+    Vec3f Transform(const Vec3f& v) const
+    {
+        return Vec3f(v.x * m[0][0] + v.y * m[1][0] + v.z * m[2][0] + m[3][0],
+                     v.x * m[0][1] + v.y * m[1][1] + v.z * m[2][1] + m[3][1],
+                     v.x * m[0][2] + v.y * m[1][2] + v.z * m[2][2] + m[3][2]);
+    }
+};
+static inline Vec3f Copy(const Vec3f& v) { return Vec3f(v.x, v.y, v.z); }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+static inline Vec3f& Self(Vec3f& v) { return v; }
+static inline Vec3f Cross(const Vec3f& a, const Vec3f& b)
+{
+    Vec3f r;
+    float x = Y(a) * Z(b) - Y(b) * Z(a);
+    Self(r).Set(x, b.x * a.z - a.x * b.z, a.x * b.y - b.x * a.y);
+    return r;
+}
+static inline void AtLeast(Vec3f& v, float k)
+{
+    if (!(v.x >= k)) v.x = k;
+    if (!(v.y >= k)) v.y = k;
+    if (!(v.z >= k)) v.z = k;
+}
+static inline float Abs(float x) { return __builtin_fabsf(x); }
+static inline bool Near(float a, float b, float e) { return Abs(a - b) < e; }
+static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
+// Force fields. Every kind has its own data after the common head.
+struct Field {
+    U8 b0;
+    U8 kind;
+    U16 mask;
+    S32 id;
+    GP(void) owner;
+};
+struct Drag : Field {            // 0
+    char padc[0xc];
+    Vec3f pos;
+    char pad24[0x24];
+    Vec3f force;
+    char pad54[4];
+    U8 flags;
+    Vec3f Pos() const { return Copy(pos); }
+    Vec3f Force() const { return Copy(force); }
+};
+struct Wind : Field {            // 1
+    char padc[0xc];
+    Vec3f vel;
+    Vec3f Vel() const { return Copy(vel); }
+};
+struct Vortex : Field {          // 2 and 6
+    char padc[0xc];
+    Vec3f pos;
+    F32 ring, width;
+    char pad2c[8];
+    F32 force;
+};
+struct Blast : Field {           // 3
+    char padc[0x3c];
+    Vec3f pos, dir;
+    F32 force, radiusSq, f68, delay;
+    char pad70[0xc];
+    U8 flags;
+    Vec3f Pos() const { return Copy(pos); }
+    Vec3f Dir() const { return Copy(dir); }
+};
+struct Lift : Field {            // 4
+    Vec3f pos;
+    F32 height;
+    char pad1c[8];
+    F32 radiusSq;
+    Vec3f Pos() const { return Copy(pos); }
+};
+struct Ball : Field {            // 5
+    char padc[0x10];
+    Vec3f pos;
+    F32 radius, radiusSq;
+    Vec3f Pos() const { return Copy(pos); }
+};
+struct Slow : Field {            // 7
+    char padc[0xc];
+    Vec3f pos;
+    char pad24[0x18];
+    F32 base, scale, radius, radiusSq;
+    Vec3f Pos() const { return Copy(pos); }
+};
+struct Frame { char pad[0xc]; M4 m; };
+struct Warp : Field {            // 8
+    char padc[0xc];
+    Vec3f pos;
+    char pad24[0x24];
+    F32 radius, radiusSq;
+    char pad50[8];
+    GP(Frame) frame;
+    Vec3f Pos() const { return Copy(pos); }
+};
+struct FieldMgr {
+    char pad[0x2c];
+    GP(GP(Field)) items;
+    S32 count;
+    Field* Get(int i) { return items[i]; }
+    int Count() const { return count; }
+};
+struct Clock { F32 dt; char pad[0x1c]; };
 extern "C" {
-extern const F32 lbl_80383A1C[];
-extern const F32 lbl_80383A20[];
-extern const F32 lbl_80383A24[];
-extern const F32 lbl_80383A28[];
-extern const F32 lbl_803D5278[];
-extern Vec3f lbl_803D6148;
-extern char lbl_803D6EAC[];
+extern Vec3f lbl_803D6148;       // up
+extern Clock lbl_803D5278;
+extern FieldMgr lbl_803D6EAC;
 }
-static inline Vec3f Sub(const Vec3f& a, const Vec3f& b) { return Vec3f(a.x - b.x, a.y - b.y, a.z - b.z); }
-static inline float Len2(const Vec3f& v)
+// Applies every field whose mask matches to the velocity `vel` (or the position `pos`).
+extern "C" void fn_80287EC4(Vec3f* pos, Vec3f* vel, int mask)
 {
-    float x = v.x * v.x;
-    float y = v.y * v.y;
-    float z = v.z * v.z;
-    return (x + y) + z;
-}
-// Force/position field update: every node whose mask matches pushes the accumulator `a` (or the position `o`).
-extern "C" void fn_80287EC4(Vec3f* o, Vec3f* a, int mask)
-{
-    Vec3f ov = *o;
-    float dt = lbl_803D5278[0];
-    for (int i = 0; i < F(int, lbl_803D6EAC, 0x30); i++) {
-        char* n = F(GP(char)*, lbl_803D6EAC, 0x2c)[i];
-        if (!(F(unsigned short, n, 2) & mask))
-            continue;
-        switch (F(unsigned char, n, 1)) {
+    Vec3f p = *pos;
+    float dt = lbl_803D5278.dt;
+    for (int i = 0; i < lbl_803D6EAC.Count(); i++) {
+        Field* f = lbl_803D6EAC.Get(i);
+        if (!(f->mask & mask)) continue;
+        Vec3f d;
+        float r, k;
+        switch (f->kind) {
         case 0: {
-            Vec3f c = F(Vec3f, n, 0x18);
-            Vec3f v = Sub(ov, c);
-            float dist = fn_8018CF54(Len2(v));
-            float inv = lbl_80383A1C[0] / dist;
-            Vec3f w = F(Vec3f, n, 0x48);
-            Vec3f d2(w.x * inv, w.y * inv, w.z * inv);
-            if (F(unsigned char, n, 0x58) & 1) {
-                float K = lbl_80383A20[0];
-                if (!(d2.x >= K)) d2.x = K;
-                if (!(d2.y >= K)) d2.y = K;
-                if (!(d2.z >= K)) d2.z = K;
-                v = Vec3f(v.x * d2.x, v.y * d2.y, v.z * d2.z);
+            Drag* n = (Drag*)f;
+            d = p - n->Pos();
+            r = d.Length();
+            if (n->flags & 1) {
+                Vec3f s = n->Force() * (1.0f / r);
+                AtLeast(s, -0.9f);
+                d = d * s;
             } else
-                v = d2;
-            *a = Vec3f(a->x + v.x, a->y + v.y, a->z + v.z);
+                d = n->Force() * (1.0f / r);
+            *vel += d;
             break;
         }
         case 1: {
-            Vec3f c = F(Vec3f, n, 0x18);
-            Vec3f s(c.x * dt, c.y * dt, c.z * dt);
-            *a = Vec3f(a->x + s.x, a->y + s.y, a->z + s.z);
+            Wind* n = (Wind*)f;
+            *vel += n->Vel() * dt;
             break;
         }
         case 2: {
-            float dx = ov.x - F(float, n, 0x18);
-            float dz = ov.z - F(float, n, 0x20);
-            Vec3f d(dx, lbl_80383A24[0], dz);
-            float dist = fn_8018CF54(Len2(d));
-            if (!(__builtin_fabsf(F(float, n, 0x24) - dist) < F(float, n, 0x28)))
-                break;
-            Vec3f c = Cross(d, lbl_803D6148);
-            float len = fn_8018CF54(Len2(c));
-            float inv = lbl_80383A1C[0] / len;
-            c = Vec3f(c.x * inv, c.y * inv, c.z * inv);
-            float f = F(float, n, 0x34) * (F(float, n, 0x28) - dist) / F(float, n, 0x28);
-            c = Vec3f(c.x * f, c.y * f, c.z * f);
-            Vec3f s(c.x * dt, c.y * dt, c.z * dt);
-            *a = Vec3f(a->x + s.x, a->y + s.y, a->z + s.z);
+            Vortex* n = (Vortex*)f;
+            d.Set(p.x - n->pos.x, 0.0f, Z(p) - n->pos.z);
+            r = d.Length();
+            if (!(__builtin_fabsf(n->ring - r) >= n->width)) {
+                Vec3f c;
+                c = Cross(d, lbl_803D6148);
+                k = 1.0f / c.Length();
+                c *= k;
+                k = n->force * (n->width - r) / n->width;
+                c *= k;
+                *vel += c * dt;
+            }
             break;
         }
         case 3: {
-            if (F(float, n, 0x6c) != lbl_80383A24[0])
-                break;
-            Vec3f d = Sub(ov, F(Vec3f, n, 0x48));
-            float d2 = Len2(d);
-            if (!(d2 < F(float, n, 0x64)))
-                break;
-            float f;
-            if (F(unsigned char, n, 0x7c) & 8)
-                f = lbl_80383A1C[0];
-            else {
-                f = fn_8018CF54(d2);
-                f = F(float, n, 0x60) / f;
-                f = f * dt;
+            Blast* n = (Blast*)f;
+            if (n->delay != 0.0f) break;
+            d = p - n->Pos();
+            r = LenSq(d);
+            if (!(r >= n->radiusSq)) {
+                if (n->flags & 8) k = 1.0f;
+                else {
+                    k = n->force / fn_8018CF54(r);
+                    k = k * dt;
+                }
+                *vel += n->Dir() * k;
             }
-            Vec3f w = F(Vec3f, n, 0x54);
-            Vec3f v(w.x * f, w.y * f, w.z * f);
-            *a = Vec3f(a->x + v.x, a->y + v.y, a->z + v.z);
             break;
         }
         case 4: {
-            Vec3f c = F(Vec3f, n, 0xc);
-            if (ov.y <= c.y)
-                break;
-            if (!(ov.y < c.y + F(float, n, 0x18)))
-                break;
-            float dx = ov.x - c.x;
-            float dz = ov.z - c.z;
-            float zz = dz * dz;
-            float d2 = dx * dx + zz;
-            if (!(d2 < F(float, n, 0x24)))
-                break;
-            a->y = F(float, n, 0x18) * dt + a->y;
+            Lift* n = (Lift*)f;
+            if (!(Y(p) <= Y(n->pos)) && !(Y(p) >= Y(n->pos) + n->height)) {
+                Vec3f e = p - n->Pos();
+                if (!(e.x * e.x + e.z * e.z >= n->radiusSq)) vel->y += n->height * dt;
+            }
             break;
         }
         case 5: {
-            Vec3f c = F(Vec3f, n, 0x1c);
-            Vec3f d = Sub(ov, c);
-            float d2 = Len2(d);
-            if (!(d2 < F(float, n, 0x2c)))
-                break;
-            if (__builtin_fabsf(d2) < lbl_80383A28[0])
-                break;
-            float f = fn_8018CF54(d2);
-            f = F(float, n, 0x28) / f;
-            Vec3f v(d.x * f, d.y * f, d.z * f);
-            *o = Vec3f(c.x + v.x, c.y + v.y, c.z + v.z);
+            Ball* n = (Ball*)f;
+            d = p - n->Pos();
+            r = LenSq(d);
+            if (!(r >= n->radiusSq)) {
+                if (Near(r, 0.0f, 1e-7f)) break;
+                k = n->radius / fn_8018CF54(r);
+                *pos = n->Pos() + d * k;
+            }
             break;
         }
         case 6: {
-            float dx = ov.x - F(float, n, 0x18);
-            float dy = ov.y - F(float, n, 0x1c);
-            float yy = dy * dy;
-            float r = fn_8018CF54(dx * dx + yy);
-            float f31 = __builtin_fabsf(F(float, n, 0x24) - r);
-            float n28 = F(float, n, 0x28);
-            if (!(f31 < n28))
-                break;
-            float f = F(float, n, 0x34) * (n28 - f31);
-            f = f / n28;
-            a->z = a->z + f;
+            Vortex* n = (Vortex*)f;
+            d.x = p.x - n->pos.x;
+            d.y = Y(p) - n->pos.y;
+            r = __builtin_fabsf(n->ring - fn_8018CF54(d.x * d.x + d.y * d.y));
+            if (!(r >= n->width)) vel->z += n->force * (n->width - r) / n->width;
             break;
         }
         case 7: {
-            float d2 = Len2(ov);
-            if (!(d2 < F(float, n, 0x48)))
-                break;
-            float f = fn_8018CF54(d2);
-            f = f / F(float, n, 0x44);
-            f = f * F(float, n, 0x40) + F(float, n, 0x3c);
-            *a = Vec3f(a->x * f, a->y * f, a->z * f);
+            Slow* n = (Slow*)f;
+            d = p - n->Pos();
+            r = LenSq(p);
+            if (!(r >= n->radiusSq)) *vel *= fn_8018CF54(r) / n->radius * n->scale + n->base;
             break;
         }
         case 8: {
-            Vec3f d = Sub(ov, F(Vec3f, n, 0x18));
-            float d2 = Len2(d);
-            if (!(d2 < F(float, n, 0x4c)))
-                break;
-            const F32* M = (const F32*)(F(char*, n, 0x58) + 0xc);
-            volatile float mx = a->y * M[4];
-            float x = mx;
-            x = a->x * M[0] + x;
-            x = a->z * M[8] + x;
-            volatile float my = a->y * M[5];
-            float y = my;
-            y = a->x * M[1] + y;
-            y = a->z * M[9] + y;
-            volatile float mz = a->y * M[6];
-            float z = mz;
-            z = a->x * M[2] + z;
-            z = a->z * M[10] + z;
-            Vec3f q(x + M[12], y + M[13], z + M[14]);
-            float s = fn_8018CF54(d2);
-            s = s / F(float, n, 0x48);
-            Vec3f df = Sub(*a, q);
-            Vec3f sc(df.x * s, df.y * s, df.z * s);
-            *a = Vec3f(q.x + sc.x, q.y + sc.y, q.z + sc.z);
+            Warp* n = (Warp*)f;
+            d = p - n->Pos();
+            r = LenSq(d);
+            if (!(r >= n->radiusSq)) {
+                Vec3f q;
+                q = n->frame->m.Transform(*vel);
+                r = fn_8018CF54(r) / n->radius;
+                *vel = q + (*vel - q) * r;
+            }
             break;
         }
-        default:
-            break;
         }
     }
 }

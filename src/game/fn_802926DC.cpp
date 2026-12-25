@@ -2,65 +2,99 @@
 // ppcdiff-run: PPC_FEWVALS=2
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_CMPVALS=1
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
+struct M44 {
+    F32 m[4][4];
+};
+struct M33 {
+    F32 m[3][3];
+    M33(const Vec3f& a, const Vec3f& b, const Vec3f& c)
+    {
+        m[0][0] = a.x; m[0][1] = a.y; m[0][2] = a.z;
+        m[1][0] = b.x; m[1][1] = b.y; m[1][2] = b.z;
+        m[2][0] = c.x; m[2][1] = c.y; m[2][2] = c.z;
+    }
+};
+struct Def { char pad[0x54]; U32 flags; };
+struct Eff {
+    U32 id;
+    U32 fl;
+    S32 kind;
+    GP(Def) def;
+    Vec3f pos;
+    Vec3f vel;
+    char pad28[0x84 - 0x28];
+    F32 radius;
+    F32 f88;
+    F32 angle;
+};
 extern "C" {
 extern S32 lbl_80406020;
-extern Vec3f lbl_803D5780;               // result vector
-extern F32 lbl_803D5FF8[16];           // view matrix
-float fn_8018D424(float);                // sinf
-float fn_8018D25C(float);                // cosf
-float fn_8018CF54(float);                // sqrtf
+extern Vec3f lbl_803D5780;  // result
+extern M44 lbl_803D5FF8;    // view matrix
+float fn_8018D424(float);   // sinf
+float fn_8018D25C(float);   // cosf
+}
+static inline void NormFast(Vec3f& r) { float l = r.Length(); r *= 1.0f / l; }
+static inline float X(const Vec3f& v) { return v.x; }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline Vec3f Cross(const Vec3f& a, const Vec3f& b)
+{
+    Vec3f t;
+    Vec3f& r = t;
+    r.Set(Y(a) * Z(b) - Y(b) * Z(a), -(X(a) * Z(b) - X(b) * Z(a)), X(a) * Y(b) - X(b) * Y(a));
+    return t;
+}
+static inline Vec3f operator*(const Vec3f& v, const M33& M)
+{
+    return Vec3f(v.x * M.m[0][0] + v.y * M.m[1][0] + v.z * M.m[2][0],
+                 v.x * M.m[0][1] + v.y * M.m[1][1] + v.z * M.m[2][1],
+                 v.x * M.m[0][2] + v.y * M.m[1][2] + v.z * M.m[2][2]);
+}
+static inline void Rotate(Vec3f& v, const M33& M) { v = (v * M).Ref(); }
+static inline Vec3f MulBy(Vec3f& v, const M44& M)
+{
+    v.Set(v.x * M.m[0][0] + v.y * M.m[1][0] + v.z * M.m[2][0],
+          v.x * M.m[0][1] + v.y * M.m[1][1] + v.z * M.m[2][1],
+          v.x * M.m[0][2] + v.y * M.m[1][2] + v.z * M.m[2][2]);
+    return v;
 }
 
-// Camera/offset anchor: returns (in lbl_803D5780) the point at distance c[0x84] from c+0x10 in the
-// direction given by angle c[0x8c], interpreted by the mode in the top two bits of c->0xc->0x54:
-// 0 = in the view plane (rows 0/1 of the view matrix), 1 = on the ground plane (x/z), 2 = around the
-// axis c+0x1c (basis built from it), 3 = unchanged.
-extern "C" Vec3f* fn_802926DC(char* c) {
+// Point at distance radius from the effect position in the direction given by angle, interpreted by the mode in the
+// top two bits of the definition's flags: 0 = in the view plane, 1 = on the ground plane, 2 = around the axis vel.
+extern "C" Vec3f* fn_802926DC(Eff* e)
+{
     if (lbl_80406020 == 0) lbl_80406020 = 1;
-    float a = F(float, c, 0x8c);
+    float a = e->angle;
     float s = fn_8018D424(a);
-    float co = fn_8018D25C(a);
-    float r = F(float, c, 0x84);
-    Vec3f p = F(Vec3f, c, 0x10);
-    unsigned mode = F(unsigned, F(char*, c, 0xc), 0x54) & 0xc0000000u;
-    switch (mode) {
-    case 0x40000000u:
-        lbl_803D5780.x = r * s + p.x;
-        lbl_803D5780.z = r * co + p.z;
-        lbl_803D5780.y = p.y;
-        break;
-    case 0x80000000u: {
-        Vec3f v = F(Vec3f, c, 0x1c);
-        if (v.x == 0.0f && v.y == 0.0f && v.z == 0.0f) goto plane;
-        lbl_803D5780.y = 0.0f;
-        lbl_803D5780.z = r * -co;
-        lbl_803D5780.x = r * s;
-        Vec3f n = v * (1.0f / fn_8018CF54(v.x * v.x + v.y * v.y + v.z * v.z));
-        if (n.y < -0.99f) {
-            lbl_803D5780.y = 0.0f;
-            lbl_803D5780.z = r * co;
-            lbl_803D5780.x = r * -s;
-        } else if (n.y < 0.99f) {
-            Vec3f b(0.0f - n.x * n.y, 1.0f - n.y * n.y, 0.0f - n.z * n.y);
-            b = b * (1.0f / fn_8018CF54(b.x * b.x + b.y * b.y + b.z * b.z));
-            Vec3f k(b.y * n.z - n.y * b.z, n.x * b.z - b.x * n.z, b.x * n.y - n.x * b.y);
-            Vec3f o = lbl_803D5780;
-            lbl_803D5780 = Vec3f(o.x * b.x + o.y * n.x + o.z * k.x, o.x * b.y + o.y * n.y + o.z * k.y, o.x * b.z + o.y * n.z + o.z * k.z);
+    float c = fn_8018D25C(a);
+    switch (e->def->flags & 0xc0000000u) {
+    case 0x80000000u:
+        if (X(e->vel) != 0.0f || Y(e->vel) != 0.0f || Z(e->vel) != 0.0f) {
+            lbl_803D5780.Set(e->radius * s, 0.0f, e->radius * -c);
+            Vec3f n = e->vel;
+            NormFast(n);
+            if (!(Y(n) >= -0.99f)) {
+                lbl_803D5780.Set(e->radius * -s, 0.0f, e->radius * c);
+            } else if (!(Y(n) >= 0.99f)) {
+                Vec3f b, k;
+                b = Vec3f(0.0f, 1.0f, 0.0f) - n * Y(n);
+                NormFast(b);
+                k = Cross(b, n);
+                Rotate(lbl_803D5780, M33(b, n, k));
+            }
+            lbl_803D5780 += e->pos;
+            break;
         }
-        lbl_803D5780 = lbl_803D5780 + p;
+    case 0:
+        lbl_803D5780.Set(e->radius * c, e->radius * s, 0.0f);
+        MulBy(lbl_803D5780, lbl_803D5FF8);
+        lbl_803D5780 += e->pos;
         break;
-    }
-    case 0: {
-    plane:
-        float rs = r * s;
-        float rc = r * co;
-        F32* M = lbl_803D5FF8;
-        lbl_803D5780 = Vec3f(rc * M[0] + rs * M[4], rc * M[1] + rs * M[5], rc * M[2] + rs * M[6]);
-        lbl_803D5780 = lbl_803D5780 + p;
+    case 0x40000000u:
+        lbl_803D5780.Set(e->radius * s + X(e->pos), Y(e->pos), e->radius * c + Z(e->pos));
         break;
-    }
     }
     return &lbl_803D5780;
 }

@@ -1,52 +1,92 @@
 // ppcdiff-run: PPC_CMPVALS=1
 // ppcdiff-run: PPC_FEWVALS=2
 // ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" {
-extern char lbl_803D617C[];
-extern const float lbl_8038333C[];
-}
-#define COLLECT(TYPE, CNT, SLOT) \
-    for (unsigned i = 0; i < F(unsigned, lbl_803D617C, 0); i++) { \
-        char* it = F(char**, lbl_803D617C, 0x14)[i]; \
-        if (F(int, it, 0x4c) == (TYPE) && (F(unsigned, it, 0x70) & 1)) { \
-            F(char*, o, (SLOT) + F(int, o, CNT) * 8) = it; \
-            int n = F(int, o, CNT); \
-            F(float, o, (SLOT) + 4 + n * 8) = lbl_8038333C[0]; \
-            F(int, o, CNT) = n + 1; \
-        } \
-    }
-extern "C" void fn_80277740(char* o, unsigned fl)
+#include "math/vec.h"
+struct Light { Vec3f color; F32 a; Vec3f pos; char pad1c[0x30]; S32 type; char pad50[0x20]; U32 flags; };
+struct LightRef {
+    GP(Light) light;
+    F32 dist;
+};
+// Entries are {light, squared distance}, 8 bytes; the arrays are reached by byte offset.
+struct LightSet {
+    S32 f0;
+    U32 nAmbient;
+    LightRef ambient[2];
+    U32 count;
+    LightRef refs[3];
+    U32 count2;
+    LightRef refs2[3];
+    U32 flags;
+};
+struct LightMgr {
+    U32 count, count2, nAmbient, nDir, nPoint;
+    GP(GP(Light)) lights;
+    GP(GP(Light)) lights2;
+    char pad1c[0x14];
+    S32 f30, f34, f38;
+    int Ready() const { int r = 0; if (f30 && f38) r = 1; return r; }
+};
+extern "C" LightMgr lbl_803D617C;
+// Collects the active lights of each kind when there are few enough of them.
+extern "C" void fn_80277740(LightSet* o, U32 mask)
 {
-    F(int, o, 0x34) = 0;
-    F(int, o, 0x50) = 0;
-    F(int, o, 4) = 0;
-    F(int, o, 0x18) = 0;
-    int ok = 0;
-    if (F(int, lbl_803D617C, 0x30))
-        if (F(int, lbl_803D617C, 0x38))
-            ok = 1;
-    if (!ok)
+    o->flags = 0;
+    o->nAmbient = 0;
+    o->count = 0;
+    o->count2 = 0;
+    if (!lbl_803D617C.Ready())
         return;
-    F(unsigned, o, 0x50) |= 8;
-    if (fl & 2) {
-        if (F(unsigned, lbl_803D617C, 8) <= 2) {
-            COLLECT(5, 4, 8)
-            F(unsigned, o, 0x50) |= 1;
+    unsigned i;
+    o->flags |= 8;
+    if (mask & 2) {
+        if (lbl_803D617C.nAmbient <= 2) {
+            for (i = 0; i < lbl_803D617C.count; i++) {
+                Light* l = lbl_803D617C.lights[i];
+                if (l->type == 5 && (l->flags & 1)) {
+                    int ofs = o->nAmbient * 8;
+                    PORT_F(Light*, (char*)o + ofs, 0x8) = l;
+                    U32 n = o->nAmbient;
+                    ofs = n * 8;
+                    PORT_F(F32, (char*)o + ofs, 0xc) = 0.0f;
+                    o->nAmbient = n + 1;
+                }
+            }
+            o->flags |= 1;
         }
     } else
-        F(unsigned, o, 0x50) |= 9;
-    if (fl & 8) {
-        if (F(unsigned, lbl_803D617C, 0x10) <= 3) {
-            COLLECT(0, 0x18, 0x1c)
-            F(unsigned, o, 0x50) |= 2;
+        o->flags |= 1;
+    if (mask & 8) {
+        if (lbl_803D617C.nPoint <= 3) {
+            for (i = 0; i < lbl_803D617C.count; i++) {
+                Light* l = lbl_803D617C.lights[i];
+                if (l->type == 0 && (l->flags & 1)) {
+                    int ofs = o->count * 8;
+                    PORT_F(Light*, (char*)o + ofs, 0x1c) = l;
+                    U32 n = o->count;
+                    ofs = n * 8;
+                    PORT_F(F32, (char*)o + ofs, 0x20) = 0.0f;
+                    o->count = n + 1;
+                }
+            }
+            o->flags |= 2;
         }
     } else
-        F(unsigned, o, 0x50) |= 2;
-    if (fl & 4) {
-        if (F(unsigned, lbl_803D617C, 0xc) > 3)
-            return;
-        COLLECT(4, 0x34, 0x38)
-    }
-    F(unsigned, o, 0x50) |= 4;
+        o->flags |= 2;
+    if (mask & 4) {
+        if (lbl_803D617C.nDir <= 3) {
+            for (i = 0; i < lbl_803D617C.count; i++) {
+                Light* l = lbl_803D617C.lights[i];
+                if (l->type == 4 && (l->flags & 1)) {
+                    int ofs = o->count2 * 8;
+                    PORT_F(Light*, (char*)o + ofs, 0x38) = l;
+                    U32 n = o->count2;
+                    ofs = n * 8;
+                    PORT_F(F32, (char*)o + ofs, 0x3c) = 0.0f;
+                    o->count2 = n + 1;
+                }
+            }
+            o->flags |= 4;
+        }
+    } else
+        o->flags |= 4;
 }

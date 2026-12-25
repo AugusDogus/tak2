@@ -1,4 +1,3 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_FEWVALS=2
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_CMPVALS=1 PPC_POKE=a1+0x264=1,a1+0x40c=0
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_CMPVALS=1 PPC_POKE=a1+0x264=1
@@ -12,153 +11,180 @@
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_RANDDATA=1 PPC_POKE=a1+0x264=1,a1+0x40c=0
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_RANDDATA=1 PPC_POKE=a1+0x264=1
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_RANDDATA=1 PPC_POKE=a1+0x264=0
-#define F(T, p, off) PORT_F(T, p, off)
-#define VEC_ONE 1.0f
+#include "port/types.h"
 #include "math/vec.h"
+struct Flag {
+    U32 bits;
+    Flag() {}
+    Flag(const Flag& o) { bits = o.bits; }
+    void operator|=(const Flag& o) { bits |= o.bits; }
+};
+inline Flag operator|(const Flag& a, const Flag& b) { Flag r; r.bits = a.bits | b.bits; return r; }
+inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+// Returns the difference by value, as operator+= does.
+inline Vec3f operator-=(Vec3f& v, const Vec3f& o) { Vec3f t = v - o; v = t; return t; }
+struct M4 { F32 m[4][4]; Vec3f Pos() const { return Vec3f(m[3][0], m[3][1], m[3][2]); } };
+struct Inst { char pad[0x10]; M4 m; };
+struct Node { char pad[0x28]; Vec3f pos; };                                        // 0x34 bytes
+struct Link { S32 f0; U32 flags; char pad[0x4c]; F32 invLen; char pad2[0xc]; F32 f64; char pad3[4]; };   // 0x6c bytes
+struct Sim {
+    char pad0[8]; S32 count; GP(Node) nodes; char pad1[0x3c - 0x10]; GP(Link) links; F32 f40, f44; Vec3f gravity;
+    char pad2[0x1dc - 0x54];
+    int Count() const { return count; }
+    const Vec3f& Pos(int i) const { return nodes[i].pos; }
+    void SetFlags(int i, U32 f) { if (i >= 0 && i < count) links[i].flags = f; }
+    void Set40(float v) { f40 = v; }
+    void Set44(float v) { f44 = v; }
+    void SetLength(int i, float len) { if (i >= 0 && i < count && !IsZero(len, 1.0f)) links[i].invLen = 1.0f / len; }
+    void Set64(int i, float v) { if (i >= 0 && i < count) links[i].f64 = v; }
+};
+struct Rope {
+    char pad0[0x10]; Flag f10, layer; char pad1[0x64 - 0x18]; Vec3f f64, rate; char pad2[0x80 - 0x7c]; GP(Inst) inst;
+    char pad3[0x128 - 0x84]; U32 f128; char pad4[0x264 - 0x12c]; S32 configured; char pad5[0x40c - 0x268];
+    Sim sim;                                                   // 0x40c
+    S32 flags, state, cur; GP(Vec3f) pts;                      // 0x5e8
+    S32 f5f8, event; F32 delay, timer;
+    S32 slippery, pump, f610, hasTarget;                       // 0x608
+    F32 yaw; S32 swings; F32 dir; F32 swingTime; S32 kick; F32 power; S32 mode;   // 0x618
+};
 extern "C" {
-extern char lbl_803D55F4[], lbl_803D53E4[], lbl_803D5328[];
-extern char lbl_8037D17C[], lbl_8037D188[], lbl_8037D198[], lbl_8037D1A0[], lbl_8037D1AC[], lbl_8037D1B4[], lbl_8037D1C0[], lbl_8037D1CC[];
-extern char lbl_8037D1D8[], lbl_8037D1E0[], lbl_8037D1EC[], lbl_8037D1F8[], lbl_8037D208[], lbl_8037D220[], lbl_8037D234[], lbl_8037D244[];
-extern char lbl_8037D258[], lbl_8037D264[], lbl_8037D278[], lbl_8037D28C[], lbl_8037D2A0[], lbl_8037D2B8[], lbl_8037D2C0[];
-extern F32 lbl_8037D2C8[1], lbl_8037D2CC[1], lbl_8037D2D0[1], lbl_8037D2D4[1], lbl_8037D2D8[1], lbl_8037D2DC[1];
-extern S32 lbl_8040706C, lbl_80405BD8, lbl_80405BE8, lbl_80405BC4, lbl_80405BCC, lbl_80407054, lbl_8040705C, lbl_80407060;
-extern F32 lbl_80406F68;
-int fn_80202138(char*);
-void fn_801E1DFC(char*);
-void fn_801E1E00(char*, const char*);
-char* fn_801E1E58(char*, const char*, const char*);
+extern char lbl_803D55F4[];   // level stream
+extern char lbl_803D53E4[];   // resource manager
+extern char lbl_803D5328[];   // event table
+extern const Flag lbl_8040706C, lbl_80405BD8, lbl_80405BE8, lbl_80405BC4, lbl_80405BCC, lbl_8040705C, lbl_80407060;
+extern const S32 lbl_80407054;
+extern F32 lbl_80406F68;      // pi
+int fn_80202138(Rope*);
+int fn_801E1DFC(char*);
+int fn_801E1E00(char*, const char*);
 int fn_801E1E04(char*, const char*, const char*);
 float fn_801E1E30(char*, const char*, const char*);
+char* fn_801E1E58(char*, const char*, const char*);
 int fn_80190C20(const char*, const char*);   // strcmp
-char* fn_801CC020(char*, const char*, int);
-char* fn_801CBA50(char*, const char*, int, int);
+Vec3f* fn_801CC020(char*, const char*, int);
+Inst* fn_801CBA50(char*, const char*, int, int);
 int fn_8028BF70(char*, const char*);
-void fn_8024FEF0(char*, char*, const char*, int);
-void fn_8020099C(char*, Vec3f*);   // in a2=3
-void fn_8020041C(char*);
-void fn_80207D58(char*, const char*, int);
+int fn_8024FEF0(Sim*, Inst*, const char*, int);
+void fn_8020099C(Rope*, Vec3f*);   // in a2=3
+void fn_8020041C(Rope*);
+int fn_80207D58(Rope*, const char*, int);
 float fn_8018C24C(float, float);
 }
-
-static inline float Atan2(float y, float x) {
-    float z = 0.0f;
-    if (x == z) {
-        if (y == z) return z;
-        if (y > z) return lbl_80406F68 * 0.5f;
-        return -lbl_80406F68 * 0.5f;
-    }
-    return fn_8018C24C(y, x);
+#define ST lbl_803D55F4
+#define MGR lbl_803D53E4
+#define SETTING(key) fn_801E1E58(ST, key, key)
+inline float Atan2(float y, float x)
+{
+    float r;
+    if (x == 0.0f) {
+        if (y == 0.0f) r = 0.0f;
+        else if (!(y <= 0.0f)) r = lbl_80406F68 * 0.5f;
+        else r = -lbl_80406F68 * 0.5f;
+    } else r = fn_8018C24C(y, x);
+    return r;
 }
 
-// Is the setting s the literal text `lit`?
-static inline int Is(const char* s, const char* lit) { return s != 0 && fn_80190C20(s, lit) == 0; }
-
-// Bounds-checked record i of the array object a (count a+8, records at *(a+0x3c), 0x6c bytes each): in range?
-static inline int InRange(char* a, int i) { return i >= 0 && i < F(int, a, 8); }
-static inline char* Rec(char* a, int i) { return F(char*, a, 0x3c) + i * 0x6c; }
-
-// Rope setup of an actor from its settings section: slippery / pump / attach (point or instance) / release options and the
-// target the rope is pulled toward, then the physics object at +0x40c with its per-node defaults. Returns 0 when the
-// actor cannot be set up.
-extern "C" int fn_801FFAF4(char* p) {
-    if (fn_80202138(p) == 0) return 0;
-    F(int, p, 0x128) = lbl_8040706C;
-    F(int, p, 0x5ec) = 2;
-    F(int, p, 0x610) = 1;
-    F(float, p, 0x620) = lbl_8037D2C8[0];
-    F(float, p, 0x624) = lbl_8037D2CC[0];
-    F(int, p, 0x614) = 0;
-    F(int, p, 0x5e8) = 0;
-    F(int, p, 0x608) = 0;
-    F(int, p, 0x60c) = 1;
-    F(int, p, 0x61c) = 0;
-    F(int, p, 0x628) = 0;
+// Rope setup from the level stream section rope_info: options, the point or instance the rope is attached to and the
+// target it is pulled toward, then the simulation with its per-link defaults. Returns 0 when the object cannot be set up.
+extern "C" int fn_801FFAF4(Rope* p)
+{
+    if (!fn_80202138(p)) return 0;
+    p->f128 = lbl_8040706C.bits;
+    p->state = 2;
+    p->flags = 0;
+    p->slippery = 0;
+    p->pump = 1;
+    p->swings = 0;
+    p->kick = 0;
+    p->f610 = 1;
+    p->dir = 1.0f;
+    p->swingTime = 0.0f;
+    p->hasTarget = 0;
     PORT_TEMP0(Vec3f, att);
     PORT_TEMP0(Vec3f, tgt);
-    if (F(int, p, 0x264) != 0) {
-        fn_801E1DFC(lbl_803D55F4);
-        fn_801E1E00(lbl_803D55F4, lbl_8037D17C);
-        int slippery = 0;
-        { char* s = fn_801E1E58(lbl_803D55F4, lbl_8037D188, lbl_8037D188); if (s != 0 && fn_80190C20(s, lbl_8037D198) != 0) slippery = 1; }
-        F(int, p, 0x608) = slippery;
-        int pump = 0;
-        { char* s = fn_801E1E58(lbl_803D55F4, lbl_8037D1A0, lbl_8037D1A0); if (s == 0 || fn_80190C20(s, lbl_8037D1AC) == 0) pump = 1; }
-        F(int, p, 0x60c) = pump;
-        if (Is(fn_801E1E58(lbl_803D55F4, lbl_8037D1B4, lbl_8037D1B4), lbl_8037D1AC)) {
-            char* t = fn_801E1E58(lbl_803D55F4, lbl_8037D1C0, lbl_8037D1C0);
-            char* n = fn_801E1E58(lbl_803D55F4, lbl_8037D1CC, lbl_8037D1CC);
-            if (t != 0 && t[0] != 0 && n != 0 && n[0] != 0) {
-                if (fn_80190C20(t, lbl_8037D1D8) == 0) {
-                    char* r = fn_801CC020(lbl_803D53E4, n, 0);
-                    if (r != 0) { att = F(Vec3f, r, 0); F(int, p, 0x5e8) = 1; }
-                } else if (fn_80190C20(t, lbl_8037D1E0) == 0) {
-                    char* r = fn_801CBA50(lbl_803D53E4, n, 0, 1);
-                    if (r != 0) { att = Vec3f(F(float, r, 0x40), F(float, r, 0x44), F(float, r, 0x48)); F(int, p, 0x5e8) = 1; }
+    if (p->configured) {
+        fn_801E1DFC(ST);
+        fn_801E1E00(ST, "rope_info");
+        { int on = 0; char* s = SETTING("rope_slippery"); if (s && fn_80190C20(s, "False")) on = 1; p->slippery = on; }
+        { char* s = SETTING("rope_pump"); int on = 0; if (!s || !fn_80190C20(s, "True")) on = 1; p->pump = on; }
+        {
+            char* s = SETTING("rope_attach");
+            if (s && !fn_80190C20(s, "True")) {
+                char* type = SETTING("attach_type");
+                char* name = SETTING("attach_name");
+                if (type && *type && name && *name) {
+                    if (!fn_80190C20(type, "point")) {
+                        Vec3f* v = fn_801CC020(MGR, name, 0);
+                        if (v) { att = *v; p->flags = 1; }
+                    } else if (!fn_80190C20(type, "instance")) {
+                        Inst* t = fn_801CBA50(MGR, name, 0, 1);
+                        if (t) { att = t->m.Pos(); p->flags = 1; }
+                    }
+                }
+                p->cur = fn_801E1E04(ST, "attach_node", "attach_node");
+                if (p->cur == 0x7fffffff) p->cur = 0;
+                { char* s = SETTING("attach_event"); if (s && *s) { p->flags |= 8; p->event = fn_8028BF70(lbl_803D5328, s); } }
+                { char* s = SETTING("rope_leave_scene_reset"); if (!s || !fn_80190C20(s, "True")) p->flags |= 4; }
+                {
+                    char* s = SETTING("rope_timed_reset");
+                    if (s && !fn_80190C20(s, "True")) {
+                        p->flags |= 2;
+                        p->delay = fn_801E1E30(ST, "rope_reset_time", "rope_reset_time");
+                        if (p->delay == 3.39e38f) p->delay = 0.0f;
+                    }
+                }
+                { char* s = SETTING("rope_allow_release"); if (!s || !fn_80190C20(s, "True")) p->flags |= 0x10; }
+            }
+        }
+        {
+            char* s = SETTING("rope_target");
+            if (s && !fn_80190C20(s, "True")) {
+                char* type = SETTING("rope_target_type");
+                char* name = SETTING("rope_target_name");
+                if (type && *type && name && *name) {
+                    if (!fn_80190C20(type, "point")) {
+                        Vec3f* v = fn_801CC020(MGR, name, 0);
+                        if (v) { tgt = *v; p->hasTarget = 1; }
+                    } else if (!fn_80190C20(type, "instance")) {
+                        Inst* t = fn_801CBA50(MGR, name, 0, 0);
+                        if (t) { tgt = t->m.Pos(); p->hasTarget = 1; }
+                    }
                 }
             }
-            F(int, p, 0x5f0) = fn_801E1E04(lbl_803D55F4, lbl_8037D1EC, lbl_8037D1EC);
-            if (F(int, p, 0x5f0) == 0x7fffffff) F(int, p, 0x5f0) = 0;
-            { char* s = fn_801E1E58(lbl_803D55F4, lbl_8037D1F8, lbl_8037D1F8);
-              if (s != 0 && s[0] != 0) { F(int, p, 0x5e8) = F(int, p, 0x5e8) | 8; F(int, p, 0x5fc) = fn_8028BF70(lbl_803D5328, s); } }
-            { char* s = fn_801E1E58(lbl_803D55F4, lbl_8037D208, lbl_8037D208); if (s == 0 || fn_80190C20(s, lbl_8037D1AC) == 0) F(int, p, 0x5e8) = F(int, p, 0x5e8) | 4; }
-            if (Is(fn_801E1E58(lbl_803D55F4, lbl_8037D220, lbl_8037D220), lbl_8037D1AC)) {
-                F(int, p, 0x5e8) = F(int, p, 0x5e8) | 2;
-                F(float, p, 0x600) = fn_801E1E30(lbl_803D55F4, lbl_8037D234, lbl_8037D234);
-                if (F(float, p, 0x600) == lbl_8037D2D0[0]) F(float, p, 0x600) = lbl_8037D2CC[0];
-            }
-            { char* s = fn_801E1E58(lbl_803D55F4, lbl_8037D244, lbl_8037D244); if (s == 0 || fn_80190C20(s, lbl_8037D1AC) == 0) F(int, p, 0x5e8) = F(int, p, 0x5e8) | 0x10; }
         }
-        if (Is(fn_801E1E58(lbl_803D55F4, lbl_8037D258, lbl_8037D258), lbl_8037D1AC)) {
-            char* t = fn_801E1E58(lbl_803D55F4, lbl_8037D264, lbl_8037D264);
-            char* n = fn_801E1E58(lbl_803D55F4, lbl_8037D278, lbl_8037D278);
-            if (t != 0 && t[0] != 0 && n != 0 && n[0] != 0) {
-                if (fn_80190C20(t, lbl_8037D1D8) == 0) {
-                    char* r = fn_801CC020(lbl_803D53E4, n, 0);
-                    if (r != 0) { tgt = F(Vec3f, r, 0); F(int, p, 0x614) = 1; }
-                } else if (fn_80190C20(t, lbl_8037D1E0) == 0) {
-                    char* r = fn_801CBA50(lbl_803D53E4, n, 0, 0);
-                    if (r != 0) { tgt = Vec3f(F(float, r, 0x40), F(float, r, 0x44), F(float, r, 0x48)); F(int, p, 0x614) = 1; }
-                }
-            }
-        }
-        int rel = 0;
-        { char* s = fn_801E1E58(lbl_803D55F4, lbl_8037D28C, lbl_8037D28C); if (s != 0 && fn_80190C20(s, lbl_8037D198) != 0) rel = 1; }
-        F(int, p, 0x61c) = rel;
-        if (rel != 0) {
-            float f = fn_801E1E30(lbl_803D55F4, lbl_8037D2A0, lbl_8037D2A0);
-            if (f != lbl_8037D2D0[0]) F(float, p, 0x62c) = f;
+        { int on = 0; char* s = SETTING("rope_autoSwinger"); if (s && fn_80190C20(s, "False")) on = 1; p->swings = on; }
+        if (p->swings) {
+            float f = fn_801E1E30(ST, "rope_autoSwingStrength", "rope_autoSwingStrength");
+            if (f != 3.39e38f) p->power = f;
         }
     }
-    F(int, p, 0x10) = F(int, p, 0x10) | lbl_80405BD8;
-    F(int, p, 0x10) = F(int, p, 0x10) | lbl_80405BE8;
-    F(int, p, 0x14) = lbl_80405BC4 | lbl_80405BCC;
-    float zero = lbl_8037D2CC[0];
-    F(float, p, 0x64) = zero; F(float, p, 0x68) = zero; F(float, p, 0x6c) = zero;
-    F(float, p, 0x70) = zero; F(float, p, 0x74) = zero; F(float, p, 0x78) = zero;
-    char* rope = p + 0x40c;
-    fn_8024FEF0(rope, F(char*, p, 0x80), lbl_8037D2B8, 0);
-    F(float, rope, 0x40) = lbl_8037D2D4[0];
-    F(float, rope, 0x44) = lbl_8037D2C8[0];
-    F(float, p, 0x454) = zero; F(float, p, 0x458) = lbl_8037D2D8[0]; F(float, p, 0x45c) = zero;
-    if (InRange(rope, 0)) { char* r = Rec(rope, 0); F(int, r, 4) = lbl_80407054; }
-    if (InRange(rope, 0)) { char* r = Rec(rope, 0); F(float, r, 0x54) = lbl_8037D2C8[0]; }
-    for (int i = 1; i < F(int, rope, 8); i++) {
-        if (InRange(rope, i)) { char* r = Rec(rope, i); F(int, r, 4) = lbl_8040705C | lbl_80407060; }
-        if (InRange(rope, i)) { char* r = Rec(rope, i); F(float, r, 0x54) = lbl_8037D2C8[0]; }
-        if (InRange(rope, i)) { char* r = Rec(rope, i); F(float, r, 0x64) = lbl_8037D2DC[0]; }
+    p->f10 |= lbl_80405BD8;
+    p->f10 |= lbl_80405BE8;
+    p->layer = lbl_80405BC4 | lbl_80405BCC;
+    Zero(p->f64);
+    Zero(p->rate);
+    int root = 0;
+    fn_8024FEF0(&p->sim, p->inst, "Rope", root);
+    p->sim.Set40(450.0f);
+    p->sim.Set44(1.0f);
+    p->sim.gravity.Set(0.0f, -9.81f, 0.0f);
+    p->sim.SetFlags(root, lbl_80407054);
+    p->sim.SetLength(0, 1.0f);
+    for (int i = 1; i < p->sim.Count(); i++) {
+        p->sim.SetFlags(i, lbl_8040705C.bits | lbl_80407060.bits);
+        p->sim.SetLength(i, 1.0f);
+        p->sim.Set64(i, 0.1f);
     }
-    if ((F(int, p, 0x5e8) & 1) != 0) {
-        int idx = F(int, p, 0x5f0);
-        if (idx <= 0 || idx >= F(int, rope, 8)) F(int, p, 0x5e8) = 0;
+    if (p->flags & 1) {
+        if (p->cur <= 0 || p->cur >= p->sim.Count()) p->flags = 0;
         else fn_8020099C(p, &att);
     }
-    if (F(int, p, 0x614) != 0) {
-        char* b = F(char*, rope, 0xc);
-        Vec3f v(tgt.x - F(float, b, 0x28), tgt.y - F(float, b, 0x2c), tgt.z - F(float, b, 0x30));
-        F(float, p, 0x618) = Atan2(v.x, v.z);
+    if (p->hasTarget) {
+        tgt -= p->sim.Pos(0);
+        p->yaw = Atan2(tgt.x, tgt.z);
     }
     fn_8020041C(p);
-    fn_80207D58(p, lbl_8037D2C0, 0);
-    F(int, p, 0x630) = 0;
+    fn_80207D58(p, "rope", 0);
+    p->mode = 0;
     return 1;
 }

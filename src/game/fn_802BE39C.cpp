@@ -1,93 +1,157 @@
 #include "port/types.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+struct M4;
+extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+struct M4 {
+    F32 m[4][4];
+    M4() {}
+    // *this = a * b for affine matrices
+    void Mul(const M4& a, const M4& b)
+    {
+        PORT_TEMP0(M4, t);
+        float b00 = b.m[0][0];
+        float b10 = b.m[1][0];
+        float b20 = b.m[2][0];
+        float b30 = b.m[3][0];
+        float b01 = b.m[0][1];
+        float b11 = b.m[1][1];
+        float b21 = b.m[2][1];
+        float b31 = b.m[3][1];
+        float b02 = b.m[0][2];
+        float b12 = b.m[1][2];
+        float b22 = b.m[2][2];
+        float b32 = b.m[3][2];
+        float x, y, z;
+        x = a.m[0][0];
+        y = a.m[0][1];
+        z = a.m[0][2];
+        t.m[0][0] = x * b00 + y * b10 + z * b20;
+        t.m[0][1] = x * b01 + y * b11 + z * b21;
+        t.m[0][2] = x * b02 + y * b12 + z * b22;
+        t.m[0][3] = 0.0f;
+        x = a.m[1][0];
+        y = a.m[1][1];
+        z = a.m[1][2];
+        t.m[1][0] = x * b00 + y * b10 + z * b20;
+        t.m[1][1] = x * b01 + y * b11 + z * b21;
+        t.m[1][2] = x * b02 + y * b12 + z * b22;
+        t.m[1][3] = 0.0f;
+        x = a.m[2][0];
+        y = a.m[2][1];
+        z = a.m[2][2];
+        t.m[2][0] = x * b00 + y * b10 + z * b20;
+        t.m[2][1] = x * b01 + y * b11 + z * b21;
+        t.m[2][2] = x * b02 + y * b12 + z * b22;
+        t.m[2][3] = 0.0f;
+        x = a.m[3][0];
+        y = a.m[3][1];
+        z = a.m[3][2];
+        t.m[3][0] = x * b00 + y * b10 + z * b20 + b30;
+        t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
+        t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
+        t.m[3][3] = 1.0f;
+        fn_8000FBA0(this, &t);
+    }
+    M4 operator*(const M4& b) const
+    {
+        PORT_TEMP0(M4, r);
+        r.Mul(*this, b);
+        return r;
+    }
+};
+// TEV state: a display list that is loaded when it changes.
+struct TevState { char dl[0xb14]; S32 dlSize; };
+struct Render { char pad[0x10]; GP(TevState) cur; char pad14[0xc]; S32 locked; };
+struct Prim { S32 first; U16 count, verts; };
+// Index strips of a mesh with the textures and states of its layers.
+struct Strips {
+    GP(Prim) prims;                      // +0x00
+    S32 nPrims;                          // +0x04
+    char pad08[0x28];
+    GP(TevState) tev[8];                 // +0x30
+    S16 tex[8];                          // +0x50
+    U8 wrapS[8], wrapT[8], filter[8], blend[8];   // +0x60
+    GP(char) list;                       // +0x80
+    S32 listSize;                        // +0x84
+};
+struct Verts {
+    U32 flags;                           // +0x00 1 colour, 2 normal
+    S32 uv[8];                           // +0x04
+    char pad24[8];
+    S32 data;                            // +0x2c
+    char pad30[4];
+    U32 layers;                          // +0x34
+    S32 colOfs, pad3c, nrmOfs;           // +0x38
+    S32 uvOfs[8];                        // +0x44
+    char pad64[0x20];
+    S32 frameSize;                       // +0x84 (low byte: stride)
+    S32 drawn;                           // +0x88
+    U8 Stride() const { return ((const U8*)&frameSize)[3]; }
+};
+struct Mesh { GP(Verts) v; };
+struct Inst { GP(Mesh) mesh; char pad04[8]; S32 mode; S32 layers; GP(Strips) s; };
 extern "C" {
-extern GP(char) lbl_804058E4;               // render state (+0x10 current texture, +0x20 lock)
+extern GP(Render) lbl_804058E4;
 extern char lbl_804058E8;
-F32* fn_8000FBA0(F32* d, const F32* s);   // 4x4 matrix copy out a1=16 in a2=16
-void fn_802BE8DC(char* p, char* mesh, int x);
-void fn_802B1920(int, int);
-int fn_802B1C34(int);
+void fn_802BE8DC(Strips*, Verts*, int);
+void fn_802B1920(int, int);              // set render state
+int fn_802B1C34(int);                    // render state value
 void fn_802B23A0(int);
 void fn_802BA2C4(int);
 void fn_802BA170(void);
 void fn_802BA254(void);
-void fn_802B973C(F32*);                // load position matrix in a1=16
-void fn_802BD6CC(char*, int, char*);
-void fn_8031FD50(int, int, int);         // set vertex array pointer
-void fn_802BFDA8(int, int, int, int);
-void fn_802BFEB4(int, int, int);
-void fn_802C00C0(int, int, int);
-void fn_80323820(char*, int);
+void fn_802B973C(const M4*);             // load a 4x4 matrix
+void fn_802BD6CC(Render*, int, char*);   // material colour
+void fn_8031FD50(int, int, unsigned char);          // GXSetArray
+void fn_802BFDA8(unsigned short, int, int, int);    // texture wrap
+void fn_802BFEB4(unsigned short, int, int);         // texture filter
+int fn_802C00C0(unsigned short, int, int);          // bind texture
+void fn_80323820(void*, int);            // GXCallDisplayList
 }
-
-struct M4 { F32 m[16]; };
-
-// o = a * b for affine 4x4 matrices (translation row 3).
-static inline void RowA(F32* o, const F32* a, const F32* b) {
-    o[0] = a[0] * b[0] + a[1] * b[4] + a[2] * b[8];
-    o[1] = a[0] * b[1] + a[1] * b[5] + a[2] * b[9];
-    o[2] = a[0] * b[2] + a[1] * b[6] + a[2] * b[10];
-    o[3] = 0.0f;
+static inline void Load(Render* r, TevState* t)
+{
+    if (!r->locked && r->cur != t) {
+        fn_80323820(t, t->dlSize);
+        r->cur = t;
+    }
 }
-static inline void RowT(F32* o, const F32* a, const F32* b) {
-    o[0] = a[0] * b[0] + a[1] * b[4] + a[2] * b[8] + b[12];
-    o[1] = a[0] * b[1] + a[1] * b[5] + a[2] * b[9] + b[13];
-    o[2] = a[0] * b[2] + a[1] * b[6] + a[2] * b[10] + b[14];
-    o[3] = 1.0f;
-}
-#define MULA(o, a, b) do { RowA((o), (a), (b)); RowA((o) + 4, (a) + 4, (b)); RowA((o) + 8, (a) + 8, (b)); RowT((o) + 12, (a) + 12, (b)); } while (0)
-
-// Draw a model instance: world matrix = a * b is loaded, the vertex arrays are set from the mesh
-// (+0x2c base, +0x84 stride * n) and every material slice with a texture is drawn with its own
-// matrix c[i] and state; marks the mesh as drawn (+0x88).
-extern "C" void fn_802BE39C(char* o, F32* a, F32* b, F32* c, int n) {
-    char* mesh = F(char*, F(char*, o, 0), 0);
-    char* p = F(char*, o, 0x14);
-    if (F(int, p, 4) == 0 || F(int, o, 0) == 0) return;
-    if (F(int, p, 0x80) == 0) fn_802BE8DC(p, mesh, F(int, o, 0xc));
-    M4 T;
-    MULA(T.m, a, b);
-    M4 R;
-    fn_8000FBA0(R.m, T.m);
-    M4 Y = R;
-    M4 Z = Y;
+// Draw a mesh instance: world = a * b, the vertex arrays of frame n, one display list per textured
+// layer with its own texture matrix c[i].
+extern "C" void fn_802BE39C(Inst* o, const M4* a, const M4* b, const M4* c, int n)
+{
+    Verts* v = o->mesh->v;
+    if (o->s->nPrims == 0 || !o->mesh) return;
+    if (!o->s->list) fn_802BE8DC(o->s, v, o->mode);
+    PORT_TEMP0(M4, w);
+    w = *a * *b;
     fn_802B1920(2, 2);
     fn_802B23A0(0);
     fn_802BA2C4(2);
     fn_802BA170();
     fn_802BA2C4(1);
     fn_802BA170();
-    fn_802B973C(Z.m);
+    fn_802B973C(&w);
     int k = 0;
-    if (fn_802B1C34(0x17) == 1 && (F(unsigned, mesh, 0) & 2)) k = 2;
-    if (F(unsigned, mesh, 0) & 1) k |= 1;
+    if (fn_802B1C34(0x17) == 1 && (v->flags & 2)) k = 2;
+    if (v->flags & 1) k |= 1;
     fn_802BD6CC(lbl_804058E4, k, &lbl_804058E8);
-    fn_8031FD50(9, F(int, mesh, 0x2c) + n * F(int, mesh, 0x84), F(unsigned char, mesh, 0x87));
-    fn_8031FD50(0xa, F(int, mesh, 0x2c) + n * F(int, mesh, 0x84) + F(int, mesh, 0x40), F(unsigned char, mesh, 0x87));
-    fn_8031FD50(0xb, F(int, mesh, 0x2c) + n * F(int, mesh, 0x84) + F(int, mesh, 0x38), F(unsigned char, mesh, 0x87));
-    unsigned cnt = F(int, o, 0x10);
-    if (cnt == (unsigned)-1) cnt = F(unsigned, mesh, 0x34);
-    F32* cm = c;
-    for (unsigned i = 0; i < cnt; i++, cm += 16) {
-        if (F(int, mesh, 4 + i * 4) == 0) continue;
-        int hw = F(short, p, 0x50 + i * 2);
-        if (hw == 0) continue;
-        fn_8031FD50(0xd, F(int, mesh, 0x2c) + n * F(int, mesh, 0x84) + F(int, mesh, 0x44 + i * 4), F(unsigned char, mesh, 0x87));
-        fn_802B23A0(0);
-        fn_802BA2C4(2);
-        fn_802B973C(cm);
-        fn_802B1920(3, F(unsigned char, p, 0x78 + i));
-        fn_802BFDA8(F(unsigned short, p, 0x50 + i * 2), F(unsigned char, p, 0x60 + i), F(unsigned char, p, 0x68 + i), 0);
-        fn_802BFEB4(F(unsigned short, p, 0x50 + i * 2), F(unsigned char, p, 0x70 + i), 0);
-        fn_802C00C0(F(unsigned short, p, 0x50 + i * 2), 0, 0);
-        char* s = lbl_804058E4;
-        char* tex = F(char*, p, 0x30 + i * 4);
-        if (F(int, s, 0x20) == 0 && F(char*, s, 0x10) != tex) {
-            fn_80323820(tex, F(int, tex, 0xb14));
-            F(char*, s, 0x10) = tex;
+    fn_8031FD50(9, v->data + n * v->frameSize, v->Stride());
+    fn_8031FD50(0xa, v->data + n * v->frameSize + v->nrmOfs, v->Stride());
+    fn_8031FD50(0xb, v->data + n * v->frameSize + v->colOfs, v->Stride());
+    U32 layers = o->layers == -1 ? v->layers : o->layers;
+    for (U32 i = 0; i < layers; i++) {
+        if (v->uv[i] && o->s->tex[i]) {
+            fn_8031FD50(0xd, v->data + n * v->frameSize + v->uvOfs[i], v->Stride());
+            fn_802B23A0(0);
+            fn_802BA2C4(2);
+            fn_802B973C(&c[i]);
+            fn_802B1920(3, o->s->blend[i]);
+            fn_802BFDA8(o->s->tex[i], o->s->wrapS[i], o->s->wrapT[i], 0);
+            fn_802BFEB4(o->s->tex[i], o->s->filter[i], 0);
+            fn_802C00C0(o->s->tex[i], 0, 0);
+            Load(lbl_804058E4, o->s->tev[i]);
+            fn_80323820(o->s->list, o->s->listSize);
+            v->drawn = 1;
         }
-        fn_80323820(F(char*, p, 0x80), F(int, p, 0x84));
-        F(int, mesh, 0x88) = 1;
     }
     fn_802B23A0(0);
     fn_802BA2C4(2);

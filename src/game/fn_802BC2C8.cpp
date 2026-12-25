@@ -1,306 +1,142 @@
 #include "port/types.h"
 // ppcdiff-run: PPC_FEWVALS=2
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+struct TevGen { S32 type, src, mtx; U8 norm; S32 post; };
+struct TevStage {
+    S32 coord, map, color;               // +0x00 tev order
+    TevGen gen;                          // +0x0c texcoord gen
+    S32 ca, cb, cc, cd;                  // +0x20 colour inputs
+    S32 cop, cbias, cscale;              // +0x30
+    U8 cclamp;                           // +0x3c
+    S32 creg;                            // +0x40
+    S32 aa, ab, ac, ad;                  // +0x44 alpha inputs
+    S32 aop, abias, ascale;              // +0x54
+    U8 aclamp;                           // +0x60
+    S32 areg;                            // +0x64
+    S32 swapRas, swapTex;                // +0x68
+};
+struct TevState {
+    char dl[0x400]; GP(TevState) next; GP(TevState) prev;
+    U8 nStages, nChans, nTex;
+    TevStage st[16];
+    S32 dlSize0, dlSize1, dlSize;
+};
+struct Layer { U16 id; U8 op, b3, b4, b5, b6, flags; char pad[0x20]; };
+struct Key { S32 x0; U8 count, pad5; Layer l[1]; };
+struct Sys { char pad[0x34]; S32 f34; };
 extern "C" {
-extern GP(char) lbl_804058E4;
-void fn_802BC868(void*);
+void fn_802BC868(TevState*);
+void fn_802BC950(TevState*);
+extern GP(Sys) lbl_804058E4;
 int fn_802C0240(int);
-void fn_802BC950(void*);
 }
-#define W(off) F(int, cur, off)
-#define B8(off) F(char, cur, off)
-extern "C" char* fn_802BC2C8(char* o, char* A, char* B, int C, int D)
+// Two texture passes (layers of p, then of q) and the two closing stages.
+extern "C" TevState* fn_802BC2C8(TevState* o, Key* p, Key* q, int flag, int d)
 {
     fn_802BC868(o);
-    int nrec = 0, chan = 0, tcnt = 0, tcc = 0;
-    char* cur = o + 0x40c;
-    for (int pass = 0; pass <= 1; pass++) {
-        char* src;
-        int r23, r15;
-        if (pass == 0) {
-            src = A;
-            r23 = 2;
-            r15 = 4;
+    int n = 0;
+    int hdr = 0, ok = 0, k = 0;
+    TevStage* s = o->st;
+    for (int pass = 0; pass < 2; pass++) {
+        Key* key;
+        int reg, color;
+        if (pass == 0) { key = p; reg = 2; color = 4; }
+        else { key = q; reg = 0; color = 5; }
+        Layer* e = key->l;
+        int a = 0xa, b = 5;
+        int count = key->count;
+        if (count == 0) {
+            s->coord = 0xff; s->map = 0xff; s->color = color;
+            s->gen.type = 0; s->gen.src = 1; s->gen.mtx = 4;
+            s->swapRas = 0; s->swapTex = 0;
+            s->ca = 0xf; s->cb = 0xf; s->cc = 0xf; s->cd = a;
+            s->cop = 0; s->cbias = 0; s->cscale = 0; s->cclamp = 1; s->creg = reg;
+            s->aa = 7; s->ab = 7; s->ac = 7; s->ad = b;
+            s->aop = 0; s->abias = 0; s->ascale = 0; s->aclamp = 1; s->areg = reg;
+            n++;
+            s++;
         } else {
-            src = B;
-            r23 = 0;
-            r15 = 5;
+        while (count) {
+            if ((e->flags & 2) && flag) { s->gen.type = k; s->gen.src = 0; s->gen.mtx = 1; }
+            else { s->gen.type = k; s->gen.src = 1; s->gen.mtx = 4 + hdr++; }
+            int c = 8;
+            if (fn_802C0240(e->id)) {
+                TevStage* t = s++; s->gen = t->gen; t->coord = k; t->map = ok; t->color = color;
+                t->swapRas = 0; t->swapTex = 0;
+                t->ca = 0xf; t->cb = 0xf; t->cc = 0xf; t->cd = c;
+                t->cop = 0; t->cbias = 0; t->cscale = 0; t->cclamp = 1; t->creg = 1;
+                t->aa = 7; t->ab = 7; t->ac = 7; t->ad = b;
+                t->aop = 0; t->abias = 0; t->ascale = 0; t->aclamp = 1; t->areg = 1;
+
+                c = 2; b = 1; ok++; n++;
+            }
+            s->coord = k; s->map = ok; s->color = color;
+            s->swapRas = 0; s->swapTex = 0;
+            switch (e->op) {
+            case 0:
+                break;
+            case 1:
+                s->ca = a; s->cb = c; s->cc = 9; s->cd = 0xf;
+                s->cop = 0; s->cbias = 0; s->cscale = 0; s->cclamp = 1; s->creg = reg;
+                s->aa = 7; s->ab = 7; s->ac = 7; s->ad = b;
+                s->aop = 0; s->abias = 0; s->ascale = 0; s->aclamp = 1; s->areg = reg;
+                break;
+            case 2:
+                s->ca = 0xf; s->cb = 0xf; s->cc = 0xf; s->cd = c;
+                s->cop = 0; s->cbias = 0; s->cscale = 0; s->cclamp = 1; s->creg = reg;
+                s->aa = 7; s->ac = 7; s->ab = 4;
+                s->aop = 0; s->abias = 0; s->ascale = 0; s->aclamp = 1; s->areg = reg;
+                break;
+            case 3:
+                s->ca = 0xf; s->cb = c; s->cc = a; s->cd = 0xf;
+                s->cop = 0; s->cbias = 0; s->cscale = 0; s->cclamp = 1; s->creg = reg;
+                s->aa = 7; s->ab = 4; s->ac = b; s->ad = 7;
+                s->aop = 0; s->abias = 0; s->ascale = 0; s->aclamp = 1; s->areg = reg;
+                break;
+            case 4:
+                s->swapRas = 0x1d;
+                s->ca = a; s->cb = c; s->cc = 0xe; s->cd = 0xf;
+                s->cop = 0; s->cbias = 0; s->cscale = 0; s->cclamp = 1; s->creg = reg;
+                s->aa = 7; s->ab = 7; s->ac = 7; s->ad = b;
+                s->aop = 0; s->abias = 0; s->ascale = 0; s->aclamp = 1; s->areg = reg;
+                break;
+            case 5:
+                s->ca = 0xf; s->cb = 0xf; s->cc = 0xf; s->cd = c;
+                s->cop = 0; s->cbias = 0; s->cscale = 0; s->cclamp = 1; s->creg = reg;
+                s->swapTex = 0x1d;
+                s->aa = 7; s->ab = 7; s->ac = 7; s->ad = 6;
+                s->aop = 0; s->abias = 0; s->ascale = 0; s->aclamp = 1; s->areg = reg;
+                break;
+            case 7:
+                s->ca = a; s->cb = 0xf; s->cc = c; s->cd = 0xf;
+                s->cop = 0; s->cbias = 0; s->cscale = 0; s->cclamp = 1; s->creg = reg;
+                s->aa = 7; s->ab = 4; s->ac = b; s->ad = 7;
+                s->aop = 0; s->abias = 0; s->ascale = 0; s->aclamp = 1; s->areg = reg;
+                break;
+            }
+            n++;
+            ok++;
+            k++;
+            s++;
+            e++;
+            count--;
+            if (pass == 0) { a = 4; b = 2; }
+            else { a = 0; b = 0; }
         }
-        int cnt = F(unsigned char, src, 4);
-        char* sr = src + 6;
-        int r22 = 0xa;
-        int r25 = 5;
-        if (cnt == 0) {
-            W(4) = 0xff;
-            W(0x14) = 4;
-            nrec++;
-            W(0) = 0xff;
-            W(8) = r15;
-            W(0x2c) = r22;
-            W(0x50) = r25;
-            W(0x5c) = 0;
-            W(0x64) = r23;
-            W(0xc) = 0;
-            W(0x10) = 1;
-            W(0x68) = 0;
-            W(0x6c) = 0;
-            W(0x20) = 0xf;
-            W(0x24) = 0xf;
-            W(0x28) = 0xf;
-            W(0x30) = 0;
-            W(0x34) = 0;
-            W(0x38) = 0;
-            B8(0x3c) = 1;
-            W(0x40) = r23;
-            W(0x44) = 7;
-            W(0x48) = 7;
-            W(0x4c) = 7;
-            W(0x54) = 0;
-            W(0x58) = 0;
-            B8(0x60) = 1;
-            cur += 0x70;
-            continue;
         }
-        do {
-            if ((F(unsigned char, sr, 7) & 2) && C) {
-                W(0xc) = chan;
-                W(0x10) = 0;
-                W(0x14) = 1;
-            } else {
-                W(0x14) = tcc + 4;
-                W(0xc) = chan;
-                tcc++;
-                W(0x10) = 1;
-            }
-            int r29 = 8;
-            int ret = fn_802C0240(F(unsigned short, sr, 0));
-            if (ret) {
-                int c0 = W(0xc), c1 = W(0x10), c2 = W(0x14), c3 = W(0x18), c4 = W(0x1c);
-                W(0x2c) = r29;
-                W(0x50) = r25;
-                r29 = 2;
-                W(4) = tcnt;
-                r25 = 1;
-                tcnt++;
-                W(0x7c) = c0;
-                W(0x80) = c1;
-                W(0x84) = c2;
-                W(0x88) = c3;
-                W(0x8c) = c4;
-                W(0) = chan;
-                W(8) = r15;
-                W(0x68) = 0;
-                W(0x6c) = 0;
-                W(0x20) = 0xf;
-                W(0x24) = 0xf;
-                W(0x28) = 0xf;
-                W(0x30) = 0;
-                W(0x34) = 0;
-                W(0x38) = 0;
-                B8(0x3c) = 1;
-                W(0x40) = 1;
-                W(0x44) = 7;
-                W(0x48) = 7;
-                W(0x4c) = 7;
-                W(0x54) = 0;
-                W(0x58) = 0;
-                W(0x5c) = 0;
-                B8(0x60) = 1;
-                W(0x64) = 1;
-                nrec++;
-                cur += 0x70;
-            }
-            W(0) = chan;
-            W(4) = tcnt;
-            W(8) = r15;
-            W(0x68) = 0;
-            W(0x6c) = 0;
-            int kind = F(unsigned char, sr, 2);
-            int tail = 0;
-            if (kind == 1) {
-                W(0x20) = r22;
-                W(0x24) = r29;
-                W(0x28) = 9;
-                W(0x50) = r25;
-                W(0x5c) = 0;
-                B8(0x60) = kind;
-                W(0x2c) = 0xf;
-                W(0x30) = 0;
-                W(0x34) = 0;
-                W(0x38) = 0;
-                B8(0x3c) = 1;
-                W(0x40) = r23;
-                W(0x44) = 7;
-                W(0x48) = 7;
-                W(0x4c) = 7;
-                W(0x54) = 0;
-                W(0x58) = 0;
-                tail = 3;
-            } else if (kind == 2) {
-                W(0x2c) = r29;
-                W(0x5c) = 0;
-                W(0x20) = 0xf;
-                W(0x24) = 0xf;
-                W(0x28) = 0xf;
-                W(0x30) = 0;
-                W(0x34) = 0;
-                W(0x38) = 0;
-                B8(0x3c) = 1;
-                W(0x40) = r23;
-                W(0x44) = 7;
-                W(0x4c) = 7;
-                tail = 2;
-            } else if (kind == 3) {
-                W(0x24) = r29;
-                W(0x28) = r22;
-                W(0x4c) = r25;
-                W(0x5c) = 0;
-                W(0x20) = 0xf;
-                W(0x2c) = 0xf;
-                W(0x30) = 0;
-                W(0x34) = 0;
-                W(0x38) = 0;
-                B8(0x3c) = 1;
-                W(0x40) = r23;
-                W(0x44) = 7;
-                W(0x48) = 4;
-                W(0x50) = 7;
-                tail = 1;
-            } else if (kind == 4) {
-                W(0x28) = 0xe;
-                W(0x20) = r22;
-                W(0x24) = r29;
-                W(0x50) = r25;
-                W(0x5c) = 0;
-                W(0x68) = 0x1d;
-                W(0x2c) = 0xf;
-                W(0x30) = 0;
-                W(0x34) = 0;
-                W(0x38) = 0;
-                B8(0x3c) = 1;
-                W(0x40) = r23;
-                W(0x44) = 7;
-                W(0x48) = 7;
-                W(0x4c) = 7;
-                tail = 1;
-            } else if (kind == 5) {
-                W(0x2c) = r29;
-                W(0x50) = 6;
-                W(0x5c) = 0;
-                W(0x20) = 0xf;
-                W(0x24) = 0xf;
-                W(0x28) = 0xf;
-                W(0x30) = 0;
-                W(0x34) = 0;
-                W(0x38) = 0;
-                B8(0x3c) = 1;
-                W(0x40) = r23;
-                W(0x6c) = 0x1d;
-                W(0x44) = 7;
-                W(0x48) = 7;
-                W(0x4c) = 7;
-                tail = 1;
-            } else if (kind == 7) {
-                W(0x20) = r22;
-                W(0x28) = r29;
-                W(0x4c) = r25;
-                W(0x50) = kind;
-                W(0x5c) = 0;
-                W(0x24) = 0xf;
-                W(0x2c) = 0xf;
-                W(0x30) = 0;
-                W(0x34) = 0;
-                W(0x38) = 0;
-                B8(0x3c) = 1;
-                W(0x40) = r23;
-                W(0x44) = kind;
-                W(0x48) = 4;
-                tail = 1;
-            }
-            if (tail == 3) {
-                W(0x64) = r23;
-            } else if (tail == 2) {
-                W(0x48) = 4;
-                W(0x54) = 0;
-                W(0x58) = 0;
-                B8(0x60) = 1;
-            } else if (tail == 1) {
-                W(0x54) = 0;
-                W(0x58) = 0;
-                B8(0x60) = 1;
-            }
-            nrec++;
-            tcnt++;
-            chan++;
-            cur += 0x70;
-            sr += 0x28;
-            cnt--;
-            if (pass == 0) {
-                r22 = 4;
-                r25 = 2;
-            } else {
-                r22 = 0;
-                r25 = 0;
-            }
-        } while (cnt != 0);
     }
-    W(0x10) = 1;
-    W(0x24) = 0;
-    W(4) = 0xff;
-    W(8) = 4;
-    nrec += 2;
-    W(0x14) = 4;
-    W(0x20) = 4;
-    W(0x28) = 1;
-    W(0x30) = 0;
-    W(0x34) = 0;
-    W(0x38) = 0;
-    B8(0x3c) = 1;
-    W(0x40) = 0;
-    W(0x54) = 0;
-    W(0x58) = 0;
-    W(0x5c) = 0;
-    B8(0x60) = 1;
-    W(0x64) = 0;
-    W(0) = 0xff;
-    W(0xc) = chan;
-    W(0x2c) = 0xf;
-    W(0x44) = 7;
-    W(0x48) = 7;
-    W(0x4c) = 7;
-    W(0x50) = 2;
-    cur += 0x70;
-    W(0) = 0xff;
-    W(0x10) = 1;
-    W(0x68) = 0;
-    W(4) = 0xff;
-    W(0x14) = 4;
-    W(8) = 4;
-    W(0x20) = 0xf;
-    W(0x24) = 0xf;
-    W(0xc) = chan;
-    W(0x28) = 0xf;
-    B8(0x60) = 1;
-    B8(0x3c) = 1;
-    W(0x64) = 0;
-    W(0x6c) = 0x1c;
-    W(0x4c) = 6;
-    W(0x50) = 7;
-    W(0x2c) = 0;
-    W(0x30) = 0;
-    W(0x34) = 0;
-    W(0x38) = 0;
-    W(0x40) = 0;
-    W(0x44) = 7;
-    W(0x48) = 0;
-    W(0x54) = 0;
-    W(0x58) = 0;
-    W(0x5c) = 0;
-    F(char, o, 0x408) = nrec;
-    F(char, o, 0x409) = chan;
-    F(char, o, 0x40a) = 2;
-    F(int, o, 0xb0c) = F(int, lbl_804058E4, 0x34);
-    F(int, o, 0xb10) = D;
+    s->coord = 0xff; s->map = 0xff; s->color = 4;
+    s->gen.type = k; s->gen.src = 1; s->gen.mtx = 4;
+    s->ca = 4; s->cb = 0; s->cc = 1; s->cd = 0xf;
+    s->cop = 0; s->cbias = 0; s->cscale = 0; s->cclamp = 1; s->creg = 0;
+    s->aa = 7; s->ab = 7; s->ac = 7; s->ad = 2;
+    s->aop = 0; s->abias = 0; s->ascale = 0; s->aclamp = 1; s->areg = 0;
+    n++;
+    s++;
+    s->coord = 0xff; s->map = 0xff; s->color = 4;
+    s->gen.type = k; s->gen.src = 1; s->gen.mtx = 4;
+    s->swapRas = 0; s->ca = 0xf; s->cb = 0xf; s->cc = 0xf; s->cd = 0; s->cop = 0; s->cbias = 0; s->cscale = 0; s->cclamp = 1; s->creg = 0; s->swapTex = 0x1c; s->aa = 7; s->ab = 0; s->ac = 6; s->ad = 7; s->aop = 0; s->abias = 0; s->ascale = 0; s->aclamp = 1; s->areg = 0;
+    n++; o->nStages = n; o->nChans = k; o->nTex = 2;
+    o->dlSize0 = lbl_804058E4->f34; o->dlSize1 = d;
     fn_802BC950(o);
     return o;
 }

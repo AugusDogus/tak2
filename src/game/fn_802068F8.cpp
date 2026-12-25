@@ -1,18 +1,20 @@
 #include "port/types.h"
-extern "C" { extern const F32 lbl_8037DC24[]; extern const F32 lbl_8037DC28[]; void fn_8020679C(void* o, void* v); }
-struct V { F32 x, y, z; };
-extern "C" void fn_802068F8(char* o, V* src) {
-    V v;
-    F32* d = (F32*)(o + 0x2d0);
-    F32* a = (F32*)(o + 0x2c4);
-    v.x = a[0] / d[0];
-    v.y = a[1] / d[1];
-    v.z = a[2] / d[2];
-    float one = lbl_8037DC24[0];
-    float eps = lbl_8037DC28[0];
-    if (__builtin_fabsf(v.x - one) < eps) v.x = one;
-    if (__builtin_fabsf(v.y - one) < eps) v.y = one;
-    if (__builtin_fabsf(v.z - one) < eps) v.z = one;
-    *(V*)d = *src;
+struct V3 {
+    F32 x, y, z;
+    void Set(float a, float b, float c) { x = a; y = b; z = c; }
+};
+inline void SetDiv(V3& v, const V3& a, const V3& b) { v.Set(a.x / b.x, a.y / b.y, a.z / b.z); }
+struct O { char pad[0x2c4]; V3 size; V3 base; };
+extern "C" void fn_8020679C(O* o, V3* v);
+// Rescales from the current size over the base size (a factor next to 1 becomes 1), after which *src is the new base.
+extern "C" void fn_802068F8(O* o, V3* src)
+{
+    V3 v;
+    V3& r = v;
+    SetDiv(r, o->size, o->base);
+    if (__builtin_fabsf(r.x - 1.0f) < 1e-7f) r.x = 1.0f;
+    if (__builtin_fabsf(r.y - 1.0f) < 1e-7f) r.y = 1.0f;
+    if (__builtin_fabsf(r.z - 1.0f) < 1e-7f) r.z = 1.0f;
+    o->base = *src;
     fn_8020679C(o, &v);
 }

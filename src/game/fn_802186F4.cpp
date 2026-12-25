@@ -1,56 +1,48 @@
 #include "port/types.h"
 // ppcdiff-run: PPC_FEWVALS=2
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+struct Actor { char p0[0x34]; Vec3f pos; F32 rot[9]; Vec3f vel; };
+struct ChaseCamera {
+    char p0[0x10];
+    Vec3f eye, wantedEye, look;
+    GP(Actor) target;
+    F32 closest, minDist, maxDist, fullSpeed, eyeHeight, lookHeight;
+    char view[0x30];
+};
 extern "C" {
-extern const F32 lbl_8037F290[];
-extern char lbl_803D6148[];
-void fn_8021428C(Vec3f*, Vec3f*, void*, void*);  // in a1=3 a2=3
+extern Vec3f lbl_803D6148;
+int fn_8021428C(void*, Vec3f*, Vec3f*, void*);  // in a1=3 a2=3
 }
-extern "C" void fn_802186F4(char* o, void* arg)
+static inline Vec3f operator-=(Vec3f& a, const Vec3f& b) { Vec3f t = a - b; a = t; return t; }
+static inline void AddY(Vec3f& v, float y) { v.y += y; }
+static inline void NormFast(Vec3f& r) { float l = r.Length(); r *= 1.0f / l; }
+// Keeps the camera between the minimum and the speed dependent maximum distance from the target.
+extern "C" void fn_802186F4(ChaseCamera* o, void* out)
 {
-    char* T = F(char*, o, 0x34);
-    if (!T)
-        return;
-    Vec3f tp = F(Vec3f, T, 0x34);
-    tp.y = tp.y + F(float, o, 0x48);
-    Vec3f c = F(Vec3f, o, 0x10);
-    Vec3f d(c.x - tp.x, c.y - tp.y, c.z - tp.z);
-    c = d;
-    Vec3f d2 = c;
-    float len = d2.Length();
-    Vec3f vel = F(Vec3f, T, 0x64);
-    float len2 = vel.Length();
-    float s;
-    if (len2 > F(float, o, 0x44))
-        s = lbl_8037F290[0];
-    else
-        s = len2 / F(float, o, 0x44);
-    float lo = F(float, o, 0x3c);
-    float dist = (F(float, o, 0x40) - lo) * s + lo;
-    if (len > dist) {
-        float l2 = Vec3f(c).Length();
-        float inv = lbl_8037F290[0] / l2;
-        Vec3f n(c.x * inv, c.y * inv, c.z * inv);
-        c = n;
-        Vec3f m(c.x * dist, c.y * dist, c.z * dist);
-        c = m;
-        Vec3f r(c.x + tp.x, c.y + tp.y, c.z + tp.z);
-        F(Vec3f, o, 0x10) = r;
-    } else if (len < F(float, o, 0x38)) {
-        float l2 = Vec3f(c).Length();
-        float inv = lbl_8037F290[0] / l2;
-        float mn = F(float, o, 0x38);
-        Vec3f n(c.x * inv, c.y * inv, c.z * inv);
-        c = n;
-        Vec3f m(c.x * mn, c.y * mn, c.z * mn);
-        c = m;
-        Vec3f r(c.x + tp.x, c.y + tp.y, c.z + tp.z);
-        F(Vec3f, o, 0x10) = r;
+    if (!o->target) return;
+    Vec3f p = o->target->pos;
+    AddY(p, o->eyeHeight);
+    Vec3f d = o->eye;
+    d -= p;
+    float len = d.Length();
+    float speed = o->target->vel.Length();
+    float t;
+    if (!(speed <= o->fullSpeed)) t = 1.0f;
+    else t = speed / o->fullSpeed;
+    float dist = o->maxDist - o->minDist;
+    dist = dist * t + o->minDist;
+    if (!(len <= dist)) {
+        NormFast(d);
+        d *= dist;
+        o->eye = d + p;
+    } else if (!(len >= o->closest)) {
+        NormFast(d);
+        d *= o->closest;
+        o->eye = d + p;
     }
-    Vec3f q = F(Vec3f, F(char*, o, 0x34), 0x34);
-    q.y = q.y + F(float, o, 0x4c);
-    F(Vec3f, o, 0x1c) = F(Vec3f, o, 0x10);
-    F(Vec3f, o, 0x28) = q;
-    fn_8021428C((Vec3f*)(o + 0x50), &q, lbl_803D6148, arg);
+    Vec3f look = o->target->pos;
+    AddY(look, o->lookHeight);
+    o->wantedEye = o->eye;
+    o->look = look;
+    fn_8021428C(o->view, &look, &lbl_803D6148, out);
 }

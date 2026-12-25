@@ -1,101 +1,86 @@
 #include "port/types.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
-extern "C" {
-extern F32 lbl_80383CC4[];             // 0.0f
-float fn_802955AC(char* o, int arg, F32* box, float v);   // slide a velocity component against the box; in a3=6
-}
+struct Box {
+    Vec3f lo, hi;
+};
+struct Emitter {
+    U32 id;
+    U32 flags;
+    S32 kind;
+    U16 tex;
+    GP(Vec3f) anchor;
+    Vec3f pos;
+    Vec3f boxPos;
+    char pad2c[0xc8 - 0x2c];
+    F32 margin;
+    F32 maxY;
+    Box box;
+    Vec3f carry;
+};
+extern "C" float fn_802955AC(Emitter* e, int side, Box* b, float carry);  // fills a box with particles
+inline bool operator==(const Vec3f& a, const Vec3f& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
+static inline float Min(float a, float b) { if (b < a) return b; return a; } static inline float Max(float a, float b) { if (b > a) return b; return a; }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+static inline void SetZ(Vec3f& v, float z) { v.z = z; }
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
 
-struct Box6 { Vec3f lo; Vec3f hi; };
-
-static inline int Eq3(const Vec3f& a, const Vec3f& b) {
-    if (a.x == b.x) {
-        if (a.y == b.y) return a.z == b.z;
-    }
-    return 0;
-}
-
-// Per-frame bounds update of a moving object o: if its position (o->0x10) changed since the last
-// frame build the new box (+-margin around it, y capped at +0xcc). For every face where the new box
-// grew past the old one (+0xd0 lo / +0xdc hi) the contact handler gets a copy of the running box
-// with the opposite lower/upper bound pushed to the old face and adjusts that velocity component
-// (+0xe8); the running box face is then set back to the old one. With flag 0x800 the velocity is
-// reset instead. The new box and position are stored.
-extern "C" void fn_80295050(char* o, int arg) {
-    Vec3f* pos = F(Vec3f*, o, 0x10);
-    Vec3f* last = (Vec3f*)(o + 0x20);
-    if (Eq3(*pos, *last)) return;
-    Vec3f m3(F(float, o, 0xc8), F(float, o, 0xc8), F(float, o, 0xc8));
-    unsigned fl = F(unsigned, o, 4) | 0x400;
-    F(unsigned, o, 4) = fl;
-    Box6 L;
-    L.hi = *F(Vec3f*, o, 0x10) + m3;
-    L.lo = *F(Vec3f*, o, 0x10) - m3;
-    float r = F(float, o, 0xcc);
-    if (r < L.hi.y) L.hi.y = r;
-    if (r < L.lo.y) L.lo.y = r;
-    Vec3f* v = (Vec3f*)(o + 0xe8);
-    Vec3f* oldLo = (Vec3f*)(o + 0xd0);
-    Vec3f* oldHi = (Vec3f*)(o + 0xdc);
-    if (fl & 0x800) {
-        fn_802955AC(o, arg, (F32*)&L, lbl_80383CC4[0]);
-        F(unsigned, o, 4) = F(unsigned, o, 4) & ~0x800u;
-        v->x = lbl_80383CC4[0];
-        v->y = lbl_80383CC4[0];
-        v->z = lbl_80383CC4[0];
+// Rain-like emitter: fills a box around the anchor with particles. When the anchor moved, only the slabs that are new
+// since the last frame are filled; the unused fraction of a particle is carried over per axis.
+extern "C" void fn_80295050(Emitter* e, int side)
+{
+    if (*e->anchor == e->boxPos) return;
+    Vec3f ext(e->margin, e->margin, e->margin);
+    Box now;
+    e->flags |= 0x400;
+    now.hi = *e->anchor + ext;
+    now.lo = *e->anchor - ext;
+    now.hi.y = Min(now.hi.y, e->maxY);
+    now.lo.y = Min(now.lo.y, e->maxY);
+    if (e->flags & 0x800) {
+        fn_802955AC(e, side, &now, 0.0f);
+        e->flags &= ~0x800;
+        Zero(e->carry);
     } else {
-        Box6 W = L;
-        Box6 t;
-        if (L.hi.y > oldHi->y) {
-            t = W;
-            float c = oldHi->y;
-            if (t.lo.y > c) c = t.lo.y;
-            t.lo.y = c;
-            v->y = fn_802955AC(o, arg, (F32*)&t, v->y);
-            W.hi.y = oldHi->y;
+        Box rest = now;
+        if (Y(now.hi) > Y(e->box.hi)) {
+            Box b = rest;
+            b.lo.y = Max(Y(e->box.hi), b.lo.y);
+            SetY(e->carry, fn_802955AC(e, side, &b, Y(e->carry)));
+            rest.hi.y = Y(e->box.hi);
         }
-        if (L.lo.y < oldLo->y) {
-            t = W;
-            float c = oldLo->y;
-            if (t.hi.y < c) c = t.hi.y;
-            t.hi.y = c;
-            v->y = fn_802955AC(o, arg, (F32*)&t, v->y);
-            W.lo.y = oldLo->y;
+        if (Y(now.lo) < Y(e->box.lo)) {
+            Box b = rest;
+            b.hi.y = Min(Y(e->box.lo), b.hi.y);
+            SetY(e->carry, fn_802955AC(e, side, &b, Y(e->carry)));
+            rest.lo.y = Y(e->box.lo);
         }
-        if (L.hi.x > oldHi->x) {
-            t = W;
-            float c = oldHi->x;
-            if (t.lo.x > c) c = t.lo.x;
-            t.lo.x = c;
-            v->x = fn_802955AC(o, arg, (F32*)&t, v->x);
-            W.hi.x = oldHi->x;
+        if (now.hi.x > e->box.hi.x) {
+            Box b = rest;
+            b.lo.x = Max(e->box.hi.x, b.lo.x);
+            e->carry.x = fn_802955AC(e, side, &b, e->carry.x);
+            rest.hi.x = e->box.hi.x;
         }
-        if (L.lo.x < oldLo->x) {
-            t = W;
-            float c = oldLo->x;
-            if (t.hi.x < c) c = t.hi.x;
-            t.hi.x = c;
-            v->x = fn_802955AC(o, arg, (F32*)&t, v->x);
-            W.lo.x = oldLo->x;
+        if (now.lo.x < e->box.lo.x) {
+            Box b = rest;
+            b.hi.x = Min(b.hi.x, e->box.lo.x);
+            e->carry.x = fn_802955AC(e, side, &b, e->carry.x);
+            rest.lo.x = e->box.lo.x;
         }
-        if (L.hi.z > oldHi->z) {
-            t = W;
-            float c = oldHi->z;
-            if (t.lo.z > c) c = t.lo.z;
-            t.lo.z = c;
-            v->z = fn_802955AC(o, arg, (F32*)&t, v->z);
-            W.hi.z = oldHi->z;
+        if (Z(now.hi) > Z(e->box.hi)) {
+            Box b = rest;
+            b.lo.z = Max(b.lo.z, Z(e->box.hi));
+            SetZ(e->carry, fn_802955AC(e, side, &b, Z(e->carry)));
+            rest.hi.z = Z(e->box.hi);
         }
-        if (L.lo.z < oldLo->z) {
-            t = W;
-            float c = oldLo->z;
-            if (t.hi.z < c) c = t.hi.z;
-            t.hi.z = c;
-            v->z = fn_802955AC(o, arg, (F32*)&t, v->z);
-            W.lo.z = oldLo->z;
+        if (Z(now.lo) < Z(e->box.lo)) {
+            Box b = rest;
+            b.hi.z = Min(b.hi.z, Z(e->box.lo));
+            SetZ(e->carry, fn_802955AC(e, side, &b, Z(e->carry)));
+            rest.lo.z = Z(e->box.lo);
         }
     }
-    *oldLo = L.lo;
-    *oldHi = L.hi;
-    *last = *F(Vec3f*, o, 0x10);
+    e->box = now;
+    e->boxPos = *e->anchor;
 }

@@ -1,181 +1,202 @@
-#include "port/types.h"
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+struct M4 { F32 m[4][4]; };
+struct Geo { char pad0[2]; U16 flags; };
+struct Pose { char pad0[0x10]; S32 count; };
+struct Actor { char pad0[0xb0]; S32 lit; char padb4[0x14]; F32 glow; };
+struct Extra { S32 f0; S32 slots[2]; S32 fc; S32 f10; S32 ref; GP(Actor) actor; };
+struct LightSet { char pad0[0x50]; U32 flags; };
+struct Anim { char pad0[0xe]; U16 flags; };
+struct LightMgr {
+    U32 count, count2, nAmbient, nDir, nPoint;
+    char pad14[0x1c];
+    S32 f30, f34, f38;
+    int Ready() const { int r = 0; if (f30 && f38) r = 1; return r; }
+};
+struct Inst {
+    U8 b0, b1;
+    U16 flags;
+    GP(void) mats[2];
+    GP(Pose) pose;          // 0x0c
+    M4 mtx;                 // 0x10
+    char pad50[0x10];
+    Vec3f lo, hi;           // 0x60, 0x6c
+    GP(void) model;         // 0x78
+    char pad7c[0x10];
+    F32 alpha;              // 0x8c
+    GP(Anim) anim;          // 0x90
+    GP(Extra) extra;        // 0x94
+    char pad98[2];
+    U16 lit;                // 0x9a
+    char pad9c[4];
+    GP(LightSet) lights;    // 0xa0
+    F32 lightScale;         // 0xa4
+    U32 Bits() const { return *(U32*)this; }
+    int Posed() const { int r = 0; if (pose && pose->count) r = 1; return r; }
+    Vec3f Center() const { return (hi + lo) * 0.5f; }
+};
+struct Lods { GP(Geo) geo[2]; };
 extern "C" {
-extern S32 lbl_803D6A94, lbl_804057F4, lbl_804057E8, lbl_804057E4;
-extern char lbl_803D617C[];
-extern F32 lbl_803D6038[];
-extern const F32 lbl_80383250[];
-extern const F32 lbl_80383254[];
-extern const F32 lbl_80383258[];
-extern const F32 lbl_8038325C[];
-extern const F32 lbl_80383260[];
+extern S32 lbl_803D6A94[];
+extern GP(Inst) lbl_804057E4;
+extern S32 lbl_804057E8;
+extern S32 lbl_804057F4;
+extern LightMgr lbl_803D617C;
+extern M4 lbl_803D6038;
 void fn_802B1920(int, int);
 int fn_802B1F64(float);
-void fn_80276178(void*);
-void fn_8023C8D4(void*);
-struct Ret3 { F32 x, y, z; };   // 3-float result returned by value (the callee's definition)
-Ret3 fn_8023C7B0(void*);   // returns by value like its definition (was an out pointer; host ABI, 2026-10-07)  // out a1=3
-void fn_8028AC1C(void*, float);
-void fn_80277740(void*, int);
-void fn_80277998(void*, Vec3f*, int, int);
-void fn_80277F80(void*, float, float, int);
-void fn_80278618(void*, int, Vec3f*, int);
-void fn_802BA708(Vec3f*);
-void fn_8027933C(void*, int);
-void fn_802768FC(void*, float, void*);
-void fn_80275E7C(void*, float, S32*, F32*, GP(void)*);  // out a2=1 a3=1 a4=2
+void fn_80276178(Inst*);
+void fn_8023C8D4(Actor*);
+Vec3f fn_8023C7B0(Actor*);
+void fn_8028AC1C(Vec3f, float);
+void fn_80277740(LightSet*, U32);
+void fn_80277998(LightSet*, Vec3f*, U32, int);
+void fn_80277F80(LightSet*, int, float, float);
+void fn_80278618(LightSet*, int, Vec3f*, U32);
+void fn_802BA708(Vec3f);
+void fn_8027933C(LightMgr*, int);
+void fn_802768FC(Inst*, float, M4*);
+void fn_80275E7C(Inst*, float, S32*, F32*, Lods*);
 int fn_802993EC(void);
-void fn_802B74D4(void*);
+void fn_802B74D4(Anim*);
 void fn_802B23A0(int);
 void fn_802BA2C4(int);
-void* fn_802B7538(void*);
-void fn_802B973C(void*);
+M4* fn_802B7538(Anim*);
+void fn_802B973C(M4*);
 void fn_802B96B4(void);
 void fn_802B1D28(int);
 void fn_802B1D44(int);
-void fn_802B410C(void*, void*, int, int);
+void fn_802B410C(Geo*, M4*, void*, Pose*);
 void fn_8028AC74(void);
 }
-extern "C" void fn_80276990(char* o, float dt)
+// Hands the geometry to the renderer with the z write flag set.
+#define SUBMIT_GEO(o, g, m, level, zwrite) \
+    do { \
+        fn_802B1920(6, zwrite); \
+        fn_802B410C(g, m, o->mats[level], o->pose); \
+    } while (0)
+// Draws the geometry and puts the render states back.
+#define DRAW_GEO(o, g, m, level, zwrite, stencil) \
+    do { \
+        SUBMIT_GEO(o, g, m, level, zwrite); \
+        if (stencil) \
+            fn_802B1D44(3); \
+        fn_802B1920(6, 1); \
+        fn_802B1920(7, fn_802B1F64(0.0f)); \
+        fn_802B1920(8, fn_802B1F64(1.0f)); \
+        fn_802B1920(0x1a, fn_802B1F64(1.0f)); \
+    } while (0)
+// Draws an instance at distance dist: lights, fade, both levels of detail while they blend.
+extern "C" void fn_80276990(Inst* o, float dist)
 {
-    lbl_804057E4 = (int)o;
-    F(int, F(char*, o, 0x94), 0xc) = lbl_803D6A94;
-    fn_802B1920(1, ((F(unsigned short, o, 2) ^ 2) >> 1) & 1);
-    float f28 = F(float, o, 0x8c);
-    if (f28 == lbl_80383250[0])
+    lbl_804057E4 = o;
+    o->extra->fc = lbl_803D6A94[0];
+    fn_802B1920(1, !(o->flags & 2));
+    float alpha = o->alpha;
+    if (alpha == 0.0f)
         return;
-    F32* r23 = (F32*)(o + 0x10);
-    fn_802B1920(9, ((F(unsigned short, o, 2) ^ 0x40) >> 6) & 1);
-    fn_802B1920(0x10, ((F(unsigned short, o, 2) ^ 0x200) >> 9) & 1);
-    if (F(unsigned, o, 0) & 0x8010) {
+    M4* m = &o->mtx;
+    fn_802B1920(9, !(o->flags & 0x40));
+    fn_802B1920(0x10, !(o->flags & 0x200));
+    if (o->Bits() & 0x8010) {
         fn_80276178(o);
-        r23 = lbl_803D6038;
+        m = &lbl_803D6038;
     }
-    int r20 = 0;
-    char* par = 0;
-    char* pp = F(char*, F(char*, o, 0x94), 0x18);
-    if (pp) {
-        par = pp;
-        if (F(int, par, 0xb0)) {
-            r20 = 1;
-            fn_8023C8D4(par);
-            Vec3f buf;
-            *(Ret3*)&buf = fn_8023C7B0(par);
-            fn_8028AC1C(&buf, F(float, par, 0xc8));
+    int glow = 0;
+    Actor* a = 0;
+    if (o->extra->actor) {
+        a = o->extra->actor;
+        if (a->lit) {
+            glow = 1;
+            fn_8023C8D4(a);
+            fn_8028AC1C(fn_8023C7B0(a), a->glow);
         }
     }
-    int c = F(int, lbl_803D617C, 0x30) != 0 && F(int, lbl_803D617C, 0x38) != 0;
-    if (c) {
-        if (F(int, o, 0xa0) && (F(unsigned short, o, 0x9a) & 1)) {
+    if (lbl_803D617C.Ready()) {
+        if (o->lights && (o->lit & 1)) {
             lbl_804057F4 = 0;
             fn_802B1920(0x17, 1);
-            char* q = F(char*, o, 0xa0);
-            if (!(F(unsigned, q, 0x50) & 8))
-                fn_80277740(q, F(unsigned short, o, 0x9a));
-            char* p = F(char*, o, 0xc);
-            int r28 = (p && F(int, p, 0x10)) ? 1 : 0;
-            int r26 = (p && F(int, p, 0x10)) ? 1 : 0;
-            Vec3f sum(F(float, o, 0x6c) + F(float, o, 0x60), F(float, o, 0x70) + F(float, o, 0x64), F(float, o, 0x74) + F(float, o, 0x68));
-            Vec3f half(sum.x * lbl_80383254[0], sum.y * lbl_80383254[0], sum.z * lbl_80383254[0]);
-            Vec3f hc = half;
-            fn_80277998(F(char*, o, 0xa0), &hc, F(unsigned short, o, 0x9a), r28);
-            fn_80277F80(F(char*, o, 0xa0), F(float, o, 0xa4), dt, r26);
-            fn_80278618(F(char*, o, 0xa0), r28, &hc, F(unsigned short, o, 0x9a));
-            if (r20) {
-                Vec3f b2;
-                *(Ret3*)&b2 = fn_8023C7B0(par);
-                fn_802BA708(&b2);
-            }
-        } else if (lbl_804057F4 == 0) {
-            fn_8027933C(lbl_803D617C, 0);
+            if (!(o->lights->flags & 8))
+                fn_80277740(o->lights, o->lit);
+            int posed = o->Posed();
+            int near = o->Posed();
+            Vec3f c;
+            c = o->Center();
+            fn_80277998(o->lights, &c, o->lit, posed);
+            fn_80277F80(o->lights, near, o->lightScale, dist);
+            fn_80278618(o->lights, posed, &c, o->lit);
+            if (glow)
+                fn_802BA708(fn_8023C7B0(a));
+        } else if (!lbl_804057F4) {
+            fn_8027933C(&lbl_803D617C, 0);
             lbl_804057F4 = 1;
         }
     }
-    if (F(unsigned char, o, 1) & 0x20) {
-        if (F(unsigned char, o, 1) & 2)
+    if (o->b1 & 0x20) {
+        if (o->b1 & 2)
             fn_802B1920(6, 0);
-        fn_802B1920(0x1e, fn_802B1F64(F(float, o, 0x8c)));
-        fn_802768FC(o, dt, r23);
+        fn_802B1920(0x1e, fn_802B1F64(o->alpha));
+        fn_802768FC(o, dist, m);
         return;
     }
-    int a;
-    float b;
-    void* list[2];
-    fn_80275E7C(o, dt, &a, &b, list);
-    float f29 = lbl_80383250[0];
-    int r28 = b < lbl_80383258[0];
-    GP(void)* r25 = list + r28;
-    do {
-        char* obj = (char*)*r25;
-        int idxa = a + r28;
-        r25--;
-        if (obj != 0) {
-            float bb = b;
-            if (!(__builtin_fabs(bb) < lbl_8038325C[0])) {
-                int r27 = 1;
-                int flag4 = (F(unsigned short, obj, 2) >> 11) & 1;
-                float f31;
-                if (r28 == 0) {
-                    f31 = bb;
-                    fn_802B1920(7, fn_802B1F64(lbl_80383250[0]));
-                    fn_802B1920(8, fn_802B1F64(-dt));
-                } else if (!flag4) {
-                    f31 = lbl_80383258[0];
-                    fn_802B1920(7, fn_802B1F64(lbl_80383260[0]));
-                    fn_802B1920(8, fn_802B1F64(-dt));
+    S32 idx;
+    F32 t;
+    Lods lods;
+    fn_80275E7C(o, dist, &idx, &t, &lods);
+    float sum = 0.0f;
+    for (int i = t < 1.0f; i >= 0; i--) {
+        float eps = 1e-7f;
+        Geo* g = lods.geo[i];
+        int level = idx + i;
+        if (g && !(__builtin_fabsf(t) < eps)) {
+            int zwrite = 1;
+            float k;
+            int fade = (g->flags & 0x800) != 0;
+            if (i != 0) {
+                if (fade) {
+                    zwrite = 0;
+                    k = 1.0f - t;
                 } else {
-                    r27 = 0;
-                    f31 = lbl_80383258[0] - bb;
+                    k = 1.0f;
+                    fn_802B1920(7, fn_802B1F64(-1.0f));
+                    fn_802B1920(8, fn_802B1F64(-dist));
                 }
-                if (F(unsigned short, o, 2) & 0x200)
-                    r27 = 0;
-                if (F(unsigned char, o, 1) & 2)
-                    r27 = 0;
-                f31 = f28 * f31;
-                lbl_804057E8 = idxa;
-                int r26 = 0;
-                fn_802B1920(0x1e, fn_802B1F64(f31));
-                f29 = f29 + f31;
-                if (F(unsigned short, obj, 2) & 0x40) {
-                    char* p = F(char*, o, 0xc);
-                    if (!p || !F(int, p, 0x10))
-                        return;
-                }
-                if (!fn_802993EC()) {
-                    if (F(char*, o, 0x90))
-                        fn_802B74D4(F(char*, o, 0x90));
-                    fn_802B23A0(0);
-                    fn_802BA2C4(2);
-                    char* m = F(char*, o, 0x90);
-                    if (m) {
-                        if (F(unsigned short, m, 0xe) & 1) {
-                            fn_802B973C(fn_802B7538(m));
-                        } else
-                            fn_802B96B4();
-                    } else
-                        fn_802B96B4();
-                    if (F(unsigned char, o, 1) & 0x10) {
-                        fn_802B1920(3, 8);
-                        r26 = 1;
-                        fn_802B1D28(3);
-                    }
-                }
-                fn_802B1920(6, r27);
-                fn_802B410C(obj, r23, F(int, o + 4, idxa * 4), F(int, o, 0xc));
-                if (r26)
-                    fn_802B1D44(3);
-                fn_802B1920(6, 1);
-                fn_802B1920(7, fn_802B1F64(lbl_80383250[0]));
-                fn_802B1920(8, fn_802B1F64(lbl_80383258[0]));
-                fn_802B1920(0x1a, fn_802B1F64(lbl_80383258[0]));
+            } else {
+                k = t;
+                fn_802B1920(7, fn_802B1F64(0.0f));
+                fn_802B1920(8, fn_802B1F64(-dist));
             }
+            if (o->flags & 0x200)
+                zwrite = 0;
+            if (o->b1 & 2)
+                zwrite = 0;
+            float w = alpha * k;
+            lbl_804057E8 = level;
+            int stencil = 0;
+            fn_802B1920(0x1e, fn_802B1F64(w));
+            sum += w;
+            if ((g->flags & 0x40) && !(o->pose && o->pose->count))
+                return;
+            if (!fn_802993EC()) {
+                if (o->anim)
+                    fn_802B74D4(o->anim);
+                fn_802B23A0(0);
+                fn_802BA2C4(2);
+                if (o->anim && (o->anim->flags & 1))
+                    fn_802B973C(fn_802B7538(o->anim));
+                else
+                    fn_802B96B4();
+                if (o->b1 & 0x10) {
+                    fn_802B1920(3, 8);
+                    stencil = 1;
+                    fn_802B1D28(3);
+                }
+            }
+            DRAW_GEO(o, g, m, level, zwrite, stencil);
         }
-        r28--;
-    } while (r28 >= 0);
-    if (!(__builtin_fabs(f29) >= lbl_8038325C[0]))
-        F(int, F(char*, o, 0x94), 0xc) = 0;
-    if (r20)
+    }
+    if (!(__builtin_fabsf(sum) >= 1e-7f))
+        o->extra->fc = 0;
+    if (glow)
         fn_8028AC74();
     lbl_804057E4 = 0;
 }

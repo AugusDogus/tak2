@@ -1,98 +1,177 @@
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+#include "port/types.h"
+#ifdef TAK2_HOST
+#include <new>
+#else
+inline void* operator new(unsigned, void* p) { return p; }
+#endif
+struct NodePool;
+struct PoolMark {
+    GP(void) node;
+    GP(PoolMark) prev;
+    GP(PoolMark) next;
+    S32 top;
+    S32 last;
+    void Clear()
+    {
+        node = 0;
+        prev = 0;
+        next = 0;
+        top = 0;
+        last = -1;
+    }
+    PoolMark() { Clear(); }
+};
+// The engine's stack-like pool; root is the bottom mark, marks the topmost one.
+struct NodePool {
+    GP(char) base;
+    S32 owns;
+    U32 size;
+    S32 top;
+    S32 last;
+    U32 limit;
+    S32 f18;
+    PoolMark root;
+    GP(PoolMark) marks;
+    void Rewind()
+    {
+        top = marks->top;
+        last = marks->last;
+        limit = size;
+    }
+    NodePool()
+    {
+        base = 0;
+        marks = &root;
+        size = 0;
+        limit = 0;
+        Rewind();
+    }
+};
+// Collision layers.
+struct Bits {
+    S32 v;
+    Bits() {}
+    void Clear() { v = 0; }
+    Bits& operator=(const Bits& b) { v = b.v; return *this; }
+    Bits& operator|=(const Bits& b) { v |= b.v; return *this; }
+};
+struct EntityId {
+    S32 a, b, c, d;
+    EntityId& operator=(const EntityId& o) { a = o.a; b = o.b; c = o.c; d = o.d; return *this; }
+};
 extern "C" {
-extern char lbl_80381640[];
-extern char lbl_8037FD48[];
-extern char lbl_8037FD18[];
-extern char lbl_8037FC78[];
-extern char lbl_8037FCA8[];
-extern char lbl_8037FCE8[];
-extern int lbl_803C5C5C[];
-extern int lbl_803C5C6C[];
-extern int lbl_80405BBC[1];
-extern int lbl_80405BEC[1];
-extern int lbl_80405BC0[1];
-extern int lbl_80405BC4[1];
-void fn_8021D368(void*);
+extern char lbl_80381640[], lbl_8037FD48[], lbl_8037FD18[], lbl_8037FC78[], lbl_8037FCA8[], lbl_8037FCE8[];
+extern EntityId lbl_803C5C5C, lbl_803C5C6C;
+extern Bits lbl_80405BBC, lbl_80405BEC, lbl_80405BC0, lbl_80405BC4;
 }
-extern "C" char* fn_8021B728(char* o)
+// Intrusive doubly linked list that can own its nodes.
+struct ListBase {
+    GP(void) head;
+    GP(void) tail;
+    S32 own;
+    S32 count;
+    ListBase() { tail = 0; head = 0; own = 1; count = 0; }
+};
+struct Shape {
+    S32 kind;
+    Shape(int k) { kind = k; }
+};
+struct Entity {
+    EntityId id;
+    Bits f10, f14, f18, f1c, f20;
+    S32 f24;
+    GP(Shape) f28;
+    GP(Shape) f2c;
+    GP(void) vt;
+    Entity(const EntityId& i)
+    {
+        vt = lbl_80381640;
+        id = i;
+        f10.Clear(); f14.Clear(); f18.Clear(); f1c.Clear(); f20.Clear();
+        f10 = lbl_80405BBC;
+        f14 = lbl_80405BEC;
+        f18 = lbl_80405BBC;
+        f1c = lbl_80405BBC;
+        f20 = lbl_80405BBC;
+        f24 = 1;
+        f28 = 0;
+        f2c = 0;
+    }
+    void SetShape(Shape* s)
+    {
+        f2c = s;
+        f28 = 0;
+        f24 = 0;
+    }
+};
+struct Counter { S32 step, f4, f8; };
+struct PartShape : Shape {
+    GP(Counter) ids;
+    ListBase ys;
+    char p18[0x1018 - 0x18];
+    S32 f1018;
+    PartShape(Counter* c) : Shape(0), ids(c) { f1018 = 0; }
+};
+// The vtables are stored before the members are constructed.
+struct PartsBase : Entity {
+    PartsBase() : Entity(lbl_803C5C5C) { vt = lbl_8037FD48; }
+};
+struct Parts : PartsBase {
+    PartShape shape;
+    Parts(Counter* c) : shape(c)
+    {
+        f10 |= lbl_80405BC0;
+        SetShape(&shape);
+    }
+};
+struct Owner {
+    GP(void) vt2;
+    Owner() { vt2 = lbl_8037FD18; }
+};
+struct Filter {
+    GP(void) vt;
+    S32 f4, f8;
+    Filter() { vt = lbl_8037FCE8; f8 = 0; }
+    void Set(int a) { f4 = a; }
+};
+struct BodiesBase : Entity, Owner {
+    GP(Counter) ids;
+    BodiesBase(Counter* c) : Entity(lbl_803C5C6C)
+    {
+        vt2 = lbl_8037FC78;
+        vt = lbl_8037FCA8;
+        ids = c;
+    }
+};
+struct Bodies : BodiesBase {
+    ListBase zs;
+    Filter filter;
+    char pe0[0x10e4 - 0x10e0];
+    Bodies(Counter* c) : BodiesBase(c)
+    {
+        f10 |= lbl_80405BC4;
+        filter.Set(0);
+    }
+};
+struct QTree {
+    GP(void) root;
+    QTree() { root = 0; }
+};
+struct World {
+    S32 f0;
+    NodePool pool;
+    Parts parts;
+    Bodies bodies;
+    QTree tree;
+    ListBase xs;
+    Counter ids;
+    World();
+};
+extern "C" void fn_8021D368(World*);
+inline World::World() : parts(&ids), bodies(&ids)
 {
-    F(int, o, 0x20) = 0;
-    F(int, o, 0x2c) = 0;
-    F(int, o, 0x30) = -1;
-    F(int, o, 0x24) = 0;
-    F(int, o, 0x28) = 0;
-    F(int, o, 0x4) = 0;
-    F(int, o, 0x18) = 0;
-    F(void*, o, 0x34) = o + 0x20;
-    F(int, o, 0xc) = 0;
-    F(int, o, 0x10) = F(int, o, 0x2c);
-    F(int, o, 0x14) = F(int, o, 0x30);
-    F(void*, o, 0x68) = lbl_80381640;
-    F(int, o, 0x38) = lbl_803C5C5C[0];
-    F(int, o, 0x3c) = lbl_803C5C5C[1];
-    F(int, o, 0x40) = lbl_803C5C5C[2];
-    F(int, o, 0x44) = lbl_803C5C5C[3];
-    F(int, o, 0x48) = 0;
-    F(int, o, 0x4c) = 0;
-    F(int, o, 0x50) = 0;
-    F(int, o, 0x54) = 0;
-    F(int, o, 0x58) = 0;
-    F(int, o, 0x48) = lbl_80405BBC[0];
-    F(int, o, 0x4c) = lbl_80405BEC[0];
-    F(int, o, 0x50) = lbl_80405BBC[0];
-    F(int, o, 0x54) = lbl_80405BBC[0];
-    F(int, o, 0x58) = lbl_80405BBC[0];
-    F(int, o, 0x5c) = 1;
-    F(int, o, 0x60) = 0;
-    F(int, o, 0x64) = 0;
-    F(void*, o, 0x68) = lbl_8037FD48;
-    F(int, o, 0x6c) = 0;
-    F(void*, o, 0x70) = o + 0x10f8;
-    F(int, o, 0x78) = 0;
-    F(int, o, 0x74) = 0;
-    F(int, o, 0x80) = 0;
-    F(int, o, 0x7c) = 1;
-    F(int, o, 0x1084) = 0;
-    F(int, o, 0x48) = F(int, o, 0x48) | lbl_80405BC0[0];
-    F(void*, o, 0x64) = o + 0x6c;
-    F(int, o, 0x5c) = 0;
-    F(int, o, 0x60) = 0;
-    F(void*, o, 0x10b8) = lbl_80381640;
-    F(int, o, 0x1088) = lbl_803C5C6C[0];
-    F(int, o, 0x108c) = lbl_803C5C6C[1];
-    F(int, o, 0x1090) = lbl_803C5C6C[2];
-    F(int, o, 0x1094) = lbl_803C5C6C[3];
-    F(int, o, 0x1098) = 0;
-    F(int, o, 0x109c) = 0;
-    F(int, o, 0x10a0) = 0;
-    F(int, o, 0x10a4) = 0;
-    F(int, o, 0x10a8) = 0;
-    F(int, o, 0x1098) = lbl_80405BBC[0];
-    F(int, o, 0x109c) = lbl_80405BEC[0];
-    F(int, o, 0x10a0) = lbl_80405BBC[0];
-    F(int, o, 0x10a4) = lbl_80405BBC[0];
-    F(int, o, 0x10a8) = lbl_80405BBC[0];
-    F(int, o, 0x10ac) = 1;
-    F(int, o, 0x10b0) = 0;
-    F(int, o, 0x10b4) = 0;
-    F(void*, o, 0x10bc) = lbl_8037FD18;
-    F(void*, o, 0x10c0) = o + 0x10f8;
-    F(void*, o, 0x10bc) = lbl_8037FC78;
-    F(void*, o, 0x10b8) = lbl_8037FCA8;
-    F(int, o, 0x10c8) = 0;
-    F(int, o, 0x10c4) = 0;
-    F(int, o, 0x10d0) = 0;
-    F(int, o, 0x10cc) = 1;
-    F(void*, o, 0x10d4) = lbl_8037FCE8;
-    F(int, o, 0x10dc) = 0;
-    F(int, o, 0x1098) = F(int, o, 0x1098) | lbl_80405BC4[0];
-    F(int, o, 0x10d8) = 0;
-    F(int, o, 0x10e4) = 0;
-    F(int, o, 0x10ec) = 0;
-    F(int, o, 0x10e8) = 0;
-    F(int, o, 0x10f4) = 0;
-    F(int, o, 0x10f0) = 1;
-    F(int, o, 0x10f8) = 1;
-    fn_8021D368(o);
-    return o;
+    ids.step = 1;
+    fn_8021D368(this);
 }
+// Constructor of the collision world.
+extern "C" World* fn_8021B728(World* o) { return new (o) World; }

@@ -1,4 +1,3 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0,a3=0x92100000 PPC_POKE=0x803d61b8=0,0x803d61bc=0,0x803d61c0=0,0x80406074=8,0x804057f8=1,0x92100010=0x40a00000,0x92100014=0,0x92100018=0,0x92000050=0,0x9210004c=4,0x92000034=0,0x92000038=0x92300000,0x9200003c=0x4e6e6b28,0x92000040=0x92300100,0x92000044=0x4e6e6b28,0x92000048=0x92300200,0x9200004c=0x4e6e6b28,0x92000050=0x92300300,0x92000054=0x4e6e6b28
 // ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0,a3=0x92100000 PPC_POKE=0x803d61b8=0,0x803d61bc=0,0x803d61c0=0,0x80406074=8,0x804057f8=1,0x92100010=0x40a00000,0x92100014=0,0x92100018=0,0x92000050=0,0x9210004c=4,0x92000034=1,0x92000038=0x92300000,0x9200003c=0x3f800000,0x92000040=0x92300100,0x92000044=0x4e6e6b28,0x92000048=0x92300200,0x9200004c=0x4e6e6b28,0x92000050=0x92300300,0x92000054=0x4e6e6b28
 // ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0,a3=0x92100000 PPC_POKE=0x803d61b8=0,0x803d61bc=0,0x803d61c0=0,0x80406074=8,0x804057f8=1,0x92100010=0x40a00000,0x92100014=0,0x92100018=0,0x92000050=0,0x9210004c=4,0x92000034=3,0x92000038=0x92300000,0x9200003c=0x3f800000,0x92000040=0x92300100,0x92000044=0x42c80000,0x92000048=0x92300200,0x9200004c=0x43480000,0x92000050=0x92300300,0x92000054=0x43960000
@@ -24,101 +23,88 @@
 // ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
 // ppcdiff-run: PPC_CMPVALS=1
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
+inline float DistSq(const Vec3f& a, const Vec3f& b) { Vec3f d = a - b; return LenSq(d.Ref()); }
+struct Light { Vec4f color; Vec3f pos; char pad1c[0xc]; Vec3f dir; char pad34[0x18]; U32 type; char pad50[0x10]; F32 scale; char pad64[0xc]; U32 flags;
+    const Vec3f& Pos() const { return pos; }
+};
+struct LightRef {
+    GP(Light) light;
+    F32 dist;
+};
+struct LightSet {
+    S32 f0;
+    U32 nAmbient;
+    LightRef ambient[2];
+    U32 count;
+    LightRef refs[3];
+    U32 count2;
+    LightRef refs2[3];
+    U32 flags;
+};
 extern "C" {
 extern Vec3f lbl_803D61B8;
-extern S32 lbl_804057F8[1];
-extern U32 lbl_80406074[1];
+extern S32 lbl_804057F8;
+extern U32 lbl_80406074;
 }
-extern "C" void fn_80277C90(char* o, int max, char* item)
+inline int Min(int a, int b) { if (a < b) return a; return b; }
+// Inserts a light into the set, sorted by distance.
+extern "C" void fn_80277C90(LightSet* o, int max, Light* l)
 {
-    Vec3f d(F(float, item, 0x10) - lbl_803D61B8.x, F(float, item, 0x14) - lbl_803D61B8.y, F(float, item, 0x18) - lbl_803D61B8.z);
-    Vec3f sq(d.x * d.x, d.y * d.y, d.z * d.z);
-    float dist = sq.x + sq.y + sq.z;
-    int kind = F(int, item, 0x4c);
-    if (kind == 4) {
-        if (!(lbl_80406074[0] & 8))
-            return;
-        if (F(unsigned, o, 0x50) & 4)
-            return;
-        int cnt = F(int, o, 0x34) + 1;
-        if (cnt > 3)
-            cnt = 3;
-        for (unsigned i = 0; i < (unsigned)cnt; i++) {
-            if (F(float, o, 0x3c + i * 8) < dist)
-                continue;
-            if (i <= 1) {
-                int k = i + 1;
-                if (k != 0)
-                    for (char* p = o + k * 8; p != o; p -= 8) {
-                        F(int, p, 0x38) = F(int, p, 0x30);
-                        F(int, p, 0x3c) = F(int, p, 0x34);
+    float dist = DistSq(l->Pos(), lbl_803D61B8);
+    switch (l->type) {
+    case 0:
+        if (lbl_804057F8 && (lbl_80406074 & 8) && !(o->flags & 2)) {
+            int n = Min(max, o->count + 1);
+            for (int i = 0; i < n; i++) {
+                if (!(PORT_F(F32, o, i * 8 + 0x20) < dist)) {
+                    if (i < max - 1) {
+                        for (int j = max - 1; j > i; j--)
+                            o->refs[j] = o->refs[j - 1];
                     }
-            }
-            F(float, o, 0x3c + i * 8) = dist;
-            F(char*, o, 0x38 + i * 8) = item;
-            int c = F(int, o, 0x34) + 1;
-            int r = 3;
-            if (c < 3)
-                r = c;
-            F(int, o, 0x34) = r;
-            return;
-        }
-    } else if (kind == 0) {
-        if (lbl_804057F8[0] == 0)
-            return;
-        if (!(lbl_80406074[0] & 8))
-            return;
-        if (F(unsigned, o, 0x50) & 2)
-            return;
-        int cnt = F(int, o, 0x18) + 1;
-        if (!(max >= cnt))
-            cnt = max;
-        for (int i = 0; i < cnt; i++) {
-            if (F(float, o, 0x20 + i * 8) < dist)
-                continue;
-            if (i < max - 1) {
-                char* p = o + (max - 1) * 8;
-                for (int j = max - 1; j > i; j--) {
-                    F(int, p, 0x1c) = F(int, p, 0x14);
-                    F(int, p, 0x20) = F(int, p, 0x18);
-                    p -= 8;
+                    PORT_F(Light*, o, i * 8 + 0x1c) = l;
+                    PORT_F(F32, o, i * 8 + 0x20) = dist;
+                    o->count = Min(o->count + 1, max);
+                    break;
                 }
             }
-            F(float, o, 0x20 + i * 8) = dist;
-            int r = max;
-            F(char*, o, 0x1c + i * 8) = item;
-            int c = F(int, o, 0x18) + 1;
-            if (c < max)
-                r = c;
-            F(int, o, 0x18) = r;
-            return;
         }
-    } else if (kind == 5) {
-        if (!(lbl_80406074[0] & 8))
-            return;
-        if (F(unsigned, o, 0x50) & 1)
-            return;
-        int cnt = F(int, o, 4) + 1;
-        if (cnt > 2)
-            cnt = 2;
-        for (unsigned i = 0; i < (unsigned)cnt; i++) {
-            if (F(float, o, 0xc + i * 8) < dist)
-                continue;
-            if (i == 0) {
-                for (char* p = o + 8; p != o; p -= 8) {
-                    F(int, p, 8) = F(int, p, 0);
-                    F(int, p, 0xc) = F(int, p, 4);
+        break;
+    case 4:
+        if ((lbl_80406074 & 8) && !(o->flags & 4)) {
+            unsigned n = Min(3, o->count2 + 1);
+            for (unsigned i = 0; i < n; i++) {
+                if (!(PORT_F(F32, o, i * 8 + 0x3c) < dist)) {
+                    if (i < 2) {
+                        for (int j = i + 1; j != 0; j--)
+                            o->refs2[j] = o->refs2[j - 1];
+                    }
+                    PORT_F(Light*, o, i * 8 + 0x38) = l;
+                    PORT_F(F32, o, i * 8 + 0x3c) = dist;
+                    o->count2 = Min(o->count2 + 1, 3);
+                    break;
                 }
             }
-            F(float, o, 0xc + i * 8) = dist;
-            F(char*, o, 8 + i * 8) = item;
-            int c = F(int, o, 4) + 1;
-            int r = 2;
-            if (c < 2)
-                r = c;
-            F(int, o, 4) = r;
-            return;
         }
+        break;
+    case 5:
+        if (!(lbl_80406074 & 8) || (o->flags & 1))
+            break;
+        {
+            unsigned n = Min(2, o->nAmbient + 1);
+            for (unsigned i = 0; i < n; i++) {
+                if (!(PORT_F(F32, o, i * 8 + 0xc) < dist)) {
+                    if (i < 1) {
+                        for (int j = i + 1; j != 0; j--)
+                            o->ambient[j] = o->ambient[j - 1];
+                    }
+                    PORT_F(Light*, o, i * 8 + 0x8) = l;
+                    PORT_F(F32, o, i * 8 + 0xc) = dist;
+                    o->nAmbient = Min(o->nAmbient + 1, 2);
+                    break;
+                }
+            }
+        }
+        break;
     }
 }

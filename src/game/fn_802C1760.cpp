@@ -76,134 +76,157 @@
 // ppcdiff-run: PPC_ARGS=a3=3 PPC_RET=fn_8022E6E0=1,fn_8022E754=0 PPC_POKE=0x80407024=1,0x80407028=2,0x8040702C=4,0x80407040=8,a2+0x1c=0x91400000,0x9140001c=0x91420000,0x91400028=0x0,0x91420014=2,0x91420020=0x0,0x914200a8=0x91460000,0x91420018=0x91470000,0x9142001c=0x91480000,0x91460018=2,0x91460020=0x91490000,0x91470024=0x914a0000,0x91480024=0x914b0000,0x91470020=0x914c0000,0x91480020=0x914d0000,0x914c0000=0x3f800000,0x914d0000=0x3f800000
 // ppcdiff-run: PPC_ARGS=a3=3 PPC_RET=fn_8022E6E0=1,fn_8022E754=1 PPC_POKE=0x80407024=1,0x80407028=2,0x8040702C=4,0x80407040=8,a2+0x1c=0x91400000,0x9140001c=0x91420000,0x91400028=0x0,0x91420014=2,0x91420020=0x0,0x914200a8=0x91460000,0x91420018=0x91470000,0x9142001c=0x91480000,0x91460018=2,0x91460020=0x91490000,0x91470024=0x914a0000,0x91480024=0x914b0000,0x91470020=0x914c0000,0x91480020=0x914d0000,0x914c0000=0x3f800000,0x914d0000=0x3f800000
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+struct M33 : Mtx33 {
+    M33() {}
+    // *this times the transpose of b
+    M33 MulT(const M33& b) const
+    {
+        M33 t;
+        t.m[0] = m[0] * b.m[0] + m[1] * b.m[1] + m[2] * b.m[2];
+        t.m[1] = m[0] * b.m[3] + m[1] * b.m[4] + m[2] * b.m[5];
+        t.m[2] = m[0] * b.m[6] + m[1] * b.m[7] + m[2] * b.m[8];
+        t.m[3] = m[3] * b.m[0] + m[4] * b.m[1] + m[5] * b.m[2];
+        t.m[4] = m[3] * b.m[3] + m[4] * b.m[4] + m[5] * b.m[5];
+        t.m[5] = m[3] * b.m[6] + m[4] * b.m[7] + m[5] * b.m[8];
+        t.m[6] = m[6] * b.m[0] + m[7] * b.m[1] + m[8] * b.m[2];
+        t.m[7] = m[6] * b.m[3] + m[7] * b.m[4] + m[8] * b.m[5];
+        t.m[8] = m[6] * b.m[6] + m[7] * b.m[7] + m[8] * b.m[8];
+        return t;
+    }
+};
+struct M4 {
+    F32 m[16];
+    M4() {}
+    void Set(M33 a)
+    {
+        m[0] = a.m[0]; m[1] = a.m[1]; m[2] = a.m[2]; m[3] = 0.0f;
+        m[4] = a.m[3]; m[5] = a.m[4]; m[6] = a.m[5]; m[7] = 0.0f;
+        m[8] = a.m[6]; m[9] = a.m[7]; m[10] = a.m[8]; m[11] = 0.0f;
+        m[12] = 0.0f; m[13] = 0.0f; m[14] = 0.0f; m[15] = 1.0f;
+    }
+};
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
+static inline void Zero(Vec3f& a) { a.x = 0.0f; a.y = 0.0f; a.z = 0.0f; }
+static inline void Negate(Vec3f& a) { a = Vec3f(-a.x, -a.y, -a.z); }
+struct Box {
+    char pad[0x10];
+    Vec3f half;
+    F32 radius;
+    GP(M33) rot;
+    GP(Vec3f) pos;
+};
+struct BoxPair;
 extern "C" {
-extern S32 lbl_80407024, lbl_80407028, lbl_8040702C, lbl_80407040;
-extern const F32 lbl_80384A8C[];
-extern const F32 lbl_80384A90[];
-extern const F32 lbl_80384A94[];
-Vec3f* fn_8022E5A8(void*);
-int fn_8022E6E0(void*, F32*);  // out a2=16
-int fn_8022E754(void*, F32*, F32*, Vec3f*);  // in a2=16 out a3=3 out a4=3
-void fn_8022F704(void*);
-void fn_8022A118(void*, void*, void*, void*, int);
-void fn_8020EA44(void*, void*);  // out a2=9
-void fn_8022AE00(void*);
+extern S32 lbl_80407024, lbl_80407028, lbl_8040702C;     // flags: relative frame, contact points, axis
+extern S32 lbl_80407040;                                 // flag: edge contacts
+void fn_8022A118(BoxPair*, M4*, Vec3f*, Box*, int);
+int fn_8020EA44(M4*, M4*);
+int fn_8022AE00(BoxPair*);
 }
-// Shape-pair contact preparation (shared by both passes): relative rotation cache at +0x74.
-static inline void Prep(char* o, unsigned fl, float zero, F32* buf)
-{
-    char* m = o + 0x74;
-    F(int, o, 0xb4) = 0;
-    if (!(fl & lbl_80407024)) {
-        const F32* A = F(const F32*, F(char*, o, 0x18), 0x20);
-        const F32* B = F(const F32*, F(char*, o, 0x1c), 0x20);
-        float C[9];
-        for (int r = 0; r < 3; r++)
-            for (int c = 0; c < 3; c++) {
-                float t = A[r * 3 + 1] * B[c * 3 + 1];
-                t = A[r * 3] * B[c * 3] + t;
-                C[r * 3 + c] = A[r * 3 + 2] * B[c * 3 + 2] + t;
-            }
-        float D[9];
-        for (int i = 0; i < 9; i++)
-            D[i] = C[i];
-        F32* mf = (F32*)m;
-        mf[0] = D[0]; mf[1] = D[1]; mf[2] = D[2];
-        mf[4] = D[3]; mf[5] = D[4]; mf[6] = D[5];
-        mf[8] = D[6]; mf[9] = D[7]; mf[10] = D[8];
-        mf[3] = zero; mf[7] = zero; mf[11] = zero; mf[12] = zero; mf[13] = zero; mf[14] = zero;
-        mf[15] = lbl_80384A90[0];
-        F(unsigned, o, 0x20) = F(unsigned, o, 0x20) | lbl_80407024;
+// Pair of two shapes; kind 2 is a box and a mesh, kind 3 are two boxes.
+struct PairBase {
+    char pad[0x14];
+    S32 kind;
+};
+struct BoxPair : PairBase {
+    GP(Box) a;                           // +0x18
+    GP(Box) b;                           // +0x1c
+    U32 flags;                           // +0x20
+    char pad24[0x74 - 0x24];
+    M4 rel;                              // +0x74
+    S32 count;                           // +0xb4
+    char padb8[0x178 - 0xb8];
+    Vec3f points[48];                    // +0x178
+    Vec3f axis;                          // +0x3b8
+    void Collide()
+    {
+        count = 0;
+        if (!(flags & lbl_80407024)) {
+            rel.Set(a->rot->MulT(*b->rot));
+            flags |= lbl_80407024;
+        }
+        PORT_TEMP0(M4, inv);
+        fn_8022A118(this, &rel, &a->half, b, 8);
+        fn_8020EA44(&rel, &inv);
+        fn_8022A118(this, &inv, &b->half, a, 0);
+        flags |= lbl_80407028;
     }
-    fn_8022A118(o, m, F(char*, o, 0x18) + 0x10, F(char*, o, 0x1c), 8);
-    fn_8020EA44(m, buf);
-    fn_8022A118(o, buf, F(char*, o, 0x1c) + 0x10, F(char*, o, 0x18), 0);
-    F(unsigned, o, 0x20) = F(unsigned, o, 0x20) | lbl_80407028;
+    const Vec3f& Axis()
+    {
+        if (!(flags & lbl_8040702C)) {
+            if (!(flags & lbl_80407028)) Collide();
+            fn_8022AE00(this);
+        }
+        return axis;
+    }
+    int Count()
+    {
+        if (!(flags & lbl_80407028)) Collide();
+        return count;
+    }
+    Vec3f* Point(int i)
+    {
+        if (!(flags & lbl_80407028) || i < 0 || i >= count) return 0;
+        return &points[i];
+    }
+};
+struct PointList { char pad[0x18]; S32 count, cap; GP(Vec3f) data; int Count() const { return count; } const Vec3f& At(int i) const { return data[i]; } };
+// Walk over the mesh triangles that cut the box.
+struct Iter { S32 i; Vec3f v[6]; U8 valid, fresh; S32 tri, p54; };
+struct MeshPair : PairBase {
+    char pad18[8];
+    U32 flags;                           // +0x20
+    char pad24[0xa8 - 0x24];
+    GP(PointList) edges;                 // +0xa8
+};
+extern "C" {
+Vec3f* fn_8022E5A8(MeshPair*);                           // contact axis
+int fn_8022E6E0(MeshPair*, Iter*);  // out a2=16
+int fn_8022E754(MeshPair*, Iter*, S32*, Vec3f*);  // in a2=16 out a3=3 out a4=3
+void fn_8022F704(MeshPair*);
 }
-extern "C" Vec3f fn_802C1760(char* cont, int max, Vec3f* out, S32* count)
+struct Node { char pad[0x1c]; GP(PairBase) pair; char pad20[8]; GP(Node) next; };
+struct Contacts { char pad[0x1c]; GP(Node) head; };
+// Collect up to max contact points of all pairs; returns the sum of the contact axes.
+extern "C" Vec3f fn_802C1760(Contacts* o, int max, Vec3f* out, S32* count)
 {
-    float zero = lbl_80384A8C[0];
-    Vec3f acc(zero, zero, zero);
     *count = 0;
-    char* node = F(char*, cont, 0x1c);
-    if (node && 0 < max) {
-        do {
-            char* sh = F(char*, node, 0x1c);
-            int type = F(int, sh, 0x14);
-            if (type == 2) {
-                Vec3f* p = fn_8022E5A8(sh);
-                acc = Vec3f(acc.x + p->x, acc.y + p->y, acc.z + p->z);
-                float t38[16];
-                float t90[16];
-                if (fn_8022E6E0(sh, t38)) {
-                    while (fn_8022E754(sh, t38, t90, out + *count)) {
-                        (*count)++;
-                        if (*count >= max)
-                            return acc;
-                    }
-                }
-                if (!(F(int, sh, 0x20) & lbl_80407040))
-                    fn_8022F704(sh);
-                char* r3 = F(char*, sh, 0xa8);
-                if (r3) {
-                    int n = F(int, r3, 0x18);
-                    if (*count + n > max)
-                        n = max - *count;
-                    if (n > 0) {
-                        Vec3f* src = F(Vec3f*, r3, 0x20);
-                        for (int k = 0; k < n; k++) {
-                            out[*count] = src[k];
-                            (*count)++;
-                        }
-                    }
-                }
-            } else if (type == 3) {
-                float t18[3];
-                float t38[16];
-                unsigned fl = F(unsigned, sh, 0x20);
-                if (!(fl & lbl_8040702C)) {
-                    if (!(fl & lbl_80407028)) {
-                        Prep(sh, fl, zero, t38);
-                    }
-                    fn_8022AE00(sh);
-                }
-                Vec3f v = F(Vec3f, sh, 0x3b8);
-                float eps = lbl_80384A94[0];
-                char* A = F(char*, sh, 0x18);
-                char* B = F(char*, sh, 0x1c);
-                Vec3f* pa = F(Vec3f*, A, 0x24);
-                Vec3f* pb = F(Vec3f*, B, 0x24);
-                Vec3f d(pa->x - pb->x, pa->y - pb->y, pa->z - pb->z);
-                float s0 = v.x * v.x;
-                float s1 = v.y * v.y;
-                float s2 = v.z * v.z;
-                if (!((s0 + s1) + s2 >= eps))
-                    v = d;
-                float q0 = v.x * d.x;
-                float q1 = v.y * d.y;
-                float q2 = v.z * d.z;
-                if (!((q0 + q1) + q2 >= zero))
-                    v = Vec3f(-v.x, -v.y, -v.z);
-                acc = Vec3f(acc.x + v.x, acc.y + v.y, acc.z + v.z);
-                fl = F(unsigned, sh, 0x20);
-                if (!(fl & lbl_80407028))
-                    Prep(sh, fl, zero, t38);
-                int n = F(int, sh, 0xb4);
-                if (*count + n > max)
-                    n = max - *count;
-                for (int k = 0; k < n; k++) {
-                    Vec3f* src;
-                    if ((F(unsigned, sh, 0x20) & lbl_80407028) && k >= 0 && k < F(int, sh, 0xb4))
-                        src = (Vec3f*)(sh + 0x178 + k * 12);
-                    else
-                        src = 0;
-                    out[*count] = *src;
+    Vec3f sum(0.0f, 0.0f, 0.0f);
+    for (Node* n = o->head; n && *count < max; n = n->next) {
+        PairBase* pair = n->pair;
+        if (pair->kind == 2) {
+            MeshPair* p = (MeshPair*)pair;
+            sum += *fn_8022E5A8(p);
+            PORT_TEMP0(Iter, it);
+            if (fn_8022E6E0(p, &it)) {
+                PORT_TEMP0(S32, id);
+                while (fn_8022E754(p, &it, &id, &out[*count])) {
                     (*count)++;
+                    if (*count >= max) return sum;
                 }
             }
-            node = F(char*, node, 0x28);
-        } while (node && *count < max);
+            if (!(p->flags & lbl_80407040)) fn_8022F704(p);
+            PointList* l = p->edges;
+            if (l) {
+                int c = l->count;
+                if (*count + c > max) c = max - *count;
+                for (int i = 0; i < c; i++) {
+                    out[(*count)++] = l->At(i);
+                }
+            }
+        } else if (pair->kind == 3) {
+            BoxPair* p = (BoxPair*)pair;
+            Vec3f v = p->Axis();
+            Vec3f d = *p->a->pos - *p->b->pos;
+            if (!(Dot(v, v) >= 0.0001f)) v = d;
+            if (!(Dot(v, d) >= 0.0f)) Negate(v);
+            sum += v;
+            int c = p->Count();
+            if (*count + c > max) c = max - *count;
+            for (int i = 0; i < c; i++) {
+                out[(*count)++] = *p->Point(i);
+            }
+        }
     }
-    return acc;
+    return sum;
 }

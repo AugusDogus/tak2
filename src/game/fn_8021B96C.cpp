@@ -1,188 +1,239 @@
 #include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
-#define VTHIS(o, vo, d) ((char*)(o) + F(S16, F(char*, o, vo), d))
-#define VFN(R, args, o, vo, d) PORT_FNAT(R, args, F(char*, o, vo), (d) + 4)
-#define PORT_DELETE_ARR(p) operator delete[](p)
+#ifdef TAK2_HOST
+#include <string.h>
+#else
+extern "C" void* memset(void*, int, unsigned);
+#endif
 extern "C" {
-void* memset(void*, int, unsigned);
+int fn_801BAC74(void*);   // free
 extern char lbl_8037FC78[], lbl_8037FCA8[];
-void fn_802304BC(void*, int);
-void fn_80235F7C(void*, int);
-void fn_801BAC74(void*);
 }
-// node owner list (base of the node array, head/tail offsets); handle nodes (vptr at +0x10, entry 0x8 destroys with a flag)
-struct L { GP(char) base; char pad[8]; S32 head; S32 tail; };
-struct HN { GP(char) node; GP(HN) prev; GP(HN) next; S32 stamp; S32 pos; };
-static inline void RelH(HN* H)
-{
-    if (H->node) {
-        char* n = H->node;
-        char* S2 = F(GP(char), n, 0);
-        if (H == F(GP(HN), S2, 0x30))
-            F(GP(HN), S2, 0x30) = H->prev;
-        H->prev->next = H->next;
-        if (H->next)
-            H->next->prev = H->prev;
-        VFN(void, (char*, int), H->node, 0x10, 8)(VTHIS(H->node, 0x10, 8), 2);
-        n = H->node;
-        L* l = (L*)S2;
-        if (F(S32, n, 0xc) == l->head) {
-            int p = F(S32, n, 4);
-            l->tail = p;
-            if (p == -1)
-                l->head = 0;
-            else {
-                char* t = l->base + p;
-                int h = F(S32, t, 0xc);
-                l->head = h;
-                F(S32, t, 8) = h;
+struct Y;
+struct Z;
+extern "C" {
+void fn_80235F7C(Y*, int);   // destructors
+void fn_802304BC(Z*, int);
+}
+struct Y { char p0[0x608]; GP(Y) prev; GP(Y) next; };
+struct Z { char p0[0x108]; GP(Z) prev; GP(Z) next; };
+struct X { S32 id, key; GP(Y) y; GP(Z) z; GP(X) prev; GP(X) next; };
+struct QItem { char p0[0x18]; GP(QItem) prev; GP(QItem) next; };
+static inline void Destroy(Y* n) { if (n) fn_80235F7C(n, 3); }
+static inline void Destroy(Z* n) { if (n) fn_802304BC(n, 3); }
+static inline void Destroy(X* n) { delete n; }
+static inline void Destroy(QItem* n) { delete n; }
+// Intrusive doubly linked list that can own its nodes.
+template <class T> struct ListBase {
+    GP(T) head;
+    GP(T) tail;
+    S32 own;
+    S32 count;
+    void Delete(T* n)
+    {
+        if (head == n) head = n->next;
+        else n->prev->next = n->next;
+        if (tail == n) tail = n->prev;
+        else n->next->prev = n->prev;
+        if (own) {
+            Destroy(n);
+        } else {
+            n->prev = 0;
+            n->next = 0;
+        }
+        count--;
+    }
+    void DeleteAll() { while (head) Delete(head); }
+};
+template <class T> struct List : ListBase<T> {
+    ~List() { if (this->own) this->DeleteAll(); }
+};
+template <class T> struct Array {
+    GP(T) data;
+    S32 count, cap, grow, clearOnFree, f14;
+    T& operator[](int i) { return data[i]; }
+    int Wrap(int k) const { int c = count; while (k < 0) k += c; while (k >= c) k -= c; return k; }
+    T& At(int k) { k = Wrap(k); return (*this)[k]; }
+    void Clear()
+    {
+        if (clearOnFree && data) memset(data, 0, cap * 4);
+        count = 0;
+    }
+    ~Array() { if (data) PORT_DELETE(data); }
+};
+// Array of pointers held through a pointer; deletes the elements when it owns them.
+template <class T> struct ArrayRef {
+    GP(Array<GP(T)>) r;
+    S32 own;
+    unsigned Count() const { return r->count; }
+    void Clear()
+    {
+        if (own) {
+            unsigned n = Count();
+            for (unsigned i = 0; i < n; i++) PORT_DELETE(r->At(i));
+        }
+        r->Clear();
+    }
+    ~ArrayRef() { Clear(); delete r; }
+};
+// Free-list pool: the blocks are new[]'d arrays of T.
+template <class T> struct Pool {
+    GP(T) head;
+    S32 n;
+    GP(Array<GP(T)>) blocks;
+    S32 used;
+    ~Pool()
+    {
+        if (blocks) {
+            int c = blocks->count;
+            for (int i = 0; i < c; i++) delete[] (T*)(*blocks)[i];
+            delete blocks;
+            blocks = 0;
+        }
+    }
+};
+struct QNode {
+    F32 x0, z0, x1, z1;
+    List<QItem> items;
+    GP(QNode) kids[4];
+    Pool<QItem> pool30;
+    Pool<QItem> pool40;
+    ArrayRef<QNode> nodes;
+    S32 f58;
+    Array<GP(void)> results;
+    ~QNode() {}
+};
+struct QTree {
+    GP(QNode) root;
+    void Clear() { delete root; root = 0; }
+    ~QTree() { Clear(); }
+};
+struct NodePool;
+struct PoolMark;
+struct PoolNode {
+    GP(NodePool) pool;
+    S32 prev;
+    S32 self;
+    S32 end;
+    PoolNode() {}
+    virtual ~PoolNode();
+};
+struct PoolMark {
+    GP(PoolNode) node;
+    GP(PoolMark) prev;
+    GP(PoolMark) next;
+    S32 top;
+    S32 last;
+    void Clear()
+    {
+        node = 0;
+        prev = 0;
+        next = 0;
+        top = 0;
+        last = -1;
+    }
+    void Release();
+    ~PoolMark();
+};
+// The engine's stack-like pool; root is the bottom mark, marks the topmost one.
+struct NodePool {
+    GP(char) base;
+    S32 owns;
+    U32 size;
+    S32 top;
+    S32 last;
+    U32 limit;
+    S32 f18;
+    PoolMark root;
+    GP(PoolMark) marks;
+    void Free(PoolNode* n)
+    {
+        if (n->end == top) {
+            last = n->prev;
+            if (last == -1) {
+                top = 0;
+            } else {
+                PoolNode* p = (PoolNode*)(base + last);
+                top = p->end;
+                p->self = top;
             }
         } else {
-            char* t = l->base + F(S32, n, 8);
-            F(S32, t, 4) = F(S32, n, 4);
-            if (F(S32, n, 4) != -1)
-                F(S32, l->base + F(S32, n, 4), 8) = F(S32, n, 8);
+            ((PoolNode*)(base + n->self))->prev = n->prev;
+            if (n->prev != -1) ((PoolNode*)(base + n->prev))->self = n->self;
         }
-        H->node = 0;
-        H->prev = 0;
-        H->next = 0;
-        H->stamp = 0;
-        H->pos = -1;
+    }
+    void Rewind();
+    void Destroy();
+    ~NodePool();
+};
+inline void PoolMark::Release()
+{
+    if (node) {
+        NodePool* p = node->pool;
+        if (this == p->marks) p->marks = prev;
+        prev->next = next;
+        if (next) next->prev = prev;
+        node->~PoolNode();
+        p->Free(node);
+        Clear();
     }
 }
-struct PL { GP(GP(char)) data; S32 count, cap, grow, clear, f14; GP(char)& operator[](int i) { return data[i]; } };
-struct Mem { GP(PL) pl; S32 n; };
-static inline char* At(PL* pl, int k)
+inline PoolMark::~PoolMark() { Release(); }
+// Back to the topmost mark.
+inline void NodePool::Rewind()
 {
-    int n = pl->count;
-    if (k < 0) {
-        do {
-            k += n;
-        } while (k < 0);
-    }
-    if (k >= n) {
-        do {
-            k -= n;
-        } while (k >= n);
-    }
-    return (*pl)[k];
+    top = marks->top;
+    last = marks->last;
+    limit = size;
 }
-static inline void Tail(Mem* m)
+inline void NodePool::Destroy()
 {
-    PL* pl = m->pl;
-    if (pl->clear) {
-        if (pl->data)
-            memset(pl->data, 0, pl->cap * 4);
-    }
-    pl->count = 0;
-    pl = m->pl;
-    if (pl) {
-        if (pl->data)
-            PORT_DELETE(pl->data);
-        PORT_DELETE(pl);
-    }
+    while (root.next) root.next->Release();
+    if (base && owns) fn_801BAC74(base);
+    base = 0;
+    size = 0;
+    limit = 0;
+    Rewind();
 }
-
-static inline void PopList(char* L, int po, int no, int mode)
+inline NodePool::~NodePool() { Destroy(); }
+struct Entity {
+    char p0[0x30];
+    GP(void) vt;
+};
+struct Owner {
+    GP(void) vt2;
+};
+struct Parts : Entity {
+    S32 kind;
+    GP(void) ids;
+    List<Y> ys;
+    char p18[0x1018 - 0x18];
+    S32 f1018;
+};
+struct Bodies : Entity, Owner {
+    GP(void) ids;
+    List<Z> zs;
+    S32 fd4, fd8, fdc, fe0;
+    ~Bodies()
+    {
+        vt2 = lbl_8037FC78;
+        vt = lbl_8037FCA8;
+    }
+};
+struct World {
+    S32 f0;
+    NodePool pool;
+    Parts parts;
+    Bodies bodies;
+    QTree tree;
+    List<X> xs;
+    S32 ids[3];
+    ~World() {}
+};
+// Destructor of the collision world.
+extern "C" void fn_8021B96C(World* o, int flags)
 {
-    if (F(S32, L, 8) != 0 && F(GP(char), L, 0) != 0) {
-        do {
-            char* n = F(GP(char), L, 0);
-            char* tail = F(GP(char), L, 4);
-            F(GP(char), L, 0) = F(GP(char), n, no);
-            if (tail == n)
-                F(S32, L, 4) = F(S32, n, po);
-            else
-                F(S32, F(GP(char), n, no), po) = F(S32, n, po);
-            if (F(S32, L, 8)) {
-                if (mode == 0) {
-                    PORT_DELETE(n);
-                } else if (mode == 1) {
-                    if (n)
-                        fn_802304BC(n, 3);
-                } else {
-                    if (n)
-                        fn_80235F7C(n, 3);
-                }
-            } else {
-                F(S32, n, po) = 0;
-                F(S32, n, no) = 0;
-            }
-            F(S32, L, 0xc) = F(S32, L, 0xc) - 1;
-        } while (F(GP(char), L, 0) != 0);
-    }
-}
-static inline void FreeArr(char* m)
-{
-    PL* pl = F(GP(PL), m, 8);
-    if (pl) {
-        int n = pl->count;
-        if (n > 0) {
-            int c = n;
-            int off = 0;
-            do {
-                char* e = F(GP(char), (char*)F(GP(PL), m, 8)->data, off);
-                if (e)
-                    PORT_DELETE_ARR(e);
-                off += 4;
-            } while (--c != 0);
-        }
-        PL* q = F(GP(PL), m, 8);
-        if (q) {
-            if (q->data)
-                PORT_DELETE(q->data);
-            PORT_DELETE(q);
-        }
-        F(GP(PL), m, 8) = 0;
-    }
-}
-extern "C" void fn_8021B96C(char* o, unsigned flags)
-{
-    PopList(o + 0x10e8, 0x10, 0x14, 0);
-    GP(char)* pp = (GP(char)*)(o + 0x10e4);
-    char* sub = o + 0x1088;
-    char* P = *pp;
-    if (P) {
-        if (F(GP(char), P, 0x5c))
-            PORT_DELETE(F(GP(char), P, 0x5c));
-        Mem* m = (Mem*)(P + 0x50);
-        if (m->n) {
-            unsigned cnt = m->pl->count;
-            for (unsigned i = 0; i < cnt; i++)
-                PORT_DELETE(At(m->pl, i));
-        }
-        Tail(m);
-        FreeArr(P + 0x40);
-        FreeArr(P + 0x30);
-        PopList(P + 0x10, 0x18, 0x1c, 0);
-        PORT_DELETE(P);
-    }
-    *pp = 0;
-    F(GP(char), sub, 0x34) = lbl_8037FC78;
-    F(GP(char), sub, 0x30) = lbl_8037FCA8;
-    PopList(o + 0x10c4, 0x108, 0x10c, 1);
-    PopList(o + 0x74, 0x608, 0x60c, 2);
-    char* S = o + 4;
-    while (F(GP(HN), S, 0x24) != 0) {
-        HN* H = F(GP(HN), S, 0x24);
-        if (H->node)
-            RelH(H);
-    }
-    if (F(GP(char), S, 0) && F(S32, S, 4))
-        fn_801BAC74(F(GP(char), S, 0));
-    char* t = F(GP(char), S, 0x30);
-    F(S32, S, 0x14) = 0;
-    F(S32, S, 0) = 0;
-    F(S32, S, 8) = 0;
-    HN* H2 = (HN*)(S + 0x1c);
-    int b = F(S32, t, 0x10);
-    int a = F(S32, t, 0xc);
-    F(S32, S, 0xc) = a;
-    F(S32, S, 0x10) = b;
-    if (H2->node)
-        RelH(H2);
-    if (flags & 1)
-        PORT_DELETE(o);
+    o->~World();
+    if (flags & 1) PORT_DELETE((char*)o);
 }
 // ppcdiff-plain: off destructor of a live object: random memory gives endless handle loops (the handle loop only ends when RelH unlinks the head), so every run builds the object graph
 // ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0 PPC_POKE=0x920010f0=0x1,0x920010e8=0x94000000,0x920010ec=0x94000000,0x920010f4=0x1,0x94000014=0x0,0x94000010=0x0,0x920010e4=0x94000700,0x9400075c=0x94000800,0x94000900=0x94000a00,0x94000904=0x1,0x94000908=0x3,0x9400090c=0x2,0x94000910=0x0,0x94000a00=0x94000b00,0x94000750=0x94000900,0x94000754=0x1,0x94000c00=0x0,0x94000c04=0x0,0x94000c08=0x2,0x94000c0c=0x2,0x94000c10=0x0,0x94000748=0x0,0x94000e00=0x94000f00,0x94000e04=0x1,0x94000e08=0x3,0x94000e0c=0x2,0x94000e10=0x0,0x94000f00=0x94001000,0x94000738=0x94000e00,0x94000718=0x0,0x94000710=0x94001100,0x94000714=0x94001800,0x9400071c=0x2,0x9400111c=0x94001800,0x94001118=0x0,0x9400181c=0x0,0x94001818=0x94001100,0x920010cc=0x1,0x920010c4=0x94001f00,0x920010c8=0x94001f00,0x920010d0=0x1,0x9400200c=0x0,0x94002008=0x0,0x9200007c=0x1,0x92000074=0x94002600,0x92000078=0x94002600,0x92000080=0x1,0x94002c0c=0x0,0x94002c08=0x0,0x91fffff8=0x94002d00,0x92000028=0x0,0x92000004=0x0,0x92000008=0x0,0x92000034=0x94003100,0x92000020=0x0
