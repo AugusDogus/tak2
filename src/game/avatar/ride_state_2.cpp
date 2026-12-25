@@ -81,7 +81,7 @@ static inline Vec3f& Pos(CMover* mover) { return mover->CActor::pos; }
 void AvatarMountState_36BC58::End()
 {
     CAvatar__StopOverlayAnimation((char*)avatar, -1);
-    FollowCamera__ClearFlags((char*)RideCamera(gCameraMgr), kFollowSwingBehind);
+    FollowCamera__ClearFlags(RideCamera(gCameraMgr), kFollowSwingBehind);
     HintTable__Clear((char*)&gGame->hints);
     if (mode->mount) AvatarRideState__Dismount(this);
 }
@@ -354,7 +354,7 @@ void AvatarRideState__OnStick(RideState* self, float x, float y)
         float dead = 0.3f;
         float amount = Avatar__GetInputLength(x, y);
         if (cameraType == kFollowCam && AnimClass(self->avatar) == ANIM_RIDE) {
-            float heading = FollowCamera__GetHeadingRadians(cameras->stack.cur);
+            float heading = FollowCamera__GetHeadingRadians((FollowCamera*)(Camera*)cameras->stack.cur);
             heading = WrapPi(heading + Avatar__GetInputAngleRadians(x, y));
             self->turn = WrapPi(heading - Y(creature->angles));
             if (creature && creature->actorType == ACTOR_BOAR) {

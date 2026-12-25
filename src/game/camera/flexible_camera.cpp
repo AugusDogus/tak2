@@ -1,5 +1,4 @@
 // FlexibleCamera, a camera made of weighted behaviours, and the behaviours: paths, springs and collision spheres.
-#define OWNS_80106A6C
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/camera.h"
@@ -10,23 +9,6 @@
 #include "math/geom.h"
 
 extern "C" {
-int FlexibleCamera__AddBehavior_80106BA0(FlexibleCamera* self, int stage, FCB_Behavior* behavior, float weight, float seconds);
-void FlexibleCamera__RemoveBehaviors(FlexibleCamera* self, int stage, float seconds);
-void FlexibleCamera__FadeWeight(FlexibleCamera* self, FCBEntry* entry, float weight, float seconds);
-void FlexibleCamera__Evaluate(FlexibleCamera* self, int, float dt);
-Vec3f FlexibleCamera__EvaluateStage(FlexibleCamera* self, int stage, Vec3f rest, float dt, Array<Vec3f>* values);
-void FlexibleCamera__StartBehaviors(FlexibleCamera* self);
-void FlexibleCamera__UpdateWeights(FlexibleCamera* self, float dt);
-void FlexibleCamera__RemoveBehaviorAt(FlexibleCamera* self, int index);
-void FCB_CollisionSphere__CollectContacts(FCB_CollisionSphere* self, PooledListChunk* contacts, int second);
-Vec3f FCB_CollisionSphere__ComputePush(FCB_CollisionSphere* self);
-PooledListChunk* FCB_CollisionSphere__CastSphere(FCB_CollisionSphere* self, float radius);
-void FCB_CollisionSphere__AddTerrainContact(FCB_CollisionSphere* self, Contact* contact, int second);
-void FCB_CollisionSphere__AddStaticBoxContact(FCB_CollisionSphere* self, Contact* contact, int second);
-int FCB_CollisionSphere__NearestOnEdge(FCB_CollisionSphere* self, const Vec3f* normal, const Vec3f* a, const Vec3f* b, Vec3f* out);
-void FCB_CollisionSphere__AddPoint(FCB_CollisionSphere* self, Vec3f* point, int second);
-void FCB_CollisionSphere__AddSecondPoint(FCB_CollisionSphere* self, Vec3f* point);
-void FCB_CollisionSphere__AddNearestPoint(FCB_CollisionSphere* self, Vec3f* point);
 
 PathManager* GetPathManager() asm("GetPathMgr");
 int FindGroupMask(PathManager* paths, const char* group) asm("PathManager__GetGroupMask");

@@ -1,5 +1,4 @@
 // Collision of the follow camera: contacts of the sphere around the camera and the vector that pushes it out of them.
-#define OWNS_800F905C
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/avatar.h"
@@ -23,15 +22,6 @@ struct WaterHit {
     F32 t;              // 0x1C
 };
 SIZE_CHECK(WaterHit, 0x20);
-
-extern "C" {
-void FollowCamera__AddTerrainContact(FollowCamera* self, Contact* contact, int pass);
-void FollowCamera__AddStaticContact(FollowCamera* self, Contact* contact, int pass);
-void FollowCamera__AddActorContact(FollowCamera* self, Contact* contact, int pass);
-int FollowCamera__ClosestPointOnEdge(FollowCamera* self, const Vec3f* normal, const Vec3f* a, const Vec3f* b, Vec3f* out);
-void FollowCamera__AddContactPoint(FollowCamera* self, const Vec3f* point, int pass);
-int FollowCamera__IgnoresContact(FollowCamera* self, CStageEntity* entity, int unused);
-}
 
 static inline int IsHidden(CStageEntity* entity) { return ((CActor*)entity)->ts->flags & 1; }
 static inline bool Equal(const Vec3f& a, const Vec3f& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }

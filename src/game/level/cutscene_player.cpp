@@ -605,7 +605,7 @@ extern "C" int CutscenePlayer__FinishLoading(CutscenePlayer* self)
     if (lbl_803D617C.IsActive()) self->flags |= CUTSCENE_LIGHTS_WERE_ON;
     if (!(self->flags & (CUTSCENE_KEEP_SAVED_CAMERA | CUTSCENE_REPLACED_OTHER))) {
         self->oldCameraMode = gCameraMgr[self->unk_64].stack.CurrentId();
-        self->oldCameraPos = *GeneralCamera__GetUp(CameraList__Find(&gCameraMgr[self->unk_64].GetStack(), kGeneralCam));
+        self->oldCameraPos = GeneralCamera__GetUp((GeneralCamera*)CameraList__Find(&gCameraMgr[self->unk_64].GetStack(), kGeneralCam));
         self->oldFov = ((Scene*)SceneMgr__FindSceneByType(kSceneScreen))->view.fov;
         self->oldAspect = ((Scene*)SceneMgr__FindSceneByType(kSceneScreen))->view.aspect;
     }
@@ -782,11 +782,11 @@ extern "C" void CutscenePlayer__RestoreCamera(CutscenePlayer* self)
 {
     if (self->flags & CUTSCENE_FOLLOW_CAMERA) {
         SetCameraMode(self, kFollowCam);
-        FollowCamera__Reset(CameraList__Find(&gCameraMgr[self->unk_64].GetStack(), kFollowCam));
+        FollowCamera__Reset((FollowCamera*)CameraList__Find(&gCameraMgr[self->unk_64].GetStack(), kFollowCam));
     } else {
         SetCameraMode(self, self->oldCameraMode);
     }
-    GeneralCamera__SetUp(CameraList__Find(&gCameraMgr[self->unk_64].GetStack(), kGeneralCam), &self->oldCameraPos);
+    GeneralCamera__SetUp((GeneralCamera*)CameraList__Find(&gCameraMgr[self->unk_64].GetStack(), kGeneralCam), self->oldCameraPos);
     ((Scene*)SceneMgr__FindSceneByType(kSceneScreen))->view.SetFov(self->oldFov);
     ((Scene*)SceneMgr__FindSceneByType(kSceneScreen))->view.SetAspect(self->oldAspect);
 }

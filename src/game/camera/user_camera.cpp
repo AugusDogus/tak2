@@ -1,5 +1,4 @@
 // UserCamera, the camera of scripts: start and end, and the placement of eye and look point in each of its modes.
-#define OWNS_80102180
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/camera.h"
@@ -17,23 +16,8 @@ enum {
     kSwingSlowed = 0x100                    // the last 50 degrees go at half the speed
 };
 
-// Flag in ts_Actor::scriptFlags of the player during the swing.
-enum { kScriptFlagCameraSwing = 0x20000 };
-
 extern "C" {
 extern const F32 kPi asm("lbl_80406F68");   // const, unlike the declaration in math/geom.h: the order of the code depends on it
-void UserCamera__UpdatePlayer(UserCamera* self);
-void UserCamera__UpdateMove(UserCamera* self);
-void UserCamera__UpdateChaseFar(UserCamera* self, Mtx44* out);
-void UserCamera__UpdateChase(UserCamera* self);
-void UserCamera__UpdateBehind(UserCamera* self);
-void UserCamera__UpdateSmooth(UserCamera* self);
-void UserCamera__StartSmooth(UserCamera* self);
-void UserCamera__StartSwing(UserCamera* self);
-void UserCamera__UpdateSwing(UserCamera* self);
-void UserCamera__StartFront(UserCamera* self);
-void UserCamera__UpdateFront(UserCamera* self);
-void UserCamera__UpdateReverse(UserCamera* self);
 }
 
 // Smoothstep (3t^2 - 2t^3) from a to b.
@@ -76,7 +60,7 @@ void UserCamera::ComputeMatrix(Mtx44* out)
     default: UserCamera__UpdatePlayer(this); break;
     }
     Vec3f* from = &eye;
-    CCameraMgr__UpdateShake((char*)gCameraMgr, from);   // advances the shake, but the shaken position is dropped
+    CCameraMgr__UpdateShake(gCameraMgr, from);   // advances the shake, but the shaken position is dropped
     Mtx44__LookAt(from, &look, &up, out);
 }
 
@@ -333,7 +317,7 @@ void UserCamera__StartSwing(UserCamera* self)
         self->swingTime *= 0.5f;
     }
     self->swingTotal = self->swingLeft;
-    self->player->ts->scriptFlags |= kScriptFlagCameraSwing;
+    self->player->ts->scriptFlags |= kScriptCameraSwing;
     self->swingStart = self->eye;
 }
 
@@ -360,7 +344,7 @@ void UserCamera__UpdateSwing(UserCamera* self)
         }
         if (Abs(self->swingLeft) < Abs(self->swingStep)) {
             self->swingLeft = 0.0f;
-            self->player->ts->scriptFlags &= ~kScriptFlagCameraSwing;
+            self->player->ts->scriptFlags &= ~kScriptCameraSwing;
         } else {
             self->swingLeft -= self->swingStep;
         }
@@ -387,7 +371,7 @@ void UserCamera__UpdateSwing(UserCamera* self)
         if (contacts || gTime.mode == Clock::kPaused) {
             self->eye = self->swingStart;
             self->swingLeft = 0.0f;
-            self->player->ts->scriptFlags &= ~kScriptFlagCameraSwing;
+            self->player->ts->scriptFlags &= ~kScriptCameraSwing;
             return;
         }
     } else {

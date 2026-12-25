@@ -1,5 +1,4 @@
 // Destructors of the cameras and small camera members that the game's source had inline or left to the compiler.
-#define OWNS_8017FF88
 #include "game/functions.h"
 #include "game/camera.h"
 #include "game/world.h"

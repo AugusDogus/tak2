@@ -1,5 +1,4 @@
 // Movement of the follow camera: focus, stick control, speed, distance and height settings, and the tests for a free view of the target.
-#define OWNS_800F905C
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/actor_types.h"
@@ -13,21 +12,9 @@
 #include "game/variables.h"
 #include "game/world.h"
 
-// Bit of ts_Actor::scriptFlags of an avatar: the camera looks at CAvatar::camTarget.
-enum { kScriptCamTarget = 0x200 };
-
 extern "C" {
 extern F32 lbl_80406F8C;            // 180 / pi
 
-void FollowCamera__ClearFlags(FollowCamera* self, unsigned bits);
-int FollowCamera__LoadSettings(FollowCamera* self, const char* file);
-void Vec3f__ZeroSmallComponents(Vec3f* v);
-void FollowCamera__TestView(FollowCamera* self, Vec3f* focus, Vec3f* goal, float dt, int bits);
-int FollowCamera__IgnoresHit(FollowCamera* self, CActor* actor, RayHit* hit);
-void FollowCamera__SlowDown(FollowCamera* self, int force);
-void FollowCamera__RaiseSpeed(FollowCamera* self, float speed);
-void FollowCamera__EaseDistance(FollowCamera* self, float dt, int pullIn, Vec3f* goal, Vec3f* focus);
-int FollowCamera__FindPushOut(FollowCamera* self, const Vec3f* p, float r, float, Vec3f* out);
 
 Vec3f GetGripPosition(CAvatar* avatar) asm("CAvatar__GetSpinePosition");
 }
@@ -52,7 +39,7 @@ extern "C" void FollowCamera__ComputeFocus(FollowCamera* self, Vec3f* out, float
     AvatarMode* current = self->target->CurrentMode();
     int mode = self->target->mode;
     self->holding = 0;
-    FollowCamera__CheckHolding(self, mode, (char*)current, &self->holding);
+    FollowCamera__CheckHolding(self, mode, (AvatarModeMount*)current, &self->holding);
     if (vel.x == 0.0f && vel.y == 0.0f && vel.z == 0.0f && !(ts->scriptFlags & kScriptCamTarget)
         && !(mode == AVATAR_MODE_MOUNT && self->holding == 0) && mode != AVATAR_MODE_ROPE && mode != AVATAR_MODE_INTERACT
         && mode != AVATAR_MODE_ZIPLINE && !reset) {
@@ -93,7 +80,7 @@ extern "C" void FollowCamera__ComputeFocus(FollowCamera* self, Vec3f* out, float
         SetY(self->angles, yaw);
         self->freeAngles.y = Rad(Y(self->angles));
         self->lastFocus = self->focus;
-        CCameraMgr__StopShake_802152D8((char*)gCameraMgr);
+        CCameraMgr__StopShake_802152D8(gCameraMgr);
         self->targetGrip = *self->target->Actor_v10();
         self->targetCentre = self->targetGrip;
         memset(lbl_803C60B0, 0, sizeof(lbl_803C60B0));
@@ -286,7 +273,7 @@ extern "C" void FollowCamera__Reset(FollowCamera* self)
     self->freeAngles.y = Rad(angles->y);
     self->lastFocus = *focus;
     self->blockedTime = 0.0f;
-    CCameraMgr__StopShake_802152D8((char*)gCameraMgr);
+    CCameraMgr__StopShake_802152D8(gCameraMgr);
     gCameraMgr->blending = 0;
     self->targetGrip = *self->target->Actor_v10();
     memset(lbl_803C60B0, 0, sizeof(lbl_803C60B0));
@@ -319,7 +306,7 @@ extern "C" int FollowCamera__LoadSettings(FollowCamera* self, const char* file)
 {
     char* section = "FollowCam";
     CmdCon__RemoveContext(gConsole, section);
-    CmdCon__SetContextScriptPath(gConsole, section, (char*)file);
+    CmdCon__SetContextScriptPath(gConsole, section, file);
     CConsole__BindFloat(1.0f, gConsole, section, "Distance", &self->Distance, 0, 0, -1, 0);
     CConsole__BindFloat(1.0f, gConsole, section, "FollowHeight", &self->FollowHeight, 0, 0, -1, 0);
     CConsole__BindFloat(1.0f, gConsole, section, "FocalHeight", &self->FocalHeight, 0, 0, -1, 0);
@@ -366,7 +353,7 @@ extern "C" void FollowCamera__MoveToGoal(FollowCamera* self, Vec3f* goal, Vec3f*
     AvatarMode* current = self->target->CurrentMode();
     int mode = self->target->mode;
     self->holding = 0;
-    FollowCamera__CheckHolding(self, mode, (char*)current, &self->holding);
+    FollowCamera__CheckHolding(self, mode, (AvatarModeMount*)current, &self->holding);
     Vec3f d, dir, vel;
     d = *goal - self->eye;
     dir = d;

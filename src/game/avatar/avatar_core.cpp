@@ -793,7 +793,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
                 SendEvent(&gEvents, EVENT_TO_ACTORS | 0xEF, 0, 0, 0);
                 break;
             }
-            FollowCamera__Reset(CameraList__Find(&camera->stack, kFollowCam));
+            FollowCamera__Reset((FollowCamera*)CameraList__Find(&camera->stack, kFollowCam));
         }
         break;
     case 0x57:

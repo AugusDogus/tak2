@@ -648,7 +648,7 @@ void CTriggerBox::Actor_v14()
         if (cameraTimeLeft <= 0.0f) {
             cameraTimeLeft = 0.0f;
             CCameraMgr__SetBlendTime(gCameraMgr, 1.0f);
-            if (savedCameraMode == kFollowCam) FollowCamera__Reset(CameraList__Find(&gCameraMgr->stack, kFollowCam));
+            if (savedCameraMode == kFollowCam) FollowCamera__Reset((FollowCamera*)CameraList__Find(&gCameraMgr->stack, kFollowCam));
             SwitchCamera(gCameraMgr, savedCameraMode);
             CWorld__SetPlayerControl(gWorld, 1);
             if (flags & kTriggerRemove) CActor__MarkForDeath(this, 0.0f);

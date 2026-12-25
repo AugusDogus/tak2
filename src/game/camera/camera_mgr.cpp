@@ -1,5 +1,4 @@
 // The view of a player (CCameraMgr): look-at matrices, the current camera, the blend between cameras and the shake.
-#define OWNS_802101E8
 #include "game/functions.h"
 #include "game/camera.h"
 #include "game/engine.h"
@@ -7,12 +6,6 @@
 extern "C" {
 extern F32 lbl_80406F70;                // pi / 2
 
-void Mtx44__ViewTranslation(const Vec3f* right, const Vec3f* up, const Vec3f* back, const Vec3f* eye, Vec3f* out);
-void Mtx44__SetView(const Vec3f* right, const Vec3f* up, const Vec3f* back, const Vec3f* eye, Mtx44* out);
-void Mtx44__LookAt(const Vec3f* eye, const Vec3f* at, const Vec3f* worldUp, Mtx44* out);
-Camera* CameraList__Find(CameraStack* self, int type);
-Vec3f CCameraMgr__UpdateShake(CCameraMgr* self, const Vec3f* pos);
-void CCameraMgr__StopShake_802152D8(CCameraMgr* self);
 }
 
 // ---- View matrices ----

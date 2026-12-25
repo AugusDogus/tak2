@@ -50,7 +50,7 @@ void SceneTree__Render(SceneNode* node)
         SceneMgr__QueueNode(node, flags);
         break;
     case kNodeGroup:
-        lbl_80406010 = Frustum__IsAABBVisible(node->index, ((unsigned)flags >> 29) & 1);
+        lbl_80406010 = Frustum__IsAABBVisible(node->bounds, ((unsigned)flags >> 29) & 1);
         break;
     case 2:
     case 3:
@@ -70,7 +70,7 @@ void SceneTree__DebugDrawBounds(SceneNode* node)
             AABB__DebugDraw(&node->instance->box);
             break;
         case kNodeGroup:
-            lbl_80406014 = Frustum__IsAABBVisible((int)node->bounds, (node->flags >> 29) & 1);
+            lbl_80406014 = Frustum__IsAABBVisible(node->bounds, (node->flags >> 29) & 1);
             if (lbl_80406014 == 0) return;
             AABB__DebugDraw(node->bounds);
             break;

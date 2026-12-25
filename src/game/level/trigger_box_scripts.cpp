@@ -129,7 +129,7 @@ void TriggerBox__FallDie__Triggered(ts_Actor* ts, int thread) {
     if (gGame->IsTwoPlayerLevel(gWorld->setup->level) && !IsSplitScreen(gWorld->setup->level)) return;
     CCameraMgr* view = ((CAvatar*)actor)->camera;
     view->SetMode(kSpectatorCam);
-    Camera* camera = view->stack.cur;
+    SpectatorCamera* camera = (SpectatorCamera*)(Camera*)view->stack.cur;
     SpectatorCamera__SetTarget(camera, actor);
     if (eye) SpectatorCamera__SetEye(camera, eye);
     else SpectatorCamera__SetEye(camera, &view->pos);

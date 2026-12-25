@@ -1,5 +1,4 @@
 // BanjoCamera: turns around its target, keeps out of walls and looks at a point ahead of the target.
-#define OWNS_802101E8
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/camera.h"
@@ -12,10 +11,6 @@ extern "C" {
 extern CQueryLine sBetweenQuery asm("lbl_803D5610");
 extern S32 sBetweenQueryReady asm("lbl_80405FB0");
 
-void BanjoCamera__InitFeelers(Vec3f* feelers);
-Vec3f BanjoCamera__ComputeLook(BanjoCamera* self, const Vec3f* move);
-Vec3f BanjoCamera__ComputeEye(BanjoCamera* self, const Vec3f* eye, const Vec3f* at);
-void Mtx44__LookAt(const Vec3f* eye, const Vec3f* at, const Vec3f* worldUp, Mtx44* out);
 }
 
 inline void* operator new(unsigned, void* p) { return p; }

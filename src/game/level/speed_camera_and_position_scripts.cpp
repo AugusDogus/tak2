@@ -74,23 +74,23 @@ void SetGameTimerSpeed(ts_Actor* ts, int thread) {
 
 // Switches the first player to the user camera. The argument is a UserCameraMode.
 void Camera__UserCamStart(ts_Actor* ts, int thread) {
-    char* camera = CameraList__Find(&gCameraMgr->GetStack(), kUserCam);
+    UserCamera* camera = (UserCamera*)CameraList__Find(&gCameraMgr->GetStack(), kUserCam);
     UserCamera__Start(camera, ts_PopInt(ts, thread));
 }
 
 // Returns to the camera that was used before.
-void Camera__UserCamEnd() { UserCamera__End(CameraList__Find(&gCameraMgr->GetStack(), kUserCam)); }
+void Camera__UserCamEnd() { UserCamera__End((UserCamera*)CameraList__Find(&gCameraMgr->GetStack(), kUserCam)); }
 
 // The same two for the player whose avatar is the first argument.
 void Camera__UserCamStartPlayer(ts_Actor* ts, int thread) {
     CAvatar* avatar = (CAvatar*)ts_PopActor(ts, thread, 0);
     int mode = ts_PopInt(ts, thread);
-    UserCamera__Start(CameraList__Find(&gCameraMgr[avatar->playerIndex].GetStack(), kUserCam), mode);
+    UserCamera__Start((UserCamera*)CameraList__Find(&gCameraMgr[avatar->playerIndex].GetStack(), kUserCam), mode);
 }
 
 void Camera__UserCamEndPlayer(ts_Actor* ts, int thread) {
     CAvatar* avatar = (CAvatar*)ts_PopActor(ts, thread, 0);
-    UserCamera__End(CameraList__Find(&gCameraMgr[avatar->playerIndex].GetStack(), kUserCam));
+    UserCamera__End((UserCamera*)CameraList__Find(&gCameraMgr[avatar->playerIndex].GetStack(), kUserCam));
 }
 }
 

@@ -140,7 +140,7 @@ void DreamTower__SetStageOneCamera(ts_Actor* ts, int thread) {
     v = axis - away;
     eye.y += height;
     camera->SetMode(kSpectatorCam);
-    Camera* spectator = camera->stack.cur;
+    SpectatorCamera* spectator = (SpectatorCamera*)(Camera*)camera->stack.cur;
     SpectatorCamera__SetTarget(spectator, player);
     SpectatorCamera__SetEye(spectator, &v);
     CWorld__SetScreenEffect(2);
@@ -167,7 +167,7 @@ void DreamTower__UpdateStageOneCamera(ts_Actor* ts, int thread) {
     Vec3f pos = axis - away;
     v = pos;
     eye->y += height;
-    char* spectator = CameraList__Find(&camera->stack, kSpectatorCam);
+    SpectatorCamera* spectator = (SpectatorCamera*)CameraList__Find(&camera->stack, kSpectatorCam);
     SpectatorCamera__SetTarget(spectator, player);
     SpectatorCamera__SetEye(spectator, eye);
     if (camera->stack.CurrentId() == kSpectatorCam) {
@@ -186,7 +186,7 @@ void DreamTower__SetStageTwoCamera(ts_Actor* ts, int thread) {
     CCameraMgr* camera = player->camera;
     Vec3f eye(x, y, z);
     camera->SetMode(kSpectatorCam);
-    char* spectator = CameraList__Find(&camera->stack, kSpectatorCam);
+    SpectatorCamera* spectator = (SpectatorCamera*)CameraList__Find(&camera->stack, kSpectatorCam);
     SpectatorCamera__SetTarget(spectator, player);
     SpectatorCamera__SetEye(spectator, &eye);
 }
@@ -199,7 +199,7 @@ void DreamTower__MoveSplineToCamera(ts_Actor* ts, int thread) {
     CAvatar* player = gWorld->GetPlayer(0);
     Mtx44 view;
     Mtx44 place;
-    ((Camera*)CameraList__Find(&player->camera->stack, kSpectatorCam))->ComputeMatrix(&view);
+    CameraList__Find(&player->camera->stack, kSpectatorCam)->ComputeMatrix(&view);
     Matrix__InvertAffine(&view, &place);
     CopiedBezierPath__Transform((int)path, &place);
 }

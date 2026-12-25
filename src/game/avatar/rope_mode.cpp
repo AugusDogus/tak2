@@ -244,8 +244,8 @@ static inline void RestoreCamera(void* viewOrCamera, AvatarModeRope* self)
         return;
     }
     viewOrCamera = CameraList__Find(stack, kFollowCam);
-    FollowCamera__SetDistance(viewOrCamera, 0, self->savedCameraDistance, 1.0f);
-    FollowCamera__SetHeight(viewOrCamera, 0, self->savedCameraHeight);
+    FollowCamera__SetDistance((FollowCamera*)viewOrCamera, 0, self->savedCameraDistance, 1.0f);
+    FollowCamera__SetHeight((FollowCamera*)viewOrCamera, 0, self->savedCameraHeight);
 }
 
 void AvatarModeRope::End()

@@ -62,8 +62,7 @@ void TriggerGrenadeBlast(ts_Actor* ts, int thread) {
     blast.power = ts_PopFloat(ts, thread);
     blast.knockUp = 1;
     CEventDispatcher__SendToAll(&gEvents, EVENT_TO_LEVEL | EVENT_TO_ACTORS | EVENT_TO_AVATARS | EVENT_BLAST, &blast, ts->actorInfo.actor);
-    Vec3f pos = blast.pos;
-    CCameraMgr__ShakeFrom(0.75f, 0.2f, 20.0f, 3.0f, 15.0f, gCameraMgr, &pos);
+    CCameraMgr__ShakeFrom(0.75f, 0.2f, 20.0f, 3.0f, 15.0f, gCameraMgr, blast.pos);
 }
 
 // The argument is a BlastEvent. Pushes a BlastRange for the model of the script.

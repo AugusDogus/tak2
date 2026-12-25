@@ -1,5 +1,4 @@
 // The culling test of a sphere and a box against a given frustum.
-#define OWNS_802720D4
 #include "game/functions.h"
 #include "game/camera.h"
 

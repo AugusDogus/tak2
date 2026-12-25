@@ -118,7 +118,7 @@ static inline void Construct(Scene* scene) { View__InitOffscreen(&scene->view); 
 extern "C" void ReflectionMgr__RenderEntry(Reflection* r, Scene* scene)
 {
     View* view = &scene->view;
-    if (!Frustum__TestSphereAndAABBIn((char*)&scene->view.frustum, (char*)&r->instance->center, (char*)&r->instance->box, 0, 0, 0)) return;
+    if (!Frustum__TestSphereAndAABBIn(&scene->view.frustum, (const Sphere*)&r->instance->center, &r->instance->box, 0, 0, 0)) return;
     if (!(Dot(r->normal, scene->pos) + r->dist > 0.0f)) return;
     if (!lbl_80406028) {
         Construct(&lbl_803D57AC);

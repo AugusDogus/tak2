@@ -241,7 +241,7 @@ void AvatarSwimSurface__OnStick(AvatarSwimSurface* self, float x, float y)
             if (Abs(x) < 0.0001f) x = 0.0f;
             Turn(self->mode, x);
         } else {
-            float heading = FollowCamera__GetHeadingRadians(camera->stack.cur);
+            float heading = FollowCamera__GetHeadingRadians((FollowCamera*)(Camera*)camera->stack.cur);
             SetHeading(self->mode, WrapPi(heading + Avatar__GetInputAngleRadians(x, y)));
         }
         float deflection = Avatar__GetInputLength(x, y);

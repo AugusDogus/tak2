@@ -1,5 +1,4 @@
 // PathCamera and SidePathCamera, which move on a path, AttachedCamera, which is fixed to an actor, and the names of the camera types.
-#define OWNS_800FF4B0
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/camera.h"
@@ -7,13 +6,8 @@
 #include "game/path.h"
 
 extern "C" {
-void* PathMgr() asm("GetPathMgr");
-Path* FindPath(void* mgr, const char* name, int id) asm("PathManager__FindPath");
-
-void AttachedCamera__Init(AttachedCamera* self, CActor* actor);
-void fn_801001A4(AttachedCamera* self);
-void AttachedCamera__SetTarget(AttachedCamera* self, CActor* actor);
-void AttachedCamera__Reset(AttachedCamera* self);
+PathManager* GetPathManager() asm("GetPathMgr");
+Path* FindPath(PathManager* paths, const char* name, int groupMask) asm("PathManager__FindPath");
 }
 
 static inline bool Same(const Vec3f& a, const Vec3f& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
@@ -38,7 +32,7 @@ extern "C" void PathCamera__GoToEnd(PathCamera* self)
 extern "C" int PathCamera__SetPath(PathCamera* self, const char* name)
 {
     Path* old = self->path;
-    self->path = FindPath(PathMgr(), name, -1);
+    self->path = FindPath(GetPathManager(), name, -1);
     if (self->path) {
         self->distance = 0.0f;
         return 1;
@@ -53,7 +47,7 @@ extern "C" int PathCamera__SetPath(PathCamera* self, const char* name)
 void PathCamera::ComputeMatrix(Mtx44* out)
 {
     if (!path) {
-        path = FindPath(PathMgr(), "camera_fly", -1);
+        path = FindPath(GetPathManager(), "camera_fly", -1);
         if (!path) {
             DebugPrintf("PathCamera::ComputeMatrix() : No path to follow!\n");
             return;
@@ -125,7 +119,7 @@ SidePathCamera::SidePathCamera()
 void SidePathCamera::ComputeMatrix(Mtx44* out)
 {
     if (!path) {
-        path = FindPath(PathMgr(), "camera_fly", -1);
+        path = FindPath(GetPathManager(), "camera_fly", -1);
         if (!path) {
             DebugPrintf("SidePathCamera::ComputeMatrix() : No path to follow!\n");
             return;

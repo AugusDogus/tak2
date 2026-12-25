@@ -1,5 +1,4 @@
 // CameraLOD: level of detail of a point from its distance to the nearest camera.
-#define OWNS_801CC34C
 #include "game/functions.h"
 #include "game/camera.h"
 #include "game/variables.h"
@@ -24,8 +23,6 @@ CameraLOD::CameraLOD()
 
 extern "C" {
 
-void CameraLOD__SetCamera(CameraLOD* self, int index, CCameraMgr* camera);
-void CameraLOD__LoadSettings(CameraLOD* self, const char* name);
 
 // name: .var file with the distances
 void CameraLOD__Initialize(CameraLOD* self, CCameraMgr* camera, const char* name)
@@ -44,16 +41,15 @@ void CameraLOD__SetCamera(CameraLOD* self, int index, CCameraMgr* camera)
 
 void CameraLOD__LoadSettings(CameraLOD* self, const char* name)
 {
-    char* file = (char*)name;
     self->behind = -0.1f;
-    CmdCon__SetContextScriptPath(gConsole, file, file);
-    CConsole__BindFloat(1.0f, gConsole, file, "LODScale", &self->LODScale, 0, 0, -1, 0);
-    CConsole__BindFloat(1.0f, gConsole, file, "ONCAMERA", &self->ONCAMERA, 0, 0, -1, 0);
-    CConsole__BindFloat(1.0f, gConsole, file, "NEARCAMERA", &self->NEARCAMERA, 0, 0, -1, 0);
-    CConsole__BindFloat(1.0f, gConsole, file, "MEDIUMCAMERA", &self->MEDIUMCAMERA, 0, 0, -1, 0);
-    CConsole__BindFloat(1.0f, gConsole, file, "FARCAMERA", &self->FARCAMERA, 0, 0, -1, 0);
-    CConsole__BindFloat(1.0f, gConsole, file, "OFFCAMERA", &self->OFFCAMERA, 0, 0, -1, 0);
-    CConsole__ExecVarFile(gConsole, file);
+    CmdCon__SetContextScriptPath(gConsole, name, name);
+    CConsole__BindFloat(1.0f, gConsole, name, "LODScale", &self->LODScale, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, name, "ONCAMERA", &self->ONCAMERA, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, name, "NEARCAMERA", &self->NEARCAMERA, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, name, "MEDIUMCAMERA", &self->MEDIUMCAMERA, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, name, "FARCAMERA", &self->FARCAMERA, 0, 0, -1, 0);
+    CConsole__BindFloat(1.0f, gConsole, name, "OFFCAMERA", &self->OFFCAMERA, 0, 0, -1, 0);
+    CConsole__ExecVarFile(gConsole, name);
     // The six values from ONCAMERA to behind are right before their squares.
     F32* square = self->squared;
     for (int i = 0; i < 6; i++) {

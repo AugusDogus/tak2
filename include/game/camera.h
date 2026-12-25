@@ -14,6 +14,7 @@
 
 class CActor;
 class CAvatar;
+struct ts_Actor;
 struct Instance;
 class Path;
 class CCameraMgr;
@@ -193,6 +194,12 @@ struct FollowCrumb {
     S32 serial;                           // 0x10
 };
 SIZE_CHECK(FollowCrumb, 0x14);
+
+// Bits of ts_Actor::scriptFlags of a player.
+enum PlayerCameraFlags {
+    kScriptCamTarget = 0x200,             // the follow camera looks at CAvatar::camTarget
+    kScriptCameraSwing = 0x20000          // a UserCamera swings around the player
+};
 
 enum { kNumCrumbs = 40 };
 
@@ -915,7 +922,7 @@ SIZE_CHECK(WatchCamera, 0x20);
 
 // Key curve holder of a TrackCamera. Descriptive name.
 struct CameraTrackArray {
-    GP(char) keys;                        // 0x24 bytes per segment
+    GP(Vec3f) keys;                       // three per segment
     S32 count;                            // 0x4
     GP(F32) times;                        // 0x8
     F32 length;                           // 0xC, scale of the time
@@ -955,7 +962,7 @@ public:
     CameraEase eyeEase;                   // 0x78
     CameraTrackArray lookTrack;           // 0x80
     CameraEase lookEase;                  // 0x90
-    GP(char) script;                      // 0x98, script thread
+    GP(ts_Actor) script;                  // 0x98, runs the script of the camera
     S32 scriptDone;                       // 0x9C
     S32 doneMessage;                      // 0xA0
 

@@ -590,7 +590,7 @@ extern "C" void ParticleMgr__CullLibrary(int library, int view)
         lbl_803D616C.radius = Larger(p->size);
         lbl_803D616C.radius += p->orbitRadius;
         View* v = (View*)SceneMgr__GetCurrentView();
-        if (Frustum__TestSphereIn((char*)&v->frustum, &lbl_803D616C, 0)) p->flags |= kParticleSeen;
+        if (Frustum__TestSphereIn(&v->frustum, &lbl_803D616C, 0)) p->flags |= kParticleSeen;
         else p->flags |= kParticleSkip;
         if (p->size.x == 0.0f || Y(p->size) == 0.0f || p->color[3] == 0) p->flags |= kParticleSkip;
     }

@@ -155,7 +155,7 @@ int CWorld__InitCameras(CWorld* self) {
         self->followCameras[i].target = self->players[i];
         FollowCamera__Reset(&self->followCameras[i]);
         self->pathCameras[i].SetId(kPathCam);
-        PathCamera__GoToEnd((char*)&self->pathCameras[i]);
+        PathCamera__GoToEnd(&self->pathCameras[i]);
         self->sidePathCameras[i].SetId(kSidePathCam);
         self->userCameras[i].SetId(kUserCam);
         self->userCameras[i].player = self->players[i];

@@ -119,7 +119,7 @@ AvatarState* AvatarModeRoam::Begin()
     swinging = 0;
     if (avatar->tripFlags & 2) {
         // Back to the camera height from before the trampoline, read from a copy of the whole state.
-        char* camera = CameraList__Find(&avatar->camera->stack, kFollowCam);
+        FollowCamera* camera = (FollowCamera*)CameraList__Find(&avatar->camera->stack, kFollowCam);
         S32 copy[sizeof(AvatarRoamTrampoline) / 4];
         AvatarRoamTrampoline__CopyConstruct(copy, &((AvatarModeRoam*)(AvatarMode*)avatar->modes[AVATAR_MODE_ROAM])->trampoline);
         FollowCamera__SetHeight(camera, 0, ((AvatarRoamTrampoline*)copy)->savedCameraDistance);

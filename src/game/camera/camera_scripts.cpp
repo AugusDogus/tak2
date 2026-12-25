@@ -1,15 +1,9 @@
 // Script natives of the cameras: shake, cuts, the follow camera, smooth moves, player input and field of view.
-#define OWNS_80017038
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/camera.h"
 #include "game/script.h"
 #include "game/world.h"
-
-// Makes the camera of that type the current one and blends to it from the present view.
-static inline void SwitchCamera(CCameraMgr* mgr, CameraStack* stack, int type) {
-    if (stack->SetCurrent(type)) mgr->BlendFromHere();
-}
 
 static inline FollowCamera* GetFollowCamera() { return (FollowCamera*)CameraList__Find(&gCameraMgr->stack, kFollowCam); }
 static inline UserCamera* GetUserCamera() { return (UserCamera*)CameraList__Find(&gCameraMgr->stack, kUserCam); }
@@ -62,7 +56,7 @@ void Camera__PathCut(ts_Actor* ts, int thread) {
                 if (AvatarModeRoam__GetStateId(gWorld->GetPlayer(0)->CurrentMode()) == AVATAR_ROAM_FLEA) lbl_80405B58 = kFollowCam;
             }
             CCameraMgr__SetBlendTime(mgr, 1.0f);
-            SwitchCamera(mgr, stack, kPathCam);
+            mgr->CutTo(kPathCam);
             PathCamera* camera = (PathCamera*)stack->cur;
             PathCamera__SetPath(camera, pathName);
             camera->look = look;
@@ -80,7 +74,7 @@ void Camera__PathCut(ts_Actor* ts, int thread) {
             mgr->blendOnce = 1;
             CCameraMgr__SetBlendTime(mgr, blendTime);
         }
-        SwitchCamera(mgr, &mgr->stack, lbl_80405B58);
+        mgr->CutTo(lbl_80405B58);
         CWorld* world = gWorld;
         world->inputDisabled = 0;
         CWorld__SetPlayerControl(world, 1);
@@ -112,14 +106,14 @@ void Camera__Cut(ts_Actor* ts, int thread) {
         lbl_80405B5C = mgr->stack.CurrentId();
         CameraStack* stack = &mgr->stack;
         CCameraMgr__SetBlendTime(mgr, 1.0f);
-        SwitchCamera(mgr, stack, kGeneralCam);
+        mgr->CutTo(kGeneralCam);
         GeneralCamera* camera = (GeneralCamera*)stack->cur;
-        GeneralCamera__SetLook(camera, &self->pos);
-        GeneralCamera__SetEye(camera, eye);
+        GeneralCamera__SetLook(camera, self->pos);
+        GeneralCamera__SetEye(camera, *eye);
         CWorld__SetPlayerControl(gWorld, 0);
     } else {
         CCameraMgr__SetBlendTime(mgr, 1.0f);
-        SwitchCamera(mgr, &mgr->stack, lbl_80405B5C);
+        mgr->CutTo(lbl_80405B5C);
         CWorld__SetPlayerControl(gWorld, 1);
     }
     ts_PushInt(ts, thread, on);
@@ -128,7 +122,7 @@ void Camera__Cut(ts_Actor* ts, int thread) {
 // Arguments: on, point to look from, actor to look at, whether to switch the player's control off and on (1).
 void Camera__CutTarget(ts_Actor* ts, int thread) {
     int on = ts_PopInt(ts, thread);
-    int eye = ts_PopInt(ts, thread);
+    Vec3f* eye = (Vec3f*)ts_PopInt(ts, thread);
     CActor* target = ts_PopActor(ts, thread, 0);
     int switchControl = ts_PopInt(ts, thread) == 1;
     UserCamera* camera = GetUserCamera();
@@ -328,7 +322,7 @@ void Camera__EnableCamInput() {
 void Camera__GetFollowCamHeading(ts_Actor* ts, int thread) {
     float heading = 0.0f;
     CameraStack* stack = &gCameraMgr->stack;
-    char* camera = CameraList__Find(stack, kFollowCam);
+    FollowCamera* camera = (FollowCamera*)CameraList__Find(stack, kFollowCam);
     if (stack->CurrentId() == kFollowCam) heading = FollowCamera__GetHeadingRadians(camera);
     ts_PushFloat(ts, thread, heading);
 }

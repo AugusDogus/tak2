@@ -528,7 +528,7 @@ extern "C" void SaveGame__ApplyRecord(SaveGame* self)
     CCameraMgr__SetBlendTime(cameras, 0.001f);
     ((FollowCamera*)CameraList__Find(stack, kFollowCam))->eye = self->record->cameraPos;
     if (stack->SetCurrent(kFollowCam)) cameras->BlendFromHere();
-    FollowCamera__Reset(CameraList__Find(stack, kFollowCam));
+    FollowCamera__Reset((FollowCamera*)CameraList__Find(stack, kFollowCam));
     CCameraMgr__Update(cameras);
     CCameraMgr__SetBlendTime(cameras, 0.5f);
     if (self->unk_4C == 0) fn_80070A14(gWorld);

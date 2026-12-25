@@ -432,8 +432,8 @@ void Missile__ImpactExplode(CMissile* self, Vec3f* point, Vec3f* normal, CActor*
         self->trailLight = 0;
     }
     Vec3f* pos = &self->pos;
-    Vec3f place;
     if (self->inWater) {
+        Vec3f place;
         float x = pos->x, z = pos->z;
         place.x = x;
         place.y = self->waterHeight;
@@ -446,8 +446,7 @@ void Missile__ImpactExplode(CMissile* self, Vec3f* point, Vec3f* normal, CActor*
             SpawnEffect("NMOctoDie", point, normal, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
     }
     CEventDispatcher__SendToAll(&gEvents, 0xB0000 | EVENT_BLAST, &blast, self);
-    place = self->pos;
-    CCameraMgr__ShakeFrom(0.6f, 0.25f, 20.0f, 3.0f, 15.0f, gCameraMgr, &place);
+    CCameraMgr__ShakeFrom(0.6f, 0.25f, 20.0f, 3.0f, 15.0f, gCameraMgr, self->pos);
 }
 
 // Launch of the bolas of weapon 0x27: tells the avatars.

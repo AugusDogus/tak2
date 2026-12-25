@@ -1,5 +1,4 @@
 // The game's versions of the free, tether, first person and banjo camera, and the SpectatorCamera.
-#define OWNS_800FF4B0
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
@@ -8,20 +7,6 @@
 #include "game/level.h"
 #include "game/query.h"
 #include "game/world.h"
-
-extern "C" {
-CWorld* GetWorld() asm("CWorld__GetInstance");
-float SetDistance(BanjoCamera* self, float distance) asm("BanjoCamera__SetDistance");
-float SetLeadDistance(BanjoCamera* self, float distance) asm("BanjoCamera__SetLeadDistance");
-
-Vec3f TakFirstPersonCamera__GetEyePos(TakFirstPersonCamera* self);
-void TakBanjoCamera__Spin(TakBanjoCamera* self, float spin, float decay);
-void TakBanjoCamera__SetHeading(TakBanjoCamera* self, float heading);
-void TakBanjoCamera__SetFixedDirection(TakBanjoCamera* self, int fixed);
-void TakBanjoCamera__SetCloseMode(TakBanjoCamera* self, int close);
-void TakBanjoCamera__ToggleCloseMode(TakBanjoCamera* self);
-void TakBanjoCamera__SwingBehindTarget(TakBanjoCamera* self);
-}
 
 // ---- Free and tether camera ----
 
@@ -60,8 +45,8 @@ void TakFirstPersonCamera::ComputeMatrix(Mtx44* out)
     float turn = -device->GetAxis(PADAXIS_STICK_X);
     turn = turn * (Abs(turn) * dt);
     player->yaw = heading + turn;
-    FirstPersonCamera__Turn((char*)this, turn);
-    FirstPersonCamera__Tilt((char*)this, pitch);
+    FirstPersonCamera__Turn(this, turn);
+    FirstPersonCamera__Tilt(this, pitch);
     FirstPersonCamera::ComputeMatrix(out);
 }
 
@@ -119,13 +104,13 @@ TakBanjoCamera::TakBanjoCamera()
     unk_17C = 0.0f;
     stillTime = 0.0f;
     seated = 1;
-    BanjoCamera__SetFollow((char*)this, 0.5f);
+    BanjoCamera__SetFollow(this, 0.5f);
 }
 
 // Turns the camera around the target, unless TakBanjoCamera__SetFixedDirection has fixed its direction.
 extern "C" void TakBanjoCamera__Spin(TakBanjoCamera* self, float spin, float decay)
 {
-    if (self->fixedDirection == 0) BanjoCamera__SetSpin((char*)self, spin, decay);
+    if (self->fixedDirection == 0) BanjoCamera__SetSpin(self, spin, decay);
 }
 
 // Moves the eye around the target to a heading, in radians.
@@ -145,8 +130,8 @@ extern "C" void TakBanjoCamera__SetFixedDirection(TakBanjoCamera* self, int fixe
 {
     if (fixed == self->fixedDirection) return;
     self->fixedDirection = fixed;
-    if (fixed) BanjoCamera__SetFollow((char*)self, 1.0f);
-    else BanjoCamera__SetFollow((char*)self, 0.5f);
+    if (fixed) BanjoCamera__SetFollow(self, 1.0f);
+    else BanjoCamera__SetFollow(self, 0.5f);
 }
 
 // Switches closeMode: twice the distance, no lead, and a fixed view from the +z side. 0 restores the distances from before.
@@ -154,17 +139,17 @@ extern "C" void TakBanjoCamera__SetCloseMode(TakBanjoCamera* self, int close)
 {
     if (close == self->closeMode) return;
     if (close == 0) {
-        SetDistance(self, self->savedDistance);
-        SetLeadDistance(self, self->savedLeadDistance);
-        BanjoCamera__SetFollow((char*)self, 0.5f);
+        BanjoCamera__SetDistance(self, self->savedDistance);
+        BanjoCamera__SetLeadDistance(self, self->savedLeadDistance);
+        BanjoCamera__SetFollow(self, 0.5f);
         self->BanjoCamera_v05(0);
         TakBanjoCamera__SetFixedDirection(self, 0);
         self->closeMode = close;
     } else {
         float distance = lbl_80405710 + lbl_80405710;
-        self->savedLeadDistance = SetLeadDistance(self, 0.0f);
-        self->savedDistance = SetDistance(self, distance);
-        BanjoCamera__SetFollow((char*)self, 1.0f);
+        self->savedLeadDistance = BanjoCamera__SetLeadDistance(self, 0.0f);
+        self->savedDistance = BanjoCamera__SetDistance(self, distance);
+        BanjoCamera__SetFollow(self, 1.0f);
         self->BanjoCamera_v05(0);
         TakBanjoCamera__SetHeading(self, 0.0f);
         TakBanjoCamera__SetFixedDirection(self, 1);
@@ -178,7 +163,7 @@ extern "C" void TakBanjoCamera__ToggleCloseMode(TakBanjoCamera* self) { TakBanjo
 extern "C" void TakBanjoCamera__SetTarget(TakBanjoCamera* self, CActor* target, float distance, float height)
 {
     self->startHeight = height;
-    BanjoCamera__SetTarget((char*)self, (int)target, distance, height);
+    BanjoCamera__SetTarget(self, target, distance, height);
 }
 
 void TakBanjoCamera::HandleEvent(int, void*, CActor*) {}
@@ -244,14 +229,14 @@ void TakBanjoCamera::Camera_v02()
 // Loads the settings of the level, worlds\LEVEL\PlatCam.
 void TakBanjoCamera::Camera_v03()
 {
-    GameSetup* setup = GetWorld()->setup;
-    GetWorld();
+    GameSetup* setup = ((CWorld*)CWorld__GetInstance())->setup;
+    CWorld__GetInstance();
     const char* name = gLevels[setup->level].name;
     char file[0x100];
     strcpy(file, "worlds\\");
     strcat(file, name);
     strcat(file, "\\PlatCam");
-    BanjoCamera__LoadSettings((char*)this, file);
+    BanjoCamera__LoadSettings(this, file);
 }
 
 // Turns the camera towards the place behind the target.

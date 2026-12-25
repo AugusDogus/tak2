@@ -111,7 +111,7 @@ void AvatarMountState_36BA40::End()
     UserCamera* camera = (UserCamera*)CameraList__Find(cameras, kUserCam);
     camera->player = avatar;
     UserCamera__End(camera);
-    FollowCamera__Reset(CameraList__Find(cameras, kFollowCam));
+    FollowCamera__Reset((FollowCamera*)CameraList__Find(cameras, kFollowCam));
     HintTable__Clear((char*)&gGame->hints);
 }
 

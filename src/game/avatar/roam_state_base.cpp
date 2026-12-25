@@ -118,9 +118,9 @@ void AvatarRoamState__SteerFromStick(AvatarRoamState* self, float x, float y, fl
                     ((UserCamera*)(Camera*)camera->stack.cur)->mode == kUserCamBehind || view == kSidePathCam)
                     yaw = WrapPi(ViewYaw(camera) + Avatar__GetInputAngleRadians(x, y));
                 else if (((UserCamera*)(Camera*)camera->stack.cur)->mode == kUserCamFront)
-                    yaw = WrapPi(UserCamera__GetHeading(camera->stack.cur) + Avatar__GetInputAngleRadians(x, y));
+                    yaw = WrapPi(UserCamera__GetHeading((UserCamera*)(Camera*)camera->stack.cur) + Avatar__GetInputAngleRadians(x, y));
                 else yaw = 0.0f;
-            } else yaw = WrapPi(FollowCamera__GetHeadingRadians(camera->stack.cur) + Avatar__GetInputAngleRadians(x, y));
+            } else yaw = WrapPi(FollowCamera__GetHeadingRadians((FollowCamera*)(Camera*)camera->stack.cur) + Avatar__GetInputAngleRadians(x, y));
             if (amount < threshold) {
                 SetYaw(self->mode, 0, 0.0f, amount / threshold, yaw);
                 SetSpeed(self->mode, 0, 0.0f);

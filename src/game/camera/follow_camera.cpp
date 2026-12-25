@@ -1,6 +1,5 @@
 // The camera behind the player: setup, the update that writes the view matrix, its heading and place, and the breadcrumbs
 // of the player's way, which it follows when something hides the player.
-#define OWNS_800F48C8
 #include "game/functions.h"
 #include "game/actor_types.h"
 #include "game/avatar.h"
@@ -17,14 +16,6 @@ extern F32 lbl_80406F8C;                // 180 / pi
 extern char FollowCamera__vtable[];
 ObbShape* ObbShape_Construct(ObbShape* self, Mtx33* rotation, Vec3f* position, const Vec3f* half) asm("OrientedBox__Construct");
 
-int Camera__TryComputeHeadingBetweenXZPoints(Vec3f* from, float x, float z, F32* heading);
-void FollowCamera__CheckHolding(FollowCamera* self, int mode, AvatarModeMount* mount, S32* holding);
-void FollowCamera__ComputeHeading(FollowCamera* self, Vec3f* focus, float targetHeading, F32* heading, float dt);
-void FollowCamera__ComputeGoal(FollowCamera* self, float distance, float heading, float height, Vec3f* focus, Vec3f* goal, float dt, int plain);
-void FollowCamera__DropCrumb(FollowCamera* self, Vec3f* pos);
-Vec3f* FollowCamera__GetNewestCrumb(FollowCamera* self, S32* index);
-Vec3f* FollowCamera__GetCrumbBefore(FollowCamera* self, S32* index, S32* before);
-int FollowCamera__FindDetourCrumb(FollowCamera* self, Vec3f* from, Vec3f* to, Vec3f* out, S32* index);
 }
 
 static inline float Deg(float rad) { return rad * lbl_80406F8C; }
@@ -387,7 +378,7 @@ void FollowCamera::ComputeMatrix(Mtx44* out)
                     if (!(atLeast >= 2.0f)) atLeast = 2.0f;
                     FollowCamera__RaiseSpeed(this, atLeast * 1.1f);
                     FollowCamera__MoveToGoal(this, &goal, &newFocus, step, 1.0f);
-                    FollowCamera__MeasureDistance((char*)this, &newFocus, &goal, step);
+                    FollowCamera__MeasureDistance(this, &newFocus, &goal, step);
                     Vec3f left;
                     left = goal - crumbAt;
                     if (!(Len(left) >= 0.1f)) {
@@ -422,7 +413,7 @@ void FollowCamera::ComputeMatrix(Mtx44* out)
                 if (flags & (kFollowGoalHidden | kFollowEyeHidden | kFollowDetourDone)) {
                     goal = eye;
                     yaw = angles.Y();
-                    FollowCamera__MeasureDistance((char*)this, &newFocus, &eye, step);
+                    FollowCamera__MeasureDistance(this, &newFocus, &eye, step);
                     if (!(measuredDistance >= distance) && (flags & kFollowDetourDone)) flags &= ~kFollowDetourDone;
                 } else if (flags & kFollowDetour) {
                     flags |= kFollowDetourDone;
@@ -460,7 +451,7 @@ void FollowCamera::ComputeMatrix(Mtx44* out)
                 angles.SetY(newYaw);
             }
             turn = 0.0f;
-            if (!(flags & kFollowDetour)) FollowCamera__MeasureDistance((char*)this, &newFocus, &newEye, step);
+            if (!(flags & kFollowDetour)) FollowCamera__MeasureDistance(this, &newFocus, &newEye, step);
         }
         if (mode & kFollowFreeLook) {
             Vec3f stick;
@@ -491,7 +482,7 @@ void FollowCamera::ComputeMatrix(Mtx44* out)
         newEye.z += 0.001f;
     }
     // The shaken position is not used, but the call keeps the time of the shake.
-    Vec3f shaken = CCameraMgr__UpdateShake((char*)(CCameraMgr*)gCameraMgr, &newEye);
+    Vec3f shaken = CCameraMgr__UpdateShake(gCameraMgr, &newEye);
     Mtx44__LookAt(&newEye, &newFocus, &up, out);
 }
 

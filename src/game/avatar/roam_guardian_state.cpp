@@ -55,7 +55,7 @@ struct GuardianRecord {
 };
 
 extern "C" {
-void SetCameraOffset(char* camera, const Vec3f& offset) asm("AttachedCamera__SetOffset");
+void SetCameraOffset(AttachedCamera* camera, const Vec3f& offset) asm("AttachedCamera__SetOffset");
 char* CreateEmitter(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
 int PlayFollowingSound(const char* name, CActor* actor, void* handle) asm("Sfx__Play3DDefault");
 int IsPlaying(char* sound) asm("Sound__IsHandlePlaying");
@@ -110,7 +110,7 @@ void AvatarRoamGuardian::Begin()
     CameraStack* stack = &camera->stack;
     savedCameraMode = stack->cur->Camera_v04();
     camera->SetMode(kAttachedCam);
-    char* attached = CameraList__Find(&camera->stack, kAttachedCam);
+    AttachedCamera* attached = (AttachedCamera*)CameraList__Find(&camera->stack, kAttachedCam);
     SetCameraOffset(attached, Vec3f(0.0f, 3.5f, -4.0f));
     CGameMgr__ShowHint((char*)&gGame->hints, 0, 0.0f, 0);
     unk_170 = avatar->unk_6374;
@@ -172,7 +172,7 @@ void AvatarRoamGuardian::End()
     avatar->unk_6374 = 0;
     CCameraMgr* camera = avatar->camera;
     camera->SetMode(savedCameraMode);
-    if (savedCameraMode == kFollowCam) FollowCamera__Reset(camera->stack.cur);
+    if (savedCameraMode == kFollowCam) FollowCamera__Reset((FollowCamera*)(Camera*)camera->stack.cur);
 }
 
 extern "C" {

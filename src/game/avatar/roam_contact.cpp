@@ -133,7 +133,7 @@ void AvatarModeRoam__EndStep(AvatarModeRoam* self, float dt)
             self->avatar->tripFlags |= TRIP_TRAMPOLINE;
         } else {
             if (self->avatar->tripFlags & TRIP_TRAMPOLINE) {
-                char* camera = CameraList__Find(&self->avatar->camera->stack, kFollowCam);
+                FollowCamera* camera = (FollowCamera*)CameraList__Find(&self->avatar->camera->stack, kFollowCam);
                 TrampolineStateCopy state;
                 AvatarRoamTrampoline__CopyConstruct(&state, &((AvatarModeRoam*)self->avatar->modes[AVATAR_MODE_ROAM])->trampoline);
                 FollowCamera__SetHeight(camera, 0, state.savedCameraDistance);

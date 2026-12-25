@@ -1,5 +1,4 @@
 // Script natives of the spectator camera, of the bolas and its grapnel, and of the flexible camera with its behaviours.
-#define OWNS_80023728
 #include "game/functions.h"
 #include "game/actor_mgr.h"
 #include "game/avatar.h"
@@ -21,7 +20,7 @@ void Camera__SetSpectatorMode(ts_Actor* ts, int thread) {
     float y = ts_PopFloat(ts, thread);
     float z = ts_PopFloat(ts, thread);
     int owned = 0;
-    char* target = CActorMgr__FindSimpleByName(ts_PopString(ts, thread, &owned));
+    CSimple* target = (CSimple*)CActorMgr__FindSimpleByName(ts_PopString(ts, thread, &owned));
     Vec3f eye;
     for (int i = 0; i < NumPlayers(gWorld); i++) {
         CAvatar* avatar = gWorld->GetPlayer(i);
@@ -30,13 +29,13 @@ void Camera__SetSpectatorMode(ts_Actor* ts, int thread) {
             if (target) {
                 eye.Set(x, y, z);
                 camera->SetMode(kSpectatorCam);
-                Camera* spectator = camera->GetStack().cur;
+                SpectatorCamera* spectator = (SpectatorCamera*)(Camera*)camera->GetStack().cur;
                 SpectatorCamera__SetTarget(spectator, target);
                 SpectatorCamera__SetEye(spectator, &eye);
             } else {
                 eye.Set(x, y, z);
                 camera->SetMode(kSpectatorCam);
-                Camera* spectator = camera->GetStack().cur;
+                SpectatorCamera* spectator = (SpectatorCamera*)(Camera*)camera->GetStack().cur;
                 SpectatorCamera__SetTarget(spectator, avatar);
                 SpectatorCamera__SetEye(spectator, &eye);
             }

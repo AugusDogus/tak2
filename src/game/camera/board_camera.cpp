@@ -1,5 +1,4 @@
 // BoardCamera, the chase camera of the board rides.
-#define OWNS_80102180
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/camera.h"
@@ -13,7 +12,6 @@ enum {
 };
 
 extern "C" {
-void BoardCamera__Reset(BoardCamera* self);
 extern F32 lbl_80406F8C;                    // 180 / pi
 extern S32 lbl_8040514C;                    // debug switch of the board ride: the camera stands still
 extern F32 lbl_804050FC;                    // 360: change of the turn speed in degrees per second squared

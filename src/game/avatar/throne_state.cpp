@@ -76,7 +76,7 @@ void AvatarMountState_36B560::Begin()
     CameraStack* cameras = &avatar->camera->stack;
     unk_110 = FindFollowCamera(cameras, kFollowCam)->defaultDistance;
     UserCamera* camera = FindUserCamera(cameras, kUserCam);
-    fn_80103440((char*)camera);
+    fn_80103440(camera);
     camera->player = avatar;
     UserCamera__Start(camera, kUserCamChaseFar);
 }

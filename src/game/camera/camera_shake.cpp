@@ -1,12 +1,6 @@
 // Shake of a player's view, and the matrix that looks along a direction.
-#define OWNS_80215320
 #include "game/functions.h"
 #include "game/camera.h"
-
-extern "C" {
-void Camera__StartShake_80215320(CCameraMgr* self, float time, float amplitude, float speed);
-void Mtx33__LookAlongUp(Mtx33* out, Vec3f fwd, Vec3f up);
-}
 
 // Shakes for at least the given time in seconds; a running shake is not shortened.
 extern "C" void Camera__StartShake_80215320(CCameraMgr* self, float time, float amplitude, float speed)

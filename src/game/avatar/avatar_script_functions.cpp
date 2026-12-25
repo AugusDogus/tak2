@@ -166,7 +166,7 @@ void AvatarCheckCamNoY(CAvatar* self, int thread)
 {
     int result;
     if (gCameraMgr->stack.cur->Camera_v04() == kFollowCam)
-        result = fn_800FE9A8(CameraList__Find(&gCameraMgr->stack, kFollowCam));
+        result = fn_800FE9A8((FollowCamera*)CameraList__Find(&gCameraMgr->stack, kFollowCam));
     else
         result = 0;
     ts_PushInt(self->ts, thread, result);

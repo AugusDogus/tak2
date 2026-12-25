@@ -1,5 +1,4 @@
 // The cameras of the engine: first person, free, fixed, general, link, model, orbit, watch and tether camera, and their destructors.
-#define OWNS_80215320
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/camera.h"
@@ -10,10 +9,6 @@ extern Vec3f lbl_803D56A0;                // (0, 1, 0), not used
 
 Vec3f GetBoneStart(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
 
-void Mtx33__LookAlong(Mtx33* out, const Vec3f* fwd);
-int LinkCamera__GetLookPoint(LinkCamera* self, Vec3f* out);
-void TetherCamera__SetDefaults(TetherCamera* self);
-void fn_80218DBC(int construct, int priority);
 }
 
 // Inline in the original, for the destructors below.

@@ -1,20 +1,9 @@
 // Camera moved by scripts along straight lines or key tracks. Nothing in the game constructs it.
-#define OWNS_80215320
 #include "game/functions.h"
 #include "game/camera.h"
 #include "game/engine.h"
 #include "game/events.h"
-
-extern "C" {
-void AdvanceScript(void* thread, int, unsigned short ticks) asm("ts_Advance");
-
-int CameraEase__IsSet(CameraEase* self);
-float CameraEase__Evaluate(CameraEase* self, float t);
-void Camera__DeleteTrackArray(CameraTrackArray* self, int flags);
-int CameraTrackArray__IsSet(CameraTrackArray* self);
-void CameraTrackArray__Evaluate(CameraTrackArray* self, Vec3f* point, Vec3f* tangent, float share);
-Vec3f Vec3f__Lerp(float t, const Vec3f* from, const Vec3f* to);
-}
+#include "game/script.h"
 
 // Inline in the original, for the destructors below.
 inline Camera::~Camera() {}
@@ -78,7 +67,7 @@ extern "C" void CameraTrackArray__Evaluate(CameraTrackArray* self, Vec3f* point,
             float s;
             if (Abs(length) < 1e-07f) s = 1.0f;
             else s = (t - start) / length;
-            Vec3f* points = (Vec3f*)(char*)self->keys;
+            Vec3f* points = self->keys;
             Bezier__Evaluate(&points[i * 3 + 3], &points[i * 3 + 4], &points[i * 3 + 5], &points[i * 3 + 6], point, (int)tangent, s);
             break;
         }
@@ -105,7 +94,7 @@ void TrackCamera::ComputeMatrix(Mtx44* out)
             scriptDone = 0;
             if (doneMessage) CEventDispatcher__Send((char*)&gEvents, doneMessage, 0, 0, 0);
         } else {
-            AdvanceScript(script, 3, (int)(gTime.dt * 300.0f));
+            ts_Advance(script, TS_THREAD_AI, (U16)(gTime.dt * (float)kScriptTicksPerSecond));
         }
     }
     Vec3f up(0.0f, 1.0f, 0.0f);

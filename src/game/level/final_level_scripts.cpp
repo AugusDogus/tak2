@@ -392,8 +392,7 @@ void Tlaloc__GroundPound(ts_Actor* ts, int thread) {
     blast.radius = radius;
     blast.power = 0.5f;
     CEventDispatcher__SendToAll(&gEvents, EVENT_TO_LEVEL | EVENT_TO_ACTORS | EVENT_TO_AVATARS | EVENT_BLAST, &blast, actor);
-    Vec3f pos = actor->pos;
-    CCameraMgr__ShakeFrom(0.6f, 0.25f, radius, 3.0f, 15.0f, gCameraMgr, &pos);
+    CCameraMgr__ShakeFrom(0.6f, 0.25f, radius, 3.0f, 15.0f, gCameraMgr, actor->pos);
 }
 
 // Pushes whether the avatar carries the dream shaker: in the levels from the moon juju to the fortress, and in the

@@ -1,5 +1,4 @@
 // StickCamera, which looks at the player from the place of another actor, and the empty defaults of the Camera base class.
-#define OWNS_8000512C
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
@@ -10,7 +9,6 @@
 #define kStickCamUnset -1000.0f
 
 extern "C" {
-void Heap_Delete(void*);
 extern char lbl_80345390[];             // vtable of Camera
 }
 

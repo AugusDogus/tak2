@@ -299,7 +299,7 @@ extern "C" int SwooshStreak__RenderAll()
             s = s->next;
             if ((cur->flags & (kSwooshActive | kSwooshVisible)) == (kSwooshActive | kSwooshVisible)) {
                 if (!cur->opacity || *cur->opacity != 0.0f) {
-                    if (Frustum__TestAABBIn(&((View*)SceneMgr__GetCurrentView())->frustum, (int)&cur->box, 0))
+                    if (Frustum__TestAABBIn(&((View*)SceneMgr__GetCurrentView())->frustum, &cur->box, 0))
                         ProcModel__DrawWithTextureMatrices(cur->model, &lbl_803D5F38, &lbl_803D5FB8, &lbl_803D5F38, 0);
                 }
             }

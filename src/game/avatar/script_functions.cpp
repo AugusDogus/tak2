@@ -184,7 +184,7 @@ void OffsetActor(CAvatar* self, int thread)
     v->y = ts_PopFloat(self->ts, thread);
     v->x = ts_PopFloat(self->ts, thread);
     self->pos += *v * self->rot;
-    FollowCamera__ResetTargetPoints(CameraList__Find(&self->camera->stack, kFollowCam));
+    FollowCamera__ResetTargetPoints((FollowCamera*)CameraList__Find(&self->camera->stack, kFollowCam));
     self->Actor_v17();
 }
 

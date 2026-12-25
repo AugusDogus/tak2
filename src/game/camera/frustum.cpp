@@ -1,16 +1,10 @@
 // The view volume of a view: building it, moving it to world space, and the culling tests of spheres and boxes against it.
-#define OWNS_8026F704
 #include "game/functions.h"
 #include "game/camera.h"
 
 extern "C" {
 extern const F32 lbl_80406F70;      // pi / 2
 extern Vec3f lbl_803D60DC[8];       // the corners that are worked on
-void AABB__SetEmpty(Aabb* box);
-void AABB__AddPoints(Aabb* box, const Vec3f* p, int n);
-int AABB__Intersect(const Aabb* a, const Aabb* b, Aabb* common);
-int AABB__OverlapsSphereBounds(const Aabb* box, const Sphere* s);
-void Frustum__SetFog(Frustum* f, int fogOn, float fogStart, float fogEnd);
 }
 
 // Called by gfxInitVideo.
@@ -300,7 +294,6 @@ extern "C" int Frustum__IsSphereVisible(const Sphere* s, int sky) { return Frust
 
 extern "C" int Frustum__IsAABBVisible(const Aabb* box, int sky) { return Frustum__TestAABBCurrent(box, sky); }
 
-extern "C" void Frustum__SetCurrent(Frustum* f);
 
 // The same with a given frustum, which becomes the current one.
 extern "C" int Frustum__TestSphereIn(Frustum* f, const Sphere* s, int sky)

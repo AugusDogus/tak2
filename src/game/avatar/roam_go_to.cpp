@@ -69,7 +69,7 @@ extern "C" void AvatarRoamGoTo__OnStick(AvatarRoam_36D4E0* self, float x, float 
     CCameraMgr* view = self->avatar->camera;
     view->SetMode(kFollowCam);
     FollowCamera* camera = (FollowCamera*)CameraList__Find(&view->stack, kFollowCam);
-    FollowCamera__ClearFlags((char*)camera, 0x800000);
+    FollowCamera__ClearFlags(camera, 0x800000);
     FollowCamera__SetHeight(camera, 0, 0.5f);
 
     AddX(self->goal, -x * TenthX(self->avatar->rot.Right()));
