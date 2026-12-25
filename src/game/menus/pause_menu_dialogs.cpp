@@ -47,7 +47,7 @@ enum PauseMenuCommand {
 enum MessageBoxId {
     kDeviceErrorBox = -1234,        // the disc cannot be read
     kAutosaveBox = -5677,           // the memory card was removed
-    kInputOffBox = -5678            // turns off the pad functions MenuInput__UpPressed to MenuInput__Key14Pressed
+    kInputOffBox = -5678            // turns off the pad functions MenuInput__UpPressed to MenuInput__SelectKeyPressed
 };
 
 // Bit in the value of a "warp" record: the destination can be chosen.
@@ -161,8 +161,8 @@ void PauseMenu::PollInput() {
         InputDevice* pad = GetConnectedDevice(i);
         if (!pad) continue;
         int start = MenuInput__StartPressed(i);
-        MenuInput__Key14Pressed(i);
-        if (!(gLevels[gWorld->setup->level].flags & LEVEL_DINKY_GAME) && pad->IsPressed(15) && gWorld->setup->state == SETUP_LEVEL && !messageOpen) {
+        MenuInput__SelectKeyPressed(i);
+        if (!(gLevels[gWorld->setup->level].flags & LEVEL_DINKY_GAME) && pad->IsPressed(PADKEY_L3) && gWorld->setup->state == SETUP_LEVEL && !messageOpen) {
             if (!statusShown) holdTime = 3.0f;
             UpdateStatusUnlessCutscene();
         }
@@ -232,11 +232,11 @@ void PauseMenu::PollInput() {
                 if (pad->IsPressed(PADKEY_A)) buttons |= kPauseCheatA;
                 if (pad->IsPressed(PADKEY_B)) buttons |= kPauseCheatB;
                 if (pad->IsPressed(PADKEY_X)) buttons |= kPauseCheatX;
-                if (pad->IsPressed(14)) buttons |= kPauseCheatKey14;
+                if (pad->IsPressed(PADKEY_SELECT)) buttons |= kPauseCheatSelect;
                 if (pad->IsPressed(PADKEY_START)) buttons |= kPauseCheatStart;
                 if (buttons) RecordCheat(buttons);
             }
-            MenuInput__Key14Pressed(i);
+            MenuInput__SelectKeyPressed(i);
             if (MenuInput__SelectPressed(i)) list->OnSelect();
         } else if (shopList.isOpen) {
             if (MenuInput__SelectPressed(i)) {
@@ -251,7 +251,7 @@ void PauseMenu::PollInput() {
             if (MenuInput__SelectPressed(i)) titleScreen->OnSelect();
             if (MenuInput__CancelPressed(i)) titleScreen->OnCancel();
             if (MenuInput__StartPressed(i)) titleScreen->OnStart();
-            if (MenuInput__Key14Pressed(i)) titleScreen->OnSelectKey();
+            if (MenuInput__SelectKeyPressed(i)) titleScreen->OnSelectKey();
         } else if (messageBox.IsOpen() && GetBoxId(messageBox) == kAutosaveBox) {
             MenuList* list = &messageBox;
             if (MenuInput__SelectPressed(i)) list->OnSelect();
@@ -883,7 +883,7 @@ void PauseMenu::CloseHintBox() {
     hintBox.Transition(0.0f, 0);
 }
 
-// The text and numbers of two functions that nothing used; the code is a guess.
+// Not in the game: its linker dropped these two, as nothing calls them, but kept the text and the numbers. The code is a guess.
 void PauseMenu__Dropped1(PauseMenu* menu) {
     menu->messageBox.SetMessage("This feature not available in this demo.");
     menu->messageBox.SetPivot(0.5f, 0.05f);

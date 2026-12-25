@@ -128,19 +128,6 @@ float Font::GetAscent() { return ascent; }
 
 float Font::GetDescent() { return descent; }
 
-// The functions named Dropped here and in the other files of the menus are not in the game: SN's linker dropped what
-// nothing calls, but kept the constants. What their code did is a guess.
-extern "C" float Font__Dropped1(Font* font, const char* text)
-{
-    float width = 0.0f;
-    for (; *text; text++) width += font->glyphs[(U8)*text].advance;
-    return width;
-}
-
-extern "C" float Font__Dropped2(Font* font, const char* text)
-{
-    float height = 0.0f;
-    for (; *text; text++)
-        if (height < font->glyphs[(U8)*text].top) height = font->glyphs[(U8)*text].top;
-    return height;
-}
+// Not in the game: SN's linker dropped these two, as nothing calls them, but kept a zero of each. The code is a guess.
+extern "C" float Font__Dropped1() { return 0.0f; }
+extern "C" float Font__Dropped2() { return 0.0f; }

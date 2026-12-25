@@ -121,10 +121,10 @@ extern "C" int MenuInput__StartPressed(int player) {
 }
 
 // The select button was pressed. PauseMenu::ignoreSelect makes it ignore one press.
-extern "C" int MenuInput__Key14Pressed(int player) {
+extern "C" int MenuInput__SelectKeyPressed(int player) {
     if (MenuInput__IsEnabled()) {
         InputDevice* device = gInput->GetPlayerDevice(player);
-        if (device->IsPressed(kPadKeySelect)) {
+        if (device->IsPressed(PADKEY_SELECT)) {
             PauseMenu* menu = gWorld->hud;
             if (!menu->ignoreSelect) return 1;
             menu->ignoreSelect = 0;

@@ -20,9 +20,6 @@ struct PersistentEntry;     // game/save.h
 const int kNoMenuId = 0x80000000;           // no item was chosen
 const int kCancelMenuId = 0x80000002;       // the menu was left with the cancel button
 
-// A button that no GameCube controller has, so its key is never set.
-const int kPadKeySelect = 14;
-
 // Images of shell\gadgets.dbl, the texture database of the menus. The buttons were worked out from their use.
 enum GadgetImage {
     kGadgetPanel = 9,                       // frame of a window; its back frame has the images from 0
@@ -299,7 +296,7 @@ struct MenuList : MenuPanel {
     virtual void SelectionChanged();                    // slot 159, 0x802D0248
     virtual void OnItemSelected();                      // slot 160, 0x802D02E0
     virtual void OnItemDeselected();                    // slot 161, 0x802D03C4
-    virtual void AfterItemDeselected();                       // slot 162, 0x802D04A8, after a selection was left, calls slot 163
+    virtual void AfterItemDeselected();                       // slot 162, 0x802D04A8, after a selection was left, calls OnDeselectionDone
     virtual void OnDeselectionDone();                   // slot 163, 0x802D04DC, empty
 };
 SIZE_CHECK(MenuList, 0xAB0C);
@@ -414,8 +411,8 @@ struct FullScreenMenu {
     virtual void OnButtonX();                  // slot 16, 0x802D9990, X, empty
     virtual void OnButtonB();                  // slot 17, 0x802D9994, B, calls OnCancel
     virtual void OnButtonA();                  // slot 18, 0x802D99C8, A, calls OnSelect
-    virtual void OnButtonStart();                  // slot 19, 0x802D99FC, START, calls slot 27
-    virtual void OnButtonSelect();                  // slot 20, 0x802D9A30, kPadKeySelect, calls slot 28
+    virtual void OnButtonStart();                  // slot 19, 0x802D99FC, START, calls OnStart
+    virtual void OnButtonSelect();                  // slot 20, 0x802D9A30, PADKEY_SELECT, calls OnSelectKey
     virtual void OnUp();                                // slot 21, 0x802D9A64, empty
     virtual void OnDown();                              // slot 22, 0x802D9A68, empty
     virtual void OnLeft();                              // slot 23, 0x802D9A6C, empty

@@ -30,6 +30,7 @@ TextItem::~TextItem()
     TextItem::Clear();
 }
 
+// Not in the game: its linker dropped it, as nothing calls it, but kept the zero. The code is a guess.
 extern "C" int TextItem__Dropped1(TextItem* self) { return self->maxWidth > 0.0f; }
 
 int TextItem::IsDrawable()

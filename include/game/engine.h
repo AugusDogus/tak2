@@ -179,7 +179,7 @@ enum PadAxis {
 class InputDevice;
 struct EngineConfig;
 
-// The application: runs one AppState at a time (name from the matched functions).
+// The application: runs one AppState at a time (name as in dbzsagas-decomp, a game with the same engine).
 class GameApp {
 public:
     // Use of recorded input. kPlaybackStopped: the player ended the playback.
@@ -217,7 +217,7 @@ struct PadKey {
     S32 now;              // held in this frame
 };
 
-// Base of the input devices (descriptive name; some of its functions are called Controller__*).
+// Base of the input devices (descriptive name).
 class InputDevice {
 public:
     PadKey keys[PADKEY_COUNT];
@@ -349,7 +349,7 @@ public:
 SIZE_CHECK(InputDevicePad, 0x4508);
 OFFSET_CHECK(InputDevicePad, port, 0x44EC);
 
-// The four controllers (name from the recovered functions). Part of the engine at 0x480, gInput points to it.
+// The four controllers (descriptive name). Part of the engine at 0x480, gInput points to it.
 class CInputMgr : public InputMgrBase {
 public:
     enum { kNumDevices = 4 };
@@ -480,7 +480,7 @@ struct UnusedEngineObject {
 };
 SIZE_CHECK(UnusedEngineObject, 0xC);
 
-// The engine (name from the recovered functions), the static object gEngineStatic. gEngine points to it.
+// The engine (descriptive name), the static object gEngineStatic. gEngine points to it.
 class CEngine : public EngineBase {
 public:
     GP(char) startPath;               // 0x388, argument of Init

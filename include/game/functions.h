@@ -1576,7 +1576,6 @@ int MenuInput__CancelPressed(int player);
 int MenuInput__CancelHeld(int player);
 int MenuInput__JoinPressed(int player);
 int MenuInput__StartPressed(int player);
-int MenuInput__Key14Pressed(int player);
 MainMenuItem* MainMenuItem__ctor(MainMenuItem* self, int id);
 MainMenuItem* MainMenuItem__GetNextItem(MainMenuItem* self);
 MainMenuItem* MainMenuItem__GetPrevItem(MainMenuItem* self);
@@ -1979,7 +1978,6 @@ void MenuPage__OnRight(MenuPage* self);
 void MenuPage__OnSelect(MenuPage* self);
 void MenuPage__OnCancel(MenuPage* self);
 void MenuPage__OnStart(MenuPage* self);
-void MenuPage__OnKey14(MenuPage* self);
 #endif
 #ifndef OWNS_80060A38
 void AlchemyCard__MarkFound(int card);
@@ -10281,5 +10279,7 @@ int CNutcracker__ReturnsFive(CNutcracker* self);
 void CCatapult__Empty(CCatapult* self);
 void DinkMeters__SetUpWinnerTexts(DinkMeters* self);
 void DinkMeters__ShowWinner(DinkMeters* self, int player);
+int MenuInput__SelectKeyPressed(int player);
+void MenuPage__OnSelectKey(MenuPage* self);
 }
 #endif

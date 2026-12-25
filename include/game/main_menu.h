@@ -3,7 +3,7 @@
 
 #include "game/menu.h"
 
-// The screens of the main menu, the ids of their entries and the tables behind them. The classes are in game/menu.h.
+// The screens of the main menu, the ids of their entries and the tables behind them. The classes are in game/menu_screens.h.
 #ifndef TAK2_HOST
 
 // Values of CGameMgr::menuScreen.

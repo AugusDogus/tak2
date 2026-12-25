@@ -87,7 +87,7 @@ enum {
     kPauseCheatA = 0x20,
     kPauseCheatB = 0x40,
     kPauseCheatX = 0x80,
-    kPauseCheatKey14 = 0x100,
+    kPauseCheatSelect = 0x100,
     kPauseCheatStart = 0x200
 };
 

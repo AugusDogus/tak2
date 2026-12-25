@@ -626,7 +626,8 @@ extern "C" void GuiseIcon__SetHidden(int hide) {
     gGuiseIcon.sprite->Draw();
 }
 
-// See UnusedHudSprites__Dropped1. An alpha that comes and goes within half a second would fit the constants.
+// Not in retail, like UnusedHudSprites__Dropped1: only the constants are left, the code is a guess. An alpha that comes and goes
+// within half a second would fit them.
 void GuiseIcon__Dropped1(F32* alpha) {
     float dt = (float)gTime.delta * 0.001f;
     *alpha += dt * 510.0f;

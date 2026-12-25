@@ -10,6 +10,7 @@ enum ScrollMode {
     kScrollSideways = 2     // only the first line, to the left
 };
 
+// The functions named Dropped are not in the game: its linker dropped what nothing calls, but kept the constants. Their code is a guess.
 extern "C" void ScrollingText__Dropped1(ScrollingText* self)
 {
     self->scroll = 0.0f;
@@ -50,29 +51,14 @@ void ScrollingText::Draw() {
     }
 }
 
-// Splits a text into lines; it measured the characters like TextItem::Layout.
-extern "C" void ScrollingText__Dropped2(ScrollingText* self, const char* text)
+// The second one had a line break, the default line height, the test for a fixed cell width and the spacing of TextItem::Layout.
+extern "C" float ScrollingText__Dropped2(ScrollingText* self, const char* text, int glyphWidth)
 {
-    int count = 1;
-    for (const char* s = strstr(text, "\n"); s; s = strstr(s + 1, "\n")) count++;
-    float width = 0.0f;
+    if (strstr(text, "\n")) return 0.0f;
     float height = self->lineHeight;
     if (height == 0.0f) height = 32.0f;
-    float scale = height / self->font->GetAscent();
-    for (; *text; text++) {
-        int c = (U8)*text;
-        float left;
-        if (__builtin_fabsf(self->cellWidth) < 1e-7f) left = self->font->glyphs[c].left;
-        else left = (self->cellWidth - self->font->glyphs[c].right) * 0.5f;
-        float glyphWidth = (float)(self->font->file.glyphs[c].u1 - self->font->file.glyphs[c].u0);
-        width += (left + glyphWidth) * scale + self->spacing * (1.0f / 48.0f) * height;
-        if (width > self->wrapWidth) {
-            count++;
-            width = 0.0f;
-        }
-    }
-    self->lines = new TextItem[count];
-    self->lineCount = count;
+    if (__builtin_fabsf(self->cellWidth) < 1e-7f) height *= 0.5f;
+    return (float)glyphWidth + self->spacing * (1.0f / 48.0f) * height;
 }
 
 void ScrollingText::SetFont(Font* font, float height, float spacing) {

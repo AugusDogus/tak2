@@ -822,7 +822,7 @@ address	name	origin	evidence
 8003D274	MenuInput__CancelHeld	descriptive	PADKEY_B is down and gWorld exists
 8003D2E8	MenuInput__JoinPressed	descriptive	START for a player; one without a device is assigned the first free connected device on which START is pressed
 8003D4A0	MenuInput__StartPressed	descriptive	START went down without A or Y; in a two-player mini game it also sets CGameMgr::menuDevice
-8003D5C8	MenuInput__Key14Pressed	descriptive	key 14 went down (no GameCube button); PauseMenu +0x6CF34 swallows one press
+8003D5C8	MenuInput__SelectKeyPressed	descriptive	PADKEY_SELECT went down, which no GameCube button sets; PauseMenu::ignoreSelect swallows one press
 8003D670	MainMenuItem__ctor	descriptive	constructor
 8003D72C	MainMenuItem__GetNextItem	descriptive	slot 101 of MainMenuItem, returns next
 8003D734	MainMenuItem__GetPrevItem	descriptive	slot 102 of MainMenuItem, returns prev
@@ -1217,7 +1217,7 @@ address	name	origin	evidence
 80060A28	MenuPage__OnSelect	descriptive	slot 120
 80060A2C	MenuPage__OnCancel	descriptive	slot 121
 80060A30	MenuPage__OnStart	descriptive	slot 122
-80060A34	MenuPage__OnKey14	descriptive	slot 123
+80060A34	MenuPage__OnSelectKey	descriptive	slot 123, empty; called when PADKEY_SELECT goes down
 80060A38	AlchemyCard__MarkFound	descriptive	sets found in the card table and adds the card's bit to inventory item 18 or 19
 80060B00	AlchemyCardMenu__ctor	descriptive	constructor
 80060E74	AlchemyCardMenu__dtor	descriptive	destructor, slot 0

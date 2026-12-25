@@ -11,7 +11,6 @@
 #include "game/world.h"
 
 extern "C" {
-extern F32 gSecPerTick;             // average length of a frame in seconds, at most 0.1
 U32 gPolygonCount = 0;                // polygons since the last full second
 U32 gPolygonsPerSecond = 0;           // polygons of the second before
 U32 gPolygonCountTime = 0;            // time of the last full second, in milliseconds

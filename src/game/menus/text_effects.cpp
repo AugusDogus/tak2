@@ -53,6 +53,7 @@ void TwirlTextEffect::Apply(float left, float right, float top, float bottom, in
     }
 }
 
+// Not in the game: its linker dropped it, as nothing calls it, but kept the 180 and the vtable. The code is a guess.
 extern "C" ArcTextEffect* ArcTextEffect__Dropped(float outerRadius, float innerRadius)
 {
     ArcTextEffect* effect = new ArcTextEffect;

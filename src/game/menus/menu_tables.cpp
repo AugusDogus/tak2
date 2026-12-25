@@ -1,4 +1,4 @@
-// Tables of the menus: the characters of the Dinky Games and the entries of "Art and Music". The file is only a part of the unit.
+// Tables of the menus: the characters of the Dinky Games and the entries of "Art and Music".
 #include "game/functions.h"
 #include "game/level.h"
 #include "game/main_menu.h"

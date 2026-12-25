@@ -167,7 +167,7 @@ void MainMenuBase::PollInput() {
             if (pad->IsPressed(PADKEY_B)) OnButtonB();
             if (pad->IsPressed(PADKEY_X)) OnButtonX();
             if (pad->IsPressed(PADKEY_START)) OnButtonStart();
-            if (pad->IsPressed(kPadKeySelect)) OnButtonSelect();
+            if (pad->IsPressed(PADKEY_SELECT)) OnButtonSelect();
         }
     } else {
         OnButtonA();

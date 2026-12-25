@@ -192,7 +192,7 @@ void MemoryCardMenu::BackToPauseMenu() {
     gWorld->hud->OpenPauseList();
 }
 
-// Same as slot 136.
+// Same as BackToPauseMenu.
 void MemoryCardMenu::BackToPauseMenu2() {
     confirmList.Transition(0.2f, 0);
     StreamQueue__FadeOut(&gSound->dialog, 0.0f);

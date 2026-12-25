@@ -5,12 +5,6 @@
 #include "game/menu.h"
 #include "game/world.h"
 
-extern "C" {
-// If one of them is set, the game does not wait for START.
-extern S32 gSkipTitleOnce;
-extern S32 gSkipTitle;
-}
-
 void TitleScreen::Setup() {
     MenuPage::Setup();
     AddChild(&logo);

@@ -253,7 +253,7 @@ struct MemoryCardMenu : MenuItem {
     virtual ~MemoryCardMenu();                          // slot 0, 0x80043D10
     virtual void Update();                              // slot 99, 0x8004577C
     virtual void Setup();                               // slot 101, 0x80043F4C
-    virtual void StartFirstAction();                    // slot 102, 0x80044040, slot 142
+    virtual void StartFirstAction();                    // slot 102, 0x80044040, starts CheckCard
     virtual void AskFormat();                           // slot 103, 0x80044090
     virtual void StartFormat();                         // slot 104, 0x8004431C
     virtual void AskDelete();                           // slot 105, 0x80044ED8
@@ -269,10 +269,10 @@ struct MemoryCardMenu : MenuItem {
     virtual void ShowStatus(const char* title, const char* text);       // slot 115, 0x80044984
     virtual void SetSaveSlot(int i);                    // slot 116, 0x80044BAC
     virtual int GetSaveSlot();                          // slot 117, 0x80044BBC
-    virtual void RefreshDescription();                 // slot 118, 0x80044BCC, calls slot 140
+    virtual void RefreshDescription();                 // slot 118, 0x80044BCC, calls DescribeGame
     virtual void ReadSaveFile();                 // slot 119, 0x80044B84, reads the save file
     virtual void WriteSaveSlot();                       // slot 120, 0x80044C00, makes the current slot valid and writes the save file
-    virtual void StartAction(Action a);                 // slot 121, 0x80045688, null: slot 142
+    virtual void StartAction(Action a);                 // slot 121, 0x80045688, null: CheckCard
     virtual void StopTask();                            // slot 122, 0x8004573C
     virtual void Leave();                               // slot 123, 0x80044C60, also for the cancel button
     virtual void ContinueWithoutSave();                 // slot 124, 0x80044D14, kContinueWithoutSave
@@ -289,7 +289,7 @@ struct MemoryCardMenu : MenuItem {
     virtual void ConfirmNewSave();                      // slot 135, 0x80045304, kConfirmNewSave
     virtual void BackToPauseMenu();                 // slot 136, 0x8004542C, kBackToPauseMenu
     virtual void BackToPauseMenu2();                 // slot 137, 0x800454A0, kBackToPauseMenu2
-    virtual void StartGameAction();                     // slot 138, 0x800455E0, a game was picked, slot 144
+    virtual void StartGameAction();                     // slot 138, 0x800455E0, a game was picked, starts UsePickedGame
     virtual void PickNewGame();                         // slot 139, 0x80045630, kNewGame
     virtual void DescribeGame();                 // slot 140, 0x80045680, empty, another game has the focus
     virtual void UnusedHandlerB();                      // slot 141, 0x80045684, empty

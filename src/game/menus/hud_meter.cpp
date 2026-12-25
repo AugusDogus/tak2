@@ -2,7 +2,7 @@
 #include "game/functions.h"
 #include "game/menu.h"
 
-// The numbers of three functions that nothing used; the code is a guess.
+// Not in the game: its linker dropped these three, as nothing calls them, but kept their constants. The code is a guess.
 float HudMeter__Dropped1(HudMeter*, unsigned int part) { return (float)part * 100.0f; }
 float HudMeter__Dropped2(HudMeter* self) { return self->value * 100.0f; }
 float HudMeter__Dropped3(HudMeter* self) { return self->layout.shown * 100.0f; }

@@ -4,7 +4,6 @@
 #include "game/events.h"
 #include "game/level.h"
 #include "game/menu.h"
-#include "game/vtab.h"
 #include "game/world.h"
 
 enum {
@@ -50,12 +49,6 @@ struct AlchemyCard {
 SIZE_CHECK(AlchemyCard, 0x28);
 
 const float kArrowDistance = 70.0f;         // pixels from the chosen ingredient
-
-// TextItem::SetTextStyle with the fifth argument that the callers pass and the function does not use.
-struct StyledText : MenuItem {
-    VS8(slot1) VS8(slot2)
-    virtual void CTextItem__SetTextStyle(float height, float spacing, float justify, float wrapWidth, float unused);
-};
 
 // The first member of a union is the one that an initialiser sets.
 #define REWARD_ID(id) ((const char*)(id))
@@ -280,7 +273,7 @@ void AlchemyCardMenu::LayoutEntry(MenuItem* icon, int image, float size, float x
     icon->SetScreenPos(x, y);
     icon->SetLayer(0x7003);
     label->SetScreenPos(x + labelX - 0.004f, y);
-    ((StyledText*)label)->CTextItem__SetTextStyle(height, spacing, 0.0f, 0.0f, 0.0f);
+    label->SetTextStyle(height, spacing, 0.0f, 0.0f, 0.0f);
     label->SetPivot(0.5f, 0.5f);
     label->EnableShadow();
     label->SetJustify(justify);

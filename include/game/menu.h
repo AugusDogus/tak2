@@ -168,7 +168,7 @@ struct DebugOverlay : MenuScreen {
     virtual void Draw();                                // slot 6, 0x80059524
     virtual void Setup();                               // slot 101, 0x80059174
     virtual void SetLogLine(int i, const char* text);   // slot 102, 0x80059DA0
-    virtual void ToggleAll();                   // slot 103, 0x80059DE8, toggles with slot 104
+    virtual void ToggleAll();                   // slot 103, 0x80059DE8, calls ShowAll
     virtual void ShowAll(int on);                       // slot 104, 0x80059E68
     virtual void ToggleFps();                           // slot 105, 0x80059FD0
     virtual void ShowFps(int on);                       // slot 106, 0x8005A038

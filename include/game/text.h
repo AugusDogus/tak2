@@ -23,7 +23,7 @@ static inline int FloatBits(float f)
 
 // ---- Value animators ----
 
-// Key of a UiAnimator (the name comes from the function UiKeyframe__Destroy).
+// Key of a UiAnimator (name as in dbzsagas-decomp, a game with the same engine).
 struct UiKeyframe {
     UiKeyframe* prev;
     UiKeyframe* next;
@@ -45,7 +45,7 @@ enum UiAnimatorFlags {
     kUiAnimEaseOut = 0x40       // 1 - (1 - t) * (1 - t)
 };
 
-// Keyframed float that is written to a bound variable (the name comes from the functions UiAnimator__*).
+// Keyframed float that is written to a bound variable (name as in dbzsagas-decomp).
 struct UiAnimator {
     F32 value;                  // current value
     F32 time;
@@ -295,8 +295,8 @@ struct MenuItemSprites {
 };
 SIZE_CHECK(MenuItemSprites, 0x20);
 
-// Base of every widget: a textured rectangle in a tree of items (descriptive name; the recovered
-// functions are called CMenuItem_* and Sphere__*).
+// Base of every widget: a textured rectangle in a tree of items (descriptive name; symbols.txt
+// calls its functions CMenuItem__*).
 struct MenuItem {
     MenuItem* parent;                       // 0x000
     MenuItem* firstChild;
@@ -346,7 +346,7 @@ struct MenuItem {
     virtual void MultiplyScale(float x, float y);               // slot 24, 0x802D3240
     virtual void SetRotation(float degrees);                    // slot 25, 0x802D31EC
     virtual void Rotate(float degrees);                         // slot 26, 0x802D3284
-    virtual void SetPivot(float x, float y);                    // slot 27, 0x802D309C (function CMenuItem__SetPivot)
+    virtual void SetPivot(float x, float y);                    // slot 27, 0x802D309C
     virtual void SetOffset(float x, float y);                   // slot 28, 0x802D30A8
     virtual void GetOffset(F32* x, F32* y);                     // slot 29, 0x802D30B4
     virtual void CopyColor(const MenuItem* from);               // slot 30
@@ -476,7 +476,7 @@ struct TextStyle {
     F32 lineHeight, spacing, cellWidth, justify, lineGap, wrapWidth, maxWidth, maxHeight, indent;
 };
 
-// Menu item that draws a text (descriptive name; the recovered functions are called CTextItem_* and SphereText__*).
+// Menu item that draws a text (descriptive name; symbols.txt calls its functions CTextItem__*).
 struct TextItem : MenuItem {
     Font* font;                             // 0x19C
     EzString text;                          // 0x1A0

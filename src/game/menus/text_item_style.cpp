@@ -37,5 +37,6 @@ void TextItem::SetSubdivision(int n) {
     subdivision = n;
 }
 
+// See TextItem__Dropped1: a zero of each of these two is all that is left.
 extern "C" int TextItem__Dropped2(TextItem* self) { return self->wrapWidth > 0.0f; }
 extern "C" int TextItem__Dropped3(TextItem* self) { return self->cellWidth > 0.0f; }

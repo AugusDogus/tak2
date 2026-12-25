@@ -25,7 +25,7 @@ void FullScreenMenu::OnButtonX() {}                            // X
 void FullScreenMenu::OnButtonB() { OnCancel(); }               // B
 void FullScreenMenu::OnButtonA() { OnSelect(); }               // A
 void FullScreenMenu::OnButtonStart() { OnStart(); }     // START
-void FullScreenMenu::OnButtonSelect() { OnSelectKey(); }     // kPadKeySelect
+void FullScreenMenu::OnButtonSelect() { OnSelectKey(); }     // PADKEY_SELECT
 
 // Actions, for the menus to override.
 void FullScreenMenu::OnUp() {}

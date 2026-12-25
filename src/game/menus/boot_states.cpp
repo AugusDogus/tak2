@@ -19,8 +19,6 @@ enum TitleStep {
 const int kLevelTitleShown = 74;
 
 extern "C" {
-extern S32 gSkipTitleOnce, gSkipTitle;  // if one of them is set, the title and the card check are skipped
-
 LevelRequest gLevelRequest;
 S32 gUnusedMenuFlag = 0;                // set to 0 by the pause menu, nothing reads it
 S32 gContinuedWithFullCard = 0;
