@@ -236,7 +236,7 @@ int CWorld__LoadEffects(CWorld* self) {
         hasTracks = 1;
     }
     if (hasTracks) {
-        gTireTracks = TireTrackMgr__Construct((TireTrackMgr*)::operator new(sizeof(TireTrackMgr)));
+        gTireTracks = new TireTrackMgr;
         TireTrackMgr__SetSizes(gTireTracks, 0.025f, 0.07f, 8.0f, 2);
         TireTrackMgr__SetMaxPieces(gTireTracks, 30);
         TireTrackMgr* tracks = gTireTracks;
@@ -309,14 +309,14 @@ int CWorld__LoadEffects(CWorld* self) {
     GroundShadowMgr__Init(shadows);
     self->squareShadowModel = GroundShadowMgr__LoadModel(gShadows, &gDataPath, "miscobj\\sqarshad");
     self->shadowModel = GroundShadowMgr__LoadModel(gShadows, &gDataPath, "miscobj\\shadow");
-    GroundDecalMgr* decals = GroundDecalMgr__Construct((GroundDecalMgr*)::operator new(sizeof(GroundDecalMgr)));
+    GroundDecalMgr* decals = new GroundDecalMgr;
     gGroundDecals = decals;
     GroundDecalMgr__Init(decals);
-    LeafSystem* leaves = LeafSystem__Construct((LeafSystem*)::operator new(sizeof(LeafSystem)));
+    LeafSystem* leaves = new LeafSystem;
     gLeafSystem = leaves;
     LeafSystem__Init(leaves);
     gWater = new CWaterMgr;
-    gSplashes = Water__Construct((CSplashMgr*)::operator new(sizeof(CSplashMgr)));
+    gSplashes = new CSplashMgr;
     CWorld__SetScreenEffect(gLevels[self->setup->level].screenEffect);
     return 1;
 }

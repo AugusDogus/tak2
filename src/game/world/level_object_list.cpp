@@ -1,15 +1,11 @@
 // The list of the level objects that are drawn each frame, such as the light glows and the lens flare (CWorld::levelObjects).
 #include "game/functions.h"
 #include "game/light.h"
-#include "game/list.h"
+#include "game/world.h"
+
+LevelObjectList::~LevelObjectList() {}
 
 extern "C" {
-void LevelObjectList__Destroy(List<LevelObject>* self, int flags)
-{
-    self->~List<LevelObject>();
-    if (flags & 1) ::operator delete(self);
-}
-
 // Adds an object at the end; 0 if there is none.
 int LevelObjectList__Add(List<LevelObject>* self, LevelObject* object)
 {

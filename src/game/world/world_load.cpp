@@ -124,7 +124,7 @@ CWorld::~CWorld() {
     ScreenRipples__Stop();
     EventNameRegistry__Clear(&gEventNames);
     LeafSystem__Clear(gLeafSystem);
-    if (gLeafSystem) LeafSystem__Destroy(gLeafSystem, 3);
+    delete gLeafSystem;
     gLeafSystem = 0;
     LevelObjectList__Remove(&levelObjects, &lightGlows);
     LevelObjectList__Remove(&levelObjects, &lensFlare);
@@ -132,7 +132,7 @@ CWorld::~CWorld() {
     SurfSurf__FreeNames(&gSurfSurfRecord);
     CollPartRecord__FreeNames(&gCollPartRecord);
     CutscenePlayer__Unload(gGame->cutscenePlayer, 0);
-    if (gWater) Water__dtor(gWater, 3);
+    delete gWater;
     gWater = 0;
     delete gSplashes;
     gSplashes = 0;
@@ -144,7 +144,7 @@ CWorld::~CWorld() {
     delete script;
     CmdCon__RemoveAllContexts(gConsole);
     Cast__Clear(gActorMgr);
-    if (gActorMgr) CActorMgr__dtor(gActorMgr, 3);
+    delete gActorMgr;
     gActorMgr = 0;
     if (environment) {
         delete environment;
@@ -165,7 +165,7 @@ CWorld::~CWorld() {
     delete gShadows;
     gShadows = 0;
     GroundDecalMgr__Clear(gGroundDecals);
-    if (gGroundDecals) GroundDecalMgr__Destroy(gGroundDecals, 3);
+    delete gGroundDecals;
     gGroundDecals = 0;
     gCameraMgr = 0;
     gActorLod = 0;
@@ -280,9 +280,9 @@ int CWorld::Init() {
     gActorMgr = new CActorMgr;
     Profiler__InitStageTimingBars(gActorMgr);
     LoadIdleCallback();
-    environment = Environment__ctor((Environment*)::operator new(sizeof(Environment)));
+    environment = new Environment;
     splashes = new SplashSpawner;
-    gTuning = TuningTableList__Construct((TuningTableList*)((char*)::operator new(sizeof(TuningTableList))));
+    gTuning = new TuningTableList;
     LoadContext__Clear(&gDataPath);
     LoadContext__SetBasePath(&gDataPath, "\0");    // the second empty text, as in CGameMgr__LoadPermanentData
     ItemDisplay__LoadIcons();

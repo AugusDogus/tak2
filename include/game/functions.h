@@ -9547,10 +9547,8 @@ void Leaf__Integrate(Leaf* self, float dt);
 void Leaf__AddSpin(Leaf* self, const Vec3f* spin);
 int Projection__Set(float fov, float aspect, float nearZ, float farZ);
 void Mtx44__SetPerspective(Mtx44* m, float fov, float aspect, float nearZ, float farZ);
-List<LevelObject>* LevelObjectList__Construct(List<LevelObject>* self);
 #endif
 #ifndef OWNS_802F5764
-void LevelObjectList__Destroy(List<LevelObject>* self, int flags);
 int LevelObjectList__Add(List<LevelObject>* self, LevelObject* object);
 int LevelObjectList__Remove(List<LevelObject>* self, LevelObject* object);
 void LevelObjectList__UpdateAll(List<LevelObject>* self, const Mtx44& view);
