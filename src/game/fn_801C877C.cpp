@@ -1,36 +1,3 @@
-#include "port/types.h"
-#include "math/vec.h"
-extern "C" {
-extern const F32 lbl_8037AF60[];
-extern const F32 lbl_8037AF64[];
-extern const F32 lbl_8037AF70[];
-}
-static inline Vec3f BV(const F32* B, const Vec3f& v)
-{
-    float x = v.y * B[1];
-    x = v.x * B[0] + x;
-    x = v.z * B[2] + x;
-    float y = v.y * B[4];
-    y = v.x * B[3] + y;
-    y = v.z * B[5] + y;
-    float z = v.y * B[7];
-    z = v.x * B[6] + z;
-    z = v.z * B[8] + z;
-    return Vec3f(x, y, z);
-}
-static inline Vec3f BT(const F32* B, const Vec3f& v)
-{
-    float x = v.y * B[3];
-    x = v.x * B[0] + x;
-    x = v.z * B[6] + x;
-    float y = v.y * B[4];
-    y = v.x * B[1] + y;
-    y = v.z * B[7] + y;
-    float z = v.y * B[5];
-    z = v.x * B[2] + z;
-    z = v.z * B[8] + z;
-    return Vec3f(x, y, z);
-}
 // ppcdiff-run: PPC_ARGS=a1=3,a2=0x92000000,a3=0x92100000,a4=0x92200000,a5=0x92300000 PPC_POKE=0x92100000=0x3f800000,0x92100004=0x00000000,0x92100008=0x3f000000,0x92000000=0x00000000,0x92000004=0x00000000,0x92000008=0x00000000,0x9200000c=0x3f800000,0x92000010=0x40000000,0x92000014=0x3e99999a,0x92000018=0x40000000,0x9200001c=0xbf800000,0x92000020=0x3f333333
 // ppcdiff-run: PPC_ARGS=a1=3,a2=0x92000000,a3=0x92100000,a4=0x92200000,a5=0x92300000 PPC_POKE=0x92100000=0x3f800000,0x92100004=0x3f000000,0x92100008=0x00000000,0x92000000=0x00000000,0x92000004=0x00000000,0x92000008=0x00000000,0x9200000c=0x3f800000,0x92000010=0x40000000,0x92000014=0x3e99999a,0x92000018=0x40000000,0x9200001c=0xbf800000,0x92000020=0x3f333333
 // ppcdiff-run: PPC_ARGS=a1=3,a2=0x92000000,a3=0x92100000,a4=0x92200000,a5=0x92300000 PPC_POKE=0x92100000=0x00000000,0x92100004=0x3f800000,0x92100008=0x00000000,0x92000000=0x00000000,0x92000004=0x00000000,0x92000008=0x00000000,0x9200000c=0x3f800000,0x92000010=0x00000000,0x92000014=0x3e4ccccd,0x92000018=0x40000000,0x9200001c=0x00000000,0x92000020=0x3ecccccd
@@ -41,94 +8,104 @@ static inline Vec3f BT(const F32* B, const Vec3f& v)
 // ppcdiff-run: PPC_ARGS=a1=3,a2=0x92000000,a3=0x92100000,a4=0x92200000,a5=0x92300000 PPC_POKE=0x92100000=0x00000000,0x92100004=0x3f800000,0x92100008=0x00000000,0x92000000=0x00000000,0x92000004=0x00000000,0x92000008=0x00000000,0x9200000c=0x3f000000,0x92000010=0x00000000,0x92000014=0x3f800000,0x92000018=0x3f800000,0x9200001c=0x00000000,0x92000020=0x40000000
 // ppcdiff-run: PPC_ARGS=a1=3,a2=0x92000000,a3=0x92100000,a4=0x92200000,a5=0x92300000 PPC_POKE=0x92100000=0x00000000,0x92100004=0x00000000,0x92100008=0x3f800000,0x92000000=0x00000000,0x92000004=0x00000000,0x92000008=0x00000000,0x9200000c=0x3f800000,0x92000010=0x40000000,0x92000014=0x3e99999a,0x92000018=0x40000000,0x9200001c=0xbf800000,0x92000020=0x3f333333
 // ppcdiff-run: PPC_ARGS=a1=3,a2=0x92000000,a3=0x92100000,a4=0x92200000,a5=0x92300000 PPC_POKE=0x92100000=0x00000000,0x92100004=0x3f800000,0x92100008=0x00000000,0x92000000=0x00000000,0x92000004=0x00000000,0x92000008=0x00000000,0x9200000c=0x3f000000,0x92000010=0x3f800000,0x92000014=0x3f800000,0x92000018=0x3f800000,0x9200001c=0x40000000,0x92000020=0x40000000
-extern "C" int fn_801C877C(unsigned n, Vec3f* pts, Vec3f* N, Vec3f* outc, Vec3f* outa)
+#include "port/types.h"
+#include "math/vec.h"
+static inline float X(const Vec3f& v) { return v.x; }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline void SetCross(Vec3f& r, const Vec3f& a, const Vec3f& b)
 {
-    float one = lbl_8037AF60[0];
-    float zero = lbl_8037AF64[0];
+    r.Set(Y(a) * Z(b) - Y(b) * Z(a), -(X(a) * Z(b) - X(b) * Z(a)), X(a) * Y(b) - X(b) * Y(a));
+}
+static inline Vec3f Cross(const Vec3f& a, const Vec3f& b)
+{
+    Vec3f r;
+    SetCross(r, a, b);
+    return r;
+}
+static inline Vec3f& Self(Vec3f& v) { return v; }
+static inline void Norm(Vec3f& d) { float l = d.Length(); d *= 1.0f / l; }
+static inline Vec3f Unit(const Vec3f& v) { Vec3f d(v); Norm(Self(d)); return d; }
+static inline void Flip(Vec3f& v) { v = Vec3f(-v.x, -v.y, -v.z); }
+struct M33 : Mtx33 {
+    void SetCol(int i, const Vec3f& v) { m[i] = v.x; m[i + 3] = v.y; m[i + 6] = v.z; }
+};
+// Matrix times column vector
+static inline Vec3f MulCol(const Mtx33& M, const Vec3f& v)
+{
+    return Vec3f(v.x * M.m[0] + v.y * M.m[1] + v.z * M.m[2],
+                 v.x * M.m[3] + v.y * M.m[4] + v.z * M.m[5],
+                 v.x * M.m[6] + v.y * M.m[7] + v.z * M.m[8]);
+}
+// Fits a plane through n points by least squares: center = their mean, axis = the unit normal on the side of the direction up.
+// Returns 0 (no points), 1 (all points at one place), 2 (points on one line) or 3 (fitted).
+extern "C" int fn_801C877C(unsigned n, const Vec3f* pts, const Vec3f* up, Vec3f* center, Vec3f* axis)
+{
     Vec3f U;
-    float len = N->Length();
-    if (IsZero(len, one)) {
-        U = Vec3f(zero, one, zero);
-    } else {
-        U = *N * (one / len);
-    }
-    int idx = 0;
-    float m = __builtin_fabsf(U.x);
-    float ay = __builtin_fabsf(U.y);
-    if (!(ay >= m)) {
-        m = ay;
-        idx = 1;
-    }
-    float az = __builtin_fabsf(U.z);
-    if (!(az >= m))
-        idx = 2;
+    float len = up->Length();
+    if (IsZero(len, 1.0f)) U.Set(0.0f, 1.0f, 0.0f);
+    else U = *up * (1.0f / len);
     Vec3f T;
-    if (idx == 0)
-        T = Vec3f(zero, U.z, -U.y);
-    else if (idx == 1)
-        T = Vec3f(-U.z, zero, U.x);
-    else
-        T = Vec3f(U.y, -U.x, zero);
+    // Tangent: cross the normal with the axis it leans to least.
+    int i0 = 0;
+    float m = __builtin_fabsf(X(U));
+    float ay = __builtin_fabsf(Y(U));
+    if (!(ay >= m)) { m = ay; i0 = 1; }
+    float az = __builtin_fabsf(Z(U));
+    if (!(az >= m)) i0 = 2;
+    switch (i0) {
+    case 0: T.Set(0.0f, Z(U), -Y(U)); break;
+    case 1: T.Set(-Z(U), 0.0f, X(U)); break;
+    default: T.Set(Y(U), -X(U), 0.0f); break;
+    }
     if (n == 0) {
-        outc->x = zero;
-        outc->y = zero;
-        outc->z = zero;
-        *outa = U;
+        center->x = 0.0f; center->y = 0.0f; center->z = 0.0f;
+        *axis = U;
         return 0;
     }
-    float l2 = T.Length();
-    T = T * (one / l2);
-    Vec3f V(T.y * U.z - U.y * T.z, U.x * T.z - T.x * U.z, T.x * U.y - U.x * T.y);
-    float B[9];
-    B[0] = T.x; B[3] = T.y; B[6] = T.z;
-    B[1] = U.x; B[4] = U.y; B[7] = U.z;
-    B[2] = V.x; B[5] = V.y; B[8] = V.z;
-    outc->x = zero;
-    outc->y = zero;
-    outc->z = zero;
-    for (unsigned i = 0; i < n; i++) {
-        Vec3f s(outc->x + pts[i].x, outc->y + pts[i].y, outc->z + pts[i].z);
-        *outc = s;
+    Norm(T);
+    M33 M;
+    M.SetCol(0, T);
+    M.SetCol(1, U);
+    M.SetCol(2, Cross(T, U));
+    center->x = 0.0f; center->y = 0.0f; center->z = 0.0f;
+    unsigned i;
+    for (i = 0; i < n; i++)
+        *center += pts[i];
+    *center *= 1.0f / (float)n;
+    Vec3f q;
+    float xx = 0.0f, xy = 0.0f, xz = 0.0f, yz = 0.0f, zz = 0.0f;
+    for (i = 0; i < n; i++) {
+        q = (pts[i] - *center) * M;
+        xx += q.x * q.x;
+        xy += q.x * q.y;
+        xz += q.x * q.z;
+        yz += q.y * q.z;
+        zz += q.z * q.z;
     }
-    float k = one / (float)n;
-    Vec3f mean(outc->x * k, outc->y * k, outc->z * k);
-    *outc = mean;
-    float Sxx = zero;
-    float Szz = zero;
-    float Sxz = zero;
-    float Syz = zero;
-    float Sxy = zero;
-    for (unsigned i = 0; i < n; i++) {
-        Vec3f d(pts[i].x - mean.x, pts[i].y - mean.y, pts[i].z - mean.z);
-        Vec3f q = BT(B, d);
-        Sxx = q.x * q.x + Sxx;
-        Sxz = q.x * q.z + Sxz;
-        Syz = q.y * q.z + Syz;
-        Szz = q.z * q.z + Szz;
-        Sxy = q.x * q.y + Sxy;
-    }
-    if (Sxx < lbl_8037AF70[0] && Szz < lbl_8037AF70[0]) {
-        *outa = U;
+    if (!(xx >= 0.0001f) && !(zz >= 0.0001f)) {
+        *axis = U;
         return 1;
     }
-    float xz2 = Sxz * Sxz;
-    Vec3f ax(Sxz * Syz - Szz * Sxy, Sxx * Szz - xz2, Sxz * Sxy - Syz * Sxx);
-    if (!(ax.y >= zero))
-        ax = Vec3f(-ax.x, -ax.y, -ax.z);
-    float l3 = ax.Length();
-    if (IsZero(l3, one)) {
-        if (Sxx > Szz)
-            ax = Vec3f(-Sxx * Sxy, Sxx * Sxx + xz2, -Sxy * Sxz);
-        else
-            ax = Vec3f(-Sxz * Syz, Szz * Szz + xz2, -Syz * Szz);
-        if (!(ax.y >= zero))
-            ax = Vec3f(-ax.x, -ax.y, -ax.z);
-        float l4 = ax.Length();
-        Vec3f v = ax * (one / l4);
-        *outa = BV(B, v);
+    axis->x = xz * yz - zz * xy;
+    axis->y = xx * zz - xz * xz;
+    axis->z = xz * xy - yz * xx;
+    if (!(axis->y >= 0.0f)) Flip(*axis);
+    float l = axis->Length();
+    if (IsZero(l, 1.0f)) {
+        if (xx > zz) {
+            axis->x = -xx * xy;
+            axis->y = xx * xx + xz * xz;
+            axis->z = -xy * xz;
+        } else {
+            axis->x = -xz * yz;
+            axis->y = zz * zz + xz * xz;
+            axis->z = -yz * zz;
+        }
+        if (!(axis->y >= 0.0f)) Flip(*axis);
+        *axis = MulCol(M, Unit(*axis));
         return 2;
     }
-    Vec3f v = ax * (one / l3);
-    *outa = BV(B, v);
+    *axis = MulCol(M, *axis * (1.0f / l));
     return 3;
 }

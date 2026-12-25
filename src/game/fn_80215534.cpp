@@ -1,34 +1,32 @@
 #include "port/types.h"
 #include "math/vec.h"
-extern "C" {
-extern const F32 lbl_8037F024[];
-float fn_8018CF54(float);
-}
-static inline Vec3f Cross(const Vec3f& p, const Vec3f& q)
+static inline float X(const Vec3f& v) { return v.x; }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline Vec3f& Self(Vec3f& v) { return v; }
+static inline Vec3f Cross(const Vec3f& a, const Vec3f& b)
 {
-    return Vec3f(p.y * q.z - q.y * p.z, p.z * q.x - q.z * p.x, p.x * q.y - q.x * p.y);
+    Vec3f r;
+    Self(r).Set(Y(a) * Z(b) - Y(b) * Z(a), -(X(a) * Z(b) - X(b) * Z(a)), X(a) * Y(b) - X(b) * Y(a));
+    return r;
 }
-// out a1=9
-extern "C" void fn_80215534(F32* out, Vec3f* a, Vec3f* b)
+static inline void NormFast(Vec3f& r) { float l = r.Length(); r *= 1.0f / l; }
+struct M33 {
+    F32 m[9];
+    void Set(const Vec3f& a, const Vec3f& b, const Vec3f& c) {
+        m[0] = a.x; m[1] = a.y; m[2] = a.z;
+        m[3] = b.x; m[4] = b.y; m[5] = b.z;
+        m[6] = c.x; m[7] = c.y; m[8] = c.z;
+    }
+};
+// Rotation from a forward and an up vector; both are made orthogonal and unit length in place.
+extern "C" void fn_80215534(M33* out, Vec3f* fwd, Vec3f* up)
 {
-    Vec3f c0 = Cross(*b, *a);
-    Vec3f C = c0;
-    Vec3f d0 = Cross(*a, C);
-    *b = d0;
-    float one = lbl_8037F024[0];
-    Vec3f sq(C.x * C.x, C.y * C.y, C.z * C.z);
-    float inv = one / fn_8018CF54(sq.x + sq.y + sq.z);
-    Vec3f n0(C.x * inv, C.y * inv, C.z * inv);
-    C = n0;
-    Vec3f sq2(b->x * b->x, b->y * b->y, b->z * b->z);
-    float inv2 = one / fn_8018CF54(sq2.x + sq2.y + sq2.z);
-    Vec3f n1(b->x * inv2, b->y * inv2, b->z * inv2);
-    *b = n1;
-    Vec3f sq3(a->x * a->x, a->y * a->y, a->z * a->z);
-    float inv3 = one / fn_8018CF54(sq3.x + sq3.y + sq3.z);
-    Vec3f n2(a->x * inv3, a->y * inv3, a->z * inv3);
-    *a = n2;
-    out[0] = C.x; out[1] = C.y; out[2] = C.z;
-    out[3] = b->x; out[4] = b->y; out[5] = b->z;
-    out[6] = a->x; out[7] = a->y; out[8] = a->z;
+    Vec3f side;
+    side = Cross(*up, *fwd);
+    *up = Cross(*fwd, side);
+    NormFast(side);
+    NormFast(*up);
+    NormFast(*fwd);
+    out->Set(side, *up, *fwd);
 }

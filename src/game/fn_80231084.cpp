@@ -1,45 +1,84 @@
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-union Bits {
-    float f;
-    int i;
-    unsigned char b[4];
+#include "port/types.h"
+#include "math/vec.h"
+static inline F32 Swap(F32 in)
+{
+    F32 out;
+    char* i = (char*)&in;
+    char* o = (char*)&out;
+    o[0] = i[3];
+    o[1] = i[2];
+    o[2] = i[1];
+    o[3] = i[0];
+    return out;
+}
+static inline S32 Swap(S32 in)
+{
+    S32 out;
+    char* i = (char*)&in;
+    char* o = (char*)&out;
+    o[0] = i[3];
+    o[1] = i[2];
+    o[2] = i[1];
+    o[3] = i[0];
+    return out;
+}
+static inline U32 Swap(U32 in)
+{
+    U32 out;
+    char* i = (char*)&in;
+    char* o = (char*)&out;
+    o[0] = i[3];
+    o[1] = i[2];
+    o[2] = i[1];
+    o[3] = i[0];
+    return out;
+}
+static inline U16 Swap(U16 in)
+{
+    U16 out;
+    char* i = (char*)&in;
+    char* o = (char*)&out;
+    o[0] = i[1];
+    o[1] = i[0];
+    return out;
+}
+template <class T> static inline void SwapAt(T* p) { *p = Swap(*p); }
+static inline void SwapV(Vec3f* v)
+{
+    v->x = Swap(v->x);
+    v->y = Swap(v->y);
+    v->z = Swap(v->z);
+}
+struct Tri {
+    S32 kind;
+    Vec3f a, b;
+    F32 d;
+    GP(Vec3f) verts;
+    GP(Vec3f) normal;
+    Vec3f v[3];
+    Vec3f n;
+    U16 id;
 };
-static inline float SwapF(float v)
+// Byte-swaps one collision triangle and sets its two pointers.
+extern "C" void fn_80231084(Tri* t)
 {
-    Bits a;
-    Bits r;
-    a.f = v;
-    r.b[0] = a.b[3];
-    r.b[1] = a.b[2];
-    r.b[2] = a.b[1];
-    r.b[3] = a.b[0];
-    return r.f;
-}
-static inline int SwapI(int v)
-{
-    Bits a;
-    Bits r;
-    a.i = v;
-    r.b[0] = a.b[3];
-    r.b[1] = a.b[2];
-    r.b[2] = a.b[1];
-    r.b[3] = a.b[0];
-    return r.i;
-}
-extern "C" void fn_80231084(char* o)
-{
-    if (SwapI(F(int, o, 0)) != 2)
-        return;
-    unsigned short h = F(unsigned short, o, 0x58);
-    F(unsigned short, o, 0x58) = (unsigned short)((h << 8) | (h >> 8));
-    static const unsigned char offs1[] = { 0x4c, 0x50, 0x54, 0x28, 0x2c, 0x30, 0x34, 0x38, 0x3c, 0x40, 0x44, 0x48 };
-    for (int i = 0; i < 12; i++)
-        F(float, o, offs1[i]) = SwapF(F(float, o, offs1[i]));
-    F(int, o, 0) = SwapI(F(int, o, 0));
-    static const unsigned char offs2[] = { 4, 8, 0xc, 0x10, 0x14, 0x18 };
-    for (int i = 0; i < 6; i++)
-        F(float, o, offs2[i]) = SwapF(F(float, o, offs2[i]));
-    F(char*, o, 0x24) = o + 0x4c;
-    F(char*, o, 0x20) = o + 0x28;
-    F(float, o, 0x1c) = SwapF(F(float, o, 0x1c));
+    if (Swap(t->kind) != 2) return;
+    t->id = Swap(t->id);
+    SwapV(&t->n);
+    Vec3f* v = t->v;
+    t->v[0].x = Swap(t->v[0].x);
+    t->v[0].y = Swap(t->v[0].y);
+    t->v[0].z = Swap(t->v[0].z);
+    t->v[1].x = Swap(t->v[1].x);
+    t->v[1].y = Swap(t->v[1].y);
+    t->v[1].z = Swap(t->v[1].z);
+    t->v[2].x = Swap(t->v[2].x);
+    t->v[2].y = Swap(t->v[2].y);
+    t->v[2].z = Swap(t->v[2].z);
+    t->kind = Swap(t->kind);
+    SwapV(&t->a);
+    SwapV(&t->b);
+    t->d = Swap(t->d);
+    t->verts = v;
+    t->normal = &t->n;
 }

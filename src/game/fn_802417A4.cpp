@@ -1,60 +1,197 @@
 #include "port/types.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" { extern F32 lbl_80380880[], lbl_80380884[]; }   // 0.0f, 1.0f
-#define VEC_ONE lbl_80380884[0]
-#include "math/vec.h"
-extern "C" {
-F32* fn_8000FBA0(F32* d, const F32* s);   // 4x4 matrix copy out a1=16 in a2=16
-F32* fn_802AE24C(char*);                      // node world matrix
+extern "C" float fn_8018CF54(float x);   // sqrtf
+// True if f is zero/denormal, or negligible relative to ref (compares float exponents).
+static inline bool IsZero(float f, float ref) {
+    unsigned e = (*(unsigned*)&f >> 23) & 0xff;
+    if (e != 0) return ((*(unsigned*)&ref >> 23) & 0xff) >= e + 127;
+    return true;
 }
-
-struct M4 { F32 m[16]; };
-
-// o = a * b for affine 4x4 matrices (rows of 4 floats, last column 0,0,0,1; translation row 3).
-#define MUL(o, a, b) do { \
-    (o)[0] = (a)[0] * (b)[0] + (a)[1] * (b)[4] + (a)[2] * (b)[8]; \
-    (o)[1] = (a)[0] * (b)[1] + (a)[1] * (b)[5] + (a)[2] * (b)[9]; \
-    (o)[2] = (a)[0] * (b)[2] + (a)[1] * (b)[6] + (a)[2] * (b)[10]; \
-    (o)[3] = lbl_80380880[0]; \
-    (o)[4] = (a)[4] * (b)[0] + (a)[5] * (b)[4] + (a)[6] * (b)[8]; \
-    (o)[5] = (a)[4] * (b)[1] + (a)[5] * (b)[5] + (a)[6] * (b)[9]; \
-    (o)[6] = (a)[4] * (b)[2] + (a)[5] * (b)[6] + (a)[6] * (b)[10]; \
-    (o)[7] = lbl_80380880[0]; \
-    (o)[8] = (a)[8] * (b)[0] + (a)[9] * (b)[4] + (a)[10] * (b)[8]; \
-    (o)[9] = (a)[8] * (b)[1] + (a)[9] * (b)[5] + (a)[10] * (b)[9]; \
-    (o)[10] = (a)[8] * (b)[2] + (a)[9] * (b)[6] + (a)[10] * (b)[10]; \
-    (o)[11] = lbl_80380880[0]; \
-    (o)[12] = (a)[12] * (b)[0] + (a)[13] * (b)[4] + (a)[14] * (b)[8] + (b)[12]; \
-    (o)[13] = (a)[12] * (b)[1] + (a)[13] * (b)[5] + (a)[14] * (b)[9] + (b)[13]; \
-    (o)[14] = (a)[12] * (b)[2] + (a)[13] * (b)[6] + (a)[14] * (b)[10] + (b)[14]; \
-    (o)[15] = lbl_80380884[0]; \
-} while (0)
-
-// Facing direction of entry idx of the list t (count t+8, 0x34-byte records at t+0xc): the third row of
-// node-local * node-world * t's matrix (t+0x10), normalised; (0,0,1) when idx is out of range or the row is null.
-extern "C" void fn_802417A4(char* t, int idx, Vec3f* out) {
-    if (idx >= 0 && idx < F(int, t, 8)) {
-        char* node = F(char*, F(char*, t, 0xc) + idx * 0x34, 0);
-        F32* local = F(F32*, node, 0xd8);
-        F32* world = fn_802AE24C(node);
-        M4 T;
-        M4 T2;
-        M4 R;
-        M4 C;
-        M4 C2;
-        MUL(T.m, local, world);
-        T2 = T;
-        MUL(R.m, T2.m, F(F32*, t, 0x10));
-        fn_8000FBA0(C.m, R.m);
-        C2 = C;
-        *out = Vec3f(C2.m[8], C2.m[9], C2.m[10]);
-        float l = out->Length();
-        if (!IsZero(l, VEC_ONE)) {
-            *out *= VEC_ONE / l;
-            return;
-        }
+struct Mtx33 { F32 m[9]; };
+// math/vec.h's Vec3f, except that + and - read the components through value getters. With plain members the
+// addresses of the gravity and the wind stay in the loop body.
+struct Vec3f {
+    F32 x, y, z;
+    Vec3f() {}
+    Vec3f(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    float X() const { return x; }
+    float Y() const { return y; }
+    float Z() const { return z; }
+    void Set(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    Vec3f operator+(const Vec3f& o) const { return Vec3f(X() + o.X(), Y() + o.Y(), Z() + o.Z()); }
+    Vec3f operator-(const Vec3f& o) const { return Vec3f(X() - o.X(), Y() - o.Y(), Z() - o.Z()); }
+    Vec3f operator*(const Vec3f& o) const { return Vec3f(x * o.x, y * o.y, z * o.z); }
+    Vec3f operator*(float s) const { return Vec3f(x * s, y * s, z * s); }
+    Vec3f operator*=(float s) { *this = *this * s; return *this; }
+    Vec3f operator+=(const Vec3f& o) { Vec3f t = *this + o; *this = t; return t; }
+    float Sum() const { return x + y + z; }
+    const Vec3f& Ref() const { return *this; }
+    float Length() const { return fn_8018CF54((*this * *this).Ref().Sum()); }
+};
+struct M33 : Mtx33 {
+    M33() {}
+    M33& operator=(const M33& b) {
+        m[0] = b.m[0]; m[1] = b.m[1]; m[2] = b.m[2];
+        m[3] = b.m[3]; m[4] = b.m[4]; m[5] = b.m[5];
+        m[6] = b.m[6]; m[7] = b.m[7]; m[8] = b.m[8];
+        return *this;
     }
-    out->y = lbl_80380880[0];
-    out->z = lbl_80380884[0];
-    out->x = lbl_80380880[0];
+    M33 operator*(const M33& r) const {
+        M33 t;
+        t.m[0] = m[0] * r.m[0] + m[1] * r.m[3] + m[2] * r.m[6];
+        t.m[1] = m[0] * r.m[1] + m[1] * r.m[4] + m[2] * r.m[7];
+        t.m[2] = m[0] * r.m[2] + m[1] * r.m[5] + m[2] * r.m[8];
+        t.m[3] = m[3] * r.m[0] + m[4] * r.m[3] + m[5] * r.m[6];
+        t.m[4] = m[3] * r.m[1] + m[4] * r.m[4] + m[5] * r.m[7];
+        t.m[5] = m[3] * r.m[2] + m[4] * r.m[5] + m[5] * r.m[8];
+        t.m[6] = m[6] * r.m[0] + m[7] * r.m[3] + m[8] * r.m[6];
+        t.m[7] = m[6] * r.m[1] + m[7] * r.m[4] + m[8] * r.m[7];
+        t.m[8] = m[6] * r.m[2] + m[7] * r.m[5] + m[8] * r.m[8];
+        return t;
+    }
+    // matrix times column vector
+    Vec3f operator*(const Vec3f& v) const {
+        return Vec3f(v.x * m[0] + v.y * m[1] + v.z * m[2],
+                     v.x * m[3] + v.y * m[4] + v.z * m[5],
+                     v.x * m[6] + v.y * m[7] + v.z * m[8]);
+    }
+    Vec3f Row2() const { return Vec3f(m[6], m[7], m[8]); }
+    void SetRows(const Vec3f& x, const Vec3f& y, const Vec3f& z) {
+        m[0] = x.x; m[1] = x.y; m[2] = x.z;
+        m[3] = y.x; m[4] = y.y; m[5] = y.z;
+        m[6] = z.x; m[7] = z.y; m[8] = z.z;
+    }
+};
+struct M4;
+extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+struct M4 {
+    F32 m[4][4];
+    M4() {}
+    M4& operator=(const M4& o)
+    {
+        m[0][0] = o.m[0][0];
+        m[0][1] = o.m[0][1];
+        m[0][2] = o.m[0][2];
+        m[0][3] = o.m[0][3];
+        m[1][0] = o.m[1][0];
+        m[1][1] = o.m[1][1];
+        m[1][2] = o.m[1][2];
+        m[1][3] = o.m[1][3];
+        m[2][0] = o.m[2][0];
+        m[2][1] = o.m[2][1];
+        m[2][2] = o.m[2][2];
+        m[2][3] = o.m[2][3];
+        m[3][0] = o.m[3][0];
+        m[3][1] = o.m[3][1];
+        m[3][2] = o.m[3][2];
+        m[3][3] = o.m[3][3];
+        return *this;
+    }
+    // *this = a * b for affine matrices
+    void Mul(const M4& a, const M4& b)
+    {
+        PORT_TEMP0(M4, t);
+        float b00 = b.m[0][0];
+        float b10 = b.m[1][0];
+        float b20 = b.m[2][0];
+        float b30 = b.m[3][0];
+        float b01 = b.m[0][1];
+        float b11 = b.m[1][1];
+        float b21 = b.m[2][1];
+        float b31 = b.m[3][1];
+        float b02 = b.m[0][2];
+        float b12 = b.m[1][2];
+        float b22 = b.m[2][2];
+        float b32 = b.m[3][2];
+        float x, y, z;
+        x = a.m[0][0];
+        y = a.m[0][1];
+        z = a.m[0][2];
+        t.m[0][0] = x * b00 + y * b10 + z * b20;
+        t.m[0][1] = x * b01 + y * b11 + z * b21;
+        t.m[0][2] = x * b02 + y * b12 + z * b22;
+        t.m[0][3] = 0.0f;
+        x = a.m[1][0];
+        y = a.m[1][1];
+        z = a.m[1][2];
+        t.m[1][0] = x * b00 + y * b10 + z * b20;
+        t.m[1][1] = x * b01 + y * b11 + z * b21;
+        t.m[1][2] = x * b02 + y * b12 + z * b22;
+        t.m[1][3] = 0.0f;
+        x = a.m[2][0];
+        y = a.m[2][1];
+        z = a.m[2][2];
+        t.m[2][0] = x * b00 + y * b10 + z * b20;
+        t.m[2][1] = x * b01 + y * b11 + z * b21;
+        t.m[2][2] = x * b02 + y * b12 + z * b22;
+        t.m[2][3] = 0.0f;
+        x = a.m[3][0];
+        y = a.m[3][1];
+        z = a.m[3][2];
+        t.m[3][0] = x * b00 + y * b10 + z * b20 + b30;
+        t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
+        t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
+        t.m[3][3] = 1.0f;
+        fn_8000FBA0(this, &t);
+    }
+    M4 operator*(const M4& b) const
+    {
+        PORT_TEMP0(M4, r);
+        r.Mul(*this, b);
+        return r;
+    }
+    // the same product written out element by element
+    M4 Times(const M4& b) const
+    {
+        PORT_TEMP0(M4, t);
+        t.m[0][0] = m[0][0] * b.m[0][0] + m[0][1] * b.m[1][0] + m[0][2] * b.m[2][0];
+        t.m[0][1] = m[0][0] * b.m[0][1] + m[0][1] * b.m[1][1] + m[0][2] * b.m[2][1];
+        t.m[0][2] = m[0][0] * b.m[0][2] + m[0][1] * b.m[1][2] + m[0][2] * b.m[2][2];
+        t.m[0][3] = 0.0f;
+        t.m[1][0] = m[1][0] * b.m[0][0] + m[1][1] * b.m[1][0] + m[1][2] * b.m[2][0];
+        t.m[1][1] = m[1][0] * b.m[0][1] + m[1][1] * b.m[1][1] + m[1][2] * b.m[2][1];
+        t.m[1][2] = m[1][0] * b.m[0][2] + m[1][1] * b.m[1][2] + m[1][2] * b.m[2][2];
+        t.m[1][3] = 0.0f;
+        t.m[2][0] = m[2][0] * b.m[0][0] + m[2][1] * b.m[1][0] + m[2][2] * b.m[2][0];
+        t.m[2][1] = m[2][0] * b.m[0][1] + m[2][1] * b.m[1][1] + m[2][2] * b.m[2][1];
+        t.m[2][2] = m[2][0] * b.m[0][2] + m[2][1] * b.m[1][2] + m[2][2] * b.m[2][2];
+        t.m[2][3] = 0.0f;
+        t.m[3][0] = m[3][0] * b.m[0][0] + m[3][1] * b.m[1][0] + m[3][2] * b.m[2][0] + b.m[3][0];
+        t.m[3][1] = m[3][0] * b.m[0][1] + m[3][1] * b.m[1][1] + m[3][2] * b.m[2][1] + b.m[3][1];
+        t.m[3][2] = m[3][0] * b.m[0][2] + m[3][1] * b.m[1][2] + m[3][2] * b.m[2][2] + b.m[3][2];
+        t.m[3][3] = 1.0f;
+        return t;
+    }
+    void GetRot(M33& r) const
+    {
+        r.m[0] = m[0][0]; r.m[1] = m[0][1]; r.m[2] = m[0][2];
+        r.m[3] = m[1][0]; r.m[4] = m[1][1]; r.m[5] = m[1][2];
+        r.m[6] = m[2][0]; r.m[7] = m[2][1]; r.m[8] = m[2][2];
+    }
+};
+struct Bone { M4 local; };
+struct Node { char p0[0xd8]; GP(Bone) bone; };
+struct Link { GP(Node) node; M33 rot; Vec3f pos; };
+struct Path { char p0[8]; S32 count; GP(Link) links; GP(M4) view; };
+extern "C" const M4* fn_802AE24C(Node*);
+static inline bool Normalize(Vec3f& v)
+{
+    float l = v.Length();
+    if (IsZero(l, 1.0f)) return false;
+    v *= 1.0f / l;
+    return true;
+}
+static inline Vec3f Row2(const M4& m) { return Vec3f(m.m[2][0], m.m[2][1], m.m[2][2]); }
+
+// Facing direction of link idx: the third row of local * world * view, normalised; (0,0,1) when idx is out of
+// range or the row is null.
+extern "C" void fn_802417A4(Path* t, int idx, Vec3f* out)
+{
+    if (idx >= 0 && idx < t->count) {
+        PORT_TEMP0(M4, m);
+        Node* n = t->links[idx].node;
+        m = n->bone->local.Times(*fn_802AE24C(n)) * *t->view;
+        *out = Row2(m);
+        if (Normalize(*out)) return;
+    }
+    out->Set(0.0f, 0.0f, 1.0f);
 }

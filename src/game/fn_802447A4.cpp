@@ -1,4 +1,3 @@
-#include "port/types.h"
 // ppcdiff-plain: off the pool global lbl_80405750 is 0 in the DOL image, so unsteered runs put the pool at address 4 where every list pointer aliases it (harness artefact, identical once the pool is a real pointer)
 // ppcdiff-run: PPC_ARGFILL=1 PPC_VARGFILL=1 PPC_SEEDSTUB=1 PPC_POKE=0x80405750=0x81000000,0x81000010=0x100,0x81000018=0x1000,0x81000004=0x82000000,0x82000100=0x81000004,0x81000014=-1,0x80407090=0 PPC_VRET=1 PPC_ARGS=a5=0
 // ppcdiff-coverage: the RelH copies at the loop top, on the early exit and after the loop are unreachable (every iteration that links H releases it before the next test), about 150 instructions
@@ -8,130 +7,169 @@
 // ppcdiff-run: PPC_ARGFILL=1 PPC_VARGFILL=1 PPC_SEEDSTUB=1 PPC_POKE=0x80405750=0x81000000,0x81000010=0x100,0x81000018=0x1000,0x81000004=0x82000000,0x82000100=0x81000004,0x80407090=0,0x80407088=0x10 PPC_VRET=0 PPC_FEWVALS=3
 // ppcdiff-run: PPC_ARGFILL=1 PPC_VARGFILL=1 PPC_SEEDSTUB=1 PPC_POKE=0x80405750=0x81000000,0x81000010=0x100,0x81000018=0x1000,0x81000004=0x82000000,0x82000100=0x81000004,0x80407090=-1
 // ppcdiff-run: PPC_ARGFILL=1 PPC_VARGFILL=1 PPC_SEEDSTUB=1 PPC_POKE=0x80405750=0x81000000,0x81000010=0x100,0x81000018=0x1000,0x81000004=0x82000000,0x82000100=0x81000004,0x81000034=0x81000100,0x80407090=0 PPC_VRET=1
-// ppcdiff-plain: off the pool global lbl_80405750 is 0 in the DOL image, so unsteered runs put the pool at address 4 where every list pointer aliases it (harness artefact, identical once the pool is a real pointer)
-// ppcdiff-coverage: the RelH copies at the loop top, on the early exit and after the loop are unreachable (every iteration that links H releases it before the next test), about 150 instructions
+#include "port/types.h"
 #include "game/vtab.h"
-#define F(T, p, off) PORT_F(T, p, off)
-struct L { GP(char) base; char pad[8]; S32 head; S32 tail; };
-struct NB { char pad[0x10]; virtual void D(int); };
-struct N : NB { };
-struct HN { GP(char) node; GP(HN) prev; GP(HN) next; S32 stamp; S32 pos; };
-struct Obj { char pad[0x30]; VS8(a) VS8(b) VS8(c) VS6(d)
-    virtual int Q30(void* e, void* h, S32* x, S32* y);  // out a4=1 a5=1
-    virtual int Q31(void* e, void* h, int z); };
-extern "C" {
-extern GP(char) lbl_80405750;
-extern S32 lbl_80407084, lbl_80407088, lbl_80407090;
-char* fn_8021EC98(void*, void*, void*);
-void fn_80181434(void*, void*);
-char* fn_802538AC(void* a, void* c, void* b, void* p);
-}
-static inline void RelH(HN* H)
-{
-    if (H->node) {
-        char* n = H->node;
-        char* S2 = F(GP(char), n, 0);
-        if (H == F(GP(HN), S2, 0x30))
-            F(GP(HN), S2, 0x30) = H->prev;
-        H->prev->next = H->next;
-        if (H->next)
-            H->next->prev = H->prev;
-        ((N*)H->node)->D(2);
-        n = H->node;
-        L* l = (L*)S2;
-        if (F(S32, n, 0xc) == l->head) {
-            l->tail = F(S32, n, 4);
-            int p = F(S32, n, 4);
-            if (p == -1)
-                l->head = 0;
-            else {
-                char* t = l->base + p;
-                int h = F(S32, t, 0xc);
-                l->head = h;
-                F(S32, t, 8) = h;
+// Scoped allocation from the engine's stack-like pool. A PoolMark sits in the pool's mark list and owns one
+// small node; releasing it unlinks the mark, destroys the node and gives its block back.
+struct NodePool;
+struct PoolMark;
+struct PoolNode {
+    GP(NodePool) pool;
+    S32 prev;
+    S32 self;
+    S32 end;
+    PoolNode() {}
+    virtual ~PoolNode();
+};
+extern "C" PoolNode* fn_80181434(PoolNode* n, NodePool* p);   // constructor of the marker node
+struct NodePool {
+    GP(char) base;
+    S32 f4;
+    U32 size;
+    S32 top;
+    S32 last;
+    U32 limit;
+    char pad[0x30 - 0x18];
+    GP(PoolMark) marks;
+    char* Alloc(int n)
+    {
+        int off = top;
+        if ((unsigned)(off + n) >= limit) return 0;
+        PoolNode* p = (PoolNode*)(base + off);
+        p->prev = last;
+        last = top;
+        top = last + n;
+        p->self = top;
+        p->end = top;
+        return (char*)p;
+    }
+    void Free(PoolNode* n)
+    {
+        if (n->end == top) {
+            last = n->prev;
+            if (last == -1) {
+                top = 0;
+            } else {
+                PoolNode* p = (PoolNode*)(base + last);
+                top = p->end;
+                p->self = top;
             }
         } else {
-            char* t = l->base + F(S32, n, 8);
-            F(S32, t, 4) = F(S32, n, 4);
-            if (F(S32, n, 4) != -1)
-                F(S32, l->base + F(S32, n, 4), 8) = F(S32, n, 8);
+            ((PoolNode*)(base + n->self))->prev = n->prev;
+            if (n->prev != -1) ((PoolNode*)(base + n->prev))->self = n->self;
         }
-        H->stamp = 0;
-        H->pos = -1;
-        H->node = 0;
-        H->prev = 0;
-        H->next = 0;
     }
-}
-extern "C" int fn_802447A4(char* unused, GP(char)* a, Obj* b, GP(char)* c, char* d)
+    void Rewind();
+};
+struct PoolMark {
+    GP(PoolNode) node;
+    GP(PoolMark) prev;
+    GP(PoolMark) next;
+    S32 top;
+    S32 last;
+    void Clear()
+    {
+        node = 0;
+        prev = 0;
+        next = 0;
+        top = 0;
+        last = -1;
+    }
+    PoolMark() { Clear(); }
+    void Release()
+    {
+        if (node) {
+            NodePool* p = node->pool;
+            if (this == p->marks) p->marks = prev;
+            prev->next = next;
+            if (next) next->prev = prev;
+            node->~PoolNode();
+            p->Free(node);
+            Clear();
+        }
+    }
+    void Set(NodePool* p)
+    {
+        Release();
+        int off = p->top;
+        PoolNode* n = (PoolNode*)p->Alloc(sizeof(PoolNode));
+        if (n) {
+            fn_80181434(n, p);
+            node = n;
+            prev = p->marks;
+            next = 0;
+            top = p->top;
+            last = off;
+            p->marks->next = this;
+            p->marks = this;
+        }
+    }
+};
+inline void NodePool::Rewind()
 {
-    PORT_TEMP0(HN, H);   // linked into the guest list at +0x30: lives in guest memory on the host
-    H.node = 0;
-    H.pos = -1;
-    H.prev = 0;
-    H.next = 0;
-    H.stamp = 0;
-    int res = lbl_80407084;
-    if (d)
-        d = F(GP(char), d, 0x14);
-    else
-        d = *(GP(char)*)c;
-    while (d) {
-        char* e = F(GP(char), d, 0);
-        char* h = fn_8021EC98(b, e, lbl_80405750 + 4);
-        if (h) {
-            char* S = lbl_80405750 + 4;
-            RelH(&H);
-            int pos = F(S32, S, 0xc);
-            char* nd;
-            if ((unsigned)(pos + 0x14) < F(U32, S, 0x14)) {
-                nd = F(GP(char), S, 0) + pos;
-                F(S32, nd, 4) = F(S32, S, 0x10);
-                F(S32, S, 0x10) = F(S32, S, 0xc);
-                F(S32, S, 0xc) = pos + 0x14;
-                F(S32, nd, 8) = pos + 0x14;
-                F(S32, nd, 0xc) = F(S32, S, 0xc);
-            } else
-                nd = 0;
-            if (nd) {
-                fn_80181434(nd, S);
-                H.node = nd;
-                H.next = 0;
-                H.prev = F(GP(HN), S, 0x30);
-                H.stamp = F(S32, S, 0xc);
-                H.pos = pos;
-                F(GP(HN), S, 0x30)->next = &H;
-                F(GP(HN), S, 0x30) = &H;
+    top = marks->top;
+    last = marks->last;
+    limit = size;
+}
+struct Engine { S32 f0; NodePool pool; };
+struct List;
+struct Hit {
+    char pad[0x20];
+    GP(List) owner;
+    GP(Hit) prev;
+    GP(Hit) next;
+    char pad1[4];
+    S32 linked;
+};
+struct List {
+    char pad[0x14];
+    GP(Hit) hits;
+    void Add(Hit* h, int own) { h->next = hits; h->prev = 0; h->owner = this; h->linked = own; hits = h; }
+};
+// Body with vptr at +0x30: slot 31 = collide with another body (other, hit, touched), returns a flag mask.
+struct Body {
+    char pad[0x30];
+    VS8(a) VS8(b) VS8(c) VS6(d)
+    virtual int Test(Body* other, Hit* hit, U32* mine, U32* theirs);   // slot 30; out a4=1 a5=1
+    virtual unsigned Collide(Body* other, Hit* hit, int);
+};
+struct Node { GP(Body) o; char pad[0x10]; GP(Node) next; };
+struct Bodies {
+    GP(Node) head;
+    Node* Next(Node* n) { return n ? n->next : head; }
+};
+extern "C" {
+extern GP(Engine) lbl_80405750;
+extern U32 lbl_80407084, lbl_80407088, lbl_80407090;
+Hit* fn_8021EC98(Body* a, Body* b, NodePool* pool);   // collision test of two bodies, returns a hit record
+}
+static inline int Has(unsigned a, unsigned b) { int f = 1; if (!(a & b)) f = 0; return f; }
+// Like fn_802453C8, but the pair test (slot 30) of either body may settle a hit alone.
+extern "C" unsigned fn_802447A4(void* unused, GP(List)* out, Body* b, Bodies* list, Node* n)
+{
+    PoolMark m;
+    unsigned flags = lbl_80407084;
+    while ((n = list->Next(n)) != 0) {
+        Body* o = n->o;
+        Hit* hit = fn_8021EC98(b, o, &lbl_80405750->pool);
+        if (hit) {
+            m.Set(&lbl_80405750->pool);
+            PORT_TEMP0(U32, mine);
+            PORT_TEMP0(U32, theirs);
+            if (!b->Test(o, hit, &mine, &theirs) && !o->Test(b, hit, &theirs, &mine)) {
+                mine = b->Collide(o, hit, 0);
+                theirs = o->Collide(b, hit, Has(mine, lbl_80407088));
             }
-            PORT_TEMP0(S32, v20); PORT_TEMP0(S32, v24);   // out-parameters of the guest virtuals: guest memory on the host
-            if (!b->Q30(e, h, &v20, &v24)) {
-                if (!((Obj*)e)->Q30(b, h, &v24, &v20)) {
-                    v20 = b->Q31(e, h, 0);
-                    v24 = ((Obj*)e)->Q31(b, h, (v20 & lbl_80407088) != 0);
-                }
+            lbl_80405750->pool.Rewind();
+            m.Release();
+            flags |= mine | (theirs & ~lbl_80407088);
+            if (flags & lbl_80407090) {
+                m.Release();
+                return flags;
             }
-            res |= v20 | (v24 & ~lbl_80407088);
-            char* S2 = lbl_80405750 + 4;
-            char* t = F(GP(char), S2, 0x30);
-            int s8 = F(S32, S2, 8);
-            F(S32, S2, 0xc) = F(S32, t, 0xc);
-            int t10 = F(S32, t, 0x10);
-            F(S32, S2, 0x14) = s8;
-            F(S32, S2, 0x10) = t10;
-            RelH(&H);
-            if (res & lbl_80407090) {
-                RelH(&H);
-                return res;
-            }
-            char* p = *a;
-            F(S32, h, 0x24) = 0;
-            F(S32, h, 0x28) = F(S32, p, 0x14);
-            F(S32, h, 0x30) = 1;
-            F(GP(char), h, 0x20) = p;
-            F(GP(char), p, 0x14) = h;
+            (*out)->Add(hit, 1);
         }
-        d = F(GP(char), d, 0x14);
     }
-    RelH(&H);
-    return res;
+    m.Release();
+    return flags;
 }

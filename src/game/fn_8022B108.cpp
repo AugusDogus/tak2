@@ -1,92 +1,106 @@
 #include "port/types.h"
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" {
-extern int lbl_80407024, lbl_80407028;
-extern const F32 lbl_8037F810[];
-extern const F32 lbl_8037F814[];
-extern const F32 lbl_8037F818[];
-void fn_8022A118(void*, void*, void*, void*, int);
-void fn_8020EA44(void*, void*);  // out a2=9
-void fn_8022AE00(void*);
-int fn_801C877C(int, void*, void*, void*, void*);
-}
-extern "C" void fn_8022B108(char* o, Vec3f* out1, Vec3f* out2)
-{
-    if (!(F(unsigned, o, 0x20) & 0x40)) {
-        char* n = o + 0x3b8;
-        char* nv = o + 0x3d4;
-        if (!(F(unsigned, o, 0x20) & 0x10)) {
-            char* m = o + 0x74;
-            F(int, o, 0xb4) = 0;
-            if (!(F(unsigned, o, 0x20) & lbl_80407024)) {
-                const F32* A = F(const F32*, F(char*, o, 0x18), 0x20);
-                const F32* B = F(const F32*, F(char*, o, 0x1c), 0x20);
-                float C[9];
-                for (int r = 0; r < 3; r++)
-                    for (int c = 0; c < 3; c++) {
-                        float t = A[r * 3 + 1] * B[c * 3 + 1];
-                        t = A[r * 3] * B[c * 3] + t;
-                        C[r * 3 + c] = A[r * 3 + 2] * B[c * 3 + 2] + t;
-                    }
-                float D[9];
-                for (int i = 0; i < 9; i++)
-                    D[i] = C[i];
-                float zero = lbl_8037F810[0];
-                F32* mf = (F32*)m;
-                mf[0] = D[0]; mf[1] = D[1]; mf[2] = D[2];
-                mf[4] = D[3]; mf[5] = D[4]; mf[6] = D[5];
-                mf[8] = D[6]; mf[9] = D[7]; mf[10] = D[8];
-                mf[14] = zero; mf[3] = zero; mf[7] = zero; mf[11] = zero; mf[12] = zero; mf[13] = zero;
-                mf[15] = lbl_8037F814[0];
-                F(unsigned, o, 0x20) = F(unsigned, o, 0x20) | lbl_80407024;
-            }
-            float buf[9];
-            fn_8022A118(o, m, F(char*, o, 0x18) + 0x10, F(char*, o, 0x1c), 8);
-            fn_8020EA44(m, buf);
-            fn_8022A118(o, buf, F(char*, o, 0x1c) + 0x10, F(char*, o, 0x18), 0);
-            F(unsigned, o, 0x20) = F(unsigned, o, 0x20) | lbl_80407028;
-        }
-        if (!(F(unsigned, o, 0x20) & 0x20))
-            fn_8022AE00(o);
-        int cnt = F(int, o, 0xb4);
-        if (cnt > 0) {
-            F(int, o, 0x3c4) = fn_801C877C(cnt, o + 0x178, n, o + 0x3c8, nv);
-        } else {
-            F(Vec3f, o, 0x3d4) = F(Vec3f, o, 0x3b8);
-            Vec3f v = F(Vec3f, o, 0x3d4);
-            float len = v.Length();
-            int ok;
-            if (IsZero(len, lbl_8037F814[0]))
-                ok = 0;
-            else {
-                float inv = lbl_8037F814[0] / len;
-                Vec3f nn(F(float, o, 0x3d4) * inv, F(float, o, 0x3d8) * inv, F(float, o, 0x3dc) * inv);
-                F(Vec3f, o, 0x3d4) = nn;
-                ok = 1;
-            }
-            if (!ok) {
-                F(float, o, 0x3d4) = lbl_8037F810[0];
-                F(float, o, 0x3dc) = lbl_8037F810[0];
-                F(float, o, 0x3d8) = lbl_8037F814[0];
-            }
-            char* A = F(char*, o, 0x18);
-            char* B = F(char*, o, 0x1c);
-            float ma = F(float, A, 0x1c);
-            float sum = ma + F(float, B, 0x1c);
-            float t;
-            if (!IsZero(sum, ma))
-                t = F(float, F(char*, o, 0x18), 0x1c) / sum;
-            else
-                t = lbl_8037F818[0];
-            Vec3f d(F(float, o, 0x3b8) * t, F(float, o, 0x3bc) * t, F(float, o, 0x3c0) * t);
-            Vec3f P = *F(Vec3f*, F(char*, o, 0x18), 0x24);
-            Vec3f r(P.x + d.x, P.y + d.y, P.z + d.z);
-            F(Vec3f, o, 0x3c8) = r;
-            F(int, o, 0x3c4) = 0;
-        }
-        F(unsigned, o, 0x20) = F(unsigned, o, 0x20) | 0x40;
+struct M33 : Mtx33 {
+    M33() {}
+    // *this times the transpose of b
+    M33 MulT(const M33& b) const
+    {
+        M33 t;
+        t.m[0] = m[0] * b.m[0] + m[1] * b.m[1] + m[2] * b.m[2];
+        t.m[1] = m[0] * b.m[3] + m[1] * b.m[4] + m[2] * b.m[5];
+        t.m[2] = m[0] * b.m[6] + m[1] * b.m[7] + m[2] * b.m[8];
+        t.m[3] = m[3] * b.m[0] + m[4] * b.m[1] + m[5] * b.m[2];
+        t.m[4] = m[3] * b.m[3] + m[4] * b.m[4] + m[5] * b.m[5];
+        t.m[5] = m[3] * b.m[6] + m[4] * b.m[7] + m[5] * b.m[8];
+        t.m[6] = m[6] * b.m[0] + m[7] * b.m[1] + m[8] * b.m[2];
+        t.m[7] = m[6] * b.m[3] + m[7] * b.m[4] + m[8] * b.m[5];
+        t.m[8] = m[6] * b.m[6] + m[7] * b.m[7] + m[8] * b.m[8];
+        return t;
     }
-    *out1 = F(Vec3f, o, 0x3c8);
-    *out2 = F(Vec3f, o, 0x3d4);
+};
+struct M4 {
+    F32 m[16];
+    M4() {}
+    void Set(M33 a)
+    {
+        m[0] = a.m[0]; m[1] = a.m[1]; m[2] = a.m[2]; m[3] = 0.0f;
+        m[4] = a.m[3]; m[5] = a.m[4]; m[6] = a.m[5]; m[7] = 0.0f;
+        m[8] = a.m[6]; m[9] = a.m[7]; m[10] = a.m[8]; m[11] = 0.0f;
+        m[12] = 0.0f; m[13] = 0.0f; m[14] = 0.0f; m[15] = 1.0f;
+    }
+};
+struct Box {
+    char pad[0x10];
+    Vec3f half;
+    F32 radius;
+    GP(M33) rot;
+    GP(Vec3f) pos;
+    const Vec3f& Pos() const { return *pos; }
+};
+struct Pair {
+    char pad[0x18];
+    GP(Box) a;
+    GP(Box) b;
+    U32 flags;
+    char pad24[0x74 - 0x24];
+    M4 rel;
+    S32 count;
+    char padb8[0x178 - 0xb8];
+    Vec3f points[48];
+    Vec3f axis;
+    S32 f3c4;
+    Vec3f pos;
+    Vec3f normal;
+};
+extern "C" {
+extern S32 lbl_80407024, lbl_80407028;
+void fn_8022A118(Pair*, M4*, Vec3f*, Box*, int);
+int fn_8020EA44(M4*, M4*);
+int fn_8022AE00(Pair*);
+int fn_801C877C(int, Vec3f*, Vec3f*, Vec3f*, Vec3f*);
+}
+static inline bool Normalize(Vec3f& v)
+{
+    float l = v.Length();
+    if (IsZero(l, 1.0f)) return false;
+    v *= 1.0f / l;
+    return true;
+}
+static inline float Share(Pair* o)
+{
+    float t = o->a->radius + o->b->radius;
+    if (!IsZero(t, o->a->radius)) t = o->a->radius / t;
+    else t = 0.5f;
+    return t;
+}
+// Contact point and normal of two boxes; the result is kept until flag 0x40 is cleared.
+extern "C" void fn_8022B108(Pair* o, Vec3f* pos, Vec3f* normal)
+{
+    if (!(o->flags & 0x40)) {
+        if (!(o->flags & 0x10)) {
+            o->count = 0;
+            if (!(o->flags & lbl_80407024)) {
+o->rel.Set(o->a->rot->MulT(*o->b->rot));
+                o->flags |= lbl_80407024;
+            }
+            M4 inv;
+            fn_8022A118(o, &o->rel, &o->a->half, o->b, 8);
+            fn_8020EA44(&o->rel, &inv);
+            fn_8022A118(o, &inv, &o->b->half, o->a, 0);
+            o->flags |= lbl_80407028;
+        }
+        if (!(o->flags & 0x20)) fn_8022AE00(o);
+        if (o->count > 0) {
+            o->f3c4 = fn_801C877C(o->count, o->points, &o->axis, &o->pos, &o->normal);
+        } else {
+            o->normal = o->axis;
+            if (!Normalize(o->normal)) o->normal.Set(0.0f, 1.0f, 0.0f);
+            float t = Share(o);
+            o->pos = *o->a->pos + o->axis * t;
+            o->f3c4 = 0;
+        }
+        o->flags |= 0x40;
+    }
+    *pos = o->pos;
+    *normal = o->normal;
 }

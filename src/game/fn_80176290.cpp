@@ -1,117 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "game/fcmp.h"
-extern "C" {
-extern const F32 lbl_80406F88;           // degrees to radians
-extern char lbl_803A367C[];              // animation set
-void fn_801187FC(char*, int, int, int, int, int);
-void fn_80177154(char*, float);
-void fn_801782CC(char*);
-void fn_801782D8(char*, char*);
-float fn_8018D424(float);                // sin
-}
-static inline float Fabs(float f)
-{
-    union { float f; unsigned u; } b;   // a host local: plain type (U32 is the big-endian guest type)
-    b.f = f;
-    b.u &= 0x7fffffffu;
-    return b.f;
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-static inline bool Sliding(char* pl) { return F(U8, F(GP(char), F(GP(char), pl, 0x80), 0xf0), 0xb) == 6; }
-// Friction toward zero, never crossing it.
-static inline void Drag(char* v, float fr, float dt)
-{
-    float x = F(F32, v, 0);
-    if (!(x == 0.0f)) {
-        if (OGe(x, 0.0f)) {
-            float n = x - Mulf(fr, dt);
-            F(F32, v, 0) = n;
-            if (!OGe(n, 0.0f))
-                F(F32, v, 0) = 0.0f;
-        } else {
-            float n = fr * dt + x;
-            F(F32, v, 0) = n;
-            if (!OLe(n, 0.0f))
-                F(F32, v, 0) = 0.0f;
-        }
-    }
-}
-// Board ride, grounded: slope acceleration of the forward (s+0xbec) and side (s+0xbf4) speeds from the pitch / roll
-// angles (degrees, s+0x9f4 / s+0x9f8, dead zone 8), friction s+0x9e4, braking while the rider slides or is in state 3,
-// the speed limit s+0x9e8, the fast-ride pose and the ground animation set.
-extern "C" void fn_80176290(char* s, float dt)
-{
-    if (F(S32, s, 0x954) == 0)
-        return;
-    char* pl = F(GP(char), s, 0);
-    if (Sliding(pl) || F(S32, pl, 0x210) == 3) {
-        F(F32, s, 0xbec) = F(F32, s, 0xbec) * 0.9f;
-        F(F32, s, 0xbf4) = F(F32, s, 0xbf4) * 0.9f;
-        float lim = F(F32, s, 0x9e8) - dt * 20.0f;
-        F(F32, s, 0x9e8) = lim;
-        if (!OGe(lim, 0.5f))
-            F(F32, s, 0x9e8) = 0.5f;
-    }
-    {
-        float g = F(F32, s, 0x9c4);
-        if (!OLe(F(F32, s, 0xbec), 0.0f) && (F(U32, s, 0x998) & 1))
-            g = g * F(F32, s, 0x9b8);
-        float sn = fn_8018D424(F(F32, s, 0x9f4) * lbl_80406F88);
-        float a = Mulf(Mulf(Mulf(Mulf(dt, sn), -g), 0.006666666828095913f), F(F32, s, 0x9c8));   // this order (fast-math would regroup)
-        if (OGt(Fabs(F(F32, s, 0x9f4)), 8.0f) || !OLe(Fabs(F(F32, s, 0xbec)), 5.0f))
-            F(F32, s, 0xbec) = F(F32, s, 0xbec) + a;
-    }
-    if (F(S32, s, 0x964) != 0) {
-        float roll = F(F32, s, 0x9f8);
-        if (!OLe(Fabs(roll), 8.0f)) {
-            float g = F(F32, s, 0x9c4);
-            if (!OLe(F(F32, s, 0xbf4), 0.0f) && (F(U32, s, 0x998) & 2))
-                g = g * F(F32, s, 0x9b8);
-            float old = F(F32, s, 0xbf4);
-            float sn = fn_8018D424(roll * lbl_80406F88);
-            float a = Mulf(Mulf(Mulf(dt, sn), -g), 0.006666666828095913f);
-            F(F32, s, 0xbf4) = a * F(F32, s, 0x9c8) + old;
-        }
-    } else {
-        F(F32, s, 0xbf4) = F(F32, s, 0xbf4) * 0.9f;
-    }
-    float fr = F(F32, s, 0x9e4);
-    if (F(S32, s, 0x954) != 0) {
-        Drag(s + 0xbf4, fr, dt);
-        if (F(S32, s, 0x954) != 0)
-            Drag(s + 0xbec, fr, dt);
-    }
-    if (F(S32, s, 0x968) != 0 && !OLe(Fabs(F(F32, s, 0xbec)), 10.0f)) {
-        pl = F(GP(char), s, 0);
-        if (!Sliding(pl)) {
-            if (F(S32, pl, 0x210) != 3)
-                fn_801187FC(pl, 0x1006, 0, 0, 0, 1);
-            float r = Fabs(F(F32, s, 0xbec)) / F(F32, s, 0x9e8);
-            if (!OLe(r, 1.0f))
-                r = 1.0f;
-            fn_80177154(s, r * 6.0f);
-        }
-    }
-    {
-        float v = F(F32, s, 0xbec), lim = F(F32, s, 0x9e8);
-        if (!OLe(Fabs(v), lim)) {
-            if (!OLe(v, 0.0f))
-                F(F32, s, 0xbec) = lim;
-            else
-                F(F32, s, 0xbec) = -lim;
-        }
-    }
-    if (!OGt(F(F32, s, 0xa18), 0.0f) && F(S32, s, 0x954) != 0 && F(GP(char), s, 0xbdc) != lbl_803A367C) {
-        fn_801782CC(s + 0xa5c);
-        fn_801782D8(s + 0xa5c, lbl_803A367C);
-        F(GP(char), s, 0xbdc) = lbl_803A367C;
-    }
-}
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.1 PPC_POKE=a1+0x954=1,a1+0=0x92600000,0x92600080=0x92610000,0x926100f0=0x92620000,0x92620008=0x00000006,0x92600210=3,a1+0xbec=0x41400000,a1+0xbf4=0x3d4ccccd,a1+0x9e8=0x41f00000,a1+0x9c4=0xc13ccccd,a1+0x9b8=0x3fc00000,a1+0x9c8=0x43160000,a1+0x998=1,a1+0x9f4=0x40a00000,a1+0x9f8=0xc1a00000,a1+0x964=1,a1+0x9e4=0x3f800000,a1+0x968=0,a1+0xa18=0xbf800000,a1+0xbdc=0x803A367C
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.1 PPC_POKE=a1+0x954=1,a1+0=0x92600000,0x92600080=0x92610000,0x926100f0=0x92620000,0x92620008=0x00000006,0x92600210=3,a1+0xbec=0x41400000,a1+0xbf4=0xc0400000,a1+0x9e8=0x41f00000,a1+0x9c4=0xc13ccccd,a1+0x9b8=0x3fc00000,a1+0x9c8=0x43160000,a1+0x998=2,a1+0x9f4=0x41a00000,a1+0x9f8=0x00000000,a1+0x964=0,a1+0x9e4=0x3f800000,a1+0x968=1,a1+0xa18=0x3f800000,a1+0xbdc=0x803A367C
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.1 PPC_POKE=a1+0x954=1,a1+0=0x92600000,0x92600080=0x92610000,0x926100f0=0x92620000,0x92620008=0x00000006,0x92600210=3,a1+0xbec=0x3d4ccccd,a1+0xbf4=0x00000000,a1+0x9e8=0x41f00000,a1+0x9c4=0xc13ccccd,a1+0x9b8=0x3fc00000,a1+0x9c8=0x43160000,a1+0x998=1,a1+0x9f4=0x41a00000,a1+0x9f8=0x00000000,a1+0x964=0,a1+0x9e4=0x40a00000,a1+0x968=0,a1+0xa18=0x3f800000,a1+0xbdc=0
@@ -152,3 +38,120 @@ extern "C" void fn_80176290(char* s, float dt)
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.1 PPC_POKE=a1+0x954=1,a1+0=0x92600000,0x92600080=0x92610000,0x926100f0=0x92620000,0x92620008=0x00000006,0x92600210=0,a1+0xbec=0x3d4ccccd,a1+0xbf4=0xbd4ccccd,a1+0x9e8=0x3f19999a,a1+0x9c4=0xc13ccccd,a1+0x9b8=0x3fc00000,a1+0x9c8=0x43160000,a1+0x998=3,a1+0x9f4=0x40a00000,a1+0x9f8=0x40a00000,a1+0x964=0,a1+0x9e4=0x40a00000,a1+0x968=1,a1+0xa18=0xbf800000,a1+0xbdc=0x803A367C
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.033 PPC_POKE=a1+0x954=1,a1+0=0x92600000,0x92600080=0x92610000,0x926100f0=0x92620000,0x92620008=0,0x92600210=3,a1+0xbec=0x00000000,a1+0xbf4=0xc0400000,a1+0x9e8=0x41f00000,a1+0x9c4=0xc13ccccd,a1+0x9b8=0x3fc00000,a1+0x9c8=0x43160000,a1+0x998=3,a1+0x9f4=0x41a00000,a1+0x9f8=0x41a00000,a1+0x964=1,a1+0x9e4=0x40a00000,a1+0x968=1,a1+0xa18=0xbf800000,a1+0xbdc=0x803A367C
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.1 PPC_POKE=a1+0x954=0,a1+0=0x92600000,0x92600080=0x92610000,0x926100f0=0x92620000,0x92620008=0,0x92600210=0,a1+0xbec=0x42200000,a1+0xbf4=0x3d4ccccd,a1+0x9e8=0x40a00000,a1+0x9c4=0xc13ccccd,a1+0x9b8=0x3fc00000,a1+0x9c8=0x43160000,a1+0x998=3,a1+0x9f4=0x40a00000,a1+0x9f8=0x41a00000,a1+0x964=0,a1+0x9e4=0x3f800000,a1+0x968=0,a1+0xa18=0x3f800000,a1+0xbdc=0
+#include "port/types.h"
+#include "math/vec.h"
+struct Skin { char pad0[0xb]; U8 surface; };
+struct Model { char pad0[0xf0]; GP(Skin) skin; };
+struct Player {
+    char pad0[0x80];
+    GP(Model) model;                     // +0x80
+    char pad84[0x210 - 0x84];
+    S32 state;                           // +0x210
+    int Surface() { return model->skin->surface; }
+};
+struct Tracker { char pad0[0x180]; GP(GP(char)) lanes; };
+struct Ride {
+    GP(Player) player;
+    char pad4[0x954 - 4];
+    S32 grounded;                        // +0x954
+    char pad958[0x964 - 0x958];
+    S32 banked, crashOn;                 // +0x964
+    char pad96c[0x998 - 0x96c];
+    U32 boostAxes;                       // +0x998
+    char pad99c[0x9b8 - 0x99c];
+    F32 boostScale;                      // +0x9b8
+    char pad9bc[0x9c4 - 0x9bc];
+    F32 gravity, slope;                  // +0x9c4
+    char pad9cc[0x9e4 - 0x9cc];
+    F32 friction, maxSpeed;              // +0x9e4
+    char pad9ec[0x9f4 - 0x9ec];
+    F32 pitch, roll;                     // +0x9f4
+    char pad9fc[0xa18 - 0x9fc];
+    F32 boost;                           // +0xa18
+    char pada1c[0xa5c - 0xa1c];
+    Tracker tracker;                     // +0xa5c
+    char padbe0[0xbec - 0xbe0];
+    Vec3f vel;                           // +0xbec
+};
+extern "C" {
+extern F32 lbl_80406F88;                 // degrees to radians
+extern GP(char) lbl_803A367C[];          // lane table
+int fn_801187FC(Player*, int, int, int, int, int);
+void fn_80177154(Ride*, float);
+void fn_801782CC(Tracker*);
+void fn_801782D8(Tracker*, GP(char)*);
+float fn_8018D424(float);                // sinf
+}
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline void SetZ(Vec3f& v, float z) { v.z = z; }
+static inline void AddZ(Vec3f& v, float z) { v.z += z; }
+static inline void MulZ(Vec3f& v, float k) { v.z *= k; }
+static inline void Drag(F32& v, float rate, float dt)
+{
+    if (v == 0.0f) return;
+    if (!(v >= 0.0f)) {
+        v += rate * dt;
+        if (!(v <= 0.0f)) v = 0.0f;
+    } else {
+        v -= rate * dt;
+        if (!(v >= 0.0f)) v = 0.0f;
+    }
+}
+static inline void DragZ(Vec3f& v, float rate, float dt)
+{
+    if (v.z == 0.0f) return;
+    if (!(v.z >= 0.0f)) {
+        v.z += rate * dt;
+        if (!(v.z <= 0.0f)) v.z = 0.0f;
+    } else {
+        v.z -= rate * dt;
+        if (!(v.z >= 0.0f)) v.z = 0.0f;
+    }
+}
+// Board ride, grounded: slope acceleration of the forward (vel.x) and side (vel.z) speeds from the pitch / roll angles
+// (degrees, dead zone 8), friction, braking while the rider slides or is in state 3, the speed limit, the crash above
+// speed 10 and the lane table once the boost is over.
+extern "C" void fn_80176290(Ride* s, float dt)
+{
+    if (!s->grounded) return;
+    if (s->player->Surface() == 6 || s->player->state == 3) {
+        s->vel.x *= 0.9f;
+        MulZ(s->vel, 0.9f);
+        s->maxSpeed -= dt * 20.0f;
+        if (!(s->maxSpeed >= 0.5f)) s->maxSpeed = 0.5f;
+    }
+    float g = s->gravity;
+    if (!(s->vel.x <= 0.0f) && (s->boostAxes & 1)) g *= s->boostScale;
+    float k = dt * fn_8018D424(s->pitch * lbl_80406F88) * -g * (1.0f / 150.0f);
+    float a = k * s->slope;
+    if (__builtin_fabsf(s->pitch) > 8.0f || !(__builtin_fabsf(s->vel.x) <= 5.0f)) s->vel.x += a;
+    if (s->banked) {
+        if (!(__builtin_fabsf(s->roll) <= 8.0f)) {
+            g = s->gravity;
+            if (!(Z(s->vel) <= 0.0f) && (s->boostAxes & 2)) g *= s->boostScale;
+            float z = Z(s->vel);
+            float a = dt * fn_8018D424(s->roll * lbl_80406F88) * -g * (1.0f / 150.0f);
+            SetZ(s->vel, z + a * s->slope);
+        }
+    } else MulZ(s->vel, 0.9f);
+    float fr = s->friction;
+    if (s->grounded) DragZ(s->vel, fr, dt);
+    if (s->grounded) Drag(s->vel.x, fr, dt);
+    if (s->crashOn && !(__builtin_fabsf(s->vel.x) <= 10.0f)) {
+        if (s->player->Surface() != 6) {
+            if (s->player->state != 3) fn_801187FC(s->player, 0x1006, 0, 0, 0, 1);
+            float r = __builtin_fabsf(s->vel.x) / s->maxSpeed;
+            if (!(r <= 1.0f)) r = 1.0f;
+            fn_80177154(s, r * 6.0f);
+        }
+    }
+    if (!(__builtin_fabsf(s->vel.x) <= s->maxSpeed)) {
+        if (!(s->vel.x <= 0.0f)) s->vel.x = s->maxSpeed;
+        else s->vel.x = -s->maxSpeed;
+    }
+    if (!(s->boost > 0.0f) && s->grounded && s->tracker.lanes != lbl_803A367C) {
+        fn_801782CC(&s->tracker);
+        fn_801782D8(&s->tracker, lbl_803A367C);
+        s->tracker.lanes = lbl_803A367C;
+    }
+}

@@ -1,99 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "math/vec.h"
-#include "game/fcmp.h"
-extern "C" {
-extern char lbl_80364A98[];              // splash effect
-extern char lbl_80364AA4[];              // splash sound
-extern char lbl_803D613C[];              // zero vector
-void fn_80294D1C(Vec3f* out, void* h);   // out a1=3   (effect position)
-void fn_80294CC4(void* obj, Vec3f* p);   // in a2=3    (set position)
-void fn_80294BF0(void*);
-void fn_8028D774(const char*, Vec3f*, int, int, int, int, float, float, float, float, int, int, int, int);
-int fn_801C0AA8(const char*, char*, char*, char*, float, float);
-void fn_801C0E70(char*);
-char* fn_8002F2A4(S32* states, int n, Vec3f* pos, char* self);   // in a1=1 a3=3
-void fn_8008D7F0(char*, char*);          // break an object
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-static inline float Fabs(float f)
-{
-    union { float f; unsigned u; } b;   // a host local: plain type (U32 is the big-endian guest type)
-    b.f = f;
-    b.u &= 0x7fffffffu;
-    return b.f;
-}
-// Thrown projectiles of a player power (32 records of 0x1c bytes at s+0x148: effect handle, life, floor height,
-// velocity, intended target): ballistic flight down to the floor height, and at the end of life a splash (effect, sound
-// handle s+0x140 for half a second, position s+0x134) that breaks the intended target within 0.4 and, when s+0x128,
-// the nearest object of state 0xd0 within 1. s+0x4c8 stays set while any record is alive.
-extern "C" void fn_8015BE24(char* s, float dt)
-{
-    if (F(S32, s, 0x4c8) != 0) {
-        S32 live = 0;
-        for (int i = 0; i < 32; i++) {
-            char* e = s + 0x148 + i * 0x1c;
-            if (F(GP(void), e, 0) == 0)
-                continue;
-            live++;
-            PORT_TEMP0(Vec3f, pos);
-            fn_80294D1C(&pos, F(GP(void), e, 0));
-            if (!OLt(Fabs(pos.y - F(F32, e, 8)), 1e-07f)) {
-                float vy = dt * -9.8f + F(F32, e, 0x10);
-                float my = Mulf(vy, dt), mx = Mulf(F(F32, e, 0xc), dt), mz = Mulf(F(F32, e, 0x14), dt);
-                F(F32, e, 0x10) = vy;
-                pos.y = pos.y + my;
-                pos.x = pos.x + mx;
-                pos.z = pos.z + mz;
-                if (!OGe(pos.y, F(F32, e, 8)))
-                    pos.y = F(F32, e, 8);
-                fn_80294CC4(F(GP(void), e, 0), &pos);
-            }
-            float life = F(F32, e, 4) - dt;
-            F(F32, e, 4) = life;
-            if (OGt(life, 0.0f))
-                continue;
-            live--;
-            fn_80294BF0(F(GP(void), e, 0));
-            F(GP(void), e, 0) = 0;
-            fn_8028D774(lbl_80364A98, &pos, 0, 0, 0, 0, 0.0f, 1.0f, 1.0f, 1.0f, 0, -1, 0, 0);
-            F(F32, s, 0x134) = pos.x;
-            F(F32, s, 0x138) = pos.y;
-            F(F32, s, 0x13c) = pos.z;
-            F(F32, s, 0x144) = 0.5f;
-            if (F(S32, s, 0x140) == 0)
-                fn_801C0AA8(lbl_80364AA4, s + 0x134, 0, s + 0x140, 0.5f, 0.0f);
-            char* tgt = F(GP(char), e, 0x18);
-            if (tgt != 0) {
-                float dz = pos.z - F(F32, tgt, 0x3c), dx = pos.x - F(F32, tgt, 0x34);
-                if (!OGe(dx * dx + Mulf(dz, dz), 0.1600000113248825f))   // 0.4f * 0.4f
-                    fn_8008D7F0(tgt, lbl_803D613C);
-            }
-            if (F(S32, s, 0x128) != 0) {
-                PORT_TEMP0(S32, states[1]);
-                states[0] = 0xd0;
-                PORT_TEMP(Vec3f, q)(pos.x, pos.y, pos.z);
-                char* o = fn_8002F2A4(states, 1, &q, 0);
-                if (o != 0 && !(F(U16, F(GP(char), o, 0x80), 2) & 1)) {
-                    float dz = pos.z - F(F32, o, 0x3c), dy = pos.y - F(F32, o, 0x38), dx = pos.x - F(F32, o, 0x34);
-                    if (!OGe(Mulf(dx, dx) + Mulf(dy, dy) + Mulf(dz, dz), 1.0f))
-                        fn_8008D7F0(o, lbl_803D613C);
-                }
-            }
-        }
-        F(S32, s, 0x4c8) = live != 0 ? 1 : 0;
-    }
-    if (F(S32, s, 0x140) != 0) {
-        float t = F(F32, s, 0x144) - dt;
-        F(F32, s, 0x144) = t;
-        if (!OGe(t, 0.0f))
-            fn_801C0E70(s + 0x140);
-    }
-}
 // ppcdiff-run: PPC_RET=fn_8002F2A4=0x92710000 PPC_AFTER=fn_80294D1C:a1+0=0x3e4ccccd;fn_80294D1C:a1+4=0x00000000;fn_80294D1C:a1+8=0x00000000 PPC_ARGS=a1=0x92500000,f1=0.02 PPC_POKE=a1+0x4c8=1,a1+0x140=0,a1+0x144=0x3f800000,a1+0x128=0,a1+0x148=0x92600000,a1+0x14c=0x3ba3d70a,a1+0x150=0x40a00000,a1+0x154=0x3f1f041c,a1+0x158=0x3f38b7e4,a1+0x15c=0xbf97b83f,a1+0x160=0,a1+0x164=0,a1+0x180=0,a1+0x19c=0x92600300,a1+0x1a0=0x3ba3d70a,a1+0x1a4=0x00000000,a1+0x1a8=0x3fe3a293,a1+0x1ac=0xc0061c85,a1+0x1b0=0xbe1073bb,a1+0x1b4=0x92700000,a1+0x1b8=0,a1+0x1d4=0,a1+0x1f0=0,a1+0x20c=0x92600700,a1+0x210=0x40000000,a1+0x214=0x00000000,a1+0x218=0x3f8c0293,a1+0x21c=0x3fc60e89,a1+0x220=0x3fe70db9,a1+0x224=0,a1+0x228=0,a1+0x244=0,a1+0x260=0,a1+0x27c=0,a1+0x298=0,a1+0x2b4=0,a1+0x2d0=0,a1+0x2ec=0,a1+0x308=0,a1+0x324=0,a1+0x340=0,a1+0x35c=0,a1+0x378=0,a1+0x394=0,a1+0x3b0=0,a1+0x3cc=0,a1+0x3e8=0,a1+0x404=0,a1+0x420=0,a1+0x43c=0,a1+0x458=0,a1+0x474=0,a1+0x490=0,a1+0x4ac=0x92601f00,a1+0x4b0=0x3ba3d70a,a1+0x4b4=0x00000000,a1+0x4b8=0xbf3f8fff,a1+0x4bc=0xbfae4739,a1+0x4c0=0xc036814d,a1+0x4c4=0x92700000,0x92700034=0x3dcccccd,0x9270003c=0x3dcccccd,0x92710080=0x92720000,0x92720000=0x00010000,0x92710034=0x40800000,0x92710038=0x3dcccccd,0x9271003c=0x3dcccccd
 // ppcdiff-run: PPC_RET=fn_8002F2A4=0x92710000 PPC_AFTER=fn_80294D1C:a1+0=0x3e4ccccd;fn_80294D1C:a1+4=0x3f800000;fn_80294D1C:a1+8=0x00000000 PPC_ARGS=a1=0x92500000,f1=0.02 PPC_POKE=a1+0x4c8=1,a1+0x140=0,a1+0x144=0x3f800000,a1+0x128=0,a1+0x148=0x92600000,a1+0x14c=0x40000000,a1+0x150=0x40a00000,a1+0x154=0x3fe5ed65,a1+0x158=0xbfa923cd,a1+0x15c=0x3f6c7ae7,a1+0x160=0x92700000,a1+0x164=0,a1+0x180=0,a1+0x19c=0x92600300,a1+0x1a0=0x40000000,a1+0x1a4=0x00000000,a1+0x1a8=0xc03dc20c,a1+0x1ac=0xc0212b4e,a1+0x1b0=0xc03311cd,a1+0x1b4=0x92700000,a1+0x1b8=0,a1+0x1d4=0,a1+0x1f0=0,a1+0x20c=0,a1+0x228=0,a1+0x244=0,a1+0x260=0,a1+0x27c=0,a1+0x298=0,a1+0x2b4=0,a1+0x2d0=0,a1+0x2ec=0,a1+0x308=0,a1+0x324=0,a1+0x340=0,a1+0x35c=0,a1+0x378=0,a1+0x394=0,a1+0x3b0=0,a1+0x3cc=0,a1+0x3e8=0,a1+0x404=0,a1+0x420=0,a1+0x43c=0,a1+0x458=0,a1+0x474=0,a1+0x490=0,a1+0x4ac=0x92601f00,a1+0x4b0=0x3ba3d70a,a1+0x4b4=0x40a00000,a1+0x4b8=0xc02d45d1,a1+0x4bc=0x3eb60bca,a1+0x4c0=0xbf1d383d,a1+0x4c4=0x92700000,0x92700034=0x3dcccccd,0x9270003c=0x3dcccccd,0x92710080=0x92720000,0x92720000=0,0x92710034=0x3e4ccccd,0x92710038=0x3dcccccd,0x9271003c=0x3dcccccd
 // ppcdiff-run: PPC_RET=fn_8002F2A4=0x92710000 PPC_AFTER=fn_80294D1C:a1+0=0x3e4ccccd;fn_80294D1C:a1+4=0x00000000;fn_80294D1C:a1+8=0x00000000 PPC_ARGS=a1=0x92500000,f1=0.02 PPC_POKE=a1+0x4c8=1,a1+0x140=0,a1+0x144=0x3f800000,a1+0x128=0,a1+0x148=0x92600000,a1+0x14c=0x3ba3d70a,a1+0x150=0xc0a00000,a1+0x154=0xbf46969f,a1+0x158=0x3f9a1613,a1+0x15c=0xbe70fb96,a1+0x160=0,a1+0x164=0,a1+0x180=0,a1+0x19c=0x92600300,a1+0x1a0=0x3ba3d70a,a1+0x1a4=0x40a00000,a1+0x1a8=0x3ec8f897,a1+0x1ac=0xbfa6614d,a1+0x1b0=0xc03dd0b1,a1+0x1b4=0,a1+0x1b8=0,a1+0x1d4=0,a1+0x1f0=0,a1+0x20c=0,a1+0x228=0,a1+0x244=0,a1+0x260=0,a1+0x27c=0,a1+0x298=0,a1+0x2b4=0,a1+0x2d0=0,a1+0x2ec=0,a1+0x308=0,a1+0x324=0,a1+0x340=0,a1+0x35c=0,a1+0x378=0,a1+0x394=0,a1+0x3b0=0,a1+0x3cc=0,a1+0x3e8=0,a1+0x404=0,a1+0x420=0,a1+0x43c=0,a1+0x458=0,a1+0x474=0,a1+0x490=0,a1+0x4ac=0x92601f00,a1+0x4b0=0x3ba3d70a,a1+0x4b4=0x40a00000,a1+0x4b8=0xbfe87886,a1+0x4bc=0x4005238a,a1+0x4c0=0xbf00a37b,a1+0x4c4=0,0x92700034=0x40a00000,0x9270003c=0x40a00000,0x92710080=0x92720000,0x92720000=0,0x92710034=0x3e4ccccd,0x92710038=0x3dcccccd,0x9271003c=0x3dcccccd
@@ -126,3 +30,90 @@ extern "C" void fn_8015BE24(char* s, float dt)
 // ppcdiff-run: PPC_RET=fn_8002F2A4=0 PPC_AFTER=fn_80294D1C:a1+0=0x3e4ccccd;fn_80294D1C:a1+4=0x3f800000;fn_80294D1C:a1+8=0x00000000 PPC_ARGS=a1=0x92500000,f1=0.02 PPC_POKE=a1+0x4c8=1,a1+0x140=0,a1+0x144=0x3f800000,a1+0x128=0,a1+0x148=0x92600000,a1+0x14c=0x3ba3d70a,a1+0x150=0xc0a00000,a1+0x154=0x3ff43ed3,a1+0x158=0x402584b1,a1+0x15c=0x3f464a9d,a1+0x160=0,a1+0x164=0,a1+0x180=0,a1+0x19c=0x92600300,a1+0x1a0=0x40000000,a1+0x1a4=0x00000000,a1+0x1a8=0xbf4fef82,a1+0x1ac=0x3fe98f14,a1+0x1b0=0x3ea1f4d7,a1+0x1b4=0,a1+0x1b8=0,a1+0x1d4=0,a1+0x1f0=0,a1+0x20c=0,a1+0x228=0,a1+0x244=0,a1+0x260=0,a1+0x27c=0,a1+0x298=0,a1+0x2b4=0,a1+0x2d0=0,a1+0x2ec=0,a1+0x308=0,a1+0x324=0,a1+0x340=0,a1+0x35c=0,a1+0x378=0,a1+0x394=0,a1+0x3b0=0,a1+0x3cc=0,a1+0x3e8=0,a1+0x404=0,a1+0x420=0,a1+0x43c=0,a1+0x458=0,a1+0x474=0,a1+0x490=0,a1+0x4ac=0x92601f00,a1+0x4b0=0x40000000,a1+0x4b4=0xc0a00000,a1+0x4b8=0x3fc9737d,a1+0x4bc=0xc00560c1,a1+0x4c0=0xc023c8f8,a1+0x4c4=0x92700000,0x92700034=0x3dcccccd,0x9270003c=0x3dcccccd,0x92710080=0x92720000,0x92720000=0,0x92710034=0x40800000,0x92710038=0x3dcccccd,0x9271003c=0x3dcccccd
 // ppcdiff-run: PPC_RET=fn_8002F2A4=0 PPC_AFTER=fn_80294D1C:a1+0=0x3e4ccccd;fn_80294D1C:a1+4=0x3f800000;fn_80294D1C:a1+8=0x00000000 PPC_ARGS=a1=0x92500000,f1=0.02 PPC_POKE=a1+0x4c8=1,a1+0x140=0,a1+0x144=0x3c23d70a,a1+0x128=0,a1+0x148=0,a1+0x14c=0x3ba3d70a,a1+0x150=0xc0a00000,a1+0x154=0xbfbce0ed,a1+0x158=0xbe8bf85c,a1+0x15c=0xbf9508c9,a1+0x160=0x92700000,a1+0x164=0,a1+0x180=0,a1+0x19c=0,a1+0x1a0=0x3ba3d70a,a1+0x1a4=0x00000000,a1+0x1a8=0x3ee7b0f1,a1+0x1ac=0xbf80ba31,a1+0x1b0=0xbe842ec2,a1+0x1b4=0x92700000,a1+0x1b8=0,a1+0x1d4=0,a1+0x1f0=0,a1+0x20c=0,a1+0x210=0x3ba3d70a,a1+0x214=0x00000000,a1+0x218=0x400eed93,a1+0x21c=0x3eb04478,a1+0x220=0x3ea526cf,a1+0x224=0,a1+0x228=0,a1+0x244=0,a1+0x260=0,a1+0x27c=0,a1+0x298=0,a1+0x2b4=0,a1+0x2d0=0,a1+0x2ec=0,a1+0x308=0,a1+0x324=0,a1+0x340=0,a1+0x35c=0,a1+0x378=0,a1+0x394=0,a1+0x3b0=0,a1+0x3cc=0,a1+0x3e8=0,a1+0x404=0,a1+0x420=0,a1+0x43c=0,a1+0x458=0,a1+0x474=0,a1+0x490=0,a1+0x4ac=0,a1+0x4b0=0x40000000,a1+0x4b4=0x00000000,a1+0x4b8=0x3f996ace,a1+0x4bc=0xc03c29ea,a1+0x4c0=0xc01e9e8c,a1+0x4c4=0x92700000,0x92700034=0x40a00000,0x9270003c=0x40a00000,0x92710080=0x92720000,0x92720000=0,0x92710034=0x40800000,0x92710038=0x3dcccccd,0x9271003c=0x3dcccccd
 // ppcdiff-run: PPC_RET=fn_8002F2A4=0 PPC_AFTER=fn_80294D1C:a1+0=0x3e4ccccd;fn_80294D1C:a1+4=0x00000000;fn_80294D1C:a1+8=0x00000000 PPC_ARGS=a1=0x92500000,f1=0.02 PPC_POKE=a1+0x4c8=0,a1+0x140=0,a1+0x144=0x3c23d70a,a1+0x128=1,a1+0x148=0x92600000,a1+0x14c=0x3ba3d70a,a1+0x150=0xc0a00000,a1+0x154=0xbf9386a9,a1+0x158=0x3f7c0ede,a1+0x15c=0xc0019aa4,a1+0x160=0x92700000,a1+0x164=0,a1+0x180=0,a1+0x19c=0x92600300,a1+0x1a0=0x3ba3d70a,a1+0x1a4=0xc0a00000,a1+0x1a8=0x4011c68f,a1+0x1ac=0x402f19ee,a1+0x1b0=0x3fb5a358,a1+0x1b4=0,a1+0x1b8=0,a1+0x1d4=0,a1+0x1f0=0,a1+0x20c=0,a1+0x228=0,a1+0x244=0,a1+0x260=0,a1+0x27c=0,a1+0x298=0,a1+0x2b4=0,a1+0x2d0=0,a1+0x2ec=0,a1+0x308=0,a1+0x324=0,a1+0x340=0,a1+0x35c=0,a1+0x378=0,a1+0x394=0,a1+0x3b0=0,a1+0x3cc=0,a1+0x3e8=0,a1+0x404=0,a1+0x420=0,a1+0x43c=0,a1+0x458=0,a1+0x474=0,a1+0x490=0,a1+0x4ac=0x92601f00,a1+0x4b0=0x3ba3d70a,a1+0x4b4=0xc0a00000,a1+0x4b8=0x4017c214,a1+0x4bc=0xc01c936c,a1+0x4c0=0xc016c774,a1+0x4c4=0x92700000,0x92700034=0x40a00000,0x9270003c=0x40a00000,0x92710080=0x92720000,0x92720000=0,0x92710034=0x3e4ccccd,0x92710038=0x3dcccccd,0x9271003c=0x3dcccccd
+#include "port/types.h"
+#include "math/vec.h"
+struct Node { U16 w0; U16 flags; int Flags() const { return flags; } };
+struct Object {
+    char pad[0x34];
+    Vec3f pos;                           // +0x34
+    char pad40[0x80 - 0x40];
+    GP(Node) node;                       // +0x80
+    const Vec3f& Pos() const { return pos; }
+    int Dead() const { return node->flags & 1; }
+    bool Dead2() const { return (node->flags & 1) != 0; }
+ int Dead3() const { if (node->flags & 1) return 1; return 0; }
+};
+struct Puff { S32 fx; F32 life; F32 height; Vec3f vel; GP(Object) target; };   // 0x1c bytes
+struct Flight {
+    GP(Object) owner;
+    char pad4[0x128 - 4];
+    S32 breaks;                          // +0x128
+    char pad12c[0x134 - 0x12c];
+    Vec3f hitPos;                        // +0x134
+    S32 sound;                           // +0x140
+    F32 soundTime;                       // +0x144
+    Puff puffs[32];                      // +0x148
+    S32 active;                          // +0x4c8
+};
+extern "C" {
+extern Vec3f lbl_803D613C;               // zero vector
+Vec3f fn_80294D1C(int fx);               // effect position
+int fn_80294CC4(int fx, Vec3f* p);       // set position
+int fn_80294BF0(int fx);
+int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
+int fn_801C0AA8(const char*, Vec3f*, int, S32*, float, float);
+int fn_801C0E70(S32*);
+Object* fn_8002F2A4(S32* states, int n, Vec3f* pos, int);
+int fn_8008D7F0(Object*, Vec3f*);        // break an object
+}
+inline Object* FindNear(S32 state, Vec3f q) { return fn_8002F2A4(&state, 1, &q, 0); }
+inline float Y(const Vec3f& v) { return v.y; }
+inline float Z(const Vec3f& v) { return v.z; }
+inline void SetY(Vec3f& v, float y) { v.y = y; }
+// Thrown projectiles of a player power (32 records of 0x1c bytes at s+0x148: effect handle, life, floor height,
+// velocity, intended target): ballistic flight down to the floor height, and at the end of life a splash (effect, sound
+// handle s+0x140 for half a second, position s+0x134) that breaks the intended target within 0.4 and, when s+0x128,
+// the nearest object of state 0xd0 within 1. s+0x4c8 stays set while any record is alive.
+extern "C" void fn_8015BE24(Flight* s, float dt)
+{
+    if (s->active) {
+        int live = 0;
+        for (int i = 0; i < 32; i++) {
+            if (s->puffs[i].fx == 0) continue;
+            live++;
+            Vec3f p = fn_80294D1C(s->puffs[i].fx);
+            if (!(__builtin_fabsf(Y(p) - s->puffs[i].height) < 1e-7f)) {
+                s->puffs[i].vel.y += dt * -9.8f;
+                p += s->puffs[i].vel * dt;
+                if (Y(p) < s->puffs[i].height) SetY(p, s->puffs[i].height);
+                fn_80294CC4(s->puffs[i].fx, &p);
+            }
+            s->puffs[i].life -= dt;
+            if (s->puffs[i].life <= 0.0f) {
+                
+                fn_80294BF0(s->puffs[i].fx);
+                s->puffs[i].fx = 0; live--;
+                fn_8028D774("BoomDustExp", &p, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+                s->hitPos = p;
+                s->soundTime = 0.5f;
+                if (s->sound == 0) fn_801C0AA8("barrel_fuse_loop", &s->hitPos, 0, &s->sound, 0.5f, 0.0f);
+                if (s->puffs[i].target) {
+                    Vec3f d = p - s->puffs[i].target->pos;
+                    if (d.x * d.x + d.z * d.z < 0.4f * 0.4f) fn_8008D7F0(s->puffs[i].target, &lbl_803D613C);
+                }
+                if (s->breaks) {
+S32 state = 0xd0; Object* o; { Vec3f q = p; o = fn_8002F2A4(&state, 1, &q, 0); }
+                    if (o && (o->node->flags & 1) == 0) {
+                        Vec3f d = p - o->pos;
+                        if ((d * d).Ref().Sum() < 1.0f) fn_8008D7F0(o, &lbl_803D613C);
+                    }
+                }
+            }
+        }
+        s->active = live != 0;
+    }
+    if (s->sound) {
+        s->soundTime -= dt;
+        if (s->soundTime < 0.0f) fn_801C0E70(&s->sound);
+    }
+}

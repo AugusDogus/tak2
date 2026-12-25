@@ -58,100 +58,150 @@
 // ppcdiff-run: PPC_ARGFILL=1 PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000,a2=5 PPC_POKE=0x92000160=0x92100000,0x92100004=0x1,0x92100008=0x92200000,0x92100000=0x0,0x92200000=0x0,0x92200004=0x4,0x92200008=0x8,0x9220000c=0x4,0x92200010=0x0,0x92000124=0x92400000,0x92000128=0x92400040,0x92000130=0x0 PPC_RETSEQ=fn_801BB95C=0x93100000/0
 // ppcdiff-run: PPC_ARGFILL=1 PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000,a2=5 PPC_POKE=0x92000160=0x92100000,0x92100004=0x1,0x92100008=0x92200000,0x92100000=0x92300000,0x92300000=0x92300020,0x92300020=0x0,0x92200000=0x0,0x92200004=0x2,0x92200008=0x4,0x9220000c=0x4,0x92200010=0x0,0x92000124=0x92400000,0x92000128=0x92400040,0x92000130=0x0
 // ppcdiff-run: PPC_ARGFILL=1 PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000,a2=77 PPC_POKE=0x92000160=0x92100000,0x92100004=0x4,0x92100008=0x0,0x92100000=0x92300000,0x92300000=0x92300020,0x92300020=0x0,0x92200000=0x0,0x92200004=0x2,0x92200008=0x4,0x9220000c=0x4,0x92200010=0x1,0x92000124=0x92400000,0x92000128=0x92400040,0x92000130=0x0 PPC_RETSEQ=fn_801BB95C=0
-// fn_801CC3CC: append a new element with value a to the list at o+0x124 {head, tail, -, count}, taking a 0x20-byte node from the
-// node pool o->x160 {free head, nodes per block, block array}; the pool grows by a block (array growth as Array::Insert) when empty.
 #include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
+#ifdef TAK2_HOST
+#include <string.h>
+#else
 extern "C" {
-void* memcpy(void* d, const void* s, unsigned n);
-void* memset(void* d, int c, unsigned n);
-void* memmove(void* d, const void* s, unsigned n);
+void* memset(void*, int, unsigned);
+void* memcpy(void*, const void*, ...);
+void* memmove(void*, const void*, unsigned);
 }
-// growable pointer array {data, count, cap, grow, clear}: append v
-static inline int AddBlock(char* a, char* v) {
-    int n = F(S32, a, 4);
-    if (n == F(S32, a, 8)) {
-        int oldSize = n * 4;
-        int newSize = (n + F(S32, a, 0xc)) * 4;
-        char* nd = (char*)operator new[](newSize);
-        if (!nd) return 0;
-        if (F(char*, a, 0)) {
-            memcpy(nd, F(char*, a, 0), oldSize);
-            if (F(char*, a, 0)) operator delete(F(char*, a, 0));
+#endif
+template <class T> struct Array {
+    GP(T) data;
+    S32 count;
+    S32 cap;
+    S32 grow;
+    S32 clearOnFree;
+    S32 f14;
+#ifdef TAK2_HOST
+    void* operator new(size_t n) { return port_alloc(n, 0); }
+#endif
+    Array(int c, int g)
+    {
+        data = PORT_NEW_ARR(T, c);
+        cap = c;
+        count = 0;
+        grow = g;
+        clearOnFree = 0;
+        f14 = 0;
+    }
+    int Insert(int i, const T& v)
+    {
+        if (count == cap) {
+            int oldSize = count * sizeof(T);
+            int newSize = (count + grow) * sizeof(T);
+            T* nd = (T*)PORT_NEW_ARR(char, newSize);
+            if (!nd) return 0;
+            if (data) {
+                memcpy(nd, data, oldSize);
+                if (data) PORT_DELETE(data);
+            }
+            data = nd;
+            cap = cap + grow;
+            if (clearOnFree) memset((char*)nd + oldSize, 0, newSize - oldSize);
         }
-        F(char*, a, 0) = nd;
-        F(S32, a, 8) = F(S32, a, 8) + F(S32, a, 0xc);
-        if (F(S32, a, 0x10)) memset(nd + oldSize, 0, newSize - oldSize);
+        T* d = data;
+        T* at = d + i;
+        int tail = count - i;
+        if (tail) memmove(at + 1, at, tail * sizeof(T));
+        d[i] = v;
+        count++;
+        return 1;
     }
-    char* d = F(char*, a, 0);
-    char* at = d + n * 4;
-    int tail = F(S32, a, 4) - n;
-    if (tail) memmove(at + 4, at, tail * 4);
-    F(char*, d, n * 4) = v;
-    F(S32, a, 4) = F(S32, a, 4) + 1;
-    return 1;
-}
-static inline int Grow(char* pl, int cnt) {
-    char* blk = (char*)operator new[](cnt * 0x20);
-    if (!blk) return 0;
-    if (!AddBlock(F(char*, pl, 8), blk)) return 0;
-    char* first = 0;
-    char* last = 0;
-    char* c = blk;
-    for (unsigned k = 0; k < (unsigned)cnt; k++) {
-        if (k == 0) first = c;
-        if ((int)k == cnt - 1) last = c;
-        F(char*, c, 0) = c + 0x20;
-        c += 0x20;
+    int Add(const T& v) { return Insert(count, v); }
+};
+// Free-list pool: blocks of n nodes; the first word of a free node points to the next one.
+template <class T> struct Pool {
+    GP(T) head;
+    S32 n;
+    GP(Array<GP(T)>) blocks;
+    S32 used;
+    void Init(int c)
+    {
+        if (n == 0) blocks = new Array<GP(T)>(1, 0);
+        else blocks = new Array<GP(T)>(8, 4);
+        Grow(c);
     }
-    F(char*, last, 0) = F(char*, pl, 0);
-    F(char*, pl, 0) = first;
-    return 1;
-}
-
-extern "C" void fn_801CC3CC(char* o, int a) {
-    char* pl = F(char*, o, 0x160);
-    if (F(char*, pl, 8) == 0) {
-        int n = F(S32, pl, 4);
-        char* p = (char*)operator new(0x18);
-        if (n == 0) {
-            F(char*, p, 0) = (char*)operator new[](4);
-            F(S32, p, 8) = 1;
-            F(S32, p, 4) = n; F(S32, p, 0xc) = n; F(S32, p, 0x10) = n; F(S32, p, 0x14) = n;
+    int Grow(int c)
+    {
+        GP(T) blk = PORT_NEW_ARR(T, c);
+        if (!blk || !blocks->Add(blk)) return 0;
+        T* first;
+        T* last;
+        T* p = blk;
+        for (unsigned i = 0; i < (unsigned)c; i++) {
+            if (i == 0) first = p;
+            if ((int)i == c - 1) last = p;
+            T* nx = p + 1;
+            p->prev = nx;
+            p = nx;
+        }
+        last->prev = head;
+        head = first;
+        return 1;
+    }
+    T* Alloc()
+    {
+        if (!blocks) Init(n);
+        if (!head) {
+            if (!n || !Grow(n)) return 0;
+        }
+        T* p = head;
+        head = p->prev;
+        return p;
+    }
+};
+struct Node {
+    GP(Node) prev;
+    GP(Node) next;
+    S32 id;
+    S32 fc;
+    S32 f10;
+    S32 f14;
+    S32 f18;
+    F32 f1c;
+};
+struct List {
+    GP(Node) head;
+    GP(Node) tail;
+    S32 owned;
+    S32 count;
+    void Add(Node* n)
+    {
+        if (!head) {
+            tail = n;
+            head = n;
+            n->next = 0;
+            n->prev = 0;
         } else {
-            F(char*, p, 0) = (char*)operator new[](0x20);
-            F(S32, p, 8) = 8; F(S32, p, 0xc) = 4; F(S32, p, 0x14) = 0; F(S32, p, 4) = 0; F(S32, p, 0x10) = 0;
+            n->next = 0;
+            n->prev = tail;
+            tail->next = n;
+            tail = n;
         }
-        F(char*, pl, 8) = p;
-        Grow(pl, n);
+        count++;
     }
-    char* r;
-    if (F(char*, pl, 0) == 0) {
-        int n = F(S32, pl, 4);
-        if (n == 0 || !Grow(pl, n)) r = 0;
-        else { r = F(char*, pl, 0); F(char*, pl, 0) = F(char*, r, 0); }
-    } else {
-        r = F(char*, pl, 0);
-        F(char*, pl, 0) = F(char*, r, 0);
+};
+struct Owner {
+    char p0[0x124];
+    List list;                  // +0x124
+    char p134[0x160 - 0x134];
+    GP(Pool<Node>) pool;        // +0x160
+    Node* NewNode()
+    {
+        Node* n = pool->Alloc();
+        if (!n) return 0;
+        n->fc = 0;
+        n->f14 = 0;
+        return n;
     }
-    char* nd = 0;
-    if (r) {
-        nd = r;
-        F(S32, r, 0x14) = 0;
-        F(S32, r, 0xc) = 0;
-    }
-    F(S32, nd, 8) = a;
-    char* L = o + 0x124;
-    if (F(S32, L, 0) == 0) {
-        F(char*, L, 4) = nd;
-        F(char*, L, 0) = nd;
-        F(S32, nd, 0) = 0;
-        F(S32, nd, 4) = 0;
-    } else {
-        F(S32, nd, 4) = 0;
-        F(char*, nd, 0) = F(char*, L, 4);
-        F(char*, F(char*, L, 4), 4) = nd;
-        F(char*, L, 4) = nd;
-    }
-    F(S32, L, 0xc) = F(S32, L, 0xc) + 1;
+};
+// Appends a new node with the given id to the list at +0x124; the node comes from the free-list pool at +0x160.
+extern "C" void fn_801CC3CC(Owner* o, int id)
+{
+    Node* n = o->NewNode();
+    n->id = id;
+    o->list.Add(n);
 }

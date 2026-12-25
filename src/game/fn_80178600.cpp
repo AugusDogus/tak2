@@ -1,4 +1,3 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_POKE=a2+0x1c=3,a2+0x20=3,a2+0x24=1,a2+0x28=2,a2+0x2c=20,a2+0x30=4,a2+0x34=2,a2+0x38=3,a2+0x3c=1,a2+0x40=2,a2+0x44=2,a2+0x48=3,a2+0x4c=1,a2+0x50=1,a2+0x54=3,a2+0x58=3,a1+0x60=33,a1+0x64=2,a1+0x68=4,a1+0x6c=1,a1+0x70=1,a1+0x74=1,a1+0x78=1,a1+0x7c=1,a1+0x80=1,a1+0x84=1,a1+0x88=1,a1+0x8c=2,a1+0x90=3,a1+0x94=3,a1+0x98=1,a1+0x9c=3,a1+0xa0=1,a1+0xa4=1,a1+0xa8=1,a1+0xac=1,a1+0xb0=1,a1+0xb4=2,a1+0xb8=4,a1+0xbc=2,a1+0xc0=0,a1+0xc4=1,a1+0xc8=4,a1+0xcc=2,a1+0xd0=1,a1+0xd4=2,a1+0xd8=0,a1+0xdc=3,a1+0xe0=3,a1+0xe4=1,a1+0xe8=4,a1+0xec=3,a1+0xf0=4,a1+0xf4=2,a1+0xf8=1,a1+0xfc=2,a1+0x100=0,a1+0x104=2,a1+0x108=3,a1+0x10c=3,a1+0x110=4,a1+0x114=1,a1+0x118=3,a1+0x11c=2,a1+0x120=4,a1+0x124=1,a1+0x128=1,a1+0x12c=2,a1+0x130=0,a1+0x134=3,a1+0x138=0,a1+0x13c=2,a1+0x140=3,a1+0x144=3,a1+0x148=0,a1+0x14c=2,a1+0x150=2,a1+0x154=2,a1+0x158=3,a1+0x15c=1,a1+0x160=4
 // ppcdiff-run: PPC_POKE=a2+0x1c=1,a2+0x20=4,a2+0x24=2,a2+0x28=2,a2+0x2c=2,a2+0x30=3,a2+0x34=1,a2+0x38=0,a2+0x3c=2,a2+0x40=4,a2+0x44=20,a2+0x48=5,a2+0x4c=3,a2+0x50=2,a2+0x54=3,a2+0x58=2,a1+0x60=0,a1+0x64=1,a1+0x68=3,a1+0x6c=2,a1+0x70=1,a1+0x74=3,a1+0x78=4,a1+0x7c=1,a1+0x80=3,a1+0x84=2,a1+0x88=3,a1+0x8c=3,a1+0x90=1,a1+0x94=2,a1+0x98=0,a1+0x9c=2,a1+0xa0=1,a1+0xa4=1,a1+0xa8=3,a1+0xac=1,a1+0xb0=2,a1+0xb4=1,a1+0xb8=1,a1+0xbc=3,a1+0xc0=1,a1+0xc4=2,a1+0xc8=3,a1+0xcc=3,a1+0xd0=1,a1+0xd4=1,a1+0xd8=0,a1+0xdc=3,a1+0xe0=4,a1+0xe4=1,a1+0xe8=4,a1+0xec=3,a1+0xf0=1,a1+0xf4=2,a1+0xf8=4,a1+0xfc=2,a1+0x100=2,a1+0x104=3,a1+0x108=4,a1+0x10c=1,a1+0x110=4,a1+0x114=3,a1+0x118=0,a1+0x11c=2,a1+0x120=0,a1+0x124=1,a1+0x128=3,a1+0x12c=3,a1+0x130=1,a1+0x134=1,a1+0x138=4,a1+0x13c=2,a1+0x140=1,a1+0x144=1,a1+0x148=0,a1+0x14c=2,a1+0x150=4,a1+0x154=1,a1+0x158=1,a1+0x15c=2,a1+0x160=2
 // ppcdiff-run: PPC_POKE=a2+0x1c=2,a2+0x20=2,a2+0x24=20,a2+0x28=3,a2+0x2c=2,a2+0x30=3,a2+0x34=20,a2+0x38=1,a2+0x3c=20,a2+0x40=0,a2+0x44=3,a2+0x48=3,a2+0x4c=20,a2+0x50=4,a2+0x54=3,a2+0x58=1,a1+0x60=2,a1+0x64=2,a1+0x68=3,a1+0x6c=1,a1+0x70=1,a1+0x74=2,a1+0x78=3,a1+0x7c=3,a1+0x80=4,a1+0x84=3,a1+0x88=2,a1+0x8c=1,a1+0x90=3,a1+0x94=2,a1+0x98=2,a1+0x9c=3,a1+0xa0=1,a1+0xa4=1,a1+0xa8=1,a1+0xac=2,a1+0xb0=2,a1+0xb4=3,a1+0xb8=3,a1+0xbc=3,a1+0xc0=1,a1+0xc4=2,a1+0xc8=3,a1+0xcc=3,a1+0xd0=3,a1+0xd4=2,a1+0xd8=1,a1+0xdc=3,a1+0xe0=3,a1+0xe4=3,a1+0xe8=1,a1+0xec=1,a1+0xf0=2,a1+0xf4=3,a1+0xf8=4,a1+0xfc=2,a1+0x100=2,a1+0x104=3,a1+0x108=3,a1+0x10c=2,a1+0x110=3,a1+0x114=3,a1+0x118=3,a1+0x11c=3,a1+0x120=1,a1+0x124=2,a1+0x128=2,a1+0x12c=2,a1+0x130=3,a1+0x134=2,a1+0x138=1,a1+0x13c=2,a1+0x140=1,a1+0x144=1,a1+0x148=3,a1+0x14c=3,a1+0x150=2,a1+0x154=2,a1+0x158=4,a1+0x15c=3,a1+0x160=3
@@ -60,73 +59,73 @@
 // ppcdiff-run: PPC_POKE=a2+0x1c=2,a2+0x20=4,a2+0x24=2,a2+0x28=2,a2+0x2c=1,a2+0x30=5,a2+0x34=1,a2+0x38=2,a2+0x3c=20,a2+0x40=1,a2+0x44=3,a2+0x48=4,a2+0x4c=3,a2+0x50=0,a2+0x54=1,a2+0x58=5,a1+0x60=1,a1+0x64=2,a1+0x68=4,a1+0x6c=3,a1+0x70=3,a1+0x74=3,a1+0x78=4,a1+0x7c=3,a1+0x80=4,a1+0x84=3,a1+0x88=1,a1+0x8c=3,a1+0x90=2,a1+0x94=3,a1+0x98=1,a1+0x9c=3,a1+0xa0=1,a1+0xa4=3,a1+0xa8=1,a1+0xac=2,a1+0xb0=0,a1+0xb4=1,a1+0xb8=4,a1+0xbc=1,a1+0xc0=1,a1+0xc4=3,a1+0xc8=1,a1+0xcc=3,a1+0xd0=1,a1+0xd4=1,a1+0xd8=2,a1+0xdc=2,a1+0xe0=1,a1+0xe4=1,a1+0xe8=4,a1+0xec=1,a1+0xf0=0,a1+0xf4=3,a1+0xf8=1,a1+0xfc=3,a1+0x100=0,a1+0x104=3,a1+0x108=2,a1+0x10c=1,a1+0x110=4,a1+0x114=1,a1+0x118=1,a1+0x11c=1,a1+0x120=2,a1+0x124=2,a1+0x128=3,a1+0x12c=3,a1+0x130=2,a1+0x134=3,a1+0x138=4,a1+0x13c=1,a1+0x140=0,a1+0x144=2,a1+0x148=4,a1+0x14c=1,a1+0x150=1,a1+0x154=1,a1+0x158=3,a1+0x15c=2,a1+0x160=0
 // ppcdiff-run: PPC_POKE=a2+0x1c=1,a2+0x20=2,a2+0x24=1,a2+0x28=5,a2+0x2c=1,a2+0x30=4,a2+0x34=2,a2+0x38=5,a2+0x3c=2,a2+0x40=3,a2+0x44=1,a2+0x48=3,a2+0x4c=3,a2+0x50=0,a2+0x54=20,a2+0x58=2,a1+0x60=1,a1+0x64=2,a1+0x68=3,a1+0x6c=3,a1+0x70=1,a1+0x74=2,a1+0x78=1,a1+0x7c=3,a1+0x80=1,a1+0x84=1,a1+0x88=1,a1+0x8c=1,a1+0x90=4,a1+0x94=1,a1+0x98=4,a1+0x9c=3,a1+0xa0=1,a1+0xa4=3,a1+0xa8=4,a1+0xac=2,a1+0xb0=1,a1+0xb4=3,a1+0xb8=1,a1+0xbc=3,a1+0xc0=4,a1+0xc4=3,a1+0xc8=1,a1+0xcc=1,a1+0xd0=0,a1+0xd4=1,a1+0xd8=1,a1+0xdc=2,a1+0xe0=1,a1+0xe4=1,a1+0xe8=2,a1+0xec=2,a1+0xf0=3,a1+0xf4=1,a1+0xf8=1,a1+0xfc=1,a1+0x100=1,a1+0x104=1,a1+0x108=1,a1+0x10c=1,a1+0x110=0,a1+0x114=1,a1+0x118=2,a1+0x11c=1,a1+0x120=4,a1+0x124=2,a1+0x128=2,a1+0x12c=2,a1+0x130=4,a1+0x134=1,a1+0x138=4,a1+0x13c=3,a1+0x140=4,a1+0x144=1,a1+0x148=0,a1+0x14c=2,a1+0x150=4,a1+0x154=1,a1+0x158=2,a1+0x15c=2,a1+0x160=1
 // ppcdiff-run: PPC_FEWVALS=2
-#define F(T, p, off) PORT_F(T, p, off)
-// A combo is eight {key, kind} steps at combo+0x1c; the input history is a ring of 32 {key, kind} entries at s+0x64
-// with the write position at s+0x60.
-static inline S32 CKey(char* c, int j) { return F(S32, c, 0x1c + j * 8); }
-static inline S32 CKind(char* c, int j) { return F(S32, c, 0x20 + j * 8); }
-static inline int Wrap(int k) { return k < 0 ? k + 0x20 : k; }
+#include "port/types.h"
+struct Key { S32 id; S32 state; };
+struct Combo { char pad0[0x14]; S32 kind; S32 n18; Key keys[8]; };
+struct Hist {
+    char pad0[0x60];
+    S32 n;                               // +0x60 next slot
+    Key ring[32];                        // +0x64
+};
 // Whether the recent input history (s) satisfies a combo: the steps in front of the first key 0x14 (or up to and
-// including the first step of kind 0) must each be found among the newest history entries, walking back from the
-// write position: first the run of kind-1/3 entries (matching steps of kind 0..3), then, if that run ended on a
-// kind-4 entry, the run of kind-4 entries (matching steps of kind 4 or 2). Every other step counts as satisfied.
-extern "C" int fn_80178600(char* s, char* combo)
+// including the first step of state 0) must each be found among the newest history entries, walking back from the
+// write position: first the run of state-1/3 entries (matching steps of state 0..3), then, if that run ended on a
+// state-4 entry, the run of state-4 entries (matching steps of state 4 or 2). Every other step counts as satisfied.
+// The third loop only finds the first usable step, its result is not used.
+extern "C" int fn_80178600(Hist* s, Combo* q)
 {
     S32 done[8];
-    int i = 0;
-    while (i <= 7 && CKey(combo, i) != 0x14) {
+    int i;
+    for (i = 0; i <= 7; i++) {
+        if (q->keys[i].id == 0x14) break;
         done[i] = 0;
-        i++;
-        if (CKind(combo, i - 1) == 0)
-            break;
-    }
-    for (; i <= 7; i++)
-        done[i] = 1;
-    int head = F(S32, s, 0x60);
-    bool hold = false;
-    int k = head - 1;
-    while (!(k < head - 0x20)) {
-        int idx = Wrap(k);
-        int kind = F(S32, s, 0x68 + idx * 8);
-        if (kind == 0)
-            break;
-        if (kind == 1 || kind == 3) {
-            int any = 0;
-            for (int j = 0; j < 8; j++) {
-                if (CKey(combo, j) == F(S32, s, 0x64 + idx * 8) && (U32)CKind(combo, j) <= 3) {
-                    done[j] = 1;
-                    any = 1;
-                }
-            }
-            if (any == 0)
-                break;
-            head = F(S32, s, 0x60);
-        } else if (kind == 4) {
-            hold = true;
+        if (q->keys[i].state == 0) {
+            i++;
             break;
         }
-        k--;
     }
-    if (hold && !(k < F(S32, s, 0x60) - 0x20)) {
-        do {
-            int idx = Wrap(k);
-            if (F(S32, s, 0x68 + idx * 8) != 4)
-                break;
+    for (; i <= 7; i++) done[i] = 1;
+    for (i = 0; i <= 7; i++) {
+        if (q->keys[i].state == 1 || q->keys[i].state == 2 || q->keys[i].state == 3 || (q->keys[i].state == 0 && q->keys[i].id != 0x14)) break;
+    }
+    int hold = 0;
+    int k;
+    for (i = s->n - 1; i >= s->n - 0x20; i--) {
+        k = i;
+        if (k < 0) k += 0x20;
+        int state = s->ring[k].state;
+        if (state == 0) break;
+        if (state == 1 || state == 3) {
             int any = 0;
-            for (int j = 0; j < 8; j++) {
-                if (CKey(combo, j) == F(S32, s, 0x64 + idx * 8) && (CKind(combo, j) == 4 || CKind(combo, j) == 2)) {
-                    done[j] = 1;
+            for (int m = 0; m < 8; m++) {
+                if (q->keys[m].id == s->ring[k].id && (U32)q->keys[m].state <= 3) {
+                    done[m] = 1;
                     any = 1;
                 }
             }
-            if (any == 0)
-                break;
-            k--;
-        } while (k >= F(S32, s, 0x60) - 0x20);
+            if (!any) break;
+        } else if (state == 4) {
+            hold = 1;
+            break;
+        }
     }
-    for (int j = 0; j < 8; j++) {
-        if (done[j] == 0)
-            return 0;
+    if (hold) {
+        for (; i >= s->n - 0x20; i--) {
+            k = i;
+            if (k < 0) k += 0x20;
+            if (s->ring[k].state == 4) {
+                int any = 0;
+                for (int m = 0; m < 8; m++) {
+                    if (q->keys[m].id == s->ring[k].id && (q->keys[m].state == 4 || q->keys[m].state == 2)) {
+                        done[m] = 1;
+                        any = 1;
+                    }
+                }
+                if (!any) break;
+            } else break;
+        }
     }
+    for (int m = 0; m < 8; m++)
+        if (!done[m]) return 0;
     return 1;
 }

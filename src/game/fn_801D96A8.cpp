@@ -1,18 +1,35 @@
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" float fn_802AB6B8(void* o, int ch);
-// Adds the channel vector (z first), scaled per axis by the owner's factors (+0x2c4), to the owner's velocity (+0x288) and recomputes the world velocity (+0x27c) = velocity rotated by the matrix at +0x40 plus the position (+0x34).
-extern "C" void fn_801D96A8(char* o, int ch)
+struct Scale33 : Mtx33 {
+    Scale33(const Vec3f& s) {
+        m[0] = s.x; m[1] = 0.0f; m[2] = 0.0f;
+        m[3] = 0.0f; m[4] = s.y; m[5] = 0.0f;
+        m[6] = 0.0f; m[7] = 0.0f; m[8] = s.z;
+    }
+};
+struct Block {
+    char p0[0x34];
+    Vec3f pos;       // +0x34
+    Mtx33 rot;       // +0x40
+    char p64[0x27c - 0x64];
+    Vec3f center;    // +0x27c
+    Vec3f offset;    // +0x288
+    char p294[0x2c4 - 0x294];
+    Vec3f scale;     // +0x2c4
+    void Update() { center = offset * rot + pos; }
+};
+struct Owner { char p0[0xc8]; GP(Block) block; };
+// Moves the owner's oriented box: adds the vector argument (z first), scaled per axis, to the box offset (+0x288) and recomputes
+// the world centre (+0x27c) = offset rotated by the matrix at +0x40 plus the position.
+extern "C" void fn_801D96A8(Owner* o, int ch)
 {
     Vec3f v;
-    v.z = fn_802AB6B8(o, ch);
-    v.y = fn_802AB6B8(o, ch);
+    Vec3f& r = v;
+    r.z = fn_802AB6B8(o, ch);
+    r.y = fn_802AB6B8(o, ch);
     v.x = fn_802AB6B8(o, ch);
-    char* g = PORT_F(char*, o, 0xc8);
-    Vec3f A = PORT_F(Vec3f, g, 0x2c4);
-    Vec3f s(v.x * A.x, v.y * A.y, v.z * A.z);
-    Vec3f vel = PORT_F(Vec3f, g, 0x288);
-    Vec3f nv = vel + s;
-    PORT_F(Vec3f, g, 0x288) = nv;
-    PORT_F(Vec3f, g, 0x27c) = PORT_F(Vec3f, g, 0x288) * PORT_F(Mtx33, g, 0x40) + PORT_F(Vec3f, g, 0x34);
+    Block* b = o->block;
+    b->offset += v * Scale33(b->scale);
+    b->Update();
 }

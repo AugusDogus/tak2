@@ -1,94 +1,3 @@
-#include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
-#include "game/fcmp.h"
-extern "C" {
-extern U32 lbl_80405184;                 // result flag: attached to a rail / contact
-extern U32 lbl_8040516C, lbl_80405170, lbl_80405174;   // result flags: zone kinds 1..3 on the negative side
-extern U32 lbl_80405178, lbl_8040517C, lbl_80405180;   // result flags: zone kinds 1..3 on the positive side
-int fn_80178AC0(char*, char*, char*);    // still on this zone
-void fn_80178570(char*, float);          // leave the zone
-void fn_801783F4(char*, char*, int, float);
-void fn_8017898C(char*, char*);
-void fn_8017854C(char*, char*, float);
-int fn_80178600(char*, char*, char*);    // inside the zone
-void fn_80178328(char*, char*);          // enter the zone
-float fn_80178B48(char*, char*);         // signed side of a zone
-}
-static inline void Side(S32* out, char* arg, char* zone, U32 neg, U32 pos)
-{
-    float d = fn_80178B48(arg, F(GP(char), zone, 0x18));
-    if (!OGe(d, -0.3f))
-        out[0] = out[0] | neg;
-    else if (!OLe(d, 0.3f))
-        out[0] = out[0] | pos;
-}
-// Ragdoll zone tracking: updates the current zone (s+0x5c; kind 0 = rail-like with a contact id at +0x64, kind 5 =
-// hold zone with the sub-state s+0) and scans the zone list for entries. In mode 6: free rail zones (kinds 0 / 4) are
-// entered when inside, zones of kinds 1..3 report which side the body is on; kind 5 zones are entered whenever none
-// is current. Results are flag bits in out[0] and a contact id in out[1].
-extern "C" void fn_80178BB0(char* s, S32* out, char* arg, char* zones, S32 mode, float f)
-{
-    out[0] = 0;
-    bool fresh = true;
-    bool can = true;
-    char* cur = F(GP(char), s, 0x5c);
-    if (cur != 0 && F(S32, cur, 0x14) == 0) {
-        if (fn_80178AC0(s, arg, cur)) {
-            fn_80178570(s, f);
-        } else {
-            if (F(S32, F(GP(char), s, 0x5c), 0x64) != -1) {
-                fresh = false;
-                out[0] = out[0] | lbl_80405184;
-                out[1] = F(S32, F(GP(char), s, 0x5c), 0x64);
-            }
-            fn_801783F4(s, arg, 1, f);
-        }
-    } else {
-        fn_8017898C(s, arg);
-    }
-    cur = F(GP(char), s, 0x5c);
-    if (cur != 0 && F(S32, cur, 0x14) == 5) {
-        if (F(S32, s, 0) == 0) {
-            fn_8017854C(s, arg, f);
-        } else {
-            if (F(S32, s, 0) == 2) {
-                can = false;
-                fn_80178570(s, f);
-            }
-            if (F(S32, s, 0) == 1) {
-                if (!fn_80178AC0(s, arg, F(GP(char), s, 0x5c)) && F(S32, s, 4) == 0)
-                    fn_8017854C(s, arg, f);
-            }
-        }
-    }
-    if (F(S32, s, 0) == 3)
-        fn_801783F4(s, arg, 1, f);
-    for (char* z = zones; z != 0; z = F(GP(char), z, 0x70)) {
-        if (mode == 6) {
-            S32 k = F(S32, z, 0x14);
-            if ((k == 0 || k == 4) && F(GP(char), s, 0x5c) == 0 && fresh) {
-                if (fn_80178600(s, z, arg)) {
-                    fn_80178328(s, z);
-                    out[0] = out[0] | lbl_80405184;
-                    out[1] = F(S32, z, 0x5c);
-                }
-            } else if (k == 1 && can) {
-                Side(out, arg, z, lbl_8040516C, lbl_80405178);
-            } else if (k == 2 && can) {
-                Side(out, arg, z, lbl_80405170, lbl_8040517C);
-            } else if (F(S32, z, 0x14) == 3 && can) {
-                Side(out, arg, z, lbl_80405174, lbl_80405180);
-            }
-        }
-        if (F(S32, z, 0x14) == 5) {
-            if (F(GP(char), s, 0x5c) == 0 && fn_80178600(s, z, arg)) {
-                fn_80178328(s, z);
-                F(S32, s, 4) = 0;
-                F(S32, s, 0) = 1;
-            }
-        }
-    }
-}
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_RET=fn_80178AC0=0,fn_80178600=1 PPC_RETF=fn_80178B48=0.5 PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=0x92590000,a4=0x92700000,a5=3,f1=0.5 PPC_POKE=a1+0x5c=0,0x92600014=5,0x92600064=7,a1+0=3,a1+4=1,0x8040516C=0x1,0x80405170=0x2,0x80405174=0x4,0x80405178=0x8,0x8040517C=0x10,0x80405180=0x20,0x80405184=0x40,a2+4=0x99,0x92700014=4,0x92700070=0x92701000,0x9270005c=50,0x92700018=0x92800000,0x92701014=3,0x92701070=0x92702000,0x9270105c=51,0x92701018=0x92800100,0x92702014=1,0x92702070=0x0,0x9270205c=52,0x92702018=0x92800200
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_RET=fn_80178AC0=1,fn_80178600=1 PPC_RETF=fn_80178B48=0.0 PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=0x92590000,a4=0x92700000,a5=6,f1=0.5 PPC_POKE=a1+0x5c=0,0x92600014=0,0x92600064=0xffffffff,a1+0=2,a1+4=1,0x8040516C=0x1,0x80405170=0x2,0x80405174=0x4,0x80405178=0x8,0x8040517C=0x10,0x80405180=0x20,0x80405184=0x40,a2+4=0x99,0x92700014=2,0x92700070=0x92701000,0x9270005c=50,0x92700018=0x92800000,0x92701014=2,0x92701070=0x92702000,0x9270105c=51,0x92701018=0x92800100,0x92702014=2,0x92702070=0x0,0x9270205c=52,0x92702018=0x92800200
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_RET=fn_80178AC0=0,fn_80178600=1 PPC_RETF=fn_80178B48=-0.5 PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=0x92590000,a4=0x92700000,a5=6,f1=0.5 PPC_POKE=a1+0x5c=0x92600000,0x92600014=5,0x92600064=7,a1+0=2,a1+4=0,0x8040516C=0x1,0x80405170=0x2,0x80405174=0x4,0x80405178=0x8,0x8040517C=0x10,0x80405180=0x20,0x80405184=0x40,a2+4=0x99,0x92700014=4,0x92700070=0x92701000,0x9270005c=50,0x92700018=0x92800000,0x92701014=5,0x92701070=0x92702000,0x9270105c=51,0x92701018=0x92800100,0x92702014=3,0x92702070=0x0,0x9270205c=52,0x92702018=0x92800200
@@ -137,3 +46,98 @@ extern "C" void fn_80178BB0(char* s, S32* out, char* arg, char* zones, S32 mode,
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_RET=fn_80178AC0=1,fn_80178600=0 PPC_RETF=fn_80178B48=0.5 PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=0x92590000,a4=0x92700000,a5=3,f1=0.5 PPC_POKE=a1+0x5c=0,0x92600014=5,0x92600064=7,a1+0=0,a1+4=0,0x8040516C=0x1,0x80405170=0x2,0x80405174=0x4,0x80405178=0x8,0x8040517C=0x10,0x80405180=0x20,0x80405184=0x40,a2+4=0x99,0x92700014=4,0x92700070=0x92701000,0x9270005c=50,0x92700018=0x92800000,0x92701014=2,0x92701070=0x92702000,0x9270105c=51,0x92701018=0x92800100,0x92702014=2,0x92702070=0x0,0x9270205c=52,0x92702018=0x92800200
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_RET=fn_80178AC0=0,fn_80178600=1 PPC_RETF=fn_80178B48=0.5 PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=0x92590000,a4=0x92700000,a5=6,f1=0.5 PPC_POKE=a1+0x5c=0x92600000,0x92600014=0,0x92600064=7,a1+0=0,a1+4=1,0x8040516C=0x1,0x80405170=0x2,0x80405174=0x4,0x80405178=0x8,0x8040517C=0x10,0x80405180=0x20,0x80405184=0x40,a2+4=0x99,0x92700014=4,0x92700070=0x92701000,0x9270005c=50,0x92700018=0x92800000,0x92701014=4,0x92701070=0x92702000,0x9270105c=51,0x92701018=0x92800100,0x92702014=0,0x92702070=0x0,0x9270205c=52,0x92702018=0x92800200
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_RET=fn_80178AC0=0,fn_80178600=1 PPC_RETF=fn_80178B48=0.0 PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=0x92590000,a4=0,a5=6,f1=0.5 PPC_POKE=a1+0x5c=0,0x92600014=2,0x92600064=0xffffffff,a1+0=3,a1+4=0,0x8040516C=0x1,0x80405170=0x2,0x80405174=0x4,0x80405178=0x8,0x8040517C=0x10,0x80405180=0x20,0x80405184=0x40,a2+4=0x99,0x92700014=3,0x92700070=0x92701000,0x9270005c=50,0x92700018=0x92800000,0x92701014=0,0x92701070=0x92702000,0x9270105c=51,0x92701018=0x92800100,0x92702014=5,0x92702070=0x0,0x9270205c=52,0x92702018=0x92800200
+#include "port/types.h"
+struct Key { S32 id; S32 state; };
+struct Combo {
+    char pad0[0x14];
+    S32 kind;                            // +0x14
+    S32 axis;                            // +0x18
+    Key keys[8];                         // +0x1c
+    S32 trick;                           // +0x5c
+    char pad60[4];
+    S32 heldTrick;                       // +0x64
+    char pad68[8];
+    GP(Combo) next;                      // +0x70
+};
+struct Trail {
+    S32 mode, m4;
+    char pad8[0x54];
+    GP(Combo) cur;                       // +0x5c
+    void SetMode(int m) { m4 = 0; mode = m; }
+};
+struct Result { U32 flags; S32 trick; S32 r[3]; };
+extern "C" {
+extern U32 lbl_80405184;
+extern U32 lbl_8040516C, lbl_80405170, lbl_80405174;
+extern U32 lbl_80405178, lbl_8040517C, lbl_80405180;
+int fn_80178AC0(Trail*, char*, Combo*);
+void fn_80178570(Trail*, float);
+void fn_801783F4(Trail*, float, char*, int);
+void fn_8017898C(Trail*, char*);
+void fn_8017854C(Trail*, float, char*);
+int fn_80178600(Trail*, Combo*, char*);
+void fn_80178328(Trail*, Combo*);
+float fn_80178B48(char*, int);
+}
+// Combo step: updates the current combo (kind 0: held, kind 5: sequence with the state in mode) and scans the list. For
+// type 6 the kinds 0 and 4 start when the input history fits, kinds 1 to 3 report the side of a stick axis; kind 5
+// starts whenever none is current. Results are flag bits and a trick id.
+extern "C" void fn_80178BB0(Trail* s, Result* out, char* pad, float dt, Combo* q, int type)
+{
+    out->flags = 0;
+    int fresh = 1;
+    int can = 1;
+    if (s->cur && s->cur->kind == 0) {
+        if (fn_80178AC0(s, pad, s->cur)) fn_80178570(s, dt);
+        else {
+            if (s->cur->heldTrick != -1) {
+                fresh = 0;
+                out->flags |= lbl_80405184;
+                out->trick = s->cur->heldTrick;
+            }
+            fn_801783F4(s, dt, pad, 1);
+        }
+    } else fn_8017898C(s, pad);
+    if (s->cur && s->cur->kind == 5) {
+        if (s->mode == 0) fn_8017854C(s, dt, pad);
+        else {
+            if (s->mode == 2) {
+                can = 0;
+                fn_80178570(s, dt);
+            }
+            if (s->mode == 1) {
+                if (!fn_80178AC0(s, pad, s->cur) && s->m4 == 0) fn_8017854C(s, dt, pad);
+            }
+        }
+    }
+    if (s->mode == 3) fn_801783F4(s, dt, pad, 1);
+    for (; q; q = q->next) {
+        if (type == 6) {
+            if ((q->kind == 0 || q->kind == 4) && !s->cur && fresh) {
+                if (fn_80178600(s, q, pad)) {
+                    fn_80178328(s, q);
+                    out->flags |= lbl_80405184;
+                    out->trick = q->trick;
+                }
+            } else if (q->kind == 1 && can) {
+                float d = fn_80178B48(pad, q->axis);
+                if (!(d >= -0.3f)) out->flags |= lbl_8040516C;
+                else if (!(d <= 0.3f)) out->flags |= lbl_80405178;
+            } else if (q->kind == 2 && can) {
+                float d = fn_80178B48(pad, q->axis);
+                if (!(d >= -0.3f)) out->flags |= lbl_80405170;
+                else if (!(d <= 0.3f)) out->flags |= lbl_8040517C;
+            } else if (q->kind == 3 && can) {
+                float d = fn_80178B48(pad, q->axis);
+                if (!(d >= -0.3f)) out->flags |= lbl_80405174;
+                else if (!(d <= 0.3f)) out->flags |= lbl_80405180;
+            }
+        }
+        if (q->kind == 5 && !s->cur) {
+            if (fn_80178600(s, q, pad)) {
+                fn_80178328(s, q);
+                s->SetMode(1);
+            }
+        }
+    }
+}

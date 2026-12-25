@@ -1,236 +1,3 @@
-#include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
-#include "game/vtab.h"
-#include "game/fcmp.h"
-struct V3 { F32 x, y, z; };
-struct M44 { F32 m[16]; };
-extern "C" {
-extern const F32 lbl_80406F68;     // pi
-extern const F32 lbl_80406F6C;     // 2 pi
-extern const F32 lbl_80406F88;     // pi / 180
-extern const F32 lbl_80406F8C;     // 180 / pi
-extern char lbl_80365B38[];
-V3 fn_8016ABE8(char* rail, float t);   // returns by value like its definition (was an out pointer; host ABI, 2026-10-07)   // out a1=3
-V3 fn_8016AD48(char* rail, float t);   // returns by value like its definition (was an out pointer; host ABI, 2026-10-07)   // out a1=3
-int fn_8016AE94(char* rail, V3* v, float t);      // in a2=3
-float fn_8016AFE0(V3* a, V3* b, V3* c);           // in a1=3 a2=3 a3=3
-void fn_80170A74(char* o, M44* out);              // out a2=16
-void fn_80171310(V3* out, char* p, int);          // out a1=3
-void fn_80173DE4(char* p, V3* a, V3* b);          // in a2=3 a3=3
-void fn_80177E74(char*, int, float);
-void fn_801187FC(char*, int, int, int, int, int);
-int fn_801C0D14(int);
-void fn_801C0BD0(char*, char*, char*, float, float);
-float fn_8018CF54(float);                         // sqrtf
-float fn_8018D25C(float);                         // cosf
-float fn_8018BDD4(float);                         // acosf
-}
-struct Rail { char pad[0x14]; VS3(a) virtual float Param(V3* p); };
-static inline float Mulf(float a, float b)
-{
-    volatile float t = a * b;
-    return t;
-}
-static inline float Dot(const V3& a, const V3& b) { return Mulf(a.x, b.x) + Mulf(a.y, b.y) + Mulf(a.z, b.z); }
-static inline void Norm(V3& v)
-{
-    float inv = 1.0f / fn_8018CF54(Dot(v, v));
-    float x = v.x * inv, y = v.y * inv, z = v.z * inv;
-    v.x = x;
-    v.y = y;
-    v.z = z;
-}
-static inline void Cross(V3& r, const V3& a, const V3& b)
-{
-    float x = a.y * b.z - Mulf(b.y, a.z);
-    float y = b.x * a.z - Mulf(a.x, b.z);
-    float z = a.x * b.y - Mulf(b.x, a.y);
-    r.x = x;
-    r.y = y;
-    r.z = z;
-}
-static inline float W(float a)
-{
-    if (OGt(a, 1000.0f) || !OGe(a, -1000.0f))
-        a = 0.0f;
-    float pi = lbl_80406F68;
-    if (!OGe(a, -pi)) {
-        do {
-            a += lbl_80406F6C;
-        } while (OLt(a, -pi));
-    }
-    if (!OLe(a, pi)) {
-        do {
-            a -= lbl_80406F6C;
-        } while (OGt(a, pi));
-    }
-    return a;
-}
-static inline void Move(char* b, float x, float y, float z)
-{
-    float px = F(F32, b, 0x34) + x, py = F(F32, b, 0x38) + y, pz = F(F32, b, 0x3c) + z;
-    F(F32, b, 0x34) = px;
-    F(F32, b, 0x38) = py;
-    F(F32, b, 0x3c) = pz;
-}
-// Rider approaching a rail (pending grind at +0xa5c/+0xa60): drop it when the board is tilted over 90 degrees from the rail
-// or the rail rejects the velocity; glide onto the nearest rail point over the remaining time; on arrival start the grind
-// (state 2, sound, facing and mount animation chosen from the heading relative to the rail).
-extern "C" void fn_801727E0(char* o, float dt)
-{
-    char* rail = F(char*, o, 0xa60);
-    char* b = F(char*, o, 0);
-    PORT_TEMP0(V3, P);
-    PORT_TEMP0(V3, vel);
-    PORT_TEMP0(V3, T);
-    PORT_TEMP0(V3, E);
-    PORT_TEMP0(V3, Wp);
-    PORT_TEMP0(M44, bm);
-    P.x = F(F32, b, 0x34);
-    P.y = F(F32, b, 0x38);
-    P.z = F(F32, b, 0x3c);
-    float t = ((Rail*)rail)->Param(&P);
-    P = fn_8016ABE8(rail, t);
-    b = F(char*, o, 0);
-    float dx = P.x - F(F32, b, 0x34), dy = P.y - F(F32, b, 0x38), dz = P.z - F(F32, b, 0x3c);
-    fn_80171310(&P, o, 0);
-    vel.x = P.x;
-    vel.y = P.y;
-    vel.z = P.z;
-    fn_80170A74(o, &bm);
-    V3 bup;
-    bup.x = bm.m[4];
-    bup.y = bm.m[5];
-    bup.z = bm.m[6];
-    T.x = bup.x;
-    T.y = bup.y;
-    T.z = bup.z;
-    T = fn_8016AD48(rail, t);
-    {
-        V3 up;
-        V3 s;
-        V3 u;
-        up.x = 0.0f;
-        up.y = 1.0f;
-        up.z = 0.0f;
-        volatile float ux = up.x, uy = up.y, uz = up.z;   // the original keeps this vector in memory
-        up.x = ux;
-        up.y = uy;
-        up.z = uz;
-        Cross(s, T, up);
-        Cross(u, s, T);
-        float tilt = Dot(bup, u);
-        if (!OGe(tilt, fn_8018D25C(lbl_80406F88 * 90.0f))) {
-            F(S32, o, 0xa5c) = 0;
-            F(S32, o, 0xa60) = 0;
-        }
-    }
-    if (fn_8016AE94(rail, &vel, t) != 0) {
-        F(S32, o, 0xa5c) = 0;
-        F(S32, o, 0xa60) = 0;
-        return;
-    }
-    E = fn_8016AD48(rail, t);
-    T.x = E.x;
-    T.y = E.y;
-    T.z = E.z;
-    E = fn_8016ABE8(rail, t);
-    Wp.x = E.x;
-    Wp.y = E.y;
-    Wp.z = E.z;
-    if (!OGe(fn_8016AFE0(&vel, &T, &Wp), 0.0f)) {
-        float x = -T.x, y = -T.y, z = -T.z;
-        T.x = x;
-        T.y = y;
-        T.z = z;
-    }
-    Norm(T);
-    float left = F(F32, o, 0x9ec);
-    if (!OLt(left, 0.0f) && OGe(Mulf(dx, dx) + Mulf(dy, dy) + Mulf(dz, dz), 0.0025f)) {
-        if (!OLe(dt, left))
-            Move(F(char*, o, 0), dx, dy, dz);
-        else {
-            float k = 1.0f / left;
-            float sx = Mulf(dx, k), sy = Mulf(dy, k), sz = Mulf(dz, k);
-            Move(F(char*, o, 0), Mulf(sx, dt), Mulf(sy, dt), Mulf(sz, dt));
-        }
-        float sp = fn_8018CF54(Dot(vel, vel));
-        float mx = Mulf(T.x, sp), my = Mulf(T.y, sp), mz = Mulf(T.z, sp);
-        Move(F(char*, o, 0), Mulf(mx, dt), Mulf(my, dt), Mulf(mz, dt));
-        F(F32, o, 0x9ec) = F(F32, o, 0x9ec) - dt;
-        return;
-    }
-    PORT_TEMP0(V3, X);
-    PORT_TEMP0(V3, up2);
-    V3 H;
-    fn_80171310(&X, o, 0);
-    H.x = X.x;
-    H.y = 0.0f;
-    H.z = X.z;
-    if (Dot(H, H) == 0.0f) {
-        fn_80171310(&X, o, 0);
-        H.x = X.x;
-        H.y = X.y;
-        H.z = X.z;
-    }
-    Norm(H);
-    F(S32, o, 0xa5c) = 2;
-    F(char*, o, 0xa60) = rail;
-    if (fn_801C0D14(F(S32, o, 0x988)) == 0)
-        fn_801C0BD0(lbl_80365B38, F(char*, o, 0), o + 0x988, 1.0f, 0.0f);
-    F(F32, o, 0x9f0) = t;
-    b = F(char*, o, 0);
-    V3 Fw;
-    Fw.x = F(F32, b, 0x40);
-    Fw.y = F(F32, b, 0x44);
-    Fw.z = F(F32, b, 0x48);
-    if (!OGe(Dot(H, T), 0.0f)) {
-        Fw.x = -Fw.x;
-        Fw.y = -Fw.y;
-        Fw.z = -Fw.z;
-    }
-    Fw.y = 0.0f;
-    Norm(Fw);
-    V3 Tf;
-    Tf.x = T.x;
-    Tf.y = 0.0f;
-    Tf.z = T.z;
-    Norm(Tf);
-    float c = Dot(Tf, Fw);
-    if (!OGe(c, -1.0f))
-        c = -1.0f;
-    if (!OLe(c, 1.0f))
-        c = 1.0f;
-    float a = fn_8018BDD4(c);
-    float rel = -(a * lbl_80406F8C + F(F32, o, 0xa68)) * lbl_80406F88;
-    rel = W(rel) * lbl_80406F8C;
-    int anim;
-    float turn;
-    if (!OLe(rel, -45.0f) && !OGe(rel, 45.0f)) {
-        anim = 0x1b09;
-        turn = 0.0f;
-    } else if (!(!OLe(rel, -45.0f) && OGt(rel, -45.0f)) && !OLe(rel, -135.0f)) {
-        anim = 0x1c09;
-        turn = 85.0f;
-    } else if (!OLt(rel, 45.0f) && !OGe(rel, 135.0f)) {
-        anim = 0x1d09;
-        turn = -85.0f;
-    } else {
-        anim = 0x1e09;
-        turn = 180.0f;
-    }
-    X.x = T.x;
-    X.y = T.y;
-    X.z = T.z;
-    up2.x = 0.0f;
-    up2.y = 1.0f;
-    up2.z = 0.0f;
-    fn_80173DE4(o, &X, &up2);
-    fn_80177E74(o + 0xa5c, 0, 0.0f);
-    fn_80177E74(o + 0xa5c, 2, 0.0f);
-    fn_80177E74(o + 0xa5c, 1, turn);
-    fn_801187FC(F(char*, o, 0), anim, 0, 0, 0, 1);
-}
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.016 PPC_RET=fn_8016AE94=1,fn_801C0D14=1 PPC_RETF=fn_8016AFE0=-1.0 PPC_AFTER=fn_8016ABE8:a1+0=0xc0000000;fn_8016ABE8:a1+4=0x3f000000;fn_8016ABE8:a1+8=0x40400000;fn_80171310:a1+0=0xc0000000;fn_80171310:a1+4=0x00000000;fn_80171310:a1+8=0x3f000000;fn_8016AD48:a1+0=0x00000000;fn_8016AD48:a1+4=0x00000000;fn_8016AD48:a1+8=0x3f800000;fn_80170A74:a2+16=0x00000000;fn_80170A74:a2+20=0xbf800000;fn_80170A74:a2+24=0x00000000 PPC_POKE=a1+0=0x92600000,a1+0xa60=0x92610000,0x92600034=0,0x92600038=0,0x9260003c=0,a1+0x9ec=0xbf800000,a1+0xa68=0x42b40000,a1+0x988=5,0x92600040=0x3f800000,0x92600044=0x00000000,0x92600048=0x00000000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.016 PPC_RET=fn_8016AE94=0,fn_801C0D14=0 PPC_RETF=fn_8016AFE0=1.0 PPC_AFTER=fn_8016ABE8:a1+0=0x3c23d70a;fn_8016ABE8:a1+4=0x00000000;fn_8016ABE8:a1+8=0x3c23d70a;fn_80171310:a1+0=0x3f000000;fn_80171310:a1+4=0x3dcccccd;fn_80171310:a1+8=0xc0400000;fn_8016AD48:a1+0=0x3f19999a;fn_8016AD48:a1+4=0x00000000;fn_8016AD48:a1+8=0x3f4ccccd;fn_80170A74:a2+16=0x3f800000;fn_80170A74:a2+20=0x3dcccccd;fn_80170A74:a2+24=0x00000000 PPC_POKE=a1+0=0x92600000,a1+0xa60=0x92610000,0x92600034=0,0x92600038=0,0x9260003c=0,a1+0x9ec=0xbf800000,a1+0xa68=0x42b40000,a1+0x988=5,0x92600040=0x00000000,0x92600044=0x00000000,0x92600048=0x3f800000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.016 PPC_RET=fn_8016AE94=0,fn_801C0D14=1 PPC_RETF=fn_8016AFE0=1.0 PPC_AFTER=fn_8016ABE8:a1+0=0x3f800000;fn_8016ABE8:a1+4=0x3f000000;fn_8016ABE8:a1+8=0x40400000;fn_80171310:a1+0=0x3f000000;fn_80171310:a1+4=0x3dcccccd;fn_80171310:a1+8=0xc0400000;fn_8016AD48:a1+0=0x3f800000;fn_8016AD48:a1+4=0x00000000;fn_8016AD48:a1+8=0x00000000;fn_80170A74:a2+16=0x00000000;fn_80170A74:a2+20=0x3f800000;fn_80170A74:a2+24=0x00000000 PPC_POKE=a1+0=0x92600000,a1+0xa60=0x92610000,0x92600034=0,0x92600038=0,0x9260003c=0,a1+0x9ec=0x3f000000,a1+0xa68=0x00000000,a1+0x988=5,0x92600040=0xbf800000,0x92600044=0x00000000,0x92600048=0x00000000
@@ -292,3 +59,176 @@ extern "C" void fn_801727E0(char* o, float dt)
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.016 PPC_RET=fn_8016AE94=0,fn_801C0D14=0 PPC_RETF=fn_8016AFE0=1.0 PPC_AFTER=fn_8016ABE8:a1+0=0x3c23d70a;fn_8016ABE8:a1+4=0x00000000;fn_8016ABE8:a1+8=0x3c23d70a;fn_80171310:a1+0=0x3f000000;fn_80171310:a1+4=0x3dcccccd;fn_80171310:a1+8=0xc0400000;fn_8016AD48:a1+0=0x00000000;fn_8016AD48:a1+4=0x00000000;fn_8016AD48:a1+8=0x3f800000;fn_80170A74:a2+16=0x00000000;fn_80170A74:a2+20=0xbf800000;fn_80170A74:a2+24=0x00000000 PPC_POKE=a1+0=0x92600000,a1+0xa60=0x92610000,0x92600034=0,0x92600038=0,0x9260003c=0,a1+0x9ec=0x3f000000,a1+0xa68=0xc30c0000,a1+0x988=5,0x92600040=0x3f333333,0x92600044=0x00000000,0x92600048=0x3f333333
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.016 PPC_RET=fn_8016AE94=0,fn_801C0D14=1 PPC_RETF=fn_8016AFE0=-1.0 PPC_AFTER=fn_8016ABE8:a1+0=0x3f800000;fn_8016ABE8:a1+4=0x3f000000;fn_8016ABE8:a1+8=0x40400000;fn_80171310:a1+0=0x00000000;fn_80171310:a1+4=0x40000000;fn_80171310:a1+8=0x00000000;fn_8016AD48:a1+0=0x3f19999a;fn_8016AD48:a1+4=0x00000000;fn_8016AD48:a1+8=0x3f4ccccd;fn_80170A74:a2+16=0x00000000;fn_80170A74:a2+20=0xbf800000;fn_80170A74:a2+24=0x00000000 PPC_POKE=a1+0=0x92600000,a1+0xa60=0x92610000,0x92600034=0,0x92600038=0,0x9260003c=0,a1+0x9ec=0x3f000000,a1+0xa68=0x42200000,a1+0x988=5,0x92600040=0x00000000,0x92600044=0x00000000,0x92600048=0xbf800000
 // ppcdiff-run: PPC_FEWVALS=3 PPC_CMPVALS=1 PPC_RET=fn_8016AE94=0
+#include "port/types.h"
+#include "math/vec.h"
+#include "game/vtab.h"
+struct Mtx33r {
+    F32 m[9];
+    Vec3f Row(int k) const { return Vec3f(m[k * 3], m[k * 3 + 1], m[k * 3 + 2]); }
+};
+struct Player {
+    char pad[0x34];
+    Vec3f pos;          // +0x34
+    Mtx33r rot;         // +0x40
+    Vec3f vel;          // +0x64
+};
+struct Rail {
+    char pad[0x14];
+    VS3(a)
+    virtual float Nearest(Vec3f p);     // slot 3
+};
+struct Mtx44 {
+    F32 m[4][4];
+    Vec3f Up() const { return Vec3f(m[1][0], m[1][1], m[1][2]); }
+};
+struct Tracker {
+    S32 state;
+    GP(Rail) rail;
+    S32 f8;
+    F32 yaw;            // +0xc (ride +0xa68)
+    Rail* GetRail() const { return rail; }
+    void SetRail(Rail* r) { rail = r; }
+};
+struct Ride {
+    GP(Player) player;
+    char pad4[0x954 - 4];
+    S32 airborne;       // +0x954
+    S32 f958;
+    S32 f95c;           // +0x95c
+    char pad960[0x988 - 0x960];
+    S32 sound;          // +0x988
+    char pad98c[0x9ec - 0x98c];
+    F32 railTime;       // +0x9ec
+    F32 railT;          // +0x9f0
+    char pad9f4[0xa5c - 0x9f4];
+    Tracker tracker;    // +0xa5c
+};
+extern "C" {
+extern const F32 lbl_80406F6C;          // 2 pi
+extern F32 lbl_80406F68;                // pi
+extern F32 lbl_80406F88;                // pi / 180
+extern F32 lbl_80406F8C;                // 180 / pi
+Vec3f fn_80171310(Ride* s, int plain);
+Vec3f fn_8016AD48(Rail* rail, float t);
+Vec3f fn_8016ABE8(Rail* rail, float t);
+int fn_8016AE94(Rail* rail, float t, Vec3f* v);
+float fn_8016AFE0(Vec3f* vel, Vec3f* dir, Vec3f* pos);
+void fn_80170A74(Ride*, Mtx44*);
+void fn_80173DE4(Ride* s, Vec3f dir, Vec3f up);
+void fn_80177E74(Tracker*, int, float);
+int fn_801187FC(Player*, int, int, int, int, int);
+int fn_801C0D14(int);
+int fn_801C0BD0(const char*, Player*, float, float, S32*);
+float fn_8018BDD4(float);               // acosf
+float fn_8018D25C(float);               // cosf
+}
+static inline Vec3f& Self(Vec3f& v) { return v; }
+static inline void NormFast(Vec3f& v) { float l = v.Length(); v *= 1.0f / l; }
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
+static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
+static inline Vec3f Neg(const Vec3f& v) { return Vec3f(-v.x, -v.y, -v.z); }
+static inline Vec3f Cross(const Vec3f& a, const Vec3f& b)
+{
+    Vec3f r;
+    Self(r).Set(a.y * b.z - b.y * a.z, -(a.x * b.z - b.x * a.z), a.x * b.y - b.x * a.y);
+    return r;
+}
+static inline float ToRad(float d) { return lbl_80406F88 * d; }
+static inline float Clamp(float v, float lo, float hi)
+{
+    if (!(v >= lo)) v = lo;
+    if (!(v <= hi)) v = hi;
+    return v;
+}
+static inline float WrapPi(float a)
+{
+    if (a > 1000.0f || !(a >= -1000.0f)) a = 0.0f;
+    while (a < -lbl_80406F68) a += lbl_80406F6C;
+    while (a > lbl_80406F68) a -= lbl_80406F6C;
+    return a;
+}
+
+// Rider approaching a rail (pending grind at +0xa5c/+0xa60): drop it when the board is tilted over 90 degrees from
+// the rail or the rail rejects the velocity; glide onto the nearest rail point over the remaining time; on arrival
+// start the grind (state 2, sound, facing and mount animation chosen from the heading relative to the rail).
+extern "C" void fn_801727E0(Ride* s, float dt)
+{
+    Rail* rail = s->tracker.GetRail();
+    Vec3f at, d, vel;
+    float t = rail->Nearest(s->player->pos);
+    at = fn_8016ABE8(rail, t);
+    d = at - s->player->pos;
+    vel = fn_80171310(s, 0);
+    Vec3f head, tan, up, side;
+    Mtx44 m;
+    fn_80170A74(s, &m);
+    head = m.Up();
+    tan = fn_8016AD48(rail, t);
+    up.Set(0.0f, 1.0f, 0.0f);
+    side = Cross(tan, up);
+    up = Cross(side, tan);
+    if (!(Dot(head, up) >= fn_8018D25C(ToRad(90.0f)))) {
+        s->tracker.state = 0;
+        s->tracker.SetRail(0);
+    }
+    if (fn_8016AE94(rail, t, &vel)) {
+        s->tracker.state = 0;
+        s->tracker.SetRail(0);
+        return;
+    }
+    Vec3f dir, top, pos;
+    top.Set(0.0f, 1.0f, 0.0f);
+    dir = fn_8016AD48(rail, t);
+    pos = fn_8016ABE8(rail, t);
+    if (!(fn_8016AFE0(&vel, &dir, &pos) >= 0.0f)) dir = Neg(dir);
+    NormFast(dir);
+    if (s->railTime < 0.0f || !(LenSq(d) >= 0.05f * 0.05f)) {
+        Vec3f fwd, flat, go;
+        go = fn_80171310(s, 0);
+        Self(go).y = 0.0f;
+        if (LenSq(go) == 0.0f) go = fn_80171310(s, 0);
+        NormFast(go);
+        s->tracker.state = 2;
+        s->tracker.SetRail(rail);
+        if (!fn_801C0D14(s->sound)) fn_801C0BD0("wood_grind", s->player, 1.0f, 0.0f, &s->sound);
+        s->railT = t;
+        fwd = s->player->rot.Row(0);
+        if (!(Dot(go, dir) >= 0.0f)) fwd = Neg(fwd);
+        Self(fwd).y = 0.0f;
+        NormFast(fwd);
+        flat = dir;
+        Self(flat).y = 0.0f;
+        NormFast(flat);
+        float a = fn_8018BDD4(Clamp(Dot(flat, fwd), -1.0f, 1.0f));
+        a = WrapPi(-(a * lbl_80406F8C + s->tracker.yaw) * lbl_80406F88) * lbl_80406F8C;
+        int anim;
+        float turn;
+        if (!(a <= -45.0f) && !(a >= 45.0f)) {
+            anim = 0x1b09;
+            turn = 0.0f;
+        } else if (!(a > -45.0f) && !(a <= -135.0f)) {
+            anim = 0x1c09;
+            turn = 85.0f;
+        } else if (!(a < 45.0f) && !(a >= 135.0f)) {
+            anim = 0x1d09;
+            turn = -85.0f;
+        } else {
+            anim = 0x1e09;
+            turn = 180.0f;
+        }
+        fn_80173DE4(s, dir, top);
+        fn_80177E74(&s->tracker, 0, 0.0f);
+        fn_80177E74(&s->tracker, 2, 0.0f);
+        fn_80177E74(&s->tracker, 1, turn);
+        fn_801187FC(s->player, anim, 0, 0, 0, 1);
+    } else {
+        if (!(dt <= s->railTime)) {
+            s->player->pos += d;
+        } else {
+            d *= 1.0f / s->railTime;
+            s->player->pos += d * dt;
+        }
+        s->player->pos += dir * vel.Length() * dt;
+        s->railTime -= dt;
+    }
+}

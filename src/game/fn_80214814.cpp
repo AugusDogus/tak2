@@ -1,102 +1,109 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_POKE=a1+0x80=0,a1+0x84=1,a1+0x88=0x40000000,a1+0x8c=0x3f800000,a1+0x90=0   // timed lerp path; --sane trials caught the old fused length (4/200)
+#include "port/types.h"
 #include "game/vtab.h"
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-typedef Vec3f V3;
-struct Host { char pad[0xc]; VS1(a) virtual void S1(void* o); };
+static inline Vec3f operator-(const Vec3f& v) { return Vec3f(-v.x, -v.y, -v.z); }
+static inline Vec3f operator-=(Vec3f& a, const Vec3f& b) { Vec3f t = a - b; a = t; return t; }
+static inline void NormFast(Vec3f& r) { float l = r.Length(); r *= 1.0f / l; }
+struct M33 : Mtx33 {
+    Vec3f Row(int i) const { return Vec3f(m[i * 3], m[i * 3 + 1], m[i * 3 + 2]); }
+    void SetTransposed(const M33& a) {
+        m[0] = a.m[0]; m[1] = a.m[3]; m[2] = a.m[6];
+        m[3] = a.m[1]; m[4] = a.m[4]; m[5] = a.m[7];
+        m[6] = a.m[2]; m[7] = a.m[5]; m[8] = a.m[8];
+    }
+};
+struct M44 {
+    F32 m[16];
+    void Get(M33& r, Vec3f& p) const {
+        r.m[0] = m[0]; r.m[1] = m[1]; r.m[2] = m[2];
+        r.m[3] = m[4]; r.m[4] = m[5]; r.m[5] = m[6];
+        r.m[6] = m[8]; r.m[7] = m[9]; r.m[8] = m[10];
+        p.x = m[12]; p.y = m[13]; p.z = m[14];
+    }
+};
+struct CameraMgr;
+struct Camera {
+    char p0[0xc];
+    VS1(a) virtual void Apply(CameraMgr* m);   // vptr at +0xc
+};
+struct CameraMgr {
+    M44 view;
+    Vec3f pos;                        // 0x40
+    M33 rot;                          // 0x4c
+    S32 stack[4];                     // 0x70
+    GP(Camera) cur;                   // 0x80
+    S32 blending;                     // 0x84
+    F32 blendTime, blendLeft;         // 0x88
+    S32 blendOnce;                    // 0x90
+    Vec3f fromPos;                    // 0x94
+    M33 fromRot;                      // 0xa0
+    F32 shake[4];                     // 0xc4
+};
+struct Clock { F32 dt, f4; F32 pad[4]; };
 extern "C" {
-extern const F32 lbl_8037EFFC[];
-extern const F32 lbl_8037F000[];
-extern const F32 lbl_803D5278[];
-extern const F32 lbl_80406F70[];
-float fn_8018D424(float);  // sinf
-float fn_8018CF54(float);  // sqrtf
-void fn_8021428C(V3* pos, V3* target, V3* up, char* o);  // in a1=3 a2=3 a3=3
-V3 fn_80215160(char* o, V3* pos);   // returns by value like its definition (was an out pointer; host ABI, 2026-10-07)  // out a1=3
+extern Clock lbl_803D5278;
+extern float lbl_80406F70;            // pi / 2
+float fn_8018D424(float);             // sinf
+void fn_8021428C(Vec3f* eye, Vec3f* at, Vec3f* up, M44* out);
+Vec3f fn_80215160(CameraMgr* o, Vec3f* pos);
 }
-// Rebuilds the transposed 3x3 at +0x4c and the local position -pos * transposed (+0x40).
-static inline void Rebuild(char* o)
+extern "C" void fn_80214814(CameraMgr* o)
 {
-    float T[9];
-    T[0] = F(float, o, 0x0);  T[1] = F(float, o, 0x4);  T[2] = F(float, o, 0x8);
-    T[3] = F(float, o, 0x10); T[4] = F(float, o, 0x14); T[5] = F(float, o, 0x18);
-    T[6] = F(float, o, 0x20); T[7] = F(float, o, 0x24); T[8] = F(float, o, 0x28);
-    F32* Tt = (F32*)(o + 0x4c);
-    Tt[0] = T[0]; Tt[1] = T[3]; Tt[2] = T[6];
-    Tt[3] = T[1]; Tt[4] = T[4]; Tt[5] = T[7];
-    Tt[6] = T[2]; Tt[7] = T[5]; Tt[8] = T[8];
-    float nx = -F(float, o, 0x30), ny = -F(float, o, 0x34), nz = -F(float, o, 0x38);
-    float x = ny * Tt[3];
-    x = nx * Tt[0] + x;
-    x = nz * Tt[6] + x;
-    float y = ny * Tt[4];
-    y = nx * Tt[1] + y;
-    y = nz * Tt[7] + y;
-    float z = ny * Tt[5];
-    z = nx * Tt[2] + z;
-    z = nz * Tt[8] + z;
-    F(float, o, 0x40) = x;
-    F(float, o, 0x44) = y;
-    F(float, o, 0x48) = z;
-}
-extern "C" void fn_80214814(char* o)
-{
-    Host* h = F(Host*, o, 0x80);
-    if (h)
-        h->S1(o);
-    Rebuild(o);
-    float zero = lbl_8037EFFC[0];
-    float tm = F(float, o, 0x8c);
-    if (!(tm <= zero) && F(int, o, 0x84) != 0) {
-        float t = tm - lbl_803D5278[0];
-        F(float, o, 0x8c) = t;
-        if (!(t >= zero)) {
-            int v = F(int, o, 0x90);
-            F(float, o, 0x8c) = zero;
-            if (v) {
-                F(int, o, 0x84) = 0;
-                F(int, o, 0x90) = 0;
+    M33 r;
+    Vec3f p;
+    if (o->cur) o->cur->Apply(o);
+    o->view.Get(r, p);
+    o->rot.SetTransposed(r);
+    o->pos = -p * o->rot;
+    if (o->blendLeft > 0.0f && o->blending) {
+        o->blendLeft -= lbl_803D5278.dt;
+        if (o->blendLeft < 0.0f) {
+            o->blendLeft = 0.0f;
+            if (o->blendOnce) {
+                o->blendOnce = 0;
+                o->blending = 0;
             }
         }
-        float one = lbl_8037F000[0];
-        float r = F(float, o, 0x8c) / F(float, o, 0x88);
-        r = one - r;
-        r = lbl_80406F70[0] * r;
-        float s = fn_8018D424(r);
-        V3 cur = F(V3, o, 0x40);
-        V3 A = F(V3, o, 0x94);
-        V3 d(cur.x - A.x, cur.y - A.y, cur.z - A.z);
-        V3 ds(d.x * s, d.y * s, d.z * s);
-        V3 L1(ds.x + A.x, ds.y + A.y, ds.z + A.z);
-        V3 C = F(V3, o, 0xb8);
-        V3 nC(-C.x, -C.y, -C.z);
-        V3 Q(nC.x + A.x, nC.y + A.y, nC.z + A.z);
-        V3 D = F(V3, o, 0x64);
-        V3 nD(-D.x, -D.y, -D.z);
-        V3 t1(nD.x + cur.x, nD.y + cur.y, nD.z + cur.z);
-        V3 t2(t1.x - Q.x, t1.y - Q.y, t1.z - Q.z);
-        V3 t3(t2.x * s, t2.y * s, t2.z * s);
-        V3 R(t3.x + Q.x, t3.y + Q.y, t3.z + Q.z);
-        V3 E = F(V3, o, 0xac);
-        V3 Fv = F(V3, o, 0x58);
-        V3 u1(Fv.x - E.x, Fv.y - E.y, Fv.z - E.z);
-        V3 u2(u1.x * s, u1.y * s, u1.z * s);
-        V3 W(u2.x + E.x, u2.y + E.y, u2.z + E.z);
-        float len = W.Length();   // squares through a temporary, not fused (as in the original)
-        float inv = one / len;
-        V3 Wn(W.x * inv, W.y * inv, W.z * inv);
-        fn_8021428C(&L1, &R, &Wn, o);
-        Rebuild(o);
+        float s = fn_8018D424(lbl_80406F70 * (1.0f - o->blendLeft / o->blendTime));
+        Vec3f eye;
+        eye = o->pos - o->fromPos;
+        eye *= s;
+        eye += o->fromPos;
+        Vec3f at;
+        {
+            Vec3f a;
+            a = o->fromRot.Row(2);
+            a *= -1.0f;
+            a += o->fromPos;
+            at = o->rot.Row(2);
+            at *= -1.0f;
+            at += o->pos;
+            at -= a;
+            at *= s;
+            at += a;
+        }
+        Vec3f up(0.0f, 1.0f, 0.0f);
+        {
+            Vec3f e;
+            e = o->fromRot.Row(1);
+            up = o->rot.Row(1);
+            up -= e;
+            up *= s;
+            up += e;
+            NormFast(up);
+        }
+        fn_8021428C(&eye, &at, &up, &o->view);
+        o->view.Get(r, p);
+        o->rot.SetTransposed(r);
+        o->pos = -p * o->rot;
     }
-    if (!(F(float, o, 0xc4) <= lbl_8037EFFC[0])) {
-        V3 out;
-        out = fn_80215160(o, (V3*)(o + 0x40));
-        F(V3, o, 0x40) = out;
-        V3 Dv = F(V3, o, 0x64);
-        V3 Fv = F(V3, o, 0x58);
-        V3 cur = F(V3, o, 0x40);
-        V3 diff(cur.x - Dv.x, cur.y - Dv.y, cur.z - Dv.z);
-        fn_8021428C((V3*)(o + 0x40), &diff, &Fv, o);
+    if (o->shake[0] > 0.0f) {
+        o->pos = fn_80215160(o, &o->pos);
+        Vec3f fwd, up;
+        fwd = o->rot.Row(2);
+        up = o->rot.Row(1);
+        fwd = o->pos - fwd;
+        fn_8021428C(&o->pos, &fwd, &up, &o->view);
     }
 }

@@ -32,166 +32,175 @@
 // ppcdiff-run: PPC_CMPVALS=1 PPC_RET=fn_80236DB8=1,fn_80237184=1,fn_801BB95C=0x91500000 PPC_POKE=a1+0x18=0x91400000,0x91400024=0x91401000,0x91400020=0x91402000,a1+0xa8=0x91410000,0x91410014=4,0x91410020=0x91430000,a1+0x3c=0x91440000,0x91440018=3,0x91440020=0x91445000,a1+0x38=0x91450000,0x91450020=0x91455000,0x91445000=0,0x91445004=1,0x91445008=1,0x9144500c=2,0x91445010=2,0x91445014=0,0x91410018=8,0x9141001c=8,0x91410000=0x91420000,0x9142000c=0,0x91420014=0x1000,0x91420000=0x91460000
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1 PPC_RET=fn_80236DB8=1,fn_80237184=1,fn_801BB95C=0x91500000 PPC_POKE=a1+0x18=0x91400000,0x91400024=0x91401000,0x91400020=0x91402000,a1+0xa8=0x91410000,0x91410014=4,0x91410020=0x91430000,a1+0x3c=0x91440000,0x91440018=3,0x91440020=0x91445000,a1+0x38=0x91450000,0x91450020=0x91455000,0x91445000=0,0x91445004=1,0x91445008=1,0x9144500c=2,0x91445010=2,0x91445014=0,0x91410018=8,0x9141001c=8,0x91410000=0x91420000,0x9142000c=0,0x91420014=0x1000,0x91420000=0x91460000
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-#define LE(a, b) ((a) < (b) || (a) == (b))
-#define GE(a, b) ((a) > (b) || (a) == (b))
-extern "C" {
-extern const F32 lbl_8037F844[];
-extern const F32 lbl_8037F848[];
-extern const F32 lbl_8037F84C[];
-extern const F32 lbl_8037F850[];
-void fn_8022BB40(void*);
-int fn_80236DB8(void*);
-int fn_80237184(void*);
-}
-// Growable Vec3f array (+0x14 grow step, +0x18 count, +0x1c capacity, +0x20 data) that can either
-// reallocate (no pool) or extend inside a bump pool (+0x0). Returns the new slot or 0.
-static inline Vec3f* ArrAlloc(char* a)
-{
-    int need = F(int, a, 0x18) + 1 - F(int, a, 0x1c);
-    if (need > 0) {
-        char* pool = F(char*, a, 0);
-        int ok;
-        if (pool == 0) {
-            int g = F(int, a, 0x14);
-            int cap = F(int, a, 0x1c);
-            if (g < need) {
-                int s = g;
-                do
-                    g += s;
-                while (g < need);
-            }
-            int ncap = cap + g;
-            Vec3f* nd = new Vec3f[ncap];
-            ok = 0;
-            if (nd) {
-                Vec3f* od = F(Vec3f*, a, 0x20);
-                for (int i = 0; i < F(int, a, 0x1c); i++)
-                    nd[i] = od[i];
-                if (F(Vec3f*, a, 0x20))
-                    delete[] F(Vec3f*, a, 0x20);
-                F(Vec3f*, a, 0x20) = nd;
-                F(int, a, 0x1c) = ncap;
-                ok = 1;
-            }
-        } else {
-            unsigned cur = F(unsigned, pool, 0xc);
-            unsigned nx = cur + need * 12;
-            char* base = 0;
-            if (nx < F(unsigned, pool, 0x14)) {
-                F(unsigned, pool, 0xc) = nx;
-                F(unsigned, a, 8) = nx;
-                F(unsigned, a, 0xc) = F(unsigned, pool, 0xc);
-                base = F(char*, pool, 0) + cur;
-            }
-            if (base == 0)
-                ok = 0;
-            else {
-                F(int, a, 0x1c) = F(int, a, 0x1c) + need;
-                ok = 1;
+// Growable array that lives in an arena (bump allocator) or on the heap. Proved by fn_80230BC0.
+struct Arena {
+    GP(char) base;
+    S32 p4, p8;
+    U32 cur;
+    S32 last;
+    U32 end;
+};
+template <class E> struct ArenaArray {
+    GP(Arena) pool;
+    S32 prev;
+    U32 top, end;
+    S32 vt;
+    S32 grow, count, cap;
+    GP(E) data;
+    int Count() const { return count; }
+    E& At(int i) { return data[i]; }
+    char* Extend(int size)
+    {
+        Arena* p = pool;
+        unsigned old = p->cur;
+        unsigned top1 = old + size;
+        if (top1 >= p->end) return 0;
+        p->cur = top1;
+        top = p->cur;
+        end = p->cur;
+        return p->base + old;
+    }
+    bool Resize(int n)
+    {
+        E* nd = new E[n];
+        if (!nd) return false;
+        for (int i = 0; i < cap; i++) nd[i] = data[i];
+        if (data) operator delete[](data);
+        data = nd;
+        cap = n;
+        return true;
+    }
+    bool ExtendBy(int extra)
+    {
+        if (!Extend(extra * sizeof(E))) return false;
+        cap += extra;
+        return true;
+    }
+    E* Alloc(int n)
+    {
+        int extra = n + count - cap;
+        if (extra > 0) {
+            if (!pool) {
+                int add = grow;
+                while (add < extra) add += grow;
+                if (!Resize(cap + add)) return 0;
+            } else {
+                if (!ExtendBy(extra)) return 0;
             }
         }
-        if (!ok)
-            return 0;
+        E* d = data + count;
+        count += n;
+        return d;
     }
-    int n = F(int, a, 0x18);
-    Vec3f* d = F(Vec3f*, a, 0x20);
-    F(int, a, 0x18) = n + 1;
-    return d + n;
-}
-// Slab test of one axis: p = box-space start, dl = direction, ext = half extent.
-static inline int Slab(float np, float ext, float dl, F32* tmin, F32* tmax)
+};
+
+struct Vtx { Vec3f pos; Vec3f normal; };
+struct Edge { S32 a, b; };
+struct Mesh;
+extern "C" int fn_80236DB8(Mesh*);
+extern "C" int fn_80237184(Mesh*);
+struct Mesh {
+    char pad[0x10];
+    GP(ArenaArray<Vtx>) verts;
+    GP(ArenaArray<Edge>) edges;
+    int EdgeCount() const { if (edges) return edges->Count(); return 0; }
+    Vtx& At(int i) const { return verts->At(i); }
+    Edge& EdgeAt(int i) const { return edges->At(i); }
+    Vec3f Pos(int i) const { return At(i).pos; }
+    int Build() { return fn_80236DB8(this); }
+    int BuildEdges() { return fn_80237184(this); }
+};
+static inline Vec3f Rows(const Vec3f& v, const Mtx33& M)
 {
-    float ap = __builtin_fabsf(np) + ext;
-    if (IsZero(dl, ap))
-        return !(__builtin_fabsf(np) > ext);
-    float t1 = (np + ext) / dl;
-    float t2 = (np - ext) / dl;
-    if (!(t2 > t1)) {
-        if (t2 > *tmax)
-            return 0;
-        if (t1 < *tmin)
-            return 0;
-        if (!LE(t2, *tmin))
-            *tmin = t2;
-        if (!GE(t1, *tmax))
-            *tmax = t1;
+    return Vec3f(v.x * M.m[0] + v.y * M.m[1] + v.z * M.m[2],
+                 v.x * M.m[3] + v.y * M.m[4] + v.z * M.m[5],
+                 v.x * M.m[6] + v.y * M.m[7] + v.z * M.m[8]);
+}
+// Clips [t0, t1] against one pair of box faces; f0 and f1 get the face numbers (axis * 2, + 1 for the positive side).
+static inline int Slab(float d, float s, float h, int axis, S32& f0, F32& t0, S32& f1, F32& t1)
+{
+    if (!IsZero(d, __builtin_fabsf(s) + h)) {
+        float lo = (s - h) / d;
+        float hi = (s + h) / d;
+        if (!(lo > hi)) {
+            if (lo > t1 || hi < t0) return 0;
+            if (!(lo <= t0)) { f0 = axis * 2; t0 = lo; }
+            if (!(hi >= t1)) { f1 = axis * 2 + 1; t1 = hi; }
+        } else {
+            if (hi > t1 || lo < t0) return 0;
+            if (!(hi <= t0)) { f0 = axis * 2 + 1; t0 = hi; }
+            if (!(lo >= t1)) { f1 = axis * 2; t1 = lo; }
+        }
     } else {
-        if (t1 > *tmax)
-            return 0;
-        if (!GE(t2, *tmin))
-            return 0;
-        if (!LE(t1, *tmin))
-            *tmin = t1;
-        if (!GE(t2, *tmax))
-            *tmax = t2;
+        if (__builtin_fabsf(s) > h) return 0;
     }
     return 1;
 }
-extern "C" void fn_8022F704(char* o)
+struct Bounds {
+    Vec3f lo, hi;
+    const Vec3f& Hi() const { return hi; }
+    int Clip(const Vec3f& o, const Vec3f& d, S32& f0, F32& t0, S32& f1, F32& t1) const
+    {
+        if (Slab(d.x, -o.x, Hi().x, 0, f0, t0, f1, t1) &&
+            Slab(d.y, -o.y, Hi().y, 1, f0, t0, f1, t1) &&
+            Slab(d.z, -o.z, Hi().z, 2, f0, t0, f1, t1)) return 1;
+        return 0;
+    }
+};
+struct OBox {
+    S32 type;
+    Bounds box;
+    F32 radius;
+    GP(Mtx33) rot;
+    GP(Vec3f) pos;
+    // Line start + t * dir against the box: the two faces it crosses and their t.
+    int Clip(const Vec3f& start, const Vec3f& dir, S32& f0, F32& t0, S32& f1, F32& t1) const
+    {
+        Vec3f o = Rows(start - *pos, *rot);
+        Vec3f d = Rows(dir, *rot);
+        t0 = -3.39e38f;
+        t1 = 3.39e38f;
+        return box.Clip(o, d, f0, t0, f1, t1);
+    }
+};
+struct O {
+    char pad[0x18];
+    GP(OBox) box;
+    char pad1c[4];
+    U32 flags;
+    char pad24[4];
+    Mesh mesh;
+    char pad40[0xa8 - 0x40];
+    GP(ArenaArray<Vec3f>) out;
+};
+extern "C" int fn_8022BB40(O*);
+// Collects the points where the edges of the mesh cross the surface of the box.
+extern "C" void fn_8022F704(O* o)
 {
-    unsigned fl = F(unsigned, o, 0x20) | 8;
-    F(unsigned, o, 0x20) = fl;
-    if (!(fl & 1))
-        fn_8022BB40(o);
-    if (F(int, o, 0xa8) == 0)
-        return;
-    char* mesh = o + 0x28;
-    if (!fn_80236DB8(mesh))
-        return;
-    if (!fn_80237184(mesh))
-        return;
-    int n = 0;
-    if (F(char*, mesh, 0x14))
-        n = F(int, F(char*, mesh, 0x14), 0x18);
-    float kmax = lbl_8037F850[0];
+    o->flags |= 8;
+    if ((o->flags & 1) == 0) fn_8022BB40(o);
+    if (!o->out) return;
+    if (!o->mesh.Build()) return;
+    if (!o->mesh.BuildEdges()) return;
+    int n = o->mesh.EdgeCount();
     for (int i = 0; i < n; i++) {
-        char* E = F(char*, mesh, 0x14);
-        char* V = F(char*, mesh, 0x10);
-        int a = F(int, F(char*, E, 0x20), i * 8);
-        Vec3f P0 = F(Vec3f, F(char*, V, 0x20), a * 0x18);
-        int b = F(int, F(char*, E, 0x20), i * 8 + 4);
-        Vec3f P1 = F(Vec3f, F(char*, F(char*, mesh, 0x10), 0x20), b * 0x18);
-        Vec3f d(P1.x - P0.x, P1.y - P0.y, P1.z - P0.z);
-        char* M = F(char*, o, 0x18);
-        Vec3f* C = F(Vec3f*, M, 0x24);
-        Vec3f rel(P0.x - C->x, P0.y - C->y, P0.z - C->z);
-        const F32* m = F(const F32*, M, 0x20);
-        float lx = rel.y * m[1];
-        lx = rel.x * m[0] + lx;
-        lx = rel.z * m[2] + lx;
-        float ly = rel.y * m[4];
-        ly = rel.x * m[3] + ly;
-        ly = rel.z * m[5] + ly;
-        float lz = rel.y * m[7];
-        lz = rel.x * m[6] + lz;
-        lz = rel.z * m[8] + lz;
-        float dx = d.y * m[1];
-        dx = d.x * m[0] + dx;
-        dx = d.z * m[2] + dx;
-        float dy = d.y * m[4];
-        dy = d.x * m[3] + dy;
-        dy = d.z * m[5] + dy;
-        float dz = d.y * m[7];
-        dz = d.x * m[6] + dz;
-        dz = d.z * m[8] + dz;
-        float tmin = lbl_8037F844[0];
-        float tmax = lbl_8037F848[0];
-        int ok = Slab(-lx, F(float, M, 0x10), dx, &tmin, &tmax) && Slab(-ly, F(float, M, 0x14), dy, &tmin, &tmax) && Slab(-lz, F(float, M, 0x18), dz, &tmin, &tmax);
-        if (ok) {
-            if (!(tmin < lbl_8037F84C[0]) && !(tmin > kmax)) {
-                Vec3f* s = ArrAlloc(F(char*, o, 0xa8));
-                if (!s)
-                    return;
-                Vec3f t(d.x * tmin, d.y * tmin, d.z * tmin);
-                *s = Vec3f(P0.x + t.x, P0.y + t.y, P0.z + t.z);
+        const Edge& e = o->mesh.EdgeAt(i);
+        Vec3f p = o->mesh.At(e.a).pos;
+        Vec3f q = o->mesh.Pos(e.b);
+        Vec3f d;
+        d = q - p;
+        S32 f0, f1;
+        F32 t0, t1;
+        if (o->box->Clip(p, d, f0, t0, f1, t1)) {
+            if (!(t0 < 0.0f) && !(t0 > 1.0f)) {
+                Vec3f* v = o->out->Alloc(1);
+                if (!v) return;
+                *v = p + d * t0;
             }
-            if (!(tmax < lbl_8037F84C[0]) && !(tmax > kmax)) {
-                Vec3f* s = ArrAlloc(F(char*, o, 0xa8));
-                if (!s)
-                    return;
-                Vec3f t(d.x * tmax, d.y * tmax, d.z * tmax);
-                *s = Vec3f(P0.x + t.x, P0.y + t.y, P0.z + t.z);
+            if (!(t1 < 0.0f) && !(t1 > 1.0f)) {
+                Vec3f* v = o->out->Alloc(1);
+                if (!v) return;
+                *v = p + d * t1;
             }
         }
     }

@@ -1,48 +1,48 @@
 #include "port/types.h"
-struct V3 {
+struct Vec3f {
     F32 x, y, z;
-    V3() {}
-    V3(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vec3f() {}
+    Vec3f(float ax, float ay, float az) { x = ax; y = ay; z = az; }
 };
-struct Obj { F32 m[12]; char pad[0xa0 - 0x30]; V3 q; };
-struct Lst { U16 n; char pad[2]; GP(char) arr; };
-struct B { char pad[0x2c]; GP(Lst) l; };
-extern "C" {
-extern const F32 lbl_80380878[];
-extern const F32 lbl_8038087C[];
-void fn_802416FC(void*, void*, V3*);
-}
-extern "C" void fn_80241530(void* a, B* b, char* ob, int flag, V3* out)
+struct M4 {
+    F32 m[4][4];
+    // world point into the frame of an orthonormal matrix
+    Vec3f ToLocal(const Vec3f& p) const {
+        float x = p.x - m[3][0];
+        float y = p.y - m[3][1];
+        float z = p.z - m[3][2];
+        return Vec3f(x * m[0][0] + y * m[0][1] + z * m[0][2],
+                     x * m[1][0] + y * m[1][1] + z * m[1][2],
+                     x * m[2][0] + y * m[2][1] + z * m[2][2]);
+    }
+};
+struct Box {
+    M4 frame;             // 0x00
+    char p40[0xa0 - 0x40];
+    Vec3f center;         // 0xa0
+    char pac[0xc9 - 0xac];
+    U8 id;                // 0xc9
+    char pca[0xce - 0xca];
+    U8 parent;            // 0xce
+    char pcf[0xf0 - 0xcf];
+};
+struct BoxList { U16 count; char p2[2]; GP(Box) boxes; };
+struct Shape { char p0[0x2c]; GP(BoxList) list; };
+extern "C" int fn_802416FC(void*, Box*, Vec3f*);
+extern "C" void fn_80241530(void* self, Shape* shape, Box* box, int children, Vec3f* out)
 {
-    F32* m = (F32*)ob;
-    V3* p0 = (V3*)(ob + 0x30);
-    V3* q = (V3*)(ob + 0xa0);
-    V3 d(q->x - p0->x, q->y - p0->y, q->z - p0->z);
-    V3 r(d.x * m[0] + d.y * m[1] + d.z * m[2], d.x * m[4] + d.y * m[5] + d.z * m[6], d.x * m[8] + d.y * m[9] + d.z * m[10]);
-    *out = r;
-    if (!(out->x >= lbl_80380878[0]))
-        out->x = -out->x;
-    if (!(out->y >= lbl_80380878[0]))
-        out->y = -out->y;
-    if (!(out->z >= lbl_80380878[0]))
-        out->z = -out->z;
-    fn_802416FC(a, ob, out);
-    if (flag) {
-        int i = 0;
-        char* p = b->l->arr;
-        if (i < b->l->n) {
-            do {
-                if (*(unsigned char*)(p + 0xce) == *(unsigned char*)(ob + 0xc9))
-                    fn_802416FC(a, p, out);
-                i++;
-                p += 0xf0;
-            } while (i < b->l->n);
+    *out = box->frame.ToLocal(box->center);
+    if (!(out->x >= 0.0f)) out->x = -out->x;
+    if (!(out->y >= 0.0f)) out->y = -out->y;
+    if (!(out->z >= 0.0f)) out->z = -out->z;
+    fn_802416FC(self, box, out);
+    if (children) {
+        Box* b = shape->list->boxes;
+        for (int i = 0; i < shape->list->count; i++, b++) {
+            if (b->parent == box->id) fn_802416FC(self, b, out);
         }
     }
-    if (!(out->x >= lbl_8038087C[0]))
-        out->x = lbl_8038087C[0];
-    if (!(out->y >= lbl_8038087C[0]))
-        out->y = lbl_8038087C[0];
-    if (!(out->z >= lbl_8038087C[0]))
-        out->z = lbl_8038087C[0];
+    if (!(out->x >= 0.005f)) out->x = 0.005f;
+    if (!(out->y >= 0.005f)) out->y = 0.005f;
+    if (!(out->z >= 0.005f)) out->z = 0.005f;
 }

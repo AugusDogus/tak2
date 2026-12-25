@@ -1,96 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "math/vec.h"
-#include "game/fcmp.h"
-extern "C" {
-extern const F32 lbl_80406F88;           // degrees to radians
-extern F32 lbl_803C6490[3];              // last contact: tangent
-extern F32 lbl_803C649C[3];              // last contact: surface normal
-extern F32 lbl_803C64A8[3];              // last contact: point
-extern S32 lbl_80405194;                 // last contact was ground
-extern U32 lbl_80405184, lbl_80405188, lbl_80405190;   // result flags
-void* memset(void*, int, unsigned);
-char* fn_801785D4(char*);
-void fn_8017854C(char*, int, float);
-void fn_801783F4(char*, int, int, float);
-int fn_801797C4(char* self, int a2, int a3, S32* a4);
-void fn_80177E48(char*, int, float);
-void fn_80177F34(char*, float, int);
-void fn_80177C6C(char*, int);
-float fn_8018CF54(float);                // sqrt
-float fn_8018D25C(float);                // cos
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-// Ragdoll contact classification. Records the contact (tangent = up projected off the reference axis `axis`, normal, point)
-// in globals, decides ground (normal within 90 degrees of the axis and not forced off by `wall`) or wall, and fills
-// the 5-word result: ground -> landing info from fn_801797C4 (flag lbl_80405190 when positive); wall -> flags
-// lbl_80405184 | lbl_80405188, kind 0x1006 and the bounce factor -2 * (normal . axis - 1).
-extern "C" void fn_801791CC(char* self, S32* out, int a3, int a4, Vec3f* nrm, Vec3f* pt, Vec3f* axis, int wall, float f)
-{
-    memset(out, 0, 0x14);
-    char* st = F(GP(char), self, 0x5c);
-    if (st != 0) {
-        bool five = F(S32, st, 0x14) == 5;
-        if (five && F(S32, self, 4) != 0)
-            return;
-        bool done = false;
-        if (five) {
-            char* e = fn_801785D4(self);
-            if (e == 0 || F(F32, e, 4) == 0.0f) {
-                fn_8017854C(self, a3, f);
-                done = true;
-            }
-        }
-        if (!done)
-            fn_801783F4(self, a3, 1, f);
-    }
-    F32 upv[3];
-    upv[0] = 0.0f; upv[2] = 0.0f; upv[1] = 1.0f;
-    const volatile F32* up = upv;
-    float Nx = axis->x, Ny = axis->y, Nz = axis->z;
-    float uy = up[1], uz = up[2], ux = up[0];
-    float c1x = Ny * uz - Mulf(uy, Nz);
-    float c1z = Nx * uy - Mulf(ux, Ny);
-    float c1y = ux * Nz - Mulf(Nx, uz);
-    float tx = Ny * c1z - Mulf(c1y, Nz);
-    float ty = c1x * Nz - Mulf(Nx, c1z);
-    float tz = Nx * c1y - Mulf(c1x, Ny);
-    float inv = 1.0f / fn_8018CF54(Mulf(tx, tx) + Mulf(ty, ty) + Mulf(tz, tz));
-    lbl_803C6490[0] = tx * inv;
-    lbl_803C6490[1] = ty * inv;
-    lbl_803C6490[2] = tz * inv;
-    lbl_803C649C[0] = nrm->x;
-    lbl_803C649C[2] = nrm->z;
-    lbl_803C649C[1] = nrm->y;
-    lbl_803C64A8[0] = pt->x;
-    lbl_803C64A8[2] = pt->z;
-    lbl_803C64A8[1] = pt->y;
-    float dot = Mulf(nrm->x, axis->x) + Mulf(nrm->y, axis->y) + Mulf(nrm->z, axis->z);
-    S32 ground = OGe(dot, fn_8018D25C(lbl_80406F88 * 90.0f)) ? 1 : 0;
-    if (wall != 0)
-        ground = 0;
-    lbl_80405194 = ground;
-    if (F(S32, self, 0x164) != 0)
-        out[2] = fn_801797C4(self, ground, 1, out);
-    if (ground) {
-        if (out[2] > 0)
-            out[0] = out[0] | lbl_80405190;
-    } else {
-        U32 fl = (U32)out[0] | lbl_80405184;
-        out[2] = 0;
-        out[0] = fl | lbl_80405188;
-        float d2 = Mulf(nrm->x, axis->x) + Mulf(nrm->y, axis->y) + Mulf(nrm->z, axis->z);
-        out[1] = 0x1006;
-        F(F32, out, 0xc) = (d2 - 1.0f) * -2.0f;
-    }
-    fn_80177E48(self, 2, 0.0f);
-    fn_80177F34(self, 0.0f, 2);
-    fn_80177C6C(self, a3);
-}
 // ppcdiff-run: PPC_RET=fn_801785D4=0,fn_801797C4=3 PPC_ARGS=a1=0x92500000,a2=0x92510000,a5=0x92520000,a6=0x92530000,a7=0x92540000,a8=0 PPC_POKE=a1+0x5c=0,0x92600014=2,a1+4=0,a1+0x164=0,0x80405184=0x10,0x80405188=0x200,0x80405190=0x4000,0x92610004=0x3f800000,0x92520000=0x3f333333,0x92530000=0x3fdb9f3e,0x92540000=0x3f19999a,0x92520004=0x3f333333,0x92530004=0xbebd053f,0x92540004=0x3f4ccccd,0x92520008=0x3dcccccd,0x92530008=0xc042dfe2,0x92540008=0x00000000
 // ppcdiff-run: PPC_RET=fn_801785D4=0,fn_801797C4=0 PPC_ARGS=a1=0x92500000,a2=0x92510000,a5=0x92520000,a6=0x92530000,a7=0x92540000,a8=1 PPC_POKE=a1+0x5c=0x92600000,0x92600014=2,a1+4=1,a1+0x164=0,0x80405184=0x10,0x80405188=0x200,0x80405190=0x4000,0x92610004=0,0x92520000=0x00000000,0x92530000=0x4095027d,0x92540000=0x00000000,0x92520004=0xbf800000,0x92530004=0x406bca09,0x92540004=0x3f19999a,0x92520008=0x00000000,0x92530008=0x40048891,0x92540008=0x3f4ccccd
 // ppcdiff-run: PPC_RET=fn_801785D4=0x92610000,fn_801797C4=3 PPC_ARGS=a1=0x92500000,a2=0x92510000,a5=0x92520000,a6=0x92530000,a7=0x92540000,a8=1 PPC_POKE=a1+0x5c=0x92600000,0x92600014=5,a1+4=1,a1+0x164=1,0x80405184=0x10,0x80405188=0x200,0x80405190=0x4000,0x92610004=0,0x92520000=0x00000000,0x92530000=0xc0819778,0x92540000=0x00000000,0x92520004=0x3f800000,0x92530004=0x40911398,0x92540004=0x3f800000,0x92520008=0x00000000,0x92530008=0xc0081e45,0x92540008=0x00000000
@@ -123,3 +30,90 @@ extern "C" void fn_801791CC(char* self, S32* out, int a3, int a4, Vec3f* nrm, Ve
 // ppcdiff-run: PPC_RET=fn_801785D4=0x92610000,fn_801797C4=-1 PPC_ARGS=a1=0x92500000,a2=0x92510000,a5=0x92520000,a6=0x92530000,a7=0x92540000,a8=0 PPC_POKE=a1+0x5c=0,0x92600014=5,a1+4=0,a1+0x164=1,0x80405184=0x10,0x80405188=0x200,0x80405190=0x4000,0x92610004=0x3f800000,0x92520000=0x00000000,0x92530000=0x401b387d,0x92540000=0x3f800000,0x92520004=0x3f800000,0x92530004=0xc082d60a,0x92540004=0x00000000,0x92520008=0x00000000,0x92530008=0xbf323aba,0x92540008=0x00000000
 // ppcdiff-run: PPC_RET=fn_801785D4=0,fn_801797C4=-1 PPC_ARGS=a1=0x92500000,a2=0x92510000,a5=0x92520000,a6=0x92530000,a7=0x92540000,a8=0 PPC_POKE=a1+0x5c=0x92600000,0x92600014=5,a1+4=0,a1+0x164=0,0x80405184=0x10,0x80405188=0x200,0x80405190=0x4000,0x92610004=0x3f800000,0x92520000=0x00000000,0x92530000=0x4011426f,0x92540000=0x00000000,0x92520004=0x3f800000,0x92530004=0xbff4e914,0x92540004=0x3f19999a,0x92520008=0x00000000,0x92530008=0xbf7dde4e,0x92540008=0x3f4ccccd
 // ppcdiff-run: PPC_RET=fn_801785D4=0,fn_801797C4=0 PPC_ARGS=a1=0x92500000,a2=0x92510000,a5=0x92520000,a6=0x92530000,a7=0x92540000,a8=1 PPC_POKE=a1+0x5c=0x92600000,0x92600014=5,a1+4=0,a1+0x164=1,0x80405184=0x10,0x80405188=0x200,0x80405190=0x4000,0x92610004=0x3f800000,0x92520000=0x3f333333,0x92530000=0xc00951e3,0x92540000=0x00000000,0x92520004=0x3f333333,0x92530004=0x409f1f41,0x92540004=0x3f19999a,0x92520008=0x3dcccccd,0x92530008=0xbf8db383,0x92540008=0x3f4ccccd
+#include "port/types.h"
+#include "math/vec.h"
+#ifdef TAK2_HOST
+#include <string.h>
+#else
+extern "C" void* memset(void*, int, unsigned);
+#endif
+struct Combo { char pad0[0x14]; S32 kind; };
+struct Hold { S32 combo; F32 time; };
+struct Trail {
+    S32 mode, m4;
+    char pad8[0x54];
+    GP(Combo) cur;                       // +0x5c
+    char pad60[0x104];
+    GP(Hold) holds;                      // +0x164
+};
+struct Result { U32 flags; S32 trick; S32 score; F32 bounce; S32 r; };
+extern "C" {
+extern F32 lbl_80406F88;                 // degrees to radians
+extern Vec3f lbl_803C6490;               // last contact: tangent
+extern Vec3f lbl_803C649C;               // last contact: surface normal
+extern Vec3f lbl_803C64A8;               // last contact: point
+extern S32 lbl_80405194;                 // last contact was ground
+extern U32 lbl_80405184, lbl_80405188, lbl_80405190;   // result flags
+Hold* fn_801785D4(Trail*);
+void fn_8017854C(Trail*, float, char*);
+void fn_801783F4(Trail*, float, char*, int);
+int fn_801797C4(Trail*, int, int, Result*);
+void fn_80177E48(Trail*, float, int);
+void fn_80177F34(Trail*, float, int);
+void fn_80177C6C(Trail*, char*);
+float fn_8018D25C(float);                // cos
+}
+static inline float X(const Vec3f& v) { return v.x; }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline Vec3f& Self(Vec3f& v) { return v; }
+static inline void SetCross(Vec3f& r, const Vec3f& a, const Vec3f& b)
+{
+    r.Set(Y(a) * Z(b) - Y(b) * Z(a), -(X(a) * Z(b) - X(b) * Z(a)), X(a) * Y(b) - X(b) * Y(a));
+}
+static inline Vec3f Cross(const Vec3f& a, const Vec3f& b) { Vec3f r; SetCross(r, a, b); return r; }
+// Ends the current combo at a contact and records the contact (tangent = up projected off the axis `axis`, normal,
+// point) in globals. Ground (normal within 90 degrees of the axis and not forced off by `wall`) -> the score of the
+// combos from fn_801797C4 (flag lbl_80405190 when positive); wall -> flags lbl_80405184 | lbl_80405188, trick 0x1006
+// and the bounce factor -2 * (normal . axis - 1).
+extern "C" void fn_801791CC(Trail* s, float dt, Result* out, char* pad, Vec3f* pos, Vec3f* nrm, Vec3f* at, Vec3f* axis, int wall)
+{
+    memset(out, 0, sizeof(Result));
+    if (s->cur) {
+        if (s->cur->kind == 5 && s->m4) return;
+        int done = 0;
+        if (s->cur->kind == 5) {
+            Hold* h = fn_801785D4(s);
+            if (!h || h->time == 0.0f) {
+                fn_8017854C(s, dt, pad);
+                done = 1;
+            }
+        }
+        if (!done) fn_801783F4(s, dt, pad, 1);
+    }
+    Vec3f v;
+    Vec3f up(0.0f, 1.0f, 0.0f);
+    v = Cross(*axis, Cross(*axis, up));
+    float l = v.Length();
+    v *= 1.0f / l;
+    lbl_803C6490 = v;
+    lbl_803C649C = *nrm;
+    lbl_803C64A8 = *at;
+    int ground = (*nrm * *axis).Ref().Sum() >= fn_8018D25C(lbl_80406F88 * 90.0f);
+    if (wall) ground = 0;
+    lbl_80405194 = ground;
+    if (s->holds) out->score = fn_801797C4(s, ground, 1, out);
+    if (ground) {
+        if (out->score > 0) out->flags |= lbl_80405190;
+    } else {
+        out->score = 0;
+        out->flags |= lbl_80405184;
+        out->flags |= lbl_80405188;
+        float d = (*nrm * *axis).Ref().Sum();
+        out->trick = 0x1006;
+        out->bounce = (d - 1.0f) * -2.0f;
+    }
+    fn_80177E48(s, 0.0f, 2);
+    fn_80177F34(s, 0.0f, 2);
+    fn_80177C6C(s, pad);
+}
