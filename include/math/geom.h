@@ -28,6 +28,7 @@ float acosf(float);
 
 // Scalars
 inline float Abs(float f) { return __builtin_fabsf(f); }
+inline bool Near(float a, float b, float e) { return Abs(a - b) < e; }
 inline float Min(float a, float b) { if (a < b) return a; return b; }
 inline float Max(float a, float b) { if (a > b) return a; return b; }
 inline float Max(float a, float b, float c) { return Max(a, Max(b, c)); }

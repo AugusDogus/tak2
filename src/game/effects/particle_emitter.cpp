@@ -126,7 +126,13 @@ extern "C" unsigned ParticleEmitter__Create(const char* name, const Vec3f* ancho
     return id;
 }
 
-static inline float UnpackS16(float max) { return max * (1.0f / 32767.0f); }
+
+static inline float ScaleS16(float max) { return max * (1.0f / 32767.0f); }
+static inline float UnpackS16(S16 v, float max)
+{
+    float f = v;
+    return f * ScaleS16(max);
+}
 
 // Creates an emitter from its definition in a library and returns its id, or 0. axis is that of the orbit, 0 for y.
 extern "C" unsigned Emitter__CreateFromDef(int library, int index, const Vec3f* anchor, const Vec3f* vel, const Vec3f* aim, int liveDir, const Vec3f* axis, int ownPos,
@@ -160,7 +166,7 @@ extern "C" unsigned Emitter__CreateFromDef(int library, int index, const Vec3f* 
     Emitter* e = gParticleSystem.GetEmitter(id);
     if (e->vel && (def->flags & kEmitterDefNeedsSpeed)) e->flags |= kEmitterNeedsSpeed;
     if (def->type == kEmitterOrbit || def->type == kEmitterOrbit4)
-        Emitter__SetSpinParams(id, (float)def->orbitRadius * (50.0f / 255.0f), (float)def->orbitSpeed * UnpackS16(Rad(10000.0f)), axis);
+        Emitter__SetSpinParams(id, (float)def->orbitRadius * (50.0f / 255.0f), UnpackS16(def->orbitSpeed, Rad(10000.0f)), axis);
     return id;
 }
 
@@ -423,9 +429,10 @@ extern "C" void Emitter__Update(Emitter* e)
                     NormFast(side);
                     side = side * kQuarterTurnY;
                     leftDir = side;
+                    float narrow = 0.1f;
                     leftDir.y += 0.7f;
-                    side.x *= 0.1f;
-                    side.z *= 0.1f;
+                    side.x *= narrow;
+                    side.z *= narrow;
                     NormFast(leftDir);
                     rightDir.Set(-leftDir.x, leftDir.y, -leftDir.z);
                 } else {

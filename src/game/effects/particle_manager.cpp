@@ -321,7 +321,7 @@ extern "C" void ParticleMgr__Update()
     if (gParticleSystem.paused || !gParticleSystem.enabled) return;
     gParticleSystem.dt = gTime.dt;
     gParticleSystem.realDt = RealFrameTime(gTime);
-    if (__builtin_fabsf(gParticleSystem.dt) < 1e-7f) return;
+    if (Near(gParticleSystem.dt, 0.0f, 1e-7f)) return;
     gParticleSystem.updating = 1;
     int i;
     Particle* p;

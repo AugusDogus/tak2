@@ -48,7 +48,6 @@ static inline Vec3f CrossOf(const Vec3f& a, const Vec3f& b)
     Self(r).Set(x, b.x * a.z - a.x * b.z, a.x * b.y - b.x * a.y);
     return r;
 }
-static inline bool Near(float a, float b, float e) { return Abs(a - b) < e; }
 
 // Rotation about z, then x, then y, by angles in degrees.
 static inline void SetEulerDegrees(Mtx44& m, const Vec3f& a)

@@ -30,9 +30,9 @@ void LightMgr__Update(LightMgr* self)
 {
     if (!self->IsActive()) return;
     SceneLights__RemoveAllLights();
-    updateTime += (float)gTime.delta * 0.001f;
     Light* brightest = 0;
     float most = 0.0f;
+    updateTime += (float)gTime.delta * 0.001f;
     unsigned i;
     for (i = 0; i < self->count; i++) {
         Light* light = self->lights[i];

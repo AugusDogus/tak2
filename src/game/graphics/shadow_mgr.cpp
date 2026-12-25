@@ -349,9 +349,9 @@ extern "C" void ShadowMgr__ProjectShadows(Scene* scene)
             TexBind__Lock(-1);
             Mtx44 projection;
             Mtx34 lightProjection;
+            float aspect = 1.0f;
             float angle = atanf(s->instance->radius * 2.0f * (1.0f / kShadowDistance));
             float fov = angle * kRadToDeg;
-            float aspect = 1.0f;
             C_MTXLightPerspective(&lightProjection, fov, aspect, 0.5f, -0.5f, 0.5f, 0.5f);
             SetFromMtx34(projection, lightProjection);
             MatrixStack__MultMatrix(&projection);

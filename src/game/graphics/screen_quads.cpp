@@ -498,6 +498,7 @@ extern "C" void EffectHandle__UpdateProfilerBars()
             for (i = 0; i < gScreenQuads.profilerBarCount; i++) EffectHandle__Release(gScreenQuads.profilerBars[i]);
             MemFree(gScreenQuads.profilerBars);
         }
+        const float top = 0.04f;
         gScreenQuads.profilerBarCount = count;
         gScreenQuads.profilerBars = (S32*)MemAlloc(count * sizeof(S32), 8);
         SetX(corners[0], 0.13f);
@@ -508,7 +509,7 @@ extern "C" void EffectHandle__UpdateProfilerBars()
         SetZ(corners[1], 0.0f);
         SetZ(corners[2], 0.0f);
         SetZ(corners[3], 0.0f);
-        float y = 0.04f;
+        float y = top;
         for (i = 0; i < count; i++) {
             SetY(corners[0], y);
             SetY(corners[1], y);

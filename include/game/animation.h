@@ -58,12 +58,13 @@ struct AnimSample {
     F32 rot[4];                     // quaternion
 
     AnimSample() {}
-    AnimSample(const Vec3f& p, const Vec3f& s, const Vec3f& axis, float w)
+    // Without a movement: the position is 0, the scale s, no rotation.
+    explicit AnimSample(float s)
     {
-        pos = p;
-        scale = s;
-        *(Vec3f*)rot = axis;
-        rot[3] = w;
+        pos.Set(0.0f, 0.0f, 0.0f);
+        scale.Set(s, s, s);
+        ((Vec3f*)rot)->Set(0.0f, 0.0f, 0.0f);
+        rot[3] = 1.0f;
     }
 };
 SIZE_CHECK(AnimSample, 0x28);

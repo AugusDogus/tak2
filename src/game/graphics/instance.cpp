@@ -147,7 +147,7 @@ void RenderInstance__SelectLod(Instance* self, float distance, S32* level, F32* 
         return;
     }
     *level = 0;
-    if (Abs(self->fadeDistance) >= 1e-7f) {
+    if (!Near(self->fadeDistance, 0.0f, 1e-7f)) {
         if (self->fadeDistance > 0.0f) {
             lo = self->fadeDistance;
             if (distance < lo) {
