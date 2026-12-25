@@ -12785,6 +12785,74 @@ libc/vfiprintf.c:
 
 libc/strtol.c:
 	.text       start:0x8019413C end:0x80194324
+libc/isdigit.c:
+	.text       start:0x80194324 end:0x80194338
+
+libc/isspace.c:
+	.text       start:0x80194338 end:0x8019434C
+
+libc/errno.c:
+	.text       start:0x8019434C end:0x80194354
+
+libc/locale.c:
+	.text       start:0x80194354 end:0x80194384
+	.rodata     start:0x803781A8 end:0x80378200
+	.sdata      start:0x80405444 end:0x80405458
+
+libc/math_support.c:
+	.text       start:0x80194384 end:0x80194C98
+	.rodata     start:0x80378200 end:0x803782E0
+	.sdata2     start:0x80406AC0 end:0x80406B40
+
+libc/impure.c:
+	.rodata     start:0x803782E0 end:0x803782E4
+	.data       start:0x803A3DF4 end:0x803A40F8
+	.sdata      start:0x80405458 end:0x80405460
+
+libc/fread.c:
+	.text       start:0x80194C98 end:0x80194DA4
+
+libc/refill.c:
+	.text       start:0x80194DA4 end:0x80194F38
+
+libc/ungetc.c:
+	.text       start:0x80194F38 end:0x801950BC
+	.rodata     start:0x803782E4 end:0x80378328
+
+libc/memchr.c:
+	.text       start:0x801950BC end:0x8019517C
+
+libc/fflush.c:
+	.text       start:0x8019517C end:0x80195270
+
+libc/findfp.c:
+	.text       start:0x80195270 end:0x801953A4
+	.rodata     start:0x80378328 end:0x80378354
+	.bss        start:0x803D0E84 end:0x803D1250
+
+libc/fwalk.c:
+	.text       start:0x801953A4 end:0x80195424
+
+libc/makebuf.c:
+	.text       start:0x80195424 end:0x801954FC
+
+libc/stdio.c:
+	.text       start:0x801954FC end:0x8019565C
+
+libc/closer.c:
+	.text       start:0x8019565C end:0x801956AC
+
+libc/fstatr.c:
+	.text       start:0x801956AC end:0x80195704
+
+libc/lseekr.c:
+	.text       start:0x80195704 end:0x8019575C
+
+libc/readr.c:
+	.text       start:0x8019575C end:0x801957B4
+
+libc/writer.c:
+	.text       start:0x801957B4 end:0x8019580C
 
 dolphin/base/PPCArch.c:
 	.text       start:0x80196DFC end:0x80196F10
@@ -28113,3 +28181,41 @@ dolphin/card/CARDUnlock.c:
 
 dolphin/card/CARDRdwr.c:
 	.text       start:0x8031CD80 end:0x8031D000
+libc/tolower.c:
+	.text       start:0x8030BEDC end:0x8030BEF8
+
+libc/fclose.c:
+	.text       start:0x8030BEF8 end:0x8030BFB0
+
+libc/fputs.c:
+	.text       start:0x8030BFB0 end:0x8030C008
+
+libc/fvwrite.c:
+	.text       start:0x8030C008 end:0x8030C384
+
+libc/vprintf.c:
+	.text       start:0x8030C384 end:0x8030C3B8
+
+libc/vsprintf.c:
+	.text       start:0x8030C3B8 end:0x8030C414
+
+libc/wsetup.c:
+	.text       start:0x8030C414 end:0x8030C4FC
+
+libc/atexit.c:
+	.text       start:0x8030C4FC end:0x8030C594
+
+libc/rand.c:
+	.text       start:0x8030C594 end:0x8030C5B8
+
+libc/strchr.c:
+	.text       start:0x8030C630 end:0x8030C6CC
+
+libc/strlwr.c:
+	.text       start:0x8030C6CC end:0x8030C710
+
+libc/strncmp.c:
+	.text       start:0x8030C710 end:0x8030C7F0
+
+libc/strrchr.c:
+	.text       start:0x8030C7F0 end:0x8030C83C

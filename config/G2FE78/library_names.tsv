@@ -968,3 +968,6 @@ __CARDVendorID	lbl_80405A68
 __CARDPermMask	lbl_80405A6A
 _mbtowc_r	fn_8018F7C4
 _ctype_	lbl_803780A4
+_ctype_	lbl_803780A4
+_sn_iobf	lbl_803D0E84
+_sn_stat_g	lbl_803D1244
