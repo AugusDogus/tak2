@@ -619,24 +619,12 @@ static inline int SpheresTouch(ObbObbPair& pair)
     return pair.spheresHit;
 }
 
-// Moves the size of the head toward its rest size, like on a spring. From 8 times the normal size on it drops to a tenth.
-static inline void UpdateHeadScale(CAvatar* self)
-{
-    self->headScaleSpeed += (self->headScale - self->headScaleRest) * -0.2f + self->headScaleSpeed * -0.1f;
-    self->headScale += self->headScaleSpeed;
-    if (self->headScale >= 8.0f) {
-        self->headScaleRest = 0.1f;
-        self->headScale = 0.1f;
-        self->headScaleSpeed = 0.0f;
-    }
-}
-
 // After the steps: size of the head, health shown by the texture of the feathers, end of the time without collision
 // with an actor, the place of the carried actor, light from the ground, and the point before the camera.
 void CAvatar::PostUpdate()
 {
     if (!inWorld) return;
-    UpdateHeadScale(this);
+    UpdateHeadScale();
     Bone* head = CActor__GetBoneByName(this, "head");
     if (head) Bone__SetScale((Bone*)head, headScale);
     CAvatar__UpdateTether(this);

@@ -26,10 +26,10 @@ static inline int NumPlayers(const CWorld* world) { return world->setup->numPlay
 CZipline::CZipline() : CSimple(*kClass_Zipline) {}
 
 // A setting that is missing leaves the default.
-#define READ_SETTING(name, key, setter) \
+#define READ_SETTING(name, key, statement) \
     { \
         float value = Attr__ReadFloat(&gAttrReader, name, key); \
-        if (value != kNoSetting) setter(value); \
+        if (value != kNoSetting) statement; \
     }
 
 // Reads the settings of the section zipline_info and hangs the rope between the object and the named point or instance.
@@ -49,13 +49,13 @@ int CZipline::Setup()
     if (hasAttributes) {
         PropertyStream__OnRead(&gAttrReader);
         AttribReader_BeginSection(&gAttrReader, "zipline_info");
-        READ_SETTING("zipline_max_sag", "max_sag", chain.SetMaxSag)
-        READ_SETTING("zipline_max_sag_start", "max_sag_start", chain.SetMaxSagStart)
-        READ_SETTING("zipline_max_sag_end", "max_sag_end", chain.SetMaxSagEnd)
-        READ_SETTING("zipline_tautness", "tautness", chain.SetTautness)
-        READ_SETTING("zipline_damping", "damping", chain.SetDamping)
-        READ_SETTING("zipline_obb_width", "obb_width", chain.SetObbWidth)
-        READ_SETTING("zipline_transfer_point", "transfer_point", chain.SetTransferPoint)
+        READ_SETTING("zipline_max_sag", "max_sag", chain.SetMaxSag(value))
+        READ_SETTING("zipline_max_sag_start", "max_sag_start", chain.SetMaxSagStart(value))
+        READ_SETTING("zipline_max_sag_end", "max_sag_end", chain.SetMaxSagEnd(value))
+        READ_SETTING("zipline_tautness", "tautness", chain.SetTautness(value))
+        READ_SETTING("zipline_damping", "damping", chain.SetDamping(value))
+        READ_SETTING("zipline_obb_width", "obb_width", chain.SetObbWidth(value * 0.5f))
+        READ_SETTING("zipline_transfer_point", "transfer_point", chain.SetTransferPoint(value * 0.01f))
         // Finds the string in the table, but never stores its number.
         char* pitchName = Attr__ReadString(&gAttrReader, "zipline_pitch", "pitch");
         if (pitchName) {

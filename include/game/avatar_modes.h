@@ -9,6 +9,7 @@
 #include "game/actor.h"
 #include "game/array.h"
 #include "game/camera.h"
+#include "game/engine.h"
 #include "game/functor.h"
 #include "game/query.h"
 #include "game/surface_pairs.h"
@@ -1858,6 +1859,15 @@ public:
     void ComputeFloorHeight() asm("AvatarModeRoam__ComputeFloorHeight");
     void ComputeCeilingHeight() asm("AvatarModeRoam__ComputeCeilingHeight");
     void ComputeControl() asm("AvatarModeRoam__ComputeControl");
+#ifdef UNIT_COPIES       // see game/unit.h
+    // Retail has the constants of these members; its linker dropped the code, which is a guess here.
+    void Dropped1(Vec3f* out) { out->x = 1.0f; out->y = 0.0f; }
+    void Dropped2(F32* out) { out[0] = 5.0f; out[1] = 0.25f; out[2] = 8.0f; out[3] = 2.0f; }
+    int Dropped3(float speed) { return speed < 5.0f && (__builtin_fabsf(speed) < 1e-07f || speed > 0.0f); }
+    void Dropped4(Vec3f* out) { out->x = 1.0f; out->y = 0.0f; }
+    int Dropped5(const Vec3f& v) { return v.x > 0.0f; }
+    int Dropped6(const Vec3f& v) { return v.y > 0.0f; }
+#endif
 };
 SIZE_CHECK(AvatarModeRoam, 0x2A7C);
 #ifdef UNIT_COPIES       // see game/unit.h
@@ -2669,6 +2679,15 @@ public:
 
     void ComputeHit() asm("AvatarModeFloat__ComputeHit");
     void ComputeRiverDistance() asm("AvatarModeFloat__ComputeRiverDistance");
+
+    // Force for one frame that changes the speed like v would in a thirtieth of a second.
+    void Push(const Vec3f& v) { body.force += v * 0.03333f * (1.0f / gTime.dt); }
+    void Push(const Vec3f& v, float dt) { body.force += v * 0.03333f * (1.0f / dt); }
+#ifdef UNIT_COPIES       // see game/unit.h
+    // Retail has the constants of these members; its linker dropped the code, which is a guess here.
+    void Dropped1(const Vec3f& v) { body.velocity += v * 0.03333f * (1.0f / gTime.dt); }
+    void Dropped2(const Vec3f& v, float dt) { body.velocity += v * 0.03333f * (1.0f / dt); }
+#endif
 };
 SIZE_CHECK(AvatarModeFloat, 0x558);
 #ifdef UNIT_COPIES       // see game/unit.h
@@ -2755,6 +2774,10 @@ public:
     virtual AvatarState* Continue();                                        // slot 9, 0x80125D98
     virtual int GetSaveSize();                                              // slot 12, 0x80128E78
     virtual int Save(void* data, int save);                                 // slot 13, 0x80128E98
+#ifdef UNIT_COPIES       // see game/unit.h
+    // Retail has the constants of these members; its linker dropped the code, which is a guess here.
+    int Dropped(float x) { return x > 0.0f; }
+#endif
 };
 SIZE_CHECK(AvatarModeLedge, 0x194);
 #ifdef UNIT_COPIES       // see game/unit.h
@@ -2986,6 +3009,11 @@ public:
     virtual AvatarState* Continue();                                        // slot 9, 0x80182C48
     virtual int GetSaveSize();                                              // slot 12, 0x80177A9C
     virtual int Save(void* data, int save);                                 // slot 13, 0x80177AD0
+#ifdef UNIT_COPIES       // see game/unit.h
+    // Retail has the constants of these members; its linker dropped the code, which is a guess here.
+    int Dropped1(float x) { return x > 0.0f; }
+    int Dropped2(float x) { return x < 0.0f; }
+#endif
 };
 SIZE_CHECK(AvatarModeBoard, 0xD18);
 #ifdef UNIT_COPIES       // see game/unit.h

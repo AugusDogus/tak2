@@ -496,7 +496,7 @@ extern "C" void FollowCamera__Turn(FollowCamera* self, Vec3f*, float rate, float
 extern "C" void FollowCamera__OnTestAction(FollowCamera*) {}
 
 #ifdef WHOLE_UNIT
-extern "C" float FollowCamera__Dropped2(float turn) { return turn < 0.0f ? -1.0f : 1.0f; }
+extern "C" float FollowCamera__Dropped2(float turn) { return turn < -1.0f ? -1.0f : turn > 1.0f ? 1.0f : turn; }
 #endif
 
 // Heading in degrees, -180 to 180, of the way from a point to (x, z). Returns 0 and leaves *heading alone if they are the same.

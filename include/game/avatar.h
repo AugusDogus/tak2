@@ -365,6 +365,24 @@ public:
 
     AvatarValueTable& Values() { return (AvatarValueTable&)isOnGround; }
     AvatarMode* CurrentMode() { return modes[mode]; }
+#ifdef UNIT_COPIES       // see game/unit.h
+    // Retail has the constants of these members; its linker dropped the code, which is a guess here.
+    static bool Dropped1(float f) { return __builtin_fabsf(f) >= 1e-7f; }
+#endif
+    // Moves the size of the head toward its rest size, like on a spring. From 8 times the normal size on it drops to a tenth.
+    void UpdateHeadScale()
+    {
+        headScaleSpeed += (headScale - headScaleRest) * -0.2f + headScaleSpeed * -0.1f;
+        headScale += headScaleSpeed;
+        if (headScale >= 8.0f) {
+            headScaleRest = 0.1f;
+            headScale = 0.1f;
+            headScaleSpeed = 0.0f;
+        }
+    }
+#ifdef UNIT_COPIES
+    void Dropped2() { headScale = 1.0f; headScaleSpeed = 0.0f; }
+#endif
     // Stands before SetBounds, otherwise the compiler does not inline it there.
     static void UpdateRadius(ObbShape& b) { b.radius = b.box.hi.Length(); }
     // Makes the box reach from lo to hi, in the space of the avatar.
@@ -388,6 +406,9 @@ public:
             state = modes[i]->Continue();
         }
     }
+#ifdef UNIT_COPIES
+    int Dropped3() { return health > 0.0f; }
+#endif
 };
 SIZE_CHECK(CAvatar, 0x6758);
 OFFSET_CHECK(CAvatar, footprints, 0x200);

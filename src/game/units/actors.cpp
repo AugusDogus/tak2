@@ -1,6 +1,8 @@
 // The order of the headers is that of the vtables of their classes, from the last one to the first.
 #include "game/inline/new.h"
 #include "game/actor_sound.h"
+#include "game/actor_base.h"
+#include "game/contact_list.h"
 #include "game/inline/actor.h"
 #include "game/inline/sound_driver.h"
 #include "game/inline/frame.h"

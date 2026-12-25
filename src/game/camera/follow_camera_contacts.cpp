@@ -14,6 +14,7 @@ static inline int IsHidden(CStageEntity* entity) { return ((CActor*)entity)->ts-
 #ifdef WHOLE_UNIT
 extern "C" float FollowCamera__Dropped4(const TerrainTriangle* triangle)
 {
+    if (!triangle) return 0.0f;
     float shade = 1.0f;
     if (triangle->HasColor()) shade = triangle->Shade();
     return shade;

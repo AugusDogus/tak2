@@ -1,4 +1,5 @@
 // The vtables stand in reverse order of the classes: those of the movers and the rope before the queries of the headers below.
+#include "game/contact_list.h"
 #include "game/floater.h"
 #include "game/rope.h"
 #include "game/inline/sound_driver.h"

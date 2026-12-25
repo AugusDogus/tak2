@@ -55,8 +55,6 @@ static inline FloatEmitter* Emitter(AvatarFloatKayakState* s, int i) { return &s
 static inline int CurrentAnimation_FloatStates(CAvatar* avatar) { return ts_GetCurrentScript(avatar->ts, TS_THREAD_ANIM); }
 static inline void SetJump(AvatarFloatKayakState* s, int jumping, float time) { s->jumping = jumping; s->jumpTime = time; }
 static inline void SetDuck(AvatarFloatKayakState* s, int ducking, float time) { s->ducking = ducking; s->duckTime = time; }
-// Force for one frame that changes the speed like v would in a thirtieth of a second.
-static inline void AddImpulse(AvatarModeFloat* mode, const Vec3f& v, float dt) { mode->body.force += v * 0.03333f * (1.0f / dt); }
 static inline void AddForce(AvatarModeFloat* mode, const Vec3f& v) { mode->body.force += v; }
 
 extern "C" {
@@ -354,7 +352,7 @@ void AvatarFloatKayakState__JumpPressed(AvatarFloatKayakState* self)
     if (HasHardSurface(self->mode)) {
         float up = self->mode->tuning->JumpReleaseForceScale;
         body->riding = 1;
-        AddImpulse(self->mode, self->mode->body.surface.ToLocal(Vec3f(0.0f, up, 0.0f)), gTime.dt);
+        self->mode->Push(self->mode->body.surface.ToLocal(Vec3f(0.0f, up, 0.0f)), gTime.dt);
         CActor__SetAnimScriptVarInt(self->avatar, "jumpType", 1, 0);
         AvatarModeFloat__PlayEvent(self->mode, "Float_JumpTrigger", ANIM_JUMP_FloatStates, 0.0f);
         self->jumpTime = 0.0f;
@@ -374,7 +372,7 @@ void AvatarFloatKayakState__JumpReleased(AvatarFloatKayakState* self)
     if (HasHardSurface(self->mode)) return;
     float up = self->jumpTime * self->mode->tuning->JumpReleaseForceScale / self->mode->tuning->MaxJumpPressTime;
     self->mode->body.riding = 1;
-    AddImpulse(self->mode, Vec3f(0.0f, up, 0.0f), gTime.dt);
+    self->mode->Push(Vec3f(0.0f, up, 0.0f), gTime.dt);
     CActor__SetAnimScriptVarInt(self->avatar, "jumpType", 1, 0);
     AvatarModeFloat__PlayEvent(self->mode, "Float_JumpTrigger", ANIM_JUMP_FloatStates, 0.0f);
     self->jumpTime = 0.0f;
@@ -578,11 +576,11 @@ void AvatarFloatKayakState::Step(F32 dt)
     if (!(Abs(dt) < 1e-07f)) {
         if (jumping) {
             if (jumpTime >= mode->tuning->MaxJumpPressTime) AvatarFloatKayakState__JumpReleased(this);
-            else AddImpulse(mode, Vec3f(0.0f, -mode->tuning->JumpHoldForceScale, 0.0f), dt);
+            else mode->Push(Vec3f(0.0f, -mode->tuning->JumpHoldForceScale, 0.0f), dt);
         }
         if (ducking) {
             if (duckTime >= mode->tuning->MaxDuckPressTime) AvatarFloatKayakState__DuckReleased(this);
-            else AddImpulse(mode, Vec3f(0.0f, -mode->tuning->DuckForceScale, 0.0f), dt);
+            else mode->Push(Vec3f(0.0f, -mode->tuning->DuckForceScale, 0.0f), dt);
         }
     }
     AvatarFloatState::Step(dt);

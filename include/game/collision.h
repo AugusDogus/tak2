@@ -259,8 +259,6 @@ SIZE_CHECK(ObbMeshPair, 0xB0);
 OFFSET_CHECK(ObbMeshPair, normalSum, 0x80);
 OFFSET_CHECK(ObbMeshPair, crossings, 0xA8);
 
-#include "game/collision_interface.h"
-
 // Two oriented boxes, vtable 0x803736A8.
 struct ObbObbPair : CollisionPair {
     GP(ObbShape) a;             // 0x18
@@ -424,6 +422,8 @@ public:
 };
 SIZE_CHECK(CStageTerrain, 0x1050);
 OFFSET_CHECK(CStageTerrain, mesh, 0x34);
+
+#include "game/collision_interface.h"
 
 // The static boxes near the entity that asks, one shape after the other, vtable 0x8037FCE8 (descriptive name).
 class FoundBoxes : public CollisionInterface {

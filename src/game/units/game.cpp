@@ -30,9 +30,11 @@
 #include "game/missile.h"
 #include "game/level_script.h"
 #include "game/dinky_hud.h"
-// Nothing here calls the functions of this one, but the 13 constants in them count: the number of constants before the first file
-// decides the order of two loads in AudioOptionsMenu::Setup. It is retail's with 3 fewer to 12 more of them than now.
+// Nothing in the first files uses these three, but the 30 constants in their inline functions count: the number of constants before a
+// function decides the order of two loads in AudioOptionsMenu::Setup. Retail's order comes with 28 to 36 more than without them.
 #include "game/spatial_tree.h"
+#include "game/pair_tests.h"
+#include "game/vehicle.h"
 
 #include "game/level/cutscene_commands.cpp"
 #include "game/level/cutscene_commands_2.cpp"

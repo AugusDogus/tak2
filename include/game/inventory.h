@@ -142,6 +142,16 @@ struct AvatarInventory {
         return has;
     }
     float JujuShare(float max) { return slots[AVATAR_ITEM_JUJU].amount / max; }
+#ifdef UNIT_COPIES       // see game/unit.h
+    // Retail has the constants of these members; its linker dropped the code, which is a guess here.
+    int Dropped1() { return slots[AVATAR_ITEM_JUJU].amount < 2000.0f; }
+    void Dropped2() { if (slots[AVATAR_ITEM_JUJU].max > 2000.0f) slots[AVATAR_ITEM_JUJU].max = 2000.0f; }
+    void Dropped3() { if (slots[AVATAR_ITEM_JUJU].max < 1000.0f) slots[AVATAR_ITEM_JUJU].max = 1000.0f; }
+    void Dropped4() { nextTimeA = 1.0f; showTime = 0.0f; }
+    void Dropped5() { nextTimeB = 1.0f; showTime = 0.0f; }
+    bool Dropped6(int item) { return slots[item].amount > 0.0f; }
+    void Dropped7(int item) { slots[item].amount = 0.0f; }
+#endif
 };
 SIZE_CHECK(AvatarInventory, 0x224);
 OFFSET_CHECK(AvatarInventory, rowB, 0x18C);

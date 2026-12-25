@@ -56,8 +56,8 @@ public:
     void SetMaxSagEnd(float v) { maxSagEnd = v; }
     void SetTautness(float v) { tautness = v; }
     void SetDamping(float v) { damping = v; }
-    void SetObbWidth(float v) { obbWidth = v * 0.5f; }
-    void SetTransferPoint(float v) { transferPoint = v * 0.01f; }
+    void SetObbWidth(float v) { obbWidth = v; }
+    void SetTransferPoint(float v) { transferPoint = v; }
     void SetLoaded(int v) { loaded = v; }
     void SetPushStalled(int v) { pushStalled = v; }
     void SetNearLimit(int v) { nearLimit = v; }

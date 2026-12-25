@@ -1,3 +1,4 @@
+#include "game/contact_list.h"           // first, for the order of the vtables
 #include "game/inline/sound_driver.h"
 #include "game/inline/new.h"
 #include "game/inline/frame.h"
