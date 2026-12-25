@@ -4,50 +4,24 @@
 #include "game/actor.h"
 #include "game/collision.h"
 #include "game/engine.h"
-#include "game/offset.h"
 #include "game/pool.h"
 #include "game/rigid_body.h"
 #include "game/inline/placement_new.h"
+#include "game/inline/protagonist_group.h"
+#include "game/inline/protagonists.h"
 
-extern "C" char ProtagonistGroup__vtable[], ProtagonistNode__vtable[];     // vtables of ProtagonistGroup and ProtagonistNode
-
-inline ProtagonistList::~ProtagonistList() {}
-
-static inline CProtagonist* ActorOf(ActorListNode* node) { return (CProtagonist*)(CActor*)node->actor; }
-static inline int HasAny(U32 bits, U32 mask)
+ProtagonistNode::ProtagonistNode(CActor* actor, ActorList* list) : ActorListNode(actor, list)
 {
-    int any = 1;
-    if (!(bits & mask)) any = 0;
-    return any;
-}
-// Area that the actor can reach in this frame, set by UpdateReach.
-static inline const RectXZ& Reach(ProtagonistNode* node) { return ActorOf(node)->reach; }
-// Compares the centres of two areas along x (axis 0) or z (axis 1).
-static inline int CompareCenters(const RectXZ& a, const RectXZ& b, int axis)
-{
-    float d;
-    if (axis == 0) d = (a.minX + a.maxX) * 0.5f - (b.minX + b.maxX) * 0.5f;
-    else d = (a.minZ + a.maxZ) * 0.5f - (b.minZ + b.maxZ) * 0.5f;
-    if (d > 0.0001f) return 1;
-    if (d < -0.0001f) return -1;
-    return 0;
-}
-
-extern "C" ProtagonistNode* Attachment__Construct(ProtagonistNode* self, CActor* actor, ActorList* list)
-{
-    ActorNode__ctor(self, actor, list);
-    self->prev = 0;
-    OFF(char*, self, 0x18) = ProtagonistNode__vtable;
-    self->next = 0;
-    self->subgroup = 0;
-    self->onFree = 0;
-    self->group = 0;
-    self->links.parent = 0;
-    self->links.prev = 0;
-    self->links.next = 0;
-    self->links.child = 0;
-    self->pending = self->links;
-    return self;
+    prev = 0;
+    next = 0;
+    subgroup = 0;
+    onFree = 0;
+    group = 0;
+    links.parent = 0;
+    links.prev = 0;
+    links.next = 0;
+    links.child = 0;
+    pending = links;
 }
 
 // Takes the actor out of the pending and the current tree. The actors on it lose their parent;
@@ -116,27 +90,9 @@ void Attachment__Commit(ProtagonistNode* self)
     if (changed) ActorOf(self)->OnParentChanged();
 }
 
-extern "C" ProtagonistGroup* ProtagonistGroup__Construct(ProtagonistGroup* self)
-{
-    OFF(char*, self, 0) = ProtagonistGroup__vtable;
-    new (&self->nodes) NodePool<ProtagonistNode>(64, 0);
-    new (&self->sweep) ProtagonistSweep;
-    new (&self->others) ProtagonistList(self);
-    new (&self->avatars) ProtagonistList(self);
-    new (&self->subgroups) List<ProtagonistSubgroup>(0);
-    new (&self->subgroupPool) NodePool<ProtagonistSubgroup>(16, 16);
-    return self;
-}
+ProtagonistGroup::ProtagonistGroup() : others(&nodes), avatars(&nodes), subgroups(0), subgroupPool(16, 16) {}
 
-extern "C" void ProtagonistGroup__Destroy(ProtagonistGroup* self, int flags)
-{
-    self->subgroupPool.~NodePool();
-    self->subgroups.~List();
-    self->avatars.ProtagonistList::~ProtagonistList();
-    self->others.ProtagonistList::~ProtagonistList();
-    self->nodes.~NodePool();
-    if (flags & 1) delete (void*)self;
-}
+ProtagonistGroup::~ProtagonistGroup() {}
 
 // Empty in the release version.
 extern "C" void ProtagonistGroup__InitStageTimingBars(ProtagonistGroup* self) {}
@@ -163,7 +119,7 @@ static inline void Insert(ProtagonistSweep& sweep, ProtagonistNode* node)
             continue;
         }
         ProtagonistNode* n = sweep.head[k];
-        while (n && CompareCenters(Reach(n), Reach(node), k) > 0) n = n->nextSorted[k];
+        while (n && ProtagonistNode::CompareCenters(n->Reach(), node->Reach(), k) > 0) n = n->nextSorted[k];
         if (!n) sweep.Append(node, k);
         else sweep.InsertBefore(n, node, k);
     }
@@ -256,7 +212,7 @@ extern "C" void ProtagonistGroup__MakeSubgroups(ProtagonistGroup* self, float dt
             sorted = 1;
             ProtagonistNode* m = sweep.head[k];
             while (m && m->nextSorted[k]) {
-                if (CompareCenters(Reach(m), Reach(m->nextSorted[k]), k) > 0) {
+                if (ProtagonistNode::CompareCenters(m->Reach(), m->nextSorted[k]->Reach(), k) > 0) {
                     sweep.Swap(m, k);
                     sorted = 0;
                 } else {
@@ -301,7 +257,7 @@ static inline ProtagonistSubgroup* Take(NodePool<ProtagonistSubgroup>& pool) { r
 ProtagonistSubgroup* ProtagonistGroup__AddSubgroup(ProtagonistGroup* self)
 {
     ProtagonistSubgroup* g = Take(self->subgroupPool);
-    if (g) g = new (g) ProtagonistSubgroup(self);
+    if (g) g = new (g) ProtagonistSubgroup(&self->nodes);
     if (g) {
         self->subgroups.AddTail(g);
         g->frame = gTime.frame;
@@ -360,7 +316,7 @@ static inline int OverlapAcross(const RectXZ& a, const RectXZ& b, int axis)
 static inline int ReachesAcross(ProtagonistNode* n, ProtagonistNode* other, int axis)
 {
     if (!other) return 0;
-    return OverlapAcross(Reach(n), Reach(other), axis);
+    return OverlapAcross(n->Reach(), other->Reach(), axis);
 }
 
 // Moves a node and all that it can touch, directly or through others, from one queue to the other. What is attached to the
@@ -392,25 +348,25 @@ int ProtagonistGroup__CollectTouching(ProtagonistGroup* self, ProtagonistNode* n
     // Each sorted list is left at the first area that lies beyond this one.
     n = node->nextSorted[0];
     if (n) do {
-        if (Reach(node).maxX <= Reach(n).minX) break;
+        if (node->Reach().maxX <= n->Reach().minX) break;
         if (n->mark && CanCollide(actor, ActorOf(n)) && ReachesAcross(node, n, 0)) VISIT(n)
         n = n->nextSorted[0];
     } while (n);
     n = node->nextSorted[1];
     if (n) do {
-        if (Reach(node).maxZ <= Reach(n).minZ) break;
+        if (node->Reach().maxZ <= n->Reach().minZ) break;
         if (n->mark && CanCollide(actor, ActorOf(n)) && ReachesAcross(node, n, 1)) VISIT(n)
         n = n->nextSorted[1];
     } while (n);
     n = node->prevSorted[0];
     if (n) do {
-        if (Reach(node).minX >= Reach(n).maxX) break;
+        if (node->Reach().minX >= n->Reach().maxX) break;
         if (n->mark && CanCollide(actor, ActorOf(n)) && ReachesAcross(node, n, 0)) VISIT(n)
         n = n->prevSorted[0];
     } while (n);
     n = node->prevSorted[1];
     if (n) do {
-        if (Reach(node).minZ >= Reach(n).maxZ) break;
+        if (node->Reach().minZ >= n->Reach().maxZ) break;
         if (n->mark && CanCollide(actor, ActorOf(n)) && ReachesAcross(node, n, 1)) VISIT(n)
         n = n->prevSorted[1];
     } while (n);

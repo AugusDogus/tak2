@@ -7,13 +7,14 @@
 #include "game/files.h"
 #include "game/model.h"
 #include "game/script.h"
+#include "game/inline/actor.h"
 
 enum { kMixerEntries = 7 };
 
-extern "C" {
-void* memset(void*, int, unsigned);
+extern "C" void* memset(void*, int, unsigned);
 
-}
+S32 gActorSerial = 0;
+S32 gEventActorRemoved = 0;
 
 CActor::CActor(const TypeId& id) : CStageEntity(id) { CActor__Construct(this); }
 
@@ -181,8 +182,7 @@ void CActor__ResetPlacement(CActor* self)
 {
     self->pos.Zero();
     self->rot.SetIdentity();
-    self->vel.Zero();
-    self->angVel.Zero();
+    self->Stop();
     self->OnMoved();
     self->UpdateInstanceMatrix();
 }
@@ -193,8 +193,7 @@ void CActor::PlaceAt(F32 x, F32 z, F32 yaw)
 {
     pos.Set(x, 0.0f, z);
     rot.SetRotY(yaw);
-    vel.Zero();
-    angVel.Zero();
+    Stop();
     OnMoved();
     UpdateInstanceMatrix();
 }
@@ -207,8 +206,7 @@ void CActor__PlaceEuler(CActor* self, const Vec3f* pos, const Vec3f* angles)
     self->rot.SetRotZ(Rad(angles->z));
     self->rot.RotateX(Rad(-angles->x));
     self->rot.RotateY(Rad(angles->y));
-    ZeroVec(self->vel);
-    ZeroVec(self->angVel);
+    self->Stop();
     self->OnMoved();
     self->UpdateInstanceMatrix();
 }
@@ -218,11 +216,47 @@ void CActor__Place(CActor* self, const Vec3f* pos, const Mtx33* rot)
 {
     self->pos = *pos;
     self->rot.Assign(*rot);
-    ZeroVec(self->vel);
-    ZeroVec(self->angVel);
+    self->Stop();
     self->OnMoved();
     self->UpdateInstanceMatrix();
 }
+
+// Retail has the constants of seven more functions here, which its linker dropped. Their code is a guess.
+
+// Places it at rest, turned about y only.
+void CActor__Dropped1(CActor* self, const Vec3f* pos, float yaw)
+{
+    self->pos = *pos;
+    self->rot.SetRotY(yaw);
+    self->Stop();
+    self->OnMoved();
+    self->UpdateInstanceMatrix();
+}
+
+// Stops it.
+void CActor__Dropped2(CActor* self)
+{
+    self->Stop();
+}
+
+// Shows it at another place and leaves the actor where it is.
+void CActor__Dropped3(CActor* self, const Vec3f* pos, const Mtx33* rot) { self->ts->mtx.Set(*rot, *pos); }
+
+// Sets the rotation to none.
+void CActor__Dropped4(CActor* self)
+{
+    self->rot.SetIdentity();
+    self->UpdateInstanceMatrix();
+}
+
+// Sets the matrix of the instance to none.
+void CActor__Dropped5(CActor* self) { self->ts->mtx.SetIdentity(); }
+
+// The place of the actor as a matrix.
+void CActor__Dropped6(CActor* self, Mtx44* out) { out->Set(self->rot, self->pos); }
+
+// The rotation of the actor as a matrix.
+void CActor__Dropped7(CActor* self, Mtx44* out) { out->Set(self->rot); }
 
 // Loads the animations and up to two scripts for the first two animation threads. Each script starts at its entry, 0xFFFF for
 // none. A null or empty name loads nothing.

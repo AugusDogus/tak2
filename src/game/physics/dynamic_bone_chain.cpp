@@ -1,21 +1,30 @@
 // DynamicBoneChain: creation, the link to the bones of an instance, its tunables, and the reset to the pose of the bones.
-#include "game/chain_params.h"
 #include "game/functions.h"
 #include "game/chain.h"
-#include "game/offset.h"
 #include "game/variables.h"
 
-extern "C" char DynamicBoneChain__vtable[];         // vtable of DynamicBoneChain
+// Bits of ChainNode::controlMask.
+extern const S32 kChainMaskPinned = 1, kChainMaskSpring = 2, kChainMaskGravity = 4, kChainMaskWind = 8, kChainMaskBox = 0x10, kChainMaskNoCollision = 0x20;
 
-// Constructor.
-extern "C" DynamicBoneChain* DynamicBoneChain__Construct(DynamicBoneChain* self)
+// Tuning table of a chain (descriptive name). While ChainVars::chain is set, Register binds the fields of that chain instead of these.
+class DynamicBoneChainParams : public TuningTable {
+public:
+    ChainVars values;         // 0x24
+
+    ChainVars* Settings() { return &values; }
+
+    // slot 0, 0x8025A31C: the destructor
+    virtual void HandleEvent(int id, void* data, CActor* sender);   // slot 1, 0x8025A948
+    virtual void Register();                                        // slot 2, 0x8025A364
+    virtual int GetDataSize();                                      // slot 3, 0x8025A94C
+};
+SIZE_CHECK(DynamicBoneChainParams, 0x7C);
+
+DynamicBoneChain::DynamicBoneChain()
 {
-    BoneChain__ctor(self);
-    OFF(char*, self, 0x34) = DynamicBoneChain__vtable;
-    self->nextChain = 0;
-    self->nodes = 0;
-    self->hook = 0;
-    return self;
+    nextChain = 0;
+    nodes = 0;
+    hook = 0;
 }
 
 DynamicBoneChain::~DynamicBoneChain() { delete[] nodes; }
@@ -165,6 +174,50 @@ extern "C" void DynamicBoneChain__LoadParams(DynamicBoneChain* self)
         Matrix__InvertAffine(&self->box, &self->boxInverse);
     }
 }
+
+// The entries that belong to the whole chain. A macro, because the values are members of two classes.
+#define BIND_CHAIN(o)                                                                                                            \
+    TuningTable__AddFloat(this, &(o)->iterationRate, "IterationRate", 300.0f, 0.0f, 3000.0f, -1);                                            \
+    TuningTable__AddFloat(this, &(o)->globalDamping, "GlobalDamping", 0.97f, 0.0f, 1.0f, -1);                                                \
+    TuningTable__AddVector(this, &(o)->gravity, "Gravity", 0.0f, -9.81f, 0.0f, -50.0f, -50.0f, -50.0f, 50.0f, 50.0f, 50.0f, -1);             \
+    DataVarBool(this, &(o)->interactiveBox, "InteractiveBox", 0, -1);                                                            \
+    TuningTable__AddString(this, (o)->boxParent, "BoxParent", "", 16, -1);                                                       \
+    TuningTable__AddVector(this, &(o)->boxLocation, "BoxLocation", 0.0f, 0.0f, 0.0f, -0.5f, -0.5f, -0.5f, 0.5f, 0.5f, 0.5f, -1);             \
+    TuningTable__AddVector(this, &(o)->boxOrientation, "BoxOrientation", 0.0f, 0.0f, 0.0f, -1.58f, -1.58f, -1.58f, 1.58f, 1.58f, 1.58f, -1); \
+    TuningTable__AddVector(this, &(o)->boxSize, "BoxSize", 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.5f, 0.5f, 0.5f, -1);                        \
+    TuningTable__AddFloat(this, &(o)->constraintScale, "ConstraintScale", 1.0f, 0.0f, 2.0f, -1)
+
+// Binds the values of a chain, or without one those of the table itself, which then has no nodes.
+inline void DynamicBoneChainParams::Register()
+{
+    delete[] values.nodes;
+    DynamicBoneChain* chain = values.chain;
+    if (chain) {
+        char name[100];
+        for (int i = 0; i < chain->count; i++) {
+            sprintf(name, "ControlMask%d", i);
+            if (chain->nodes[i].controlMask == 0) DataVarInt(this, &chain->nodes[i].controlMask, name, kChainGravity, 0, 31, -1);
+            else DataVarInt(this, &chain->nodes[i].controlMask, name, chain->nodes[i].controlMask, 0, 31, -1);
+            sprintf(name, "Mass%d", i);
+            // The file has the mass, the value is 1 / mass.
+            TuningTable__AddReciprocal(this, &chain->nodes[i].invMass, name, 1.0f, 0.0f, 100.0f, -1);
+            sprintf(name, "NaturalFrequency%d", i);
+            TuningTable__AddFloat(this, &chain->nodes[i].naturalFrequency, name, 6.0f, 0.0f, 50.0f, -1);
+            sprintf(name, "DampingFactor%d", i);
+            TuningTable__AddFloat(this, &chain->nodes[i].dampingFactor, name, 1.0f, 0.0f, 3.0f, -1);
+            sprintf(name, "DragCoefficient%d", i);
+            TuningTable__AddFloat(this, &chain->nodes[i].dragCoefficient, name, 0.0f, 0.0f, 5.0f, -1);
+        }
+        BIND_CHAIN(chain);
+    } else {
+        values.count = 0;
+        values.nodes = 0;
+        BIND_CHAIN(&values);
+    }
+}
+
+inline void DynamicBoneChainParams::HandleEvent(int id, void* data, CActor* sender) {}
+inline int DynamicBoneChainParams::GetDataSize() { return sizeof(ChainVars); }
 
 // BoneChain__LinkIfSameRoot for chains with a simulation: keeps nextChain equal to child.
 extern "C" int DynamicBoneChain__LinkIfSameRoot(DynamicBoneChain* self, DynamicBoneChain* other)

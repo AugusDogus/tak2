@@ -2,6 +2,7 @@
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/engine.h"
+#include "game/inline/timing_bars.h"
 
 static inline void DeleteIfUnlisted(CActor* actor)
 {
@@ -118,6 +119,31 @@ void ActorList::Advance()
     }
 }
 
+// The bars of the display "Cast Timings". Retail's linker dropped the function; its code is a guess.
+extern "C" const char* CastTimings__Dropped1(const TimingBar** bars, int* count)
+{
+    static const TimingBar kBars[] = {
+        { "Update       ", 1, 7, 1 },
+        { "Find Tick  ", 1, 7, 1 },
+        { "Control    ", 1, 7, 1 },
+        { "Prep       ", 1, 7, 1 },
+        { "Influence  ", 1, 7, 1 },
+        { "Attempt    ", 1, 7, 1 },
+        { "Resolve    ", 1, 7, 1 },
+        { "Detect   ", 1, 7, 1 },
+        { "Body   ", 1, 7, 1 },
+        { "Terrain", 1, 7, 1 },
+        { "Retry  ", 1, 7, 1 },
+        { "Failure  ", 1, 7, 1 },
+        { "Accept   ", 1, 7, 1 },
+        { "Respond  ", 1, 7, 1 },
+        { "End Frame  ", 1, 7, 1 },
+    };
+    *bars = kBars;
+    *count = sizeof(kBars) / sizeof(kBars[0]);
+    return "Cast Timings";
+}
+
 void ActorList::EndFrame()
 {
     for (ActorListNode* node = head; node; node = node->next) {
@@ -219,5 +245,10 @@ extern "C" void ActorNode__InsertAfter(ActorListNode* self, ActorListNode* after
     if (self->next) self->next->prev = self;
 }
 
-// Constructor of the static object lbl_80405FE4, which nothing else uses.
-extern "C" void fn_8023E708(S32* self) { *self = 0; }
+// Nothing uses the object of this class, whose name is a guess.
+struct ActorListState {
+    S32 value;
+    ActorListState();
+};
+static ActorListState gActorListState;
+ActorListState::ActorListState() { value = 0; }

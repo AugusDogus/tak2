@@ -35,7 +35,7 @@ public:
     F32 scale;                      // 0x18
     Aabb bounds;                    // 0x1C box around the links
 
-    BoneChain() asm("BoneChain__ctor");
+    BoneChain();
     virtual ~BoneChain();                                       // slot 0, 0x8023E73C
     virtual int ClearBones();                                   // slot 1, 0x8023E7CC: also after an error, returns 0
     virtual int AllocateBones(int n);                           // slot 2, 0x8023E884
@@ -151,7 +151,7 @@ public:
     Mtx44 boxInverse;               // 0x138
     F32 constraintScale;            // 0x178 tunable
 
-    DynamicBoneChain() asm("DynamicBoneChain__Construct");
+    DynamicBoneChain();
     virtual ~DynamicBoneChain();                                // slot 0, 0x80248D1C
     virtual int ClearBones();                                   // slot 1, 0x80248D70
     virtual int AllocateBones(int n);                           // slot 2, 0x80248DB8
@@ -192,6 +192,10 @@ public:
         float inv = 1.0f / dt;
         return (links[i].pos - nodes[i].pos).Ref() * inv;
     }
+    // In game/inline/chain.h:
+    float Mass(int i) const;
+    void ClearForces();
+    void CollideAllWithBoxes(Colliders* colliders);
 };
 SIZE_CHECK(DynamicBoneChain, 0x17C);
 OFFSET_CHECK(DynamicBoneChain, nodes, 0x3C);
@@ -211,7 +215,7 @@ public:
     GP(Colliders) colliders;        // 0x184
     S32 disabled;                   // 0x188
 
-    ModelBoneChain() asm("ModelBoneChain__ctor");
+    ModelBoneChain();
     virtual ~ModelBoneChain();                                  // slot 0, 0x8023A1C0
     virtual int HasName(const char* name);                      // slot 5, 0x8023A6E8: also asks the next chain
 
@@ -266,6 +270,7 @@ struct ChainVars {
         count = 0;
         nodes = 0;
     }
+    ~ChainVars() { delete[] nodes; }
 };
 SIZE_CHECK(ChainVars, 0x58);
 

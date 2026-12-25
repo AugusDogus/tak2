@@ -2,9 +2,9 @@
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/pool.h"
-#include "game/query.h"
 #include "game/rigid_body.h"
 #include "game/simple.h"
+#include "game/inline/protagonists.h"
 
 // Result bits of CProtagonist::ResolveContact. Any other bits are only passed on.
 enum {
@@ -13,11 +13,6 @@ enum {
     kResolvedTooFar = 4     // the step was too long
 };
 
-extern "C" {
-extern char PooledObject__vtable[];             // vtable of PooledObject
-extern char Contact__vtable[];             // vtable of Contact
-}
-
 // Not near enough to be updated.
 static inline int IsAsleep(const CSimple* actor)
 {
@@ -25,14 +20,6 @@ static inline int IsAsleep(const CSimple* actor)
     if (actor->skipScatterUpdate || !actor->envActive) asleep = 1;
     return asleep;
 }
-// CProtagonist with the arguments that slot 25 gets here: none.
-class SteppedActor : public CActor {
-public:
-    SteppedActor(const TypeId& id);
-    virtual void Animate(int force);
-    virtual void BeginStep();               // slot 25
-};
-static inline SteppedActor* Stepped(CProtagonist* actor) { return (SteppedActor*)(CActor*)actor; }
 // An inline: written out, the code comes out different.
 static inline void SetStepping(CProtagonist* actor, int stepping) { actor->stepping = stepping; }
 
@@ -57,7 +44,7 @@ void ProtagonistList::Advance()
             if (t > end) t = end;
             float lo = start;
             float hi = t;
-            Stepped(actor)->BeginStep();
+            BeginStep(actor);
             SetStepping(actor, 1);
             float dt;
             for (;;) {
@@ -88,99 +75,6 @@ void ProtagonistList::Advance()
     }
 }
 
-static inline void DeletePooled(PooledObject* p) { if (p) PoolDelete(p); }
-// Contact with an inline destructor (Contact itself only declares its own) and its first stores in the order the code needs.
-struct LocalObject {
-    GP(MarkPool) pool;
-    S32 prevInPool, self, end;
-    GP(char) vtable;
-
-    void* operator new(unsigned n) { return ::operator new(n); }
-    void* operator new(unsigned n, MarkPool* p) throw() { return p->Alloc(n); }
-    LocalObject() {}
-    LocalObject(MarkPool* p) { vtable = PooledObject__vtable; pool = p; }
-    ~LocalObject() { vtable = PooledObject__vtable; }
-};
-struct LocalContact : LocalObject {
-    GP(CStageEntity) a;
-    GP(CStageEntity) b;
-    GP(Touch) touches;
-    GP(PooledListChunk) list;
-    GP(Contact) prev;
-    GP(Contact) next;
-    GP(Contact) chain;
-    S32 owned;
-
-    void Reset()
-    {
-        a = 0;
-        b = 0;
-        touches = 0;
-        list = 0;
-        prev = 0;
-        next = 0;
-        owned = 0;
-    }
-    LocalContact(MarkPool* p) : LocalObject(p)
-    {
-        vtable = Contact__vtable;
-        Reset();
-    }
-    // For new.
-    LocalContact(MarkPool* p, int)
-    {
-        pool = p;
-        vtable = Contact__vtable;
-        Reset();
-    }
-    void Clear()
-    {
-        while (touches) {
-            Touch* t = touches;
-            if (t->owned) {
-                touches = t->next;
-                DeletePooled(t);
-            } else
-                touches = t->next;
-        }
-    }
-    ~LocalContact()
-    {
-        vtable = Contact__vtable;
-        Clear();
-    }
-    void SetChain(Contact* c) { chain = c; }
-    Contact* Chain() const { return chain; }
-};
-SIZE_CHECK(LocalContact, sizeof(Contact));
-
-// The touches of a contact.
-struct TouchList {
-    GP(Touch) head;
-
-    void Remove(Touch* t)
-    {
-        if (t->prev) t->prev->next = t->next;
-        else head = t->next;
-        if (t->next) t->next->prev = t->prev;
-    }
-    // Takes t out of another list and makes it the first one of this list, which belongs to contact.
-    void Take(TouchList* from, Touch* t, Contact* contact, Touch* rest)
-    {
-        from->Remove(t);
-        t->next = rest;
-        t->contact = contact;
-        t->prev = 0;
-        head = t;
-    }
-};
-static inline TouchList* Touches(Contact* c) { return (TouchList*)&c->touches; }
-static inline void SetEntities(Contact* c, CStageEntity* a, CStageEntity* b) { c->a = a; c->b = b; }
-static inline Contact* NewContact(MarkPool* p)
-{
-    if (p) return (Contact*)(void*)new (p) LocalContact(p, 0);
-    return (Contact*)(void*)new LocalContact(p, 0);
-}
 // PoolMark, but Release reads the node once more through a getter, which gives other code in ProtagonistList__ResolveStaticContacts.
 struct StepMark : PoolMark {
     void Release()
@@ -201,10 +95,6 @@ struct StepMark : PoolMark {
         Take(p);
     }
 };
-// The static world and the terrain in place of the other actor of a contact.
-static inline CActor* Statics() { return (CActor*)(CStageEntity*)&gCollision->statics; }
-static inline CActor* Terrain() { return (CActor*)(CStageEntity*)&gCollision->terrain; }
-
 // Lets the actor react to its contacts with the static world and the terrain, up to five times while that moves it. A contact with
 // several touches is split, so that the actor gets one touch at a time. Returns the result bits and all contacts in *out.
 extern "C" unsigned ProtagonistList__ResolveStaticContacts(ProtagonistList*, CProtagonist* actor, GP(PooledListChunk)* out)
@@ -277,9 +167,9 @@ extern "C" void ProtagonistList__ReportContacts(ProtagonistList* self, CProtagon
 // Links the contacts of a with b through Contact::chain and returns the first, 0 if there are none.
 extern "C" Contact* ProtagonistList__ChainContacts(ProtagonistList*, PooledListChunk* contacts, CStageEntity* a, CStageEntity* b)
 {
-    LocalContact first(0);
+    Contact first(0);
     first.SetChain(0);
-    Contact* last = (Contact*)(void*)&first;
+    Contact* last = &first;
     for (Contact* c = contacts->items; c; c = c->next) {
         if (a == c->a && b == c->b) {
             c->chain = 0;

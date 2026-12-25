@@ -1,7 +1,7 @@
 #ifndef GAME_SPATIAL_TREE_H
 #define GAME_SPATIAL_TREE_H
-// The quadtree of the moving entities (SpatialTree in game/collision.h): the steps for one node, and the entries of the entities.
-// collision/spatial_tree.cpp has the steps as recursive functions, CActorMgr__Advance has them inline for the root.
+// The quadtree of the moving entities (SpatialTree in game/collision.h): its nodes, and the entries of the entities. The recursive
+// functions are inline for the root in CActorMgr__Advance.
 #include "game/collision.h"
 #include "game/functions.h"
 #include "game/pool.h"
@@ -120,8 +120,8 @@ inline SpatialNode* CreateNode(NodePool<SpatialNode>* pool, const RectXZ& r, flo
     node->children[0] = 0;
     return node;
 }
-// One level of SpatialTree__InsertEntry.
-inline int Insert(SpatialNode* node, NodePool<SpatialNode>* pool, float minArea, SpatialEntry* entry)
+// Puts an entry into the smallest node below this one that holds it. Makes nodes down to minArea.
+inline int SpatialTree__InsertEntry(SpatialNode* node, NodePool<SpatialNode>* pool, float minArea, SpatialEntry* entry)
 {
     int quadrant = Quadrant(node, entry->rect);
     RectXZ r = ChildRect(node, quadrant);
@@ -133,8 +133,9 @@ inline int Insert(SpatialNode* node, NodePool<SpatialNode>* pool, float minArea,
     node->entries.AddTail(entry);
     return 1;
 }
-// One level of SpatialTree__SinkEntry.
-inline void Sink(SpatialNode* node, NodePool<SpatialNode>* pool, float minArea, SpatialEntry* entry)
+
+// The same without a result, for entries that are in the tree already.
+inline void SpatialTree__SinkEntry(SpatialNode* node, NodePool<SpatialNode>* pool, float minArea, SpatialEntry* entry)
 {
     int quadrant = Quadrant(node, entry->rect);
     RectXZ r = ChildRect(node, quadrant);
@@ -148,6 +149,7 @@ inline void Sink(SpatialNode* node, NodePool<SpatialNode>* pool, float minArea, 
     entry->node = node;
     node->entries.AddTail(entry);
 }
+
 // Hands an entry that has left the rectangle of its node to the parent.
 inline int Leave(SpatialNode* node, SpatialNode* parent, SpatialEntry* entry)
 {
@@ -168,8 +170,9 @@ inline void FreeNode(NodePool<SpatialNode>* pool, SpatialNode* node)
     pool->Link(node)->next = pool->Link(pool->head);
     pool->head = node;
 }
-// One level of SpatialTree__Rebalance.
-inline void Rebalance(SpatialNode* node, NodePool<SpatialNode>* pool, float minArea, SpatialNode* parent)
+// Moves the entries of a subtree to the nodes that fit them now, from the leaves up. Children that are empty afterwards go
+// back to the pool.
+inline void SpatialTree__Rebalance(SpatialNode* node, NodePool<SpatialNode>* pool, float minArea, SpatialNode* parent)
 {
     if (node->children[0]) SpatialTree__Rebalance(node->children[0], pool, minArea, node);
     if (node->children[1]) SpatialTree__Rebalance(node->children[1], pool, minArea, node);
@@ -185,7 +188,7 @@ inline void Rebalance(SpatialNode* node, NodePool<SpatialNode>* pool, float minA
             if (!node->children[quadrant]) node->children[quadrant] = CreateNode(pool, r, minArea);
             if (node->children[quadrant]) {
                 node->entries.Remove(entry);
-                Sink(node->children[quadrant], pool, minArea, entry);
+                SpatialTree__SinkEntry(node->children[quadrant], pool, minArea, entry);
             }
         }
     }

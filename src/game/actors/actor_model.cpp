@@ -35,8 +35,9 @@ struct ActorRecord {
 SIZE_CHECK(ActorRecord, 0xF4);
 enum { kActorRecordSize = 0x100 };
 
+S32 gDrawActorDebug = 0;                // debug switch: draws the axes and the box of every actor
+
 extern "C" {
-extern S32 gDrawActorDebug;                // debug switch: draws the axes and the box of every actor
 extern Mtx44 gIdentityMatrix;              // identity
 
 void DrawLine(const Vec3f& from, const Vec3f& to, int color) asm("DebugDraw__Line_801BDA74");
@@ -606,23 +607,23 @@ int CActor__ClearModelSlots(CActor* self, ts_Actor* ts)
     CActor__SelectModelSlot(self, ts, 0);
 }
 
-// CActor::GetCollisionInterface, not a member because its definition would emit the vtable: the volumes of the actor if it uses them,
-// else its box; 0 for the actor that it does not collide with.
-CollisionInterface* CActor__GetShape(CActor* self, CStageEntity* other)
+}
+
+// The volumes of the actor if it uses them, else its box; 0 for the actor that it does not collide with.
+CollisionInterface* CActor::GetCollisionInterface(CStageEntity* other)
 {
-    ActorInterface* shapes = self->collision;
+    ActorInterface* shapes = collision;
     if (shapes) {
         ActorInterface* partner = shapes->GetIgnoredInterface();
         if (partner) {
             if (other == partner->GetActor()) return 0;
         }
     } else return 0;
-    ActorInterface* box = self->collision;
+    ActorInterface* box = collision;
     CollisionInterface* volumes = box->GetVolumes();
     CollisionInterface* result = box;
     if (volumes) result = volumes;
     return result;
-}
 }
 
 void CActor::DebugDraw(Contact* contact)

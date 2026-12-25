@@ -158,7 +158,7 @@ int CMover__AvoidPit(CMover* self, const Flags& ignoredLayers, float radius, flo
     start.y = Self(self->obbCenterLocal).y - box->Half().y * 0.5f + Self(self->CActor::pos).y;
 
     // Only the actors near enough are tested by the rays.
-    ActorList nearActors(gActorMgr);
+    ActorList nearActors(&gActorMgr->nodes);
     CQueryAabb around;
     Vec3f above(radius, radius, radius);
     Vec3f below(radius, radius + drop, radius);

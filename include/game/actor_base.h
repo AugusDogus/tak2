@@ -81,26 +81,27 @@ public:
     virtual const char* GetTypeName();                                      // slot 4, 0x8023D8B8
     virtual ~CActor();                                                      // slot 6, 0x8023A8B4
     virtual int CreateInstance(ModelRef* model);                                 // slot 7, creates the instance, 0 if that fails
-    virtual int CanRemove();                                                // slot 8, not zero if it may be removed now
+    virtual int CanRemove() { return 1; }                                              // slot 8, not zero if it may be removed now
     virtual void PlaceAt(F32 x, F32 z, F32 yaw);                          // slot 9, places it at rest
-    virtual Vec3f* GetPosition();                                             // slot 10, position
+    virtual Vec3f* GetPosition() { return &pos; }                                           // slot 10, position
     virtual void Hide(int hide);                                       // slot 11
     virtual void UpdateModel();                                               // slot 12, model after all movement
     virtual void AdvanceAnimation(int force, int fixedStep);                       // slot 13, animation step
-    virtual void PreUpdate();                                               // slot 14, before the movement
-    virtual void Step(F32 dt);                                         // slot 15, one step of the movement
+    virtual void PreUpdate() {}                                            // slot 14, before the movement
+    virtual void Step(F32 dt) {}                                       // slot 15, one step of the movement
     virtual void PostUpdate();                                               // slot 16, after the movement
-    virtual void OnMoved();                                               // slot 17, pos or rot changed
+    virtual void OnMoved() {}                                            // slot 17, pos or rot changed
     virtual void SetupChains();                                               // slot 18, sets up the bone chains
-    virtual void DebugDrawInRect(const F32* rect);                                // slot 19, debug display inside an XZ rectangle
+    virtual void DebugDrawInRect(const F32* rect) {}                              // slot 19, debug display inside an XZ rectangle
     virtual void UpdateInstanceMatrix();                                               // slot 20, writes pos and rot to the instance
-    virtual void AdjustInstanceMatrix();                                               // slot 21, changes the instance matrix after that
+    virtual void AdjustInstanceMatrix() {}                                            // slot 21, changes the instance matrix after that
     virtual int GetSaveSize();                                                // slot 22, size of the save record
     virtual int SaveRestore(void* record, int save);                          // slot 23, saves or restores, returns the size
 
     const Vec3f& Pos() const { return pos; }
     const Mtx33& Rot() const { return rot; }
     const Vec3f& Vel() const { return vel; }
+    void Stop();                                // in game/inline/actor.h
 };
 SIZE_CHECK(CActor, 0x128);
 OFFSET_CHECK(CActor, pos, 0x34);

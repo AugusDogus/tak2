@@ -30,6 +30,8 @@ struct Contact : PooledObject {
         owned = 0;
     }
     void Add(Touch* t, int own);
+    void SetChain(Contact* c) { chain = c; }
+    Contact* Chain() const { return chain; }
     virtual ~Contact();         // 0x80237ED8
 
     // The first contact of a query result.

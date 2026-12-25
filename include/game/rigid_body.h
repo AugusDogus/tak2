@@ -169,9 +169,16 @@ struct ProtagonistNode : public ActorListNode {
     GP(ProtagonistGroup) group;     // 0x50
     AttachmentLinks pending;        // 0x54 take effect at the start of a step
 
-    ProtagonistNode(CActor* actor, ActorList* list) asm("Attachment__Construct"); // 0x80246224
+    ProtagonistNode(CActor* actor, ActorList* list);                        // 0x80246224
     virtual ~ProtagonistNode();                                             // slot 0, 0x802462AC
 
+    // Area that the actor can reach in this frame, set by UpdateReach.
+    const RectXZ& Reach() const { return ((CProtagonist*)(CActor*)actor)->reach; }
+    // These three are in game/inline/protagonist_group.h.
+    static float CenterX(const RectXZ& r);
+    static float CenterZ(const RectXZ& r);
+    // Compares the centres of two areas along x (axis 0) or z (axis 1).
+    static int CompareCenters(const RectXZ& a, const RectXZ& b, int axis);
     void SetOnFree(void (*f)(ProtagonistGroup*, ProtagonistNode*), ProtagonistGroup* g)
     {
         onFree = f;
@@ -184,13 +191,8 @@ OFFSET_CHECK(ProtagonistNode, mark, 0x3C);
 OFFSET_CHECK(ProtagonistNode, onFree, 0x4C);
 OFFSET_CHECK(ProtagonistNode, pending, 0x54);
 
-extern "C" {
-int ProtagonistSubgroupList__IsEmpty(List<ProtagonistSubgroup>* list);
-ProtagonistSubgroup* ProtagonistSubgroupList__First(List<ProtagonistSubgroup>* list);
-}
-
-// Queue of nodes linked by ProtagonistNode::next and prev while the subgroups are made (descriptive name). The original has
-// one compiled copy of IsEmpty and First for this list and the one of the subgroups.
+// Queue of nodes linked by ProtagonistNode::next and prev while the subgroups are made (descriptive name). First and
+// IsEmpty come last: the original calls them.
 struct ProtagonistQueue {
     GP(ProtagonistNode) head;
     GP(ProtagonistNode) tail;       // 0x04
@@ -200,8 +202,6 @@ struct ProtagonistQueue {
         head = 0;
         tail = 0;
     }
-    int IsEmpty() { return ProtagonistSubgroupList__IsEmpty((List<ProtagonistSubgroup>*)this); }
-    ProtagonistNode* First() { return (ProtagonistNode*)ProtagonistSubgroupList__First((List<ProtagonistSubgroup>*)this); }
     ProtagonistNode* Next(ProtagonistNode* node)
     {
         if (node) return node->next;
@@ -250,6 +250,8 @@ struct ProtagonistQueue {
     {
         while (First()) Remove(First());
     }
+    ProtagonistNode* First() { return head; }
+    int IsEmpty() { return head == 0; }
 };
 SIZE_CHECK(ProtagonistQueue, 0x8);
 
@@ -261,7 +263,7 @@ public:
     GP(ProtagonistSubgroup) next;   // 0x10
     S32 frame;                      // 0x14 the frame in which it was used last
 
-    ProtagonistSubgroup(ActorListOwner* owner) asm("ProtagonistSubgroup__Construct");
+    ProtagonistSubgroup(ActorListOwner* owner);                             // 0x80242E1C
     virtual ~ProtagonistSubgroup();                                         // slot 0, 0x80242E6C
     virtual void Advance();                                           // slot 2, 0x80242F34
 };
@@ -271,7 +273,7 @@ SIZE_CHECK(ProtagonistSubgroup, 0x18);
 class ProtagonistList : public ActorList {
 public:
     ProtagonistList(ActorListOwner* owner) : ActorList(owner) {}
-    virtual ~ProtagonistList();                                             // slot 0, 0x802599A8
+    virtual ~ProtagonistList() {}                                           // slot 0, 0x802599A8
     virtual void Advance();                                           // slot 2, 0x802526A4
 };
 SIZE_CHECK(ProtagonistList, 0xC);
@@ -342,20 +344,29 @@ struct ProtagonistSweep {
 };
 SIZE_CHECK(ProtagonistSweep, 0x10);
 
-// All moving protagonists, split into subgroups in each frame; CActorMgr::physics (name from the Sagas source).
-// vtable 0x803811B0
-class ProtagonistGroup : public ActorListOwner {
+// Makes the nodes for the lists of a ProtagonistGroup (descriptive name). vtable 0x803811B0
+class ProtagonistNodeOwner : public ActorListOwner {
 public:
-    NodePool<ProtagonistNode> nodes;            // 0x04
+    NodePool<ProtagonistNode> pool;             // 0x04
+
+    ProtagonistNodeOwner() : pool(64, 0) {}
+    virtual ActorListNode* CreateNode(CActor* actor, ActorList* list) { return new (pool) ProtagonistNode(actor, list); } // slot 0, 0x802599D8
+    virtual void FreeNode(ActorListNode* node) { pool.Free((ProtagonistNode*)node); } // slot 1, 0x80259D70
+};
+SIZE_CHECK(ProtagonistNodeOwner, 0x14);
+
+// All moving protagonists, split into subgroups in each frame; CActorMgr::physics (name from the Sagas source).
+class ProtagonistGroup {
+public:
+    ProtagonistNodeOwner nodes;
     ProtagonistSweep sweep;                     // 0x14
     ProtagonistList others;                     // 0x24 in no subgroup
     ProtagonistList avatars;                    // 0x30 the same for those in kLayerAvatars
     List<ProtagonistSubgroup> subgroups;        // 0x3C
     NodePool<ProtagonistSubgroup> subgroupPool; // 0x4C
 
-    ProtagonistGroup() asm("ProtagonistGroup__Construct");
-    virtual ActorListNode* CreateNode(CActor* actor, ActorList* list); // slot 0, 0x802599D8
-    virtual void FreeNode(ActorListNode* node);                   // slot 1, 0x80259D70
+    ProtagonistGroup();
+    ~ProtagonistGroup();
 };
 SIZE_CHECK(ProtagonistGroup, 0x5C);
 OFFSET_CHECK(ProtagonistGroup, sweep, 0x14);

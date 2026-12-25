@@ -30,4 +30,8 @@ public:
 SIZE_CHECK(SurfaceMap, 0x11C);
 OFFSET_CHECK(SurfaceMap, table, 0x1C);
 
+extern "C" {
+extern GP(SurfaceMap) gSurfaceMap;   // &gWorld->surfaceMap
+}
+
 #endif

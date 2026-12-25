@@ -2,28 +2,15 @@
 #include "game/functions.h"
 #include "game/actor_mgr.h"
 
+GP(CActorMgr) gActorMgr = 0;
+
 CActorMgr::CActorMgr()
-    : nodePool(0x40, 0), all(this), nonProtagonists(this), protagonists(this), activeNonProtagonists(this), activeProtagonists(this),
-      asleepNonProtagonists(this), asleepProtagonists(this), toWake(this), toSleep(this)
+    : all(&nodes), nonProtagonists(&nodes), protagonists(&nodes), activeNonProtagonists(&nodes), activeProtagonists(&nodes),
+      asleepNonProtagonists(&nodes), asleepProtagonists(&nodes), toWake(&nodes), toSleep(&nodes)
 {
 }
 
-// Destructor of CActorMgr.
-extern "C" void CActorMgr__dtor(CActorMgr* self, int flags)
-{
-    ProtagonistGroup__Destroy(&self->physics, 2);
-    self->toSleep.ActorList::~ActorList();
-    self->toWake.ActorList::~ActorList();
-    self->asleepProtagonists.ActorList::~ActorList();
-    self->asleepNonProtagonists.ActorList::~ActorList();
-    self->activeProtagonists.ActorList::~ActorList();
-    self->activeNonProtagonists.ActorList::~ActorList();
-    self->protagonists.ActorList::~ActorList();
-    self->nonProtagonists.ActorList::~ActorList();
-    self->all.ActorList::~ActorList();
-    self->nodePool.~NodePool<ActorListNode>();
-    if (flags & 1) operator delete(self);
-}
+CActorMgr::~CActorMgr() {}
 
 // Names the sections that this manager measures.
 extern "C" void Profiler__InitStageTimingBars(CActorMgr* self)

@@ -163,3 +163,7 @@ section	start	end	unit	confidence
 .sbss	0x80405F74	0x80405F7C	debug_draw	high
 .sbss	0x80405FB0	0x80405FB4	cameras	high
 .bss	0x803D5610	0x803D56AC	cameras	high
+.bss	0x803D575C	0x803D5768	actors	high
+.sdata	0x80405768	0x80405788	actors	high
+.sbss	0x80405FE4	0x80405FEC	actors	high
+.sdata2	0x80407054	0x8040709C	actors	high

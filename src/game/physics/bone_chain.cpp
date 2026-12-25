@@ -24,6 +24,14 @@ static inline Mat33 TransposeMul(const Mtx33& a, const Mtx33& b)
     return t;
 }
 
+BoneChain::BoneChain()
+{
+    child = 0;
+    name = 0;
+    count = 0;
+    links = 0;
+}
+
 BoneChain::~BoneChain()
 {
     if (links) delete[] links;
@@ -313,6 +321,13 @@ extern "C" void BoneChain__GetLinkDirection(BoneChain* self, int i, Vec3f* dir)
         if (Normalize(*dir)) return;
     }
     dir->Set(0.0f, 0.0f, 1.0f);
+}
+
+// The matrix of the bone of link i in the world. Retail's linker dropped the function; its code is a guess.
+extern "C" void BoneChain__Dropped1(BoneChain* self, int i, Mtx44* place)
+{
+    Bone* bone = self->links[i].bone;
+    *place = bone->def->bind.Times(*Bone__GetWorldMatrix(bone)) * *self->world;
 }
 
 // Debug display: the box of every bone at its link in changing colours, with withLinks also the links.

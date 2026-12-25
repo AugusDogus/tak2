@@ -45,7 +45,8 @@ public:
     GP(Entry) entries;          // 0x0C
     S32 maxLength;              // 0x10: longest name
 
-    CSurfaceTable() asm("SurfaceType__Construct");
+    CSurfaceTable();
+    ~CSurfaceTable();
     virtual const char* GetEntryName(int i);            // SurfaceType__GetEntryName
     virtual int FormatHeader(char* buf, int size);      // SurfaceType__FormatHeader
     virtual const char* FormatRow(int i, char* buf, int size);  // SurfaceType__FormatRow

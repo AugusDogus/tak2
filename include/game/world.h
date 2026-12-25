@@ -250,7 +250,6 @@ OFFSET_CHECK(CWorld, fadeInFrame, 0x3910);
 extern "C" {
 extern GP(CWorld) gWorld;
 extern GP(CWorld) gWorldAlias;        // the same pointer
-extern GP(SurfaceMap) gSurfaceMap;   // &gWorld->surfaceMap
 extern GP(CameraLOD) gActorLod;   // &gWorld->actorLod
 }
 

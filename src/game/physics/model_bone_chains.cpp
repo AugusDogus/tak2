@@ -4,7 +4,6 @@
 #include "game/animation.h"
 #include "game/chain.h"
 #include "game/model.h"
-#include "game/offset.h"
 #include "game/script.h"
 
 enum {
@@ -12,8 +11,6 @@ enum {
     kChainPriority = 100,           // in the mixer: after the animations
     kProfileChains = 0x1E
 };
-
-extern "C" char ModelBoneChain__vtable[];         // vtable of ModelBoneChain
 
 static inline void Delete(BoneChainSet* set) { if (set) BoneChainSet__Destroy(set, 3); }
 
@@ -199,42 +196,21 @@ void BoneChainSet__SetConstraintScale(BoneChainSet* self, float scale)
 }
 }
 
-// Grows a box by a chain and its children, or sets it to their box if grow is 0.
-static inline void AddBounds(ModelBoneChain* chain, Vec3f* lo, Vec3f* hi, int grow)
-{
-    if (chain->child) {
-        BoneChain__GetBounds(chain->child, lo, hi, grow);
-        grow = 1;
-    }
-    if (grow) {
-        *lo = Min(*lo, chain->bounds.lo);
-        *hi = Max(*hi, chain->bounds.hi);
-    } else {
-        *lo = chain->bounds.lo;
-        *hi = chain->bounds.hi;
-    }
-}
-
 extern "C" {
 // Grows the box from lo to hi by all chains, or sets it to their box if grow is 0.
 void BoneChainSet__GetBounds(BoneChainSet* self, Vec3f* lo, Vec3f* hi, int grow)
 {
     ModelBoneChain* chain = self->first;
     if (!chain) return;
-    AddBounds(chain, lo, hi, grow);
-    for (chain = self->first->next; chain; chain = chain->next) AddBounds(chain, lo, hi, 1);
+    BoneChain__GetBounds(chain, lo, hi, grow);
+    for (chain = self->first->next; chain; chain = chain->next) BoneChain__GetBounds(chain, lo, hi, 1);
 }
 }
 
-// Constructor of ModelBoneChain.
-extern "C" ModelBoneChain* ModelBoneChain__ctor(ModelBoneChain* self)
+ModelBoneChain::ModelBoneChain()
 {
-    DynamicBoneChain__Construct(self);
-    float zero = 0.0f;
-    OFF(char*, self, 0x34) = ModelBoneChain__vtable;
-    self->next = 0;
-    self->stepTime = zero;
-    return self;
+    next = 0;
+    stepTime = 0.0f;
 }
 
 // Only the last child deletes the next chain, which all children of a chain share.

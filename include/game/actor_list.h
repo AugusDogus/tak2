@@ -27,8 +27,8 @@ OFFSET_CHECK(ActorListNode, next, 0x14);
 class ActorListOwner {
 public:
     // vtable pointer at 0x00
-    virtual ActorListNode* CreateNode(CActor* actor, ActorList* list); // slot 0, creates a node
-    virtual void FreeNode(ActorListNode* node);                   // slot 1, frees a node
+    virtual ActorListNode* CreateNode(CActor* actor, ActorList* list) = 0; // slot 0, creates a node
+    virtual void FreeNode(ActorListNode* node) = 0;               // slot 1, frees a node
 };
 SIZE_CHECK(ActorListOwner, 0x4);
 

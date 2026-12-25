@@ -3,7 +3,6 @@
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/files.h"
-#include "game/offset.h"
 #include "game/surface_pairs.h"
 #include "game/surface_types.h"
 #include "game/world.h"
@@ -15,24 +14,18 @@ enum SurfaceState {
     kSurfaceDefault = 2         // not given: kinetic if the type is only in the file
 };
 
-extern "C" {
-extern char nameTableVtable[] asm("_vt.9NameTable");
-extern char surfaceTableVtable[] asm("_vt.13CSurfaceTable");
-extern char surfacePairMapVtable[] asm("_vt.14SurfacePairMap");
-
 // ---- Pairs of surface types ----
 
-SurfacePairMap* SurfacePairMap__Construct(SurfacePairMap* self)
+GP(SurfacePairMap) gSurfaceMaterials = 0;
+GP(CSurfaceTable) gSurfaces = 0;
+
+SurfacePairMap::SurfacePairMap()
 {
-    TableSet__Construct(self);
-    self->types = 0;
-    self->rowCount = 0;
-    self->columnCount = 0;
-    self->toIndex = 0;
-    self->toType = 0;
-    OFF(char*, self, 0x10) = surfacePairMapVtable;
-    return self;
-}
+    types = 0;
+    rowCount = 0;
+    columnCount = 0;
+    toIndex = 0;
+    toType = 0;
 }
 
 SurfacePairMap::~SurfacePairMap() { SurfacePairMap::Clear(); }
@@ -185,25 +178,19 @@ int SurfacePairMap__GetCompactPairIndex(SurfacePairMap* self, int a, int b)
 
 // ---- Surface types ----
 
-CSurfaceTable* SurfaceType__Construct(CSurfaceTable* self)
-{
-    self->count = 0;
-    self->entries = 0;
-    OFF(char*, self, 0x4) = surfaceTableVtable;
-    self->kineticCount = 0;
-    self->maxLength = 7;
-    return self;
 }
 
-// Destructor.
-void SurfaceType__Destroy(CSurfaceTable* self, int flags)
+CSurfaceTable::CSurfaceTable()
 {
-    OFF(char*, self, 0x4) = surfaceTableVtable;
-    SurfaceType__Clear(self);
-    OFF(char*, self, 0x4) = nameTableVtable;
-    if (flags & 1) delete (void*)self;
+    count = 0;
+    entries = 0;
+    kineticCount = 0;
+    maxLength = 7;
 }
 
+CSurfaceTable::~CSurfaceTable() { SurfaceType__Clear(this); }
+
+extern "C" {
 void SurfaceType__Clear(CSurfaceTable* self)
 {
     if (self->entries) {
@@ -298,6 +285,41 @@ int SurfaceType__ParseKinetic(CSurfaceTable* self, const char* value)
     if (strcasecmp(value, "static") == 0) return kSurfaceStatic;
     if (strcasecmp(value, "dynamic") == 0) return kSurfaceKinetic;
     return kSurfaceDefault;
+}
+
+// Writes the table to a text file. Retail's linker dropped the function; its code is a guess after TableSet__Save.
+void SurfaceType__Dropped1(CSurfaceTable* self, const char* path)
+{
+    char message[0x80];         // never shown
+    if (path && path[0]) {
+        sprintf(message, "Saving surface type table %s.\n", path);
+    } else {
+        sprintf(message, "Trying to save surface type table to unspecified file.\n");
+        return;
+    }
+    File* file = (File*)File__Open_801BF5C4(File__GetDataPath(path), File::kWrite, 1);
+    if (!file) return;
+    // Fields for the version control system. They are in pieces so that it does not fill them in here.
+    File__Write(file, "#\n", 2);
+    File__Write(file, "#   $", 5);
+    File__Write(file, "Archive: $\n", 11);
+    File__Write(file, "#  $", 4);
+    File__Write(file, "Revision: $\n", 12);
+    File__Write(file, "#      $", 8);
+    File__Write(file, "Date: $\n", 8);
+    File__Write(file, "#    $", 6);
+    File__Write(file, "Author: $\n", 10);
+    File__Write(file, "#\n", 2);
+    File__Write(file, "\n", 1);
+    for (int i = 0; i < self->count; i++) {
+        const char* name = self->entries[i].name;
+        File__Write(file, name, strlen(name));
+        if (self->entries[i].kinetic) File__Write(file, ":dynamic", 8);
+        else File__Write(file, ":static", 7);
+        File__Write(file, "\n", 1);
+    }
+    File__Release(file);
+    File__Close(file, 3);
 }
 
 // Adds a copy of the name; 0 if there is no memory. The caller made room for the entry.

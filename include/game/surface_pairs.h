@@ -54,7 +54,7 @@ public:
     GP(S32) toIndex;            // 0x20: type to row or column
     GP(S32) toType;             // 0x24
 
-    SurfacePairMap() asm("SurfacePairMap__Construct");
+    SurfacePairMap();
     virtual ~SurfacePairMap();
     virtual void Clear();                                       // SurfacePairMap__Clear
     virtual int FindRow(const char* name);

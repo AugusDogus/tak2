@@ -1502,80 +1502,13 @@ game/units/movie_player.cpp:
 	.bss        start:0x803D570C end:0x803D575C
 	.sbss       start:0x80405FBC end:0x80405FE4
 
-game/physics/model_bone_chains.cpp:
-	.text       start:0x80239820 end:0x8023A7FC
-
-game/actors/actor_setup.cpp:
-	.text       start:0x8023A7FC end:0x8023B8C8
-
-game/actors/actor_model.cpp:
-	.text       start:0x8023B8C8 end:0x8023D93C
-
-game/actors/actor_sounds.cpp:
-	.text       start:0x8023D93C end:0x8023DC40
-
-game/actors/actor_voice.cpp:
-	.text       start:0x8023DC40 end:0x8023DE0C
-
-game/actors/actor_list.cpp:
-	.text       start:0x8023DE0C end:0x8023E714
-
-game/physics/bone_chain_constructor.cpp:
-	.text       start:0x8023E714 end:0x8023E73C
-
-game/physics/bone_chain.cpp:
-	.text       start:0x8023E73C end:0x80242E24
-
-game/physics/protagonist_subgroup.cpp:
-	.text       start:0x80242E24 end:0x80242F34
-
-game/physics/protagonist_subgroup_2.cpp:
-	.text       start:0x80242F34 end:0x80246224
-
-game/physics/protagonist_group.cpp:
-	.text       start:0x80246224 end:0x80248240
-
-game/physics/protagonist_subgroups.cpp:
-	.text       start:0x80248240 end:0x80248CD0
-
-game/physics/dynamic_bone_chain.cpp:
-	.text       start:0x80248CD0 end:0x80249FE8
-
-game/physics/bone_chain_simulation.cpp:
-	.text       start:0x80249FE8 end:0x802500A0
-
-game/actors/protagonist_constructor.cpp:
-	.text       start:0x802500A0 end:0x8025013C
-
-game/actors/protagonist.cpp:
-	.text       start:0x8025013C end:0x802526A4
-
-game/actors/protagonist_list.cpp:
-	.text       start:0x802526A4 end:0x80253A80
-
-game/actors/actor_mgr.cpp:
-	.text       start:0x80253A80 end:0x80253DD4
-
-game/actors/actor_mgr_2.cpp:
-	.text       start:0x80253DD4 end:0x8025678C
-
-game/actors/stage_entity.cpp:
-	.text       start:0x8025678C end:0x802567C4
-
-game/collision/surface_types.cpp:
-	.text       start:0x802567C4 end:0x802577F8
-
-game/actors/actor_defaults.cpp:
-	.text       start:0x802577F8 end:0x80257860
-
-game/collision/spatial_tree.cpp:
-	.text       start:0x80257860 end:0x802595E4
-
-game/physics/bone_chain_box.cpp:
-	.text       start:0x802595E4 end:0x80259768
-
-game/physics/physics_inlines.cpp:
-	.text       start:0x80259768 end:0x8025A980
+game/units/actors.cpp:
+	.text       start:0x80239820 end:0x8025A980
+	.rodata     start:0x80380158 end:0x80381820
+	.bss        start:0x803D575C end:0x803D5768
+	.sdata      start:0x80405768 end:0x80405788
+	.sbss       start:0x80405FE4 end:0x80405FEC
+	.sdata2     start:0x80407054 end:0x8040709C
 
 game/units/sound.cpp:
 	.text       start:0x8025A980 end:0x8026BA3C

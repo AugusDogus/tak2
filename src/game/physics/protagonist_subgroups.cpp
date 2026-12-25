@@ -3,8 +3,8 @@
 #include "game/collision.h"
 #include "game/engine.h"
 #include "game/rigid_body.h"
+#include "game/surface_map.h"
 #include "game/surface_types.h"
-#include "game/world.h"
 
 // How many nodes of a queue were in a subgroup before.
 struct SubgroupVotes {
@@ -184,6 +184,8 @@ extern "C" void ProtagonistGroup__PlaceAll(ProtagonistGroup* self, CProtagonist*
     if (node->links.next) ProtagonistGroup__PlaceAll(self, node->links.next, last, subgroup);
     if (node->links.child) ProtagonistGroup__PlaceAll(self, node->links.child, last, subgroup);
 }
+
+GP(SurfaceMap) gSurfaceMap = 0;
 
 // Sets the surface type of the level geometry that has no other one, by name. An unknown name gives type 0.
 extern "C" void SurfaceMap__SetDefaultSurfaceByName(SurfaceMap* self, const char* name)

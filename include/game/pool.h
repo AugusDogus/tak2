@@ -84,6 +84,8 @@ template <class T> struct NodePool {
         }
     }
 };
+// new (pool) T: with throw(), so that the constructor is only called if the pool had a node.
+template <class T> inline void* operator new(unsigned, NodePool<T>& pool) throw() { return pool.Alloc(); }
 typedef NodePool<PoolLink> NodePoolLink;
 SIZE_CHECK(NodePoolLink, 0x10);
 

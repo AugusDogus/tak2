@@ -7,6 +7,8 @@
 #include "game/model.h"
 #include "math/mtx_times.h"
 
+Vec3f gChainPrevNodeLocal;          // last node that was moved into the space of a collider
+
 // Result of DynamicBoneChain__TestSegmentBox.
 enum BoxContact {
     kContactNone = 0,
@@ -18,31 +20,6 @@ enum BoxContact {
     kContactNegZ = 6,
     kContactEdge = 7
 };
-
-// The node is where its control bone or its control position puts it.
-static inline int IsHeld(const DynamicBoneChain* chain, int i)
-{
-    int held = 0;
-    if (!(chain->nodes[i].controlMask & kChainMaskSpring) && (chain->nodes[i].controlMask & kChainMaskPinned)) held = 1;
-    return held;
-}
-static inline int Collides(const DynamicBoneChain* chain, int i)
-{
-    int mask = chain->nodes[i].controlMask;
-    int collides = 0;
-    if ((mask & kChainMaskSpring) || !(mask & kChainMaskPinned)) {
-        if (!(mask & kChainMaskNoCollision)) collides = 1;
-    }
-    return collides;
-}
-// The goal of the node comes from the skeleton.
-static inline int FollowsSkeleton(const DynamicBoneChain* chain, int i)
-{
-    int mask = chain->nodes[i].controlMask;
-    int follows = 0;
-    if (mask & kChainMaskSpring) follows = !(mask & kChainMaskPinned);
-    return follows;
-}
 
 // Sums that read the components through getters: the operators of Vec3f would make DynamicBoneChain__Integrate form the
 // addresses of the wind and the gravity again for every node.
@@ -224,8 +201,7 @@ extern "C" void DynamicBoneChain__Integrate(DynamicBoneChain* chain, float dt, C
 // End of a step: clears the forces and moves the bones to the nodes.
 extern "C" void DynamicBoneChain__ApplyResults(DynamicBoneChain* chain)
 {
-    for (int i = 0; i < chain->count; i++) ZeroVec(chain->nodes[i].force);
-    if (chain->nextChain) DynamicBoneChain__ClearForces(chain->nextChain);
+    chain->ClearForces();
     BoneChain__PoseBones(chain);
     DynamicBoneChain__DrawBox(chain);
 }
@@ -484,6 +460,14 @@ extern "C" void DynamicBoneChain__SegmentToBoxSpace(DynamicBoneChain* chain, Obb
     *ext += chain->constraintScale * chain->scale * chain->nodes[i].radius;
 }
 
+// Sets the box of the chain back to the one of a new chain. Retail's linker dropped the function; its code is a guess.
+extern "C" void DynamicBoneChain__Dropped1(DynamicBoneChain* chain)
+{
+    chain->boxSize.Set(1.0f, 1.0f, 1.0f);
+    chain->boxLocation.Zero();
+    chain->boxOrientation.Zero();
+}
+
 // True when p is inside a box of half size ext.
 extern "C" int DynamicBoneChain__IsInsideBox(DynamicBoneChain* chain, Vec3f* p, Vec3f* ext)
 {
@@ -671,6 +655,19 @@ extern "C" int DynamicBoneChain__BendLinkToPoint(DynamicBoneChain* chain, Vec3f*
     }
     (*low)--;
     return 1;
+}
+
+// Stops the nodes. Retail's linker dropped this function and the next one; their code is a guess.
+extern "C" void DynamicBoneChain__Dropped2(DynamicBoneChain* chain)
+{
+    for (int i = 0; i < chain->count; i++) chain->nodes[i].vel.Zero();
+}
+
+// The middle of the chain.
+extern "C" void DynamicBoneChain__Dropped3(DynamicBoneChain* chain, Vec3f* middle)
+{
+    middle->Zero();
+    if (chain->count > 0) *middle = (chain->links[0].pos + chain->links[chain->count - 1].pos) * 0.5f;
 }
 
 // Draws the shapes that collide: capsules between free nodes, a sphere for a free node between held ones. The color goes

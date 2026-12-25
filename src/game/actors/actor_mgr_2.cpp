@@ -57,7 +57,7 @@ static inline int IsVisibleToQueries(const CStageEntity* entity)
 static inline void SetInTree(SpatialTree* tree, SpatialEntry* entry, int inTree)
 {
     if (inTree) {
-        if (!entry->node) Insert(tree, &tree->nodePool, tree->minArea, entry);
+        if (!entry->node) SpatialTree__InsertEntry(tree, &tree->nodePool, tree->minArea, entry);
     } else if (entry->node) {
         entry->node->entries.Remove(entry);
         entry->node = 0;
@@ -78,7 +78,7 @@ static inline void UpdateTree(GP(SpatialTree)* tree)
         if (hasBounds && IsVisibleToQueries(entry->entity)) inTree = 1;
         SetInTree(*tree, entry, inTree);
     }
-    Rebalance(*tree, &(*tree)->nodePool, (*tree)->minArea, 0);
+    SpatialTree__Rebalance(*tree, &(*tree)->nodePool, (*tree)->minArea, 0);
 }
 
 static inline int Contains(const ActorList* list, const CActor* actor)

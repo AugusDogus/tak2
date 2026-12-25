@@ -5,13 +5,8 @@
 #include "game/collision.h"
 #include "game/engine.h"
 #include "game/pool.h"
-#include "game/query.h"
 #include "game/rigid_body.h"
-#include "game/vtab.h"
-
-extern "C" {
-extern char PooledObject__vtable[], Contact__vtable[];     // vtables of PooledObject and Contact
-}
+#include "game/inline/protagonists.h"
 
 // Results of ProtagonistSubgroup__ResolveContacts.
 enum {
@@ -19,21 +14,6 @@ enum {
     kStepEndsHere = 1,          // accepted, and the next step starts with these contacts
     kStepTooLong = 2
 };
-
-// CProtagonist with the parameters that the subgroup passes: no time to slot 25.
-struct SteppedActor {
-    char pad[0x30];
-    VS8(a) VS8(b) VS8(c) VS1(d)
-    virtual void Begin();
-};
-
-static inline CProtagonist* ActorOf(ActorListNode* node) { return (CProtagonist*)(CActor*)node->actor; }
-static inline int HasAny(U32 bits, U32 mask)
-{
-    int any = 1;
-    if (!(bits & mask)) any = 0;
-    return any;
-}
 
 // Moves the actors by the frame time, in steps of the smallest maxStep. If a contact asks for a shorter step, its time is
 // searched by bisection. If no time is accepted before the interval is down to 0.01 s, the actors stay there, and
@@ -54,7 +34,7 @@ void ProtagonistSubgroup::Advance()
         if (t > end) t = end;
         for (n = head; n; n = n->next) {
             CProtagonist* actor = ActorOf(n);
-            ((SteppedActor*)actor)->Begin();
+            BeginStep(actor);
             actor->stepping = 1;
         }
         float lo = start;
@@ -178,89 +158,6 @@ int ProtagonistSubgroup__ResolveContacts(ProtagonistSubgroup* self, GP(PooledLis
     return HasAny(result, kContactEndStep);
 }
 
-// Contact with inline constructors and destructors: the original has those of Contact and PooledObject inlined here, which
-// the headers do not define.
-struct InlineContactBase {
-    GP(MarkPool) pool;
-    S32 prev, self, end;
-    GP(char) vtable;            // 0x10
-    InlineContactBase(MarkPool* p) { vtable = PooledObject__vtable; pool = p; }
-    ~InlineContactBase() { vtable = PooledObject__vtable; }
-};
-struct InlineContact : InlineContactBase {
-    GP(CStageEntity) a;
-    GP(CStageEntity) b;
-    GP(Touch) touches;          // 0x1C
-    GP(PooledListChunk) list;
-    GP(Contact) prevContact;
-    GP(Contact) next;           // 0x28
-    GP(Contact) chain;
-    S32 owned;                  // 0x30
-
-    InlineContact(MarkPool* p) : InlineContactBase(p)
-    {
-        vtable = Contact__vtable;
-        a = 0;
-        b = 0;
-        touches = 0;
-        list = 0;
-        prevContact = 0;
-        next = 0;
-        owned = 0;
-    }
-    void* operator new(unsigned n) { return ::operator new(n); }
-    void* operator new(unsigned n, MarkPool* p) throw() { return p->Alloc(n); }
-    void SetChain(Contact* c) { chain = c; }
-    Contact* Chain() const { return chain; }
-    void DeleteTouches()
-    {
-        while (touches) {
-            Touch* t = touches;
-            if (t->owned) {
-                touches = t->next;
-                if (t) PoolDelete(t);
-            } else {
-                touches = t->next;
-            }
-        }
-    }
-    ~InlineContact()
-    {
-        vtable = Contact__vtable;
-        DeleteTouches();
-    }
-};
-SIZE_CHECK(InlineContact, sizeof(Contact));
-
-static inline Contact* NewContact(MarkPool* p)
-{
-    if (p) return (Contact*)new (p) InlineContact(p);
-    return (Contact*)new InlineContact(p);
-}
-
-// The member Contact::touches as a list.
-struct TouchList {
-    GP(Touch) head;
-
-    void Remove(Touch* t)
-    {
-        if (t->prev) t->prev->next = t->next;
-        else head = t->next;
-        if (t->next) t->next->prev = t->prev;
-    }
-    // Takes t out of another list and makes it the first of this one, before `rest`.
-    void Take(TouchList* from, Touch* t, Contact* contact, Touch* rest)
-    {
-        from->Remove(t);
-        t->next = rest;
-        t->contact = contact;
-        t->prev = 0;
-        head = t;
-    }
-};
-static inline TouchList* Touches(Contact* c) { return (TouchList*)&c->touches; }
-static inline void SetEntities(Contact* c, CStageEntity* a, CStageEntity* b) { c->a = a; c->b = b; }
-
 // Resolves the contacts of an actor with the actors of a list (those after node, all if it is 0), then with the static
 // boxes, one touch at a time, and with the terrain. Both sides of a pair react by themselves.
 unsigned ProtagonistSubgroup__CollideWithSettled(ProtagonistSubgroup* self, GP(PooledListChunk)* out, CProtagonist* actor,
@@ -303,7 +200,7 @@ unsigned ProtagonistSubgroup__CollideWithSettled(ProtagonistSubgroup* self, GP(P
                 }
             }
             mark.Set(&gCollision->pool);
-            result |= actor->ResolveContact((CActor*)(CStageEntity*)&gCollision->statics, part, 0);
+            result |= actor->ResolveContact(Statics(), part, 0);
             gCollision->pool.Rewind();
             mark.Release();
             if (result & kContactTooLate) {
@@ -316,7 +213,7 @@ unsigned ProtagonistSubgroup__CollideWithSettled(ProtagonistSubgroup* self, GP(P
     contact = CStageEntity__TestContact(actor, &gCollision->terrain, &gCollision->pool);
     if (contact) {
         mark.Set(&gCollision->pool);
-        result |= actor->ResolveContact((CActor*)(CStageEntity*)&gCollision->terrain, contact, 0);
+        result |= actor->ResolveContact(Terrain(), contact, 0);
         gCollision->pool.Rewind();
         mark.Release();
         if (result & kContactTooLate) {
@@ -434,9 +331,9 @@ void ProtagonistSubgroup__NotifyContacts(ProtagonistSubgroup* self, PooledListCh
     for (ActorListNode* n = self->head; n; n = n->next) {
         CProtagonist* actor = ActorOf(n);
         Contact* contact = ProtagonistSubgroup__ChainContacts(self, contacts, actor, &gCollision->terrain);
-        if (contact) actor->OnTouched((CActor*)(CStageEntity*)&gCollision->terrain, contact);
+        if (contact) actor->OnTouched(Terrain(), contact);
         contact = ProtagonistSubgroup__ChainContacts(self, contacts, actor, &gCollision->statics);
-        if (contact) actor->OnTouched((CActor*)(CStageEntity*)&gCollision->statics, contact);
+        if (contact) actor->OnTouched(Statics(), contact);
         for (ActorListNode* m = n->next; m; m = m->next) {
             CProtagonist* other = ActorOf(m);
             contact = ProtagonistSubgroup__ChainPairContacts(self, contacts, actor, other);
@@ -454,9 +351,9 @@ void ProtagonistSubgroup__NotifyContacts(ProtagonistSubgroup* self, PooledListCh
 Contact* ProtagonistSubgroup__ChainPairContacts(ProtagonistSubgroup* self, PooledListChunk* contacts, CStageEntity* a,
     CStageEntity* b)
 {
-    InlineContact first(0);
+    Contact first(0);
     first.SetChain(0);
-    Contact* last = (Contact*)&first;
+    Contact* last = &first;
     for (Contact* c = contacts->items; c; c = c->next) {
         if ((a == c->a && b == c->b) || (a == c->b && b == c->a)) {
             c->chain = 0;
@@ -470,9 +367,9 @@ Contact* ProtagonistSubgroup__ChainPairContacts(ProtagonistSubgroup* self, Poole
 // The same for contacts of a with b in this order only.
 Contact* ProtagonistSubgroup__ChainContacts(ProtagonistSubgroup* self, PooledListChunk* contacts, CStageEntity* a, CStageEntity* b)
 {
-    InlineContact first(0);
+    Contact first(0);
     first.SetChain(0);
-    Contact* last = (Contact*)&first;
+    Contact* last = &first;
     for (Contact* c = contacts->items; c; c = c->next) {
         if (a == c->a && b == c->b) {
             c->chain = 0;
