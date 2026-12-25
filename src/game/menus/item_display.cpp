@@ -22,7 +22,8 @@ enum {
 
 const int kNumRiftPieces = 20;      // in a level
 
-extern "C" { extern S32 gFinalFightRunning;            // set by a script in LEVEL_FINAL
+extern "C" {
+extern S32 gFinalFightRunning;              // set by a script in LEVEL_FINAL
 }
 
 #ifdef WHOLE_UNIT

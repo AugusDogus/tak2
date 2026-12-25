@@ -119,10 +119,10 @@ class BorrowedGlobals(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, r"gTable\+0x8 is 00000003, retail has 00000009"):
             self.borrow(1, 2, 9, 4)
 
-    def test_static_variable_before_the_first_label_is_found_by_a_name(self):
+    def test_static_variable_is_found_by_the_nearest_name(self):
         base, place = 0x8040CCE0, 0x80405BA4
         source = "int get() { static int count; return ++count; }"
-        symbols = {"get__Fv": (".text", TEXT), "gCount": (".sbss", place), "lbl_80405C00": (".sbss", 0x80405C00)}
+        symbols = {"get__Fv": (".text", TEXT), "lbl_80405B00": (".sbss", 0x80405B00), "gCount": (".sbss", place), "lbl_80405C00": (".sbss", 0x80405C00)}
         dol = FakeDol({TEXT: struct.pack(">I", place - base & 0xFFFF) * 16})
         part = Object(sn_sda.borrow_data(compile_source(source), symbols, base, dol, "test"))
         self.assertEqual(set(part.targets(".text")), {"gCount"})

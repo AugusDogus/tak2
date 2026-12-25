@@ -10000,6 +10000,36 @@ address	name	origin	evidence
 8039121C	kMainMenuGlowX	descriptive	x offset of the glow per entry
 8039123C	kMainMenuIconY	descriptive	y offset of the icon and the glow
 8039125C	kMainMenuIconX	descriptive	x offset of the icon
+8039127C	kPromptVerticalSelectChoose	descriptive	text that says what the buttons do, unused
+80391290	kPromptVerticalSelectModify	descriptive	text that says what the buttons do, unused
+803912A4	kPromptChoose	descriptive	text that says what the buttons do, unused
+803912B8	kPromptAnySelectChoose	descriptive	text that says what the buttons do, unused
+803912CC	kPromptVerticalSelectModifyChoose	descriptive	text that says what the buttons do, unused
+803912E0	kPromptModify	descriptive	text that says what the buttons do, unused
+803912F4	kPromptHorizontalSelectChoose	descriptive	text that says what the buttons do, unused
+80391308	kPromptHorizontalSelect	descriptive	text that says what the buttons do, unused
+8039131C	kPromptVerticalSelectChooseBack	descriptive	text that says what the buttons do, unused
+80391330	kPromptVerticalSelectModifyBack	descriptive	text that says what the buttons do, unused
+80391344	kPromptChooseBack	descriptive	text that says what the buttons do, unused
+80391358	kPromptAnySelectChooseBack	descriptive	text that says what the buttons do, unused
+8039136C	kPromptVerticalSelectModifyChooseBack	descriptive	text that says what the buttons do, unused
+80391380	kPromptModifyBack	descriptive	text that says what the buttons do, unused
+80391394	kPromptHorizontalSelectChooseBack	descriptive	text that says what the buttons do, unused
+803913A8	kPromptHorizontalSelectBack	descriptive	text that says what the buttons do, unused
+803913BC	kButtonPrompts	descriptive	the 16 prompts, unused
+803913FC	kGlyphOfChar	descriptive	picture number by character, unused
+803914FC	kBoardLabelPos	descriptive	labels of a picture of the controller, unused
+80391534	kBoardLabels	descriptive	labels of a picture of the controller, unused
+80391550	kBoardLabelJustify	descriptive	labels of a picture of the controller, unused
+8039156C	kRideLabelPos	descriptive	labels of a picture of the controller, unused
+80391584	kAttackLabelPos	descriptive	labels of a picture of the controller, unused
+803915B4	kHoverLabelPos	descriptive	labels of a picture of the controller, unused
+803915E4	kRideLabels	descriptive	labels of a picture of the controller, unused
+803915F0	kRideLabelJustify	descriptive	labels of a picture of the controller, unused
+803915FC	kAttackLabels	descriptive	labels of a picture of the controller, unused
+80391614	kAttackLabelJustify	descriptive	labels of a picture of the controller, unused
+8039162C	kHoverLabels	descriptive	labels of a picture of the controller, unused
+80391644	kHoverLabelJustify	descriptive	labels of a picture of the controller, unused
 8039165C	gItemCounters	descriptive	counters of the item display by place
 8039166C	kItemCounterX	descriptive	position in units of the screen
 8039167C	kItemCounterY	descriptive	position in units of the screen
@@ -10281,8 +10311,7 @@ address	name	origin	evidence
 803C6490	gLandingDownhill	descriptive	direction down the slope, written in AvatarTrickTracker__Land
 803C649C	gLandingBoardUp	descriptive	up vector of the board, written there
 803C64A8	gLandingBoardRight	descriptive	right vector of the board, written there
-803C64B4	gLevelRequest	descriptive	the LevelRequest; gRequestedLevel is its member level
-803C64B8	gRequestedLevel	descriptive	
+803C64B4	gLevelRequest	descriptive	the next level and the choices of the menus
 803C66E8	gUnusedHudSprites	descriptive	only deleted, never created
 803C6B10	gJujuGauges	descriptive	JujuGauge__*, per player
 803C6B58	gGuiseIcon	descriptive	GuiseIcon__*
@@ -10487,6 +10516,7 @@ address	name	origin	evidence
 80404E78	kCinemaBarColor	descriptive	colour of the bars, black
 80404E7C	kCutsceneFadeColor	descriptive	white, colour of CutscenePlayer__FadeOut with fadeKind 1
 80404E84	gContinuedWithFullCard	descriptive	the player went on without a save because the card is full
+80404E8C	gNumCheatInputs	descriptive	number of recorded inputs of gCheatInputs
 80404E94	gCardJustFormatted	descriptive	while set the card menus cannot be left
 80404E98	gMenuInputEnabled	descriptive	set by MenuInput__SetEnabled
 80404E9C	gMemoryCardMenus	descriptive	list of the memory card menus
