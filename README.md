@@ -63,20 +63,26 @@ Every function of the game's executable has source code that compiles to the ori
 
 | Code | Source | Files |
 |---|---|---:|
-| The game, 0x800034A0–0x80188000 and 0x801AADF0–0x8030B950 (9,180 functions) | `src/game/`, 20 folders by subject | 589 |
+| The game, 0x800034A0–0x80188030 and 0x801AADF0–0x8030B950 (9,178 functions) | `src/game/`: 35 units, and their parts in 22 folders by subject | 597 |
 | zlib 1.1.4, included in the unit `resources` | `src/zlib/` | 13 |
-| Nintendo's Dolphin SDK | `src/dolphin/`, `src/Runtime/` | 101 |
-| C library and maths (newlib 1.8.2), GCC support library | `src/libc/`, `src/libm/`, `src/libgcc/` | 92 |
-| SN Systems' runtime | `src/libsn/` | 10 |
-| Bink video | `src/bink/` | 15 |
+| Nintendo's Dolphin SDK | `src/dolphin/`, `src/Runtime/` | 103 |
+| C library and maths (newlib 1.8.2), GCC support library | `src/libc/`, `src/libm/`, `src/libgcc/` | 97 |
+| SN Systems' runtime | `src/libsn/` | 12 |
+| Bink video | `src/bink/` | 16 |
 | XML reader | `src/xml/` | 1 |
 
 `docs/source_layout.md` explains the headers, the naming and the compiler's traps. The names of script functions are original;
-most other names describe what the code does. `docs/names.tsv` lists the origin of every recovered name. The borders between the
-source files are ours, not the original ones.
+most other names describe what the code does. `docs/names.tsv` lists the origin of every recovered name.
 
-Not done: most of the game's own data is still taken from your `main.dol` at build time. See `docs/libraries.md` for how the
-libraries are set up and `THIRD_PARTY.md` for where they come from.
+The game was compiled from 35 large source files. Each is rebuilt as one object, `src/game/units/NAME.cpp`, with all of its code and data;
+the smaller files that it includes are ours. The names of the 35 files are ours too; `config/G2FE78/units.tsv` says where
+they lie in the program and how sure that is.
+A few variables and tables that no code uses have a guessed owner or type; a comment says so. The code of the functions called `...Dropped...` is a guess:
+the original linker removed them and left only their constants.
+
+Nothing of the program is copied from your `main.dol` except four files that are embedded in it: Bink's logo movie, the texture and the glyphs of the font
+Karavan, and the banner of the save file. The build extracts them (`extract` in `config/G2FE78/config.yml`); they are not in this repository. See
+`docs/libraries.md` for how the libraries are set up and `THIRD_PARTY.md` for where they come from.
 
 **The macOS port does not build from this branch.** Its tools (`build.sh`, `tools/port/`, `runtime/overrides_app.txt`) convert
 decompiled functions by file name, `src/game/fn_ADDRESS.cpp`. Use the branch `matching`, which keeps one function per file.
@@ -95,18 +101,22 @@ python3 configure.py && ninja      # downloads dtk, objdiff, wibo and the compil
 
 The compiler is SN ProDG 3.9.3 run under [wibo](https://github.com/decompals/wibo), flags `-O2 -ffast-math`, C++ with
 g++ 2.95's ABI (old non-thunk vtables). The linker is mwld; `tools/sn_sda.py` adapts small-data relocations to SN's layout.
-A full build compiles about 800 files.
+A full build compiles 264 objects: the 35 units of the game and 229 library files.
 
 ### Changing the sources
 
 The rebuilt `main.dol` must stay byte-identical: `ninja` ends with the SHA-1 check. Read `docs/source_layout.md` first.
 
-    python3 tools/match/strict.py FILE [NAME=ADDRESS ...] --flags="-O2 -ffast-math -fno-implement-inlines -I include"
+    python3 tools/match/unit.py NAME                 # compares src/game/units/NAME.cpp with the game: functions, then each data section
+    python3 tools/match/unit.py NAME --diff FUNCTION # the instructions of one function
 
-compares the functions of one file with the game: their instructions, and everything they refer to. Without `--quiet` it prints
-the instructions that differ. `config/G2FE78/splits.txt` has the address range of each file, `config/G2FE78/symbols.txt` the names,
-and `config/G2FE78/cxx_names.tsv` what the compiler calls methods, constructors and vtables. A new name goes into `symbols.txt`,
-the sources and `docs/names.tsv`. The other helpers in `tools/match/` expect one function per file (branch `matching`).
+takes a few seconds and needs no link. Everything in a unit depends on what stands before it, so check the whole unit after each change, not only the
+function. A header can change every unit that includes it: then run `ninja`. `config/G2FE78/splits.txt` has the address ranges of each file,
+`config/G2FE78/symbols.txt` the names, and `config/G2FE78/cxx_names.tsv` what the compiler calls methods, constructors and vtables. A new name goes into
+`symbols.txt`, the sources and `docs/names.tsv`.
+
+`tools/match/strict.py` compares a single file, `cstr.py`, `fconst.py` and `ab_str.py` print data of `main.dol`. The other helpers in `tools/match/`,
+`tools/claim.py` and `docs/address_order_log.tsv` expect one function per file (branch `matching`).
 
 No generated or disc-derived files. Before publishing a fork or release, run `python3 tools/setup/audit.py /path/to/Tak2.iso`: it
 checks every tracked file against your disc (file hashes, DOL contents, headers) and for personal paths and secrets.

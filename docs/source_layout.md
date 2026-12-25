@@ -1,7 +1,7 @@
 # Source layout
 
 Shared headers for the game sources: `include/math` (vectors, matrices, shapes) and `include/game` (classes of the game).
-Every class has one definition, apart from the old headers named below. All headers compile together, in any order and each one alone, and none of them
+Every class has one definition. All headers compile together, in any order and each one alone, and none of them
 emits code or data. The layout of a class is checked where it is defined with `SIZE_CHECK` and `OFFSET_CHECK` (`game/check.h`).
 
 ## Headers
@@ -50,6 +50,7 @@ emits code or data. The layout of a class is checked where it is defined with `S
 | `game/gfx.h`, `texture.h`, `light.h`, `water.h` | render state and settings, frame hooks, motion blur; textures and materials; lights, shadows, lens flares; water and leaves |
 | `game/gx.h` | constants, display lists and vertex descriptions of the graphics library |
 | `game/random.h` | `Random`, a generator of its own |
+| `game/signal.h`, `offset.h` | `WaterSignal`, waves over time; `OFF`, for members that their class does not declare yet |
 | `game/scene.h` | `SceneMgr`, `SceneNode`, `RenderStats`, `PooledFrustum`; needs `camera.h` and `gfx.h` |
 | `game/particle.h`, `effect.h` | particles, emitters, forces; sprites, swooshes, tire tracks, decals, ground shadows |
 | `game/screen_ripples.h`, `impact.h` | the full screen ripple effect; listeners for the impacts of rigid bodies, `CollPartRecord` |
@@ -68,7 +69,9 @@ emits code or data. The layout of a class is checked where it is defined with `S
 `game/inline/script_args.h` pops and pushes the arguments of script functions; `mover.h`, `simple.h` and `texture_anim.h` beside it are the small helpers of `CMover`, `CSimple`
 and `TextureAnim`; `clock.h` has `Clock::Tick`, which reads the render settings. Members that a unit calls although they are inline (`CMover::GetIgnoreGroundCol`, `CSimple::HasTarget`) are called by their C names from `functions.h`.
 
-`game/data/*.h` are the files that are part of the program: the font of the first messages and the pictures of the save file.
+`game/data/built_in_files.h` has the types of the files that are part of the program: the font of the first messages and the pictures of the save file.
+Their bytes are game data and not in the repository: the build extracts them from main.dol (`extract` in `config.yml`) to `build/G2FE78/include/game/data/*.inc`,
+which `src/game/world/game_mgr.cpp` includes. Treat any other file found in the program alike. Tables that the programmers wrote stay in the sources.
 
 `game/inline/*.h` hold the inline functions with strings, and those that only some units have: the compiler writes the strings of an inline function into
 every file that sees it. Include them in the units and where a file needs one, never in the headers above.
@@ -81,28 +84,41 @@ Some headers are split because one class holds another by value: `CFighter` (`fi
 
 The game was built from 35 large source files. `src/game/units/NAME.cpp` stands for one of them: it includes the headers with the strings that the file begins with, and then our
 files, its parts, in the order of their addresses. `config/G2FE78/units.tsv` has the places of the units in retail.
+The names of the units and the division into parts are ours.
 
-- All units are converted: `splits.txt` has an entry for the unit, not for its parts. A unit is one object that owns all its data; nothing of it comes from main.dol.
+- All units are converted: `splits.txt` has an entry for the unit, not for its parts. A unit is one object that owns all its data. No data object is cut
+  from main.dol any more, only the built-in files above and Bink's logo movie come from there.
 - Units are compiled with `-fno-weak`, which puts vtables and copies of inline functions where retail has them.
 - `tools/sn_sda.py --unit` does what SN's linker did: it keeps the first copy of a function, drops functions that nothing uses but not their constants, refers to the first copy of a
   vtable, and starts `.sdata` at a multiple of 8. Functions named `Dropped` stand for such lost functions: their constants are retail's, their code is a guess.
+- Variables that no code uses are named `sUnused...`, `gUnused...` or `kUnused...`. If one lies between two units, its owner is a guess and the comment says so.
+  Do not define a variable for up to 7 zero bytes behind the `.sdata` of a unit: that is alignment.
 - Static members of classes without an initial value are common variables. SN's linker put those of all units behind the other data: `src/libsn/commons.cpp`.
 
 `python3 tools/match/unit.py NAME` compares a unit with retail without a link, converted or not: the functions that differ, then for each section what is missing and which function
-uses it. `--diff FUNCTION` shows instructions, `--uses START END` who uses a stretch of data, `--convert` writes the unit into `splits.txt` once all is equal.
+uses it. `--diff FUNCTION` shows instructions, `--uses START END` who uses a stretch of data, `--convert` writes a changed set of sections or names into the configuration.
 Tests: `python3 -m unittest tests.test_units`.
+
+### Working on a unit
+
+1. Edit a part, a header or the unit file.
+2. `unit.py NAME`: every function and every section must be equal. A new or changed constant, string, inline function or `static` moves other things of the unit,
+   so look at all of the output. After a change to a shared header look at every unit that includes it, or go to step 3.
+3. `python3 configure.py && ninja` ends with the SHA-1 check of the whole program.
+4. For a new name change the sources, the headers, `symbols.txt`, `cxx_names.tsv` (the compiler's name of a method, left column) and `docs/names.tsv`. The spelling
+   of a global can change the order in which addresses are loaded: build after each few renames, and take another spelling if the code changes.
 
 ## Names
 
 - `Actor__Name`, `Sfx__Name`, `Camera__Name`: functions the scripts call. The part after `__` is the name under which the game registers them.
 - Fields bound to a tuning variable have the registered name (`EmptyMass`, `buddy_push_force`). So have level settings, or they give it in the comment.
 - `CActor`, `CProtagonist`, `CSimple`, `CFloater`, `CMover`, `CFighter`, `CTriggerBox`, `CVolTrigger`, `CPickup`, `CPlant`, `CExploder` and
-  `ts_Actor` are printed by the game with their sizes (`fn_80052B88`). Some other classes have a `C` by analogy with a type string
+  `ts_Actor` are printed by the game with their sizes (`CGameMgr__ctor`). Some other classes have a `C` by analogy with a type string
   (`CStageEntity`, `CWeapon`, `CMissile`). The line above a class says which it is; "descriptive" means that the name is ours.
 - `unk_1A4`: member at offset 0x1A4 with no known meaning. `Setup`, `Appear`: virtual slot with no known meaning; the number
   is the slot, the prefix the class that introduces it. A comment such as `// 0x1C4` is the offset of the member.
-- `fn_ADDRESS`, `lbl_ADDRESS`: symbols without a recovered name. A few headers give such a constant a readable name with a `#define`
-  (`kRayNearest`, `kLayer02000000`); drop it when the symbol is renamed.
+- `fn_ADDRESS`, `lbl_ADDRESS`: symbols without a recovered name. Most of those left are strings and constants of the
+  functions, which need no name because the source has them in place.
 - Known wrong symbol: `gMemoryCard` is the `MemoryCard`, not a graphics object.
 - An emitter is held as an id, not a pointer: `ParticleEmitter__Create` returns `index << 16 | serial`. Such members say "id of an Emitter".
 
