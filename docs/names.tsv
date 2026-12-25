@@ -11037,6 +11037,8 @@ address	name	origin	evidence
 80406F50	kVirtualHeapBase	descriptive	address of the virtual memory
 80406F54	kVirtualHeapSize	descriptive	its size
 80406F58	kVirtualHeapCache	descriptive	the size of the cache that the engine passes to VMInit; nothing reads it here
+80406F5C	kInv65536	descriptive	about 1 / 65536; no code uses it, its unit is a guess
+80406F64	kMissingInt	descriptive	the value of PropertyStream for no integer; no code uses it, its unit is a guess
 80406F68	kPI	descriptive	pi; several files have const aliases of this name, some of which the code needs const
 80406F6C	kTwoPI	descriptive	2 pi; as kPi
 80406F70	kHalfPI	descriptive	pi / 2; some files already have a const alias of this name

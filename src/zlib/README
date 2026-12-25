@@ -1,3 +1,10 @@
+This copy is changed. The game compiled zlib as C++, within one source file (src/game/units/resources.cpp), so here:
+- the functions have prototypes instead of the old style of parameters, and the headers have include guards;
+- the stand-ins for structs ("for buggy compilers") are gone, since the real ones are visible;
+- the state of inflate is struct inflate_state, z_stream::istate, and its modes INFLATE_DONE and INFLATE_BAD;
+- zcalloc and zcfree use the heap of the game (zutil.c), and zutil.h includes the game's declarations of the C library.
+The rest of this file is the original.
+
 zlib 1.1.4 is a general purpose data compression library.  All the code
 is thread safe.  The data format used by the zlib library
 is described by RFCs (Request for Comments) 1950 to 1952 in the files 

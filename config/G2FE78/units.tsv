@@ -149,5 +149,5 @@ section	start	end	unit	confidence
 .sbss	0x80406000	0x80406004	paths	high
 .bss	0x803D5328	0x803D555C	resources	high
 .sbss	0x80405F7C	0x80405F8C	resources	high
-.sdata2	0x80406F60	0x80406F64	resources	high
+.sdata2	0x80406F5C	0x80406F64	resources	medium
 .sdata2	0x80406F64	0x80406F68	script_natives	medium

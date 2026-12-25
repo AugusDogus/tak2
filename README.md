@@ -64,7 +64,7 @@ Every function of the game's executable has source code that compiles to the ori
 | Code | Source | Files |
 |---|---|---:|
 | The game, 0x800034A0–0x80188000 and 0x801AADF0–0x8030B950 (9,180 functions) | `src/game/`, 20 folders by subject | 589 |
-| zlib 1.1.4 | `src/zlib/` | 12 |
+| zlib 1.1.4, included in the unit `resources` | `src/zlib/` | 13 |
 | Nintendo's Dolphin SDK | `src/dolphin/`, `src/Runtime/` | 101 |
 | C library and maths (newlib 1.8.2), GCC support library | `src/libc/`, `src/libm/`, `src/libgcc/` | 92 |
 | SN Systems' runtime | `src/libsn/` | 10 |
