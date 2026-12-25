@@ -733,7 +733,7 @@ void CCatapult__SpawnPieces(CCatapult* self, float minFade, float maxFade, float
     Vec3f spin;
     Vec3f offset, away;
     Mat33 pieceRot;
-    RandomSource random(-1);
+    Random random(-1);
     ParticleEffect__Spawn(effect, &pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
     self->sounds->PlaySoundNoOffset("catapult_destroy");
     for (BreakPiece* piece = self->pieces; piece; piece = piece->next) {

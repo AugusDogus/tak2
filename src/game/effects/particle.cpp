@@ -15,7 +15,7 @@ static inline U8 ColorByte(float v, float scale) { float c = v * 255.0f; return 
         while (Get(rot) > kTwoPi * 0.25f) Set(rot, Get(rot) - kTwoPi); \
     }
 
-RandomSource gParticleRandom(0);
+static Random particleRandom(0);
 
 // Next free group id.
 extern "C" unsigned short ParticleMgr__AllocateGroupId()
@@ -108,7 +108,7 @@ extern "C" unsigned Particle__Spawn(int library, const Vec3f* offset, const Vec3
     if (def->firstTexture == def->lastTexture) {
         p->flags &= ~kParticleAnimateTexture;
     } else if (def->flags & kParticleDefRandomTexture) {
-        p->texture = Rand__RangeInt(&gParticleRandom.seed, def->firstTexture, def->lastTexture);
+        p->texture = Rand__RangeInt(&particleRandom.seed, def->firstTexture, def->lastTexture);
     }
     if (def->fps == 0) {
         p->flags &= ~kParticleAnimateTexture;
@@ -212,11 +212,11 @@ extern "C" unsigned Particle__Spawn(int library, const Vec3f* offset, const Vec3
         Mtx44 turn;
         Mtx44 basis;
         Vec3f y, z;
-        float angle = Rand__FloatMax(&gParticleRandom.seed, kTwoPi);
+        float angle = Rand__FloatMax(&particleRandom.seed, kTwoPi);
         turn.SetRotX(angle);
         float unit = kHalfPi * (1.0f / 255.0f);
         angle = (float)def->cone * unit;
-        if (def->coneVar) angle += Rand__FloatMax(&gParticleRandom.seed, (float)def->coneVar * unit);
+        if (def->coneVar) angle += Rand__FloatMax(&particleRandom.seed, (float)def->coneVar * unit);
         {
             Mtx44 rot;
             Mtx44& r = rot;
@@ -762,7 +762,7 @@ extern "C" float Particle__EvaluateCurve(Particle* p, int curve)
 extern "C" float Particle__RandomizeFloat(float base, int var)
 {
     if (var) {
-        float r = RandRange(&gParticleRandom.seed, -1.0f, 1.0f);
+        float r = RandRange(&particleRandom.seed, -1.0f, 1.0f);
         if (var == 255) {
             base *= r;
         } else if (base >= 0.0f) {
@@ -782,7 +782,7 @@ extern "C" float Particle__RandomizeFloat(float base, int var)
 extern "C" int Particle__RandomizeInt(int base, int var)
 {
     if (var) {
-        float r = RandRange(&gParticleRandom.seed, -1.0f, 1.0f);
+        float r = RandRange(&particleRandom.seed, -1.0f, 1.0f);
         if (var == 255) {
             base = (int)((float)base * r);
         } else {

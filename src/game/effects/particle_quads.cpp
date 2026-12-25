@@ -213,7 +213,6 @@ extern "C" void ParticleMgr__FlushVertexBuffers()
     }
 }
 
-
 // Starts new vertex buffers for up to 200 quads: positions, one colour for each quad, and the shared texture coordinates.
 extern "C" void ParticleMgr__BeginVertexBuffers(S32* next)
 {

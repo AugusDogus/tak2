@@ -14,7 +14,7 @@ extern "C" {
 void* memset_varargs(void*, int, ...) asm("memset");    // this call sets the varargs flag
 }
 
-static RandomSource swooshRandom(0);
+static Random swooshRandom(0);
 
 // Frees everything. Only the first free swoosh gets an empty box, as in the original.
 extern "C" void SwooshStreak__ResetSystem()

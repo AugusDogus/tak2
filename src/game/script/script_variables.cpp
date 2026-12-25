@@ -4,7 +4,6 @@
 
 extern "C" {
 
-
 // A type tag that is copied as a struct.
 struct TypeTag {
     U8 type;

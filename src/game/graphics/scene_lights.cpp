@@ -11,7 +11,7 @@ extern "C" {
 SceneLights gSceneLights;
 }
 static Color frustumColor = { 0, 0, 255, 255 };
-static Color unusedColor3 = { 0, 0, 255, 20 };
+static Color unusedFrustumColor = { 0, 0, 255, 20 };
 
 // Makes a pool for `count` lights.
 extern "C" void SceneLights__Initialize(int count)

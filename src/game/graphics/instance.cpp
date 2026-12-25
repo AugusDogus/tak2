@@ -36,7 +36,6 @@ Skeleton* gNextSkeleton = 0;      // skeleton for the next RenderInstance__Alloc
 static S32 unusedSwitch = 1;
 S32 gInstanceLightsOff = 0;            // the hardware lights are off
 
-
 // Size of the save data of Database__CopyInstanceStates: a word for each instance, rounded up to 16 bytes.
 int Database__GetInstanceStateSize()
 {

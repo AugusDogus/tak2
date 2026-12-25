@@ -24,7 +24,6 @@ enum {
     kOverlay_AfterParticles = 0x20
 };
 
-
 extern "C" {
 int Frustum_TestInstance(const Vec3f* sphere, const Aabb* box, U8* crossed, S32* unused, int sky) asm("Frustum__IsSphereAndAABBVisible");
 }

@@ -31,7 +31,7 @@ extern "C" unsigned Emitter__Create(int library, unsigned type, int effect, cons
     e->effect = effect;
     e->anchor = anchor;
     e->interval = interval;
-    e->timer = Rand__FloatMax(&gParticleRandom.seed, interval);
+    e->timer = Rand__FloatMax(&particleRandom.seed, interval);
     e->distInterval = distInterval;
     e->radius = radius;
     e->baseInterval = interval;
@@ -125,7 +125,6 @@ extern "C" unsigned ParticleEmitter__Create(const char* name, const Vec3f* ancho
     return id;
 }
 
-
 static inline float ScaleS16(float max) { return max * (1.0f / 32767.0f); }
 static inline float UnpackS16(S16 v, float max)
 {
@@ -177,7 +176,7 @@ extern "C" int Emitter__SetSpinParams(unsigned id, float radius, float speed, co
     ParticleMgr* mgr = &gParticleSystem;
     Emitter* e = mgr->GetEmitter(id);
     if (e->id != id) return 0;
-    e->orbitAngle = Rand__FloatMax(&gParticleRandom.seed, kTwoPi);
+    e->orbitAngle = Rand__FloatMax(&particleRandom.seed, kTwoPi);
     e->orbitRadius = radius;
     e->orbitSpeed = speed;
     e->axis = axis;

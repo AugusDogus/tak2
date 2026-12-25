@@ -1,18 +1,12 @@
 // Random numbers. The state of a generator is one word, its seed.
 #include "game/functions.h"
+#include "game/random.h"
 #include "port/types.h"
 
 // About 1 / 65536. No code uses it, and that it belongs to the random numbers is a guess: it lies between the constants of
 // the memory and those of zlib.
 extern const F32 kInv65536;
 const F32 kInv65536 = 0.0000152f;
-
-// Generator (descriptive name). The functions below take the address of its seed.
-struct Random {
-    S32 seed;
-
-    Random(int value);
-};
 
 // The generator that most of the game uses. The other files know it as its seed, gRandomSeed.
 Random gRandom asm("gRandomSeed") = -1;

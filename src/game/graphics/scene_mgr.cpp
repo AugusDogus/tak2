@@ -9,7 +9,6 @@
 #include "game/scene.h"
 #include "game/simple.h"
 
-
 // Named region of the level with a tree of its own. The last one of a table can be boundless: it takes what is
 // in none of the others.
 struct ScenePartition {

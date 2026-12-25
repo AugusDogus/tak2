@@ -154,7 +154,7 @@ extern "C" void Emitter__UpdateBox(Emitter* e, int view)
 }
 
 static inline float Volume(const Vec3f& lo, const Vec3f& hi) { return (hi.x - lo.x) * (hi.y - lo.y) * (hi.z - lo.z); }
-static inline float Random(float range) { return Rand__FloatMax(&gParticleRandom.seed, range); }
+static inline float RandomPart(float range) { return Rand__FloatMax(&particleRandom.seed, range); }
 
 // Spawns effects at random places in a box, one for each 10 * baseInterval of its volume. `carry` is the fraction left over
 // from the last call; returns the new one.
@@ -168,7 +168,7 @@ extern "C" float Emitter__FillBox(Emitter* e, int view, const Aabb* box, float c
         count -= 1.0f;
         // The corner of the box is overwritten here, so the place is not moved to the box.
         Vec3f pos = box->lo;
-        pos.Set(Random(1.0f), Random(1.0f), Random(1.0f));
+        pos.Set(RandomPart(1.0f), RandomPart(1.0f), RandomPart(1.0f));
         pos = pos * size;
         int flags = kParticleInBox;
         if (e->flags & kEmitterRealTime) flags = kParticleInBox | kParticleRealTime;

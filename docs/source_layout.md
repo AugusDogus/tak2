@@ -30,7 +30,7 @@ emits code or data. The layout of a class is checked where it is defined with `S
 | `game/surface_types.h`, `surface_pairs.h`, `surface_map.h` | names of the surface types; tables for pairs of them; the surfaces of the level geometry |
 | `game/simple.h`, `floater.h` | `CSimple`; `PathFollower`, `CFloater`, `CMover`, `CFighter`, `CEnemy` |
 | `game/enemy.h` | states, weapons and pieces of `CEnemy`, `EnemyGroup`, helpers of the files about enemies |
-| `game/rigid_body.h`, `vehicle.h`, `chain.h` | `CRigidBody`, `ProtagonistGroup`; wheels and axles; bone chains, ropes, cloth |
+| `game/rigid_body.h`, `vehicle.h`, `chain.h` | `CRigidBody`, `ProtagonistGroup`; wheels and axles; bone chains, ropes, cloth, `MeshLOD` |
 | `game/weapons.h`, `missile.h` | weapon definitions, `Weapon`, `WeaponInventory`; `CWeapon`, `CMissile` |
 | `game/devices.h`, `pickups.h`, `floating_body.h` | teeters, trampolines, triggers, plants, `CCatapult`; `CPickup`, `CExploder`; `FloatingBody` |
 | `game/avatar.h`, `avatar_modes.h` | `CAvatar`, its inventory and tuning; its modes and states |
@@ -40,6 +40,7 @@ emits code or data. The layout of a class is checked where it is defined with `S
 | `game/model.h`, `lodbounds.h`, `animation.h` | `Instance`, `Model`, `Skeleton`, `RenderEffect`; `Instance::UpdateBounds`; animation players |
 | `game/gfx.h`, `texture.h`, `light.h`, `water.h` | render state and settings, frame hooks, motion blur; textures and materials; lights, shadows, lens flares; water and leaves |
 | `game/gx.h` | constants, display lists and vertex descriptions of the graphics library |
+| `game/random.h` | `Random`, a generator of its own |
 | `game/scene.h` | `SceneMgr`, `SceneNode`, `RenderStats`, `PooledFrustum`; needs `camera.h` and `gfx.h` |
 | `game/particle.h`, `effect.h` | particles, emitters, forces; sprites, swooshes, tire tracks, decals, ground shadows, napalm |
 | `game/screen_ripples.h`, `impact.h` | the full screen ripple effect; listeners for the impacts of rigid bodies, `CollPartRecord` |
@@ -146,4 +147,11 @@ Order and constants
 - So a new inline member with a float constant does not belong into the body of a class in a shared header: `CActor::Stop`, with the 0 of `Zero()`, broke `JujuGauge__Create` in another unit. Declare it
   in the class and define it in `game/inline/`. It must stay a member: the constants of unused inline members are written if the unit writes the vtable of the class, those of free functions are not.
 - A destructor stores the vtable of its class if it is written down, even with an empty body. If retail's does not, the vtable belongs to a member (`CActorMgr::nodes`) or the destructor is implicit.
+- Variables without a constructor lie in `.bss` and `.sbss` in the order of their first declarations: an `extern` in a header counts, the place of the
+  definition does not. `game/inline/renderer_variables.h` declares those of `models` before all other headers. Variables with a constructor lie in the
+  order of their definitions.
+- The vtables and the copies of inline members follow the order of the classes: the vtable of the class defined last comes first, the members of the class
+  defined first come first. Include the headers of a unit in the order that gives retail's (`src/game/units/models.cpp`).
+- A constant stands in the pool where the source reads it first. `const float top = 0.04f;` in a function puts it there, although the code that loads
+  it comes with its use.
 - `!(a <= b)` and `a > b` give the same code with `-ffast-math`: rewriting 927 such compares in 400 files changed nothing.

@@ -5,12 +5,12 @@
 #include "game/check.h"
 #include "game/functions.h"
 
-struct RandomSource {
+struct Random {
     S32 seed;
 
-    RandomSource(int value);      // -1 takes the seed from rand()
+    Random(int value);      // -1 takes the seed from rand()
     float Range(float lo, float hi) { return RandRange(&seed, lo, hi); }
 };
-SIZE_CHECK(RandomSource, 4);
+SIZE_CHECK(Random, 4);
 
 #endif

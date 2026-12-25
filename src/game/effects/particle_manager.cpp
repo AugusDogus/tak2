@@ -5,7 +5,6 @@
 #include "game/gfx.h"
 #include "game/camera.h"
 
-
 extern "C" {
 }
 

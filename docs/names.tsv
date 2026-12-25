@@ -7280,7 +7280,7 @@ address	name	origin	evidence
 80299138	FrameHook__Set	descriptive	Enables a callback with its argument for a stage of the frame
 80299160	FrameHook__Clear	descriptive	Removes the callback of a stage
 80299188	Render__DrawFrame	descriptive	Begins the frame, creates shadows, draws scenes, blur, distortion and sprites, calls the frame hooks, ends the frame
-802992A8	Clock__SetSingleStepLength	descriptive	Stores lbl_803D6C40, which Clock::Tick multiplies by 16.67 ms for a single step
+802992A8	Clock__SetSingleStepLength	descriptive	Sets RenderSettings::frameRetraces, which Clock::Tick multiplies by 16.67 ms for a single step
 802992B4	ProjectedTexture__Begin	descriptive	Sets the projecting flag, loads the texture matrix and locks the plain colour material
 8029939C	ProjectedTexture__End	descriptive	Clears the flag, the texture matrix and the locks of 802992B4
 802993EC	ProjectedTexture__IsActive	descriptive	Returns the flag set by 802992B4
@@ -10442,21 +10442,14 @@ address	name	origin	evidence
 803D61E8	gAttacherMgr	descriptive	the AttacherMgr
 803D6224	gSceneLights	descriptive	the SceneLights
 803D62B4	gParticleSystem	descriptive	
-803D66E4	gParticleEmitters	descriptive	
 803D68C0	gUnusedStatic	descriptive	only its constructor and destructor use it
 803D6A08	gSceneMgr	descriptive	the SceneMgr object
-803D6A44	gCurrentScene	descriptive	scene that is being drawn (member 0x3C of the scene manager at 803D6A08)
-803D6A94	gDrawnFrame	descriptive	number of the frame that is drawn, compared with InstanceInfo::drawnFrame
 803D6AB4	gWholeTextureCoords	descriptive	texture coordinates of a quad with kQuadWholeTexture
 803D6AD4	gScriptSystem	descriptive	
 803D6AE4	gDefaultAnimSample	descriptive	position 0, scale 1, no rotation; start value of AnimationTrack__Sample
 803D6B0C	gRenderStats	descriptive	counters of the renderer, see RenderStats__BeginFrame
 803D6B98	gFrameHooks	descriptive	FrameHook per FrameHookStage
-803D6BE0	gRenderSettings	descriptive	RenderSettings (gfx.h). lbl_803D6BE4, 6BE8, 6BF0, 6C28, 6C30, 6C3C, 6C40, 6C44 and 6C68 are its members lighting, fog, alwaysClear, drawTreeBoxes, debugShadows, projectingTexture, frameRetraces, clearScreen, fades[0].to
-803D6BE8	gParticleFogAllowed	descriptive	particles use the fog only when it is set; graphics-1 may have it as a member of RenderSettings (0x08 fog), then that wins
-803D6BF0	gDebugDistortion	descriptive	debug: draws the distortion discs in one colour; may be a member of RenderSettings (lbl_803D6BE0 + 0x10)
-803D6C40	gSingleStepLength	descriptive	length of a single step in 1/60 s
-803D6C48	gLoadIdleCallback	descriptive	
+803D6BE0	gRenderSettings	descriptive	RenderSettings (gfx.h)
 803D6D1C	gShadowMgr	descriptive	the ShadowMgr
 803D6D58	gDatabase	descriptive	the registry of loaded objects
 803D6DE0	gDBFileMgr	descriptive	state of the .dbl loader
@@ -10468,7 +10461,6 @@ address	name	origin	evidence
 803D6F44	gParticleHideBoxes	descriptive	boxes in which the particles of a single view are hidden
 803D6F58	gReflectionMgr	descriptive	the ReflectionMgr
 803D6F84	gScreenQuads	descriptive	the EffectHandleMgr, all screen quads
-803D6F88	gEzInstances	descriptive	
 803D7078	gSwooshMgr	descriptive	the SwooshMgr
 803D7120	gNativeTable	descriptive	
 803DA4B4	gTextureAnimMatrix	descriptive	static of TextureAnim__GetMatrix, its result
@@ -11014,23 +11006,25 @@ address	name	origin	evidence
 80406000	gPathMgr	descriptive	
 80406010	gSceneNodeVisible	descriptive	the node being drawn is in the frustum
 80406014	gSceneNodeDebugVisible	descriptive	the same for the debug view
-8040601C	gParticleForwardReady	descriptive	guard of lbl_803D5774
-80406020	gParticleOrbitPosReady	descriptive	guard of lbl_803D5780
-80406024	gParticleQuadCornersReady	descriptive	guard of lbl_803D578C
+8040601C	gParticleForwardReady	descriptive	guard of kParticleForward
+80406020	gParticleOrbitPosReady	descriptive	guard of gParticleOrbitPos
+80406024	gParticleQuadCornersReady	descriptive	guard of kParticleQuadCorners
 80406030	gScreenCornersSet	descriptive	guard of gScreenCorners
 80406034	gFadedViewCornersSet	descriptive	guard of gFadedViewCorners
 80406040	kSwooshTexCoordStart	descriptive	texture coordinate (0, 0) of the first edge of a swoosh
-80406048	gSwooshTexCoordStartReady	descriptive	guard of lbl_80406040
+80406048	gSwooshTexCoordStartReady	descriptive	guard of kSwooshTexCoordStart
 8040604C	kSwooshTexCoordEnd	descriptive	texture coordinate (1, 0) of the second edge
-80406054	gSwooshTexCoordEndReady	descriptive	guard of lbl_8040604C
+80406054	gSwooshTexCoordEndReady	descriptive	guard of kSwooshTexCoordEnd
 80406058	gParticleRandomSeed	descriptive	state of the random numbers of particles and emitters
 8040605C	gSwooshRandomSeed	descriptive	state of the random numbers of the swooshes
 80406060	gHwLightMask	descriptive	GX light slots in use
 80406064	gBillboardYaw	descriptive	angle of the world x axis in the view, turns the billboards
 80406068	gCurrentFrustum	descriptive	set by Frustum__SetCurrent, used by the culling tests
+8040606C	gUnusedAfterFrustum	descriptive	no code uses it
 80406070	gSwapDatabase	descriptive	the file that is loaded has the other byte order
 80406074	gLitMask	descriptive	light mask of the instance being lit
 80406078	gTreeFrustum	descriptive	set by SceneTree__SetFrustum, never read
+8040607C	gUnusedAfterTreeFrustum	descriptive	no code uses it
 80406080	gSceneTreeBase	descriptive	start of the tree that is relocated
 80406084	gSceneTreeInstances	descriptive	instances of its file
 80406090	gTextureAnimMatrixSet	descriptive	guard of gTextureAnimMatrix
@@ -11226,13 +11220,15 @@ address	name	origin	evidence
 804070E8	kMixSurroundPanFront	descriptive	127, span argument of MIXInitChannel
 804070EC	kMaxSampleRate	descriptive	100000, limit in SoundChannel__SetPitch, which has its value
 804070F0	kMinSampleRate	descriptive	0, the other limit
-804070F9	kClothMoveMask	descriptive	0x07 of SoftBodyParams::controlFlags; cloth.cpp has a macro of this name, drop it then
-804070FA	kClothSimulate	descriptive	0x01, same macro
-804070FB	kClothRestPose	descriptive	0x02, same macro
-804070FD	kClothGravity	descriptive	0x02, same macro
-804070FE	kClothWind	descriptive	0x04, same macro
-804070FF	kClothCollide	descriptive	0x08, same macro
-80407100	kClothPushAlong	descriptive	0x10, same macro
-80407101	kClothNormals	descriptive	0x20, same macro
-80407102	kClothDuplicates	descriptive	0x40, same macro
+804070F8	kClothNothing	descriptive	0, no code uses it
+804070F9	kClothMoveMask	descriptive	0x07, bit of SoftBodyParams::controlFlags
+804070FA	kClothSimulate	descriptive	0x01, bit of SoftBodyParams::controlFlags
+804070FB	kClothRestPose	descriptive	0x02, bit of SoftBodyParams::controlFlags
+804070FC	kClothRelax	descriptive	0x04, bit of SoftBodyParams::controlFlags; no code uses it
+804070FD	kClothGravity	descriptive	0x02, bit of SoftBodyParams::controlFlags
+804070FE	kClothWind	descriptive	0x04, bit of SoftBodyParams::controlFlags
+804070FF	kClothCollide	descriptive	0x08, bit of SoftBodyParams::controlFlags
+80407100	kClothPushAlong	descriptive	0x10, bit of SoftBodyParams::controlFlags
+80407101	kClothNormals	descriptive	0x20, bit of SoftBodyParams::controlFlags
+80407102	kClothDuplicates	descriptive	0x40, bit of SoftBodyParams::controlFlags
 80407118	kWaterQuarterFlip	descriptive	bit of the quarter number that changes in each direction

@@ -8,7 +8,6 @@
 
 enum { kMaxAmbientLights = 2, kMaxLights = 3 };
 
-
 extern "C" {
 LightMgr gLightMgr;
 Vec3f gLitPosition;                 // the place that is lit
