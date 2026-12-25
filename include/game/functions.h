@@ -3312,7 +3312,7 @@ FollowCamera* FollowCamera__ctor(FollowCamera* self);
 void FollowCamera__ComputeMatrix(FollowCamera* self, Mtx44* out);
 void FollowCamera__Turn(FollowCamera* self, Vec3f*, float rate, float dt);
 void FollowCamera__OnTestAction(FollowCamera*);
-int Camera__TryComputeHeadingBetweenXZPoints(Vec3f* from, float x, float z, F32* heading);
+int Camera__TryComputeHeadingBetweenXZPoints(const Vec3f* from, float x, float z, F32* heading);
 void FollowCamera__CheckHolding(FollowCamera*, int mode, AvatarModeMount* mount, S32* holding);
 void FollowCamera__ComputeHeading(FollowCamera* self, Vec3f* focus, float targetHeading, F32* heading, float dt);
 void FollowCamera__ComputeGoal(FollowCamera* self, float distance, float heading, float height, Vec3f* focus, Vec3f* goal, float dt, int plain);

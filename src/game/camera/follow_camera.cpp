@@ -497,7 +497,7 @@ extern "C" float FollowCamera__Dropped2(float turn) { return turn < 0.0f ? -1.0f
 #endif
 
 // Heading in degrees, -180 to 180, of the way from a point to (x, z). Returns 0 and leaves *heading alone if they are the same.
-extern "C" int Camera__TryComputeHeadingBetweenXZPoints(Vec3f* from, float x, float z, F32* heading)
+extern "C" int Camera__TryComputeHeadingBetweenXZPoints(const Vec3f* from, float x, float z, F32* heading)
 {
     if (from->x == x && from->z == z) return 0;
     float a = Atan2(from->x - x, from->z - z);
