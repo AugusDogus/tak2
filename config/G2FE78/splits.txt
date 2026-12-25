@@ -28386,3 +28386,10 @@ dolphin/gx/GXTexture.c:
 	.data       start:0x803AFA90 end:0x803AFDA8
 	.sdata      start:0x80405A90 end:0x80405AD8
 	.sdata2     start:0x804073E0 end:0x80407418
+bink/src/sdk/decode/expand.c:
+	.text       start:0x80336004 end:0x80339694
+	.rodata     start:0x8038BCE0 end:0x8038C1A0
+	.data       start:0x803BE580 end:0x803BE5C0
+
+bink/src/sdk/bitplane.c:
+	.text       start:0x80341FB8 end:0x8034394C
