@@ -1,102 +1,96 @@
 #include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
 #include "math/vec.h"
-#include "game/vtab.h"
-#include "game/fcmp.h"
-struct Actor {
-    char pad[0x30];
-    VS8(a) VS3(b)
+struct Powers;
+extern "C" void fn_8011BC54(Powers*, int, U32, float);   // end a power
+struct Power { F32 time; U32 flags; S32 x; };
+struct Powers {                          // the player's power set
+    char p0[0x18]; Power slots[33]; char p1a4[0xc]; S32 sel; char p1b4[4]; S32 cur;
+    // power `id` is running: selected in one of the two slots or its timer still positive
+    int Running(int id) { int r = 0; if (sel == id || cur == id || !(slots[id].time <= 0.0f)) r = 1; return r; }
+    void Use(int id, float amount) { fn_8011BC54(this, id, 0, amount); }
+    void UseUp(int id) { fn_8011BC54(this, id, 0, slots[id].time); }
+};
+struct ObjectBase {
+    char p0[0x30];                       // vtable pointer at +0x30
+    virtual void a0(); virtual void a1(); virtual void a2(); virtual void a3(); virtual void a4(); virtual void a5();
+    virtual void a6(); virtual void a7(); virtual void a8(); virtual void a9(); virtual void a10();
     virtual void Hide(int on);           // slot 11
-    VS5(c)
+    virtual void a12(); virtual void a13(); virtual void a14(); virtual void a15(); virtual void a16();
     virtual void Moved();                // slot 17
-    VS2(d)
+    virtual void a18(); virtual void a19();
     virtual void Place();                // slot 20
 };
+struct Object : ObjectBase {
+    Vec3f pos;                           // +0x34
+    void SetPos(const Vec3f& p) { pos = p; Moved(); Place(); }
+};
+struct Level { S32 f0, id; };
+struct Game { char p0[0x3a0]; GP(Level) level; int World() const { return level->id; } };
+struct Player : Object {
+    char p40[0x32c - 0x40]; S32 state; char p330[0x5bf8 - 0x330];
+    GP(Powers) powers; char p5bfc[0x60b4 - 0x5bfc]; S32 f60b4; char p60b8[0x60fc - 0x60b8];
+    S32 slot; char p6100[4]; U32 fx; S32 sound; char p610c[0x6190 - 0x610c];
+    Vec3f spots[20]; F32 headings[20]; S32 used[20];     // remembered safe spots
+    char p6320[0x64d8 - 0x6320]; GP(Object) carried; char p64dc[0x20]; Vec3f carriedPos; char p6508[0x6534 - 0x6508];
+    F32 stretch, stretchTo, stretchV;    // +0x6534
+};
 extern "C" {
-extern GP(char) lbl_80404F64;            // game globals
+extern GP(Game) lbl_80404F64;
 extern GP(char) lbl_804056A0;            // log
 extern char lbl_803D5340[];              // message hub
-extern char lbl_8035F99C[];              // log text
-void* fn_80066874(void);
-void fn_8006CBE0(void*, int);
-void fn_8010F2C8(char*, Vec3f*, float, float, float);
-void fn_80111158(char*, int);
-void fn_80111894(void*, char*, float);
-void fn_801187FC(char*, int, int, int, int, int);   // start player animation
-void fn_8011BC54(char*, int, int, float);            // end a power
-void fn_8011BDD8(char*, int);
-void fn_801C0E70(char*);
-void fn_801C1B80(void*, const char*, ...);
-void fn_801CA8D4(void*, int, S32*, void*);           // in a3=1
-void fn_8028741C(char*, int);
-char* fn_80287730(char*);
-void fn_80293654(char*);
-}
-// power `id` is running: selected in one of the two slots or its timer (0xc bytes per id from +0x18) still positive
-static inline bool Running(char* pw, int id)
-{
-    if (F(S32, pw, 0x1b0) == id)
-        return true;
-    if (F(S32, pw, 0x1b8) == id)
-        return true;
-    return !OLe(F(F32, pw, 0x18 + id * 0xc), 0.0f);
-}
-static inline void Stop(char* p, int id)
-{
-    if (Running(F(GP(char), p, 0x5bf8), id)) {
-        fn_8011BC54(F(GP(char), p, 0x5bf8), id, 0, 1.0f);
-        fn_801187FC(p, 0x100, 1, 1, 0, 1);
-    }
+char* fn_80066874(void);
+int fn_8006CBE0(char*, int);
+void fn_8010F2C8(Player*, float, float, float, Vec3f*);
+void fn_80111158(Player*, int);
+int fn_80111894(Player*, Vec3f*, float);
+int fn_801187FC(Player*, int, int, int, int, int);   // start player animation
+int fn_8011BDD8(Powers*, int);
+int fn_801C0E70(S32*);
+int fn_801C1B80(void*, const char*, ...);
+int fn_801CA8D4(char*, int, void*, Player*);
+int fn_8028741C(U32, int);
+int fn_80287730(U32);                    // handle -> object
+int fn_80293654(int);
 }
 // Player dies / is taken out (state 12): end the running juju powers, drop the attached effect and the carried
 // object, stop the loop sound, tell the game (message 0xc0039 with the player index when `notify`), and reset the
 // scale factors.
-extern "C" void fn_80110C5C(char* p, int notify)
+extern "C" void fn_80110C5C(Player* p, int notify)
 {
     PORT_TEMP0(S32, idx);
-    idx = F(S32, p, 0x60fc);
-    Stop(p, 9);
-    Stop(p, 0xc);
-    Stop(p, 0xb);
-    Stop(p, 0xa);
-    Stop(p, 0xe);
-    char* pw = F(GP(char), p, 0x5bf8);
-    if (Running(pw, 0x1d))
-        fn_8011BC54(pw, 0x1d, 0, F(F32, pw, 0x174));
-    if (F(GP(char), p, 0x6104) != 0) {
-        fn_80293654(fn_80287730(F(GP(char), p, 0x6104)));
-        fn_8028741C(F(GP(char), p, 0x6104), 0);
+    idx = p->slot;
+    if (p->powers->Running(9)) { fn_8011BC54(p->powers, 9, 0, 1.0f); fn_801187FC(p, 0x100, 1, 1, 0, 1); }
+    if (p->powers->Running(12)) { fn_8011BC54(p->powers, 12, 0, 1.0f); fn_801187FC(p, 0x100, 1, 1, 0, 1); }
+    if (p->powers->Running(11)) { fn_8011BC54(p->powers, 11, 0, 1.0f); fn_801187FC(p, 0x100, 1, 1, 0, 1); }
+    if (p->powers->Running(10)) { fn_8011BC54(p->powers, 10, 0, 1.0f); fn_801187FC(p, 0x100, 1, 1, 0, 1); }
+    if (p->powers->Running(14)) { fn_8011BC54(p->powers, 14, 0, 1.0f); fn_801187FC(p, 0x100, 1, 1, 0, 1); }
+    if (p->powers->Running(29)) p->powers->UseUp(29);
+    if (p->fx) {
+        fn_80293654(fn_80287730(p->fx));
+        fn_8028741C(p->fx, 0);
     }
-    char* c = F(GP(char), p, 0x64d8);
-    if (c != 0) {
-        ((Actor*)c)->Hide(0);
-        fn_8011BDD8(F(GP(char), p, 0x5bf8), 0);
-        U32 x = F(U32, p, 0x64fc), y = F(U32, p, 0x6500), z = F(U32, p, 0x6504);
-        F(U32, c, 0x34) = x;
-        F(U32, c, 0x3c) = z;
-        F(U32, c, 0x38) = y;
-        ((Actor*)c)->Moved();
-        ((Actor*)c)->Place();
+    Object* c = p->carried;
+    if (c) {
+        c->Hide(0);
+        fn_8011BDD8(p->powers, 0);
+        c->SetPos(p->carriedPos);
     }
-    if (F(S32, p, 0x60b4) != 0xc)
-        fn_80111158(p, 0);
-    if (F(S32, p, 0x6108) != 0) {
-        fn_801C0E70(p + 0x6108);
-        F(S32, p, 0x6108) = 0;
+    if (p->f60b4 != 12) fn_80111158(p, 0);
+    if (p->sound) {
+        fn_801C0E70(&p->sound);
+        p->sound = 0;
     }
-    if (notify != 0)
-        fn_801CA8D4(lbl_803D5340, 0xc0039, &idx, p);
-    fn_8006CBE0(fn_80066874(), F(S32, p, 0x60fc));
-    if (F(S32, p, 0x62d0) == 1) {
-        fn_801C1B80(lbl_804056A0, lbl_8035F99C);
-        fn_80111894(p, p + 0x6190, F(F32, p, 0x6280));
+    if (notify) fn_801CA8D4(lbl_803D5340, 0xc0039, &idx, p);
+    fn_8006CBE0(fn_80066874(), p->slot);
+    if (p->used[0] == 1) {
+        fn_801C1B80(lbl_804056A0, "Fall To Death - SpawnActive TRUE");
+        fn_80111894(p, &p->spots[0], p->headings[0]);
     }
-    F(S32, p, 0x32c) = 0xc;
-    F(F32, p, 0x6538) = 1.0f;
-    F(F32, p, 0x6534) = 1.0f;
-    F(F32, p, 0x653c) = 0.0f;
-    if (F(S32, F(GP(char), lbl_80404F64, 0x3a0), 4) == 0x14)
-        fn_8010F2C8(p, (Vec3f*)(p + 0x34), -1.0f, 0.0f, 0.0f);
+    p->state = 12;
+    p->stretch = 1.0f;
+    p->stretchTo = 1.0f;
+    p->stretchV = 0.0f;
+    if (lbl_80404F64->level->id == 0x14) fn_8010F2C8(p, -1.0f, 0.0f, 0.0f, &p->pos);
 }
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0 PPC_POKE=a1+0x5bf8=0x92600000,0x926001b0=0x1d,0x926001b8=0xc,0x92600084=0x3f800000,0x92600090=0x00000000,0x9260009c=0xbf800000,0x926000a8=0xbf800000,0x926000c0=0x00000000,0x92600174=0x3f800000,a1+0x6104=0,a1+0x64d8=0x92620000,a1+0x60b4=0xc,a1+0x6108=1,a1+0x62d0=1,0x80404F64=0x92630000,0x926303a0=0x92640000,0x92640004=0x14
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=1 PPC_POKE=a1+0x5bf8=0x92600000,0x926001b0=0xe,0x926001b8=9,0x92600084=0x3f800000,0x92600090=0x3f800000,0x9260009c=0x00000000,0x926000a8=0x00000000,0x926000c0=0x3f800000,0x92600174=0x3f800000,a1+0x6104=0x92610000,a1+0x64d8=0x92620000,a1+0x60b4=1,a1+0x6108=0,a1+0x62d0=1,0x80404F64=0x92630000,0x926303a0=0x92640000,0x92640004=0x14

@@ -7,43 +7,50 @@
 // ppcdiff-run: --sane PPC_ARGFILL=1 PPC_CMPVALS=1
 // ppcdiff-run: --sane PPC_ARGFILL=1 PPC_VZERO=1 PPC_POKE=a1+0x6194=0x41200000,a1+0x61a0=0x41200000,a1+0x61ac=0x41200000,a1+0x61b8=0x41200000,a1+0x61c4=0x41200000,a1+0x61d0=0x41200000,a1+0x61dc=0x41200000,a1+0x61e8=0x41200000,a1+0x61f4=0x41200000,a1+0x6200=0x41200000,a1+0x620c=0x41200000,a1+0x6218=0x41200000,a1+0x6224=0x41200000,a1+0x6230=0x41200000,a1+0x623c=0x41200000,a1+0x6248=0x41200000,a1+0x6254=0x41200000,a1+0x6260=0x41200000,a1+0x626c=0x41200000,a1+0x6278=0x41200000
 // ppcdiff-run: --sane PPC_ARGFILL=1 PPC_VZERO=1 PPC_POKE=a1+0x6194=0x42c80000,a1+0x61a0=0x42c80000,a1+0x61ac=0x42c80000,a1+0x61b8=0x42c80000,a1+0x61c4=0x42c80000,a1+0x61d0=0x42c80000,a1+0x61dc=0x42c80000,a1+0x61e8=0x42c80000,a1+0x61f4=0x42c80000,a1+0x6200=0x42c80000,a1+0x620c=0x42c80000,a1+0x6218=0x42c80000,a1+0x6224=0x42c80000,a1+0x6230=0x42c80000,a1+0x623c=0x42c80000,a1+0x6248=0x42c80000,a1+0x6254=0x42c80000,a1+0x6260=0x42c80000,a1+0x626c=0x42c80000,a1+0x6278=0x42c80000
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
-#include "game/vtab.h"
+struct Probe {
+    char pad[4];
+    virtual void V0();
+    virtual void Get(F32* out);          // slot 1: ground height
+};
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+struct Player {
+    const Vec3f& Pos() const { return pos; }
+
+    char p0[0x34]; Vec3f pos; char p40[0x3c4 - 0x40];
+    GP(Probe) probe; char p3c8[0x6190 - 0x3c8];
+    Vec3f spots[20]; F32 headings[20]; S32 used[20];
+};
 extern "C" {
-void fn_80111894(char*, Vec3f*, float);  // in a2=3   move the player to a checkpoint
+int fn_80111894(Player*, Vec3f*, float);  // move the player to a checkpoint
 }
-struct Probe { char pad[4]; VS1(a) virtual void Get(void* out); };
-// Returns the player (pl) to the nearest of its 20 remembered safe spots (positions +0x6190, headings +0x6280,
-// used flags +0x62d0): 0 when none is set. A spot floating less than 50 above the ground (probe +0x3c4) is
-// lowered onto it and the move repeated. Returns 1.
-extern "C" int fn_80111714(char* pl)
+static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
+// Returns the player to the nearest of its 20 remembered safe spots: 0 when none is set. A spot floating less
+// than 50 above the ground is lowered onto it and the move repeated. Returns 1.
+extern "C" int fn_80111714(Player* pl)
 {
-    S32 best = -1;
-    float bestD = 3.38999991291338e+38f;
-    for (S32 i = 0; i < 20; i++) {
-        if (F(S32, pl, 0x62d0 + i * 4) == 0) continue;
-        F32* p = (F32*)(pl + 0x6190 + i * 0xc);
-        float dx = p[0] - F(F32, pl, 0x34), dy = p[1] - F(F32, pl, 0x38), dz = p[2] - F(F32, pl, 0x3c);
-        PORT_TEMP0(Vec3f, sq);   // the original squares into a stack vector, then adds (no fused multiply-add)
-        sq.x = dx * dx; sq.y = dy * dy; sq.z = dz * dz;
-        float d2 = (sq.x + sq.y) + sq.z;
-        if (!OGe(d2, bestD)) {
-            bestD = d2;
-            best = i;
+    int best = -1;
+    float bestD = 3.39e+38f;
+    for (int i = 0; i < 20; i++) {
+        if (pl->used[i]) {
+            float d = LenSq(pl->spots[i] - pl->Pos());
+            if (!(d >= bestD)) {
+                bestD = d;
+                best = i;
+            }
         }
     }
-    if (best < 0) return 0;
-    Vec3f* spot = (Vec3f*)(pl + 0x6190 + best * 0xc);
-    fn_80111894(pl, spot, F(F32, pl, 0x6280 + best * 4));
-    PORT_TEMP0(F32, ground);
-    F(GP(Probe), pl, 0x3c4)->Get(&ground);
-    float y = spot->y;
-    if (!OLe(y, ground) && !OGe(y - ground, 50.0f)) {
-        spot->y = ground;
-        fn_80111894(pl, spot, F(F32, pl, 0x6280 + best * 4));
+    if (best >= 0) {
+        fn_80111894(pl, &pl->spots[best], pl->headings[best]);
+        PORT_TEMP0(F32, ground);
+        pl->probe->Get(&ground);
+        if (!(Y(pl->spots[best]) <= ground) && !(Y(pl->spots[best]) - ground >= 50.0f)) {
+            SetY(pl->spots[best], ground);
+            fn_80111894(pl, &pl->spots[best], pl->headings[best]);
+        }
+        return 1;
     }
-    return 1;
+    return 0;
 }

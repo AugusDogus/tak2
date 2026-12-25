@@ -112,408 +112,695 @@
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1 PPC_RET=fn_802DD678=0,fn_802FC184=2 PPC_AFTER=fn_8021D378:a2+0x14=0;fn_8021D828#1:a2+0x14=0;fn_8021D828#2:a2+0x14=0x92800000;fn_8021D828#2:a4+0x88=0x92820000;fn_8021D828#2:a4+0x84=0x3f000000;fn_8021D828#2:a4+0x88>+0x14=0;fn_8021D828#2:a4+0x88>+0x34>+0+0x23=50331648;fn_8021D828#2:a4+0x88>+0x34>+0+0x6=50331648;fn_8021D828#2:a2+0x14>+0x18>+0=32;fn_8021D828#2:a4+0x88>+0x1c>+0x58=4660;fn_8021D828#2:a4+0x88>+0x1c>+0x5a=33554432;fn_8021D828#3:a2+0x14=0;fn_8021D828#4:a2+0x14=0x92800000;fn_8021D828#4:a4+0x88=0x92820000;fn_8021D828#4:a4+0x84=0x3f000000;fn_8021D828#4:a4+0x88>+0x14=4;fn_8021D828#4:a4+0x88>+0x34>+0+0x23=50331648;fn_8021D828#4:a4+0x88>+0x34>+0+0x6=33554432;fn_8021D828#4:a2+0x14>+0x18>+0=32;fn_8021D828#4:a4+0x88>+0x1c>+0x58=0;fn_8021D828#4:a4+0x88>+0x1c>+0x5a=33554432;fn_8021D828#5:a2+0x14=0;fn_8021D828#6:a2+0x14=0x92800000;fn_8021D828#6:a4+0x88=0x92820000;fn_8021D828#6:a4+0x84=0x3f000000;fn_8021D828#6:a4+0x88>+0x14=1;fn_8021D828#6:a4+0x88>+0x34>+0+0x23=50331648;fn_8021D828#6:a4+0x88>+0x34>+0+0x6=33554432;fn_8021D828#6:a2+0x14>+0x18>+0=32;fn_8021D828#6:a4+0x88>+0x1c>+0x58=0;fn_8021D828#6:a4+0x88>+0x1c>+0x5a=33554432;fn_8021D828#7:a2+0x14=0x92800000;fn_8021D828#7:a4+0x88=0x92820000;fn_8021D828#7:a4+0x84=0x3f000000;fn_8021D828#7:a4+0x88>+0x14=0;fn_8021D828#7:a4+0x88>+0x34>+0+0x23=0;fn_8021D828#7:a4+0x88>+0x34>+0+0x6=33554432;fn_8021D828#7:a2+0x14>+0x18>+0=48;fn_8021D828#7:a4+0x88>+0x1c>+0x58=4660;fn_8021D828#7:a4+0x88>+0x1c>+0x5a=33554432;fn_8021D828#8:a2+0x14=0;fn_8021D828#9:a2+0x14=0;fn_8021D828#10:a2+0x14=0x92800000;fn_8021D828#10:a4+0x88=0x92820000;fn_8021D828#10:a4+0x84=0x3f000000;fn_8021D828#10:a4+0x88>+0x14=1;fn_8021D828#10:a4+0x88>+0x34>+0+0x23=50331648;fn_8021D828#10:a4+0x88>+0x34>+0+0x6=16777216;fn_8021D828#10:a2+0x14>+0x18>+0=16;fn_8021D828#10:a4+0x88>+0x1c>+0x58=4660;fn_8021D828#10:a4+0x88>+0x1c>+0x5a=16777216;fn_8021D828#11:a2+0x14=0x92800000;fn_8021D828#11:a4+0x88=0x92820000;fn_8021D828#11:a4+0x84=0x3f000000;fn_8021D828#11:a4+0x88>+0x14=4;fn_8021D828#11:a4+0x88>+0x34>+0+0x23=50331648;fn_8021D828#11:a4+0x88>+0x34>+0+0x6=16777216;fn_8021D828#11:a2+0x14>+0x18>+0=48;fn_8021D828#11:a4+0x88>+0x1c>+0x58=0;fn_8021D828#11:a4+0x88>+0x1c>+0x5a=16777216 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x30,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92800028=0x92880000,0x9280001c=0x92810000,0x92810028=0,0x9281001c=0x92890000,0x92800018=0x92830000,0x92820034=0x92850000,0x92850023=5,0x92850020=1,0x9285001f=0x00,0x92850000=0x92860000,0x92850004=0x92860100,0x92850008=0x92860200,0x92880018=0x92830000,0x9288001c=0x92820000,0x92880028=0,0x92890028=0x92891000,0x92891028=0,0x9289001c=0x92899000,0x92891000=0,0x80406fd8=0xff,0x80406fc4=0x11,0x80406fcc=68,0x80406fc0=85,0x803c5c6c=0x10,0x803c5c70=0xff,0x803c5cfc=0x20,0x803c5d00=0xff,0x92830098=0,0x928a0000=0x928b0000,a1+0x5a8=4,a1+0x5a4=0x92870000,0x92870000=2,0x92870004=3,0x92870008=1,0x9287000c=1
 // ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1 PPC_SEEDSTUB=1 PPC_RET=fn_802DD678=1,fn_802FC184=2 PPC_AFTER=fn_8021D378:a2+0x14=0;fn_8021D828#1:a2+0x14=0;fn_8021D828#2:a2+0x14=0x92800000;fn_8021D828#2:a4+0x88=0x92820000;fn_8021D828#2:a4+0x84=0x3f000000;fn_8021D828#2:a4+0x88>+0x14=4;fn_8021D828#2:a4+0x88>+0x34>+0+0x23=0;fn_8021D828#2:a4+0x88>+0x34>+0+0x6=16777216;fn_8021D828#2:a2+0x14>+0x18>+0=32;fn_8021D828#2:a4+0x88>+0x1c>+0x58=4660;fn_8021D828#2:a4+0x88>+0x1c>+0x5a=16777216;fn_8021D828#3:a2+0x14=0x92800000;fn_8021D828#3:a4+0x88=0x92820000;fn_8021D828#3:a4+0x84=0x3f000000;fn_8021D828#3:a4+0x88>+0x14=0;fn_8021D828#3:a4+0x88>+0x34>+0+0x23=50331648;fn_8021D828#3:a4+0x88>+0x34>+0+0x6=33554432;fn_8021D828#3:a2+0x14>+0x18>+0=16;fn_8021D828#3:a4+0x88>+0x1c>+0x58=4660;fn_8021D828#3:a4+0x88>+0x1c>+0x5a=16777216;fn_8021D828#4:a2+0x14=0x92800000;fn_8021D828#4:a4+0x88=0x92820000;fn_8021D828#4:a4+0x84=0x3f000000;fn_8021D828#4:a4+0x88>+0x14=4;fn_8021D828#4:a4+0x88>+0x34>+0+0x23=0;fn_8021D828#4:a4+0x88>+0x34>+0+0x6=33554432;fn_8021D828#4:a2+0x14>+0x18>+0=32;fn_8021D828#4:a4+0x88>+0x1c>+0x58=4660;fn_8021D828#4:a4+0x88>+0x1c>+0x5a=16777216;fn_8021D828#5:a2+0x14=0;fn_8021D828#6:a2+0x14=0x92800000;fn_8021D828#6:a4+0x88=0x92820000;fn_8021D828#6:a4+0x84=0x3f000000;fn_8021D828#6:a4+0x88>+0x14=0;fn_8021D828#6:a4+0x88>+0x34>+0+0x23=0;fn_8021D828#6:a4+0x88>+0x34>+0+0x6=33554432;fn_8021D828#6:a2+0x14>+0x18>+0=48;fn_8021D828#6:a4+0x88>+0x1c>+0x58=0;fn_8021D828#6:a4+0x88>+0x1c>+0x5a=16777216;fn_8021D828#7:a2+0x14=0;fn_8021D828#8:a2+0x14=0x92800000;fn_8021D828#8:a4+0x88=0x92820000;fn_8021D828#8:a4+0x84=0x3f000000;fn_8021D828#8:a4+0x88>+0x14=1;fn_8021D828#8:a4+0x88>+0x34>+0+0x23=50331648;fn_8021D828#8:a4+0x88>+0x34>+0+0x6=33554432;fn_8021D828#8:a2+0x14>+0x18>+0=16;fn_8021D828#8:a4+0x88>+0x1c>+0x58=0;fn_8021D828#8:a4+0x88>+0x1c>+0x5a=50331648;fn_8021D828#9:a2+0x14=0;fn_8021D828#10:a2+0x14=0x92800000;fn_8021D828#10:a4+0x88=0x92820000;fn_8021D828#10:a4+0x84=0x3f000000;fn_8021D828#10:a4+0x88>+0x14=1;fn_8021D828#10:a4+0x88>+0x34>+0+0x23=0;fn_8021D828#10:a4+0x88>+0x34>+0+0x6=16777216;fn_8021D828#10:a2+0x14>+0x18>+0=48;fn_8021D828#10:a4+0x88>+0x1c>+0x58=4660;fn_8021D828#10:a4+0x88>+0x1c>+0x5a=16777216 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92800028=0,0x9280001c=0x92810000,0x92810028=0,0x9281001c=0x92820000,0x92800018=0x92830000,0x92820034=0x92850000,0x92850023=5,0x92850020=1,0x9285001f=0x00,0x92850000=0x92860000,0x92850004=0x92860100,0x92850008=0x92860200,0x92880018=0x92830000,0x9288001c=0x92820000,0x92880028=0,0x92890028=0x92891000,0x92891028=0,0x9289001c=0x92899000,0x92891000=0,0x80406fd8=0xff,0x80406fc4=0x11,0x80406fcc=68,0x80406fc0=85,0x803c5c6c=0x10,0x803c5c70=0xff,0x803c5cfc=0x20,0x803c5d00=0xff,0x92830098=0,0x928a0000=0x928b0000,a1+0x5a8=2,a1+0x5a4=0x92870000,0x92870000=3,0x92870004=3,0x92870008=1,0x9287000c=2
 // END-RUNS
-
-
-
-
-
-
-
-
-// ppcdiff-plain: off random inputs alias the collision pool with its own nodes; the steered runs build a valid pool and hit chain
-
 #include "math/vec.h"
-#include "game/rayquery.h"
-#include "game/segquery.h"
-#define F(T, p, off) PORT_F(T, p, off)
-#include "game/qexclude.h"
 #include "game/vtab.h"
-#include "game/fcmp.h"
-#define BAR(p) __asm__ __volatile__("" : : "r"(p) : "memory")   /* the original passes these vectors through memory: no folding of (a + b) - a */
-#define SQ(T, p, off) (*(T*)((char*)(p) + (off)))
-#define RHF(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" {
-extern F32 lbl_8037CC84[], lbl_8037CC88[], lbl_8037CC8C[], lbl_8037CC90[], lbl_8037CCA4[];
-extern F32 lbl_80406F88;
-extern S32 lbl_803C5CBC[];
-extern char lbl_80368728[];
-extern GP(char) lbl_80405778;
-extern GP(char) lbl_80405948;
-extern GP(char) lbl_804060DC;
-extern S32 lbl_803A8104[], lbl_803A80A4[];
-void fn_8021D828(char* mgr, char* node, char* pool, char* q, char* list, char* head);
-void fn_8023DE0C(char* list, char* alloc);   // out a1=3
-void fn_8023DEF8(char* list, char* obj);
-void fn_8023DE2C(char* list, int flags);
-void fn_80183B80(char* q, int flags);
-void fn_8002E9AC(char* q, int flags);
-float fn_8018D424(float);
-float fn_8018D25C(float);
-int fn_802DD678(char*, F32*, F32*, int);   // in a2=3 out a3=9
-int fn_802FC184(char*, F32*, F32*, int);   // in a2=3 out a3=9
-}
-#include "game/rayhit.h"
-
-struct ProbeObj { VS8(a) VS6(b) virtual char* Bounds(); };   // slot 14 of the sub-object at self+0x190
-
-// SegQueryCast with the exclusion list variant of the cast (fn_8021D828).
-static inline char* CastL(RayQuery* rq, char* list) {
-    char* mgr = lbl_80405750;
-    char* pool = mgr + 0x4;
-    char* n;
-    if (pool) {
-        int top = SQ(int, pool, 0xc);
-        if ((unsigned)(top + 0x18) >= (unsigned)SQ(int, pool, 0x14)) {
-            n = 0;
-        } else {
-            n = SQ(char*, pool, 0x0) + top;
-            SQ(int, n, 0x4) = SQ(int, pool, 0x10);
-            int t = SQ(int, pool, 0xc);
-            SQ(int, pool, 0x10) = t;
-            SQ(int, pool, 0xc) = t + 0x18;
-            SQ(int, n, 0x8) = t + 0x18;
-            SQ(int, n, 0xc) = SQ(int, pool, 0xc);
-        }
-        if (n) { SQ(int, n, 0x14) = 0; SQ(void*, n, 0x10) = lbl_80344E50; SQ(char*, n, 0x0) = pool; }
-    } else {
-        n = (char*)fn_801BB8D8(0x18);
-        SQ(char*, n, 0x0) = pool;
-        SQ(char*, n, 0x14) = pool;
-        SQ(void*, n, 0x10) = lbl_80344E50;
+#ifdef TAK2_HOST
+typedef __SIZE_TYPE__ SizeT;
+#else
+typedef unsigned SizeT;
+#endif
+struct NodePool;
+struct PoolMark;
+struct PoolNode {
+    GP(NodePool) pool;
+    S32 prev;
+    S32 self;
+    S32 end;
+    PoolNode() {}
+    virtual ~PoolNode();
+};
+extern "C" PoolNode* fn_80181434(PoolNode* n, NodePool* p);   // constructor of the marker node
+struct NodePool {
+    GP(char) base;
+    S32 f4;
+    U32 size;
+    S32 top;
+    S32 last;
+    U32 limit;
+    char pad[0x30 - 0x18];
+    GP(PoolMark) marks;
+    char* Alloc(int n)
+    {
+        int off = top;
+        if ((unsigned)(off + n) >= limit) return 0;
+        PoolNode* p = (PoolNode*)(base + off);
+        p->prev = last;
+        last = top;
+        top = last + n;
+        p->self = top;
+        p->end = top;
+        return (char*)p;
     }
-    if (!n) return 0;
-    fn_8021D828(mgr, n, pool, (char*)rq, list, SQ(char*, list, 0));
-    if (SQ(int, n, 0x14) == 0) {
-        PoolDelete(n);
+    void Free(PoolNode* n)
+    {
+        if (n->end == top) {
+            last = n->prev;
+            if (last == -1) {
+                top = 0;
+            } else {
+                PoolNode* p = (PoolNode*)(base + last);
+                top = p->end;
+                p->self = top;
+            }
+        } else {
+            ((PoolNode*)(base + n->self))->prev = n->prev;
+            if (n->prev != -1) ((PoolNode*)(base + n->prev))->self = n->self;
+        }
+    }
+    void Rewind();
+};
+struct PoolMark {
+    GP(PoolNode) node;
+    GP(PoolMark) prev;
+    GP(PoolMark) next;
+    S32 top;
+    S32 last;
+    void Clear()
+    {
+        node = 0;
+        prev = 0;
+        next = 0;
+        top = 0;
+        last = -1;
+    }
+    PoolMark() { Clear(); }
+    void Release()
+    {
+        if (node) {
+            NodePool* p = node->pool;
+            if (this == p->marks) p->marks = prev;
+            prev->next = next;
+            if (next) next->prev = prev;
+            node->~PoolNode();
+            p->Free(node);
+            Clear();
+        }
+    }
+    void Set(NodePool* p)
+    {
+        Release();
+        int off = p->top;
+        PoolNode* n = (PoolNode*)p->Alloc(sizeof(PoolNode));
+        if (n) {
+            fn_80181434(n, p);
+            node = n;
+            prev = p->marks;
+            next = 0;
+            top = p->top;
+            last = off;
+            p->marks->next = this;
+            p->marks = this;
+        }
+    }
+};
+inline void NodePool::Rewind()
+{
+    top = marks->top;
+    last = marks->last;
+    limit = size;
+}
+// Collision query classes: CStageEntity <- CQuery <- segment and box queries. Vtable pointers are plain members here.
+struct Id16 { S32 w[4]; };
+struct Flags { U32 v; Flags() {} Flags(const Flags& o) : v(o.v) {}
+    Flags& operator=(const Flags& o) { v = o.v; return *this; }
+    void operator|=(const Flags& o) { v |= o.v; } };
+struct Prim;
+struct Ray;
+struct Obj;
+struct Actor;
+static inline void ZeroVec(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+extern "C" {
+extern Id16 lbl_803C5C9C, lbl_803C5CBC;
+extern Flags lbl_80405BBC, lbl_80405BEC, lbl_80405BC8, lbl_80405BCC;
+extern const U32 lbl_80406FAC, lbl_80406FBC, lbl_80406FC0, lbl_80406FC4, lbl_80406FCC, lbl_80406FD0, lbl_80406FD4, lbl_80406FD8;
+extern char lbl_80381640[], lbl_8037FC10[], lbl_80368728[], lbl_80384B70[], lbl_80344E68[], lbl_80344E50[];
+}
+struct StageEntity {
+    Id16 id;
+    Flags f10, f14, f18, f1c, f20;
+    S32 f24;
+    GP(Actor) f28;
+    GP(void) f2c;
+    GP(char) vt;
+    StageEntity(const Id16& i) {
+        vt = lbl_80381640;
+        id = i;
+        f10 = lbl_80405BBC;
+        f14 = lbl_80405BEC;
+        f18 = lbl_80405BBC;
+        f1c = lbl_80405BBC;
+        f20 = lbl_80405BBC;
+        f24 = 1;
+        f28 = 0;
+        f2c = 0;
+    }
+};
+struct Filter {
+    GP(char) vt;
+    GP(Ray) ray;
+    Filter() { vt = lbl_80344E68; ray = 0; }
+    void SetRay(Ray* r) { ray = r; }
+};
+struct Targets : PoolNode { S32 f14, count, f1c; GP(GP(Actor)) ids; };
+extern "C" {
+extern GP(NodePool) lbl_80405754;                       // pool of the target lists
+Targets* fn_8021E898(NodePool* p, ...);                 // list of the objects in the arguments
+}
+static inline void Drop(Targets* t)
+{
+    if (t) {
+        if (t->pool) {
+            t->~Targets();
+            t->pool->Free(t);
+        } else
+            delete t;
+    }
+}
+struct Query;
+struct QueryVt : StageEntity {
+    QueryVt(const Id16& i) : StageEntity(i) { vt = lbl_8037FC10; }
+};
+struct Query : QueryVt {
+    S32 f34;
+    Filter filter;
+    GP(Targets) targets;
+    S32 owns;
+    PoolMark mark;
+    Query(const Id16& i) : QueryVt(i) {
+        f10 |= lbl_80405BC8;
+        targets = 0;
+        owns = 0;
+        f24 = 1;
+        f28 = 0;
+        f34 = 0;
+    }
+    void SetTargets() {
+        if (targets == 0) {
+            f24 = 0;
+            f28 = 0;
+            return;
+        }
+        int n = targets->count;
+        if (n > 1) {
+            f24 = 1;
+        } else {
+            f24 = 0;
+            if (n == 1) f28 = targets->ids[0];
+            else f28 = 0;
+        }
+    }
+    // Leaves one object out of the query.
+    void Exclude(Actor* o)
+    {
+        if (owns) {
+            mark.Release();
+            Drop(targets);
+        }
+        if (f34) {
+            f28 = o;
+            f24 = 0;
+        }
+        if (!o) {
+            targets = 0;
+            owns = 0;
+        } else {
+            targets = fn_8021E898(lbl_80405754, o, 0);
+            owns = 1;
+            mark.Set(lbl_80405754);
+        }
+    }
+};
+struct Bits {
+    U32 v;
+    Bits() {}
+    void Set(U32 x, U32 mask) { v = (v & ~mask) | (x & mask); }
+    static U32 Mix(U32 f, U32 x, U32 mask) { return (f & ~mask) | (x & mask); }
+};
+struct Ray {
+    S32 type;
+    Vec3f start, dir;
+    Bits flags;
+    F32 t0, t1, t;
+    GP(Prim) prim;
+    S32 f30;
+    Ray() {
+        type = 1;
+        ZeroVec(start);
+        dir.Set(1.0f, 0.0f, 0.0f);
+        t0 = 0.0f;
+        t1 = 1.0f;
+        U32 f = 0;
+        f = Bits::Mix(f, lbl_80406FBC, lbl_80406FD4);
+        f = Bits::Mix(f, lbl_80406FAC, lbl_80406FD0);
+        f = Bits::Mix(f, lbl_80406FC0, lbl_80406FD8);
+        flags.v = f;
+        f30 = 0;
+    }
+    Vec3f& Start() { return start; }
+    Vec3f& Dir() { return dir; }
+};
+// Vtables: lbl_80384B70 segment query, lbl_80368728 box query.
+struct SegQueryVt : Query {
+    SegQueryVt(const Id16& i) : Query(i) { vt = lbl_80384B70; }
+};
+struct SegQuery : SegQueryVt {
+    Ray ray;
+    void Destroy(int) asm("fn_8002E9AC");
+    Ray& GetRay() { return ray; }
+    SegQuery(const Id16& i = lbl_803C5C9C) : SegQueryVt(i) {
+        f24 = 0;
+        f34 = 1;
+        f2c = &ray;
+        filter.SetRay(&ray);
+        SetTargets();
+    }
+};
+struct BoxShape {
+    S32 type;
+    Vec3f lo, hi;
+    Vec3f a;
+    S32 f28;
+    Vec3f b;
+    S32 f38;
+    BoxShape() { type = 3; }
+    Vec3f& Lo() { return lo; }
+    Vec3f& Hi() { return hi; }
+    void Set(const Vec3f& l, const Vec3f& h) { Lo() = l; Hi() = h; }
+};
+struct BoxQueryVt : Query {
+    BoxQueryVt(const Id16& i) : Query(i) { vt = lbl_80368728; }
+};
+struct BoxQuery : BoxQueryVt {
+    BoxShape shape;
+    void Destroy(int) asm("fn_80183B80");
+    BoxQuery(const Id16& i = lbl_803C5CBC) : BoxQueryVt(i) {
+        f34 = 1;
+        f2c = &shape;
+        filter.SetRay((Ray*)(void*)&shape);
+        SetTargets();
+    }
+};
+struct Result {
+    GP(NodePool) pool;
+    S32 prev, self, end;
+    GP(void) vt;
+    GP(char) hits;
+    void* operator new(SizeT n) { return ::operator new(n); }
+    void* operator new(SizeT n, NodePool* p) throw() { return p->Alloc(n); }
+    Result(NodePool* p) { vt = lbl_80344E50; pool = p; hits = 0; }
+};
+static inline Result* NewResult(NodePool* p) { if (p) return new (p) Result(p); return new Result(p); }
+static inline void Dtor(Result* n, int f) { PORT_FNAT(void, (void*, int), n->vt, 0xc)((char*)n + PORT_F(S16, n->vt, 8), f); }
+static inline void Delete(Result* n)
+{
+    if (n->pool) {
+        Dtor(n, 2);
+        n->pool->Free((PoolNode*)(void*)n);
+    } else
+        Dtor(n, 3);
+}
+
+struct Index24 { U8 b[3]; int Get() const { return b[0] | (b[1] << 8) | (b[2] << 16); } };
+static inline Vec3f operator-(const Vec3f& v) { return Vec3f(-v.x, -v.y, -v.z); }
+struct Tri {
+    char p0[4];
+    U16 mat;
+    U8 surf;
+    char p7;
+    Vec3f normal;
+    char p14[0x1f - 0x14];
+    U8 table;
+    Index24 color;
+    U8 shade;
+    Vec3f Normal() const { return normal; }
+    int HasColor() const { int r = 1; if (shade == 0) r = 0; return r; }
+    Vec3f Color() const;
+    float Shade() const { return (float)(shade - 1) * (1.0f / 254.0f); }
+};
+extern "C" GP(Vec3f) lbl_803A85F4[];           // vertex colour tables
+inline Vec3f Tri::Color() const { return lbl_803A85F4[table][color.Get()]; }
+struct TriHit { GP(Tri) tri; Vec3f pos; };
+struct Surface { char p0[0x58]; U16 mat; U8 surf; };
+struct Prim {
+    char p0[0x14];
+    S32 type;
+    char p18[4];
+    GP(Surface) surface;
+    char p20[0x34 - 0x20];
+    TriHit tri;
+    char p44[0x64 - 0x44];
+    Vec3f pos4, nrm4;
+    Vec3f pos1, nrm1;
+    TriHit* GetTri() { TriHit* r = &tri; if (!tri.tri) r = 0; return r; }
+};
+struct TypeId { U32 value, mask; };
+struct SurfMap {
+    virtual void S0(); virtual void S1(); virtual void S2(); virtual void S3(); virtual void S4();
+    virtual void S5(); virtual void S6(); virtual void S7(); virtual void S8(); virtual void S9();
+    virtual void S10();
+    virtual int Find(const Vec3f& p, const Vec3f& dir, int);
+};
+struct Obj { U32 type; char p4[0x98 - 4]; GP(SurfMap) surfaces; };
+extern "C" TypeId lbl_803C5C6C[], lbl_803C5CFC[];
+static inline bool IsType(Obj* o, TypeId* t) { return (o->type & t->mask) == t->value; }
+struct Touch { char p0[0x1c]; GP(Prim) prim; char p20[8]; GP(Touch) next; };
+struct Hit { char p0[0x18]; GP(Obj) obj; GP(Touch) touches; char p20[8]; GP(Hit) next;
+};
+struct HitRec {
+    GP(Obj) obj;
+    GP(Obj) sub;
+    Vec3f pos, nrm;
+    S16 mat;
+    U8 surf;
+    F32 t;
+    GP(Prim) prim;
+    GP(Hit) owner;
+    S32 hasCol;
+    F32 shade;
+    Vec3f col;
+    HitRec() { sub = 0; }
+    Vec3f& Col() { return col; }
+    Vec3f& Nrm() { return nrm; }
+    static Hit* FindOwner(Result* n, const Ray& r) {
+        for (Hit* x = (Hit*)(void*)n->hits; x; x = x->next)
+            for (Touch* y = x->touches; y; y = y->next)
+                if (y->prim == r.prim) return x;
         return 0;
     }
-    return n;
-}
-
-// HitFill from game/rayhit.h with the stack temporary t (the last Vec3f copy made while decoding) made visible: the caller passes it on.
-static inline int HitFillT(RayQuery* rq, char* node, HitRec* h, F32* t) {
-    char* R = (char*)rq + 0x5c;
-    unsigned fl = RHF(unsigned, R, 0x1c) & lbl_80406FD8;
-    if (fl == lbl_80406FCC) {
-        h->sub = 0;
-        return RHF(char*, R, 0x2c) != 0;
-    }
-    if (fl == lbl_80406FC0) {
-        h->sub = 0;
+    int Fill(Ray& r, Result* n) {
+        if (!n) { sub = 0; return 0; }
+        U32 mode = r.flags.v & lbl_80406FD8;
+        if (mode == lbl_80406FCC) {
+            int any = 1;
+            sub = 0;
+            if (!r.prim) any = 0;
+            return any;
+        }
+        if (mode == lbl_80406FC0) {
+            sub = 0;
+            return 1;
+        }
+        if (!r.prim) { sub = 0; return 0; }
+        owner = FindOwner(n, r);
+        obj = owner->obj;
+        t = r.t;
+        prim = r.prim;
+        Prim* p = prim;
+        switch (p->type) {
+        case 0: {
+            TriHit* m = p->GetTri();
+            sub = 0;
+            pos = m->pos;
+            nrm = m->tri->Normal();
+            mat = m->tri->mat;
+            surf = m->tri->surf;
+            if (m->tri->HasColor()) {
+                hasCol = 1;
+                col = m->tri->Color();
+                shade = m->tri->Shade();
+            } else {
+                ZeroVec(Col());
+                shade = 0.0f;
+                hasCol = 0;
+            }
+            break;
+        }
+        case 1:
+            pos = p->pos1;
+            nrm = p->nrm1;
+            if (IsType(obj, lbl_803C5C6C)) {
+                Surface* s = p->surface;
+                sub = 0;
+                mat = s->mat;
+                surf = s->surf;
+            } else if (IsType(obj, lbl_803C5CFC)) {
+                sub = obj;
+                mat = -1;
+                SurfMap* sm = sub->surfaces;
+                if (!sm) surf = 0xff;
+                else surf = sm->Find(pos, -Nrm(), -1);
+            } else {
+                sub = 0;
+                mat = -1;
+                surf = 0xff;
+            }
+            break;
+        case 4:
+            pos = p->pos4;
+            nrm = p->nrm4;
+            sub = 0;
+            mat = -1;
+            surf = 0xff;
+            break;
+        }
         return 1;
     }
-    char* prim = RHF(char*, R, 0x2c);
-    if (!prim) {
-        h->sub = 0;
-        return 0;
-    }
-    char* own = 0;
-    for (char* x = RHF(char*, node, 0x14); x; x = RHF(char*, x, 0x28)) {
-        for (char* y = RHF(char*, x, 0x1c); y; y = RHF(char*, y, 0x28)) {
-            if (RHF(char*, y, 0x1c) == prim) {
-                own = x;
-                goto found;
-            }
-        }
-    }
-found:
-    h->owner = own;
-    h->obj = RHF(char*, own, 0x18);
-    h->t = RHF(float, R, 0x28);
-    h->prim = RHF(char*, R, 0x2c);
-    char* pr = h->prim;
-    switch (RHF(int, pr, 0x14)) {
-    case 0: {
-        char* m = RHF(int, pr, 0x34) ? pr + 0x34 : 0;
-        h->sub = 0;
-        h->pos = RHF(Vec3f, m, 0x4);
-        char* tri = RHF(char*, m, 0x0);
-        h->nrm = RHF(Vec3f, tri, 0x8);
-        t[0] = h->nrm.x; t[1] = h->nrm.y; t[2] = h->nrm.z;
-        h->mat = RHF(unsigned short, tri, 0x4);
-        h->surf = RHF(unsigned char, tri, 0x6);
-        if (RHF(unsigned char, tri, 0x23)) {
-            h->hasCol = 1;
-            int idx = RHF(unsigned char, tri, 0x20) | (RHF(unsigned char, tri, 0x21) << 8) |
-                      (RHF(unsigned char, tri, 0x22) << 16);
-            h->col = lbl_803A85F4[RHF(unsigned char, tri, 0x1f)][idx];
-            t[0] = h->col.x; t[1] = h->col.y; t[2] = h->col.z;
-            h->shade = (float)(RHF(unsigned char, tri, 0x23) - 1) * (1.0f / 254.0f);
-        } else {
-            h->col = Vec3f(0.0f, 0.0f, 0.0f);
-            h->shade = 0.0f;
-            h->hasCol = 0;
-        }
-        break;
-    }
-    case 1: {
-        h->pos = RHF(Vec3f, pr, 0x7c);
-        h->nrm = RHF(Vec3f, pr, 0x88);
-        char* obj = h->obj;
-        if (RhIsType(obj, lbl_803C5C6C)) {
-            h->sub = 0;
-            char* mm = RHF(char*, pr, 0x1c);
-            h->mat = RHF(unsigned short, mm, 0x58);
-            h->surf = RHF(unsigned char, mm, 0x5a);
-        } else if (RhIsType(obj, lbl_803C5CFC)) {
-            h->sub = (int)obj;
-            h->mat = -1;
-            SurfMap* sm = RHF(SurfMap*, obj, 0x98);
-            if (!sm) {
-                h->surf = 0xff;
-            } else {
-                Vec3f d(-h->nrm.x, -h->nrm.y, -h->nrm.z);
-                t[0] = d.x; t[1] = d.y; t[2] = d.z;
-                h->surf = sm->Surface(&h->pos, &d, -1);
-            }
-        } else {
-            h->sub = 0;
-            h->surf = 0xff;
-            h->mat = -1;
-        }
-        break;
-    }
-    case 4:
-        h->pos = RHF(Vec3f, pr, 0x64);
-        h->nrm = RHF(Vec3f, pr, 0x70);
-        h->surf = 0xff;
-        h->sub = 0;
-        h->mat = -1;
-        break;
-    }
-    return 1;
+};
+struct BodyRef { GP(void) body; char p4[0x10]; GP(BodyRef) next; };
+struct ObjList {
+    GP(BodyRef) head;
+    GP(void) alloc;
+    GP(char) vt;
+    ObjList(void* a) { Init(a); }
+    void* Init(void* a) asm("fn_8023DE0C");
+    int Add(Obj* o) asm("fn_8023DEF8");
+    void Destroy(int) asm("fn_8023DE2C");
+};
+struct Engine;
+extern "C" {
+extern GP(Engine) lbl_80405750;
+extern GP(void) lbl_80405778;
+void fn_8021D378(Engine*, Result*, NodePool*, Query*);
+void fn_8021D828(Engine*, Result*, NodePool*, Query*, ObjList*, BodyRef*);
 }
-
-// y-first row-vector times 3x3 (rows of 3 floats).
-static inline void VecMat(F32* o, float x, float y, float z, const F32* m) {
-    float t = x * m[0]; t = y * m[3] + t; t = z * m[6] + t; float ox = t;
-    t = x * m[1]; t = y * m[4] + t; t = z * m[7] + t; float oy = t;
-    t = x * m[2]; t = y * m[5] + t; t = z * m[8] + t; float oz = t;
-    o[0] = ox; o[1] = oy; o[2] = oz;
-}
-
-// Rotate W (3x3) about Y by (c, s): the middle column stays, the others mix.
-static inline void RotFold(F32* W, float c, float s) {
-    for (int i = 0; i < 3; i++) {
-        float a0 = W[i * 3], a1 = W[i * 3 + 1], a2 = W[i * 3 + 2];
-        float t = a2 * s; t = a0 * c + t; float o0 = t;
-        t = a2 * c; t = a0 * -s + t; float o2 = t;
-        W[i * 3] = o0; W[i * 3 + 1] = a1; W[i * 3 + 2] = o2;
-    }
-}
-// The same product against the rotation matrix K held in memory (all nine terms).
-static inline void RotGen(F32* W, const F32* K) {
-    float M[9];
-    for (int i = 0; i < 3; i++) {
-        float a0 = W[i * 3], a1 = W[i * 3 + 1], a2 = W[i * 3 + 2];
-        for (int j = 0; j < 3; j++) {
-            float t = a1 * K[3 + j]; t = a0 * K[j] + t; t = a2 * K[6 + j] + t;
-            M[i * 3 + j] = t;
+struct Engine {
+    S32 f0;
+    NodePool pool;
+    Result* Find(Query* q)
+    {
+        NodePool* p = &pool;
+        Result* n = NewResult(p);
+        if (!n) return 0;
+        fn_8021D378(this, n, p, q);
+        if (!n->hits) {
+            Delete(n);
+            n = 0;
         }
+        return n;
     }
-    for (int q = 0; q < 9; q++) W[q] = M[q];
+    // Casts against the objects of a list too.
+    Result* Find(Query* q, ObjList* l)
+    {
+        NodePool* p = &pool;
+        Result* n = NewResult(p);
+        if (!n) return 0;
+        fn_8021D828(this, n, p, q, l, l->head);
+        if (!n->hits) {
+            Delete(n);
+            n = 0;
+        }
+        return n;
+    }
+};
+extern "C" {
+float fn_8018D424(float);    // sinf
+float fn_8018D25C(float);    // cosf
+extern F32 lbl_80406F88;     // degrees to radians
 }
-
-// Wall / ledge probe around an actor (self): returns a bit mask of the probes that found something.
-extern "C" int fn_801EA1A8(char* self, S32* flagp, float rad, float drop) {
-    PORT_TEMP0(RayQuery, rq);
-    char* Q = (char*)&rq;
-    char* R = Q + 0x5c;
+struct M33 {
+    F32 m[9];
+    M33() {}
+    M33& operator=(const M33& b) {
+        m[0] = b.m[0]; m[1] = b.m[1]; m[2] = b.m[2];
+        m[3] = b.m[3]; m[4] = b.m[4]; m[5] = b.m[5];
+        m[6] = b.m[6]; m[7] = b.m[7]; m[8] = b.m[8];
+        return *this;
+    }
+    void SetIdentity() {
+        m[0] = 1.0f; m[1] = 0.0f; m[2] = 0.0f;
+        m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
+        m[6] = 0.0f; m[7] = 0.0f; m[8] = 1.0f;
+    }
+    void SetRotY(float a) {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = c; m[1] = 0.0f; m[2] = -s;
+        m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
+        m[6] = s; m[7] = 0.0f; m[8] = c;
+    }
+    Vec3f Fwd() const { return Vec3f(m[6], m[7], m[8]); }
+};
+inline M33 operator*(const M33& a, const M33& r) {
+    M33 t;
+    t.m[0] = a.m[0] * r.m[0] + a.m[1] * r.m[3] + a.m[2] * r.m[6];
+    t.m[1] = a.m[0] * r.m[1] + a.m[1] * r.m[4] + a.m[2] * r.m[7];
+    t.m[2] = a.m[0] * r.m[2] + a.m[1] * r.m[5] + a.m[2] * r.m[8];
+    t.m[3] = a.m[3] * r.m[0] + a.m[4] * r.m[3] + a.m[5] * r.m[6];
+    t.m[4] = a.m[3] * r.m[1] + a.m[4] * r.m[4] + a.m[5] * r.m[7];
+    t.m[5] = a.m[3] * r.m[2] + a.m[4] * r.m[5] + a.m[5] * r.m[8];
+    t.m[6] = a.m[6] * r.m[0] + a.m[7] * r.m[3] + a.m[8] * r.m[6];
+    t.m[7] = a.m[6] * r.m[1] + a.m[7] * r.m[4] + a.m[8] * r.m[7];
+    t.m[8] = a.m[6] * r.m[2] + a.m[7] * r.m[5] + a.m[8] * r.m[8];
+    return t;
+}
+inline Vec3f operator*(const Vec3f& v, const M33& M) {
+    return Vec3f(v.x * M.m[0] + v.y * M.m[3] + v.z * M.m[6],
+                 v.x * M.m[1] + v.y * M.m[4] + v.z * M.m[7],
+                 v.x * M.m[2] + v.y * M.m[5] + v.z * M.m[8]);
+}
+struct Corner3 { S32 a, b, c; };
+struct Edge2 { S32 a, b; };
+extern "C" {
+extern Corner3 lbl_803A80A4[];    // component indices of the 8 corners
+extern Edge2 lbl_803A8104[];      // corner pairs of the 12 edges
+}
+struct Actor;
+inline F32* El(Vec3f& v) { return (F32*)&v; }
+inline void SetEl(Vec3f& v, float a, float b, float c) { El(v)[0] = a; El(v)[1] = b; El(v)[2] = c; }
+struct Box {
+    Vec3f lo, hi;
+    Vec3f& Hi() { return hi; }
+    Vec3f Corner(int i) const
+    {
+        const F32* v = (const F32*)this;
+        Vec3f r;
+        SetEl(r, v[lbl_803A80A4[i].a], v[lbl_803A80A4[i].b], v[lbl_803A80A4[i].c]);
+        return r;
+    }
+};
+struct Model { char p0[4]; Box box; };
+struct Collider { VS8(a) VS6(b) virtual Model* GetModel(); };
+struct SurfList {
+    GP(S32) data;
+    S32 count;
+    int Count() const { return count; }
+    const S32& operator[](int i) const { return data[i]; }
+};
+struct Actor {
+    char p0[0x34];
+    Vec3f pos;
+    M33 rot;
+    char p64[0x190 - 0x64];
+    GP(void) colVt;
+    char p194[0x288 - 0x194];
+    Vec3f offset;
+    char p294[0x5a4 - 0x294];
+    SurfList soft;
+    Vec3f& Offset() { return offset; }
+    Vec3f& Pos() { return pos; }
+    M33& Rot() { return rot; }
+    Collider* Col() { return (Collider*)((char*)this + 0x190); }
+};
+struct Segment {
+    Vec3f a, b;
+};
+struct SurfHit { Vec3f pos, normal; S32 surf, pad; };
+extern "C" {
+extern GP(char) lbl_80405948;
+extern GP(char) lbl_804060DC;
+int fn_802DD678(char*, const Segment*, SurfHit*, int);   // out a3=9
+int fn_802FC184(char*, const Segment*, SurfHit*, int);   // out a3=9
+}
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+static inline void SetSeg(Ray& r, const Segment& s) { r.Start() = s.a; r.Dir() = s.b - s.a; }
+static inline void SetXZ(Vec3f& v, float x, float z) { v.x = x; v.z = z; }
+static inline float X(const Vec3f& v) { return v.x; }
+static inline float Z(const Vec3f& v) { return v.z; }
+// One wall probe along W's forward axis; when it is free, a second one straight down from its end. The bit is set
+// for a wall, for a missing floor, for a floor below a liquid surface and for a floor of a listed surface type.
+#define PROBE(bit, MARK) \
+    end = W.Fwd(); \
+    end = P + end * rad; \
+    seg.a = P; \
+    seg.b = end; \
+    SetSeg(q.GetRay(), seg); \
+    q.f1c = *mask; \
+    hit = h.Fill(q.GetRay(), lbl_80405750->Find(&q, &list)); \
+    if (!hit) { \
+        seg.a = end; \
+        end.y -= drop; \
+        seg.b = end; \
+        SetSeg(q.GetRay(), seg); \
+        q.f1c = lbl_80405BBC; \
+        hit = h.Fill(q.GetRay(), lbl_80405750->Find(&q, &list)); \
+        if (!hit) { \
+            found MARK bit; \
+        } else { \
+            SurfHit w; \
+            if (fn_802DD678(lbl_80405948, &seg, &w, 0) || fn_802FC184(lbl_804060DC, &seg, &w, 0) != -1) { \
+                if (!(h.pos.y >= w.pos.y)) found = bit; \
+            } else { \
+                for (int i = 0; i < self->soft.Count(); i++) \
+                    if (h.surf == self->soft[i]) { found = bit; break; } \
+            } \
+        } \
+    } else { \
+        found MARK bit; \
+    }
+// Wall and ledge probe around an actor: five probes from -60 to +60 degrees (bits 0 to 4), then the ground below two
+// corners of its box (bits 5 and 6, set when there is none). Returns the bit mask.
+extern "C" int fn_801EA1A8(Actor* self, Flags* mask, float rad, float drop)
+{
+    M33 W, K;
+    Vec3f P, c1, c2, end;
+    Segment seg;
+    Model* m;
+    int found = 0;
+    int hit;
+    lbl_80405750->pool.Rewind();
     HitRec h;
-    h.sub = 0;
-    int mask = 0;
-    float zero = lbl_8037CC84[0], one = lbl_8037CC88[0];
-    SegPoolReset();
-    SegQueryInitBase(&rq, zero, one);
-    SQ(unsigned, R, 0x1c) = RqIns(SQ(unsigned, R, 0x1c), lbl_80406FC4, lbl_80406FD8);
-    QueryExclude(Q, self);
-    // the actor's bounds object and the probe origin P (in the actor's frame, moved to world)
-    char* c = ((ProbeObj*)(self + 0x190))->Bounds();
-    const F32* Rm = (const F32*)(self + 0x40);
-    float v[3];
-    v[0] = F(float, self, 0x288); v[1] = zero; v[2] = F(float, self, 0x290) + F(float, c, 0x18);
-    float tmp[3];
-    VecMat(tmp, v[0], v[1], v[2], Rm);
-    float P[3];
-    P[0] = tmp[0] + F(float, self, 0x34);
-    P[1] = (F(float, self, 0x28c) - F(float, c, 0x14) * lbl_8037CC8C[0]) + F(float, self, 0x38);
-    P[2] = tmp[2] + F(float, self, 0x3c);
-    char list[12];
-    fn_8023DE0C(list, lbl_80405778);
-    // box query around the origin: collects the objects to leave out of the probes
-    PORT_TEMP0(RayQuery, rq2);
-    char* Q2 = (char*)&rq2;
-    char* R2 = Q2 + 0x5c;
-    SQ(int, Q2, 0x00) = lbl_803C5CBC[0];
-    SQ(int, Q2, 0x04) = lbl_803C5CBC[1];
-    SQ(int, Q2, 0x08) = lbl_803C5CBC[2];
-    SQ(int, Q2, 0x0c) = lbl_803C5CBC[3];
-    SQ(int, Q2, 0x10) = lbl_80405BBC;
-    SQ(int, Q2, 0x14) = lbl_80405BEC;
-    SQ(int, Q2, 0x18) = lbl_80405BBC;
-    SQ(int, Q2, 0x1c) = lbl_80405BBC;
-    SQ(int, Q2, 0x20) = lbl_80405BBC;
-    SQ(int, Q2, 0x24) = 1;
-    SQ(int, Q2, 0x28) = 0;
-    SQ(int, Q2, 0x2c) = 0;
-    SQ(void*, Q2, 0x30) = lbl_80381640;
-    SQ(void*, Q2, 0x30) = lbl_8037FC10;
-    SQ(void*, Q2, 0x38) = lbl_80344E68;
-    SQ(int, Q2, 0x3c) = 0;
-    SQ(int, Q2, 0x48) = 0;
-    SQ(int, Q2, 0x4c) = 0;
-    SQ(int, Q2, 0x50) = 0;
-    SQ(int, Q2, 0x54) = 0;
-    SQ(int, Q2, 0x58) = -1;
-    SQ(int, Q2, 0x10) |= lbl_80405BC8;
-    SQ(int, Q2, 0x40) = 0;
-    SQ(int, Q2, 0x44) = 0;
-    SQ(int, Q2, 0x24) = 1;
-    SQ(int, Q2, 0x28) = 0;
-    SQ(int, Q2, 0x34) = 0;
-    SQ(void*, Q2, 0x30) = lbl_80368728;
-    SQ(int, R2, 0x00) = 3;
-    SQ(int, Q2, 0x34) = 1;
-    SQ(char*, Q2, 0x2c) = R2;
-    SQ(char*, Q2, 0x3c) = R2;
-    {
-        char* sh = SQ(char*, Q2, 0x40);
-        if (!sh) {
-            SQ(int, Q2, 0x28) = 0;
-            SQ(int, Q2, 0x24) = 0;
-        } else if (SQ(int, sh, 0x18) > 1) {
-            SQ(int, Q2, 0x24) = 1;
-        } else {
-            SQ(int, Q2, 0x24) = 0;
-            if (SQ(int, sh, 0x18) == 1) SQ(int, Q2, 0x28) = SQ(int, SQ(char*, sh, 0x20), 0x0);
-            else SQ(int, Q2, 0x28) = 0;
-        }
-    }
-    float ext = rad + drop;
-    SQ(float, R2, 0x04) = P[0] - rad; SQ(float, R2, 0x08) = P[1] - ext; SQ(float, R2, 0x0c) = P[2] - rad;
-    SQ(float, R2, 0x10) = P[0] + rad; SQ(float, R2, 0x14) = P[1] + rad; SQ(float, R2, 0x18) = P[2] + rad;
-    SQ(float, R2, 0x1c) = rad; SQ(float, R2, 0x20) = rad; SQ(float, R2, 0x24) = rad;
-    SQ(float, R2, 0x2c) = rad; SQ(float, R2, 0x30) = ext; SQ(float, R2, 0x34) = rad;
-    SQ(int, Q2, 0x14) = lbl_80405BCC;
-    char* node = SegQueryCast(&rq2);
-    if (node) {
-        for (char* x = SQ(char*, node, 0x14); x; x = SQ(char*, x, 0x28)) fn_8023DEF8(list, SQ(char*, x, 0x18));
-    }
-    SegPoolReset();
-    // rotation of the probe fan: W starts as the actor's matrix turned by a, each step turns it by b
-    float a = lbl_80406F88 * lbl_8037CC90[0];
-    float sa = fn_8018D424(a), ca = fn_8018D25C(a);
-    float W[9];
-    for (int i = 0; i < 3; i++) {
-        float r0 = Rm[i * 3], r1 = Rm[i * 3 + 1], r2 = Rm[i * 3 + 2];
-        float t = r2 * sa; t = r0 * ca + t; W[i * 3] = t;
-        W[i * 3 + 1] = r1;
-        t = r2 * ca; t = r0 * -sa + t; W[i * 3 + 2] = t;
-    }
-    float sb = 0, cb = 0;
-    {
-        float bng = lbl_80406F88 * lbl_8037CCA4[0];
-        sb = fn_8018D424(bng); cb = fn_8018D25C(bng);
-    }
-    float K[9] = { cb, zero, -sb, zero, one, zero, sb, zero, cb };
-    float T[3];
-    float A[3];
-    float dir[3];
-    float t240[9];
-    for (int k = 0; k < 5; k++) {
-        int bit = 1 << k;
-        // forward probe: from P along the third row of W for `rad`
-        float D[3] = { W[6], W[7], W[8] };
-        T[0] = P[0] + D[0] * rad; T[1] = P[1] + D[1] * rad; T[2] = P[2] + D[2] * rad;
-        A[0] = P[0]; A[1] = P[1]; A[2] = P[2];
-        BAR(T); BAR(A);
-        dir[0] = T[0] - A[0]; dir[1] = T[1] - A[1]; dir[2] = T[2] - A[2];
-        t240[0] = dir[0]; t240[1] = dir[1]; t240[2] = dir[2];
-        SQ(float, R, 0x04) = A[0]; SQ(float, R, 0x08) = A[1]; SQ(float, R, 0x0c) = A[2];
-        SQ(float, R, 0x10) = dir[0]; SQ(float, R, 0x14) = dir[1]; SQ(float, R, 0x18) = dir[2];
-        SQ(int, Q, 0x1c) = *flagp;
-        char* n0 = CastL(&rq, list);
-        int ok;
-        if (!n0) { h.sub = 0; ok = 0; } else ok = HitFillT(&rq, n0, &h, t240);
-        if (ok) {
-            mask |= bit;
-        } else {
-            // second probe: straight down by `drop` from the end of the first
-            A[0] = T[0]; A[1] = T[1]; A[2] = T[2];
-            BAR(A);
-            T[1] = T[1] - drop;
-            BAR(T);
-            dir[0] = T[0] - A[0]; dir[1] = T[1] - A[1]; dir[2] = T[2] - A[2];
-            t240[0] = dir[0]; t240[1] = dir[1]; t240[2] = dir[2];
-            SQ(float, R, 0x04) = A[0]; SQ(float, R, 0x08) = A[1]; SQ(float, R, 0x0c) = A[2];
-            SQ(float, R, 0x10) = dir[0]; SQ(float, R, 0x14) = dir[1]; SQ(float, R, 0x18) = dir[2];
-            SQ(int, Q, 0x1c) = lbl_80405BBC;
-            char* n1 = CastL(&rq, list);
-            if (!n1) { h.sub = 0; ok = 0; } else ok = HitFillT(&rq, n1, &h, t240);
-            if (!ok) {
-                mask |= bit;
-            } else {
-                int cond = fn_802DD678(lbl_80405948, A, t240, 0);
-                if (!cond) cond = fn_802FC184(lbl_804060DC, A, t240, 0) != -1;
-                if (cond) {
-                    if (!OGe(h.pos.y, t240[1])) mask = bit;
-                } else {
-                    int cnt = F(int, self, 0x5a8);
-                    if (0 < cnt) {
-                        S32* d = F(S32*, self, 0x5a4);
-                        int s = h.surf;
-                        if (s == (int)((unsigned char*)d)[3]) {
-                            mask = bit;
-                        } else {
-                            for (int i = 1; i < F(int, self, 0x5a8); i++) {
-                                if (s == d[i]) { mask = bit; break; }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        if (k < 4) {
-            if (k == 0) RotFold(W, cb, sb); else RotGen(W, K);
-        }
-    }
-    // ledge test at two corners of the actor's box: no ground below a corner sets a bit
-    const F32* bx = (const F32*)(c + 4);
-    float c1[3], c2[3];
-    {
-        S32* e = lbl_803A80A4 + lbl_803A8104[4] * 3;
-        c1[0] = bx[e[0]]; c1[1] = bx[e[1]]; c1[2] = bx[e[2]];
-        e = lbl_803A80A4 + lbl_803A8104[5] * 3;
-        c2[0] = bx[e[0]]; c2[1] = bx[e[1]]; c2[2] = bx[e[2]];
-    }
-    {
-        float o[3];
-        VecMat(o, c1[0], c1[1], c1[2], Rm);
-        c1[0] = o[0] + F(float, self, 0x34); c1[1] = o[1] + F(float, self, 0x38); c1[2] = o[2] + F(float, self, 0x3c);
-        VecMat(o, c2[0], c2[1], c2[2], Rm);
-        c2[0] = o[0] + F(float, self, 0x34); c2[1] = o[1] + F(float, self, 0x38); c2[2] = o[2] + F(float, self, 0x3c);
-    }
-    float gy = (F(float, self, 0x28c) - F(float, c, 0x14)) + F(float, self, 0x38);
-    c2[1] = gy;
-    c1[1] = gy;
-    for (int j = 0; j < 2; j++) {
-        F32* C = j ? c2 : c1;
-        A[0] = C[0]; A[1] = C[1]; A[2] = C[2];
-        BAR(A);
-        C[1] = C[1] - drop;
-        BAR(C);
-        dir[0] = C[0] - A[0]; dir[1] = C[1] - A[1]; dir[2] = C[2] - A[2];
-        t240[0] = dir[0]; t240[1] = dir[1]; t240[2] = dir[2];
-        SQ(float, R, 0x04) = A[0]; SQ(float, R, 0x08) = A[1]; SQ(float, R, 0x0c) = A[2];
-        SQ(float, R, 0x10) = dir[0]; SQ(float, R, 0x14) = dir[1]; SQ(float, R, 0x18) = dir[2];
-        SQ(int, Q, 0x1c) = lbl_80405BBC;
-        char* nn = CastL(&rq, list);
-        int ok;
-        if (!nn) { h.sub = 0; ok = 0; } else ok = HitFillT(&rq, nn, &h, t240);
-        if (!ok) mask |= j ? 0x40 : 0x20;
-    }
-    fn_80183B80(Q2, 2);
-    fn_8023DE2C(list, 2);
-    fn_8002E9AC(Q, 2);
-    return mask;
+    SegQuery q;
+    q.ray.flags.Set(lbl_80406FC4, lbl_80406FD8);
+    q.Exclude(self);
+    m = self->Col()->GetModel();
+    SetY(P, 0.0f);
+    SetXZ(P, X(self->offset), Z(self->offset) + Z(m->box.hi));
+    P = P * self->rot + self->pos;
+    P.y = self->Offset().y - m->box.Hi().y * 0.5f + self->Pos().y;
+    ObjList list(lbl_80405778);
+    BoxQuery bq;
+    bq.shape.a.Set(rad, rad, rad);
+    bq.shape.b.Set(rad, rad + drop, rad);
+    bq.shape.Set(Vec3f(P.x - rad, P.y - (rad + drop), P.z - rad), Vec3f(P.x + rad, P.y + rad, P.z + rad));
+    bq.f14 = lbl_80405BCC;
+    Result* r = lbl_80405750->Find(&bq);
+    if (r)
+        for (Hit* x = (Hit*)(void*)r->hits; x; x = x->next) list.Add(x->obj);
+    lbl_80405750->pool.Rewind();
+    K.SetIdentity();
+    K.SetRotY(lbl_80406F88 * -60.0f);
+    W = self->Rot() * K;
+    PROBE(1, =)
+    K.SetRotY(lbl_80406F88 * 30.0f);
+    W = W * K;
+    PROBE(2, |=)
+    W = W * K;
+    PROBE(4, |=)
+    W = W * K;
+    PROBE(8, |=)
+    W = W * K;
+    PROBE(16, |=)
+    int i0 = lbl_803A8104[2].a, i1 = lbl_803A8104[2].b;
+    c2 = m->box.Corner(i0);
+    c1 = m->box.Corner(i1);
+    c2 = c2 * self->rot + self->pos;
+    c1 = c1 * self->rot + self->pos;
+    c1.y = c2.y = self->Offset().y - m->box.Hi().y + self->Pos().y;
+    seg.a = c2;
+    c2.y -= drop;
+    seg.b = c2;
+    SetSeg(q.GetRay(), seg);
+    q.f1c = lbl_80405BBC;
+    hit = h.Fill(q.GetRay(), lbl_80405750->Find(&q, &list));
+    if (!hit) found |= 0x20;
+    seg.a = c1;
+    c1.y -= drop;
+    seg.b = c1;
+    SetSeg(q.GetRay(), seg);
+    hit = h.Fill(q.GetRay(), lbl_80405750->Find(&q, &list));
+    if (!hit) found |= 0x40;
+    bq.Destroy(2);
+    list.Destroy(2);
+    q.Destroy(2);
+    return found;
 }

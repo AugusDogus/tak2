@@ -1,37 +1,41 @@
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
+struct Powers;
+extern "C" void fn_8011BC54(Powers*, int, U32, float);   // end a power
+struct Power { F32 time; U32 flags; S32 x; };
+struct Powers {                          // the player's power set
+    char p0[0x18]; Power slots[33]; char p1a4[0xc]; S32 sel; char p1b4[4]; S32 cur;
+    // power `id` is running: selected in one of the two slots or its timer still positive
+    int Running(int id) { int r = 0; if (sel == id || cur == id || !(slots[id].time <= 0.0f)) r = 1; return r; }
+    void Use(int id, float amount) { fn_8011BC54(this, id, 0, amount); }
+    void UseUp(int id) { fn_8011BC54(this, id, 0, slots[id].time); }
+};
+struct Player {
+    char p0[0x34]; Vec3f pos; char p40[0x5bf8 - 0x40];
+    GP(Powers) powers;
+};
 extern "C" {
-extern char lbl_8035F9D0[];              // effect / sound name
-void fn_8011BC54(char*, int, int, float);            // end a power
-void fn_801C0BFC(char*, Vec3f*, int);                // sound at position
-int fn_8028D774(const char*, Vec3f*, int, int, int, int, float, float, float, float, int, int, int, int);
-}
-// power `id` is running: selected in one of the two slots or its timer (0xc bytes per id from +0x18) still positive
-static inline bool Running(char* pw, int id)
-{
-    if (F(S32, pw, 0x1b0) == id)
-        return true;
-    if (F(S32, pw, 0x1b8) == id)
-        return true;
-    return !OLe(F(F32, pw, 0x18 + id * 0xc), 0.0f);
+int fn_801C0BFC(const char*, Vec3f*, int);           // sound at position
+int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
 }
 // End every running transformation / juju power of the player (ids 9..12, 14, 23..27); with `show`, play the
 // "power lost" effect and sound when at least one was running.
-extern "C" void fn_80111158(char* p, int show)
+extern "C" void fn_80111158(Player* p, int show)
 {
-    static const signed char ids[10] = { 9, 0xa, 0xb, 0xc, 0xe, 0x17, 0x18, 0x19, 0x1a, 0x1b };
     int any = 0;
-    for (int i = 0; i < 10; i++) {
-        if (Running(F(GP(char), p, 0x5bf8), ids[i])) {
-            fn_8011BC54(F(GP(char), p, 0x5bf8), ids[i], 0, 1.0f);
-            any = 1;
-        }
-    }
-    if (show != 0 && any) {
-        fn_8028D774(lbl_8035F9D0, (Vec3f*)(p + 0x34), 0, 0, 0, 0, 0.0f, 1.0f, 1.0f, 1.0f, 0, -1, 0, 0);
-        fn_801C0BFC(lbl_8035F9D0, (Vec3f*)(p + 0x34), 0);
+    if (p->powers->Running(9)) { fn_8011BC54(p->powers, 9, 0, 1.0f); any = 1; }
+    if (p->powers->Running(10)) { fn_8011BC54(p->powers, 10, 0, 1.0f); any = 1; }
+    if (p->powers->Running(11)) { fn_8011BC54(p->powers, 11, 0, 1.0f); any = 1; }
+    if (p->powers->Running(12)) { fn_8011BC54(p->powers, 12, 0, 1.0f); any = 1; }
+    if (p->powers->Running(14)) { fn_8011BC54(p->powers, 14, 0, 1.0f); any = 1; }
+    if (p->powers->Running(23)) { fn_8011BC54(p->powers, 23, 0, 1.0f); any = 1; }
+    if (p->powers->Running(24)) { fn_8011BC54(p->powers, 24, 0, 1.0f); any = 1; }
+    if (p->powers->Running(25)) { fn_8011BC54(p->powers, 25, 0, 1.0f); any = 1; }
+    if (p->powers->Running(26)) { fn_8011BC54(p->powers, 26, 0, 1.0f); any = 1; }
+    if (p->powers->Running(27)) { p->powers->Use(27, 1.0f); any = 1; }
+    if (show && any) {
+        fn_8028D774("transform", &p->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+        fn_801C0BFC("transform", &p->pos, 0);
     }
 }
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0 PPC_POKE=a1+0x5bf8=0x92600000,0x926001b0=0x17,0x926001b8=0x1a,0x92600084=0x00000000,0x92600090=0x00000000,0x9260009c=0xbf800000,0x926000a8=0x3f800000,0x926000c0=0x00000000,0x9260012c=0x00000000,0x92600138=0xbf800000,0x92600144=0x3f800000,0x92600150=0x3f800000,0x9260015c=0x3f800000

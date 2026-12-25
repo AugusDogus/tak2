@@ -1,73 +1,157 @@
 #include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
-#define VEC_ONE 1.0f
 #include "math/vec.h"
-#include "game/fcmp.h"
-struct M44 { F32 m[16]; };
-// Wave generator (0x14 bytes): kind 1 sine, 2 cosine, 3 noise, 4 table lookup, 5 interpolated table.
-struct Wave { S32 kind; F32 freq, amp; GP(F32) tbl; F32 n; };
-// Texture layer of the surface (0x60 bytes, array at +0x124).
-struct Layer { S32 kind, sub; char pad8[8]; Wave wu, wv; F32 su, sv, ou, ov; char pad48[0x18]; };
-struct UV { F32 u, v; };
+struct M4 {
+    F32 m[4][4];
+    M4() {}
+    M4& operator=(const M4& o)
+    {
+        m[0][0] = o.m[0][0];
+        m[0][1] = o.m[0][1];
+        m[0][2] = o.m[0][2];
+        m[0][3] = o.m[0][3];
+        m[1][0] = o.m[1][0];
+        m[1][1] = o.m[1][1];
+        m[1][2] = o.m[1][2];
+        m[1][3] = o.m[1][3];
+        m[2][0] = o.m[2][0];
+        m[2][1] = o.m[2][1];
+        m[2][2] = o.m[2][2];
+        m[2][3] = o.m[2][3];
+        m[3][0] = o.m[3][0];
+        m[3][1] = o.m[3][1];
+        m[3][2] = o.m[3][2];
+        m[3][3] = o.m[3][3];
+        return *this;
+    }
+    Vec3f Pos() const { return Vec3f(m[3][0], m[3][1], m[3][2]); }
+};
+// v times the transposed rotation part
+static inline Vec3f MulT(const Vec3f& v, const M4& M)
+{
+    return Vec3f(v.x * M.m[0][0] + v.y * M.m[0][1] + v.z * M.m[0][2],
+                 v.x * M.m[1][0] + v.y * M.m[1][1] + v.z * M.m[1][2],
+                 v.x * M.m[2][0] + v.y * M.m[2][1] + v.z * M.m[2][2]);
+}
+static inline void Flip(Vec3f& v) { v = Vec3f(-v.x, -v.y, -v.z); }
+struct UV { F32 u, v; void Set(float a, float b) { u = a; v = b; } };
+static inline Vec3f& Self(Vec3f& v) { return v; }
+struct Color {
+    U8 a, r, g, b;
+    Color() {}
+};
 extern "C" {
 extern S32 lbl_803D6A94[];               // current render pass id
-extern F32 lbl_803D525C[];               // timer block (+0x1c frame time, +0x20 time)
+struct Clock { char p0[0x1c]; F32 dt, time; };
+extern Clock lbl_803D525C;
 extern char lbl_803E3BFC[];              // noise generator state
 float fn_8018D424(float);                // sin
 float fn_8018D25C(float);                // cos
 float fn_8018D35C(float);                // floor
 float fn_8018C698(float, float);         // fmod
 float fn_802F4430(char*, float, float);  // noise
-void fn_802C0C7C(char*);                 // lock vertex buffer
-void fn_802C0E3C(char*);                 // unlock vertex buffer
-void fn_802E5BAC(char*);
-char* fn_80308024(char*, int, int);      // grid cell
-void fn_80308040(char*, int, int, Vec3f*, Layer*, UV*);   // in a4=3 a6=2 out a6=2
-void fn_80308198(char*, char*, Vec3f*, Layer*, UV*);      // in a3=3 a5=2 out a5=2
-void fn_8030833C(char*, char*, Layer*, UV*);              // in a4=2 out a4=2
-void fn_80308274(char*, int, int, char*, Layer*, UV*);    // in a6=2 out a6=2
-Vec3f fn_802E4ED0(char*, int, int);   // returns by value like its definition (was an out pointer; host ABI, 2026-10-07)                // out a1=3
 }
-static inline float WaveEval(Wave* w, float t, float ph) {
-    float r;
-    switch (w->kind) {
-    case 1:
-        r = w->amp * fn_8018D424(t * w->freq + ph);
-        break;
-    case 2:
-        r = w->amp * fn_8018D25C(t * w->freq + ph);
-        break;
-    case 3: {
-        float m = fn_8018C698(t * w->freq + ph, w->freq);
-        r = w->amp * fn_802F4430(lbl_803E3BFC, m, w->freq);
-        break;
+static inline void AddV(UV& t, float v) { t.v += v; }
+struct Table {
+    GP(F32) v;
+    F32 n;
+    float Near(float t) { t = fn_8018C698(t, 1.0f); return v[(int)(t * n + 0.5f)]; }
+    float Lerp(float t)
+    {
+        t = fn_8018C698(t, 1.0f);
+        float x = t * n;
+        float f = fn_8018D35C(x);
+        float c = fn_8018D35C(x + 1.0f);
+        float a = v[(int)f];
+        float b = v[(int)c];
+        return a + (b - a) * (x - f);
     }
-    case 4: {
-        float m = fn_8018C698(t + ph, 1.0f);
-        int ix = (int)(m * w->n + 0.5f);
-        r = w->amp * w->tbl[ix];
-        break;
+};
+// Wave generator: 1 sine, 2 cosine, 3 noise, 4 table lookup, 5 interpolated table.
+struct Wave {
+    S32 kind;
+    F32 freq, amp;
+    Table tbl;
+    bool On() const { return kind != 0; }
+    float Eval(float t, float ph)
+    {
+        switch (kind) {
+        case 1: return amp * fn_8018D424(t * freq + ph);
+        case 2: return amp * fn_8018D25C(t * freq + ph);
+        case 3: return amp * fn_802F4430(lbl_803E3BFC, fn_8018C698(t * freq + ph, freq), freq);
+        case 4: return amp * tbl.Near(t + ph);
+        case 5: return amp * tbl.Lerp(t + ph);
+        }
+        return 0.0f;
     }
-    case 5: {
-        float m = fn_8018C698(t + ph, 1.0f);
-        float x = m * w->n;
-        float fl = fn_8018D35C(x);
-        float ce = fn_8018D35C(x + 1.0f);
-        int i0 = (int)fl;
-        int i1 = (int)ce;
-        float a = w->tbl[i0];
-        float b = w->tbl[i1];
-        r = w->amp * ((b - a) * (x - fl) + a);
-        break;
+    float Apply(float base, float t, float ph) { return base + Eval(t, ph); }
+};
+// Texture layer of the surface.
+struct Layer { S32 kind, sub; F32 w, h; Wave wu, wv; F32 su, sv, ou, ov, lo, hi, scale; char pad54[0xc]; };
+struct Cell {
+    GP(Vec3f) z0[2];
+    GP(Vec3f) nrm[2];
+    GP(Color) col[2];
+    GP(UV) tex[2][6];
+    U32 flags;           // 0x48
+    Vec3f pos;           // 0x4c
+    UV uv[6];            // 0x58
+    F32 phase[3];        // 0x88
+    UV uvPhase[6];       // 0x94
+    Vec3f view;          // 0xc4
+    F32 height;          // 0xd0
+    char padd4[0xc];
+    void SetTex(int k, const UV& t) { for (int i = 0; i < 2; i++) if (tex[i][k]) *tex[i][k] = t; }
+    void SetNrm(const Vec3f& t) { for (int i = 0; i < 2; i++) if (nrm[i]) *nrm[i] = t; }
+    // normal packed into the vertex colours
+    void SetNrmCol(const Vec3f& n)
+    {
+        Vec3f one;
+        Self(one).Set(1.0f, 1.0f, 1.0f);
+        Vec3f v = (n + Self(one)) * 0.5f * 255.0f;
+        Color c;
+        c.a = (int)v.x;
+        c.r = (int)v.y;
+        c.g = (int)v.z;
+        c.b = 0xff;
+        for (int i = 0; i < 2; i++) if (col[i]) *col[i] = c;
     }
-    default:
-        r = 0.0f;
-        break;
-    }
-    return r;
+};
+struct VbDesc { char pad[0x24]; S32 stride; S32 v28; GP(char) data; S32 size; S32 v34[4]; S32 uvOff[8]; };
+struct VertBuf {
+    GP(VbDesc) d;
+    Vec3f& Pos(int i) { return *(Vec3f*)(d->data + i * d->stride); }
+    UV& Uv(int i, int k) { return *(UV*)(d->data + (i * d->stride + d->uvOff[k])); }
+};
+struct Model { char pad[0xc]; S32 pass; };
+struct Inst { char pad[0x10]; M4 mtx; char pad50[0x44]; GP(Model) model; };
+struct Water {
+    char pad[0x8c]; GP(Inst) inst;
+    GP(Cell) cells; S32 w, h; F32 dx, dy, idx, idy; VertBuf mesh; char padb0[0x20]; S32 fd0;
+    F32 farDist, nearDist, fdc;
+    Wave wx, wy, wz;     // 0xe0, 0xf4, 0x108
+    GP(char) layerSrc; S32 n;
+    Layer layers[6];     // 0x124
+    S32 f364, f368, f36c, f370, f374; char pad378[0x1c];
+    U32 flags;           // 0x394
+    F32 level, goal, speed;
+    F32 time, dt;        // 0x3a4
+    S32 f3ac;
+};
+extern "C" {
+void fn_802C0C7C(VertBuf*);              // lock vertex buffer
+void fn_802C0E3C(VertBuf*);              // unlock vertex buffer
+void fn_802E5BAC(Water*);
+Cell* fn_80308024(Water*, int, int);     // grid cell
+void fn_80308040(Water*, int, int, Vec3f*, Layer*, UV*);   // in a4=3 a6=2 out a6=2
+void fn_80308198(Water*, Cell*, Vec3f*, Layer*, UV*);      // in a3=3 a5=2 out a5=2
+void fn_8030833C(Water*, Cell*, Layer*, UV*);              // in a4=2 out a4=2
+void fn_80308274(Water*, int, int, Cell*, Layer*, UV*);    // in a6=2 out a6=2
+Vec3f fn_802E4ED0(Water*, int, int);
 }
-static inline float Abs(float f) { *(unsigned*)&f &= 0x7fffffff; return f; }
-
+static inline float Total(const Vec3f& v) { return v.Ref().Sum(); }
+static inline float LenSqV(const Vec3f& v) { return Total((v * v).Ref()); }
+static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Ref().Ref().Sum(); }
+static inline Vec3f Unit(const Vec3f& a) { Vec3f v = a; float l = fn_8018CF54(LenSqV(Self(v))); Self(v) *= 1.0f / l; return v; }
 // Per-frame update of an animated surface grid `e` (water / cloth style mesh; +0x94 x +0x98 cells from
 // fn_80308024, vertex buffer at +0xac, owner node +0x8c). Moves the surface level (+0x398 toward +0x39c at speed
 // +0x3a0), brings the camera into grid space (m = view matrix), advances the texture scroll of every layer, then
@@ -75,161 +159,125 @@ static inline float Abs(float f) { *(unsigned*)&f &= 0x7fffffff; return f; }
 // +0x108, phases per cell) inside the far radius +0xd4, and per-layer texture coordinates (scroll, generator
 // by layer kind, uv waves) inside the near radius +0xd8. With +0x364 the normals (and packed normal colours,
 // +0x36c) are refreshed afterwards.
-extern "C" void fn_802E2140(char* e, M44* m, float dt) {
-    if (F(S32, e, 0x90) == 0) return;
-    if (F(S32, e, 0x394) & 1) return;
-    char* o = F(GP(char), e, 0x8c);
-    if (F(S32, F(GP(char), o, 0x94), 0xc) != lbl_803D6A94[0]) return;
-    F(F32, e, 0x3a8) = dt;
-    F(F32, e, 0x3a4) = F(F32, e, 0x3a4) + dt;
-    M44 L;
-    int k;
-    for (k = 0; k < 16; k++) L.m[k] = F(F32, o, 0x10 + k * 4);
-    float lv = F(F32, e, 0x398);
-    float want = F(F32, e, 0x39c);
-    float ty = L.m[13];
-    if (lv != want) {
-        if (!OGe(want, lv)) {
-            float d = F(F32, e, 0x3a0) * dt;
-            lv = lv - d; ty = ty - d;
-            F(F32, e, 0x398) = lv;
-            if (!OGe(lv, want)) F(F32, e, 0x398) = want;
+extern "C" void fn_802E2140(Water* e, M4* m, float dt)
+{
+    if (!e->cells) return;
+    if (e->flags & 1) return;
+    if (e->inst->model->pass != lbl_803D6A94[0]) return;
+    e->dt = dt;
+    e->time += dt;
+    M4 L;
+    L = e->inst->mtx;
+    float y = L.m[3][1];
+    if (e->level != e->goal) {
+        if (!(e->goal >= e->level)) {
+            float d = e->speed * dt;
+            e->level -= d;
+            y -= d;
+            if (!(e->level >= e->goal)) e->level = e->goal;
         } else {
-            float d = F(F32, e, 0x3a0) * dt;
-            lv = lv + d; ty = ty + d;
-            F(F32, e, 0x398) = lv;
-            if (!OLe(lv, want)) F(F32, e, 0x398) = want;
+            float d = e->speed * dt;
+            e->level += d;
+            y += d;
+            if (!(e->level <= e->goal)) e->level = e->goal;
         }
     }
-    L.m[13] = ty;
-    o = F(GP(char), e, 0x8c);
-    for (k = 0; k < 16; k++) F(F32, o, 0x10 + k * 4) = L.m[k];
-    Vec3f c(m->m[12], m->m[13], m->m[14]);
-    Vec3f cam(-(c.x * m->m[0] + c.y * m->m[1] + c.z * m->m[2]),
-              -(c.x * m->m[4] + c.y * m->m[5] + c.z * m->m[6]),
-              -(c.x * m->m[8] + c.y * m->m[9] + c.z * m->m[10]));
-    M44* O = (M44*)((char*)F(GP(char), e, 0x8c) + 0x10);
-    {
-        Vec3f p(O->m[12], O->m[13], O->m[14]);
-        Vec3f d = p - cam;
-        fn_8018CF54((d * d).Ref().Sum());
-    }
-    O = (M44*)((char*)F(GP(char), e, 0x8c) + 0x10);
-    Vec3f p2(O->m[12], O->m[13], O->m[14]);
-    Vec3f r = cam - p2;
-    PORT_TEMP0(Vec3f, lc);
-    lc.x = r.x * O->m[0] + r.y * O->m[1] + r.z * O->m[2];
-    lc.y = r.x * O->m[4] + r.y * O->m[5] + r.z * O->m[6];
-    lc.z = r.x * O->m[8] + r.y * O->m[9] + r.z * O->m[10];
-    float ft = lbl_803D525C[7];
-    float tm = lbl_803D525C[8];
-    if (F(S32, e, 0x374) != 0) fn_802E5BAC(e);
-    fn_802C0C7C(e + 0xac);
-    float far2 = F(F32, e, 0xd4) * F(F32, e, 0xd4);
-    float near2 = F(F32, e, 0xd8) * F(F32, e, 0xd8);
-    for (k = 0; k < F(S32, e, 0x120); k++) {
-        Layer* ly = &((Layer*)(e + 0x124))[k];
-        float s = ly->su;
-        if (!OLt(Abs(s), 1.0000000116860974e-07f)) {
-            float per = Abs(1.0f / s);
-            float v = ly->ou + ft;
-            if (!OLe(v, per)) v = v - per;
-            ly->ou = v;
+    L.m[3][1] = y;
+    e->inst->mtx = L;
+    Vec3f c;
+    c = m->Pos();
+    Vec3f cam = MulT(c, *m);
+    Flip(cam);
+    Vec3f p;
+    p = e->inst->mtx.Pos();
+    (p - cam).Length();
+    Vec3f q;
+    q = e->inst->mtx.Pos();
+    PORT_TEMP(Vec3f, lc)(MulT(cam - q, e->inst->mtx));   // camera in grid space
+    int normals = 1;
+    float tm = lbl_803D525C.time;
+    float ft = lbl_803D525C.dt;
+    if (e->f374) fn_802E5BAC(e);
+    fn_802C0C7C(&e->mesh);
+    float far2 = e->farDist * e->farDist;
+    float near2 = e->nearDist * e->nearDist;
+    int i, j, k;
+    for (int k = 0; k < e->n; k++) {
+        if (!(__builtin_fabsf(e->layers[k].su) < 1.0000000116860974e-07f)) {
+            float v = e->layers[k].ou;
+            float per = 1.0f / e->layers[k].su;
+            v += ft;
+            per = __builtin_fabsf(per);
+            if (!(v <= per)) v -= per;
+            e->layers[k].ou = v;
         }
-        s = ly->sv;
-        if (!OLt(Abs(s), 1.0000000116860974e-07f)) {
-            float per = Abs(1.0f / s);
-            float v = ly->ov + ft;
-            if (!OLe(v, per)) v = v - per;
-            ly->ov = v;
+        if (!(__builtin_fabsf(e->layers[k].sv) < 1.0000000116860974e-07f)) {
+            float v = e->layers[k].ov;
+            float per = 1.0f / e->layers[k].sv;
+            v += ft;
+            per = __builtin_fabsf(per);
+            if (!(v <= per)) v -= per;
+            e->layers[k].ov = v;
         }
     }
-    int i, j;
-    for (j = 0; j < F(S32, e, 0x98); j++) {
-        for (i = 0; i < F(S32, e, 0x94); i++) {
-            char* cell = fn_80308024(e, i, j);
-            Vec3f d = F(Vec3f, cell, 0x4c) - lc;
-            float d2 = (d * d).Ref().Sum();
+    for (j = 0; j < e->h; j++) {
+        for (i = 0; i < e->w; i++) {
+            Cell* cell = fn_80308024(e, i, j);
+            float d2 = LenSq(cell->pos - lc);
             int inFar, inNear;
-            if (F(S32, e, 0x3ac) != 0) { inNear = OLt(d2, near2); inFar = OLt(d2, far2); }
-            else { inFar = 1; inNear = 1; }
+            if (e->f3ac) {
+                inFar = d2 < far2;
+                inNear = d2 < near2;
+            } else {
+                inFar = 1;
+                inNear = 1;
+            }
             if (inFar) {
-                if (F(S32, e, 0x368) != 0) {
-                    char* desc = F(GP(char), e, 0xac);
-                    char* vtx = (char*)F(GP(char), desc, 0x2c) + (i + j * F(S32, e, 0x94)) * F(S32, desc, 0x24);
-                    Vec3f n = lc - F(Vec3f, vtx, 0);
-                    n = n * (1.0f / n.Length());
-                    F(Vec3f, cell, 0xc4) = n;
-                }
-                if (!(F(S32, cell, 0x48) & 1)) {
-                    Vec3f pos = F(Vec3f, cell, 0x4c);
-                    if (F(S32, e, 0xe0) != 0) pos.x = pos.x + WaveEval((Wave*)(e + 0xe0), tm, F(F32, cell, 0x88));
-                    if (F(S32, e, 0xf4) != 0) pos.y = pos.y + WaveEval((Wave*)(e + 0xf4), tm, F(F32, cell, 0x8c));
-                    if (F(S32, e, 0x108) != 0) pos.z = pos.z + WaveEval((Wave*)(e + 0x108), tm, F(F32, cell, 0x90));
-                    pos.z = pos.z + F(F32, cell, 0xd0);
-                    char* desc = F(GP(char), e, 0xac);
-                    char* vtx = (char*)F(GP(char), desc, 0x2c) + (i + j * F(S32, e, 0x94)) * F(S32, desc, 0x24);
-                    F(Vec3f, vtx, 0) = pos;
+                if (e->f368) cell->view = Unit(lc - e->mesh.Pos(i + j * e->w));
+                if ((cell->flags & 1) == 0) {
+                    Vec3f pos = cell->pos;
+                    if (e->wx.On()) pos.x = e->wx.Apply(pos.x, tm, cell->phase[0]);
+                    if (e->wy.On()) pos.y = e->wy.Apply(pos.y, tm, cell->phase[1]);
+                    if (e->wz.On()) pos.z = e->wz.Apply(pos.z, tm, cell->phase[2]);
+                    pos.z += cell->height;
+                    e->mesh.Pos(i + j * e->w) = pos;
                 }
             }
             if (inNear) {
-                for (k = 0; k < F(S32, e, 0x120); k++) {
-                    Layer* ly = &((Layer*)(e + 0x124))[k];
+                for (k = 0; k < e->n; k++) {
                     PORT_TEMP0(UV, uv);
-                    uv.u = F(F32, cell, 0x58 + k * 8);
-                    uv.v = F(F32, cell, 0x5c + k * 8);
-                    if (ly->su != 0.0f) uv.u = ly->su * ly->ou + uv.u;
-                    if (ly->sv != 0.0f) uv.v = ly->sv * ly->ov + uv.v;
-                    int kind = ly->kind;
-                    if (kind == 1) fn_80308040(e, i, j, &lc, ly, &uv);
-                    else if (kind == 2) fn_80308198(e, cell, &lc, ly, &uv);
-                    else if (kind == 6) fn_8030833C(e, cell, ly, &uv);
-                    else if (ly->sub == 2) fn_80308274(e, i, j, cell, ly, &uv);
-                    if (ly->wu.kind != 0 || ly->wv.kind != 0) {
-                        if (ly->wu.kind != 0) uv.u = uv.u + WaveEval(&ly->wu, tm, F(F32, cell, 0x94 + k * 8));
-                        if (ly->wv.kind != 0) uv.v = uv.v + WaveEval(&ly->wv, tm, F(F32, cell, 0x98 + k * 8));
+                    uv = cell->uv[k];
+                    if (e->layers[k].su != 0.0f) uv.u += e->layers[k].su * e->layers[k].ou;
+                    if (e->layers[k].sv != 0.0f) AddV(uv, e->layers[k].sv * e->layers[k].ov);
+                    if (e->layers[k].kind == 1) fn_80308040(e, i, j, &lc, &e->layers[k], &uv);
+                    else if (e->layers[k].kind == 2) fn_80308198(e, cell, &lc, &e->layers[k], &uv);
+                    else if (e->layers[k].kind == 6) fn_8030833C(e, cell, &e->layers[k], &uv);
+                    else if (e->layers[k].sub == 2) fn_80308274(e, i, j, cell, &e->layers[k], &uv);
+                    if (e->layers[k].wu.On() || e->layers[k].wv.On()) {
+                        if (e->layers[k].wu.On()) uv.u += e->layers[k].wu.Eval(tm, (cell->uvPhase + k)->u);
+                        if (e->layers[k].wv.On()) uv.v += e->layers[k].wv.Eval(tm, (cell->uvPhase + k)->v);
                     }
-                    char* desc = F(GP(char), e, 0xac);
-                    char* dst = (char*)F(GP(char), desc, 0x2c) + ((i + j * F(S32, e, 0x94)) * F(S32, desc, 0x24) + F(S32, desc, 0x44 + k * 4));
-                    F(F32, dst, 0) = uv.u;
-                    F(F32, dst, 4) = uv.v;
-                    int n;
-                    for (n = 0; n < 2; n++) {
-                        char* q = F(GP(char), cell, 0x18 + k * 4 + n * 0x18);
-                        if (q != 0) { F(F32, q, 0) = uv.u; F(F32, q, 4) = uv.v; }
-                    }
+                    e->mesh.Uv(i + j * e->w, k).Set(uv.u, uv.v);
+                    cell->SetTex(k, uv);
                 }
             }
         }
     }
-    if (F(S32, e, 0x364) != 0) {
-        for (j = 0; j < F(S32, e, 0x98); j++) {
-            for (i = 0; i < F(S32, e, 0x94); i++) {
-                char* cell = fn_80308024(e, i, j);
-                if (F(S32, cell, 0x48) & 1) continue;
-                PORT_TEMP0(Vec3f, nrm);
-                nrm = fn_802E4ED0(e, i, j);
-                int n;
-                for (n = 0; n < 2; n++) {
-                    char* q = F(GP(char), cell, 8 + n * 4);
-                    if (q != 0) F(Vec3f, q, 0) = nrm;
-                }
-                if (F(S32, e, 0x36c) != 0) {
-                    Vec3f one(1.0f, 1.0f, 1.0f);
-                    Vec3f h = (nrm + one) * 0.5f;
-                    Vec3f cc = h * 255.0f;
-                    unsigned col = ((unsigned)((int)cc.x & 0xff) << 24) | ((unsigned)((int)cc.y & 0xff) << 16)
-                                 | ((unsigned)((int)cc.z & 0xff) << 8) | 0xff;
-                    for (n = 0; n < 2; n++) {
-                        char* q = F(GP(char), cell, 0x10 + n * 4);
-                        if (q != 0) F(U32, q, 0) = col;
-                    }
+    if (normals && e->f364) {
+        for (j = 0; j < e->h; j++) {
+            for (i = 0; i < e->w; i++) {
+                Cell* cell = fn_80308024(e, i, j);
+                if (cell->flags & 1) continue;
+                Vec3f nrm = fn_802E4ED0(e, i, j);
+                cell->SetNrm(nrm);
+                if (e->f36c) {
+                    cell->SetNrmCol(nrm);
                 }
             }
         }
     }
-    fn_802C0E3C(e + 0xac);
-    F(S32, e, 0x3ac) = 1;
+    fn_802C0E3C(&e->mesh);
+    e->f3ac = 1;
 }
 // ppcdiff-plain: off random grid sizes never terminate; steered runs use a 2x2 grid with 2 layers
 // ppcdiff-run: PPC_RET=fn_80308024=0x91400000 PPC_ARGS=f1=0.02 PPC_POKE=a1+0x90=1,a1+0x394=0,a1+0x8c=0x91200000,0x91200094=0x91210000,0x9121000c=5,0x803D6A94=5,a1+0x94=2,a1+0x98=2,a1+0x120=1,0x91400048=0,a1+0xe0=0,a1+0xf4=1,a1+0x108=0,a1+0x134=0,a1+0x148=4,a1+0x194=3,a1+0x1a8=3,a1+0xec=0x91500000,a1+0x100=0x91500000,a1+0x114=0x91500000,a1+0x140=0x91500000,a1+0x154=0x91500000,a1+0x1a0=0x91500000,a1+0x1b4=0x91500000,a1+0x124=6,a1+0x128=0,a1+0x184=3,a1+0x188=2,a1+0x15c=0x3089705f,a1+0x160=0x3f000000,a1+0x1bc=0x3f000000,a1+0x1c0=0x3f000000,a1+0x3ac=1,a1+0xd4=0x40a00000,a1+0xd8=0x447a0000,a1+0x368=0,a1+0x364=0,a1+0x36c=0,a1+0x374=1,a1+0x398=0x3f800000,a1+0x39c=0x3f800000,a1+0x3a0=0x42c80000
