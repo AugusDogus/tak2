@@ -142,6 +142,14 @@ SoundChannel::SoundChannel(SoundSample* sample, AxVoiceNode* node)
     unk_18 = 0;
 }
 
+// A constructor without a sample, dropped by the linker like the function at the end of the file.
+SoundChannel::SoundChannel()
+{
+    volume = 0.0f;
+    pan = 64.0f;
+    paused = 0;
+}
+
 SoundChannel::~SoundChannel()
 {
     SoundDriverGcn__ReleaseAxVoice(sample->ref->driver, node);
@@ -213,3 +221,16 @@ SoundSampleData::SoundSampleData(SoundDriverRef* ref, const DspAdpcmHeader* head
 }
 
 SoundSampleData::~SoundSampleData() {}
+
+// The texts of errors, of the PlayStation 2 to judge by the IOP, its processor for input and output.
+const char* SoundDriver__Dropped(int error)
+{
+    switch (error) {
+    case 0: return "The request completed successfully.";
+    case 1: return "Can't initialize sound system.";
+    case 2: return "Can't initialize IOP.";
+    case 3: return "Setting core volume.";
+    case 4: return "Can't initialzie IOP heap.";
+    }
+    return "Unknown error code.";
+}

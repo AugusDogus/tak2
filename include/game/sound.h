@@ -394,6 +394,7 @@ struct SoundChannel {
     GP(SoundChannel) prev;      // 0x28
     GP(SoundChannel) next;
 
+    SoundChannel();                         // not in the game
     SoundChannel(SoundSample* sample, AxVoiceNode* node);
     ~SoundChannel();                        // 0x8026298C, gives the node back
 
@@ -1399,6 +1400,7 @@ class SineCurve : public FadeCurve {
 public:
     F32 rate;
 
+    SineCurve(float rate);                  // not in the game
     virtual ~SineCurve();                   // slot 0, 0x8026B868
     virtual float Evaluate(float t);        // slot 2, 0x8026709C
 };

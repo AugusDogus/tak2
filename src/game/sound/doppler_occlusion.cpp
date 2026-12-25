@@ -22,6 +22,14 @@ extern "C" float Sound__DopplerMovingSource(Vec3f* source, Vec3f* sourceVel, Vec
     return frequency * speedOfSound / (speedOfSound - speed);
 }
 
+// A sibling of the two above and the one below. Here it takes the speed at which source and listener move apart.
+float Sound__Dropped1(Vec3f* source, Vec3f* listener, Vec3f* relativeVel, float frequency, float speedOfSound)
+{
+    Vec3f toListener = Unit(*listener - *source);
+    float speed = Dot(toListener, *relativeVel);
+    return frequency * speedOfSound / (speedOfSound + speed);
+}
+
 // Frequency heard when both move, by the speed at which they approach each other: f * (1 + v / c).
 extern "C" float Sound__DopplerBothMoving(Vec3f* source, Vec3f* sourceVel, Vec3f* listener, Vec3f* listenerVel, float frequency, float speedOfSound)
 {
@@ -96,6 +104,29 @@ extern "C" int Sound__ComputePanAndVolume(Mtx44* view, Vec3f* pos, float* pan, f
     return audible;
 }
 
+// Volume of a sound that falls linearly to 0 at range.
+float Sound__Dropped2(float distance, float range)
+{
+    float volume = 1.0f - distance / range;
+    if (volume < 0.0f) volume = 0.0f;
+    return volume;
+}
+
+// Percent to a byte and back.
+int Sound__Dropped3(int percent)
+{
+    float part = (float)percent * 0.01f;
+    return (int)(part * 255.0f + 0.5f);
+}
+int Sound__Dropped4(int byte)
+{
+    float part = (float)byte * (1.0f / 255.0f);
+    return (int)(part * 100.0f);
+}
+
+// The reverse of Sound__VolumeToLog.
+float Sound__Dropped5(float log) { return Clamp(powf(10.0f, Clamp(log, -100.0f, 0.0f) * 0.03f), 0.0f, 1.0f); }
+
 // Volume from 0 to 1 on a logarithmic scale from -100 (silent) to 0 (full).
 extern "C" float Sound__VolumeToLog(float volume)
 {
@@ -104,5 +135,22 @@ extern "C" float Sound__VolumeToLog(float volume)
     return -100.0f;
 }
 
+// The reverse of Sound__VolumeToLogHundredths.
+float Sound__Dropped6(int hundredths) { return Sound__Dropped5((float)hundredths * 0.01f); }
+
 // The same in hundredths: -10000 to 0.
 extern "C" int Sound__VolumeToLogHundredths(float volume) { return (int)(Sound__VolumeToLog(volume) * 100.0f); }
+
+// Pan from -1 to 1 on a logarithmic scale from -100 to 100, and the reverse from hundredths.
+float Sound__Dropped7(float pan)
+{
+    pan = Clamp(pan, -1.0f, 1.0f);
+    if (pan < 0.0f) return -100.0f - Sound__VolumeToLog(-pan);
+    return Sound__VolumeToLog(pan) + 100.0f;
+}
+float Sound__Dropped8(int hundredths)
+{
+    float log = Clamp((float)hundredths * 0.01f, -100.0f, 100.0f);
+    if (log < 0.0f) return -Sound__Dropped5(-100.0f - log);
+    return Sound__Dropped5(log - 100.0f);
+}

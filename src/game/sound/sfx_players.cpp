@@ -264,3 +264,6 @@ extern "C" char* SfxPlayer__GetName(SfxPlayer* self) { return self->name; }
 extern "C" float SfxPlayer__GetVolume(SfxPlayer* self) { return self->volume; }
 
 extern "C" float SfxPlayer__GetPitch(SfxPlayer* self) { return self->pitch; }
+
+// Sets the volume of the player.
+void SfxPlayer__Dropped(SfxPlayer* self, float volume) { self->volume = Clamp(volume, 0.0f, 1.0f); }

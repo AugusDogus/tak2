@@ -30,6 +30,10 @@ void MusicStreamQueue::Queue(const char* name, int looped, float fadeIn, float r
     StreamQueue__AddRequest(this, fadeIn, name, looped, reverb, 0, 0, 0, kStreamDvd);
 }
 
+// Functions named Dropped, here and in the other files of this unit, stand for functions that retail does not have: its linker dropped
+// what nothing calls, but kept the constants. Their code is a guess that fits the constants.
+void MusicStreamQueue__Dropped(MusicStreamQueue* self, const char* name) { self->Queue(name, 0, 0.0f, 0.0f); }
+
 // Copies the track definitions of the driver, those that have parts.
 extern "C" void MusicStreamQueue__CopyTracks(MusicStreamQueue* self)
 {

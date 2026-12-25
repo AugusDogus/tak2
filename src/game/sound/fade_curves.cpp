@@ -2,6 +2,10 @@
 #include "game/functions.h"
 #include "game/sound.h"
 
+SineCurve::SineCurve(float rate) { this->rate = rate; }
+
+void SineCurve__Dropped(SineCurve* self) { self->start = 0.0f; }
+
 float SineCurve::Evaluate(float t) { return sinf(rate * t); }
 
 float FadeOutCurve::Evaluate(float t) { return 1.0f - ClampN(t / length, 0.0f, 1.0f); }
