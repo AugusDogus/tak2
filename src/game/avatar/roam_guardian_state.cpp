@@ -27,11 +27,6 @@ enum {
     HOLDS_FIREBALL_D = 5
 };
 
-extern "C" {
-void SetCameraOffset(AttachedCamera* camera, const Vec3f& offset) asm("AttachedCamera__SetOffset");
-char* CreateEmitter_RoamGuardianState(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
-}
-
 static inline int CurrentAnimation_RoamGuardianState(CAvatar* avatar) { return ts_GetCurrentScript((ts_Actor*)avatar->ts, 0); }
 
 // B or X released, also called when the time of the catch is over: ends the catch.
@@ -76,7 +71,7 @@ void AvatarRoamGuardian::Begin()
     savedCameraMode = stack->cur->GetType();
     camera->SetMode(kAttachedCam);
     AttachedCamera* attached = (AttachedCamera*)CameraStack__Find(&camera->stack, kAttachedCam);
-    SetCameraOffset(attached, Vec3f(0.0f, 3.5f, -4.0f));
+    AttachedCamera__SetOffset(attached, &Vec3f(0.0f, 3.5f, -4.0f).Ref());
     HintTable__Show(&gGame->hints, 0, 0.0f, 0);
     savedWeapon = avatar->heldWeapon;
     avatar->heldWeapon = HOLDS_NOTHING;
@@ -141,7 +136,7 @@ void AvatarRoamGuardian__DropFireball(AvatarRoamGuardian* self)
     self->holding = 0;
     self->throwing = 0;
     if (self->fireEmitter) {
-        ParticleEmitter__Kill((U32)self->fireEmitter);
+        ParticleEmitter__Kill(self->fireEmitter);
         self->fireEmitter = 0;
     }
     self->fireball = -1;
@@ -203,7 +198,7 @@ int AvatarRoamGuardian::OnHit(int pos, int dir, int kind, int a, float speed, fl
         *flags = *flags | 1;
         Sfx__Play3DDefault("guardian_catch", avatar, 0);
         if (holding == 0) {
-            fireEmitter = CreateEmitter_RoamGuardianState("FF_FireballB", &firePos, &avatar->vel, 0, 0, 0, 0, 0, -1);
+            fireEmitter = ParticleEmitter__Create("FF_FireballB", &firePos, &avatar->vel, 0, 0, 0, 0, 0, -1);
             unk_188 = 4.0f;
             fireball = kWeaponFireballB;
             holding = 1;
@@ -212,7 +207,7 @@ int AvatarRoamGuardian::OnHit(int pos, int dir, int kind, int a, float speed, fl
             AvatarRoamGuardian__CreateLight(this);
         } else if (fireball == kWeaponFireballB) {
             AvatarRoamGuardian__DropFireball(this);
-            fireEmitter = CreateEmitter_RoamGuardianState("FF_FireballC", &firePos, &avatar->vel, 0, 0, 0, 0, 0, -1);
+            fireEmitter = ParticleEmitter__Create("FF_FireballC", &firePos, &avatar->vel, 0, 0, 0, 0, 0, -1);
             fireball = kWeaponFireballC;
             holding = 1;
             hand = kPartHandRight;
@@ -220,7 +215,7 @@ int AvatarRoamGuardian::OnHit(int pos, int dir, int kind, int a, float speed, fl
             AvatarRoamGuardian__CreateLight(this);
         } else if (fireball == kWeaponFireballC) {
             AvatarRoamGuardian__DropFireball(this);
-            fireEmitter = CreateEmitter_RoamGuardianState("FF_FireballD", &firePos, &avatar->vel, 0, 0, 0, 0, 0, -1);
+            fireEmitter = ParticleEmitter__Create("FF_FireballD", &firePos, &avatar->vel, 0, 0, 0, 0, 0, -1);
             fireball = kWeaponFireballD;
             holding = 1;
             hand = kPartHandRight;

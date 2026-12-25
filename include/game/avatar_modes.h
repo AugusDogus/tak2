@@ -1394,7 +1394,7 @@ public:
     F32 catchTime;                      // 0x168, seconds left
     S32 holding;                        // 0x16C, a fireball
     S32 savedWeapon;                    // 0x170, CAvatar::heldWeapon, not put back
-    GP(char) fireEmitter;               // 0x174, id of an Emitter
+    U32 fireEmitter;                    // 0x174, id of an Emitter
     Vec3f firePos;                      // 0x178, of the fireball
     S32 savedCameraMode;                // 0x184
     F32 unk_188;
@@ -1543,9 +1543,9 @@ public:
     S32 hints;                          // 0x184
     S32 hintShown;                      // 0x188
     S32 hasFlea;                        // 0x18C, the level has one
-    GP(char) reticle;                   // 0x190
+    U32 reticle;                        // 0x190, id of an Emitter
     Vec3f aimPoint;                     // 0x194
-    GP(char) effect;                    // 0x1A0
+    U32 effect;                         // 0x1A0, id of an Emitter
     U8 bone;                            // 0x1A4
     char unk_1A5[0x3];
     Vec3f anchor;                       // 0x1A8

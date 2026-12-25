@@ -52,13 +52,6 @@ enum HandItemFlags {
 
 extern "C" {
 extern Vec3f kUpVector;              // (0, 1, 0)
-
-void SendEvent_InteractMode(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
-GeneralCamera* FindGeneralCamera(CameraStack* stack, int type) asm("CameraStack__Find");
-int DefaultTextureSet(void*) asm("TextureMgr__GetCurrentSet");
-TextureAnim* CreateTextureAnim_InteractMode(int set) asm("TextureAnim__CreateForSet");
-// The constructor of CPickup takes the position by value. Here it gets the variable of the caller, without a copy.
-CPickup* ConstructPickup(void* memory, int kind, const Vec3f& pos, int owner) asm("CPickup__ctorFromKind");
 }
 
 static inline GP(CActor)& Partner(AvatarModeInteract* mode) { return mode->partner; }
@@ -307,7 +300,7 @@ void AvatarInteractState::Begin()
         Vec3f direction(avatar->camera->rot.Fwd());
         Reverse(direction);
         avatar->camera->SetMode(kGeneralCam);
-        GeneralCamera* camera = FindGeneralCamera(&avatar->camera->stack, kGeneralCam);
+        GeneralCamera* camera = (GeneralCamera*)CameraStack__Find(&avatar->camera->stack, kGeneralCam);
         GeneralCamera__SetEye(camera, eye);
         GeneralCamera__SetDir(camera, direction);
         GeneralCamera__SetUp(camera, kUpVector);
@@ -399,7 +392,7 @@ void AvatarInteractState::Cancel()
         break;
     case INTERACT_LISTEN:
         active = 0;
-        SendEvent_InteractMode(&gEvents, EVENT_TO_LEVEL | 0x15B, 0, 0, 0);
+        CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | 0x15B, 0, 0, 0);
         CutscenePlayer__RemoveBars((CutscenePlayer*)gGame->cutscenePlayer);
         StreamQueue__Kill(&gSound->dialog);
         break;
@@ -455,14 +448,14 @@ static inline float MaxB(float a, float b) { if (a < b) a = b; return a; }
 
 static inline int IsPlaying(StreamQueue& queue) { return queue.stream != 0; }
 
-// Tells the device how far the animation is, as an angle in 1/1000 radians.
+// Tells the device how far the animation is, as an angle in 1/1000 radians. The sender is the state itself, which is no actor.
 static inline void SendAnimationAngle(AvatarInteractState* self)
 {
     unsigned frame = AnimPlayer__GetTicks(&self->avatar->ts->players[0]);
     float a = WrapPi((float)frame / (float)Animation__GetLength(self->avatar->ts->players[0].current) * kTwoPI);
     S32 angle;
     angle = (int)(a * 1000.0f);
-    SendEvent_InteractMode(&gEvents, EVENT_TO_ACTORS | EVENT_NEW_STATE, &angle, self, (CSimple*)(CActor*)self->avatar->usedDevice);
+    CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | EVENT_NEW_STATE, &angle, (CActor*)self, (CSimple*)(CActor*)self->avatar->usedDevice);
 }
 
 // Every frame: the parts of the moves that are not in the animation. A move ends when its animation is over.
@@ -477,7 +470,7 @@ void AvatarInteractState::AfterSteps()
             if (d > 0.01f) avatar->yaw += MinB(kTwoPI * gTime.dt, d);
         }
         if (avatar->ts->scriptFlags & 0x2000) {
-            SendEvent_InteractMode(&gEvents, EVENT_TO_LEVEL | 0x11A, 0, 0, 0);
+            CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | 0x11A, 0, 0, 0);
             avatar->ts->scriptFlags &= ~0x2000;
             costumeChanged = 1;
         }
@@ -491,7 +484,7 @@ void AvatarInteractState::AfterSteps()
             timer = 0.0f;
             if (!IsPlaying(gSound->dialog)) {
                 active = 0;
-                SendEvent_InteractMode(&gEvents, EVENT_TO_LEVEL | 0x15B, 0, 0, 0);
+                CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | 0x15B, 0, 0, 0);
                 CutscenePlayer__RemoveBars((CutscenePlayer*)gGame->cutscenePlayer);
             }
         }
@@ -503,8 +496,8 @@ void AvatarInteractState::AfterSteps()
     if (animation && (S16)ts_GetCurrentScript((ts_Actor*)avatar->ts, TS_THREAD_ANIM) != animation) {
         switch (step) {
         case INTERACT_TAKE_TOUCHED: case INTERACT_TAKE_TOUCHED_2:
-            if (mode->kind == PICKUP_TIKI) SendEvent_InteractMode(&gEvents, EVENT_TO_LEVEL | 0xEB, 0, 0, 0);
-            else if (mode->kind == PICKUP_BOLA_HEAD) SendEvent_InteractMode(&gEvents, EVENT_TO_LEVEL | 0xEC, 0, 0, 0);
+            if (mode->kind == PICKUP_TIKI) CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | 0xEB, 0, 0, 0);
+            else if (mode->kind == PICKUP_BOLA_HEAD) CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | 0xEC, 0, 0, 0);
             break;
         case 3: case 4: case 5: case 6: case 7: case 8: case 9: case 10: case 11: case 12: case 13:
         case 15: case 16: case 17: case 18: case 19: case 20: case 21: case 22:
@@ -601,7 +594,7 @@ void AvatarInteractState::SetPickupObjectVisibility(int thread)
     } else {
         CAvatar* avatar = this->avatar;
         GP(CActor) pickup = avatar->carried;
-        SendEvent_InteractMode(&gEvents, EVENT_TO_LEVEL | EVENT_TO_ACTORS | 0x6, &pickup, avatar, 0);
+        CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | EVENT_TO_ACTORS | 0x6, &pickup, avatar, 0);
         this->avatar->carried->Hide(1);
     }
 }
@@ -620,7 +613,7 @@ void AvatarInteractState::ShowPlaceObject(int thread)
         CAvatar* avatar = this->avatar;
         CDevice__Use((CDevice*)avatar->usedDevice, avatar);
         GP(CActor) device = this->avatar->usedDevice;
-        SendEvent_InteractMode(&gEvents, EVENT_TO_ACTORS | 0x7, &device, this->avatar, (CSimple*)(CActor*)device);
+        CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | 0x7, &device, this->avatar, (CSimple*)(CActor*)device);
     }
 }
 
@@ -716,8 +709,7 @@ void AvatarInteractState::PickupObject(int thread)
         switch (phase) {
         case HAND_BEGIN:
             if (HandItemFlagsOf(avatar->inventory) & HAND_ITEM_CARRIED) {
-                Vec3f pos(AvatarWeapons__GetWeaponPos(&avatar->weapons));
-                CPickup* pickup = ConstructPickup(operator new(sizeof(CPickup)), Pickup__KindFromInventoryId(avatar->inventory->handItem), pos, -2);
+                CPickup* pickup = new CPickup(Pickup__KindFromInventoryId(avatar->inventory->handItem), AvatarWeapons__GetWeaponPos(&avatar->weapons), -2);
                 CPickup__SetStationary(pickup, 0);
                 if (HandItemFlagsOf(avatar->inventory) & HAND_ITEM_SPECIAL) pickup->unk_63C = 1;
                 avatar->carried = pickup;
@@ -742,9 +734,8 @@ void AvatarInteractState::PickupObject(int thread)
             HintTable__Show(&gGame->hints, 0, 0.0f, 0);
             int flags = HandItemFlagsOf(avatar->inventory);
             if (flags & HAND_ITEM_CARRIED) {
-                Vec3f offset(AvatarWeapons__GetWeaponPos(&avatar->weapons));
-                CPickup* pickup = ConstructPickup(operator new(sizeof(CPickup)), Pickup__KindFromInventoryId(avatar->inventory->handItem), offset, -2);
-                offset.Set(0.0f, 0.0f, -0.2f);
+                CPickup* pickup = new CPickup(Pickup__KindFromInventoryId(avatar->inventory->handItem), AvatarWeapons__GetWeaponPos(&avatar->weapons), -2);
+                Vec3f offset(0.0f, 0.0f, -0.2f);
                 Vec3f pos = AvatarWeapons__GetWeaponPos(&avatar->weapons) + offset * avatar->rot;
                 AvatarInventory__ClearHand(avatar->inventory, 0);
                 pickup->CActor::pos = pos;
@@ -888,7 +879,7 @@ extern "C" {
 void AvatarInteractState__StartWalking(AvatarInteractState* self)
 {
     ts_Actor* model = Partner(self->mode)->ts;
-    if (!model->textureAnim) model->textureAnim = CreateTextureAnim_InteractMode(DefaultTextureSet(self));
+    if (!model->textureAnim) model->textureAnim = TextureAnim__CreateForSet(TextureMgr__GetCurrentSet());
     CAvatar* avatar = self->avatar;
     if (AnimationLabel(avatar) != 0x3401) return;
     CAvatar__StartAnimation(avatar, 0x3402, 1, 0, 0, 1);
@@ -904,7 +895,7 @@ void AvatarInteractState__StartWalking(AvatarInteractState* self)
 void AvatarInteractState__StopWalking(AvatarInteractState* self)
 {
     ts_Actor* model = Partner(self->mode)->ts;
-    if (!model->textureAnim) model->textureAnim = CreateTextureAnim_InteractMode(DefaultTextureSet(self));
+    if (!model->textureAnim) model->textureAnim = TextureAnim__CreateForSet(TextureMgr__GetCurrentSet());
     CAvatar* avatar = self->avatar;
     if (AnimationLabel(avatar) != 0x3402) return;
     CAvatar__StartAnimation(avatar, 0x3401, 1, 0, 0, 1);

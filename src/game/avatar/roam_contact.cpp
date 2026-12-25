@@ -13,11 +13,6 @@
 #include "game/inline/avatar_helpers.h"
 #include "game/weapons.h"
 
-extern "C" {
-void SetScriptVar(CAvatar* avatar, const char* name, int value, int thread) asm("CActor__SetAnimScriptVarInt");
-void SendEvent_RoamContact(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
-}
-
 // Weapons with a hit of their own.
 enum {
     kWeapon_1C = 0x1C,
@@ -71,17 +66,17 @@ void AvatarModeRoam__EndStep(AvatarModeRoam* self, float dt)
     if (self->onGround) SetFloorHeight(self->avatar, self->groundPos.y);
     S32 control;
     self->avatar->control->Get(&control);
-    SetScriptVar(self->avatar, "onGround", IsSet_RoamContact(self->onGround), 0);
-    SetScriptVar(self->avatar, "underControl", IsSet_RoamContact(control), 0);
+    CActor__SetAnimScriptVarInt(self->avatar, "onGround", IsSet_RoamContact(self->onGround), 0);
+    CActor__SetAnimScriptVarInt(self->avatar, "underControl", IsSet_RoamContact(control), 0);
     AvatarSetScriptVarFloat(self->avatar, "turnRate", self->avatar->angVel.y, 0);
     AvatarSetScriptVarFloat(self->avatar, "longitudinalSpeed", self->forwardSpeed, 0);
     AvatarSetScriptVarFloat(self->avatar, "verticalSpeed", self->avatar->vel.y, 0);
     AvatarSetScriptVarFloat(self->avatar, "previousVerticalSpeed", self->avatar->stepVel.y, 0);
-    SetScriptVar(self->avatar, "jujuOn", Both(AvatarInventory__WantsPower(self->avatar->inventory),
+    CActor__SetAnimScriptVarInt(self->avatar, "jujuOn", Both(AvatarInventory__WantsPower(self->avatar->inventory),
         HasJuju(self->avatar, self->avatar->tuning.jujuMoveCostPerSecond)), 0);
     if (self->onGround && !self->wasOnGround && !(self->avatar->stepVel.y >= self->tuning.form->HardFallSpeed)) {
-        if (!self->ground || !IsType(self->ground, kClass_Trampoline)) SetScriptVar(self->avatar, "trampSupport", 0, 0);
-        else SetScriptVar(self->avatar, "trampSupport", 1, 0);
+        if (!self->ground || !IsType(self->ground, kClass_Trampoline)) CActor__SetAnimScriptVarInt(self->avatar, "trampSupport", 0, 0);
+        else CActor__SetAnimScriptVarInt(self->avatar, "trampSupport", 1, 0);
     }
     if (self->onGround && !self->wasOnGround) {
         if (self->ground && IsType(self->ground, kClass_Trampoline)) {
@@ -150,7 +145,7 @@ void AvatarModeRoam__AfterSteps(AvatarModeRoam* self)
             self->fallDrag = 0.0f;
         }
     }
-    if (!HasGuise(self->avatar->inventory)) SetScriptVar(self->avatar, "bIsMidAirDashing", self->midAirDashing, 0);
+    if (!HasGuise(self->avatar->inventory)) CActor__SetAnimScriptVarInt(self->avatar, "bIsMidAirDashing", self->midAirDashing, 0);
 }
 }
 
@@ -346,7 +341,7 @@ int AvatarModeRoam__ResolveContact(AvatarModeRoam* self, CActor* other, Contact*
 // The avatar touches an actor: creatures and catapults get event 0x14, and what can be ridden becomes the mount.
 void AvatarModeRoam__Touch(AvatarModeRoam* self, CActor* other, Contact* contact)
 {
-    if (other->category.Only(kLayer00000004).v == 0) SetScriptVar(self->avatar, "rollHitWall", 1, 0);
+    if (other->category.Only(kLayer00000004).v == 0) CActor__SetAnimScriptVarInt(self->avatar, "rollHitWall", 1, 0);
     if (IsType(other, kClass_Actor)) {
         if (IsDying(other)) {
             char text[0x100];
@@ -355,10 +350,10 @@ void AvatarModeRoam__Touch(AvatarModeRoam* self, CActor* other, Contact* contact
             return;
         }
         if (IsType(other, kClass_Simple)) {
-            SendEvent_RoamContact(&gEvents, EVENT_TO_ACTORS | 0x14, self->avatar, self, (CSimple*)other);
+            CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | 0x14, self->avatar, (CActor*)self, (CSimple*)other);
             if (IsType(other, kClass_Mover)) SetMount(self->avatar, other);
         } else if (IsType(other, kClass_Catapult)) {
-            SendEvent_RoamContact(&gEvents, EVENT_TO_ACTORS | 0x14, self->avatar, self, (CCatapult*)other);
+            CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | 0x14, self->avatar, (CActor*)self, (CCatapult*)other);
             SetMount(self->avatar, other);
         }
         char text[0x100];
@@ -430,7 +425,7 @@ void AvatarModeRoam__Hit(AvatarModeRoam* self, const Vec3f* pos, const Vec3f* di
     if (Avatar__GetThwarkState(self->avatar) != 0) Avatar__SetThwarkState(self->avatar, 0);
     if (U32 emitter = AvatarGetScriptVarInt(self->avatar, "thwarkChargeEmitterHandle", 0)) {
         Attacher__FreeById(emitter);
-        SetScriptVar(self->avatar, "thwarkChargeEmitterHandle", 0, 0);
+        CActor__SetAnimScriptVarInt(self->avatar, "thwarkChargeEmitterHandle", 0, 0);
     }
     if (self->avatar->healthState > 2) return;
     if (self->avatar->ts->threads[TS_THREAD_ANIM]->label == AVATAR_ANIM_RESPAWNED) return;

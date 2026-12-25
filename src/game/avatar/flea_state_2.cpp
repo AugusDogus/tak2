@@ -82,13 +82,6 @@ extern Vec3f kZeroVector;              // (0, 0, 0)
 extern Vec3f kUpVector;              // (0, 1, 0)
 F32 gFlickFadeTime = 5.0f;              // seconds in which a flick of the stick fades out
 
-const Vec3f* GeneralCamera_GetEye(GeneralCamera* camera) asm("GeneralCamera__GetEye");
-const Vec3f* GeneralCamera_GetDir(GeneralCamera* camera) asm("GeneralCamera__GetDir");
-const Vec3f* GeneralCamera_GetUp(GeneralCamera* camera) asm("GeneralCamera__GetUp");
-void CSimple_TurnTo(CSimple* self, const Vec3f& point, float seconds, float delay) asm("CSimple__RotateToFaceTarget");
-char* CreateEmitter_FleaState2(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
-// The same function with other argument types, which AvatarRoamFlea__ThrowOrBite needs.
-void HintTable_Show(HintTable* hints, int hint, int lock, float seconds) asm("HintTable__Show");
 }
 
 static inline CMover* Flea(AvatarRoamFlea* self) { return (CMover*)self->flea; }
@@ -116,14 +109,14 @@ static inline Vec3f ScaleBy(Vec3f& v, float s) { v.x *= s; v.y *= s; v.z *= s; r
 static inline void KillReticle(AvatarRoamFlea* self)
 {
     if (self->reticle) {
-        ParticleEmitter__Kill((U32)self->reticle);
+        ParticleEmitter__Kill(self->reticle);
         self->reticle = 0;
     }
 }
 static inline void KillTrail(AvatarRoamFlea* self)
 {
     if (self->effect) {
-        ParticleEmitter__Kill((U32)self->effect);
+        ParticleEmitter__Kill(self->effect);
         self->effect = 0;
     }
 }
@@ -168,15 +161,15 @@ void AvatarRoamFlea::Begin()
     SendEvent(EVENT_GO, avatar, flea);
     avatar->camera->SetMode(kGeneralCam);
     GeneralCamera* view = AimCamera(avatar);
-    savedUp = *GeneralCamera_GetUp(view);
+    savedUp = GeneralCamera__GetUp(view);
     Mtx33 rot;
     rot.SetRotY(yaw);
     Vec3f eye = avatar->CActor::pos + kFleaAimEye * rot;
     GeneralCamera__SetEye(view, eye - startDirection * 0.625f);
     GeneralCamera__SetDir(view, startDirection);
     GeneralCamera__SetUp(view, kUpVector);
-    reticle = CreateEmitter_FleaState2("Reticle", &aimPoint, 0, 0, 0, 0, 0, 0, -1);
-    aimPoint = *GeneralCamera_GetEye(view) + *GeneralCamera_GetDir(view) * 4.0f;
+    reticle = ParticleEmitter__Create("Reticle", &aimPoint, 0, 0, 0, 0, 0, 0, -1);
+    aimPoint = GeneralCamera__GetEye(view) + GeneralCamera__GetDir(view) * 4.0f;
     startYaw = yaw;
     startPitch = 0.0f;
     aimYaw = yaw;
@@ -283,12 +276,12 @@ void AvatarRoamFlea::Think()
         Mtx33 rot;
         rot.SetRotY(aimYaw);
         flea->pos = avatar->CActor::pos + kFleaStart * rot;
-        Vec3f v = *GeneralCamera_GetDir(AimCamera(avatar));
+        Vec3f v = GeneralCamera__GetDir(AimCamera(avatar));
         v.Normalize();
         direction = v;
         v *= kFleaSpeed;
         flea->vel = v;
-        CSimple_TurnTo(Flea(this), flea->pos + direction, 0.1f, 0.0f);
+        CSimple__RotateToFaceTarget(Flea(this), &(flea->pos + direction).Ref(), 0.1f, 0.0f);
         CEventDispatcher__SendToAll(&gEvents, EVENT_TO_ACTORS | FLEA_EVENT_LAUNCHED, flea, 0);
         break;
     }
@@ -436,7 +429,7 @@ void AvatarRoamFlea::AfterSteps()
     }
     if (avatar->camera->stack.CurrentId() == kGeneralCam) {
         GeneralCamera* view = AimCamera(avatar);
-        aimPoint = *GeneralCamera_GetEye(view) + *GeneralCamera_GetDir(view) * 4.0f;
+        aimPoint = GeneralCamera__GetEye(view) + GeneralCamera__GetDir(view) * 4.0f;
     }
 }
 
@@ -463,8 +456,8 @@ void AvatarRoamFlea::ThrowOrBite()
         timer = gTime.prevTime + 0.5f;
         CAvatar__StartAnimation(avatar, ANIM_AVATAR_FLEA_THROW, 0, 0, 0, 1);
         CActor__StartAnimation(flea, ANIM_FLEA_THROW, 0, 0, 0);
-        HintTable_Show(&gGame->hints, HINT_NONE, 0, 0.0f);
-        HintTable_Show(&gGame->hints, HINT_FLEA_STEER, 0, 3.0f);
+        ShowHint(HINT_NONE, 0.0f);
+        ShowHint(HINT_FLEA_STEER, 3.0f);
     }
     if (step == FLEA_ON_TARGET) {
         SendEvent(FLEA_EVENT_BITE, flea, target);
@@ -563,7 +556,7 @@ void AvatarRoamFlea::OnStick(float x, float y)
         direction = dir;
         dir *= kFleaSpeed;
         flea->vel = dir;
-        CSimple_TurnTo(Flea(this), flea->pos + direction, 0.1f, 0.0f);
+        CSimple__RotateToFaceTarget(Flea(this), &(flea->pos + direction).Ref(), 0.1f, 0.0f);
     }
 }
 
@@ -580,7 +573,7 @@ extern "C" void AvatarRoamFlea__UpdateIgnite(AvatarRoamFlea* self)
     AvatarInventory__PayJuju(self->avatar->inventory, 0, cost);
     self->anchor = CActor__GetBoneStartPos(self->flea, self->bone);
     ParticleEffect__Spawn("JujuFleaIgnite", &self->anchor, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
-    self->effect = CreateEmitter_FleaState2("JujuFleaTrail", &self->anchor, &self->flea->vel, 0, 0, 0, 0, 0, -1);
+    self->effect = ParticleEmitter__Create("JujuFleaTrail", &self->anchor, &self->flea->vel, 0, 0, 0, 0, 0, -1);
     Sfx__Play3D("thwark_xpld", self->flea, 0.5f, 20.0f, 0);
 }
 

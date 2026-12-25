@@ -22,10 +22,6 @@ enum {
 enum { HINT_BOAR = 52 };
     // FollowCamera::flags while the avatar rides
 
-extern "C" {
-FollowCamera* FindFollowCamera(CameraStack* stack, int type) asm("CameraStack__Find");
-}
-
 AvatarRideState::AvatarRideState(CAvatar* avatar, AvatarModeMount* mode)
     : AvatarMountState(avatar, mode),
       onJumpPressed(this, &AvatarRideState::OnJumpPressed),
@@ -100,7 +96,7 @@ void AvatarRideState::Begin()
         CProtagonist__AttachTo(avatar, catapult);
         catapult->rider = avatar;
         gCameraMgr[avatar->playerIndex].blending = 1;
-        FollowCamera* camera = FindFollowCamera(&avatar->camera->stack, kFollowCam);
+        FollowCamera* camera = (FollowCamera*)CameraStack__Find(&avatar->camera->stack, kFollowCam);
         savedCamera[0] = camera->defaultDistance;
         FollowCamera__SetDistance(camera, 0, -5.0f, 3.39e+38f);
         savedCamera[1] = camera->defaultHeight;
@@ -124,6 +120,6 @@ void AvatarRideState::Begin()
             AvatarInventory__TakeInHand(avatar->inventory, ITEM_THWARK, 0);
         }
     }
-    FollowCamera__SetFlags(FindFollowCamera(&gCameraMgr->stack, kFollowCam), kFollowSwingBehind);
+    FollowCamera__SetFlags((FollowCamera*)CameraStack__Find(&gCameraMgr->stack, kFollowCam), kFollowSwingBehind);
     cameraSwinging = 0;
 }

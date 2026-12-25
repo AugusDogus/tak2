@@ -10,8 +10,6 @@
 
 extern "C" {
 extern Vec3f kZeroVector;                  // zero
-CActor* CreateActor_FleaState(const char* type, const char* model, const char*, const char* script, const Vec3f& pos, int visibilitySet,
-    float yaw) asm("Simple__CreateFromType");
 }
 
 static inline void GetPath(LoadContext& files, char* path) { strcpy(path, files.path); }
@@ -53,7 +51,7 @@ AvatarRoamFlea::AvatarRoamFlea(CAvatar* avatar, AvatarModeRoam* mode)
         char directory[0x100];
         GetPath(gDataPath, directory);
         LoadContext__SetBasePath(&gDataPath, "");
-        flea = CreateActor_FleaState("flea", "jibolbaflea", "", "environ\\flea\\flea.adb", kZeroVector, -1, 0.0f);
+        flea = Simple__CreateFromType("flea", "jibolbaflea", "", "environ\\flea\\flea.adb", kZeroVector, 0.0f, -1);
         LoadContext__SetBasePath(&gDataPath, directory);
         if (flea) {
             CSimple__RunAIScript((CSimple*)flea);

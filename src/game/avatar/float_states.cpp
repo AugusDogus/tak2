@@ -36,9 +36,6 @@ enum FloatAnimation {
 extern "C" {
 U8 gLastTouchedSurface = 0;             // surface type of the last accepted contact
 F32 gLastIgnoredTouch = 0.0f;           // game time of the last ignored contact
-
-int StartAnimation(CAvatar* avatar, U16 animation, int, int, int, int) asm("CAvatar__StartAnimation");
-void SendEventToAll(CEventDispatcher* events, int id, int data, void* sender) asm("CEventDispatcher__SendToAll");
 }
 
 static inline int HasHardSurface(AvatarModeFloat* mode) { int r = 1; if (mode->tuning->HardSurface == 0) r = 0; return r; }
@@ -86,7 +83,7 @@ void AvatarModeFloat__PlayEvent(AvatarModeFloat* mode, const char* name, int ani
     if ((int)(damage * 100.0f) > 0) {
         float change = -damage;
         CAvatar__AdjustHealth(mode->avatar, change);
-        SendEventToAll(&gEvents, EVENT_TO_ACTORS | 0xDB, (int)(change * 100.0f), mode->avatar);
+        CEventDispatcher__SendToAll(&gEvents, EVENT_TO_ACTORS | 0xDB, (void*)(int)(change * 100.0f), mode->avatar);
     }
     if (name) {
         float volume = 1.0f;
@@ -112,7 +109,7 @@ void AvatarModeFloat__PlayEvent(AvatarModeFloat* mode, const char* name, int ani
         }
     }
     if (name) ParticleEffect__Spawn(name, &mode->avatar->CActor::pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
-    if (animation != -1) StartAnimation(mode->avatar, animation, 1, 0, 0, 1);
+    if (animation != -1) CAvatar__StartAnimation(mode->avatar, (U16)animation, 1, 0, 0, 1);
 }
 }
 

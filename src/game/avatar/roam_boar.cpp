@@ -10,10 +10,6 @@ enum {
     ANIM_ATTACK_2 = 0x6C00
 };
 
-extern "C" {
-void ShowHint(HintTable* hints, int hint, float seconds, int locked) asm("HintTable__Show");
-}
-
 AvatarRoamBoar::AvatarRoamBoar(CAvatar* avatar, AvatarModeRoam* mode)
     : AvatarRoamState(avatar, mode),
       animalForm(avatar, &inputs),
@@ -84,7 +80,7 @@ void AvatarRoamBoar::Begin()
     LazyValueBase* control = avatar->control;
     S32 on = 1;
     control->Set(&on);
-    ShowHint(&gGame->hints, 0, 0.0f, 0);
+    HintTable__Show(&gGame->hints, 0, 0.0f, 0);
 }
 
 void AvatarRoamBoar::BeginStep() { AvatarModeRoam__BeginStep(mode); }

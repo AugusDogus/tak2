@@ -43,16 +43,20 @@ enum {
 
 extern "C" {
 extern Vec3f kZeroVector;              // zero
-FollowCamera* FindCamera(CameraStack* stack, int type) asm("CameraStack__Find");
-void SendEvent_RideState2(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
 }
 
 static inline int AnimClass(CActor* actor) { return ts_GetCurrentScript(actor->ts, TS_THREAD_ANIM) & ANIM_CLASS_MASK; }
-static inline FollowCamera* RideCamera(CCameraMgr* cameras) { return FindCamera(&cameras->stack, kFollowCam); }
+static inline FollowCamera* RideCamera(CCameraMgr* cameras) { return (FollowCamera*)CameraStack__Find(&cameras->stack, kFollowCam); }
 static inline RigidBodyInterface& Body(CCatapult* catapult) { return *catapult; }
 static inline void ClearCategory(CActor* actor, const Flags& layers) { actor->category &= ~layers; }
 static inline float ToRad(float degrees) { return kDegToRad * degrees; }
 static inline Vec3f& Pos(CMover* mover) { return mover->CActor::pos; }
+
+// The sender is the state itself, which is no actor.
+static inline void SendToMount(AvatarRideState* self, int event)
+{
+    CEventDispatcher__Send(&gEvents, event, 0, (CActor*)self, AvatarModeMount__GetMountEventHandler(self->mode));
+}
 
 // Leaves the state. The avatar gets off if it still has a mount.
 void AvatarRideState::End()
@@ -117,7 +121,7 @@ void AvatarRideState::JumpOffCreature()
 void AvatarRideState::OnJumpPressed()
 {
     if (!mode->mount) return;
-    SendEvent_RideState2(&gEvents, EVENT_TO_ACTORS | 0x18, 0, this, AvatarModeMount__GetMountEventHandler(mode));
+    SendToMount(this, EVENT_TO_ACTORS | 0x18);
     if (!CAvatar__GetMount(mode)) return;
     if (CAvatar__GetMount(mode)->actorType != ACTOR_BOAR) return;
     if (gTime.prevTime >= startTime + 0.5f) JumpOff();
@@ -133,10 +137,10 @@ void AvatarRideState::MountAction()
         lean = 0.4f;
         CAvatar__StartAnimation(avatar, ANIM_RIDE_ACTION, 1, 1, 0, 1);
         inAction = 1;
-        SendEvent_RideState2(&gEvents, EVENT_TO_ACTORS | 0x6C, 0, this, AvatarModeMount__GetMountEventHandler(mode));
+        SendToMount(this, EVENT_TO_ACTORS | 0x6C);
         if (CAvatar__GetMount(mode) && CAvatar__GetMount(mode)->actorType == ACTOR_BOAR) inAction = 0;
     } else {
-        SendEvent_RideState2(&gEvents, EVENT_TO_ACTORS | 0x6C, 0, this, AvatarModeMount__GetMountEventHandler(mode));
+        SendToMount(this, EVENT_TO_ACTORS | 0x6C);
     }
 }
 
@@ -233,7 +237,7 @@ void AvatarRideState::HandleEvent(int id, void* data, CActor* sender)
         break;
     case EVENT_FALL_DEATH:
         if (mode->mount)
-            SendEvent_RideState2(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_FALL_DEATH, 0, this, AvatarModeMount__GetMountEventHandler(mode));
+            SendToMount(this, EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_FALL_DEATH);
         break;
     case 0x77:                              // thrown off with 30 units per second
         if (mode->mount) {
@@ -275,7 +279,7 @@ void AvatarRideState::HandleEvent(int id, void* data, CActor* sender)
 // both forget each other.
 void AvatarRideState__Dismount(AvatarRideState* self)
 {
-    SendEvent_RideState2(&gEvents, EVENT_TO_ACTORS | 0x13, 0, self, AvatarModeMount__GetMountEventHandler(self->mode));
+    SendToMount(self, EVENT_TO_ACTORS | 0x13);
     Vec3f vel;
     if (AvatarModeMount__IsMover(self->mode)) {
         vel = CAvatar__GetMount(self->mode)->vel;

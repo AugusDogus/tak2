@@ -14,11 +14,6 @@
 #include "game/inline/avatar_helpers.h"
 
 extern "C" {
-void SendEventToAll(CEventDispatcher* events, int id, int data, void* sender) asm("CEventDispatcher__SendToAll");
-int PlaySound_RoamMode(const char* name, float volume, void** handle, float) asm("Sfx__Play2D");
-}
-
-extern "C" {
 // Tables by FootEffect.
 SurfaceVolumes kSurfaceStepVolumes[NUM_FOOT_EFFECTS] = {
     { 0.3f, 0.3f, 0.3f, 0.3f, 0.3f },    // FOOT_DEFAULT
@@ -301,7 +296,7 @@ void AvatarModeRoam::SendUseEvent()
     CAvatar* avatar = this->avatar;
     int event = avatar->useEvent;
     if (event) {
-        SendEventToAll(&gEvents, event, 0, avatar);
+        CEventDispatcher__SendToAll(&gEvents, event, 0, avatar);
         this->avatar->useEvent = 0;
     }
 }
@@ -432,14 +427,14 @@ void AvatarModeRoam::Appear()
         avatar->stunTime = 1.0f;
         CAvatar__EnableControl(avatar, 0);
         ParticleEffect__Spawn("TakAppear", &avatar->CActor::pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
-        void* sound;
+        S32 sound;
         if (AvatarModeRoam__GetStateId(this) == AVATAR_ROAM_GUARDIAN) {
-            PlaySound_RoamMode("guardian_respawn", 1.0f, &sound, 0.0f);
+            Sfx__Play2D("guardian_respawn", 1.0f, &sound, 0.0f);
             CAvatar__SetHealth(avatar, avatar->maxHealth);
         } else {
-            PlaySound_RoamMode("tak_respawn", 1.0f, &sound, 0.0f);
+            Sfx__Play2D("tak_respawn", 1.0f, &sound, 0.0f);
         }
-        Sound__SetHandleEffectSend((S32)sound, 1.0f, 1.0f);
+        Sound__SetHandleEffectSend(sound, 1.0f, 1.0f);
         if (sound) VoiceHandle__Destroy((VoiceHandle*)sound, 3);
         PlayRespawnVoiceOver(avatar);
     }
@@ -454,7 +449,7 @@ void AvatarModeRoam::UpdateAppear()
         if (avatar->stunTime == 0.0f) {
             int player = avatar->playerIndex;
             avatar->Hide(0);
-            SendEventToAll(&gEvents, EVENT_TO_LEVEL | EVENT_TO_ACTORS | 0xA2, player, avatar);
+            CEventDispatcher__SendToAll(&gEvents, EVENT_TO_LEVEL | EVENT_TO_ACTORS | 0xA2, (void*)player, avatar);
             CAvatar__StartAnimation(avatar, AVATAR_ANIM_RESPAWNED, 1, 1, 0, 1);
             avatar->invulnerableTime = 3.0f;
         }
