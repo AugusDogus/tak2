@@ -9,187 +9,135 @@
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=0x804055C4=0x92300000,0x9256ca2c=5,0x9256cd80=0,0x804055C8=0 PPC_RET=fn_80261108=0,fn_802CE0CC=0 PPC_FEWVALS=3
 // ppcdiff-run: PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
-#define F(T, p, off) PORT_F(T, p, off)
-// Menu widget (vptr +0x198): only the input slots called here are named (by offset).
-struct Wd {
-    char data[0x198];
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual void s9();
-    virtual void s10();
-    virtual void s11();
-    virtual void s12();
-    virtual void s13();
-    virtual void s14();
-    virtual void s15();
-    virtual void s16();
-    virtual void s17();
-    virtual void s18();
-    virtual void s19();
-    virtual void s20();
-    virtual void s21();
-    virtual void s22();
-    virtual void s23();
-    virtual void s24();
-    virtual void s25();
-    virtual void s26();
-    virtual void s27();
-    virtual void s28();
-    virtual void s29();
-    virtual void s30();
-    virtual void s31();
-    virtual void s32();
-    virtual void s33();
-    virtual void s34();
-    virtual void s35();
-    virtual void s36();
-    virtual void s37();
-    virtual void s38();
-    virtual void s39();
-    virtual void s40();
-    virtual void s41();
-    virtual void s42();
-    virtual void s43();
-    virtual void s44();
-    virtual void s45();
-    virtual void s46();
-    virtual void s47();
-    virtual void s48();
-    virtual void s49();
-    virtual void s50();
-    virtual void s51();
-    virtual void s52();
-    virtual void s53();
-    virtual void s54();
-    virtual void s55();
-    virtual void s56();
-    virtual void s57();
-    virtual void s58();
-    virtual void s59();
-    virtual void s60();
-    virtual void s61();
-    virtual void s62();
-    virtual void s63();
-    virtual void s64();
-    virtual void s65();
-    virtual void s66();
-    virtual void s67();
-    virtual void s68();
-    virtual void s69();
-    virtual void s70();
-    virtual void s71();
-    virtual void s72();
-    virtual void s73();
-    virtual void s74();
-    virtual void s75();
-    virtual void s76();
-    virtual void s77();
-    virtual void s78();
-    virtual void s79();
-    virtual void s80();
-    virtual void s81();
-    virtual void s82();
-    virtual void s83();
-    virtual void s84();
-    virtual void s85();
-    virtual void s86();
-    virtual void s87();
-    virtual void s88();
-    virtual void s89();
-    virtual void s90();
-    virtual void s91();
-    virtual void s92();
-    virtual void s93();
-    virtual void s94();
-    virtual void s95();
-    virtual void s96();
-    virtual void s97();
-    virtual void s98();
-    virtual void s99();
-    virtual void s100();
-    virtual void s101();
-    virtual void s102();
-    virtual void s103();
-    virtual void s104();
-    virtual void s105();
-    virtual void s106();
-    virtual void s107();
-    virtual void s108();
-    virtual void s109();
-    virtual void V378();   // +0x378
-    virtual void s111();
-    virtual void s112();
-    virtual void s113();
-    virtual void s114();
-    virtual void s115();
-    virtual void V3a8();   // +0x3a8
-    virtual void V3b0();   // +0x3b0
-    virtual void V3b8();   // +0x3b8
-    virtual void V3c0();   // +0x3c0
-    virtual void V3c8();   // +0x3c8
-    virtual void V3d0();   // +0x3d0
-    virtual void V3d8();   // +0x3d8
-    virtual void V3e0();   // +0x3e0
+#include "game/vtab.h"
+// Front-end widget: data first, vptr at +0x198 (vtable entry offset 8 + 8 * slot).
+struct Widget {
+    char raw[0x14];
+    S32 shown;                                                  // +0x14
+    char d18[0x110 - 0x18];
+    S32 z;                                                      // +0x110
+    char d114[0x198 - 0x114];
+    VS8(a) VS8(b) VS8(c) VS8(d) VS8(e) VS8(f) VS8(g) VS8(h) VS8(i) VS8(j) VS8(k) VS8(l) VS8(m) VS6(n)
+    virtual void V378();
+    VS5(p)
+    virtual void V3a8();
+    virtual void V3b0();
+    virtual void V3b8();
+    virtual void V3c0();
+    virtual void V3c8();
+    virtual void V3d0();
+    virtual void V3d8();
+    virtual void V3e0();
 };
+struct Dialog : Widget {
+    S32 open;                                                   // +0x19c
+    char d1a0[0x5c80 - 0x1a0];
+    char text[0xab04 - 0x5c80];                                 // +0x5c80
+    S32 id;                                                     // +0xab04
+    S32 xab08;
+    int Id() { return id; }
+    void SetId(int n) { id = n; }
+};
+struct ListPage : Widget {
+    S32 open;                                                   // +0x19c
+    char d1a0[0x1b4 - 0x1a0];
+    S32 column;                                                 // +0x1b4
+    char d1b8[0x61f28 - 0x276e0 - 0x1b8];
+    int Column() { return column; }
+};
+struct WarpEntry { char d0[0x18]; char name[0x20]; S32 id; };
+struct Hud : Widget {
+    S32 font;                                                   // +0x19c
+    char d1a0[0x6f40 - 0x1a0];
+    S32 shop;                                                   // +0x6f40
+    char d6f44[0x118b0 - 0x6f44];
+    Dialog pauseMenu;                                           // +0x118b0
+    Widget banner;                                              // +0x1c3bc
+    Dialog options;                                             // +0x1c558
+    F32 hold;                                                   // +0x27064
+    Widget bar[3];                                              // +0x27068
+    char d2753c[0x276e0 - 0x2753c];
+    ListPage list;                                              // +0x276e0
+    Dialog message;                                             // +0x61f28
+    char d6ca34[0x6cd6c - 0x6ca34];
+    Widget shade;                                               // +0x6cd6c
+    GP(Widget) focus;                                           // +0x6cf08
+    char d6cf0c[8];
+    S32 ready;                                                  // +0x6cf14
+    char d6cf18[0xc];
+    S32 warpHeld;                                               // +0x6cf24
+    S32 paused;                                                 // +0x6cf28
+    char d6cf2c[0x6d884 - 0x6cf2c];
+    S32 warpOpen;                                               // +0x6d884
+    char d6d888[0x757c8 - 0x6d888];
+    GP(GP(WarpEntry)) warps;                                    // +0x757c8
+    S32 warpCount;                                              // +0x757cc
+    S32 warp;                                                   // +0x757d0
+    S32 warpHere;                                               // +0x757d4
+    char d757d8[0x8adf0 - 0x757d8];
+    F32 repUp, repDown, repRight, repLeft;                      // +0x8adf0
+    S32 x8ae00;                                                 // +0x8ae00
+};
+struct Button { S32 was, now; };
 struct Pad {
-    char data[0xe8];
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void SetRumble(int);           // +0x58
+    Button b[0xe8 / 8];
+    int Pressed(int n) { int r = 0; if (!b[n].was) r = b[n].now == 1; return r; }
+    VS8(a) VS2(b)
+    virtual void SetRumble(int);                                // +0x58
 };
 struct PadMgr {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5();
-    virtual int Connected(int);            // +0x38
-    virtual void s7(); virtual void s8(); virtual void s9();
-    virtual Pad* Get(int);                 // +0x58
+    VS6(a)
+    virtual int Connected(int);                                 // +0x38
+    VS3(b)
+    virtual Pad* Get(int);                                      // +0x58
 };
+struct LevelInfo { char d0[0x20]; U32 flags; char d24[0x10]; };
+extern "C" LevelInfo lbl_80399440[];                            // level table
+struct Level { S32 x0; S32 id; char d8[8]; U32 players; char d14[0xc]; S32 kind;
+    unsigned Flags() { return lbl_80399440[id].flags; } };
+struct World { char d0[0x3a0]; GP(Level) level; char d3a4[0x388c - 0x3a4]; GP(Hud) hud; };
+struct Heap { char d0[0x4c]; U32 flags; };
+struct Save { char d0[0xc0]; S32 owner; char dc4[0xf0 - 0xc4]; S32 split; char df4[0x104 - 0xf4]; S32 cheat;
+    char d108[0x15c - 0x108]; char state[0x54a0 - 0x15c]; GP(Heap) heap; };
+struct Clock { char d0[0xc]; U32 ms; char d10[0x3c - 0x10]; S32 mode;
+    float Step() { return ms * 0.001f; }
+    int Mode() { return mode; } };
 extern "C" {
 extern GP(PadMgr) lbl_804055C4;
 extern S32 lbl_804055C8;
 extern GP(char) lbl_80405788;
-extern GP(char) lbl_80404F64;
-extern GP(char) lbl_80404EDC;
+extern GP(World) lbl_80404F64;
+extern GP(Save) lbl_80404EDC;
 extern S32 lbl_804050E8;
-extern S32 lbl_803D5298;
 extern S32 lbl_80405C50;
-extern char lbl_803D525C[];              // game clock (+0xc frame ms, +0x3c mode)
-extern char lbl_80399440[];              // level table (0x34-byte entries, flags at +0x20)
+extern Clock lbl_803D525C;               // game clock
 extern S32 lbl_8039A58C[8];              // last eight button masks (ring)
 extern S32 lbl_8039A56C[8];              // cheat sequence
 extern S32 lbl_80404F50;
-extern char lbl_8034C650[], lbl_8034C63C[];
 int fn_80261108(char*);
-int fn_802CE0CC(char*);                  // dialog open
-void fn_802D24E4(char*, int tex, int id, int, int, int);
-void fn_802D3024(char*, float, float);
-void fn_802D32EC(char*, float, float, float, float);
+int fn_802CE0CC(Widget*);                // dialog open
+void fn_802D24E4(Widget*, int tex, int id, int, int, int);
+void fn_802D3024(Widget*, float, float);
+void fn_802D32EC(Widget*, float, float, float, float);
 float fn_802D2388(void);                 // screen width
 float fn_802D23D4(void);                 // screen height
-void fn_802D3130(char*, float, float);
-void fn_802CED8C(char*, float, float, float, float);
-void fn_802CEDB0(char*, float, float, float);
-float fn_802D405C(char*);
+void fn_802D3130(Widget*, float, float);
+void fn_802CED8C(Widget*, float, float, float, float);
+void fn_802CEDB0(Widget*, float, float, float);
+float fn_802D405C(Widget*);
 void fn_802D8B10(char*, float);
-void fn_802CEE10(char*, int, int, int, int);
-void fn_802CDA1C(char*, int, float);
-void fn_802CD864(char*, int);
-void fn_802D31F4(char*, int);
-void fn_802D2A60(char*);
-void fn_802D259C(char*);
-void fn_800682D0(char*, int, int, int);
+void fn_802CEE10(Widget*, int, int, int, int);
+void fn_802CDA1C(Widget*, float, int);
+void fn_802CD864(Widget*, int);
+void fn_802D31F4(Widget*, int);
+void fn_802D2A60(Widget*);
+void fn_802D259C(Widget*);
+void fn_800682D0(World*, int, int, int);
 char* fn_8004F378(int);
-void fn_802CED68(char*, char*);
-void fn_802CDD90(char*, int, float);
+void fn_802CED68(Widget*, char*);
+void fn_802CDD90(Widget*, float, int);
 void fn_8003CD30(int);
-void fn_802D3010(char*, F32*, F32*); // out a2=1 a3=1
+void fn_802D3010(Widget*, F32*, F32*); // out a2=1 a3=1
 int fn_8003D4A0(int);
 int fn_8003D5C8(int);
 int fn_8003CD40(int);
@@ -204,272 +152,237 @@ int fn_8003D130(int);
 int fn_8003D1BC(int);
 int fn_8003D274(int);
 void fn_8003CD24(int);
-int fn_80063098(char*);
-int fn_80062A14(char*);
-void fn_800636C8(char*);
-void fn_8006340C(char*);
-void fn_80063500(char*);
-void fn_800635DC(char*);
-void fn_80063650(char*);
-void fn_80063924(char*);
-void fn_800637C0(char*);
-void fn_8006871C(char*, int);
+int fn_80063098(ListPage*);
+int fn_80062A14(ListPage*);
+void fn_800636C8(ListPage*);
+void fn_8006340C(ListPage*);
+void fn_80063500(ListPage*);
+void fn_800635DC(ListPage*);
+void fn_80063650(ListPage*);
+void fn_80063924(ListPage*);
+void fn_800637C0(ListPage*);
+void fn_8006871C(World*, int);
 void fn_8025B510(char*, int);
 int fn_80299860(int);
 int fn_80299838(int);
-int fn_802CF198(char*);
-void fn_802CF1E4(char*, int);
+int fn_802CF198(Widget*);
+void fn_802CF1E4(Widget*, int);
 void fn_801AB17C(Pad*);
-void fn_801C09A4(const char*, int, float, float);
+int fn_801C09A4(const char*, float, int, float);
 void fn_80054A80(char*, int, char*, int);
-void fn_8005ED7C(char*);
-void fn_8005E49C(char*, int);
+void fn_8005ED7C(Hud*);
+void fn_8005E49C(Hud*, int);
 }
-static inline int Pressed(void* s, int off) {
-    int r = 0;
-    if (!F(S32, s, off)) r = F(S32, s, off + 4) == 1;
-    return r;
+#define SAVE lbl_80404EDC
+#define WORLD lbl_80404F64
+#define PADS lbl_804055C4
+// Push a button mask into the ring; when the last eight follow the sequence, toggle the cheat.
+static inline void Cheat(int m)
+{
+    lbl_8039A58C[lbl_80404F50 % 8] = m;
+    lbl_80404F50++;
+    for (int k = 0; k <= 7; k++) {
+        if (!(lbl_8039A56C[k] & lbl_8039A58C[(k + lbl_80404F50) % 8])) break;
+        if (k == 7) SAVE->cheat ^= 1;
+    }
 }
-static inline char* Level() { return F(GP(char), lbl_80404F64, 0x3a0); }
-static inline unsigned LevelFlags() { return F(U32, lbl_80399440 + 0x20, F(S32, Level(), 4) * 0x34); }
-static inline Wd* W(char* p) { return (Wd*)p; }
+
+static inline Pad* GetPad(int i) { return PADS->Connected(i) ? PADS->Get(i) : 0; }
 // key repeat: act on press (timer 1 s), then every 0.15 s while held and `ok`
-#define REPEAT(press, held, act, T, ok)   /* press/held/act are calls (a bare function name would be a function address to the port converter) */                                          \
-    if (press) {                                                              \
-        act;                                                                     \
-        T = 1.0f;                                                                \
-    } else if (!(T <= 0.0f)) {                                                   \
-        if ((ok) && held) {                                                   \
-            T -= (float)F(U32, lbl_803D525C, 0xc) * 0.001f;                  \
-            if (!(T > 0.0f)) {                                                   \
-                act;                                                             \
-                T = 0.15f;                                                       \
-            }                                                                    \
-        } else {                                                                 \
-            T = 0.0f;                                                            \
-        }                                                                        \
+#define REPEAT(press, held, act, T, ok)                         \
+    if (press(i)) {                                             \
+        act(&s->list);                                          \
+        s->T = 1.0f;                                            \
+    } else if (!(s->T <= 0.0f)) {                               \
+        if ((ok) && held(i)) {                                  \
+            s->T -= lbl_803D525C.Step();                        \
+            if (!(s->T > 0.0f)) {                               \
+                act(&s->list);                                  \
+                s->T = 0.15f;                                   \
+            }                                                   \
+        } else {                                                \
+            s->T = 0.0f;                                        \
+        }                                                       \
     }
 
 // Pause/menu input: the "controller removed" dialog (id -1234: opened with the message for the
-// missing device, rumble off; closed when all are back), the fade overlay while it is up, then
-// per pad: the list widget at +0x276e0 (select / cancel, four auto-repeating directions), the
-// pause toggle, the confirm dialogs (+0x118b0, +0x1c558; cheat sequence on the quit dialog), the
-// widget at +0x6cf08, and the item picker (+0x757c8 list).
-extern "C" void fn_8005B448(char* self)
+// missing device, rumble off; closed when all are back), the shade while it is up, then per pad:
+// the list page (select / cancel, four auto-repeating directions), the pause toggle, the pause and
+// options menus (cheat sequence on the pause menu), the focused widget, and the warp box.
+extern "C" void fn_8005B448(Hud* s)
 {
     int a = fn_80261108(lbl_80405788);
     int b = fn_80261108(lbl_80405788 + 0xcc);
     int c = lbl_804055C8;
-    Pad* rp = lbl_804055C4->Get(0);
-    char* D = self + 0x61f28;
+    Pad* rp = PADS->Get(0);
     if (a || b || c) {
-        if (!fn_802CE0CC(D)) {
-            fn_802D24E4(D, F(S32, self, 0x19c), 9, 0, 1, 1);
-            fn_802D3024(D, 0.5f, 0.5f);
-            fn_802D32EC(D, 0.0f, 0.0f, 0.0f, 0.0f);
+        if (!fn_802CE0CC(&s->message)) {
+            fn_802D24E4(&s->message, s->font, 9, 0, 1, 1);
+            fn_802D3024(&s->message, 0.5f, 0.5f);
+            fn_802D32EC(&s->message, 0.0f, 0.0f, 0.0f, 0.0f);
             float w = fn_802D2388() * 0.7f;
-            fn_802D3130(D, w, fn_802D23D4() * 0.575f);
-            fn_802CED8C(D, 1.0f, 0.75f, 0.3f, 1.0f);
-            fn_802CEDB0(D, 32.0f, -4.0f, 0.5f);
-            fn_802D8B10(self + 0x67ba8, fn_802D405C(D) - 40.0f);
-            fn_802CEE10(D, 1, 0xff, 2, 2);
-            fn_802CDA1C(D, 0, 0.0f);
-            fn_802CD864(D, 1);
-            fn_802D31F4(D, 0xfe00);
-            F(S32, D, 0xab04) = -1234;
-            fn_802D2A60(D);
-            lbl_80405C50 = lbl_803D5298;
-            if (lbl_80405C50) fn_800682D0(lbl_80404F64, 1, 0, 0);
+            fn_802D3130(&s->message, w, fn_802D23D4() * 0.575f);
+            fn_802CED8C(&s->message, 1.0f, 0.75f, 0.3f, 1.0f);
+            fn_802CEDB0(&s->message, 32.0f, -4.0f, 0.5f);
+            fn_802D8B10(s->message.text, fn_802D405C(&s->message) - 40.0f);
+            fn_802CEE10(&s->message, 1, 0xff, 2, 2);
+            fn_802CDA1C(&s->message, 0.0f, 0);
+            fn_802CD864(&s->message, 1);
+            fn_802D31F4(&s->message, 0xfe00);
+            s->message.SetId(-1234);
+            fn_802D2A60(&s->message);
+            lbl_80405C50 = lbl_803D525C.mode;
+            if (lbl_80405C50) fn_800682D0(WORLD, 1, 0, 0);
             rp->SetRumble(0);
         }
-        int src;
-        if (a) src = a;
-        else if (b) src = b;
-        else src = c;
-        fn_802CED68(D, fn_8004F378(src));
-    } else if (fn_802CE0CC(D) && F(S32, D, 0xab04) == -1234) {
-        fn_802CDD90(D, 0, 0.0f);
+        if (a) fn_802CED68(&s->message, fn_8004F378(a));
+        else if (b) fn_802CED68(&s->message, fn_8004F378(b));
+        else if (c) fn_802CED68(&s->message, fn_8004F378(c));
+    } else if (fn_802CE0CC(&s->message) && s->message.Id() == -1234) {
+        fn_802CDD90(&s->message, 0.0f, 0);
         rp->SetRumble(1);
-        if (lbl_80405C50) fn_800682D0(lbl_80404F64, 0, 0, 0);
+        if (lbl_80405C50) fn_800682D0(WORLD, 0, 0, 0);
     }
-    if (fn_802CE0CC(D) && F(S32, D, 0xab04) == -5678) fn_8003CD30(0);
+    if (fn_802CE0CC(&s->message) && s->message.Id() == -5678) fn_8003CD30(0);
     else fn_8003CD30(1);
-    char* ov = self + 0x6cd6c;
-    if (fn_802CE0CC(D) && F(S32, D, 0xab04) == -1234) {
-        if (!F(S32, self, 0x6cd80)) {
-            fn_802D24E4(ov, F(S32, self, 0x19c), 0x12345678, 0, 1, 1);
+    if (fn_802CE0CC(&s->message) && s->message.Id() == -1234) {
+        if (!s->shade.shown) {
+            fn_802D24E4(&s->shade, s->font, 0x12345678, 0, 1, 1);
             float w = fn_802D2388();
-            fn_802D3130(ov, w, fn_802D23D4());
-            fn_802D32EC(ov, 0.0f, 0.0f, 0.0f, 1.0f);
-            fn_802D31F4(ov, F(S32, self, 0x62038) - 1);
-            fn_802D2A60(ov);
+            fn_802D3130(&s->shade, w, fn_802D23D4());
+            fn_802D32EC(&s->shade, 0.0f, 0.0f, 0.0f, 1.0f);
+            fn_802D31F4(&s->shade, s->message.z - 1);
+            fn_802D2A60(&s->shade);
         }
-    } else if (F(S32, self, 0x6cd80)) {
-        fn_802D259C(ov);
+    } else if (s->shade.shown) {
+        fn_802D259C(&s->shade);
     }
     fn_802D23D4();
-    float x, y;
-    fn_802D3010(self + 0x27068, &x, &y);   // out a2=1 a3=1
-    fn_802D3010(self + 0x27204, &x, &y);   // out a2=1 a3=1
-    fn_802D3010(self + 0x273a0, &x, &y);   // out a2=1 a3=1
+    F32 x, y;
+    fn_802D3010(&s->bar[0], &x, &y);
+    fn_802D3010(&s->bar[1], &x, &y);
+    fn_802D3010(&s->bar[2], &x, &y);
     int n1 = 1;
-    unsigned fl = LevelFlags();
-    if ((fl & 0x80) && F(S32, Level(), 4) != 0x2a && F(S32, lbl_80404EDC, 0xf0)) n1 = 2;
+    if ((WORLD->level->Flags() & 0x80) && WORLD->level->id != 0x2a && SAVE->split) n1 = 2;
     int n2 = 1;
-    if ((LevelFlags() & 0x80) && F(S32, lbl_80404EDC, 0xf0)) n2 = 2;
-    if (F(S32, self, 0x8ae00) != -1) n1 = 0;
-    char* L = self + 0x276e0;
-    char* D3 = self + 0x118b0;
-    char* D2 = self + 0x1c558;
+    if ((WORLD->level->Flags() & 0x80) && SAVE->split) n2 = 2;
+    if (s->x8ae00 != -1) n1 = 0;
     for (int i = 0; i < n1; i++) {
-        char* pd;
-        if (lbl_804055C4->Connected(i)) pd = (char*)lbl_804055C4->Get(i);
-        else pd = 0;
+        Pad* pd = GetPad(i);
         if (!pd) continue;
         int pause = fn_8003D4A0(i);
         fn_8003D5C8(i);
-        if (!(LevelFlags() & 0x80) && Pressed(pd, 0x78) && F(S32, Level(), 0x20) == 7 &&
-            !F(S32, self, 0x6cf28)) {
-            if (!F(S32, self, 0x6cf14)) F(F32, self, 0x27064) = 3.0f;
-            W(self)->V3c8();
+        if (!(WORLD->level->Flags() & 0x80) && pd->Pressed(15) && WORLD->level->kind == 7 && !s->paused) {
+            if (!s->ready) s->hold = 3.0f;
+            s->V3c8();
         }
-        if (fn_80063098(L) && (n2 != 2 || F(S32, lbl_80404EDC, 0xc0) == i)) {
-            if (Pressed(pd, 0x40)) {
-                if (fn_80062A14(L)) {
-                    fn_8006871C(lbl_80404F64, 0);
+        if (fn_80063098(&s->list) && (n2 != 2 || SAVE->owner == i)) {
+            if (pd->Pressed(8)) {
+                if (fn_80062A14(&s->list)) {
+                    fn_8006871C(WORLD, 0);
                     fn_8025B510(lbl_80405788, 0);
-                    F(S32, F(GP(char), lbl_80404F64, 0x388c), 0x6cf28) = 1;
-                    W(F(GP(char), lbl_80404F64, 0x388c))->V3b0();
+                    WORLD->hud->paused = 1;
+                    WORLD->hud->V3b0();
                 } else {
-                    fn_800636C8(L);
+                    fn_800636C8(&s->list);
                 }
             } else {
-                REPEAT(fn_8003CD40(i), fn_8003CDCC(i), fn_8006340C(L), F(F32, self, 0x8adf0), F(S32, L, 0x1b4) != 0)
-                REPEAT(fn_8003CE3C(i), fn_8003CEC8(i), fn_80063500(L), F(F32, self, 0x8adf4), F(S32, L, 0x1b4) != 0)
-                REPEAT(fn_8003CF38(i), fn_8003CFC4(i), fn_800635DC(L), F(F32, self, 0x8adfc), F(S32, L, 0x1b4) == 0)
-                REPEAT(fn_8003D034(i), fn_8003D0C0(i), fn_80063650(L), F(F32, self, 0x8adf8), F(S32, L, 0x1b4) == 0)
-                if (Pressed(pd, 0x30)) fn_80063924(L);
-                if (Pressed(pd, 0x38)) fn_800637C0(L);
+                REPEAT(fn_8003CD40, fn_8003CDCC, fn_8006340C, repUp, s->list.Column())
+                REPEAT(fn_8003CE3C, fn_8003CEC8, fn_80063500, repDown, s->list.Column())
+                REPEAT(fn_8003CF38, fn_8003CFC4, fn_800635DC, repLeft, !s->list.Column())
+                REPEAT(fn_8003D034, fn_8003D0C0, fn_80063650, repRight, !s->list.Column())
+                if (pd->Pressed(6)) fn_80063924(&s->list);
+                if (pd->Pressed(7)) fn_800637C0(&s->list);
             }
         }
         // pause button
-        if (pause) {
-            char* lv = Level();
-            if (F(S32, lv, 0x20) == 7 && !F(S32, self, 0x6cf28) && !lbl_804050E8 && F(S32, lv, 4) != 0x2a &&
-                !fn_80299860(0)) {
-                int r = fn_80299838(0);
-                if (!r) {
-                    fn_8003CD24(0);
-                    if (fn_802CE0CC(D3)) {
-                        F(S32, self, 0x6cf28) = r;
-                        fn_800682D0(lbl_80404F64, 0, 0, 1);
-                    } else if (!F(S32, self, 0x6cf28)) {
-                        if (!(F(U32, F(GP(char), lbl_80404EDC, 0x54a0), 0x4c) & 0x8000)) {
-                            W(self)->V378();
-                            fn_800682D0(lbl_80404F64, 1, 1, 1);
-                        }
-                    } else if (fn_802CE0CC(D2)) {
-                        fn_802CF1E4(D2, fn_802CF198(D2));
-                    }
-                    continue;
+        if (pause && WORLD->level->kind == 7 && !s->paused && !lbl_804050E8 && WORLD->level->id != 0x2a &&
+            !fn_80299860(0) && !fn_80299838(0)) {
+            fn_8003CD24(0);
+            if (fn_802CE0CC(&s->pauseMenu)) {
+                s->paused = 0;
+                fn_800682D0(WORLD, 0, 0, 1);
+            } else if (!s->paused) {
+                if (!(SAVE->heap->flags & 0x8000)) {
+                    s->V378();
+                    fn_800682D0(WORLD, 1, 1, 1);
                 }
+            } else if (fn_802CE0CC(&s->options)) {
+                fn_802CF1E4(&s->options, fn_802CF198(&s->options));
             }
-        }
-        if (fn_802CE0CC(D3) || fn_802CE0CC(D2)) {
-            char* act = D3;
-            if (fn_802CE0CC(D2)) act = D2;
-            if (n2 == 2 && F(S32, lbl_80404EDC, 0xc0) != i) continue;
-            if (pause && fn_802CE0CC(D3)) {
-                F(S32, self, 0x6cf28) = 0;
-                F(S32, lbl_80404EDC, 0xc0) = -1;
-                fn_800682D0(lbl_80404F64, 0, 0, 1);
-                for (unsigned j = 0; j < F(U32, Level(), 0x10); j++)
-                    fn_801AB17C(lbl_804055C4->Get(j));
+        } else if (fn_802CE0CC(&s->pauseMenu) || fn_802CE0CC(&s->options)) {
+            Dialog* act = &s->pauseMenu;
+            if (fn_802CE0CC(&s->options)) act = &s->options;
+            if (n2 == 2 && SAVE->owner != i) continue;
+            if (pause && fn_802CE0CC(&s->pauseMenu)) {
+                s->paused = 0;
+                SAVE->owner = -1;
+                fn_800682D0(WORLD, 0, 0, 1);
+                for (unsigned j = 0; j < WORLD->level->players; j++) fn_801AB17C(PADS->Get(j));
             } else if (fn_8003D1BC(i)) {
-                W(act)->V3d8();
+                act->V3d8();
             }
             if (fn_8003CD40(i)) {
-                fn_801C09A4(lbl_8034C650, 0, 1.0f, 2.0f);
-                W(act)->V3b0();
+                fn_801C09A4("menu_up", 1.0f, 0, 2.0f);
+                act->V3b0();
             }
             if (fn_8003CE3C(i)) {
-                fn_801C09A4(lbl_8034C63C, 0, 1.0f, 0.0f);
-                W(act)->V3b8();
+                fn_801C09A4("menu_down", 1.0f, 0, 0.0f);
+                act->V3b8();
             }
-            if (fn_8003CF38(i)) W(act)->V3c0();
-            if (fn_8003D034(i)) W(act)->V3c8();
-            if (fn_802CE0CC(D3) && F(S32, Level(), 0x20) == 7 && !F(S32, lbl_803D525C, 0x3c)) {
+            if (fn_8003CF38(i)) act->V3c0();
+            if (fn_8003D034(i)) act->V3c8();
+            if (fn_802CE0CC(&s->pauseMenu) && WORLD->level->kind == 7 && !lbl_803D525C.Mode()) {
                 int m = 0;
-                if (Pressed(pd, 0x20)) m = 1;
-                if (Pressed(pd, 0x10)) m |= 2;
-                if (Pressed(pd, 0x8)) m |= 4;
-                if (Pressed(pd, 0x18)) m |= 8;
-                if (Pressed(pd, 0x40)) m |= 0x10;
-                if (Pressed(pd, 0x30)) m |= 0x20;
-                if (Pressed(pd, 0x28)) m |= 0x40;
-                if (Pressed(pd, 0x38)) m |= 0x80;
-                if (Pressed(pd, 0x70)) m |= 0x100;
-                if (Pressed(pd, 0x68)) m |= 0x200;
-                if (m) {
-                    lbl_8039A58C[lbl_80404F50 % 8] = m;
-                    int n = ++lbl_80404F50;
-                    for (int k = 0; k <= 7; k++) {
-                        if (!(lbl_8039A56C[k] & lbl_8039A58C[(n + k) % 8])) break;
-                        if (k == 7) F(S32, lbl_80404EDC, 0x104) ^= 1;
-                    }
-                }
+                if (pd->Pressed(4)) m = 1;
+                if (pd->Pressed(2)) m |= 2;
+                if (pd->Pressed(1)) m |= 4;
+                if (pd->Pressed(3)) m |= 8;
+                if (pd->Pressed(8)) m |= 0x10;
+                if (pd->Pressed(6)) m |= 0x20;
+                if (pd->Pressed(5)) m |= 0x40;
+                if (pd->Pressed(7)) m |= 0x80;
+                if (pd->Pressed(14)) m |= 0x100;
+                if (pd->Pressed(13)) m |= 0x200;
+                if (m) Cheat(m);
             }
             fn_8003D5C8(i);
-            if (fn_8003D130(i)) W(act)->V3d0();
-            continue;
-        }
-        if (F(S32, self, 0x6f40)) {
+            if (fn_8003D130(i)) act->V3d0();
+        } else if (s->shop) {
             if (fn_8003D130(i)) {
-                W(self)->V3a8();
-                fn_800682D0(lbl_80404F64, 0, 0, 1);
+                s->V3a8();
+                fn_800682D0(WORLD, 0, 0, 1);
             }
-            continue;
-        }
-        if (F(GP(char), self, 0x6cf08)) {
-            if (fn_8003CD40(i)) W(F(GP(char), self, 0x6cf08))->V3a8();
-            if (fn_8003CE3C(i)) W(F(GP(char), self, 0x6cf08))->V3b0();
-            if (fn_8003CF38(i)) W(F(GP(char), self, 0x6cf08))->V3b8();
-            if (fn_8003D034(i)) W(F(GP(char), self, 0x6cf08))->V3c0();
-            if (fn_8003D130(i)) W(F(GP(char), self, 0x6cf08))->V3c8();
-            if (fn_8003D1BC(i)) W(F(GP(char), self, 0x6cf08))->V3d0();
-            if (fn_8003D4A0(i)) W(F(GP(char), self, 0x6cf08))->V3d8();
-            if (fn_8003D5C8(i)) W(F(GP(char), self, 0x6cf08))->V3e0();
-            continue;
-        }
-        if (fn_802CE0CC(D) && F(S32, D, 0xab04) == -5677) {
-            if (fn_8003D130(i)) W(D)->V3d0();
-            continue;
-        }
-        if (!F(S32, self, 0x6d884)) continue;
-        // item picker
-        if (fn_8003D130(i)) {
-            GP(char)* items = F(GP(char)*, self, 0x757c8);
-            if (items) {
-                char* e = items[F(S32, self, 0x757d0)];
-                fn_80054A80(lbl_80404EDC + 0x15c, F(S32, e, 0x38), e + 0x18, 2);
+        } else if (s->focus) {
+            if (fn_8003CD40(i)) s->focus->V3a8();
+            if (fn_8003CE3C(i)) s->focus->V3b0();
+            if (fn_8003CF38(i)) s->focus->V3b8();
+            if (fn_8003D034(i)) s->focus->V3c0();
+            if (fn_8003D130(i)) s->focus->V3c8();
+            if (fn_8003D1BC(i)) s->focus->V3d0();
+            if (fn_8003D4A0(i)) s->focus->V3d8();
+            if (fn_8003D5C8(i)) s->focus->V3e0();
+        } else if (fn_802CE0CC(&s->message) && s->message.Id() == -5677) {
+            Dialog* d = &s->message;
+            if (fn_8003D130(i)) d->V3d0();
+        } else if (s->warpOpen) {
+            if (fn_8003D130(i)) {
+                if (s->warps) fn_80054A80(SAVE->state, s->warps[s->warp]->id, s->warps[s->warp]->name, 2);
+                fn_8005ED7C(s);
+            } else if (fn_8003CD40(i) || fn_8003CF38(i)) {
+                s->warp--;
+                if (s->warp < 0) s->warp = s->warpCount - 1;
+                fn_8005E49C(s, s->warpHere);
+            } else if (fn_8003CE3C(i) || fn_8003D034(i)) {
+                s->warp++;
+                if (s->warp >= s->warpCount) s->warp = 0;
+                fn_8005E49C(s, s->warpHere);
+            } else if (fn_8003D1BC(i)) {
+                s->warpHeld = 1;
+            } else if (s->warpHeld && !fn_8003D274(i)) {
+                fn_8005ED7C(s);
             }
-            fn_8005ED7C(self);
-            continue;
         }
-        int r;
-        if (fn_8003CD40(i) || (r = fn_8003CF38(i)) != 0) {
-            if (--F(S32, self, 0x757d0) < 0) F(S32, self, 0x757d0) = F(S32, self, 0x757cc) - 1;
-        } else if (fn_8003CE3C(i) || fn_8003D034(i)) {
-            if (++F(S32, self, 0x757d0) >= F(S32, self, 0x757cc)) F(S32, self, 0x757d0) = r;
-        } else {
-            if (fn_8003D1BC(i)) {
-                F(S32, self, 0x6cf24) = 1;
-            } else if (F(S32, self, 0x6cf24) && !fn_8003D274(i)) {
-                fn_8005ED7C(self);
-            }
-            continue;
-        }
-        fn_8005E49C(self, F(S32, self, 0x757d4));
     }
 }
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_VRET=0x92320000 PPC_POKE=0x9258ae00=0xffffffff,0x804055C4=0x92300000,0x92300000=0x92310000,0x80404F64=0x92400000,0x924003a0=0x92600000,0x92600004=1,0x80399494=0,0x92600020=7,0x80404EDC=0x92700000,0x927000f0=0,0x804055C8=0,0x804050E8=0,0x803D5268=200,0x803D5298=0,0x92320040=0,0x92320044=1,0x9256ca2c=0 PPC_RET=fn_80261108=0,fn_802CE0CC=0,fn_80063098=1,fn_80062A14=1,fn_8003D4A0=0 

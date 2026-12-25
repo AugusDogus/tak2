@@ -1,3 +1,4 @@
+#include "port/types.h"
 // ppcdiff-run: PPC_POKE=0x803C5D1C=0x100,0x803C5D20=0xff00,0x803C5D4C=0x200,0x803C5D50=0xff00,a1+0x524=0x92100000,a1+0x528=0x92200000,a1+0x514=0x3f800000,a1+0x518=0,a1+0x51c=0,a1+0x520=0,a1+0x4f4=0x40000000,a1+0x4f8=0x3f000000,a1+0x4fc=0xbf000000,a1+0x538=2,0x92100000=0x255,0x92200000=0x255,0x92100034=0xbf800000,0x92200034=0xc0000000,0x92100538=0,0x92200538=0,a1+0x25c=0,a2+0x34=0x3f800000,a1+0x2a0=0,a2+0x68=0x40a00000,a1+0x70=0x3f800000
 // ppcdiff-run: PPC_POKE=0x803C5D1C=0x100,0x803C5D20=0xff00,0x803C5D4C=0x200,0x803C5D50=0xff00,a1+0x524=0x92100000,a1+0x528=0x92200000,a1+0x514=0x3f800000,a1+0x518=0,a1+0x51c=0,a1+0x520=0,a1+0x4f4=0x40000000,a1+0x4f8=0x3f000000,a1+0x4fc=0xbf000000,a1+0x538=2,0x92100000=0x155,0x92200000=0x255,0x92100034=0x3f800000,0x92200034=0xc0000000,0x92100538=0,0x92200538=0,a1+0x25c=0,a2+0x34=0x3f800000,a1+0x2a0=0x3f800000,a2+0x68=0xc0a00000,a1+0x70=0
 // ppcdiff-run: PPC_POKE=0x803C5D1C=0x100,0x803C5D20=0xff00,0x803C5D4C=0x200,0x803C5D50=0xff00,a1+0x524=0x92100000,a1+0x528=0x92200000,a1+0x514=0x3f800000,a1+0x518=0,a1+0x51c=0,a1+0x520=0,a1+0x4f4=0x40000000,a1+0x4f8=0x3f000000,a1+0x4fc=0xbf000000,a1+0x538=5,0x92100000=0x155,0x92200000=0x255,0x92100034=0x3f800000,0x92200034=0x40000000,0x92100538=0,0x92200538=0,a1+0x25c=1,a2+0x34=0xbf800000,a1+0x2a0=0xbf800000,a2+0x68=0x40a00000,a1+0x70=0x3f800000 PPC_FEWVALS=3
@@ -38,69 +39,99 @@
 // ppcdiff-run: PPC_POKE=0x803C5D1C=0x100,0x803C5D20=0xff00,0x803C5D4C=0x200,0x803C5D50=0xff00,a1+0x524=0x92100000,a1+0x528=0x92200000,a1+0x514=0x3f800000,a1+0x518=0,a1+0x51c=0,a1+0x520=0,a1+0x4f4=0x40000000,a1+0x4f8=0x3f000000,a1+0x4fc=0xbf000000,a1+0x538=1,0x92100000=0x255,0x92200000=0x355,0x92100034=0x3f800000,0x92200034=0x40000000,0x92100538=0,0x92200538=0,a1+0x25c=1,a2+0x34=0x3f800000,a1+0x2a0=0,a2+0x68=0x40a00000,a1+0x70=0x3f800000
 // ppcdiff-run: PPC_POKE=0x803C5D1C=0x100,0x803C5D20=0xff00,0x803C5D4C=0x200,0x803C5D50=0xff00,a1+0x524=0x92100000,a1+0x528=0x92200000,a1+0x514=0x3f800000,a1+0x518=0,a1+0x51c=0,a1+0x520=0,a1+0x4f4=0x40000000,a1+0x4f8=0x3f000000,a1+0x4fc=0xbf000000,a1+0x538=1,0x92100000=0x155,0x92200000=0x255,0x92100034=0x3f800000,0x92200034=0x40000000,0x92100538=0,0x92200538=0,a1+0x25c=1,a2+0x34=0x3f800000,a1+0x2a0=0x3f800000,a2+0x68=0x40a00000,a1+0x70=0
 // ppcdiff-run: PPC_POKE=0x803C5D1C=0x100,0x803C5D20=0xff00,0x803C5D4C=0x200,0x803C5D50=0xff00,a1+0x524=0x92100000,a1+0x528=0x92200000,a1+0x514=0x3f800000,a1+0x518=0,a1+0x51c=0,a1+0x520=0,a1+0x4f4=0x40000000,a1+0x4f8=0x3f000000,a1+0x4fc=0xbf000000,a1+0x538=0,0x92100000=0x255,0x92200000=0x255,0x92100034=0x3f800000,0x92200034=0xc0000000,0x92100538=1,0x92200538=0,a1+0x25c=1,a2+0x34=0xbf800000,a1+0x2a0=0x3f800000,a2+0x68=0xc0a00000,a1+0x70=0x3f800000 PPC_FEWVALS=3
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
-struct TypeId { S32 id, mask; };
+struct TypeId { U32 id, mask; };
+struct Rider {
+    U32 type;
+    char p4[0x34 - 4];
+    Vec3f pos;
+    char p40[0x64 - 0x40];
+    Vec3f vel;           // 0x64
+    const Vec3f& Pos() const { return pos; }
+    float FallSpeed() const { return vel.y; }
+    char p70[0x80 - 0x70];
+    GP(char) info;       // 0x80
+    char p84[0x10c - 0x84];
+    U32 flags;           // 0x10c
+    char p110[0x538 - 0x110];
+    S32 path;            // 0x538
+};
+struct Teeter {
+    char p0[0x34];
+    Vec3f pos;
+    char p40[0x70 - 0x40];
+    Vec3f vel;           // 0x70
+    char p7c[0x250 - 0x7c];
+    S32 active;
+    char p254[0x25c - 0x254];
+    S32 hasTarget;       // 0x25c
+    char p260[0x2a0 - 0x260];
+    F32 tilt;            // 0x2a0
+    F32 heading;
+    char p2a8[0x380 - 0x2a8];
+    Vec3f target;        // 0x380
+    F32 targetSpeed;     // 0x38c
+    char p390[0x4ec - 0x390];
+    S32 seesaw;          // 0x4ec: tilts about one axis only
+    F32 f4f0;
+    F32 mass;            // 0x4f4
+    F32 minX, maxX, minZ, maxZ;     // 0x4f8
+    F32 initX;           // 0x508
+    F32 maxSpeed;        // 0x50c
+    F32 lastHeading;     // 0x510
+    Vec3f normal;        // 0x514
+    F32 offset;
+    GP(Rider) riders[5]; // 0x524
+    S32 count;           // 0x538
+    F32 torque;          // 0x53c
+    Vec3f lastVel;       // 0x540
+    U32 startTime;       // 0x54c
+    S32 f550;
+    Vec3f push;          // 0x554
+    S32 f560;
+};
+
 extern "C" {
-extern TypeId lbl_803C5D1C[], lbl_803C5D4C[];
-extern char lbl_8035A840[];              // debug format
-void fn_801B77D8(char*, ...);            // debug print
-void fn_801E4E28(char*, Vec3f*, float);  // launch an object
-void fn_80207ACC(char* o, char* other);
+extern TypeId lbl_803C5D1C[];            // class id / mask (light rider)
+extern TypeId lbl_803C5D4C[];            // class id / mask (rider that can be launched)
+int fn_801B77D8(const char*, ...);       // debug print
+int fn_801E4E28(Rider*, Vec3f*, float);  // launch a rider
+int fn_80207ACC(Teeter*, Rider*);
 }
-static inline bool IsA(char* o, TypeId* t) { return (F(S32, o, 0) & t->mask) == t->id; }
-static inline float Mulf(float a, float b)
+static inline bool IsA(Rider* o, TypeId& t) { return (o->type & t.mask) == t.id; }
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
+// A rider (o) lands on a teeter board. The riders' inertia is summed (weight 4 for class lbl_803C5D1C, 10
+// otherwise); a board with a target launches the free riders of class lbl_803C5D4C on the other side. With room for
+// the newcomer it is added, and unless the board is already at the stop on its side, a newcomer falling faster than
+// the board moves there sets the angular speed by conservation of angular momentum (weight 10).
+extern "C" void fn_800A63DC(Teeter* s, Rider* o)
 {
-    volatile float r = a * b;
-    return r;
-}
-// Signed arm of an object on the teeter board: its position along the board axis (plane s+0x514, +0x520).
-static inline float Arm(char* s, char* o)
-{
-    return Mulf(F(F32, o, 0x34), F(F32, s, 0x514)) + Mulf(F(F32, o, 0x38), F(F32, s, 0x518)) + Mulf(F(F32, o, 0x3c), F(F32, s, 0x51c)) + F(F32, s, 0x520);
-}
-// An object (o) lands on a teeter board (s; riders s+0x524, count s+0x538, tilt s+0x2a0 between s+0x4fc and s+0x4f8,
-// angular speed s+0x70, own inertia s+0x4f4). The riders' inertia is summed (weight 4 for class lbl_803C5D1C, 10
-// otherwise); an armed board (s+0x25c) launches free riders of class lbl_803C5D4C sitting on the other side. With
-// room for the newcomer it is added, and unless the board is already at the stop on its side, a newcomer falling
-// faster than the board moves there sets the angular speed by conservation of angular momentum (weight 10).
-extern "C" void fn_800A63DC(char* s, char* o)
-{
-    float arm = Arm(s, o);
-    float inertia = F(F32, s, 0x4f4);
-    for (int i = 0; i < F(S32, s, 0x538); i++) {
-        char* r = F(GP(char), s + 0x524, i * 4);
-        float a = Arm(s, r);
-        float w = IsA(r, lbl_803C5D1C) ? 4.0f : 10.0f;
-        inertia = Mulf(w, a) * a + inertia;
-        if (F(S32, s, 0x25c) != 0) {
-            char* q = F(GP(char), s + 0x524, i * 4);
-            if (IsA(q, lbl_803C5D4C) && F(S32, q, 0x538) == 0 && !OGe(Mulf(a, arm), 0.0f))
-                fn_801E4E28(q, (Vec3f*)(s + 0x380), F(F32, s, 0x38c));
+    float d = Dot(o->Pos(), s->normal) + s->offset;
+    float inertia = s->mass;
+    for (int i = 0; i < s->count; i++) {
+        float a = Dot(s->riders[i]->pos, s->normal) + s->offset;
+        float w = IsA(s->riders[i], lbl_803C5D1C[0]) ? 4.0f : 10.0f;
+        inertia += w * a * a;
+        if (s->hasTarget) {
+            Rider* r = s->riders[i];
+            if (IsA(r, lbl_803C5D4C[0]) && !r->path && !(a * d >= 0.0f))
+                fn_801E4E28(r, &s->target, s->targetSpeed);
         }
     }
-    if (!(F(S32, s, 0x538) > 4)) {
-        F(GP(char), s + 0x524, F(S32, s, 0x538) * 4) = o;
-        bool stuck;
-        if (OGt(arm, 0.0f))
-            stuck = !OGt(F(F32, s, 0x2a0), F(F32, s, 0x4f8));
-        else
-            stuck = OGe(F(F32, s, 0x2a0), F(F32, s, 0x4fc));
-        if (!stuck) {
-            float vo = F(F32, o, 0x68), ws = F(F32, s, 0x70);
-            if (!OLe(arm * ws - vo, 0.0f)) {
-                float m = Mulf(arm, 10.0f);
-                volatile float mv = m * vo;
-                float num = ws * inertia + mv;
-                float den = m * arm + inertia;
-                F(F32, s, 0x70) = num / den;
-            }
+    if (s->count <= 4) {
+        s->riders[s->count] = o;
+        bool stop = false;
+        if (!(d > 0.0f))
+            stop = s->tilt >= s->maxX;
+        else if (!(s->tilt > s->minX))
+            stop = true;
+        if (!stop && !(d * s->vel.x - o->FallSpeed() <= 0.0f)) {
+            float m = d * 10.0f;
+            s->vel.x = (s->vel.x * inertia + m * o->vel.y) / (m * d + inertia);
         }
-        fn_801B77D8(lbl_8035A840, F(GP(char), o, 0x80) + 0xd0, F(S32, s, 0x538) + 1);
-        F(S32, s, 0x538) = F(S32, s, 0x538) + 1;
-        F(U32, o, 0x10c) = F(U32, o, 0x10c) | 0x20000;
+        fn_801B77D8("CTeeter::ProtagonistOn() : added [%s] [%d]\n", o->info + 0xd0, s->count + 1);
+        s->count++;
+        o->flags |= 0x20000;
     }
     fn_80207ACC(s, o);
 }

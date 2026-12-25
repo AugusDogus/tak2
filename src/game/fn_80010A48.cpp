@@ -1,19 +1,7 @@
 #include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
-#include "game/segquery.h"
-#include "game/fcmp.h"
-extern "C" {
-// gptr=lbl_80405750
+#include "math/vec.h"
+#include "game/vtab.h"
 // ppcdiff: poke=0x80405750:0x92000000  (engine/collision manager pointer non-null, as at run time)
-extern F32 lbl_8034660C[], lbl_80346610[], lbl_80346614[], lbl_80346618[];   // 0, 16, 1, -10000
-char* fn_801D5FBC(void*, void*, int);   // script object argument
-void fn_802AB5A4(void*, void*, float);  // script return: float
-void fn_802AB564(void*, void*, int);    // script return: int
-void fn_8002E9AC(void* query, int flags);
-}
-
-// Script (object): cast a vertical segment 16 units up and one 16 units down from the object and
-// return the closer hit that has a surface: -colour (3 floats), point (3 floats), found flag.
 // ppcdiff-run: PPC_POKE=0x80405750=0x92000000,0x92000004=0x92100000,0x9200000c=0x00001000,0x92000034=0x92080000,0x9208000c=0x00000000,0x92080010=0x00000000,0x803c5c6c=0x00000001,0x803c5c70=0x000000ff,0x803c5cfc=0x00000002,0x803c5d00=0x000000ff,0x9250001c=0x92510000,0x92500028=0x00000000,0x9253001c=0x92990000,0x92530028=0x00000000,0x9254001c=0x92510000,0x92540028=0x00000000,0x92540018=0x92600000,0x92500018=0x92600000,0x92600000=0x00000000,0x9251001c=0x92400000,0x92510028=0x92520000,0x9252001c=0x92410000,0x92520028=0x00000000,0x92600098=0x92800000,0x92400014=0x00000000,0x92400034=0x92700000,0x9240001c=0x92900000,0x92400038=0x3f9d506d,0x9240003c=0x401abe61,0x92400040=0x403cec84,0x9240007c=0x408d9587,0x92400080=0x401988fc,0x92400084=0x408724dd,0x92400088=0xc096b7e4,0x9240008c=0xbeb00313,0x92400090=0x408ddfc8,0x92400064=0x3fbeaffb,0x92400068=0x408049c5,0x9240006c=0xc0778c56,0x92400070=0xbe9e5dd1,0x92400074=0xc0223182,0x92400078=0x3ee00e3c,0x92700004=0x00120300,0x9270001c=0x00000001,0x92700020=0x00000005,0x92700008=0x3e176e7a,0x9270000c=0xbf794919,0x92700010=0xbf1108cb,0x92410014=0x00000000,0x92410034=0x92710000,0x9241001c=0x92900000,0x92410038=0xc00d219c,0x9241003c=0x40853b03,0x92410040=0x402a1075,0x9241007c=0xc059da72,0x92410080=0x403e2c90,0x92410084=0xc0673059,0x92410088=0x3f9656d8,0x9241008c=0xc06ee999,0x92410090=0xc09f6e9a,0x92410064=0x406db2f4,0x92410068=0xc039f2ab,0x9241006c=0xc0361791,0x92410070=0x409a5ff0,0x92410074=0x406e574a,0x92410078=0xc006d83e,0x92710004=0x00120500,0x9271001c=0x00000001,0x92710020=0x00000000,0x92710008=0x3f6c46d8,0x9271000c=0x3da0a8ca,0x92710010=0x3eb61931,0x92900058=0x00070300,0x803a85f8=0x92a00000,0x92a00000=0xbf172724,0x92a00004=0x3f61c79b,0x92a00008=0x3ec337a4,0x92a0000c=0x3f6ee184,0x92a00010=0x3f499882,0x92a00014=0xbece0a48,0x92a00018=0xbe8e243a,0x92a0001c=0xbf2b07cf,0x92a00020=0xbf35668f,0x92a00024=0xbf5ea602,0x92a00028=0xbecb6885,0x92a0002c=0x3e532b56 PPC_AFTER=fn_8021D378#1:a2+0x14=0x92500000;fn_8021D378#1:a4+0x84=0x3e99999a;fn_8021D378#1:a4+0x88=0x92400000;fn_8021D378#2:a2+0x14=0x92500000;fn_8021D378#2:a4+0x84=0x3f19999a;fn_8021D378#2:a4+0x88=0x92410000
 // ppcdiff-run: PPC_POKE=0x80405750=0x92000000,0x92000004=0x92100000,0x9200000c=0x00001000,0x92000034=0x92080000,0x9208000c=0x00000000,0x92080010=0x00000000,0x803c5c6c=0x00000001,0x803c5c70=0x000000ff,0x803c5cfc=0x00000002,0x803c5d00=0x000000ff,0x9250001c=0x92510000,0x92500028=0x00000000,0x9253001c=0x92990000,0x92530028=0x00000000,0x9254001c=0x92510000,0x92540028=0x00000000,0x92540018=0x92600000,0x92500018=0x92600000,0x92600000=0x00000000,0x9251001c=0x92400000,0x92510028=0x92520000,0x9252001c=0x92410000,0x92520028=0x00000000,0x92600098=0x92800000,0x92400014=0x00000000,0x92400034=0x92700000,0x9240001c=0x92900000,0x92400038=0xc09eeadb,0x9240003c=0x3fe3c17f,0x92400040=0xbfcf7df5,0x9240007c=0xbff340fc,0x92400080=0x404bda00,0x92400084=0xbe452b57,0x92400088=0xbfebc8ea,0x9240008c=0xbe4052e0,0x92400090=0x4002fcfe,0x92400064=0xc08dc27c,0x92400068=0x40980828,0x9240006c=0xc098aeda,0x92400070=0x401fde6b,0x92400074=0x405cb949,0x92400078=0xc09a37e8,0x92700004=0x00120300,0x9270001c=0x00000001,0x92700020=0x00000005,0x92700008=0x3f13526f,0x9270000c=0xbe8906f0,0x92700010=0x3e20ce7b,0x92410014=0x00000000,0x92410034=0x92710000,0x9241001c=0x92900000,0x92410038=0xc09d184c,0x9241003c=0xc0910c1d,0x92410040=0xc04c3627,0x9241007c=0x4091a856,0x92410080=0xc04239e4,0x92410084=0x4023abdb,0x92410088=0x40897d5d,0x9241008c=0x408d743b,0x92410090=0xbfc730f8,0x92410064=0xbfb9dd5d,0x92410068=0x3e7cf257,0x9241006c=0x403062cc,0x92410070=0xc07ad89e,0x92410074=0x401ef98a,0x92410078=0x403e399e,0x92710004=0x00120500,0x9271001c=0x00000001,0x92710020=0x00000000,0x92710008=0x3f3829db,0x9271000c=0xbf6d3ea0,0x92710010=0x3f643fec,0x92900058=0x00070300,0x803a85f8=0x92a00000,0x92a00000=0xbf5150df,0x92a00004=0xbea314ea,0x92a00008=0x3e62f98c,0x92a0000c=0x3f560f86,0x92a00010=0xbea3e1a6,0x92a00014=0x3f59306e,0x92a00018=0x3db8e8f4,0x92a0001c=0xbec00d03,0x92a00020=0xbebb98c9,0x92a00024=0xbf2521a2,0x92a00028=0xbf57f6aa,0x92a0002c=0xbf33c791 PPC_AFTER=fn_8021D378#1:a2+0x14=0x92500000;fn_8021D378#1:a4+0x84=0x3f333333;fn_8021D378#1:a4+0x88=0x92400000;fn_8021D378#2:a2+0x14=0x92500000;fn_8021D378#2:a4+0x84=0x3e4ccccd;fn_8021D378#2:a4+0x88=0x92410000
 // ppcdiff-run: PPC_POKE=0x80405750=0x92000000,0x92000004=0x92100000,0x9200000c=0x00001000,0x92000034=0x92080000,0x9208000c=0x00000000,0x92080010=0x00000000,0x803c5c6c=0x00000001,0x803c5c70=0x000000ff,0x803c5cfc=0x00000002,0x803c5d00=0x000000ff,0x9250001c=0x92510000,0x92500028=0x00000000,0x9253001c=0x92990000,0x92530028=0x00000000,0x9254001c=0x92510000,0x92540028=0x00000000,0x92540018=0x92600000,0x92500018=0x92600000,0x92600000=0x00000000,0x9251001c=0x92400000,0x92510028=0x92520000,0x9252001c=0x92410000,0x92520028=0x00000000,0x92600098=0x92800000,0x92400014=0x00000000,0x92400034=0x92700000,0x9240001c=0x92900000,0x92400038=0x3ff224bb,0x9240003c=0x409ef3dc,0x92400040=0xc0589f03,0x9240007c=0xc090769b,0x92400080=0x409bbe64,0x92400084=0x3eabad6a,0x92400088=0xbf70ed3a,0x9240008c=0xc0281ac5,0x92400090=0x3f7089c5,0x92400064=0x4050d442,0x92400068=0xbee2fea3,0x9240006c=0xbf484d26,0x92400070=0xc08e2c77,0x92400074=0x40852467,0x92400078=0xc095877a,0x92700004=0x00120300,0x9270001c=0x00000001,0x92700020=0x00000005,0x92700008=0xbc52e36b,0x9270000c=0x3f2d469a,0x92700010=0xbf3d25b1,0x92410014=0x00000000,0x92410034=0x92710000,0x9241001c=0x92900000,0x92410038=0x401443e6,0x9241003c=0x408fef80,0x92410040=0x3fa6e93e,0x9241007c=0x4038537c,0x92410080=0xc07bc1a4,0x92410084=0xbf2789e9,0x92410088=0xc0607ba5,0x9241008c=0x405ca134,0x92410090=0xc00351da,0x92410064=0xbeefd8cb,0x92410068=0x409fc6a7,0x9241006c=0x40617114,0x92410070=0x4098528a,0x92410074=0xbeede011,0x92410078=0xbdf280f3,0x92710004=0x00120500,0x9271001c=0x00000001,0x92710020=0x00000000,0x92710008=0x3eeb035d,0x9271000c=0xbd2baf2b,0x92710010=0xbed5fe2b,0x92900058=0x00070300,0x803a85f8=0x92a00000,0x92a00000=0xbe450a0e,0x92a00004=0xbf34fd1e,0x92a00008=0xbe7be708,0x92a0000c=0x3f7a0df4,0x92a00010=0x3f6b6cfd,0x92a00014=0x3e82031b,0x92a00018=0xbab19d91,0x92a0001c=0xbea565d3,0x92a00020=0xbf525c95,0x92a00024=0xbee92788,0x92a00028=0x3f1064ca,0x92a0002c=0x3f3c1a20 PPC_AFTER=fn_8021D378#1:a2+0x14=0x92500000;fn_8021D378#1:a4+0x84=0x3f000000;fn_8021D378#1:a4+0x88=0x92400000;fn_8021D378#2:a2+0x14=0x92500000;fn_8021D378#2:a4+0x84=0x3f000000;fn_8021D378#2:a4+0x88=0x92410000
@@ -46,58 +34,459 @@ void fn_8002E9AC(void* query, int flags);
 // ppcdiff-run: PPC_POKE=0x80405750=0x92000000,0x92000004=0x92100000,0x9200000c=0x00001000,0x92000034=0x92080000,0x9208000c=0x00000000,0x92080010=0x00000000,0x803c5c6c=0x00000001,0x803c5c70=0x000000ff,0x803c5cfc=0x00000002,0x803c5d00=0x000000ff,0x9250001c=0x92510000,0x92500028=0x00000000,0x9253001c=0x92990000,0x92530028=0x00000000,0x9254001c=0x92510000,0x92540028=0x00000000,0x92540018=0x92600000,0x92500018=0x92600000,0x92600000=0x00000000,0x9251001c=0x92400000,0x92510028=0x92520000,0x9252001c=0x92410000,0x92520028=0x00000000,0x92600098=0x92800000,0x92400014=0x00000000,0x92400034=0x92700000,0x9240001c=0x92900000,0x92400038=0xbf3c9dfc,0x9240003c=0xc06bb646,0x92400040=0xbf1bf850,0x9240007c=0x407283e2,0x92400080=0xbff84dde,0x92400084=0xbfac87f1,0x92400088=0x3f8437d6,0x9240008c=0x3f679373,0x92400090=0xc04fc51d,0x92400064=0xbf0a7766,0x92400068=0x4015b739,0x9240006c=0xc092bee3,0x92400070=0xc07a6345,0x92400074=0x40237538,0x92400078=0x4081ace8,0x92700004=0x00120300,0x9270001c=0x00000001,0x92700020=0x00000005,0x92700008=0xbf5d7084,0x9270000c=0xbf564d5e,0x92700010=0x3e819f5f,0x92410014=0x00000000,0x92410034=0x92710000,0x9241001c=0x92900000,0x92410038=0xc009e7a4,0x9241003c=0x3fc8589e,0x92410040=0xc0950c03,0x9241007c=0xbede6f7c,0x92410080=0xc0588922,0x92410084=0xbfd6cd21,0x92410088=0x3ff7bb2d,0x9241008c=0x3dcdcfae,0x92410090=0x40622f5f,0x92410064=0x405ab353,0x92410068=0x3f98d503,0x9241006c=0x405e6807,0x92410070=0xc04e786c,0x92410074=0xbe82873c,0x92410078=0xbfe6f6c7,0x92710004=0x00120500,0x9271001c=0x00000001,0x92710020=0x00000000,0x92710008=0x3e7ffc87,0x9271000c=0xbf470527,0x92710010=0x3f454170,0x92900058=0x00070300,0x803a85f8=0x92a00000,0x92a00000=0xbe849e65,0x92a00004=0x3f114855,0x92a00008=0x3f62b934,0x92a0000c=0x3f6163ff,0x92a00010=0xbe60de36,0x92a00014=0x3f36b9dc,0x92a00018=0x3f7e7677,0x92a0001c=0xbf3d5a34,0x92a00020=0x3efd686e,0x92a00024=0x3ee8ad4f,0x92a00028=0xbdad2e99,0x92a0002c=0xbee36f4b PPC_AFTER=fn_8021D378#1:a2+0x14=0x92500000;fn_8021D378#1:a4+0x84=0x3e99999a;fn_8021D378#1:a4+0x88=0x00000000;fn_8021D378#1:a4+0x78=0x30;fn_8021D378#2:a2+0x14=0x92500000;fn_8021D378#2:a4+0x84=0x3f19999a;fn_8021D378#2:a4+0x88=0x92410000;fn_8021D378#2:a4+0x78=0x30
 // ppcdiff-run: PPC_POKE=0x80405750=0x92000000,0x92000004=0x92100000,0x9200000c=0x00001000,0x92000034=0x92080000,0x9208000c=0x00000000,0x92080010=0x00000000,0x803c5c6c=0x00000001,0x803c5c70=0x000000ff,0x803c5cfc=0x00000002,0x803c5d00=0x000000ff,0x9250001c=0x92510000,0x92500028=0x00000000,0x9253001c=0x92990000,0x92530028=0x00000000,0x9254001c=0x92510000,0x92540028=0x00000000,0x92540018=0x92600000,0x92500018=0x92600000,0x92600000=0x00000000,0x9251001c=0x92400000,0x92510028=0x92520000,0x9252001c=0x92410000,0x92520028=0x00000000,0x92600098=0x92800000,0x92400014=0x00000000,0x92400034=0x92700000,0x9240001c=0x92900000,0x92400038=0xc05109a1,0x9240003c=0xbf621e2d,0x92400040=0x408a3407,0x9240007c=0xbf7ae73c,0x92400080=0xc01c90c0,0x92400084=0x3f98e1ea,0x92400088=0xbf2057fd,0x9240008c=0x3f9159bc,0x92400090=0xbee8fe1d,0x92400064=0xc008b96a,0x92400068=0xc094a474,0x9240006c=0x404bbe1a,0x92400070=0x3fcb8187,0x92400074=0xc0240999,0x92400078=0xbbd7fab4,0x92700004=0x00120300,0x9270001c=0x00000001,0x92700020=0x00000005,0x92700008=0x3e25b905,0x9270000c=0x3bea5761,0x92700010=0x3f4d4735,0x92410014=0x00000000,0x92410034=0x92710000,0x9241001c=0x92900000,0x92410038=0x40325300,0x9241003c=0xbff7c69c,0x92410040=0xbfce6c4a,0x9241007c=0x3f8f14cc,0x92410080=0xc0581c7e,0x92410084=0x408aee2c,0x92410088=0xc091768b,0x9241008c=0xbb9c7f1b,0x92410090=0xc0110dc2,0x92410064=0x3e856a4d,0x92410068=0xc091680e,0x9241006c=0xc0307f00,0x92410070=0x409c7e9e,0x92410074=0x403859cc,0x92410078=0xc0328ace,0x92710004=0x00120500,0x9271001c=0x00000001,0x92710020=0x00000000,0x92710008=0xbdb4066a,0x9271000c=0xbf6f5fb5,0x92710010=0xbf418780,0x92900058=0x00070300,0x803a85f8=0x92a00000,0x92a00000=0xbf1dc778,0x92a00004=0x3f77f505,0x92a00008=0xbec0b9db,0x92a0000c=0xbf012cac,0x92a00010=0xbf5e8ec8,0x92a00014=0xbf47bd90,0x92a00018=0x3f7d9d3b,0x92a0001c=0x3ef5f526,0x92a00020=0x3f573772,0x92a00024=0x3f2bdfe9,0x92a00028=0x3f10b728,0x92a0002c=0xbefae02e PPC_AFTER=fn_8021D378#1:a2+0x14=0x92500000;fn_8021D378#1:a4+0x84=0x3e99999a;fn_8021D378#1:a4+0x88=0x92400000;fn_8021D378#1:a4+0x78=0x0;fn_8021D378#2:a2+0x14=0x92500000;fn_8021D378#2:a4+0x84=0x3f19999a;fn_8021D378#2:a4+0x88=0x92410000;fn_8021D378#2:a4+0x78=0x30
 // ppcdiff-run: PPC_POKE=0x80405750=0x92000000,0x92000004=0x92100000,0x9200000c=0x00001000,0x92000034=0x92080000,0x9208000c=0x00000000,0x92080010=0x00000000,0x803c5c6c=0x00000001,0x803c5c70=0x000000ff,0x803c5cfc=0x00000002,0x803c5d00=0x000000ff,0x9250001c=0x92510000,0x92500028=0x00000000,0x9253001c=0x92990000,0x92530028=0x00000000,0x9254001c=0x92510000,0x92540028=0x00000000,0x92540018=0x92600000,0x92500018=0x92600000,0x92600000=0x00000000,0x9251001c=0x92400000,0x92510028=0x92520000,0x9252001c=0x92410000,0x92520028=0x00000000,0x92600098=0x92800000,0x92400014=0x00000000,0x92400034=0x92700000,0x9240001c=0x92900000,0x92400038=0xc053c730,0x9240003c=0xc01339f1,0x92400040=0xc08b101e,0x9240007c=0xc04fb7db,0x92400080=0x400cba14,0x92400084=0xbdb78d8a,0x92400088=0xc09ca4e1,0x9240008c=0xbff9f48a,0x92400090=0x405fb6e1,0x92400064=0x40609bd1,0x92400068=0x4012ded3,0x9240006c=0x40141fc5,0x92400070=0x4083c386,0x92400074=0x3f1259ed,0x92400078=0xbf955b9b,0x92700004=0x00120300,0x9270001c=0x00000001,0x92700020=0x00000005,0x92700008=0x3e15e903,0x9270000c=0xbedecaf0,0x92700010=0xbf6d552f,0x92410014=0x00000000,0x92410034=0x92710000,0x9241001c=0x92900000,0x92410038=0xc0199fdf,0x9241003c=0xbed91b15,0x92410040=0xc07318f0,0x9241007c=0xc08634a9,0x92410080=0xc021bacf,0x92410084=0xbfa8c57c,0x92410088=0x409244e6,0x9241008c=0xbe055a25,0x92410090=0x4057a590,0x92410064=0x401c66bb,0x92410068=0x3f6c8484,0x9241006c=0xbfe39385,0x92410070=0xbf8964a5,0x92410074=0xbfea0929,0x92410078=0x3fabf153,0x92710004=0x00120500,0x9271001c=0x00000001,0x92710020=0x00000000,0x92710008=0x3f35c92a,0x9271000c=0x3f14c9ab,0x92710010=0xbed1a802,0x92900058=0x00070300,0x803a85f8=0x92a00000,0x92a00000=0xbf336f31,0x92a00004=0xbf7b6e3b,0x92a00008=0x3e2d199e,0x92a0000c=0xbf0b3af1,0x92a00010=0xbf7d2978,0x92a00014=0xbecab25b,0x92a00018=0xbf0b0c92,0x92a0001c=0xbf16e5ef,0x92a00020=0x3ea85507,0x92a00024=0x3e2cbeaf,0x92a00028=0xbedf8414,0x92a0002c=0x3eec28d1 PPC_AFTER=fn_8021D378#1:a2+0x14=0x92500000;fn_8021D378#1:a4+0x84=0x3e99999a;fn_8021D378#1:a4+0x88=0x92400000;fn_8021D378#1:a4+0x78=0x10;fn_8021D378#2:a2+0x14=0x92500000;fn_8021D378#2:a4+0x84=0x3f19999a;fn_8021D378#2:a4+0x88=0x92410000;fn_8021D378#2:a4+0x78=0x0
-extern "C" void fn_80010A48(char* a, void* b) {
-    char* o = fn_801D5FBC(a, b, 0);
-    SegPoolReset();
-    Vec3f E = Vec3f(lbl_8034660C[0], lbl_80346610[0], lbl_8034660C[0]);
-    Vec3f P = F(Vec3f, o, 0x34);
-    Vec3f A = P + E;
-    Vec3f dirUp = A - P;
-    PORT_TEMP0(RayQuery, q1);
-    PORT_TEMP0(RayQuery, q2);
-    SegQueryInit(&q1, P, dirUp, lbl_8034660C[0], lbl_80346614[0]);
-    Vec3f B = P - E;
-    Vec3f dirDown = B - P;
-    SegQueryInit(&q2, P, dirDown, lbl_8034660C[0], lbl_80346614[0]);
-    PORT_TEMP0(HitRec, h1);
-    PORT_TEMP0(HitRec, h2);
-    h1.sub = 0; h1.surf = 0xff; h1.pos.y = lbl_80346618[0];
-    h2.sub = 0; h2.surf = 0xff; h2.pos.y = lbl_80346618[0];
+#ifdef TAK2_HOST
+typedef __SIZE_TYPE__ SizeT;
+#else
+typedef unsigned SizeT;
+#endif
+struct Pool;
+struct Mark;
+struct Chunk {
+    GP(Pool) pool;
+    S32 prev, self, end;
+    Chunk() {}
+    virtual ~Chunk();
+};
+struct Pool {
+    GP(char) base;
+    S32 f4;
+    S32 size;
+    S32 top;
+    S32 last;
+    S32 limit;
+    char pad[0x30 - 0x18];
+    GP(Mark) marks;
+    void* Alloc(unsigned n)
+    {
+        if ((unsigned)(top + n) >= (unsigned)limit) return 0;
+        Chunk* p = (Chunk*)(base + top);
+        p->prev = last;
+        last = top;
+        top = last + n;
+        p->self = top;
+        p->end = top;
+        return p;
+    }
+    void Free(Chunk* n)
+    {
+        if (n->end == top) {
+            last = n->prev;
+            if (last == -1) {
+                top = 0;
+            } else {
+                Chunk* p = (Chunk*)(base + last);
+                top = p->end;
+                p->self = top;
+            }
+        } else {
+            ((Chunk*)(base + n->self))->prev = n->prev;
+            if (n->prev != -1) ((Chunk*)(base + n->prev))->self = n->self;
+        }
+    }
+    void Rewind();
+};
+struct Mark {
+    GP(Chunk) node;
+    GP(Mark) prev;
+    GP(Mark) next;
+    S32 top;
+    S32 last;
+    void Clear()
+    {
+        node = 0;
+        prev = 0;
+        next = 0;
+        top = 0;
+        last = -1;
+    }
+    Mark() { Clear(); }
+};
+inline void Pool::Rewind()
+{
+    top = marks->top;
+    last = marks->last;
+    limit = size;
+}
+// Collision query classes: CStageEntity <- CQuery <- CQuerySeg (segment). Vtable pointers are plain members here.
+struct Obj;
+struct Id16 { S32 w[4]; };
+struct Flags { U32 v; Flags() {} Flags(const Flags& o) : v(o.v) {}
+    Flags& operator=(const Flags& o) { v = o.v; return *this; }
+    void operator|=(const Flags& o) { v |= o.v; }
+    Flags operator|(const Flags& o) const { Flags r(*this); r.v |= o.v; return r; } };
+struct Prim;
+struct Ray;
+static inline void ZeroVec(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+extern "C" {
+extern Id16 lbl_803C5C9C;
+extern Flags lbl_80405BBC, lbl_80405BEC, lbl_80405BC8, lbl_80405BC0;
+extern const U32 lbl_80406FAC, lbl_80406FBC, lbl_80406FC0, lbl_80406FC4, lbl_80406FCC, lbl_80406FD0, lbl_80406FD4, lbl_80406FD8;
+extern char lbl_80381640[], lbl_8037FC10[], lbl_80384B70[], lbl_80344E68[], lbl_80344E50[];
+}
+struct StageEntity {
+    Id16 id;
+    Flags f10, f14, f18, f1c, f20;
+    S32 f24;
+    GP(Obj) f28;
+    GP(void) f2c;
+    GP(char) vt;
+    StageEntity(const Id16& i) {
+        vt = lbl_80381640;
+        id = i;
+        f10 = lbl_80405BBC;
+        f14 = lbl_80405BEC;
+        f18 = lbl_80405BBC;
+        f1c = lbl_80405BBC;
+        f20 = lbl_80405BBC;
+        f24 = 1;
+        f28 = 0;
+        f2c = 0;
+    }
+};
+struct Filter {
+    GP(char) vt;
+    GP(Ray) ray;
+    Filter() { vt = lbl_80344E68; ray = 0; }
+    void SetRay(Ray* r) { ray = r; }
+};
+struct Targets : Chunk {
+    char p14[4];
+    S32 count; S32 f1c; GP(GP(Obj)) ids;
+};
+struct Query;
+struct QueryVt : StageEntity {
+    QueryVt(const Id16& i) : StageEntity(i) { vt = lbl_8037FC10; }
+};
+struct Query : QueryVt {
+    S32 f34;
+    Filter filter;
+    GP(Targets) targets;
+    S32 owns;
+    Mark mark;
+    Query(const Id16& i) : QueryVt(i) {
+        f10 |= lbl_80405BC8;
+        targets = 0;
+        owns = 0;
+        f24 = 1;
+        f28 = 0;
+        f34 = 0;
+    }
+    void SetTargets() {
+        if (targets == 0) {
+            f24 = 0;
+            f28 = 0;
+            return;
+        }
+        int n = targets->count;
+        if (n > 1) {
+            f24 = 1;
+        } else {
+            f24 = 0;
+            if (n == 1) f28 = targets->ids[0];
+            else f28 = 0;
+        }
+    }
+};
+struct Bits {
+    U32 v;
+    Bits() {}
+    void Set(U32 x, U32 mask) { v = (v & ~mask) | (x & mask); }
+    static U32 Mix(U32 f, U32 x, U32 mask) { return (f & ~mask) | (x & mask); }
+};
+struct Ray {
+    S32 type;
+    Vec3f start, dir;
+    Bits flags;
+    F32 t0, t1, t;
+    GP(Prim) prim;
+    S32 f30;
+    Ray() {
+        type = 1;
+        ZeroVec(start);
+        dir.Set(1.0f, 0.0f, 0.0f);
+        t0 = 0.0f;
+        t1 = 1.0f;
+        f30 = 0;
+        flags.v = Bits::Mix(Bits::Mix(Bits::Mix(0, lbl_80406FBC, lbl_80406FD4), lbl_80406FAC, lbl_80406FD0), lbl_80406FC0, lbl_80406FD8);
+    }
+    void SetSeg(const Vec3f& a, const Vec3f& b) { start = a; dir = b - a; }
+    void SetMode(U32 k) { flags.v = (flags.v & ~lbl_80406FD8) | (k & lbl_80406FD8); }
+    Vec3f& Start() { return start; }
+};
+struct SegQueryVt : Query {
+    SegQueryVt(const Id16& i) : Query(i) { vt = lbl_80384B70; }
+};
+struct SegQuery : SegQueryVt {
+    Ray ray;
+    Ray& GetRay() { return ray; }
+    SegQuery(const Id16& i = lbl_803C5C9C) : SegQueryVt(i) {
+        f24 = 0;
+        f34 = 1;
+        f2c = &ray;
+        filter.SetRay(&ray);
+        SetTargets();
+    }
+    void Destroy(int) asm("fn_8002E9AC");         // destructor
+};
+struct Result {
+    GP(Pool) pool;
+    S32 prev, self, end;
+    GP(void) vt;
+    GP(char) hits;
+    void* operator new(SizeT n) { return ::operator new(n); }
+    void* operator new(SizeT n, Pool* p) throw() { return p->Alloc(n); }
+    Result(Pool* p) { vt = lbl_80344E50; pool = p; hits = 0; }
+};
+static inline Result* NewResult(Pool* p) { if (p) return new (p) Result(p); return new Result(p); }
+static inline void Dtor(Result* n, int f) { PORT_FNAT(void, (void*, int), n->vt, 0xc)((char*)n + PORT_F(S16, n->vt, 8), f); }
+static inline void Delete(Result* n)
+{
+    if (n->pool) {
+        Dtor(n, 2);
+        n->pool->Free((Chunk*)n);
+    } else
+        Dtor(n, 3);
+}
+
+struct Index24 { U8 b[3]; int Get() const { return b[0] | (b[1] << 8) | (b[2] << 16); } };
+static inline Vec3f operator-(const Vec3f& v) { return Vec3f(-v.x, -v.y, -v.z); }
+struct Tri {
+    char p0[4];
+    U16 mat;
+    U8 surf;
+    char p7;
+    Vec3f normal;
+    char p14[0x1f - 0x14];
+    U8 table;
+    Index24 color;
+    U8 shade;
+    Vec3f Normal() const { return normal; }
+    int HasColor() const { int r = 1; if (shade == 0) r = 0; return r; }
+    Vec3f Color() const;
+    float Shade() const { return (float)(shade - 1) * (1.0f / 254.0f); }
+};
+extern "C" GP(Vec3f) lbl_803A85F4[];           // vertex colour tables
+inline Vec3f Tri::Color() const { return lbl_803A85F4[table][color.Get()]; }
+struct TriHit { GP(Tri) tri; Vec3f pos; };
+struct Surface { char p0[0x58]; U16 mat; U8 surf; };
+struct Prim {
+    char p0[0x14];
+    S32 type;
+    char p18[4];
+    GP(Surface) surface;
+    char p20[0x34 - 0x20];
+    TriHit tri;
+    char p44[0x64 - 0x44];
+    Vec3f pos4, nrm4;
+    Vec3f pos1, nrm1;
+    TriHit* GetTri() { TriHit* r = &tri; if (!tri.tri) r = 0; return r; }
+};
+struct TypeId { U32 value, mask; };
+struct SurfMap {
+    virtual void S0(); virtual void S1(); virtual void S2(); virtual void S3(); virtual void S4();
+    virtual void S5(); virtual void S6(); virtual void S7(); virtual void S8(); virtual void S9();
+    virtual void S10();
+    virtual int Find(const Vec3f& p, const Vec3f& dir, int);
+};
+struct ObjInfo { U16 f0, flags; };
+struct Obj {
+    U32 type; char p4[0x80 - 4];
+    GP(ObjInfo) info;
+    char p84[0x98 - 0x84];
+    GP(SurfMap) surfaces;
+    char p9c[0x1fc - 0x9c];
+    S32 kind;
+    char p200[0x2a0 - 0x200];
+    Vec3f f2a0;
+};
+extern "C" TypeId lbl_803C5C6C[], lbl_803C5CFC[];
+static inline bool IsType(Obj* o, TypeId* t) { return (o->type & t->mask) == t->value; }
+struct Touch { char p0[0x1c]; GP(Prim) prim; char p20[8]; GP(Touch) next; bool Is(Prim* p) const { return prim == p; } };
+struct Hit { char p0[0x18]; GP(Obj) obj; GP(Touch) touches; char p20[8]; GP(Hit) next;
+};
+struct HitRec {
+    GP(Obj) obj;
+    GP(Obj) sub;
+    Vec3f pos, nrm;
+    S16 mat;
+    U8 surf;
+    F32 t;
+    GP(Prim) prim;
+    GP(Hit) owner;
+    S32 hasCol;
+    F32 shade;
+    Vec3f col;
+    HitRec() { sub = 0; }
+    Vec3f& Pos() { return pos; }
+    Vec3f& Col() { return col; }
+    Vec3f& Nrm() { return nrm; }
+    static Hit* FindOwner(Result* n, const Ray& r) {
+        for (Hit* x = (Hit*)(void*)n->hits; x; x = x->next)
+            for (Touch* y = x->touches; y; y = y->next)
+                if (y->prim == r.prim) return x;
+        return 0;
+    }
+    int Fill(Ray& r, Result* n) {
+        if (!n) { sub = 0; return 0; }
+        U32 mode = r.flags.v & lbl_80406FD8;
+        if (mode == lbl_80406FCC) {
+            int any = 1;
+            sub = 0;
+            if (!r.prim) any = 0;
+            return any;
+        }
+        if (mode == lbl_80406FC0) {
+            sub = 0;
+            return 1;
+        }
+        if (!r.prim) { sub = 0; return 0; }
+        owner = FindOwner(n, r);
+        obj = owner->obj;
+        t = r.t;
+        prim = r.prim;
+        Prim* p = prim;
+        switch (p->type) {
+        case 0: {
+            TriHit* m = p->GetTri();
+            sub = 0;
+            pos = m->pos;
+            nrm = m->tri->Normal();
+            mat = m->tri->mat;
+            surf = m->tri->surf;
+            if (m->tri->HasColor()) {
+                hasCol = 1;
+                col = m->tri->Color();
+                shade = m->tri->Shade();
+            } else {
+                ZeroVec(Col());
+                shade = 0.0f;
+                hasCol = 0;
+            }
+            break;
+        }
+        case 1:
+            pos = p->pos1;
+            nrm = p->nrm1;
+            if (IsType(obj, lbl_803C5C6C)) {
+                Surface* s = p->surface;
+                sub = 0;
+                mat = s->mat;
+                surf = s->surf;
+            } else if (IsType(obj, lbl_803C5CFC)) {
+                sub = obj;
+                mat = -1;
+                SurfMap* sm = sub->surfaces;
+                if (!sm) surf = 0xff;
+                else surf = sm->Find(pos, -Nrm(), -1);
+            } else {
+                sub = 0;
+                mat = -1;
+                surf = 0xff;
+            }
+            break;
+        case 4:
+            pos = p->pos4;
+            nrm = p->nrm4;
+            sub = 0;
+            mat = -1;
+            surf = 0xff;
+            break;
+        }
+        return 1;
+    }
+};
+struct Engine;
+extern "C" {
+extern GP(Engine) lbl_80405750;
+void fn_8021D378(Engine*, Result*, Pool*, Query*);
+}
+struct Engine {
+    S32 f0;
+    Pool pool;
+    Result* Find(Query* q)
+    {
+        Pool* p = &pool;
+        Result* n = NewResult(p);
+        if (!n) return 0;
+        fn_8021D378(this, n, p, q);
+        if (!n->hits) {
+            Delete(n);
+            n = 0;
+        }
+        return n;
+    }
+};
+static inline int Cast(SegQuery& q, HitRec& h) { return h.Fill(q.GetRay(), lbl_80405750->Find(&q)); }
+
+extern "C" {
+char* fn_801D5FBC(void*, void*, int);      // script object argument
+void fn_802AB5A4(void*, void*, float);     // script return: float
+void fn_802AB564(void*, void*, int);       // script return: int
+int fn_8021D2EC(Engine*, unsigned, int);   // switches a collision layer on or off
+}
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+static inline void ReturnVec(void* a, void* b, const Vec3f& v)
+{
+    fn_802AB5A4(a, b, v.x);
+    fn_802AB5A4(a, b, v.y);
+    fn_802AB5A4(a, b, v.z);
+}
+static inline void ReturnNeg(void* a, void* b, const Vec3f& v)
+{
+    fn_802AB5A4(a, b, -v.x);
+    fn_802AB5A4(a, b, -v.y);
+    fn_802AB5A4(a, b, -v.z);
+}
+struct Actor { char p0[0x34]; Vec3f pos; };
+
+// Script (object): cast a vertical segment 16 units up and one 16 units down from the object and
+// return the closer hit that has a surface: -colour (3 floats), point (3 floats), found flag.
+extern "C" void fn_80010A48(void* a, void* b)
+{
+    Actor* o = (Actor*)fn_801D5FBC(a, b, 0);
+    lbl_80405750->pool.Rewind();
+    Vec3f up(0.0f, 16.0f, 0.0f);
+    SegQuery q1;
+    SegQuery q2;
+    q1.GetRay().SetSeg(o->pos, o->pos + up);
+    q2.GetRay().SetSeg(o->pos, o->pos - up);
+    q1.f14 = lbl_80405BC0;
+    q2.f14 = lbl_80405BC0;
+    q1.GetRay().SetMode(0x10);
+    q2.GetRay().SetMode(0x10);
+    HitRec h1;
+    HitRec h2;
+    SetY(h1.pos, -10000.0f);
+    h1.surf = 0xff;
+    SetY(h2.pos, -10000.0f);
+    h2.surf = 0xff;
+    lbl_80405750->pool.Rewind();
     fn_8021D2EC(lbl_80405750, 0, 0);
     fn_8021D2EC(lbl_80405750, 1, 1);
-    char* n1 = SegQueryCast(&q1);
-    if (!n1) h1.sub = 0;
-    else HitFill(&q1, n1, &h1);
-    char* n2 = SegQueryCast(&q2);
-    if (!n2) h2.sub = 0;
-    else HitFill(&q2, n2, &h2);
+    Cast(q1, h1);
+    Cast(q2, h2);
     fn_8021D2EC(lbl_80405750, 1, 0);
     fn_8021D2EC(lbl_80405750, 0, 1);
-    if (h2.sub) h2.surf = 0xff;
     if (h1.sub) h1.surf = 0xff;
-    HitRec* best;
-    if (h1.surf == 0xff) {
-        best = &h2;
-    } else if (h2.surf == 0xff) {
-        best = &h1;
-    } else {
-        best = &h2;                       // ties keep the downward hit, NaN takes the upward one
-        if (!OGe(h1.t, h2.t)) best = &h1;
-    }
-    if (best->surf == 0xff) {
-        float z = lbl_8034660C[0];
-        fn_802AB5A4(a, b, z); fn_802AB5A4(a, b, z); fn_802AB5A4(a, b, z);
-        fn_802AB5A4(a, b, z); fn_802AB5A4(a, b, z); fn_802AB5A4(a, b, z);
+    if (h2.sub) h2.surf = 0xff;
+    HitRec* h;
+    if (h1.surf == 0xff) h = &h2;
+    else if (h2.surf == 0xff) h = &h1;
+    else if (!(h1.t >= h2.t)) h = &h1;                     // ties keep the downward hit
+    else h = &h2;
+    if (h->surf == 0xff) {
+        fn_802AB5A4(a, b, 0.0f);
+        fn_802AB5A4(a, b, 0.0f);
+        fn_802AB5A4(a, b, 0.0f);
+        fn_802AB5A4(a, b, 0.0f);
+        fn_802AB5A4(a, b, 0.0f);
+        fn_802AB5A4(a, b, 0.0f);
         fn_802AB564(a, b, 0);
     } else {
-        fn_802AB5A4(a, b, -best->col.x);
-        fn_802AB5A4(a, b, -best->col.y);
-        fn_802AB5A4(a, b, -best->col.z);
-        fn_802AB5A4(a, b, best->pos.x);
-        fn_802AB5A4(a, b, best->pos.y);
-        fn_802AB5A4(a, b, best->pos.z);
+        ReturnNeg(a, b, h->col);
+        ReturnVec(a, b, h->pos);
         fn_802AB564(a, b, 1);
     }
-    fn_8002E9AC(&q2, 2);
-    fn_8002E9AC(&q1, 2);
+    q2.Destroy(2);
+    q1.Destroy(2);
 }

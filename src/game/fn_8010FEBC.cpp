@@ -9,38 +9,53 @@
 // ppcdiff-run: --sane PPC_POKE=a1+0x334=0,a1+0x148=0x3f800000,a1+0x25c=0x92100000,0x92100000=0xc0000000 PPC_ARGS=f1=1.5
 // ppcdiff-run: --sane PPC_POKE=a1+0x334=0,a1+0x148=0x3f800000,a1+0x25c=0x92100000,0x92100000=0xbf000000 PPC_ARGS=f1=3.0
 // ppcdiff-run: --sane PPC_POKE=a1+0x334=0,a1+0x148=0x3f800000,a1+0x25c=0x92100000,0x92100000=0xc0000000 PPC_ARGS=f1=0.5
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-#include "game/fcmp.h"
-extern "C" {
-float fn_8018CF54(float);                // sqrt
-}
-// Sibling of fn_8010FC70: move the high x side of the player's bounds (centre +0x334, extents +0x13c / +0x148) to
-// x, clamped against +0 of the body box, then rebuild centre, half extents, their
-// negation and the half diagonal. Returns the resulting side.
-extern "C" float fn_8010FEBC(char* s, float x)
-{
-    float cx = F(F32, s, 0x334), cy = F(F32, s, 0x338), cz = F(F32, s, 0x33c);
-    float lx = cx + F(F32, s, 0x13c), ly = cy + F(F32, s, 0x140), lz = cz + F(F32, s, 0x144);
-    float hx = cx + F(F32, s, 0x148), hy = cy + F(F32, s, 0x14c), hz = cz + F(F32, s, 0x150);
-    if (OGe(x, hx)) {
-        hx = x;
-    } else {
-        float m = F(F32, F(GP(char), s, 0x25c), 0);
-        if (OGe(x, m)) hx = x;
-        else if (OLt(hx, m)) return hx;
-        else hx = m;
+#include "math/vec.h"
+static inline float X(const Vec3f& v) { return v.x; }
+static inline void SetX(Vec3f& v, float k) { v.x = k; }
+static inline Vec3f Neg(const Vec3f& v) { return Vec3f(-v.x, -v.y, -v.z); }
+struct Aabb {
+    Vec3f lo, hi;
+    void At(const Vec3f& p, Vec3f& a, Vec3f& b) const { a = p + lo; b = p + hi; }
+};
+// Collision box: symmetric bounds and the length of the half size.
+struct Box {
+    S32 kind;
+    Aabb b;
+    F32 radius;
+    void UpdateRadius() { radius = b.hi.Length(); }
+};
+// Room the body has around the player's position.
+struct Extents {
+    F32 halfWidth, zMax, zMin, yMax, yMin;
+};
+struct Player {
+    char p0[0x138];
+    Box box;                             // +0x138
+    char p158[0x25c - 0x158];
+    GP(Extents) ext;                     // +0x25c
+    char p260[0x334 - 0x260];
+    Vec3f pos;                           // +0x334
+    void Bounds(Vec3f& a, Vec3f& b) const { const Aabb& c = box.b; c.At(pos, a, b); }
+    // recentres on the bounds
+    void SetBounds(const Vec3f& a, const Vec3f& b) {
+        pos = (a + b) * 0.5f;
+        box.b.hi = (b - a) * 0.5f;
+        box.b.lo = Neg(box.b.hi);
+        box.UpdateRadius();
     }
-    F(F32, s, 0x334) = (lx + hx) * 0.5f;
-    F(F32, s, 0x338) = (ly + hy) * 0.5f;
-    F(F32, s, 0x33c) = (lz + hz) * 0.5f;
-    float ex = (hx - lx) * 0.5f, ey = (hy - ly) * 0.5f, ez = (hz - lz) * 0.5f;
-    F(F32, s, 0x148) = ex;
-    F(F32, s, 0x14c) = ey;
-    F(F32, s, 0x150) = ez;
-    F(F32, s, 0x13c) = -ex;
-    F(F32, s, 0x140) = -ey;
-    F(F32, s, 0x144) = -ez;
-    F(F32, s, 0x154) = fn_8018CF54(ex * ex + ey * ey + ez * ez);
-    return hx;
+};
+// Moves the high x side of the player's bounds to k, limited by the body extents, and returns the resulting side.
+extern "C" float fn_8010FEBC(Player* s, float k)
+{
+    Vec3f lo, hi;
+    s->Bounds(lo, hi);
+    if (!(k >= X(hi)) && !(k >= s->ext->halfWidth)) {
+        if (X(hi) < s->ext->halfWidth) return X(hi);
+        SetX(hi, s->ext->halfWidth);
+    } else {
+        SetX(hi, k);
+    }
+    s->SetBounds(lo, hi);
+    return X(hi);
 }

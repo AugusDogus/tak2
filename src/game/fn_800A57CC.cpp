@@ -1,83 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "math/vec.h"
-#include "game/fcmp.h"
-#include "game/vtab.h"
-extern "C" {
-extern char lbl_8035A654[], lbl_8035A664[], lbl_8035A674[];   // "bridge_creak1..3"
-extern char lbl_8035A684[];              // "Playing Sound: "
-extern char lbl_8035A694[];              // "bridge_creak"
-void fn_800A3A40(char*);
-void fn_800A447C(char*, char*, int);
-void fn_801B77D8(char*, ...);            // debug print
-}
-struct Snd {
-    char pad[0xc];
-    VS1(a)
-    virtual void Play(const char* name);                 // +0x10
-    VS1(b)
-    virtual void PlayAt(const char* name, Vec3f* off);   // +0x20
-    VS3(c)
-    virtual S32 Playing(const char* name);               // +0x40
-};
-static inline float Fabs(float f)
-{
-    union { float f; unsigned u; } b;   // a host local: plain type (U32 is the big-endian guest type)
-    b.f = f;
-    b.u &= 0x7fffffffu;
-    return b.f;
-}
-static inline bool Small(float x) { return !OGe(Fabs(x), 0.001f); }
-// Sprung platform step (active while the top bit of p+0x768 is set, dt != 0). A fast-moving side (speed p+0x4a0 of the
-// side picked by p+0x40c) starts the creak sound unless one of the three creaks already plays (at the rider p+0x410
-// when there is one). Both spring blocks (0x90 bytes at p+0x448) are stepped on their two axes; a riderless platform
-// whose springs are at rest (positions on target, velocities zero, and p+0x568 / +0x56c zero) is snapped to rest and
-// put to sleep.
-extern "C" void fn_800A57CC(char* p, float dt)
-{
-    if (F(S32, p, 0x768) >= 0)
-        return;
-    if (dt == 0.0f)
-        return;
-    S32 side = OLe(F(F32, p, 0x40c), 0.5f) ? 1 : 0;
-    if (!OLe(Fabs(F(F32, p + side * 0x90, 0x4a0)), 2.5f)) {
-        if (!F(GP(Snd), p, 0xa8)->Playing(lbl_8035A654) && !F(GP(Snd), p, 0xa8)->Playing(lbl_8035A664) && !F(GP(Snd), p, 0xa8)->Playing(lbl_8035A674)) {
-            fn_801B77D8(lbl_8035A684);
-            char* rider = F(GP(char), p, 0x410);
-            if (rider != 0) {
-                PORT_TEMP(Vec3f, d)(F(F32, rider, 0x34) - F(F32, p, 0x34), F(F32, rider, 0x38) - F(F32, p, 0x38), F(F32, rider, 0x3c) - F(F32, p, 0x3c));
-                F(GP(Snd), p, 0xa8)->PlayAt(lbl_8035A694, &d);
-            } else {
-                F(GP(Snd), p, 0xa8)->Play(lbl_8035A694);
-            }
-        }
-    }
-    for (int a = 0; a <= 1; a++) {
-        char* e = p + 0x448 + a * 0x90;
-        for (int b = 0; b <= 1; b++)
-            fn_800A447C(p, e, b);
-        if (F(GP(char), p, 0x410) != 0)
-            continue;
-        if (!(Small(F(F32, e, 0x40) - F(F32, e, 0x30)) && Small(F(F32, e, 0x48)) && Small(F(F32, e, 0x50) - F(F32, e, 0x38)) && Small(F(F32, e, 0x58)) &&
-              Small(F(F32, e, 0x44) - F(F32, e, 0x34)) && Small(F(F32, e, 0x4c)) && Small(F(F32, e, 0x54) - F(F32, e, 0x3c)) && Small(F(F32, e, 0x5c)) &&
-              Small(F(F32, p, 0x568)) && Small(F(F32, p, 0x56c))))
-            continue;
-        for (int j = 0; j < 2; j++) {
-            F(F32, e, 0x40 + j * 4) = F(F32, e, 0x30 + j * 4);
-            F(F32, e, 0x60 + j * 4) = F(F32, e, 0x30 + j * 4);
-            F(F32, e, 0x48 + j * 4) = 0.0f;
-            F(F32, e, 0x50 + j * 4) = F(F32, e, 0x38 + j * 4);
-            F(F32, e, 0x68 + j * 4) = F(F32, e, 0x38 + j * 4);
-            F(F32, e, 0x58 + j * 4) = 0.0f;
-        }
-        F(F32, p, 0x568) = 0.0f;
-        F(F32, p, 0x56c) = 0.0f;
-        F(F32, p, 0x40c) = 0.0f;
-        fn_800A3A40(p);
-        F(S32, p, 0x414) = 0;
-        F(U32, p, 0x768) = F(U32, p, 0x768) & 0x7fffffffu;
-    }
-}
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.016 PPC_POKE=a1+0x768=1
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.0 PPC_POKE=a1+0x768=0x80000000
 // ppcdiff-run: PPC_VRET=0 PPC_ARGS=a1=0x92500000,f1=0.016 PPC_POKE=a1+0x768=0x80000001,a1+0xa8=0x92600000,a1+0x410=0,a1+0x40c=0x3f4ccccd,a1+0x4a0=0xc0400000,a1+0x530=0xc0400000,a1+0x568=0x3f800000,a1+0x56c=0x3f800000,a1+0x478=0xbfb1d33b,a1+0x488=0xbf63a675,a1+0x47c=0x3f8a4da7,a1+0x48c=0x3f8a4da7,a1+0x480=0xbf9039f5,a1+0x498=0xbf9039f5,a1+0x484=0x3f7e0bf7,a1+0x49c=0x3f7e0bf7,a1+0x490=0x00000000,a1+0x494=0x00000000,a1+0x4a0=0xc0400000,a1+0x4a4=0x00000000,a1+0x508=0x3fdf89e4,a1+0x518=0x3fdf89e4,a1+0x50c=0x3ed9c915,a1+0x51c=0x3ed9c915,a1+0x510=0xbffea9b4,a1+0x528=0xbffea9b4,a1+0x514=0xbf649519,a1+0x52c=0xbf649519,a1+0x520=0x00000000,a1+0x524=0x00000000,a1+0x530=0xc0400000,a1+0x534=0x00000000
@@ -120,3 +40,97 @@ extern "C" void fn_800A57CC(char* p, float dt)
 // ppcdiff-run: PPC_VRET=1 PPC_ARGS=a1=0x92500000,f1=0.016 PPC_POKE=a1+0x768=0x80000001,a1+0xa8=0x92600000,a1+0x410=0x92610000,a1+0x40c=0x3e4ccccd,a1+0x4a0=0x40400000,a1+0x530=0x3f800000,a1+0x568=0x00000000,a1+0x56c=0x00000000,a1+0x478=0x3cd04ab6,a1+0x488=0x3cd04ab6,a1+0x47c=0x3f976b5e,a1+0x48c=0x3f976b5e,a1+0x480=0x3d5e5acc,a1+0x498=0x3d5e5acc,a1+0x484=0x3f0b2750,a1+0x49c=0x3f0b2750,a1+0x490=0x00000000,a1+0x494=0x00000000,a1+0x4a0=0x00000000,a1+0x4a4=0x00000000,a1+0x508=0x3fd16334,a1+0x518=0x3fd16334,a1+0x50c=0xbf30dac4,a1+0x51c=0xbf30dac4,a1+0x510=0x3d9db267,a1+0x528=0x3d9db267,a1+0x514=0x3fd8f4b7,a1+0x52c=0x3fd8f4b7,a1+0x520=0x00000000,a1+0x524=0x00000000,a1+0x530=0x00000000,a1+0x534=0x3f000000
 // ppcdiff-run: PPC_VRET=0 PPC_ARGS=a1=0x92500000,f1=0.016 PPC_POKE=a1+0x768=0x80000001,a1+0xa8=0x92600000,a1+0x410=0,a1+0x40c=0x3e4ccccd,a1+0x4a0=0x40400000,a1+0x530=0x40400000,a1+0x568=0x00000000,a1+0x56c=0x00000000,a1+0x478=0x3f931a62,a1+0x488=0x3f931a62,a1+0x47c=0xbe124e78,a1+0x48c=0xbe124e78,a1+0x480=0x3f84c58f,a1+0x498=0x3f84c58f,a1+0x484=0x3f88b32d,a1+0x49c=0x3f88b32d,a1+0x490=0x00000000,a1+0x494=0x00000000,a1+0x4a0=0x00000000,a1+0x4a4=0x00000000,a1+0x508=0xbfd48825,a1+0x518=0xbfd48825,a1+0x50c=0xbef2aa9c,a1+0x51c=0xbef2aa9c,a1+0x510=0xbf546be0,a1+0x528=0xbf546be0,a1+0x514=0x3fb0e052,a1+0x52c=0x3fb0e052,a1+0x520=0x00000000,a1+0x524=0x00000000,a1+0x530=0x00000000,a1+0x534=0x00000000
 // ppcdiff-run: PPC_VRET=1 PPC_ARGS=a1=0x92500000,f1=0.016 PPC_POKE=a1+0x768=0x80000001,a1+0xa8=0x92600000,a1+0x410=0,a1+0x40c=0x3f4ccccd,a1+0x4a0=0x40400000,a1+0x530=0x40400000,a1+0x568=0x00000000,a1+0x56c=0x3f800000,a1+0x478=0x3fa6b406,a1+0x488=0x3fa6b406,a1+0x47c=0xbf775389,a1+0x48c=0xbf775389,a1+0x480=0x3fa5cd1f,a1+0x498=0x3fa5cd1f,a1+0x484=0xbfeb8a3a,a1+0x49c=0xbfeb8a3a,a1+0x490=0x00000000,a1+0x494=0x00000000,a1+0x4a0=0x40400000,a1+0x4a4=0x00000000,a1+0x508=0xbf7f82bc,a1+0x518=0xbf7f82bc,a1+0x50c=0x3fcbd6eb,a1+0x51c=0x3fcbd6eb,a1+0x510=0xbe741def,a1+0x528=0xbe741def,a1+0x514=0xbf92a3f8,a1+0x52c=0xbf92a3f8,a1+0x520=0x00000000,a1+0x524=0x00000000,a1+0x530=0x40400000,a1+0x534=0x00000000
+#include "port/types.h"
+#include "math/vec.h"
+#include "game/vtab.h"
+struct Sound {
+    char pad[0xc];
+    VS1(a)
+    virtual void Play(const char* name);                 // +0x10
+    VS1(b)
+    virtual void PlayAt(const char* name, const Vec3f& off);   // +0x20
+    VS3(c)
+    virtual int Playing(const char* name);               // +0x40
+};
+// One end of a dangling prop. Every F32 pair holds the values of the two sides.
+struct Joint {
+    Vec3f a, b, c, d;
+    F32 swingRest[2], twistRest[2];
+    F32 swing[2], swingVel[2], twist[2], twistVel[2];
+    F32 swingGoal[2], twistGoal[2];
+    F32 oldSwing[2], oldSwingVel[2], oldTwist[2], oldTwistVel[2];
+};
+struct Actor { char p0[0x34]; Vec3f pos; };
+struct Dangle {
+    char p0[0x34];
+    Vec3f pos;
+    char p40[0xa8 - 0x40];
+    GP(Sound) sound;
+    char pac[0x40c - 0xac];
+    F32 t;
+    GP(Actor) user;
+    GP(Actor) lastUser;
+    char p418[0x448 - 0x418];
+    Joint joints[2];
+    F32 sway, swayVel, oldSway, oldSwayVel;
+    char p578[0x764 - 0x578];
+    F32 windScale;
+    U32 active : 1, windy : 1, rest : 30;
+    int Side() { return t <= 0.5f; }
+    const Vec3f& Pos() const { return pos; }
+    void SetActive(int v) { active = v; }
+};
+extern "C" {
+void fn_800A3A40(Dangle*);
+void fn_800A447C(Dangle*, Joint*, int);
+int fn_801B77D8(const char*, ...);            // debug print
+}
+// After a spring step over dt (only while active): a fast twisting joint starts the creak sound unless one of the
+// three creaks already plays (at the user when there is one). Then both joints are updated on their two sides; when
+// nobody holds the prop and a joint is at rest, it is snapped to its rest values and the prop goes to sleep.
+extern "C" void fn_800A57CC(Dangle* p, float dt)
+{
+    if (!p->active || dt == 0.0f)
+        return;
+    Joint* far = &p->joints[p->Side()];
+    if (!(__builtin_fabsf(far->twistVel[0]) <= 2.5f)) {
+        if (!p->sound->Playing("bridge_creak1") && !p->sound->Playing("bridge_creak2") && !p->sound->Playing("bridge_creak3")) {
+            fn_801B77D8("Playing Sound: ");
+            if (p->user)
+                p->sound->PlayAt("bridge_creak", p->user->pos - p->Pos());
+            else
+                p->sound->Play("bridge_creak");
+        }
+    }
+    for (int i = 0; i <= 1; i++) {
+        Joint* j = &p->joints[i];
+        int k;
+        for (k = 0; k <= 1; k++)
+            fn_800A447C(p, j, k);
+        if (!p->user && !(__builtin_fabsf(j->swing[0] - j->swingRest[0]) >= 0.001f)
+            && !(__builtin_fabsf(j->swingVel[0]) >= 0.001f)
+            && !(__builtin_fabsf(j->twist[0] - j->twistRest[0]) >= 0.001f)
+            && !(__builtin_fabsf(j->twistVel[0]) >= 0.001f)
+            && !(__builtin_fabsf(j->swing[1] - j->swingRest[1]) >= 0.001f)
+            && !(__builtin_fabsf(j->swingVel[1]) >= 0.001f)
+            && !(__builtin_fabsf(j->twist[1] - j->twistRest[1]) >= 0.001f)
+            && !(__builtin_fabsf(j->twistVel[1]) >= 0.001f)
+            && !(__builtin_fabsf(p->sway) >= 0.001f)
+            && !(__builtin_fabsf(p->swayVel) >= 0.001f)) {
+            for (k = 0; k <= 1; k++) {
+                j->swing[k] = j->swingRest[k];
+                j->swingGoal[k] = j->swingRest[k];
+                j->swingVel[k] = 0.0f;
+                j->twist[k] = j->twistRest[k];
+                j->twistGoal[k] = j->twistRest[k];
+                j->twistVel[k] = 0.0f;
+            }
+            p->sway = 0.0f;
+            p->swayVel = 0.0f;
+            p->t = 0.0f;
+            fn_800A3A40(p);
+            p->lastUser = 0;
+            p->SetActive(0);
+        }
+    }
+}

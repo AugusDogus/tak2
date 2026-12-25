@@ -1,77 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "math/vec.h"
-#include "game/fcmp.h"
-extern "C" {
-float fn_8018C46C(float);                // exp
-float fn_8018CF54(float);                // sqrt
-}
-static inline unsigned Exp(float f) { return (*(unsigned*)&f >> 23) & 0xff; }
-static inline bool Tiny(float a, float b)
-{
-    unsigned e = Exp(a);
-    if (e == 0)
-        return true;
-    return Exp(b) >= e + 0x7f;
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-static inline float Fabs(float f)
-{
-    union { float f; unsigned u; } b;   // a host local: plain type (U32 is the big-endian guest type)
-    b.f = f;
-    b.u &= 0x7fffffffu;
-    return b.f;
-}
-// Can the falling player still reach `tgt`? Fall time T from the height above the target (needs at least `minDrop`)
-// with gravity pl+0x2d4; horizontal travel in that time under air drag (time constant k = cfg+8): speed * k *
-// (1 - exp(-T/k)). True when the remaining distance is within the steering allowance (`rate` per second of the
-// undragged time, or `slack` beyond it), or when there is neither distance nor speed.
-extern "C" S32 fn_8010A4FC(char* s, Vec3f* tgt, float minDrop, float rate, float slack)
-{
-    if (OLe(minDrop, 0.0f) || OLe(rate, 0.0f) || OLt(slack, 0.0f))
-        return 0;
-    char* pl = F(GP(char), s, 0);
-    float vy = F(F32, pl, 0x68);
-    float g = F(F32, pl, 0x2d4);
-    float h = (F(F32, pl, 0x38) - tgt->y) + Mulf(vy, Mulf(vy, 0.5f)) / g;
-    if (OLt(h, minDrop))
-        return 0;
-    float rt = fn_8018CF54(Mulf(g + g, h));
-    pl = F(GP(char), s, 0);
-    float T = (vy + rt) / F(F32, pl, 0x2d4);
-    if (!OGe(T, 0.0f))
-        return 0;
-    float dx = tgt->x - F(F32, pl, 0x34), dz = tgt->z - F(F32, pl, 0x3c), dy = 0.0f;
-    float dist = fn_8018CF54(Mulf(dx, dx) + dy + Mulf(dz, dz));
-    float sp;
-    if (!Tiny(dist, 1.0f)) {
-        float inv = 1.0f / dist;
-        dx = Mulf(dx, inv);
-        dz = Mulf(dz, inv);
-        dy = Mulf(dy, inv);
-        pl = F(GP(char), s, 0);
-        sp = Mulf(dx, F(F32, pl, 0x64)) + Mulf(dy, F(F32, pl, 0x68)) + Mulf(dz, F(F32, pl, 0x6c));
-    } else {
-        pl = F(GP(char), s, 0);
-        float vx = F(F32, pl, 0x64), vz = F(F32, pl, 0x6c);
-        sp = fn_8018CF54(Mulf(vx, vx) + 0.0f + Mulf(vz, vz));
-        if (Tiny(sp, 1.0f))
-            return 1;
-    }
-    float e = fn_8018C46C(-T / F(F32, F(GP(char), F(GP(char), s, 0xf0), 0x12c), 8));
-    float q = Mulf(1.0f - e, F(F32, F(GP(char), F(GP(char), s, 0xf0), 0x12c), 8));
-    float tl = T - q;
-    float rem = dist - Mulf(sp, q);
-    if (!Tiny(tl, rem)) {
-        if (!OGt(Fabs(rem / tl), rate))
-            return 1;
-    }
-    return OLe(Fabs(rate * tl - rem), slack) ? 1 : 0;
-}
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92580000,f1=1.0,f2=2.0,f3=3.0 PPC_POKE=a1+0=0x92600000,a1+0xf0=0x92610000,0x9261012c=0x92620000,0x92620008=0x40000000,0x92600068=0x40400000,0x926002d4=0x411ccccd,0x92600038=0x40400000,0x92600034=0x3f800000,0x9260003c=0x40000000,0x92600064=0xc0377d92,0x9260006c=0x3fba2a65,a2+0=0xc00c815a,a2+4=0x00000000,a2+8=0x40ac24d1
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92580000,f1=0.0,f2=2.0,f3=-1.0 PPC_POKE=a1+0=0x92600000,a1+0xf0=0x92610000,0x9261012c=0x92620000,0x92620008=0x40000000,0x92600068=0x40400000,0x926002d4=0x411ccccd,0x92600038=0x40400000,0x92600034=0x3f800000,0x9260003c=0x40000000,0x92600064=0x3f8c0835,0x9260006c=0xbfd52399,a2+0=0x3e7bb621,a2+4=0x00000000,a2+8=0xc029f026
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92580000,f1=0.0,f2=0.0,f3=0.5 PPC_POKE=a1+0=0x92600000,a1+0xf0=0x92610000,0x9261012c=0x92620000,0x92620008=0x40000000,0x92600068=0x40400000,0x926002d4=0x411ccccd,0x92600038=0x40400000,0x92600034=0x3f800000,0x9260003c=0x40000000,0x92600064=0x3f8132fb,0x9260006c=0xc075396e,a2+0=0xc04af0b8,a2+4=0x00000000,a2+8=0xc02fb83e
@@ -112,3 +38,61 @@ extern "C" S32 fn_8010A4FC(char* s, Vec3f* tgt, float minDrop, float rate, float
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92580000,f1=0.0,f2=2.0,f3=3.0 PPC_POKE=a1+0=0x92600000,a1+0xf0=0x92610000,0x9261012c=0x92620000,0x92620008=0x3f000000,0x92600068=0x00000000,0x926002d4=0x411ccccd,0x92600038=0x3f000000,0x92600034=0x3f800000,0x9260003c=0x40000000,0x92600064=0x40445e5c,0x9260006c=0x3e83ff39,a2+0=0x3fef2b76,a2+4=0x00000000,a2+8=0xbde29ddc
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92580000,f1=1.0,f2=8.0,f3=3.0 PPC_POKE=a1+0=0x92600000,a1+0xf0=0x92610000,0x9261012c=0x92620000,0x92620008=0x3f000000,0x92600068=0x00000000,0x926002d4=0x411ccccd,0x92600038=0x40400000,0x92600034=0x3f800000,0x9260003c=0x40000000,0x92600064=0x406ca9bc,0x9260006c=0xbec85837,a2+0=0xc0534f24,a2+4=0x00000000,a2+8=0x405aecd8
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92580000,f1=0.0,f2=2.0,f3=0.5 PPC_POKE=a1+0=0x92600000,a1+0xf0=0x92610000,0x9261012c=0x92620000,0x92620008=0x3f000000,0x92600068=0x00000000,0x926002d4=0x41a00000,0x92600038=0x41200000,0x92600034=0x3f800000,0x9260003c=0x40000000,0x92600064=0xc01954ae,0x9260006c=0x3ee00122,a2+0=0xbf4c9648,a2+4=0x00000000,a2+8=0xc03e1353
+#include "port/types.h"
+#include "math/vec.h"
+extern "C" float fn_8018C46C(float);     // exp
+static inline void SetY(Vec3f& v, float k) { v.y = k; }
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
+struct Player {
+    char p0[0x34];
+    Vec3f pos;                           // +0x34
+    char p40[0x64 - 0x40];
+    Vec3f vel;                           // +0x64
+    char p70[0x2d4 - 0x70];
+    F32 gravity;                         // +0x2d4
+    char p2d8[0x374 - 0x2d8];
+    Vec3f airPos;                        // +0x374
+    char p380[0x3a4 - 0x380];
+    Vec3f airVel;                        // +0x3a4
+};
+struct AirDrag { char p0[8]; F32 lag; char pc[4]; F32 maxAccel; };
+struct Config { char p0[0x12c]; GP(AirDrag) drag; };
+struct Steer {
+    GP(Player) o;
+    char p4[0xf0 - 4];
+    GP(Config) cfg;                      // +0xf0
+    char pf4[0x15c - 0xf4];
+    Vec3f goal;                          // +0x15c
+    F32 scale;                           // +0x168
+    F32 yaw;
+    S32 active;                          // +0x170
+};
+// Can the falling player still reach the goal? True when the horizontal distance left after the fall (under air drag)
+// is within the steering allowance: rate per second of undragged time, or slack beyond it.
+extern "C" int fn_8010A4FC(Steer* s, Vec3f* goal, float minDrop, float rate, float slack)
+{
+    if (minDrop <= 0.0f || rate <= 0.0f || slack < 0.0f) return 0;
+    float vy = s->o->vel.y;
+    float h = s->o->pos.y - goal->y + 0.5f * vy * vy / s->o->gravity;
+    if (h < minDrop) return 0;
+    float t = (vy + fn_8018CF54(2.0f * s->o->gravity * h)) / s->o->gravity;
+    if (!(t >= 0.0f)) return 0;
+    Vec3f d(goal->x - s->o->pos.x, 0.0f, goal->z - s->o->pos.z);
+    float dist = d.Length();
+    float along;
+    if (!IsZero(dist, 1.0f)) {
+        d *= 1.0f / dist;
+        along = Dot(d, s->o->vel);
+    } else {
+        d.Set(s->o->vel.x, 0.0f, s->o->vel.z);
+        float len = d.Length();
+        along = len;
+        if (IsZero(len, 1.0f)) return 1;
+        d *= 1.0f / len;
+    }
+    float k = (1.0f - fn_8018C46C(-t / s->cfg->drag->lag)) * s->cfg->drag->lag;
+    float den = t - k;
+    float num = dist - along * k;
+    if (!IsZero(den, num) && !(__builtin_fabsf(num / den) > rate)) return 1;
+    return __builtin_fabsf(rate * den - num) <= slack;
+}

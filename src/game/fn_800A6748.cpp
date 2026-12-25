@@ -1,202 +1,4 @@
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-#include "math/vec.h"
-#include "game/vtab.h"
-#include "game/fcmp.h"
-struct Shape {
-    VS8(a) VS6(b)
-    virtual char* Box();                 // slot 14
-};
-extern "C" {
-extern char lbl_803D5340[];              // message hub
-extern char lbl_8035A8A8[];              // "teeter_thump"
-extern char lbl_8035A8B8[];              // "g_ttr_tottr3"
-extern char lbl_8035A8C8[];              // "g_ttr_tottr4"
-void fn_80206C10(void*, float);          // integrate rotation
-void fn_801E2C4C(void*, float);
-void fn_801C0BFC(char*, Vec3f*, int);    // sound at position; in a2=3
-void fn_801CA6EC(void*, int, void*, void*, void*);
-unsigned fn_801BC6C4(void);              // milliseconds
-float fn_8018D424(float);                // sin
-float fn_8018D25C(float);                // cos
-}
-static inline float Fabs(float x)
-{
-    unsigned b = *(unsigned*)&x & 0x7fffffffu;
-    return *(float*)&b;
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float t = a * b;
-    return t;
-}
-static inline float Clamp(float v, float lim)
-{
-    float r = -lim;
-    if (!OLe(v, -lim))
-        r = v;
-    return r;
-}
-// M = M * R (general term order of the original); the first element is passed in because the original folds the zeros
-// of R differently there.
-static inline void MulInto(char* m, const volatile F32* R, float first)
-{
-    float T[9];
-    T[0] = first;
-    for (int n = 1; n < 9; n++) {
-        int i = n / 3, j = n % 3;
-        T[n] = F(F32, m, (i * 3 + 2) * 4) * R[6 + j] + (F(F32, m, (i * 3) * 4) * R[j] + Mulf(F(F32, m, (i * 3 + 1) * 4), R[3 + j]));
-    }
-    for (int n = 0; n < 9; n++)
-        F(F32, m, n * 4) = T[n];
-}
-// the plank end hits the ground: thump at the end of the plank (half length from the box, along the body's z row)
-static inline void Thump(char* o, float sign)
-{
-    char* box = ((Shape*)(o + 0x190))->Box();
-    float e = F(F32, box, 0x1c);
-    if (sign < 0.0f)
-        e = -e;
-    F32 offs[3];
-    offs[0] = 0.0f; offs[1] = 0.0f; offs[2] = e;
-    const volatile F32* off = offs;
-    char* m = o + 0x40;
-    float a = Mulf(e, F(F32, m, 0x18)), b = Mulf(e, F(F32, m, 0x1c)), c = Mulf(e, F(F32, m, 0x20));
-    float ox = off[0];
-    float wz = ox * F(F32, m, 0x08) + c;
-    float wx = ox * F(F32, m, 0x00) + a;
-    float px = F(F32, o, 0x34) + wx;
-    float wy = ox * F(F32, m, 0x04) + b;
-    PORT_TEMP(Vec3f, P)(px, F(F32, o, 0x38) + wy, F(F32, o, 0x3c) + wz);
-    fn_801C0BFC(lbl_8035A8A8, &P, 0);
-    F(S32, o, 0x550) = 0;
-}
-// Teeter-totter per frame: angular velocity from the torque (o+0x53c / +0x544) clamped to +-o+0x50c, rotation
-// integrated and stopped at the tilt limits (o+0x4f8..+0x4fc, thump sound once per swing) and the twist limits
-// (o+0x500..+0x504), "tilted far" message once, creak sounds while moving, body matrix Rx * Ry * Rz rebuilt after a
-// stop, pivot point updated.
-extern "C" void fn_800A6748(char* o, float dt)
-{
-    if (F(S32, o, 0x250) == 0)
-        return;
-    float v = F(F32, o, 0x53c) * dt + F(F32, o, 0x540);
-    F(F32, o, 0x70) = v;
-    float lim = F(F32, o, 0x50c);
-    float r = Clamp(v, lim);
-    F(F32, o, 0x70) = r;
-    float r2 = lim;
-    if (!OGe(r, lim))
-        r2 = r;
-    v = F(F32, o, 0x544) * dt + F(F32, o, 0x548);
-    F(F32, o, 0x70) = r2;
-    F(F32, o, 0x78) = v;
-    r = Clamp(v, F(F32, o, 0x50c));
-    F(F32, o, 0x78) = r;
-    float l2 = F(F32, o, 0x50c);
-    r2 = l2;
-    if (!OGe(r, l2))
-        r2 = r;
-    F(F32, o, 0x78) = r2;
-    int dirty = 0;
-    fn_80206C10(o, dt);
-    float a = F(F32, o, 0x2a0);
-    if (!OGe(a, F(F32, o, 0x4f8))) {
-        dirty = 1;
-        F(F32, o, 0x2a0) = F(F32, o, 0x4f8);
-        F(F32, o, 0x70) = 0.0f;
-        if (F(S32, o, 0x550) != 0)
-            Thump(o, -1.0f);
-    } else if (!OLe(a, F(F32, o, 0x4fc))) {
-        dirty = 1;
-        F(F32, o, 0x2a0) = F(F32, o, 0x4fc);
-        F(F32, o, 0x70) = 0.0f;
-        if (F(S32, o, 0x550) != 0)
-            Thump(o, 1.0f);
-    }
-    float far = Fabs(F(F32, o, 0x508)) - Fabs(F(F32, o, 0x2a0));
-    if ((FcNan(far) || (double)far > 0.1745329) && F(S32, o, 0x560) == 0) {
-        fn_801CA6EC(lbl_803D5340, 0x20138, 0, o, o + 0x194);
-        F(S32, o, 0x560) = 1;
-    }
-    a = F(F32, o, 0x2a0);
-    float pa = F(F32, o, 0x554);
-    int same;
-    if (a == 0.0f || pa == 0.0f)
-        same = 1;
-    else if (!OGe(a, 0.0f) && !OGe(pa, 0.0f))
-        same = 1;
-    else if (OLe(a, 0.0f))
-        same = 0;
-    else
-        same = OGt(pa, 0.0f);
-    if (!same)
-        F(S32, o, 0x550) = 1;
-    {
-        U32 x = F(U32, o, 0x2a0), z = F(U32, o, 0x2a8), y = F(U32, o, 0x2a4);
-        F(U32, o, 0x554) = x;
-        F(U32, o, 0x55c) = z;
-        F(U32, o, 0x558) = y;
-    }
-    if (F(S32, o, 0x4ec) == 0) {
-        float z = F(F32, o, 0x2a8);
-        if (OLt(z, F(F32, o, 0x500))) {
-            F(F32, o, 0x2a8) = F(F32, o, 0x500);
-            dirty = 1;
-            F(F32, o, 0x78) = 0.0f;
-        } else if (!OLe(z, F(F32, o, 0x504))) {
-            F(F32, o, 0x2a8) = F(F32, o, 0x504);
-            dirty = 1;
-            F(F32, o, 0x78) = 0.0f;
-        }
-    }
-    float w = F(F32, o, 0x70);
-    if (OGt(w, 0.3f) || !OGe(w, -0.3f)) {
-        if (fn_801BC6C4() > (U32)(F(S32, o, 0x54c) + 0x514)) {
-            U32 now = fn_801BC6C4();
-            float ww = F(F32, o, 0x70);
-            F(U32, o, 0x54c) = now;
-            if (!OLe(ww, 0.0f))
-                fn_801C0BFC(lbl_8035A8B8, (Vec3f*)(o + 0x34), 0);
-            else
-                fn_801C0BFC(lbl_8035A8C8, (Vec3f*)(o + 0x34), 0);
-        }
-    }
-    char* m = o + 0x40;
-    if (dirty) {
-        float ax = F(F32, o, 0x2a0);
-        float sa = fn_8018D424(ax), ca = fn_8018D25C(ax);
-        F(F32, m, 0x00) = 1.0f;
-        F(F32, m, 0x1c) = -sa;
-        F(F32, m, 0x20) = ca;
-        F(F32, m, 0x10) = ca;
-        F(F32, m, 0x14) = sa;
-        F(F32, m, 0x04) = 0.0f;
-        F(F32, m, 0x08) = 0.0f;
-        F(F32, m, 0x0c) = 0.0f;
-        F(F32, m, 0x18) = 0.0f;
-        float ay = F(F32, o, 0x2a4);
-        float sb = fn_8018D424(ay), cb = fn_8018D25C(ay);
-        float m0 = F(F32, m, 0);
-        F32 ys[9], zs[9];
-        ys[0] = cb; ys[2] = -sb; ys[8] = cb; ys[1] = 0.0f; ys[4] = 1.0f; ys[7] = 0.0f; ys[6] = sb; ys[3] = 0.0f; ys[5] = 0.0f;
-        const volatile F32* Y = ys;
-        float y0 = Y[0];
-        MulInto(m, Y, m0 * y0 + Mulf(F(F32, m, 8), sb));
-        float az = F(F32, o, 0x2a8);
-        float sc = fn_8018D424(az), cc = fn_8018D25C(az);
-        float nsc = -sc;
-        zs[0] = cc; zs[4] = cc; zs[7] = 0.0f; zs[1] = sc; zs[3] = nsc; zs[8] = 1.0f; zs[2] = 0.0f; zs[5] = 0.0f; zs[6] = 0.0f;
-        const volatile F32* Z = zs;
-        float z0 = Z[0];
-        MulInto(m, Z, F(F32, m, 0) * z0 + Mulf(F(F32, m, 4), nsc));
-    }
-    fn_801E2C4C(o, dt);
-    Vec3f q = F(Vec3f, o, 0x288) * F(Mtx33, o, 0x40);
-    float px = q.x + F(F32, o, 0x34), pz = q.z + F(F32, o, 0x3c), py = q.y + F(F32, o, 0x38);
-    F(F32, o, 0x27c) = px;
-    F(F32, o, 0x284) = pz;
-    F(F32, o, 0x280) = py;
-}
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.016666668 PPC_VRET=0x92600000 PPC_RET=fn_801BC6C4=100000 PPC_POKE=a1+0x250=1,a1+0x53c=0x42480000,a1+0x540=0x3f000000,a1+0x50c=0x3f800000,a1+0x544=0xc1f00000,a1+0x548=0x3dcccccd,a1+0x2a0=0x3d4ccccd,a1+0x4f8=0xbecccccd,a1+0x4fc=0x3ecccccd,a1+0x550=0,a1+0x508=0x3eb33333,a1+0x560=0,a1+0x554=0x3e99999a,a1+0x4ec=0,a1+0x2a8=0x00000000,a1+0x500=0xbe4ccccd,a1+0x504=0x3e4ccccd,a1+0x54c=0,a1+0x2a4=0x00000000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.016666668 PPC_VRET=0x92600000 PPC_RET=fn_801BC6C4=100000 PPC_POKE=a1+0x250=1,a1+0x53c=0x40a00000,a1+0x540=0x3e4ccccd,a1+0x50c=0x3f800000,a1+0x544=0x00000000,a1+0x548=0x00000000,a1+0x2a0=0x3e99999a,a1+0x4f8=0xbecccccd,a1+0x4fc=0x3ecccccd,a1+0x550=0,a1+0x508=0x3eb33333,a1+0x560=0,a1+0x554=0xbe99999a,a1+0x4ec=0,a1+0x2a8=0x3e99999a,a1+0x500=0xbe4ccccd,a1+0x504=0x3e4ccccd,a1+0x54c=0,a1+0x2a4=0x3f800000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.016666668 PPC_VRET=0x92600000 PPC_RET=fn_801BC6C4=100000 PPC_POKE=a1+0x250=1,a1+0x53c=0x40a00000,a1+0x540=0x3e4ccccd,a1+0x50c=0x3e800000,a1+0x544=0xc1f00000,a1+0x548=0x3dcccccd,a1+0x2a0=0x3d4ccccd,a1+0x4f8=0xbecccccd,a1+0x4fc=0x3ecccccd,a1+0x550=1,a1+0x508=0x3ecccccd,a1+0x560=0,a1+0x554=0xbe99999a,a1+0x4ec=0,a1+0x2a8=0x00000000,a1+0x500=0xbe4ccccd,a1+0x504=0x3e4ccccd,a1+0x54c=0,a1+0x2a4=0x3f800000
@@ -241,3 +43,184 @@ extern "C" void fn_800A6748(char* o, float dt)
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.016666668 PPC_VRET=0x92600000 PPC_RET=fn_801BC6C4=100000 PPC_POKE=a1+0x250=1,a1+0x53c=0x40a00000,a1+0x540=0x00000000,a1+0x50c=0x3e800000,a1+0x544=0x40400000,a1+0x548=0x3dcccccd,a1+0x2a0=0xbe99999a,a1+0x4f8=0xbecccccd,a1+0x4fc=0x3ecccccd,a1+0x550=1,a1+0x508=0x3eb33333,a1+0x560=0,a1+0x554=0x3e99999a,a1+0x4ec=0,a1+0x2a8=0x00000000,a1+0x500=0xbe4ccccd,a1+0x504=0x3e4ccccd,a1+0x54c=0,a1+0x2a4=0x00000000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.016666668 PPC_VRET=0x92600000 PPC_RET=fn_801BC6C4=100000 PPC_POKE=a1+0x250=1,a1+0x53c=0xc0a00000,a1+0x540=0xbe4ccccd,a1+0x50c=0x3e800000,a1+0x544=0xc1f00000,a1+0x548=0x00000000,a1+0x2a0=0xbf000000,a1+0x4f8=0xbecccccd,a1+0x4fc=0x3ecccccd,a1+0x550=1,a1+0x508=0x3ecccccd,a1+0x560=1,a1+0x554=0xbe99999a,a1+0x4ec=0,a1+0x2a8=0xbe99999a,a1+0x500=0xbe4ccccd,a1+0x504=0x3e4ccccd,a1+0x54c=0,a1+0x2a4=0x00000000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.016666668 PPC_VRET=0x92600000 PPC_RET=fn_801BC6C4=100000 PPC_POKE=a1+0x250=0,a1+0x53c=0xc0a00000,a1+0x540=0x3f000000,a1+0x50c=0x3f800000,a1+0x544=0x00000000,a1+0x548=0x3dcccccd,a1+0x2a0=0x3e99999a,a1+0x4f8=0xbecccccd,a1+0x4fc=0x3ecccccd,a1+0x550=1,a1+0x508=0x3eb33333,a1+0x560=0,a1+0x554=0xbe99999a,a1+0x4ec=0,a1+0x2a8=0x3e99999a,a1+0x500=0xbe4ccccd,a1+0x504=0x3e4ccccd,a1+0x54c=0x7fff0000,a1+0x2a4=0x00000000
+#include "math/vec.h"
+#include "game/vtab.h"
+extern "C" {
+extern char lbl_803D5340[];              // message hub
+int fn_801C0BFC(const char*, const Vec3f&, int);    // sound at position
+void fn_801CA6EC(void*, int, void*, void*, void*);  // post a message
+unsigned fn_801BC6C4(void);              // milliseconds
+float fn_8018D424(float);                // sin
+float fn_8018D25C(float);                // cos
+}
+struct M33 : Mtx33 {
+    M33() {}
+    M33& operator=(const M33& b) {
+        m[0] = b.m[0]; m[1] = b.m[1]; m[2] = b.m[2];
+        m[3] = b.m[3]; m[4] = b.m[4]; m[5] = b.m[5];
+        m[6] = b.m[6]; m[7] = b.m[7]; m[8] = b.m[8];
+        return *this;
+    }
+    void SetRotX(float a) {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = 1.0f; m[1] = 0.0f; m[2] = 0.0f;
+        m[3] = 0.0f; m[4] = c; m[5] = s;
+        m[6] = 0.0f; m[7] = -s; m[8] = c;
+    }
+    void SetRotY(float a) {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = c; m[1] = 0.0f; m[2] = -s;
+        m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
+        m[6] = s; m[7] = 0.0f; m[8] = c;
+    }
+    void SetRotZ(float a) {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = c; m[1] = s; m[2] = 0.0f;
+        m[3] = -s; m[4] = c; m[5] = 0.0f;
+        m[6] = 0.0f; m[7] = 0.0f; m[8] = 1.0f;
+    }
+    // *this = *this * r
+    void Mul(const M33& r) {
+        M33 t;
+        t.m[0] = m[0] * r.m[0] + m[1] * r.m[3] + m[2] * r.m[6];
+        t.m[1] = m[0] * r.m[1] + m[1] * r.m[4] + m[2] * r.m[7];
+        t.m[2] = m[0] * r.m[2] + m[1] * r.m[5] + m[2] * r.m[8];
+        t.m[3] = m[3] * r.m[0] + m[4] * r.m[3] + m[5] * r.m[6];
+        t.m[4] = m[3] * r.m[1] + m[4] * r.m[4] + m[5] * r.m[7];
+        t.m[5] = m[3] * r.m[2] + m[4] * r.m[5] + m[5] * r.m[8];
+        t.m[6] = m[6] * r.m[0] + m[7] * r.m[3] + m[8] * r.m[6];
+        t.m[7] = m[6] * r.m[1] + m[7] * r.m[4] + m[8] * r.m[7];
+        t.m[8] = m[6] * r.m[2] + m[7] * r.m[5] + m[8] * r.m[8];
+        *this = t;
+    }
+    void RotateY(float a);
+    void RotateZ(float a);
+};
+// Rotation about one axis.
+struct RotY : M33 { RotY(float a) { SetRotY(a); } };
+struct RotZ : M33 { RotZ(float a) { SetRotZ(a); } };
+inline void M33::RotateY(float a) { RotY r(a); Mul(r); }
+inline void M33::RotateZ(float a) { RotZ r(a); Mul(r); }
+struct Box { char p0[0x14]; Vec3f max; };
+struct Shape {
+    VS8(a) VS6(b)
+    virtual Box* Bounds();               // slot 14
+};
+struct Teeter {
+    char p0[0x34];
+    Vec3f pos;
+    M33 rot;             // 0x40
+    char p64[0x70 - 0x64];
+    Vec3f vel;           // 0x70
+    char p7c[0x190 - 0x7c];
+    char shape[4];       // 0x190
+    char name[0x250 - 0x194];
+    S32 active;          // 0x250
+    char p254[0x27c - 0x254];
+    Vec3f pivot;         // 0x27c
+    Vec3f localPivot;    // 0x288
+    char p294[0x2a0 - 0x294];
+    Vec3f ang;           // 0x2a0
+    char p2ac[0x4ec - 0x2ac];
+    S32 seesaw;          // 0x4ec: tilts about one axis only
+    F32 f4f0, mass;
+    F32 minX, maxX, minZ, maxZ;     // 0x4f8
+    F32 initX;           // 0x508
+    F32 maxSpeed;        // 0x50c
+    char p510[0x53c - 0x510];
+    F32 torqueX, lastVelX;      // 0x53c
+    F32 torqueZ, lastVelZ;      // 0x544
+    U32 soundTime;       // 0x54c
+    S32 swinging;        // 0x550
+    Vec3f lastAng;       // 0x554
+    S32 told;            // 0x560
+    Vec3f& Pos() { return pos; }
+
+    Vec3f& Vel() { return vel; }
+    Vec3f& Ang() { return ang; }
+};
+extern "C" {
+int fn_80206C10(Teeter*, float);         // integrate the rotation
+int fn_801E2C4C(Teeter*, float);
+}
+static inline float Max(float a, float b) { if (!(a <= b)) return a; return b; }
+static inline float Min(float a, float b) { if (!(a >= b)) return a; return b; }
+static inline bool SameSide(float a, float b)
+{
+    if (a == 0.0f || b == 0.0f || (!(a >= 0.0f) && !(b >= 0.0f)))
+        return true;
+    return !(a <= 0.0f) && b > 0.0f;
+}
+// Teeter-totter per frame: angular velocity from the torque, clamped, rotation integrated and stopped at the tilt
+// limits (thump sound once per swing) and the twist limits, "tilted far" message once, creak sounds while moving,
+// body matrix Rx * Ry * Rz rebuilt after a stop, pivot point updated.
+extern "C" void fn_800A6748(Teeter* s, float dt)
+{
+    if (!s->active)
+        return;
+    Vec3f& vel = s->vel;
+    vel.x = s->torqueX * dt + s->lastVelX;
+    vel.x = Max(vel.x, -s->maxSpeed);
+    vel.x = Min(vel.x, s->maxSpeed);
+    vel.z = s->torqueZ * dt + s->lastVelZ;
+    vel.z = Max(vel.z, -s->maxSpeed);
+    vel.z = Min(vel.z, s->maxSpeed);
+    int dirty = 0;
+    fn_80206C10(s, dt);
+    if (!(s->ang.x >= s->minX)) {
+        s->ang.x = s->minX;
+        s->vel.x = 0.0f;
+        dirty = 1;
+        if (s->swinging) {
+            Vec3f off(0.0f, 0.0f, -((Shape*)s->shape)->Bounds()->max.z);
+            fn_801C0BFC("teeter_thump", s->Pos() + off * s->rot, 0);
+            s->swinging = 0;
+        }
+    } else if (!(s->ang.x <= s->maxX)) {
+        s->ang.x = s->maxX;
+        s->vel.x = 0.0f;
+        dirty = 1;
+        if (s->swinging) {
+            Vec3f off(0.0f, 0.0f, ((Shape*)s->shape)->Bounds()->max.z);
+            fn_801C0BFC("teeter_thump", s->Pos() + off * s->rot, 0);
+            s->swinging = 0;
+        }
+    }
+    if (!(__builtin_fabsf(s->initX) - __builtin_fabsf(s->ang.x) <= 0.17453289999999998) && !s->told) {
+        fn_801CA6EC(lbl_803D5340, 0x20138, 0, s, s->name);
+        s->told = 1;
+    }
+    if (!SameSide(s->ang.x, s->lastAng.x))
+        s->swinging = 1;
+    s->lastAng = s->ang;
+    if (!s->seesaw) {
+        if (s->Ang().z < s->minZ) {
+            s->Ang().z = s->minZ;
+            s->Vel().z = 0.0f;
+            dirty = 1;
+        } else if (!(s->Ang().z <= s->maxZ)) {
+            s->Ang().z = s->maxZ;
+            s->Vel().z = 0.0f;
+            dirty = 1;
+        }
+    }
+    if (s->vel.x > 0.3f || !(s->vel.x >= -0.3f)) {
+        if (fn_801BC6C4() > s->soundTime + 1300) {
+            s->soundTime = fn_801BC6C4();
+            if (!(s->vel.x <= 0.0f))
+                fn_801C0BFC("g_ttr_tottr3", s->pos, 0);
+            else
+                fn_801C0BFC("g_ttr_tottr4", s->pos, 0);
+        }
+    }
+    if (dirty) {
+        s->rot.SetRotX(s->ang.x);
+        s->rot.RotateY(s->Ang().y);
+        s->rot.RotateZ(s->Ang().z);
+    }
+    fn_801E2C4C(s, dt);
+    s->pivot = s->localPivot * s->rot + s->pos;
+}

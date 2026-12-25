@@ -1,6 +1,38 @@
 #include "port/types.h"
 #include "math/vec.h"
-extern "C" F32 lbl_8035D2E0[]; extern "C" F32 lbl_8035D2E4[]; extern "C" F32 lbl_8035D2E8[]; extern "C" F32 lbl_8035D2EC[];
-extern "C" float fn_800D3B44(char*, float);
-extern "C" void fn_801C0D58(char*, float);
-extern "C" int fn_800D6D68(char* p, float t) { float z = lbl_8035D2E0[0]; Vec3f v(z, z, z); float r = fn_800D3B44(p, t); if (!(r <= t)) { fn_801C0D58(PORT_F(GP(char), p, 0x8e8), lbl_8035D2E4[0]); fn_801C0D58(PORT_F(GP(char), p, 0x8ec), lbl_8035D2E4[0]); PORT_F(Vec3f, p, 0x64) = v; PORT_F(F32, p, 0x534) = lbl_8035D2EC[0]; return 1; } float s = lbl_8035D2E4[0] - (t - r) / t; fn_801C0D58(PORT_F(GP(char), p, 0x8e8), s); fn_801C0D58(PORT_F(GP(char), p, 0x8ec), s); PORT_F(F32, p, 0x534) = z; v.y = lbl_8035D2E8[0]; PORT_F(Vec3f, p, 0x64) = v; return 0; }
+extern "C" float fn_800D3B44(void*);     // distance to the ground below an object
+extern "C" int fn_801C0D58(void*, float);
+struct Creature {
+    char p0[0x64];
+    Vec3f vel;              // +0x64
+    char p70[0x534 - 0x70];
+    F32 f534;               // +0x534
+    char p538[0x8e8 - 0x538];
+    GP(void) sound0;        // +0x8e8
+    GP(void) sound1;        // +0x8ec
+};
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+extern "C" int fn_800D6D68(Creature* p, float t)
+{
+    int done;
+    Vec3f v(0.0f, 0.0f, 0.0f);
+    float r = fn_800D3B44(p);
+    if (!(r <= t)) {
+        fn_801C0D58(p->sound0, 1.0f);
+        fn_801C0D58(p->sound1, 1.0f);
+        p->vel = v;
+        p->f534 = -0.5f;
+        done = 1;
+    } else {
+        r = t - r;
+        r /= t;
+        r = 1.0f - r;
+        fn_801C0D58(p->sound0, r);
+        fn_801C0D58(p->sound1, r);
+        SetY(v, 0.2f);
+        p->f534 = 0.0f;
+        p->vel = v;
+        done = 0;
+    }
+    return done;
+}

@@ -1,97 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "game/fcmp.h"
-extern "C" {
-extern const float lbl_80406F68;         // pi
-extern F32 lbl_803D5278;                 // frame time
-float fn_8018C24C(float, float);         // atan2
-float fn_8018C46C(float);                // exp
-float fn_8018CF54(float);                // sqrt
-}
-static inline unsigned Exp(float f) { return (*(unsigned*)&f >> 23) & 0xff; }
-static inline bool Tiny(float a, float b)
-{
-    unsigned e = Exp(a);
-    if (e == 0)
-        return true;
-    return Exp(b) >= e + 0x7f;
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float t = a * b;
-    return t;
-}
-// Air steering toward a landing target (s+0x15c): from the remaining fall time (ballistic, gravity own+0x2d4) and
-// the horizontal distance, with the air control lag tau (s+0xf0 -> +0x12c -> +8), compute the horizontal
-// acceleration that lands on the target (clamped to s+0x168 * limit) and the heading. Returns 0 when there is no
-// time left or no direction.
-extern "C" int fn_8010A0A8(char* s, F32* outYaw, F32* outAccel)
-{
-    char* own = F(GP(char), s, 0);
-    float vy = F(F32, own, 0x3a8);
-    float g2 = F(F32, own, 0x2d4) + F(F32, own, 0x2d4);
-    float disc = vy * vy + Mulf(g2, F(F32, own, 0x378) - F(F32, s, 0x160));
-    if (OLt(disc, 0.0f))
-        return 0;
-    float time = (vy + fn_8018CF54(disc)) / F(F32, F(GP(char), s, 0), 0x2d4);
-    float dt = lbl_803D5278;
-    if (OLe(time, dt + dt))
-        return 0;
-    if (!OGt(time, Mulf(dt, 20.0f)))
-        F(S32, s, 0x170) = 0;
-    own = F(GP(char), s, 0);
-    float dz = F(F32, s, 0x164) - F(F32, own, 0x37c);
-    float dx = F(F32, s, 0x15c) - F(F32, own, 0x374);
-    float dy = 0.0f;
-    float dist = fn_8018CF54(Mulf(dx, dx) + 0.0f + Mulf(dz, dz));
-    float along;
-    if (!Tiny(dist, 1.0f)) {
-        float inv = 1.0f / dist;
-        dx = Mulf(dx, inv);
-        dz = Mulf(dz, inv);
-        dy = Mulf(dy, inv);
-        own = F(GP(char), s, 0);
-        along = Mulf(dx, F(F32, own, 0x3a4)) + Mulf(dy, F(F32, own, 0x3a8)) + Mulf(dz, F(F32, own, 0x3ac));
-    } else {
-        own = F(GP(char), s, 0);
-        dx = F(F32, own, 0x64);
-        dz = F(F32, own, 0x6c);
-        dy = 0.0f;
-        float len = fn_8018CF54(Mulf(dx, dx) + 0.0f + Mulf(dz, dz));
-        along = len;
-        if (Tiny(len, 1.0f))
-            return 0;
-        float inv = 1.0f / len;
-        dx = Mulf(dx, inv);
-        dz = Mulf(dz, inv);
-        dy = Mulf(dy, inv);
-    }
-    float e = fn_8018C46C(-time / F(F32, F(GP(char), F(GP(char), s, 0xf0), 0x12c), 8));
-    float k = Mulf(1.0f - e, F(F32, F(GP(char), F(GP(char), s, 0xf0), 0x12c), 8));
-    float den = time - k;
-    float num = dist - Mulf(along, k);
-    if (Tiny(den, num))
-        return 0;
-    float a = num / den;
-    *outAccel = a;
-    float lim = Mulf(F(F32, s, 0x168), F(F32, F(GP(char), F(GP(char), s, 0xf0), 0x12c), 0x10));
-    if (OGt(a, lim))
-        *outAccel = lim;
-    else if (!OGe(a, -lim))
-        *outAccel = -lim;
-    float yaw;
-    if (dz == 0.0f) {
-        if (dx == 0.0f)
-            yaw = 0.0f;
-        else if (OLe(dx, 0.0f))
-            yaw = -lbl_80406F68 * 0.5f;
-        else
-            yaw = lbl_80406F68 * 0.5f;
-    } else
-        yaw = fn_8018C24C(dx, dz);
-    *outYaw = yaw;
-    return 1;
-}
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=0x92590000 PPC_POKE=a1+0=0x92600000,a1+0xf0=0x92610000,0x9261012c=0x92620000,0x92620008=0x3f000000,0x92620010=0x3f000000,0x926002d4=0x41f00000,0x926003a8=0xc2480000,0x92600378=0x41200000,a1+0x160=0x40000000,0x803D5278=0x3c888889,a1+0x15c=0xc0400000,a1+0x164=0x00000000,0x92600374=0x00000000,0x9260037c=0x00000000,0x92600064=0x00000000,0x9260006c=0x40000000,0x926003a4=0x40400000,0x926003ac=0xbf800000,a1+0x168=0x3e4ccccd
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=0x92590000 PPC_POKE=a1+0=0x92600000,a1+0xf0=0x92610000,0x9261012c=0x92620000,0x92620008=0x3f000000,0x92620010=0x3f000000,0x926002d4=0x411ccccd,0x926003a8=0xc2480000,0x92600378=0x00000000,a1+0x160=0x00000000,0x803D5278=0x3c888889,a1+0x15c=0x00000000,a1+0x164=0x00000000,0x92600374=0x00000000,0x9260037c=0x00000000,0x92600064=0x00000000,0x9260006c=0x40000000,0x926003a4=0x40400000,0x926003ac=0xbf800000,a1+0x168=0x3e4ccccd
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=0x92590000 PPC_POKE=a1+0=0x92600000,a1+0xf0=0x92610000,0x9261012c=0x92620000,0x92620008=0x40000000,0x92620010=0x41200000,0x926002d4=0x411ccccd,0x926003a8=0x00000000,0x92600378=0x40400000,a1+0x160=0x40000000,0x803D5278=0x3c888889,a1+0x15c=0x40a00000,a1+0x164=0x00000000,0x92600374=0x00000000,0x9260037c=0x00000000,0x92600064=0x00000000,0x9260006c=0x40000000,0x926003a4=0x00000000,0x926003ac=0xbf800000,a1+0x168=0x3f800000
@@ -116,3 +22,85 @@ extern "C" int fn_8010A0A8(char* s, F32* outYaw, F32* outAccel)
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=0x92590000 PPC_POKE=a1+0=0x92600000,a1+0xf0=0x92610000,0x9261012c=0x92620000,0x92620008=0x40000000,0x92620010=0x41200000,0x926002d4=0x411ccccd,0x926003a8=0x40a00000,0x92600378=0x40400000,a1+0x160=0x42480000,0x803D5278=0x3c888889,a1+0x15c=0x00000000,a1+0x164=0x40800000,0x92600374=0x00000000,0x9260037c=0x00000000,0x92600064=0x00000000,0x9260006c=0x00000000,0x926003a4=0x40400000,0x926003ac=0x00000000,a1+0x168=0x3f800000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=0x92590000 PPC_POKE=a1+0=0x92600000,a1+0xf0=0x92610000,0x9261012c=0x92620000,0x92620008=0x40000000,0x92620010=0x41200000,0x926002d4=0x41f00000,0x926003a8=0xc2480000,0x92600378=0x41200000,a1+0x160=0x40000000,0x803D5278=0x3c888889,a1+0x15c=0x40a00000,a1+0x164=0x00000000,0x92600374=0x00000000,0x9260037c=0x00000000,0x92600064=0x3f800000,0x9260006c=0x40000000,0x926003a4=0x40400000,0x926003ac=0x00000000,a1+0x168=0x3e4ccccd
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=0x92590000 PPC_POKE=a1+0=0x92600000,a1+0xf0=0x92610000,0x9261012c=0x92620000,0x92620008=0x3f000000,0x92620010=0x41200000,0x926002d4=0x411ccccd,0x926003a8=0x00000000,0x92600378=0x40400000,a1+0x160=0x42480000,0x803D5278=0x3c888889,a1+0x15c=0xc0400000,a1+0x164=0x00000000,0x92600374=0x00000000,0x9260037c=0x00000000,0x92600064=0x3f800000,0x9260006c=0x00000000,0x926003a4=0x40400000,0x926003ac=0xbf800000,a1+0x168=0x3f800000
+#include "port/types.h"
+#include "math/vec.h"
+extern "C" {
+extern const F32 lbl_80406F68;           // pi
+float fn_8018C24C(float, float);         // atan2
+float fn_8018C46C(float);                // exp
+}
+struct Clock { F32 dt; F32 rest[3]; };
+extern "C" Clock lbl_803D5278;
+static inline float Atan2(float y, float x)
+{
+    if (x == 0.0f) {
+        if (y == 0.0f) return 0.0f;
+        if (!(y <= 0.0f)) return lbl_80406F68 * 0.5f;
+        return -lbl_80406F68 * 0.5f;
+    }
+    return fn_8018C24C(y, x);
+}
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline void SetY(Vec3f& v, float k) { v.y = k; }
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
+struct Player {
+    char p0[0x34];
+    Vec3f pos;                           // +0x34
+    char p40[0x64 - 0x40];
+    Vec3f vel;                           // +0x64
+    char p70[0x2d4 - 0x70];
+    F32 gravity;                         // +0x2d4
+    char p2d8[0x374 - 0x2d8];
+    Vec3f airPos;                        // +0x374
+    char p380[0x3a4 - 0x380];
+    Vec3f airVel;                        // +0x3a4
+};
+struct AirDrag { char p0[8]; F32 lag; char pc[4]; F32 maxAccel; };
+struct Config { char p0[0x12c]; GP(AirDrag) drag; };
+struct Steer {
+    GP(Player) o;
+    char p4[0xf0 - 4];
+    GP(Config) cfg;                      // +0xf0
+    char pf4[0x15c - 0xf4];
+    Vec3f goal;                          // +0x15c
+    F32 scale;                           // +0x168
+    F32 yaw;
+    S32 active;                          // +0x170
+};
+static inline float Yaw(const Vec3f& v) { return Atan2(v.x, v.z); }
+// Air steering toward the landing goal: from the remaining fall time, the horizontal distance and the air drag, finds
+// the heading and the (limited) acceleration that lands on the goal. Returns 0 without time or direction.
+extern "C" int fn_8010A0A8(Steer* s, F32* yaw, F32* accel)
+{
+    float vy = s->o->airVel.y;
+    float disc = vy * vy + 2.0f * s->o->gravity * (s->o->airPos.y - Y(s->goal));
+    if (disc < 0.0f) return 0;
+    float t = (vy + fn_8018CF54(disc)) / s->o->gravity;
+    if (t <= 2.0f * lbl_803D5278.dt) return 0;
+    if (!(t > 20.0f * lbl_803D5278.dt)) s->active = 0;
+    Vec3f d = s->goal - s->o->airPos;
+    SetY(d, 0.0f);
+    float dist = d.Length();
+    float along;
+    if (!IsZero(dist, 1.0f)) {
+        d *= 1.0f / dist;
+        along = Dot(d, s->o->airVel);
+    } else {
+        d = s->o->vel;
+        SetY(d, 0.0f);
+        float len = d.Length();
+        along = len;
+        if (IsZero(len, 1.0f)) return 0;
+        d *= 1.0f / len;
+    }
+    float k = (1.0f - fn_8018C46C(-t / s->cfg->drag->lag)) * s->cfg->drag->lag;
+    float den = t - k;
+    float num = dist - along * k;
+    if (IsZero(den, num)) return 0;
+    *accel = num / den;
+    float lim = s->scale * s->cfg->drag->maxAccel;
+    if (*accel > lim) *accel = lim;
+    else if (!(*accel >= -lim)) *accel = -lim;
+    *yaw = Yaw(d);
+    return 1;
+}
