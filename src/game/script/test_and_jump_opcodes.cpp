@@ -1,13 +1,9 @@
 // Script opcodes: flags of the actor, conditional jumps, and tests whose result is kept in the condition of the thread.
-#define OWNS_802A73E8
 #include "game/functions.h"
 #include "game/script.h"
 
 extern "C" {
-extern int lbl_80405F88[2];     // state of the random numbers
-
-// Scripts compiled with label names have a debug word after every opcode.
-static inline void SkipDebugWord(ts_Thread* t, S32** pc) { if (t && t->script->labelText) (*pc)++; }
+extern int lbl_80405F88[2];     // seed of the random numbers
 
 int AnimScript__OpSetActorFlags(ts_Actor* ts, int thread, S32** pc) {
     ts_Thread* t = ts->threads[thread];
@@ -347,7 +343,7 @@ int AnimScript__Op67Unused(ts_Actor* ts, int thread, S32** pc) {
 
 int AnimScript__OpTestActorReady(ts_Actor* ts, int thread, S32** pc) {
     SkipDebugWord(ts->threads[thread], pc);
-    ts->threads[thread]->condition = ts->scriptFlags & 0x10000000;
+    ts->threads[thread]->condition = ts->scriptFlags & TS_ON_GROUND;
     return 0;
 }
 

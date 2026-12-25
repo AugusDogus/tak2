@@ -1,5 +1,4 @@
 // The hints on the screen: which one is shown, for how long, and how often each may appear.
-#define OWNS_800554B4
 #include "game/functions.h"
 #include "game/events.h"
 #include "game/level.h"
@@ -9,8 +8,6 @@ enum { kCustomHint = 9 };               // stands for any text that is not in th
 
 extern "C" {
 extern const char* lbl_8039A420[HintTable::kNumHints];      // texts of the hints
-
-void CGameMgr__ShowHint(HintTable* self, int hint, float seconds, int locked);
 }
 
 HintTable::~HintTable() {}
@@ -48,7 +45,7 @@ void CGameMgr__ShowHint(HintTable* self, int hint, float seconds, int locked) {
         char name[16];
         sprintf(name, "Hint%d", hint);
         if (!self->hints[hint].loaded) {
-            self->hints[hint].count = CPersistentData__GetInt((char*)&gGame->persistentData, name);
+            self->hints[hint].count = CPersistentData__GetInt(&gGame->persistentData, name);
             self->hints[hint].loaded = 1;
         }
         if (self->hints[hint].count >= self->hints[hint].maxCount) return;

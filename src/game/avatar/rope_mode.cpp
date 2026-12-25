@@ -209,8 +209,8 @@ AvatarState* AvatarModeRope::Begin()
         }
     }
     if (!(gLevels[Level()].flags & LEVEL_DINKY_GAME)) {
-        if (rope->pump) CGameMgr__ShowHint((char*)&gGame->hints, HINT_SWING_ROPE, 0.0f, 0);
-        else CGameMgr__ShowHint((char*)&gGame->hints, HINT_CLIMB_ROPE, 0.0f, 0);
+        if (rope->pump) CGameMgr__ShowHint(&gGame->hints, HINT_SWING_ROPE, 0.0f, 0);
+        else CGameMgr__ShowHint(&gGame->hints, HINT_CLIMB_ROPE, 0.0f, 0);
     }
     CEventDispatcher__Send((char*)&gEvents, EVENT_TO_LEVEL | EVENT_ROPE_TAKEN, 0, avatar, 0);
     return &state;
@@ -242,7 +242,7 @@ void AvatarModeRope::End()
     AvatarModeRope__ReleaseRope(this);
     SfxLoop__Stop(&sound);
     AvatarRopeState__StopSound(&state);
-    CGameMgr__ShowHint((char*)&gGame->hints, HINT_NONE, 0.0f, 0);
+    CGameMgr__ShowHint(&gGame->hints, HINT_NONE, 0.0f, 0);
     RestoreCamera(avatar->camera, this);
     CAvatar__SetNoCollideActor((char*)avatar, 0);
     avatar->ignoreActor = 0;

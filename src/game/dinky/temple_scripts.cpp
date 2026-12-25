@@ -26,7 +26,7 @@ extern "C" {
 // Pushes the name of the picture of an entry in the list of mini games.
 void DinkyTemple__GetGameTextureName(ts_Actor* ts, int thread) {
     int i = ts_PopInt(ts, thread);
-    ScriptPushPointer(ts, (void*)thread, lbl_80390AEC[gGame->dinkyTemple->levels[i] - LEVEL_D_PHNX], 0, 0);
+    ScriptPushPointer(ts, thread, lbl_80390AEC[gGame->dinkyTemple->levels[i] - LEVEL_D_PHNX], 0, 0);
 }
 
 void DinkyTemple__GetFreePlay(ts_Actor* ts, int thread) {
@@ -195,19 +195,19 @@ void DinkyTemple__ShowSelectionDescription(ts_Actor* ts, int thread) {
 void DinkyTemple__HideSelectionDescription() { gWorld->hud->CloseHintBox(); }
 
 void DinkyTemple__ShowSelectedMiniGameName() {
-    TextItem* name = Text(gGame->dinkyTemple->descriptionText);
+    TextItem* name = Text(gGame->dinkyTemple->gameName);
     if (name) {
         name->SetText(gLevels[gGame->dinkyLevel].title);
-        gGame->dinkyTemple->descriptionText->Show();
-        gGame->dinkyTemple->descriptionText->Draw();
+        gGame->dinkyTemple->gameName->Show();
+        gGame->dinkyTemple->gameName->Draw();
     }
 }
 
 void DinkyTemple__HideSelectedMiniGameName() {
-    MenuItem* name = gGame->dinkyTemple->descriptionText;
+    MenuItem* name = gGame->dinkyTemple->gameName;
     if (name) {
         name->Hide();
-        gGame->dinkyTemple->descriptionText->Draw();
+        gGame->dinkyTemple->gameName->Draw();
     }
 }
 
@@ -260,23 +260,23 @@ void DinkyTemple__ShowBackAndAdvance(ts_Actor* ts, int thread) {
         gGame->dinkyTemple->exitText->Draw();
         gGame->dinkyTemple->nextText->Show();
         gGame->dinkyTemple->nextText->Draw();
-        gGame->dinkyTemple->unk_A8->Show();
-        gGame->dinkyTemple->unk_A8->Draw();
-        gGame->dinkyTemple->unk_AC->Show();
-        gGame->dinkyTemple->unk_AC->Draw();
+        gGame->dinkyTemple->exitIcon->Show();
+        gGame->dinkyTemple->exitIcon->Draw();
+        gGame->dinkyTemple->nextIcon->Show();
+        gGame->dinkyTemple->nextIcon->Draw();
     }
 }
 
 void DinkyTemple__ShowHelp() {
-    gGame->dinkyTemple->unk_B0->Show();
-    gGame->dinkyTemple->unk_B0->Draw();
+    gGame->dinkyTemple->helpIcon->Show();
+    gGame->dinkyTemple->helpIcon->Draw();
     gGame->dinkyTemple->helpText->Show();
     gGame->dinkyTemple->helpText->Draw();
 }
 
 void DinkyTemple__HideHelp() {
-    gGame->dinkyTemple->unk_B0->Hide();
-    gGame->dinkyTemple->unk_B0->Draw();
+    gGame->dinkyTemple->helpIcon->Hide();
+    gGame->dinkyTemple->helpIcon->Draw();
     gGame->dinkyTemple->helpText->Hide();
     gGame->dinkyTemple->helpText->Draw();
 }
@@ -399,13 +399,13 @@ void DinkyTemple__Play3DSound(ts_Actor* ts, int thread) {
 
 // Creates the texts and button pictures of the temple, all hidden.
 void DinkyTemple__InitializeText() {
-    gGame->dinkyTemple->descriptionText = new TextItem;
-    gGame->dinkyTemple->descriptionText->SetShadow(1, 0xFF, 2, 2);
-    gGame->dinkyTemple->descriptionText->SetColorRGBA8(0xFF, 0xFF, 0xFF, 0xFF);
-    Styled(gGame->dinkyTemple->descriptionText)->SetTextStyle(40.0f, -2.0f, 0.5f, 0.0f, 0.0f);
-    gGame->dinkyTemple->descriptionText->SetPivot(0.5f, 0.5f);
-    gGame->dinkyTemple->descriptionText->SetPos(320.0f, 240.0f);
-    gGame->dinkyTemple->descriptionText->Hide();
+    gGame->dinkyTemple->gameName = new TextItem;
+    gGame->dinkyTemple->gameName->SetShadow(1, 0xFF, 2, 2);
+    gGame->dinkyTemple->gameName->SetColorRGBA8(0xFF, 0xFF, 0xFF, 0xFF);
+    Styled(gGame->dinkyTemple->gameName)->SetTextStyle(40.0f, -2.0f, 0.5f, 0.0f, 0.0f);
+    gGame->dinkyTemple->gameName->SetPivot(0.5f, 0.5f);
+    gGame->dinkyTemple->gameName->SetPos(320.0f, 240.0f);
+    gGame->dinkyTemple->gameName->Hide();
 
     gGame->dinkyTemple->lockedTexts[0] = new TextItem;
     gGame->dinkyTemple->lockedTexts[0]->SetShadow(1, 0xFF, 2, 2);
@@ -443,14 +443,14 @@ void DinkyTemple__InitializeText() {
     Text(gGame->dinkyTemple->modeTexts[1])->SetText("Dinky Challenge");
     gGame->dinkyTemple->modeTexts[1]->Hide();
 
-    gGame->dinkyTemple->unk_A8 = new MenuItem;
-    gGame->dinkyTemple->unk_A8->Init(gWorld->hud->textures, 0x16, 0, 1, 1);
-    gGame->dinkyTemple->unk_A8->UseImageSize();
-    gGame->dinkyTemple->unk_A8->SetPivot(0.0f, 0.0f);
-    gGame->dinkyTemple->unk_A8->SetPos(410.0f, 37.0f);
-    gGame->dinkyTemple->unk_A8->SetLayer(0x1000);
-    gGame->dinkyTemple->unk_A8->Hide();
-    gGame->dinkyTemple->unk_A8->Draw();
+    gGame->dinkyTemple->exitIcon = new MenuItem;
+    gGame->dinkyTemple->exitIcon->Init(gWorld->hud->textures, 0x16, 0, 1, 1);
+    gGame->dinkyTemple->exitIcon->UseImageSize();
+    gGame->dinkyTemple->exitIcon->SetPivot(0.0f, 0.0f);
+    gGame->dinkyTemple->exitIcon->SetPos(410.0f, 37.0f);
+    gGame->dinkyTemple->exitIcon->SetLayer(0x1000);
+    gGame->dinkyTemple->exitIcon->Hide();
+    gGame->dinkyTemple->exitIcon->Draw();
 
     gGame->dinkyTemple->exitText = new TextItem;
     gGame->dinkyTemple->exitText->SetShadow(1, 0xFF, 2, 2);
@@ -461,14 +461,14 @@ void DinkyTemple__InitializeText() {
     Text(gGame->dinkyTemple->exitText)->SetText("Exit Dinky Temple");
     gGame->dinkyTemple->exitText->Hide();
 
-    gGame->dinkyTemple->unk_AC = new MenuItem;
-    gGame->dinkyTemple->unk_AC->Init(gWorld->hud->textures, 0x17, 0, 1, 1);
-    gGame->dinkyTemple->unk_AC->UseImageSize();
-    gGame->dinkyTemple->unk_AC->SetPivot(0.0f, 0.0f);
-    gGame->dinkyTemple->unk_AC->SetPos(410.0f, 72.0f);
-    gGame->dinkyTemple->unk_AC->SetLayer(0x1000);
-    gGame->dinkyTemple->unk_AC->Hide();
-    gGame->dinkyTemple->unk_AC->Draw();
+    gGame->dinkyTemple->nextIcon = new MenuItem;
+    gGame->dinkyTemple->nextIcon->Init(gWorld->hud->textures, 0x17, 0, 1, 1);
+    gGame->dinkyTemple->nextIcon->UseImageSize();
+    gGame->dinkyTemple->nextIcon->SetPivot(0.0f, 0.0f);
+    gGame->dinkyTemple->nextIcon->SetPos(410.0f, 72.0f);
+    gGame->dinkyTemple->nextIcon->SetLayer(0x1000);
+    gGame->dinkyTemple->nextIcon->Hide();
+    gGame->dinkyTemple->nextIcon->Draw();
 
     gGame->dinkyTemple->nextText = new TextItem;
     gGame->dinkyTemple->nextText->SetShadow(1, 0xFF, 2, 2);
@@ -479,14 +479,14 @@ void DinkyTemple__InitializeText() {
     Text(gGame->dinkyTemple->nextText)->SetText("Next Option");
     gGame->dinkyTemple->nextText->Hide();
 
-    gGame->dinkyTemple->unk_B0 = new MenuItem;
-    gGame->dinkyTemple->unk_B0->Init(gWorld->hud->textures, 0x19, 0, 1, 1);
-    gGame->dinkyTemple->unk_B0->UseImageSize();
-    gGame->dinkyTemple->unk_B0->SetPivot(0.0f, 0.0f);
-    gGame->dinkyTemple->unk_B0->SetPos(410.0f, 107.0f);
-    gGame->dinkyTemple->unk_B0->SetLayer(0x1000);
-    gGame->dinkyTemple->unk_B0->Hide();
-    gGame->dinkyTemple->unk_B0->Draw();
+    gGame->dinkyTemple->helpIcon = new MenuItem;
+    gGame->dinkyTemple->helpIcon->Init(gWorld->hud->textures, 0x19, 0, 1, 1);
+    gGame->dinkyTemple->helpIcon->UseImageSize();
+    gGame->dinkyTemple->helpIcon->SetPivot(0.0f, 0.0f);
+    gGame->dinkyTemple->helpIcon->SetPos(410.0f, 107.0f);
+    gGame->dinkyTemple->helpIcon->SetLayer(0x1000);
+    gGame->dinkyTemple->helpIcon->Hide();
+    gGame->dinkyTemple->helpIcon->Draw();
 
     gGame->dinkyTemple->helpText = new TextItem;
     gGame->dinkyTemple->helpText->SetShadow(1, 0xFF, 2, 2);

@@ -98,7 +98,7 @@ void AvatarRoamStandard__PushComboButton(AvatarRoamStandard* self, int button);
 int AvatarRoamStandard__MatchCombo(AvatarRoamStandard* self, S32* buttons, int count);
 }
 
-static inline int Animation(CAvatar* avatar, int thread) { return (S16)ts_GetCurrentScript((char*)avatar->ts, thread); }
+static inline int Animation(CAvatar* avatar, int thread) { return (S16)ts_GetCurrentScript(avatar->ts, thread); }
 static inline int HasControl(CAvatar* avatar) { return CAvatar__IsControlEnabled((char*)avatar); }
 static inline int GetThwarkState(CAvatar* avatar) { return Avatar__GetThwarkState(avatar); }
 
@@ -134,7 +134,7 @@ void AvatarRoamStandard__Swing(AvatarRoamStandard* self)
 {
     int animation = Animation(self->avatar, TS_THREAD_ANIM);
     int state = GetThwarkState(self->avatar);
-    ts_GetCurrentScript((char*)self->avatar->ts, TS_THREAD_ANIM2);
+    ts_GetCurrentScript(self->avatar->ts, TS_THREAD_ANIM2);
     if (state > THWARK_CHARGE_SWING_B) return;
     if (self->avatar->healthState > 2) return;
     if (!HasControl(self->avatar)) return;
@@ -183,13 +183,13 @@ void AvatarRoamStandard__Swing(AvatarRoamStandard* self)
             FindTargetEvent find;
             find.pos = self->avatar->CActor::pos;
             find.range = 3.0f;
-            find.unk_14 = -70.0f;
-            find.unk_18 = back;
+            find.arc = -70.0f;
+            find.heading = back;
             find.kind = 0;
             find.found = 0;
             find.unk_C = 0.0f;
-            find.unk_24 = 0.0f;
-            find.unk_28 = 0.0f;
+            find.bestAngle = 0.0f;
+            find.maxPitch = 0.0f;
             SendEvent(&gEvents, EVENT_TO_ACTORS | EVENT_FIND_TARGET, &find, self, 0);
             ZeroVec(self->avatar->angVel);
             if (find.found) {
@@ -286,7 +286,7 @@ void AvatarRoamStandard__PressAction(AvatarRoamStandard* self)
 void AvatarRoamStandard__AirAttack(AvatarRoamStandard* self)
 {
     int animation = Animation(self->avatar, TS_THREAD_ANIM);
-    ts_GetCurrentScript((char*)self->avatar->ts, TS_THREAD_ANIM2);
+    ts_GetCurrentScript(self->avatar->ts, TS_THREAD_ANIM2);
     if (self->avatar->healthState > 2) return;
     if (!HasControl(self->avatar)) return;
     if (GetThwarkState(self->avatar)) return;
@@ -329,7 +329,7 @@ void AvatarRoamStandard__ReleaseAirAttack(AvatarRoamStandard* self) {}
 void AvatarRoamStandard__HoldSwing(AvatarRoamStandard* self)
 {
     int animation = Animation(self->avatar, TS_THREAD_ANIM);
-    ts_GetCurrentScript((char*)self->avatar->ts, TS_THREAD_ANIM2);
+    ts_GetCurrentScript(self->avatar->ts, TS_THREAD_ANIM2);
     int state = GetThwarkState(self->avatar);
     self->avatar->charge += gTime.dt;
     if (state != THWARK_IDLE) return;
@@ -572,7 +572,7 @@ void AvatarRoamStandard__UseBlowgun(AvatarRoamStandard* self)
 // Throws the magic sphere, the only attack in levels without the thwark. Both branches are the same; the result is not used.
 int AvatarRoamStandard__ThrowMagicSphere(AvatarRoamStandard* self)
 {
-    ts_GetCurrentScript((char*)self->avatar->ts, TS_THREAD_ANIM);
+    ts_GetCurrentScript(self->avatar->ts, TS_THREAD_ANIM);
     SetScriptVar(self->avatar, "grenadeType", THROW_MAGIC_SPHERE, TS_THREAD_ANIM);
     if (self->mode->onGround) CAvatar__StartAnimation(self->avatar, ANIM_THROW, 0, 1, TS_THREAD_ANIM, 1);
     else return CAvatar__StartAnimation(self->avatar, ANIM_THROW, 0, 1, TS_THREAD_ANIM, 1);

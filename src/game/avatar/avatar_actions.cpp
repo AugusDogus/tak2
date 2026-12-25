@@ -440,7 +440,7 @@ void CAvatar__RaisePowerLevel(CAvatar* self)
 {
     int level = self->powerLevel;
     if (level <= 7) CAvatar__SetPowerLevel(self, level + 1);
-    CutscenePlayer__Play((char*)(CutscenePlayer*)gGame->cutscenePlayer, "shamanlevel", 0, 0, 1);
+    CutscenePlayer__Play((CutscenePlayer*)gGame->cutscenePlayer, "shamanlevel", 0, 0, 1);
 }
 
 // Size of the avatar's own part of the save record.

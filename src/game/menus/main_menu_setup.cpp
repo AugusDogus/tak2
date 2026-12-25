@@ -20,7 +20,7 @@ enum MainMenuBackground {
 };
 
 // Macros, since the arguments and the result of an inline function would be evaluated too early.
-#define IS_LOCKED(key) (!CPersistentData__GetInt((char*)&gGame->persistentData, key) && !gGame->unlockExtras)
+#define IS_LOCKED(key) (!CPersistentData__GetInt(&gGame->persistentData, key) && !gGame->unlockExtras)
 
 // An entry that can be chosen once the key is in the persistent data.
 #define ADD_LOCKABLE(key, label, id)                                    \
@@ -123,7 +123,7 @@ extern "C" void MainMenu__Setup(MainMenu* self) {
     const char* newAdventure = "New Adventure";
     const char* dinkyGames;             // only set for the first screen
     if (gGame->menuScreen == kScreenMain) {
-        lbl_803C64B4.unk_1C = LEVEL_D_TMPL;
+        lbl_803C64B4.dinkyLevel = LEVEL_D_TMPL;
         dinkyGames = "Dinky Games";
     }
     switch (gGame->menuScreen) {

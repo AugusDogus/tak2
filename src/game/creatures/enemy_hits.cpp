@@ -206,7 +206,7 @@ void CEnemy__RecordHit(CEnemy* self, CActor* by, Vec3f* normal, Vec3f* point, We
 // bursts.
 int CEnemy__ReactByState(CEnemy* self)
 {
-    if (self->kind == ENEMY_SPIDER && (S16)ts_GetCurrentScript((char*)(void*)self->ts, TS_THREAD_ANIM) == 0x1200) {
+    if (self->kind == ENEMY_SPIDER && (S16)ts_GetCurrentScript(self->ts, TS_THREAD_ANIM) == 0x1200) {
         RemoveEffect(self->effects[0]);
     }
     switch (self->state) {
@@ -633,7 +633,7 @@ int CEnemy__HandleBlast(CEnemy* self, BlastEvent* blast)
         CEnemy__SetState(self, ENEMY_STATE_DEAD);
         return 1;
     }
-    if (self->kind == ENEMY_SPIDER && (S16)ts_GetCurrentScript((char*)(void*)self->ts, TS_THREAD_ANIM) == 0x1200) {
+    if (self->kind == ENEMY_SPIDER && (S16)ts_GetCurrentScript(self->ts, TS_THREAD_ANIM) == 0x1200) {
         RemoveEffect(self->effects[0]);
     }
     if (blast->kind == 3 && (self->kind == ENEMY_ANGLER || self->kind == ENEMY_SPIDER_ANG)) return 1;

@@ -23,14 +23,6 @@ struct AlchemyIngredient {
     F32 amount;
 };
 
-// Data of event 0x74, a pickup that the avatar touched.
-struct PickupTouch {
-    GP(CPickup) pickup;
-    Vec3f pos;
-    Vec3f vel;
-    S32 taken;                          // 0x1C, answer of the avatar
-};
-
 extern "C" {
 extern char CAvatar__vtable[], lbl_8036A930[], lbl_8036A910[], lbl_8036A8E8[];    // CAvatar and its three other bases
 extern char lbl_80373600[], lbl_8036E640[], lbl_8036AB78[];     // ActorInterface, WaterPoolFloater, AvatarModeBoard
@@ -94,7 +86,7 @@ static inline void SetFrame(ObbShape& box, Mtx33* rot, Vec3f* pos)
 static inline void GetPath(const LoadContext* files, char* path) { strcpy(path, files->path); }
 static inline int IsUnlocked(const char* name)
 {
-    int value = CPersistentData__GetInt((char*)&gGame->persistentData, name);
+    int value = CPersistentData__GetInt(&gGame->persistentData, name);
     int unlocked = 1;
     if (!value) unlocked = 0;
     return unlocked;
@@ -878,7 +870,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
         if (data) {
             CAvatar__StartAnimation(this, 0x2300, 0, 1, 0, 1);
             CAvatar__AdjustHealth(this, -0.05f);
-        } else if ((S16)ts_GetCurrentScript((char*)ts, 0) == 0x2300) {
+        } else if ((S16)ts_GetCurrentScript(ts, 0) == 0x2300) {
             CAvatar__StartAnimation(this, 0x101, 0, 1, 0, 1);
         }
         break;
@@ -948,8 +940,8 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
             case 7: hint = 60; break;
             case 8: hint = 61; break;
             }
-            HintTable__Clear((char*)&gGame->hints);
-            CGameMgr__ShowHint((char*)&gGame->hints, hint, 6.0f, 1);
+            HintTable__Clear(&gGame->hints);
+            CGameMgr__ShowHint(&gGame->hints, hint, 6.0f, 1);
             if (power >= 1 && power <= 8) {
                 VoiceOverDB__Play(&gVoiceOver, lbl_803A2BA0[power - 1], 1);
                 Start(&interactMode, 22);
@@ -957,9 +949,9 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
         }
         break;
     case EVENT_REFRESH_UNLOCKABLES:
-        hasFeatherColor = CPersistentData__GetInt((char*)&gGame->persistentData, "UnlockableFeatherColor") != 0;
-        hasStrongerMagnet = CPersistentData__GetInt((char*)&gGame->persistentData, "UnlockableStrongerMagnet") != 0;
-        hasParticle = CPersistentData__GetInt((char*)&gGame->persistentData, "UnlockableParticle") != 0;
+        hasFeatherColor = CPersistentData__GetInt(&gGame->persistentData, "UnlockableFeatherColor") != 0;
+        hasStrongerMagnet = CPersistentData__GetInt(&gGame->persistentData, "UnlockableStrongerMagnet") != 0;
+        hasParticle = CPersistentData__GetInt(&gGame->persistentData, "UnlockableParticle") != 0;
         CAvatar__CreatePowerEffect(this, 0, 1);
         break;
     case 0x152:

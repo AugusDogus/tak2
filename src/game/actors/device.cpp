@@ -151,7 +151,7 @@ int CDevice__IsActive(CDevice* self)
     case DEVICE_ANIMAL_TOTEM:
         active = 0;
         if (self->enemiesLeft == 0 &&
-            (self->needsSaveValue == 0 || CPersistentData__GetInt((char*)&gGame->persistentData, self->saveValueName)))
+            (self->needsSaveValue == 0 || CPersistentData__GetInt(&gGame->persistentData, self->saveValueName)))
             active = 1;
         if (active && !self->used) CDevice__Use(self, 0);
         break;

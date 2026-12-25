@@ -1,5 +1,4 @@
 // Script natives of breakable objects, of the training dummy and the mirror image, and of the health bars of the bosses.
-#define OWNS_8002BAB0
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/array.h"
@@ -15,14 +14,13 @@
 #include "game/world.h"
 
 extern "C" {
-extern Vec3f lbl_803D6148;              // the x axis, first row of an identity matrix
-int ActorTypeId(const char* name) asm("ActorTypeIdFromName");
+extern Vec3f lbl_803D6148;              // y axis
 }
 
 static inline int HasActorType(const CSimple* actor, const char* name)
 {
     int type = actor->actorType;
-    return type == ActorTypeId(name);
+    return type == ActorTypeIdFromName(name);
 }
 
 static inline Bone* BoneAt(Skeleton* skeleton, int i) { return &skeleton->bones[i]; }
@@ -95,7 +93,7 @@ void Dummy__ProcessIdleMovement(ts_Actor* ts, int thread) {
     CActor* self = ts->actorInfo.actor;
     Vec3f center;
     Vec3f offset;
-    Vec3f unused;                       // takes room on the stack in the original
+    Vec3f unused;                       // only takes room on the stack
     Vec3f* c = &center;
     Vec3f* pos = &self->pos;
     center.x = ts_PopFloat(ts, thread);
@@ -103,7 +101,7 @@ void Dummy__ProcessIdleMovement(ts_Actor* ts, int thread) {
     c->z = ts_PopFloat(ts, thread);
     ts_PopInt(ts, thread);
     float phase = ts_PopFloat(ts, thread) + (gTime.dt + gTime.dt);
-    center - *pos;                      // the result is not used in the original either
+    center - *pos;                      // the result is not used
     if (phase > lbl_80406F6C) phase -= lbl_80406F6C;
     offset.x = 0.0f;
     offset.y = 0.0f;

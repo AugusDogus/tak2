@@ -296,7 +296,7 @@ void CAvatar__Kill(CAvatar* self, int notify)
 // is loaded.
 void CAvatar__Die(CAvatar* self)
 {
-    CutscenePlayer__UseFollowCamera((char*)gGame->cutscenePlayer);
+    CutscenePlayer__UseFollowCamera(gGame->cutscenePlayer);
     CAvatar__UseGlideCamera(self, 0);
     CAvatar__SetHealth(self, 0.0f);
     CAvatar__Kill(self, 1);
@@ -467,7 +467,7 @@ void CAvatar::Actor_v14()
     int i;
     inWorld = SceneMgr__IsOutsidePartitions(&pos);
     if (!inWorld) return;
-    if ((S16)ts_GetCurrentScript((char*)ts, 0) == 1) CAvatar__Die(this);
+    if ((S16)ts_GetCurrentScript(ts, 0) == 1) CAvatar__Die(this);
     CAvatar__UpdateNearby(this);
     AvatarInventory__Update(inventory);
     if (!(inventory->guise >= AVATAR_ITEM_BEAR && inventory->guise <= AVATAR_ITEM_BOAR) && AvatarInventory__WantsPower(inventory)) {

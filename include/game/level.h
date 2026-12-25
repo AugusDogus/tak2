@@ -3,11 +3,13 @@
 // The level table, the settings of a game, the level script, hints, cutscenes and the Dinky Temple.
 #include "port/types.h"
 #include "math/vec.h"
+#include "math/mtx.h"
 #include "game/check.h"
 #include "game/events.h"
 #include "game/script.h"
 
 struct MenuItem;
+struct TextItem;
 struct CutsceneCommand;
 
 // Level ids, the rows of gLevels. The names are the original directory or movie names of the levels.
@@ -121,13 +123,10 @@ struct LevelInfo {
 SIZE_CHECK(LevelInfo, 0x34);
 OFFSET_CHECK(LevelInfo, flags, 0x20);
 
-// CGameMgr::guise, the animal spirit that the avatar can call or has become.
-enum SpiritAnimal {
-    SPIRIT_NONE = 0,
-    SPIRIT_JAGUAR = 1,
-    SPIRIT_DRAGON = 2,
-    SPIRIT_PIRANHA = 4,
-    SPIRIT_EAGLE = 8
+// Value of a "warp" entry of PersistentData, whose key is the name of an actor of the level.
+enum WarpKind {
+    WARP_ENTRY_POINT = 1,         // the avatar appears at the actor, otherwise in front of it and facing it
+    WARP_SHRINE = 2               // can be chosen in the warp dialog
 };
 
 // Values of GameSetup::state.
@@ -149,7 +148,7 @@ struct GameSetup {
     U32 numViews;                 // 0x18
     S32 unk_1C;
     S32 state;                    // 0x20, GameSetupState
-    S32 unk_24;
+    S32 unk_24;                   // 1 or 2 when the player goes on without a save, never read
     F32 sfxVolume;                // 0x28
     F32 musicVolume;              // 0x2C
     S32 stereo;                   // 0x30
@@ -165,7 +164,7 @@ struct LevelRequest {
     S32 previous;                 // 0x08
     S32 next;                     // 0x0C
     S32 menuItems[3];             // 0x10
-    S32 unk_1C;
+    S32 dinkyLevel;               // 0x1C, LevelId, the level of the entries for the Dinky Games
     S16 characters[2];            // 0x20
     S32 unk_24;
     S32 restore;                  // 0x28, apply the save record when the level has loaded
@@ -211,46 +210,76 @@ struct HintTable {
 SIZE_CHECK(HintTable, 0x330);
 OFFSET_CHECK(HintTable, current, 0x324);
 
-// Plays the cutscene scripts CutScene\<level>\<name>.cut (descriptive name).
+// CutscenePlayer::flags. The script sets some of them with the token "settings".
+enum CutsceneFlag {
+    CUTSCENE_FADE_IN = 0x1,               // from a covered screen when it starts
+    CUTSCENE_FADE_OUT = 0x2,              // when it ends
+    CUTSCENE_FADING_OUT = 0x4,            // the start waits for the end of a fade
+    CUTSCENE_LEAVE_CAMERA = 0x10,         // the camera stays where the cutscene left it
+    CUTSCENE_CAN_SKIP = 0x20,
+    CUTSCENE_AMBIENT_CHANGED = 0x40,      // a light command changed the ambient light
+    CUTSCENE_LIGHTS_REPLACED = 0x80,      // a light command replaced the directional lights of the level
+    CUTSCENE_NO_BARS = 0x100,
+    CUTSCENE_LIGHTS_WERE_ON = 0x200,
+    CUTSCENE_LOADING = 0x400,
+    CUTSCENE_RUNNING = 0x800,
+    CUTSCENE_REPLACED_OTHER = 0x1000,
+    CUTSCENE_LIKE_LEVEL_LOAD = 0x2000,    // reads the script with the settings of CWorld__Load (fn_802752B8, lbl_80405684)
+    CUTSCENE_START_SOUND = 0x4000,
+    CUTSCENE_WAITS_FOR_SOUND = 0x8000,
+    CUTSCENE_STARTED = 0x10000,
+    CUTSCENE_KEEP_SAVED_CAMERA = 0x20000, // the camera to go back to is not saved again
+    CUTSCENE_FOLLOW_CAMERA = 0x40000,     // the follow camera comes after it
+    CUTSCENE_SEND_EVENT = 0x80000,
+    CUTSCENE_CAMERA_FROM_VIEW = 0x100000, // the first camera curves start at the current view
+    CUTSCENE_CAMERA_TO_FOLLOW = 0x200000, // the last camera curves end at the view of the follow camera
+    CUTSCENE_AT_PLAYER_POS = 0x400000,    // moved so that the avatar starts at playerPos
+    CUTSCENE_AT_PLAYER_YAW = 0x800000,    // turned so that the avatar starts with playerYaw
+    CUTSCENE_NO_ACTOR_LIGHT = 0x1000000,  // actors are not lit by the floor
+    CUTSCENE_SHOW_ALL_PARTS = 0x4000000,  // draws every partition of the level (SceneMgr__SetPartitionMode)
+    CUTSCENE_AT_PLAYER = 0x8000000        // positions are relative to the player; the actors keep their collision
+};
+
+// Plays the cutscene scripts CutScene\<level>\<name>.cut (descriptive name). cutscene.h has the commands.
 class CutscenePlayer {
 public:
     enum { kNumCommands = 5 };
 
-    GP(void) uberFile;            // the script while it loads
-    GP(void) text;                // 0x04, the loaded script
-    GP(void) textSize;            // 0x08
-    S32 unk_0C;                   // not 0 while a script is loaded
-    S32 unk_10;
+    GP(void) uberFile;            // the file while it loads
+    GP(void) fileData;            // 0x04, the loaded file until it becomes databases[0]
+    S32 fileSize;                 // 0x08
+    GP(const char) script;        // 0x0C, null when no cutscene is loaded
+    GP(const char) scriptEnd;     // 0x10, passed to the commands but never set
     F32 startTime;                // 0x14
     F32 length;                   // 0x18
     F32 time;                     // 0x1C
     char name[0x20];              // 0x20
     GP(void) databases[3];        // 0x40, released by CutscenePlayer__Unload
     union {                       // 0x4C
-        U32 flags;
+        U32 flags;                // CutsceneFlag
         struct {
             unsigned high : 20;
-            unsigned running : 1; // 0x800
+            unsigned running : 1; // CUTSCENE_RUNNING
             unsigned low : 11;
         } bits;
     };
     GP(void) bottomBar;           // 0x50, screen quads of the letterbox
     GP(void) topBar;              // 0x54
-    S32 unk_58;
+    S32 fadeKind;                 // 0x58, 0 the standard fade, 1 to white in half a second
     GP(CutsceneCommand) commands; // 0x5C, list
     S32 numCommands;              // 0x60
-    S32 unk_64;
+    S32 view;                     // 0x64, player whose camera it uses, index in gCameraMgr
     S32 oldCameraMode;            // 0x68
     Vec3f oldCameraPos;           // 0x6C
     F32 oldFov;                   // 0x78
     F32 oldAspect;                // 0x7C
-    char movie[0x20];             // 0x80
-    U32 unk_A0;
-    S32 unk_A4;
-    F32 unk_A8;
+    char sound[0x20];             // 0x80, stream that starts with the cutscene, "" for none
+    U32 soundTimeout;             // 0xA0, milliseconds: when it no longer waits for the sound
+    S32 pauseFrames;              // 0xA4, until the other streams go on
+    F32 animationDelay;           // 0xA8, added to the start time of an animation, always 0
     Vec3f playerPos;              // 0xAC
     F32 playerYaw;                // 0xB8
-    F32 unk_BC[16];
+    Mtx44 base;                   // 0xBC, moves and turns the whole cutscene
     GP(CutsceneCommand) free[kNumCommands]; // 0xFC, records for commands
 
     CutscenePlayer();             // 0x8003AB84
@@ -260,6 +289,7 @@ SIZE_CHECK(CutscenePlayer, 0x110);
 OFFSET_CHECK(CutscenePlayer, name, 0x20);
 OFFSET_CHECK(CutscenePlayer, commands, 0x5C);
 OFFSET_CHECK(CutscenePlayer, playerPos, 0xAC);
+OFFSET_CHECK(CutscenePlayer, base, 0xBC);
 
 // State and texts of the Dinky Temple, where the mini games are chosen (name from the script functions).
 class DinkyTemple {
@@ -275,17 +305,17 @@ public:
     S32 numRounds;                // 0x7C, 3, 5 or 7
     S32 currentRound;             // 0x80
     S32 roundPlay;                // 0x84, 0 for free play
-    GP(MenuItem) descriptionText; // 0x88
+    GP(TextItem) gameName;        // 0x88, title of the chosen mini game
     S32 numWins[2];               // 0x8C
     S32 lastWinner;               // 0x94, player, 2 for a tie
-    GP(MenuItem) lockedTexts[2];  // 0x98, "Player Picked"
-    GP(MenuItem) modeTexts[2];    // 0xA0, "Free Play" and "Dinky Challenge"
-    GP(MenuItem) unk_A8;          // shown with exitText and nextText
-    GP(MenuItem) unk_AC;
-    GP(MenuItem) unk_B0;
-    GP(MenuItem) exitText;        // 0xB4, "Exit Dinky Temple"
-    GP(MenuItem) nextText;        // 0xB8, "Next Option"
-    GP(MenuItem) helpText;        // 0xBC, "Help"
+    GP(TextItem) lockedTexts[2];  // 0x98, "Player Picked"
+    GP(TextItem) modeTexts[2];    // 0xA0, "Free Play" and "Dinky Challenge"
+    GP(MenuItem) exitIcon;        // 0xA8, button pictures to the left of the three texts
+    GP(MenuItem) nextIcon;        // 0xAC
+    GP(MenuItem) helpIcon;        // 0xB0
+    GP(TextItem) exitText;        // 0xB4, "Exit Dinky Temple"
+    GP(TextItem) nextText;        // 0xB8, "Next Option"
+    GP(TextItem) helpText;        // 0xBC, "Help"
     F32 idleTime;                 // 0xC0
     // vtable pointer at 0xC4
 
@@ -312,6 +342,8 @@ extern "C" {
 extern LevelInfo gLevels[];               // 73 rows, indexed by LevelId
 extern LevelRequest lbl_803C64B4;
 extern S32 gRequestedLevel[];             // lbl_803C64B4.level
+extern S32 lbl_80404F00;                  // the loading screen is on
+extern ts_Actor lbl_803C5544;             // the Tak of the loading screen
 }
 
 #endif

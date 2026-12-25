@@ -557,7 +557,7 @@ int CSimple__LoadAIScript(CSimple* self, int arg)
 }
 
 // Starts the AI script.
-void CSimple__RunAIScript(CSimple* self) { AnimScript__RunActorThread((char*)self->ts); }
+void CSimple__RunAIScript(CSimple* self) { AnimScript__RunActorThread(self->ts); }
 
 // Gives the AI script its parameters: type, name of the variable and value of each. A parameter without a value is "" or 0.
 // Values of the types "env" (an actor), "instance" and "point" are names, the script gets the address of the object.

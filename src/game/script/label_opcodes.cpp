@@ -1,16 +1,8 @@
 // The last opcodes of the animation script interpreter: saving variables on the call stack, animation rates, and the parts of the script label.
-#define OWNS_802AB084
 #include "game/functions.h"
 #include "game/script.h"
 
 extern "C" {
-
-F32* Script__GetVariableAddressByIndex(ts_Thread* t, int index);
-
-// Scripts compiled with label text have a debug word after every opcode.
-static inline void SkipDebugWord(ts_Thread* t, S32** pc) {
-    if (t && t->script->labelText) ++*pc;
-}
 
 static inline S32 ReadWord(S32** pc) {
     S32* p = *pc;

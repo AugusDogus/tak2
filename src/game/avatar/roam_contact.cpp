@@ -135,7 +135,7 @@ void AvatarModeRoam__EndStep(AvatarModeRoam* self, float dt)
             if (self->avatar->tripFlags & TRIP_TRAMPOLINE) {
                 FollowCamera* camera = (FollowCamera*)CameraList__Find(&self->avatar->camera->stack, kFollowCam);
                 TrampolineStateCopy state;
-                AvatarRoamTrampoline__CopyConstruct(&state, &((AvatarModeRoam*)self->avatar->modes[AVATAR_MODE_ROAM])->trampoline);
+                AvatarRoamTrampoline__CopyConstruct((AvatarRoamTrampoline*)&state, &((AvatarModeRoam*)self->avatar->modes[AVATAR_MODE_ROAM])->trampoline);
                 FollowCamera__SetHeight(camera, 0, state.savedCameraDistance);
             }
             self->avatar->tripFlags &= ~TRIP_TRAMPOLINE;
@@ -514,7 +514,7 @@ void AvatarModeRoam__Hit(AvatarModeRoam* self, const Vec3f* pos, const Vec3f* di
 // Does an attack animation run that a hit does not interrupt?
 int AvatarModeRoam__IsAttackAnimation(AvatarModeRoam* self)
 {
-    short anim = ts_GetCurrentScript((char*)self->avatar->ts, TS_THREAD_ANIM);
+    short anim = ts_GetCurrentScript(self->avatar->ts, TS_THREAD_ANIM);
     if ((unsigned)(anim - 0x3E04) <= 2 || anim == 0x5602 || anim == 0x5603 || anim == 0x5600 || anim == 0x5601 || anim == 0x3F01 ||
         anim == 0x3F00 || anim == 0x4401 || anim == 0x4100 || anim == 0x3E01 || anim == 0x3E02) return 1;
     return 0;

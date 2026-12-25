@@ -525,7 +525,7 @@ int CActor::Actor_v23(void* data, int save)
             record->players[i].frame = instance->players[i].frame;
             record->playing[i] = (S32)instance->players[i].current;
         }
-        record->scriptSize = AnimScript__SaveState(ts, (char*)record + CActor__GetRecordSize(this));
+        record->scriptSize = AnimScript__SaveState(ts, (SavedThread*)((char*)record + CActor__GetRecordSize(this)));
     } else {
         pos = record->pos;
         vel = record->vel;
@@ -545,7 +545,7 @@ int CActor::Actor_v23(void* data, int save)
         int entry = AnimScript__GetPreRestoreEntryPoint(ts, TS_THREAD_AI);
         if (entry != -1) answer = AnimScript__CallActorLabelWithResult(ts, entry, restoreArg, 0);
         if (answer == -2) {
-            AnimScript__RestoreState(ts, (char*)record + CActor__GetRecordSize(this), record->scriptSize);
+            AnimScript__RestoreState(ts, (SavedThread*)((char*)record + CActor__GetRecordSize(this)), record->scriptSize);
             for (int i = 0; i < 4; i++) {
                 instance->startedAnim[i] = record->startedAnim[i];
                 instance->startedFrame[i] = record->startedFrame[i];

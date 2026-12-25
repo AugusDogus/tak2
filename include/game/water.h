@@ -17,6 +17,7 @@
 class CActor;
 class Path;
 struct WaterPool;
+struct WaterSignal;
 
 // VertexBufferRef as a member of a water object: these are built and destroyed by calls.
 struct WaterVertices : VertexBufferRef {
@@ -46,6 +47,8 @@ struct NoiseTable {
 };
 SIZE_CHECK(NoiseTable, 0x08);
 
+extern "C" void DistortionWave__Init(WaterSignal* signal, int type, float freq, float amp);
+
 // Wave over time (name from the settings xSignal, ySignal, uSignal and vSignal).
 struct WaterSignal {
     S32 type;                    // WaterSignalType
@@ -54,6 +57,7 @@ struct WaterSignal {
     NoiseTable noise;            // 0x0C
 
     WaterSignal() { type = kWaterSignal_None; }
+    WaterSignal(int type, float freq, float amp) { DistortionWave__Init(this, type, freq, amp); }
     int IsOn() const { return type != 0; }
 };
 SIZE_CHECK(WaterSignal, 0x14);

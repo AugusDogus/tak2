@@ -96,7 +96,7 @@ void MainMenu::OnUp() {
 void MainMenu::MainMenu_v37(int id) { Choose(id); }
 
 static inline int IsSet(const char* name) {
-    return CPersistentData__GetInt((char*)&gGame->persistentData, name);
+    return CPersistentData__GetInt(&gGame->persistentData, name);
 }
 
 // Whether one of the first group of story values is in the persistent data.
@@ -185,7 +185,7 @@ void MainMenu::Choose(int id) {
         break;
     case kDinkyGames:
         Hide();
-        if (lbl_803C64B4.unk_1C == LEVEL_D_TMPL) {
+        if (lbl_803C64B4.dinkyLevel == LEVEL_D_TMPL) {
             gGame->menuDevice = -1;
             gGame->templeEnterWay = 1;
             gGame->choosingPlayers = 0;
@@ -194,7 +194,7 @@ void MainMenu::Choose(int id) {
             CWorld__LeaveLevel_800680E4(gWorld, lbl_803C64B4.level, 0);
         } else {
             gGame->choosingPlayers = 1;
-            int askPlayers = (gLevels[lbl_803C64B4.unk_1C].flags >> 6) & 1;     // bit LEVEL_ONE_OR_TWO_PLAYERS
+            int askPlayers = (gLevels[lbl_803C64B4.dinkyLevel].flags >> 6) & 1;     // bit LEVEL_ONE_OR_TWO_PLAYERS
             if (askPlayers) {
                 gGame->menuScreen = kScreenExtras;
                 gWorld->mainMenu->Setup();
@@ -202,7 +202,7 @@ void MainMenu::Choose(int id) {
                 gGame->dinkyTemple->Reset();
                 gGame->menuScreen = kScreenMain;
                 gWorld->setup->state = SETUP_LEVEL;
-                CWorld__LeaveLevel_800680E4(gWorld, lbl_803C64B4.unk_1C, 0);
+                CWorld__LeaveLevel_800680E4(gWorld, lbl_803C64B4.dinkyLevel, 0);
             }
         }
         break;
@@ -330,14 +330,14 @@ void MainMenu::Choose(int id) {
         gGame->dinkyTemple->Reset();
         gGame->twoPlayers = 0;
         gWorld->setup->state = SETUP_LEVEL;
-        CWorld__LeaveLevel_800680E4(gWorld, lbl_803C64B4.unk_1C, 0);
+        CWorld__LeaveLevel_800680E4(gWorld, lbl_803C64B4.dinkyLevel, 0);
         break;
     case kTwoPlayerGame:
         gGame->menuScreen = kScreenMain;
         gGame->dinkyTemple->Reset();
         gGame->twoPlayers = 1;
         gWorld->setup->state = SETUP_LEVEL;
-        CWorld__LeaveLevel_800680E4(gWorld, lbl_803C64B4.unk_1C, 0);
+        CWorld__LeaveLevel_800680E4(gWorld, lbl_803C64B4.dinkyLevel, 0);
         break;
     }
 }

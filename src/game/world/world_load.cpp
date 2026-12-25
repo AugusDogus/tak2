@@ -216,7 +216,7 @@ void CWorld__dtor(CWorld* self, const int flags) {
     Task__KillMatching(0, 0);
     Distort__ShutdownSystem();
     ScreenRipples__Stop();
-    EventNameRegistry__Clear((char*)&lbl_803D5328);
+    EventNameRegistry__Clear(&lbl_803D5328);
     LeafSystem__Clear(gWorldFx612);
     if (gWorldFx612) LeafSystem__Destroy(gWorldFx612, 3);
     gWorldFx612 = 0;
@@ -225,7 +225,7 @@ void CWorld__dtor(CWorld* self, const int flags) {
     PathManager__DestroyInstance();
     SurfSurf__FreeNames(&lbl_803D3C58);
     CollPartRecord__FreeNames(lbl_803E0300);
-    CutscenePlayer__Unload((char*)gGame->cutscenePlayer, 0);
+    CutscenePlayer__Unload(gGame->cutscenePlayer, 0);
     if (gWater) Water__dtor(gWater, 3);
     gWater = 0;
     if (gSplashes) CSplashMgr__dtor(gSplashes, 3);
@@ -376,7 +376,7 @@ int CWorld__Load(CWorld* self) {
     if (!ParticleMgr__LoadLibrary("particles\\Tak2Particles.dbl")) return 0;
     DefaultFont__Load("fonts\\karavan");
     if (gLevels[self->setup->level].flags & LEVEL_DINKY_GAME) CPersistentData__SetInt(&gGame->persistentData, "takanimal", 0);
-    LoadingScreen__Begin((char*)&gGame->loadingScreen, gLevels[self->setup->level].loadTime);
+    LoadingScreen__Begin(&gGame->loadingScreen, gLevels[self->setup->level].loadTime);
     CWorld__InitSound(self);
     Timer__GetMilliseconds();
     LoadIdleCallback();

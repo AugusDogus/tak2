@@ -200,9 +200,9 @@ void AvatarRoamSquirrel__StartClimb(AvatarRoamSquirrel* self)
 // The X button at a pile of acorns: turns to the target that the AI script of the pile gives and throws.
 void AvatarRoamSquirrel__StartAcornThrow(AvatarRoamSquirrel* self)
 {
-    self->unk_228 = ScriptGetVariableFloat((char*)((CActor*)(void*)self->unk_220)->ts, TS_THREAD_AI, "acornTargetX");
-    self->unk_22C = ScriptGetVariableFloat((char*)((CActor*)(void*)self->unk_220)->ts, TS_THREAD_AI, "acornTargetY");
-    self->unk_230 = ScriptGetVariableFloat((char*)((CActor*)(void*)self->unk_220)->ts, TS_THREAD_AI, "acornTargetZ");
+    self->unk_228 = ScriptGetVariableFloat(((CActor*)(void*)self->unk_220)->ts, TS_THREAD_AI, "acornTargetX");
+    self->unk_22C = ScriptGetVariableFloat(((CActor*)(void*)self->unk_220)->ts, TS_THREAD_AI, "acornTargetY");
+    self->unk_230 = ScriptGetVariableFloat(((CActor*)(void*)self->unk_220)->ts, TS_THREAD_AI, "acornTargetZ");
     self->unk_21C = 1;
     self->unk_224 = self->avatar->unk_6374;
     self->avatar->unk_6374 = USES_ACORNS;
@@ -278,7 +278,7 @@ void AvatarRoamSquirrel::Begin()
         S32 on = 1;
         control->Set(&on);
     }
-    CGameMgr__ShowHint((char*)&gGame->hints, HINT_NONE, 0.0f, 0);
+    CGameMgr__ShowHint(&gGame->hints, HINT_NONE, 0.0f, 0);
 }
 
 void AvatarRoamSquirrel::BeginStep(F32 dt)
@@ -326,7 +326,7 @@ void AvatarRoamSquirrel::AfterSteps()
             Matrix3__FromUnitDirection(&avatar->rot, &direction, 2, 1, 1);
             avatar->Actor_v17();
         }
-    } else if ((S16)ts_GetCurrentScript((char*)avatar->ts, TS_THREAD_ANIM) != ANIM_ATTACK) {
+    } else if ((S16)ts_GetCurrentScript(avatar->ts, TS_THREAD_ANIM) != ANIM_ATTACK) {
         if (mode->onGround == 0) {
             if (unk_1FC) {
                 unk_1F0 = mode->tuning.FlapTime;
@@ -463,7 +463,7 @@ void AvatarRoamSquirrel__UpdateUseAction(AvatarRoamSquirrel* self)
         self->inputs.handlers[INPUT_X][INPUT_PRESSED] = &self->on_190;
         hint = HINT_CLIMB;
     }
-    if (hint) CGameMgr__ShowHint((char*)&gGame->hints, hint, seconds, 0);
+    if (hint) CGameMgr__ShowHint(&gGame->hints, hint, seconds, 0);
 }
 }
 

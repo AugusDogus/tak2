@@ -93,7 +93,7 @@ void AvatarMountState_36BA40::Begin()
     UserCamera__Start(camera, kUserCamCannon);
     SetMount(avatar, GetCannon(mode));
     IgnoreInterface(GetCannon(mode), (ActorInterface*)(CollisionInterface*)avatar->collision);
-    if (!(gLevels[gWorld->setup->level].flags & LEVEL_DINKY_GAME)) CGameMgr__ShowHint((char*)&gGame->hints, kHintCannon, 5.0f, 1);
+    if (!(gLevels[gWorld->setup->level].flags & LEVEL_DINKY_GAME)) CGameMgr__ShowHint(&gGame->hints, kHintCannon, 5.0f, 1);
 }
 
 void AvatarMountState_36BA40::End()
@@ -111,7 +111,7 @@ void AvatarMountState_36BA40::End()
     camera->player = avatar;
     UserCamera__End(camera);
     FollowCamera__Reset((FollowCamera*)CameraList__Find(cameras, kFollowCam));
-    HintTable__Clear((char*)&gGame->hints);
+    HintTable__Clear(&gGame->hints);
 }
 
 // Keeps the avatar on its seat until the cannon is reset or the avatar is dead.

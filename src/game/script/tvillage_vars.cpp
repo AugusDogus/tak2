@@ -1,23 +1,11 @@
-// Tuning tables of the two kinds of enemies behind the TVillage scripts, Pinz and Needlz, and the inline functions of the headers that
-// the compiler placed at the end of the unit of the script natives.
-#define OWNS_8002BAB0
+// Tuning tables of the two kinds of enemies behind the TVillage scripts, Pinz and Needlz, and inline functions of the headers
+// whose copy is in this file.
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/pool.h"
 #include "game/query.h"
 #include "game/variables.h"
-
-// Wave that shifts the rings of a distortion along its axis.
-struct DistortionWave {
-    enum Kind { kNone = 0, kSine = 1, kCosine = 2, kNoise = 3, kTable = 4, kSmoothTable = 5 };
-
-    S32 kind;
-    F32 frequency;
-    F32 amplitude;
-    GP(F32) table;                  // for the last two kinds
-    F32 tableMax;
-};
-SIZE_CHECK(DistortionWave, 0x14);
+#include "game/water.h"
 
 extern "C" {
 void BindFloat(TuningTable* table, F32* value, const char* name, float initial, float min, float max, int event)
@@ -32,19 +20,19 @@ void SpatialTree__CollectEntriesOverlappingBounds(SpatialNode* node, Array<GP(CS
     node->Query(out, r);
 }
 
-// Sets up a wave; without frequency or amplitude it is none. The noise table is made for the last two kinds.
-void DistortionWave__Init(DistortionWave* wave, int kind, float frequency, float amplitude) {
-    if (frequency == 0.0f || amplitude == 0.0f) kind = DistortionWave::kNone;
-    wave->amplitude = amplitude;
-    wave->kind = kind;
-    wave->frequency = frequency;
-    if (kind == DistortionWave::kTable || kind == DistortionWave::kSmoothTable) NoiseTable__Fill(&wave->table, frequency, 128);
+// Sets up a signal; without frequency or amplitude it is none. The noise table is made for the last two kinds.
+void DistortionWave__Init(WaterSignal* signal, int type, float freq, float amp) {
+    if (freq == 0.0f || amp == 0.0f) type = kWaterSignal_None;
+    signal->amp = amp;
+    signal->type = type;
+    signal->freq = freq;
+    if (type == kWaterSignal_FastNoise || type == kWaterSignal_FastSmoothNoise) NoiseTable__Fill(&signal->noise, freq, 128);
 }
 }
 
 CQueryLine::~CQueryLine() {}
 
-// The destructors of the two tables were made by the compiler and only pass on to the base.
+// The destructors of the two tables only call that of the base.
 extern "C" void PinzTVillageVars__dtor(PinzTVillageVars* self, int flags) { TuningTable_dtor(self, flags); }
 
 void PinzTVillageVars::Register() {

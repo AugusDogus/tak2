@@ -9,25 +9,6 @@
 #include "game/weapons.h"
 #include "game/world.h"
 
-// Data of the event that a CSimple with an AI script sends itself when a weapon hits it.
-struct WeaponHitEvent {
-    GP(Weapon) weapon;
-    GP(S32) result;                 // 0x04, answer to the weapon
-    GP(CSimple) actor;              // 0x08, the one that was hit
-    GP(Vec3f) point;                // 0x0C
-    GP(Vec3f) vel;                  // 0x10, of the missile or of the actor that was hit
-    GP(Model) model;                // 0x14
-    GP(Vec3f) normal;               // 0x18
-};
-SIZE_CHECK(WeaponHitEvent, 0x1C);
-
-// Data of the events about a collision.
-struct TouchEvent {
-    GP(Vec3f) pos;
-    GP(Vec3f) normal;
-    S32 surface;                    // 0x08
-};
-
 // Bits of CSimple::Simple_v55.
 enum {
     kUseCollisionLayers = 1,
@@ -768,7 +749,7 @@ void CSimple::HandleEvent(int id, void* data, CActor* sender)
     }
     if (ts->threads[TS_THREAD_AI]) {
         int label = eventLabel;
-        if (label >= 0) AnimScript__CallActorLabel((char*)(ts_Actor*)ts, label, id, (int)data, (int)sender);
+        if (label >= 0) AnimScript__CallActorLabel((ts_Actor*)ts, label, id, (int)data, (int)sender);
     }
 }
 

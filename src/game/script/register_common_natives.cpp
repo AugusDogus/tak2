@@ -1,27 +1,5 @@
 // Registers the native functions that every script can call: actors, movement, sound, lights, lists, maths, saved data.
-#define OWNS_80093D68
 #include "game/functions.h"
-
-extern "C" {
-void CheckActorValid(ts_Actor* ts, int thread);
-void GetEnvActorPosition(ts_Actor* ts, int thread);
-void Device__GetID(ts_Actor* ts, int thread);
-void Sound__Play2DSfx(ts_Actor* ts, int thread);
-void Sound__Play2DSfxLoop(ts_Actor* ts, int thread);
-void Sound__Play3DSfx(ts_Actor* ts, int thread);
-void Sound__Play3DSfxExclusive(ts_Actor* ts, int thread);
-void Sound__Play3DSfxLoop(ts_Actor* ts, int thread);
-void Sound__PlayVoiceOver(ts_Actor* ts, int thread);
-void Sound__PlayVoiceOverFlags(ts_Actor* ts, int thread);
-void Sound__KillVoiceOver();
-void Sound__IsVoiceOverPlaying(ts_Actor* ts, int thread);
-void Sound__Kill2DSfxLoop(ts_Actor* ts, int thread);
-void Sound__Kill3DSfxLoop(ts_Actor* ts, int thread);
-void Sound__ChangePitch(ts_Actor* ts, int thread);
-void Sound__ChangeVolume(ts_Actor* ts, int thread);
-void Launch__AvatarTarget(ts_Actor* ts, int thread);
-void PreloadFile(ts_Actor* ts, int thread);
-}
 
 // The scripts know a function by the name it has here. The last argument, passed on to the function, is always 0.
 #define NATIVE(function) ts_RegisterNative((void*)function, #function, 0)

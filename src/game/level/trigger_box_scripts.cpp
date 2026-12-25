@@ -1,5 +1,4 @@
 // Script natives of the trigger boxes: groups of trigger instances, falls and drowning; and three flags of the avatar.
-#define OWNS_8001B15C
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/camera.h"

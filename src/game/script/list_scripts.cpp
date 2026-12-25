@@ -1,5 +1,4 @@
 // Script natives of the lists: arrays of integers or object addresses that a script makes, fills and destroys.
-#define OWNS_800971C4
 #include "game/functions.h"
 #include "game/array.h"
 #include "game/files.h"
@@ -120,7 +119,7 @@ void List__FillWithEnvActorsFromBaseName(ts_Actor* ts, int thread) {
     int count = 0;
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
-    if (name && strcasecmp(name, "")) count = CActorMgr__FindSimplesByPrefix(list, name);
+    if (name && strcasecmp(name, "")) count = CActorMgr__FindSimplesByPrefix((Array<CActor*>*)list, name);
     if (owned && name) delete[] name;
     ts_PushInt(ts, thread, count);
 }

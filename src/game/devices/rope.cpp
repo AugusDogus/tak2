@@ -103,7 +103,7 @@ int CRope::Simple_v45()
                     char* s = Setting("attach_event");
                     if (s && *s) {
                         attachFlags |= kRopeSendEvent;
-                        attachEvent = EventNameRegistry__ResolveId((char*)&lbl_803D5328, s);
+                        attachEvent = EventNameRegistry__ResolveId(&lbl_803D5328, s);
                     }
                 }
                 { char* s = Setting("rope_leave_scene_reset"); if (!s || !strcasecmp(s, "True")) attachFlags |= kRopeLeaveSceneReset; }

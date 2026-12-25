@@ -1,5 +1,4 @@
 // Script natives for every actor: debug prints, place, speed and current action of the actor itself and of others, pointers.
-#define OWNS_801DE334
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/engine.h"
@@ -9,7 +8,7 @@
 
 extern "C" {
 
-// The retail game prints nothing: these natives only take their arguments off the stack.
+// This version of the game prints nothing: these natives only take their arguments off the stack.
 void ScriptPrint(ts_Actor* ts, int thread) {
     int owned;
     char* text = ts_PopString(ts, thread, &owned);

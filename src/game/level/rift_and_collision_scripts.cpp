@@ -1,5 +1,4 @@
 // Script natives of the rift levels and of the collision categories of actors.
-#define OWNS_800278C0
 #include "game/functions.h"
 #include "game/actor_mgr.h"
 #include "game/actor_types.h"

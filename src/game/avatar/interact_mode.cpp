@@ -243,7 +243,7 @@ void AvatarInteractState::Begin()
     savedHeading = avatar->yaw;
     animation = 0;
     unk_FC = 0;
-    CGameMgr__ShowHint((char*)&gGame->hints, 0, 0.0f, 0);
+    CGameMgr__ShowHint(&gGame->hints, 0, 0.0f, 0);
     switch (step) {
     case INTERACT_TAKE_TOUCHED:
         Play(this, 0xD00);
@@ -266,7 +266,7 @@ void AvatarInteractState::Begin()
         CPickup__NotifyTaken((CPickup*)avatar->carried);
         break;
     case INTERACT_USE_SHRINE:
-        CGameMgr__ShowHint((char*)&gGame->hints, 0, 0.0f, 0);
+        CGameMgr__ShowHint(&gGame->hints, 0, 0.0f, 0);
         Play(this, 0xE00);
         animation = 0xE00;
         break;
@@ -363,7 +363,7 @@ void AvatarInteractState::Begin()
         break;
     case INTERACT_LISTEN:
         Play(this, 0x7900);
-        CutscenePlayer__AddBars((char*)(CutscenePlayer*)gGame->cutscenePlayer);
+        CutscenePlayer__AddBars((CutscenePlayer*)gGame->cutscenePlayer);
         break;
     }
 }
@@ -424,7 +424,7 @@ void AvatarInteractState__Cancel(AvatarInteractState* self)
     case INTERACT_LISTEN:
         self->active = 0;
         SendEvent(&gEvents, EVENT_TO_LEVEL | 0x15B, 0, 0, 0);
-        CutscenePlayer__RemoveBars((char*)(CutscenePlayer*)gGame->cutscenePlayer);
+        CutscenePlayer__RemoveBars((CutscenePlayer*)gGame->cutscenePlayer);
         StreamQueue__Kill(&gSound->dialog);
         break;
     default:
@@ -517,7 +517,7 @@ void AvatarInteractState::AfterSteps()
             if (!IsPlaying(gSound->dialog)) {
                 active = 0;
                 SendEvent(&gEvents, EVENT_TO_LEVEL | 0x15B, 0, 0, 0);
-                CutscenePlayer__RemoveBars((char*)(CutscenePlayer*)gGame->cutscenePlayer);
+                CutscenePlayer__RemoveBars((CutscenePlayer*)gGame->cutscenePlayer);
             }
         }
         break;
@@ -525,7 +525,7 @@ void AvatarInteractState::AfterSteps()
     case 15: case 16: case 17: case 19: case 20: case 21:
         break;
     }
-    if (animation && (S16)ts_GetCurrentScript((char*)(ts_Actor*)avatar->ts, TS_THREAD_ANIM) != animation) {
+    if (animation && (S16)ts_GetCurrentScript((ts_Actor*)avatar->ts, TS_THREAD_ANIM) != animation) {
         switch (step) {
         case INTERACT_TAKE_TOUCHED: case INTERACT_TAKE_TOUCHED_2:
             if (mode->state.unk_278 == PICKUP_TIKI) SendEvent(&gEvents, EVENT_TO_LEVEL | 0xEB, 0, 0, 0);
@@ -701,7 +701,7 @@ void PickupObject_80148834(AvatarInteractState* self, int thread)
             AvatarInventory__TakeCarried(self->avatar->inventory);
             break;
         case HAND_RELEASE: {
-            CGameMgr__ShowHint((char*)&gGame->hints, 0, 0.0f, 0);
+            CGameMgr__ShowHint(&gGame->hints, 0, 0.0f, 0);
             int flags = HandItemFlagsOf(self->avatar->inventory);
             if (flags & HAND_ITEM_THROWN) {
                 { Vec3f zero(0.0f, 0.0f, 0.0f); SetShotDirection(self->avatar, zero); }
@@ -716,7 +716,7 @@ void PickupObject_80148834(AvatarInteractState* self, int thread)
             break;
         }
         case HAND_PUT_DOWN: {
-            CGameMgr__ShowHint((char*)&gGame->hints, 0, 0.0f, 0);
+            CGameMgr__ShowHint(&gGame->hints, 0, 0.0f, 0);
             int flags = HandItemFlagsOf(self->avatar->inventory);
             if (flags & HAND_ITEM_CARRIED) {
                 CPickup* pickup = (CPickup*)(CActor*)self->avatar->carried;
@@ -753,7 +753,7 @@ void PickupObject_80148834(AvatarInteractState* self, int thread)
         case HAND_TAKE:
             break;
         case HAND_RELEASE: {
-            CGameMgr__ShowHint((char*)&gGame->hints, 0, 0.0f, 0);
+            CGameMgr__ShowHint(&gGame->hints, 0, 0.0f, 0);
             int flags = HandItemFlagsOf(self->avatar->inventory);
             if (flags & HAND_ITEM_THROWN) {
                 { Vec3f zero(0.0f, 0.0f, 0.0f); SetShotDirection(self->avatar, zero); }
@@ -765,7 +765,7 @@ void PickupObject_80148834(AvatarInteractState* self, int thread)
             break;
         }
         case HAND_PUT_DOWN: {
-            CGameMgr__ShowHint((char*)&gGame->hints, 0, 0.0f, 0);
+            CGameMgr__ShowHint(&gGame->hints, 0, 0.0f, 0);
             int flags = HandItemFlagsOf(self->avatar->inventory);
             if (flags & HAND_ITEM_CARRIED) {
                 Vec3f offset(HandPosition(&self->avatar->weapons));
@@ -785,7 +785,7 @@ void PickupObject_80148834(AvatarInteractState* self, int thread)
             break;
         }
         case HAND_END:
-            CGameMgr__ShowHint((char*)&gGame->hints, 0, 0.0f, 0);
+            CGameMgr__ShowHint(&gGame->hints, 0, 0.0f, 0);
             AvatarInventory__ClearHand(self->avatar->inventory, 0);
             break;
         }

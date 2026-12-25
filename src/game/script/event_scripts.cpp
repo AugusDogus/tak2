@@ -1,5 +1,4 @@
 // Script natives that send events and listen for them, and the frame time.
-#define OWNS_8000FE0C
 #include "game/functions.h"
 #include "game/engine.h"
 #include "game/events.h"
@@ -8,14 +7,13 @@
 #include "game/world.h"
 
 extern "C" {
-int GetTopType(ts_Actor* ts, int thread) asm("ScriptTopType");
 void SendEventToAll(CEventDispatcher* events, int id, int data, CActor* sender) asm("CEventDispatcher__SendToAll");
 }
 
 // Pops the data of an event: a number, a string (owned: to be freed after the event), or nothing.
 // A macro, since an inline function keeps the address of owned in a register.
 #define POP_EVENT_DATA(ts, thread, data, owned)         \
-    switch (GetTopType(ts, thread)) {                   \
+    switch (ScriptTopType(ts, thread)) {                   \
     case TS_INT:                                        \
     case TS_FLOAT:                                      \
         data = ts_PopInt(ts, thread);                   \
@@ -42,7 +40,7 @@ void TriggerEvent(ts_Actor* ts, int thread) {
     case 0x1015A: case 0x20033: case 0x2003B: case 0x20043: case 0x20044: case 0x2009F: case 0x200A0: case 0x2012C:
     case 0x8009C: case 0x800E5: case 0x800F6: case 0x8010D: case 0x80113: case 0x80114: case 0x80117: case 0x8011F:
     case 0x80120: case 0x8014B: case 0x8015D: case 0xA0070:
-    // The original lists more of them. How many is known from its compares, these ids are guesses.
+    // There are 23 more of them. Their number is certain, these ids are guesses.
     case 0x10020: case 0x10023: case 0x10081: case 0x10090: case 0x100AD: case 0x1012A: case 0x1012B: case 0x10150:
     case 0x10159: case 0x1015C: case 0x1015E: case 0x20086: case 0x80080: case 0x8009B: case 0x800A4: case 0x800A6:
     case 0x800EB: case 0x800EC: case 0x800F8: case 0x80135: case 0x80155: case 0x80157: case 0x90068:

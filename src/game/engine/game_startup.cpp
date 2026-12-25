@@ -181,7 +181,7 @@ int CGameMgr::Init()
 int CGameMgr::Shutdown()
 {
     CompressedBlock__UnregisterAll();
-    CutscenePlayer__Unload((char*)(CutscenePlayer*)cutscenePlayer, 1);
+    CutscenePlayer__Unload((CutscenePlayer*)cutscenePlayer, 1);
     File__DestroyAll(1);
     return 1;
 }
@@ -357,7 +357,7 @@ void CGameMgr__LoadPersistentAnimScript(CGameMgr*, const char* name)
 {
     Database__SetPersistent(LoadDatabase(name, 0, 0), 1);
     char actor[sizeof(ts_Actor)];
-    AnimScript__LoadThread(actor, TS_THREAD_ANIM, name, kChunkAnimScript, 0);
+    AnimScript__LoadThread((ts_Actor*)actor, TS_THREAD_ANIM, name, kChunkAnimScript, 0);
 }
 
 // The same for the AI script of an object.
@@ -365,7 +365,7 @@ int CGameMgr__LoadPersistentAiScript(CGameMgr*, const char* name)
 {
     Database__SetPersistent(LoadDatabase(name, 0, 0), 1);
     char actor[sizeof(ts_Actor)];
-    AnimScript__LoadThread(actor, TS_THREAD_AI, name, kChunkAiScript, 0);
+    AnimScript__LoadThread((ts_Actor*)actor, TS_THREAD_AI, name, kChunkAiScript, 0);
 }
 
 int fn_80053D10(CGameMgr*) { return 1; }

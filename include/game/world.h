@@ -333,6 +333,15 @@ enum PlayerCharacter {
     CHARACTER_TLALOC = 8
 };
 
+// CGameMgr::guise, the spirit animal that Tak can call or has become. The attack costs in AvatarTuning have the names of the animals.
+enum SpiritAnimal {
+    SPIRIT_NONE = 0,
+    SPIRIT_JAGUAR = 1,                // model TakCat
+    SPIRIT_DRAGON = 2,
+    SPIRIT_PIRANHA = 4,
+    SPIRIT_EAGLE = 8
+};
+
 // The game, the static object gGameMgrStatic (name from the recovered functions). gGame points to it.
 class CGameMgr : public GameApp {
 public:

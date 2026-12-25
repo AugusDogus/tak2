@@ -1,5 +1,4 @@
 // Script natives of every actor: position, animation, light, visibility, particle effects, bones, removal and swooshes.
-#define OWNS_801D5974
 #include "game/functions.h"
 #include "math/geom.h"
 #include "game/actor.h"
@@ -8,9 +7,8 @@
 #include "game/script.h"
 
 extern "C" {
-CActor* ts_PopActor(ts_Actor* ts, int thread, int maybeNull);
 
-extern S32 lbl_80405F88;                // random seed
+extern S32 lbl_80405F88;                // seed of the random numbers
 
 int SpawnParticles(const char* name, const Vec3f* pos, const Vec3f* dir, int, int, float, float, int, float, float, int, int, int, int)
     asm("ParticleEffect__Spawn");
@@ -58,7 +56,7 @@ void Actor__GetVarPointer(ts_Actor* ts, int thread)
 {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
-    ts_PushInt(ts, thread, Script__GetVariableAddress(ts, thread, name));
+    ts_PushInt(ts, thread, (int)Script__GetVariableAddress(ts, thread, name));
     FreeString(name, owned);
 }
 

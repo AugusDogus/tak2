@@ -194,7 +194,7 @@ void AvatarRoamFrog::Begin()
         S32 on = 1;
         control->Set(&on);
     }
-    CGameMgr__ShowHint((char*)&gGame->hints, 0, 0.0f, 0);
+    CGameMgr__ShowHint(&gGame->hints, 0, 0.0f, 0);
     tonguePhase = TONGUE_IDLE;
     tongue = 0;
     unk_1BC = CActor__GetBoneMatrixAlt(avatar, "jaw");

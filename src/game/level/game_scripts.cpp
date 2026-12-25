@@ -1,5 +1,4 @@
 // Script natives of the game: levels, avatars, buttons, hints, screen fades, music, random numbers and saving.
-#define OWNS_8001B15C
 #include "game/functions.h"
 #include "math/color.h"
 #include "game/avatar.h"
@@ -14,7 +13,6 @@
 extern "C" {
 extern const char* lbl_80390A54[38];                // texts of the custom hints
 void StartFadeOut(int flags, float seconds, Color color, int additive, float, float, int gameTime, int view) asm("Fade__StartOut");
-void ShowHint(HintTable* hints, float seconds, const char* text, int locked) asm("HintTable__ShowCustom");
 
 void Game__IsCurrentLevel(ts_Actor* ts, int thread) {
     int owned;
@@ -49,7 +47,7 @@ void Game__WarpToShrine(ts_Actor* ts, int thread) {
     char* level = ts_PopString(ts, thread, &levelOwned);
     char* shrine = ts_PopString(ts, thread, &shrineOwned);
     CGameMgr* game = gGame;
-    PersistentData__WarpTo(&game->persistentData, CGameMgr__FindLevel(game, level), (int)shrine, 2);
+    PersistentData__WarpTo(&game->persistentData, CGameMgr__FindLevel(game, level), shrine, WARP_SHRINE);
     if (levelOwned && level) delete[] level;
     if (shrineOwned && shrine) delete[] shrine;
 }
@@ -138,8 +136,8 @@ void Game__ShowCustomHint(ts_Actor* ts, int thread) {
     int show = ts_PopInt(ts, thread) == 1;
     float seconds = ts_PopFloat(ts, thread);
     if (hint) {
-        if (show) ShowHint(&gGame->hints, seconds, lbl_80390A54[hint], 1);
-        else HintTable__Clear((char*)&gGame->hints);
+        if (show) HintTable__ShowCustom(&gGame->hints, seconds, lbl_80390A54[hint], 1);
+        else HintTable__Clear(&gGame->hints);
     }
 }
 }
@@ -187,7 +185,7 @@ void Game__FadeInLikeThis(ts_Actor* ts, int thread) {
 void Game__FadeOut() { Fade__StartOutPreset(0, 0, 0); }
 
 // Fades in with the preset that the last level change used.
-void Game__FadeIn() { Fade__StartInPreset(CPersistentData__GetInt((char*)&gGame->persistentData, "last_fade"), 0, 0); }
+void Game__FadeIn() { Fade__StartInPreset(CPersistentData__GetInt(&gGame->persistentData, "last_fade"), 0, 0); }
 
 void Game__IsFading(ts_Actor* ts, int thread) { ts_PushInt(ts, thread, Fade__IsActive(0)); }
 
@@ -232,7 +230,7 @@ void Game__GetNewRandomInt(ts_Actor* ts, int thread) {
 
 // Pushes a number that is not in the list of the last results, and puts it there.
 void Game__GetNewRandomIntList(ts_Actor* ts, int thread) {
-    int list = ts_PopInt(ts, thread);
+    S32* list = (S32*)ts_PopInt(ts, thread);
     int count = ts_PopInt(ts, thread);
     int lo = ts_PopInt(ts, thread);
     int hi = ts_PopInt(ts, thread);

@@ -1,5 +1,4 @@
 // Script natives of single mini games (dart plates, balloon heads, boards), of the bees, and of the rift and dream effects.
-#define OWNS_80020250
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/avatar.h"
@@ -8,24 +7,8 @@
 #include "game/engine.h"
 #include "game/level.h"
 #include "game/script.h"
+#include "game/water.h"
 #include "game/world.h"
-
-// Wave that shifts the rings of a distortion along its axis.
-struct DistortionWave {
-    enum Kind { kNone = 0, kSine = 1, kCosine = 2, kNoise = 3, kTable = 4, kSmoothTable = 5 };
-
-    S32 kind;
-    F32 frequency;
-    F32 amplitude;
-    GP(F32) table;                  // for the last two kinds
-    F32 tableMax;
-
-    DistortionWave(int kind, float frequency, float amplitude) {
-        table = 0;
-        DistortionWave__Init(this, kind, frequency, amplitude);
-    }
-};
-SIZE_CHECK(DistortionWave, 0x14);
 
 static inline void SetHeadScale(CAvatar* avatar, float scale) {
     avatar->headScale = scale;
@@ -39,7 +22,7 @@ int SpawnParticles(const char* name, const Vec3f* pos, const Vec3f* vel, int, in
 // Distorts the picture behind a disc of rings around pos; the axis is dir. The colours are those at the centre, at
 // keyRadius and at the edge. The disc grows for attack seconds, stays for hold and shrinks for decay.
 int SpawnDistortion(const Vec3f* pos, const Vec3f* dir, int sides, int rings, float scaleY, float keyRadius, float radius,
-                    float attack, float hold, float decay, float phaseScale, int randomPhase, float twist, DistortionWave* wave,
+                    float attack, float hold, float decay, float phaseScale, int randomPhase, float twist, WaterSignal* wave,
                     const Vec4f* color0, const Vec4f* color1, const Vec4f* color2, float twistPeriod, float twistPhase,
                     int looping, float spin, float pull) asm("Distort__Create");
 
@@ -170,7 +153,7 @@ void Rift__SpawnEffect(ts_Actor* ts, int thread) {
     Vec4f color1(1.0f, 1.0f, 1.0f, 1.0f);
     Vec4f color2(1.0f, 1.0f, 1.0f, 0.0f);
     SpawnDistortion(&pos, &dir, 10, 15, 1.8f, 1.0f, 1.6f, 0.4f, 3.0f, 2.0f, 10.0f, 0, 0.025f,
-                    new DistortionWave(DistortionWave::kSine, -10.0f, 0.05f), &color0, &color1, &color2, 0.125f, 0.0f, 0, 0.0f, 0.0f);
+                    new WaterSignal(kWaterSignal_Sin, -10.0f, 0.05f), &color0, &color1, &color2, 0.125f, 0.0f, 0, 0.0f, 0.0f);
 }
 
 // Does nothing in the Moon Juju interlude.
@@ -190,7 +173,7 @@ void Rift__OpenCloseEffect(ts_Actor* ts, int thread) {
         Vec4f color1(1.0f, 1.0f, 1.0f, 1.0f);
         Vec4f color2(1.0f, 1.0f, 1.0f, 0.0f);
         SpawnDistortion(&pos, &dir, 10, 15, 1.8f, 1.0f, 1.6f, 0.1f, 0.0f, 2.0f, 10.0f, 0, 0.05f,
-                        new DistortionWave(DistortionWave::kSine, -10.0f, 0.1f), &color0, &color1, &color2, 0.125f, 0.0f, 0, 0.0f, 0.0f);
+                        new WaterSignal(kWaterSignal_Sin, -10.0f, 0.1f), &color0, &color1, &color2, 0.125f, 0.0f, 0, 0.0f, 0.0f);
     }
 }
 
@@ -209,7 +192,7 @@ void DreamCollapse__Create(ts_Actor* ts, int thread) {
     Vec4f color0(0.0f, 0.0f, 0.0f, 1.0f);
     Vec4f color1(0.95f, 0.95f, 0.95f, 1.0f);
     Vec4f color2(1.0f, 1.0f, 1.0f, 0.0f);
-    DistortionWave* wave = new DistortionWave(DistortionWave::kSine, -10.0f, 0.1f);
+    WaterSignal* wave = new WaterSignal(kWaterSignal_Sin, -10.0f, 0.1f);
     int distortion = SpawnDistortion(&pos, &dir, 20, 30, scaleY, radius * 0.99f, radius, 0.0f, 0.0f, 0.0f, 5.0f, 0, 0.1f,
                                      wave, &color0, &color1, &color2, 1.0f, 0.0f, 1, 0.75f, depth);
     SpawnParticles("VortexSwirl", &self->pos, 0, 0, 0, 0, 0, 0, -1);
@@ -243,7 +226,7 @@ void RiftBreakEffect(ts_Actor* ts, int thread) {
     Vec3f dir(dirX, dirY, dirZ);
     Vec3f* p = &pos;
     Vec3f* d = &dir;
-    DistortionWave* wave = new DistortionWave(DistortionWave::kSine, -10.0f, 0.2f);
+    WaterSignal* wave = new WaterSignal(kWaterSignal_Sin, -10.0f, 0.2f);
     SpawnDistortion(p, d, 10, 15, 1.8f, 1.6f, 2.6f, 0.0f, 0.0f, 4.0f, 8.0f, 0, 0.0f,
                     wave, &color0, &color1, &color2, 0.0f, 0.0f, 0, 0.0f, 0.0f);
 }

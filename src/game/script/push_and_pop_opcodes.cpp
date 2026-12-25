@@ -1,12 +1,8 @@
 // Script opcodes that push, load, drop and exchange values on the stack of a thread.
-#define OWNS_802A73E8
 #include "game/functions.h"
 #include "game/script.h"
 
-// Scripts compiled with label names have a debug word after every opcode.
-static inline void SkipDebugWord(ts_Thread* t, S32** pc) { if (t && t->script->labelText) (*pc)++; }
-
-// Going through a reference keeps the operand order of the original.
+// Through a reference: `items[i]` in Swap adds in another order.
 template <class T> static inline T& At(T* items, int i) { return items[i]; }
 
 template <class T> static inline void Swap(T* items, int a, int b)

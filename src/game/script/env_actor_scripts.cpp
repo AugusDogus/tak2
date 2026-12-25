@@ -1,5 +1,4 @@
 // Script natives that compare the actor of the script with others, find actors and instances by name, and set entry points of the script.
-#define OWNS_801DF968
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/events.h"
@@ -48,7 +47,7 @@ void GetOtherActorXZDistanceSquared(ts_Actor* ts, int thread) {
 // The CSimple with the name of an instance of the level, 0 if there is none.
 void GetEnvActorFromInstance(ts_Actor* ts, int thread) {
     Instance* instance = (Instance*)ts_PopInt(ts, thread);
-    char* actor = 0;
+    CActor* actor = 0;
     if (instance) actor = CActorMgr__FindSimpleByName(instance->info->name);
     ts_PushInt(ts, thread, (int)actor);
 }
@@ -56,7 +55,7 @@ void GetEnvActorFromInstance(ts_Actor* ts, int thread) {
 // Does the same as GetEnvActorFromInstance.
 void GetEnvActorFromInstanceIfExists(ts_Actor* ts, int thread) {
     Instance* instance = (Instance*)ts_PopInt(ts, thread);
-    char* actor = 0;
+    CActor* actor = 0;
     if (instance) actor = CActorMgr__FindSimpleByName(instance->info->name);
     ts_PushInt(ts, thread, (int)actor);
 }
@@ -64,7 +63,7 @@ void GetEnvActorFromInstanceIfExists(ts_Actor* ts, int thread) {
 // The CSimple with this name, 0 if there is none. An empty name is not freed.
 void GetEnvActorFromInstanceName(ts_Actor* ts, int thread) {
     int owned;
-    char* actor;
+    CActor* actor;
     char* name = ts_PopString(ts, thread, &owned);
     if (name == 0 || strcasecmp(name, "") == 0) {
         actor = 0;
@@ -80,7 +79,7 @@ void IsEnvActorFromInstanceNameAvailable(ts_Actor* ts, int thread) {
     int owned;
     int found = 0;
     char* name = ts_PopString(ts, thread, &owned);
-    char* actor = 0;
+    CActor* actor = 0;
     if (name) actor = CActorMgr__FindSimpleByName(name);
     if (actor) found = 1;
     if (owned && name) delete[] name;
@@ -100,7 +99,7 @@ void GetInstanceFromName(ts_Actor* ts, int thread) {
 void Event__ResolveName(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
-    ts_PushInt(ts, thread, EventNameRegistry__ResolveId((char*)&lbl_803D5328, name));
+    ts_PushInt(ts, thread, EventNameRegistry__ResolveId(&lbl_803D5328, name));
     if (owned && name) delete[] name;
 }
 
@@ -111,12 +110,12 @@ void RegisterEventEntryPoint(ts_Actor* ts, int thread) {
 
 // Entry point that is called before the state of the thread is restored from save data.
 void RegisterPreScriptRestoreEntryPoint(ts_Actor* ts, int thread) {
-    AnimScript__SetPreRestoreEntryPoint(ts, (void*)thread, ts_PopInt(ts, thread));
+    AnimScript__SetPreRestoreEntryPoint(ts, thread, ts_PopInt(ts, thread));
 }
 
 // Entry point that is called after it.
 void RegisterPostScriptRestoreEntryPoint(ts_Actor* ts, int thread) {
-    AnimScript__SetPostRestoreEntryPoint(ts, (void*)thread, ts_PopInt(ts, thread));
+    AnimScript__SetPostRestoreEntryPoint(ts, thread, ts_PopInt(ts, thread));
 }
 
 void StartEnvActorAnimation(ts_Actor* ts, int thread) {

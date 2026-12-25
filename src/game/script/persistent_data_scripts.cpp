@@ -1,5 +1,4 @@
 // Script natives of the values that are remembered between levels and saved, and tests of flag bits.
-#define OWNS_800971C4
 #include "game/functions.h"
 #include "game/level.h"
 #include "game/save.h"
@@ -80,7 +79,7 @@ void PersistentData__SetGlobal(ts_Actor* ts, int thread) {
 void PersistentData__GetGlobal(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
-    ts_PushInt(ts, thread, CPersistentData__GetInt((char*)&gGame->persistentData, name));
+    ts_PushInt(ts, thread, CPersistentData__GetInt(&gGame->persistentData, name));
     if (owned && name) delete[] name;
 }
 
@@ -89,7 +88,7 @@ void PersistentData__AddGlobal(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
     int amount = ts_PopInt(ts, thread);
-    ts_PushInt(ts, thread, CPersistentData__AddInt((char*)&gGame->persistentData, name, amount));
+    ts_PushInt(ts, thread, CPersistentData__AddInt(&gGame->persistentData, name, amount));
     if (owned && name) delete[] name;
 }
 

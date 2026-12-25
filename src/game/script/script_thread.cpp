@@ -1,18 +1,10 @@
 // The threads of the "ts" animation scripts: loading a script, making and freeing a thread, starting an entry, running it,
 // and the size of its save data. First the source of the ids of actors and database objects.
-#define OWNS_802A080C
 #include "game/functions.h"
 #include "game/script.h"
 #include "game/events.h"
 #include "game/simple.h"
 #include "game/variables.h"
-
-extern "C" {
-void AnimScript__CreateThread(ts_Actor* ts, int thread, ts_Script* script);
-void AnimScript__SetLabelAddress(ts_Actor* ts, int thread, int entry);
-}
-
-enum { kSavedThreadHeader = 0x34 };  // bytes before the state of a thread in save data
 
 static inline int Align4(int n) { return (n + 3) & ~3; }
 
@@ -225,7 +217,7 @@ extern "C" void ts_StartScript(ts_Actor* ts, int thread, unsigned label, int res
     if (!restart) {
         if ((ts->threads[thread]->label & 0xff00) == (label & 0xff00)) return;
     }
-    if (ts->scriptFlags & 0x20000000) return;
+    if (ts->scriptFlags & TS_KEEP_SCRIPT) return;
     ts_Thread* t = ts->threads[thread];
     if (t) {
         t->callSp = -1;

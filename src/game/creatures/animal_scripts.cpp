@@ -15,13 +15,6 @@
 #include "game/water.h"
 #include "game/world.h"
 
-// Data of the events about a collision, see CSimple__SendTouchEvents.
-struct TouchEvent {
-    GP(Vec3f) pos;
-    GP(Vec3f) normal;
-    S32 surface;                // 0x08
-};
-
 // Nearest hit of a segment with a water surface.
 struct WaterHit {
     Vec3f pos;
@@ -619,7 +612,7 @@ void Bear__SetTrampolineDelayTimes(ts_Actor* ts, int thread)
     CAvatar* avatar = 0;
     if (world->numPlayers) avatar = world->players[0];
     TrampolineStateCopy state;
-    AvatarRoamTrampoline__CopyConstruct(&state, &((AvatarModeRoam*)(AvatarMode*)avatar->modes[AVATAR_MODE_ROAM])->trampoline);
+    AvatarRoamTrampoline__CopyConstruct((AvatarRoamTrampoline*)&state, &((AvatarModeRoam*)(AvatarMode*)avatar->modes[AVATAR_MODE_ROAM])->trampoline);
     float first, second, third;
     switch (state.bounce) {
     case 2: first = 3.0f; second = 3.2f; third = 2.5f; break;

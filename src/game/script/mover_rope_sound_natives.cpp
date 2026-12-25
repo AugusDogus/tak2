@@ -1,5 +1,4 @@
 // Script natives: placing movers on the ground, model instances by handle or by name, ropes, sounds and voices.
-#define OWNS_801DE334
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/devices.h"
@@ -101,7 +100,7 @@ void Instance__UVTextureScroll(ts_Actor* ts, int thread) {
     TextureAnim* anim = instance->textureAnim;
     anim->uSpeed = u;
     TextureAnim__RefreshUvFlag((char*)anim);
-    TextureAnim* same = instance->textureAnim;  // the compiler needs the second variable
+    TextureAnim* same = instance->textureAnim;  // without a second variable the code differs
     anim = same;
     anim->vSpeed = v;
     TextureAnim__RefreshUvFlag((char*)anim);

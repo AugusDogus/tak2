@@ -76,7 +76,7 @@ void AvatarRoamStandard__ReleasePiranha(AvatarRoamStandard* self);
 void AvatarRoamStandard__ReleaseEagle(AvatarRoamStandard* self);
 }
 
-static inline int Animation(CAvatar* avatar) { return (S16)ts_GetCurrentScript((char*)avatar->ts, TS_THREAD_ANIM); }
+static inline int Animation(CAvatar* avatar) { return (S16)ts_GetCurrentScript(avatar->ts, TS_THREAD_ANIM); }
 static inline bool HasJuju(CAvatar* avatar, float cost) { return AvatarInventory__GetAmount(avatar->inventory, AVATAR_ITEM_JUJU) >= cost; }
 static inline void SpendJuju(CAvatar* avatar, float cost) { AvatarInventory__PayJuju(avatar->inventory, 0, cost); }
 static inline void SetControl(CAvatar* avatar, int on) { S32 v = on; avatar->control->Set(&v); }
@@ -229,7 +229,7 @@ void AvatarRoamStandard__PressSpiritAttack(AvatarRoamStandard* self)
 // L + X is held.
 void AvatarRoamStandard__HoldSpiritAttack(AvatarRoamStandard* self)
 {
-    S16 animation = ts_GetCurrentScript((char*)self->avatar->ts, TS_THREAD_ANIM);
+    S16 animation = ts_GetCurrentScript(self->avatar->ts, TS_THREAD_ANIM);
     if (animation == 0x3E05 || animation == 0x3E06) return;
     switch (gGame->guise) {
     case SPIRIT_NONE: break;
@@ -290,7 +290,7 @@ void AvatarRoamStandard__PressDragon(AvatarRoamStandard* self)
 // Piranha, pressed. It needs 600 juju and takes all of them.
 void AvatarRoamStandard__PressPiranha(AvatarRoamStandard* self)
 {
-    S16 animation = ts_GetCurrentScript((char*)self->avatar->ts, TS_THREAD_ANIM);
+    S16 animation = ts_GetCurrentScript(self->avatar->ts, TS_THREAD_ANIM);
     if (animation == ANIM_PIRANHA_START || animation == ANIM_PIRANHA_ATTACK) return;
     self->nextShotTime = gTime.prevTime + 2.0f;
     if (!self->mode->onGround) return;

@@ -78,15 +78,15 @@ int CWorld::Update() {
     else CWorld__UpdateVolumeFade(this, dt);
     CWorld__UpdateDucking(this);
     Environment__Update(environment);
-    HintTable__Update((char*)&gGame->hints, gTime.dt);
+    HintTable__Update(&gGame->hints, gTime.dt);
     ScrollingBanner__Update(&banner, gTime.dt);
     UiAnimator__UpdateAll((float)gTime.delta * 0.001f);
     CWorld__UpdateScreenTint(this, gTime.dt);
     Plant__RefreshParameters();
     Task__UpdateAll(gTime.mode == Clock::kPaused, (float)gTime.delta * 0.001f, gTime.dt);
     if (gWorld->updating[kWorldActors]) CActorMgr__Advance(gActorMgr);
-    CutscenePlayer__Update((char*)gGame->cutscenePlayer);
-    if (script && !paused) LevelScript__Update((char*)script);
+    CutscenePlayer__Update(gGame->cutscenePlayer);
+    if (script && !paused) LevelScript__Update(script);
     if (leaving) {
         Fade__SetUseGameTime(0, 0);
         if (!Fade__IsFadingOut(0)) {

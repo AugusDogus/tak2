@@ -1,13 +1,6 @@
 // Opcodes of the animation scripts that work on the stack: variables, arithmetic, logic, compares, jumps and calls.
-#define OWNS_802A8A9C
 #include "game/functions.h"
 #include "game/script.h"
-
-// Scripts compiled with label text have one debug word after every opcode.
-static inline void SkipDebugWord(ts_Thread* t, S32** pc)
-{
-    if (t && t->script->labelText) (*pc)++;
-}
 
 // Converts a slot that holds an integer.
 static inline void ToFloat(F32* slot) { *slot = (float)*(S32*)slot; }

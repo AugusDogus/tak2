@@ -1,5 +1,4 @@
 // Script natives of the Dream Tower and its boss fight, after a few general ones for actors.
-#define OWNS_800278C0
 #include "game/functions.h"
 #include "game/actor_types.h"
 #include "game/avatar.h"
@@ -30,11 +29,8 @@ enum { kNumWallPieces = 35 };
 
 extern "C" {
 extern FloorRange lbl_80390D50[kNumWallPieces][2];  // the floor pieces that hold each wall piece
-int GetActorTypeId(const char* name) asm("ActorTypeIdFromName");
-CSimple* FindActorByName(const char* name) asm("CActorMgr__FindSimpleByName");
 Path* FindPath(PathManager* mgr, const char* name, int group) asm("PathManager__FindPath");
 PathManager* GetPathManager() asm("GetPathMgr");
-// The strength swings from min to max with the sine of an angle; without a lifetime the wind stays.
 }
 
 // Vertical segment through a point.
@@ -48,7 +44,7 @@ static inline void PopVector(ts_Actor* ts, int thread, Vec3f& v) {
     v.z = ts_PopFloat(ts, thread);
 }
 
-// Not an inline function: that gives other code.
+// A macro: an inline function gives other code.
 #define IN_RANGE(r, piece) ((r).first <= (piece) && (r).last >= (piece))
 
 static inline bool IsRemoved(const CActor* actor) {
@@ -247,7 +243,7 @@ void DreamTower__BigDestruction(ts_Actor* ts, int thread) {
     char name[16];
     int whole = ts_PopInt(ts, thread);
     CActor* self = ts->actorInfo.actor;
-    int type = GetActorTypeId("drmtwrexploder");
+    int type = ActorTypeIdFromName("drmtwrexploder");
     CSimple* nearest = CActorMgr__FindNearestOfTypes(&type, 1, self, 0, 0);
     if (!nearest) return;
     InstanceInfo* info = nearest->ts->info;
@@ -261,23 +257,23 @@ void DreamTower__BigDestruction(ts_Actor* ts, int thread) {
         for (i = 0; i < kNumWallPieces; i++) {
             if (IN_RANGE(lbl_80390D50[i][0], piece) || IN_RANGE(lbl_80390D50[i][1], piece)) {
                 sprintf(name, "Wall_piece%d", i);
-                actor = FindActorByName(name);
+                actor = CActorMgr__FindSimpleByName(name);
                 if (actor) CExploder__Break(actor, &push);
             }
             if (IN_RANGE(lbl_80390D50[i][0], piece)) {
                 for (j = lbl_80390D50[i][0].last; j > 0 && j >= lbl_80390D50[i][0].first; j--) {
                     sprintf(name, "FLR_break%d", j);
-                    actor = FindActorByName(name);
+                    actor = CActorMgr__FindSimpleByName(name);
                     if (actor) CExploder__Break(actor, &push);
                 }
                 for (j = piece - 20; j > 0 && j > piece - 27; j--) {
                     sprintf(name, "FLR_break%d", j);
-                    actor = FindActorByName(name);
+                    actor = CActorMgr__FindSimpleByName(name);
                     if (actor) CExploder__Break(actor, &push);
                 }
                 for (j = lbl_80390D50[i][0].last - 1; j > 0; j--) {
                     sprintf(name, "FLR_break%d", j);
-                    actor = FindActorByName(name);
+                    actor = CActorMgr__FindSimpleByName(name);
                     if (actor && !IsRemoved(actor)) {
                         CExploder__RemoveBroken(actor, 0.0f);
                         CActor__MarkForDeath(actor, 0.0f);
@@ -287,17 +283,17 @@ void DreamTower__BigDestruction(ts_Actor* ts, int thread) {
             if (IN_RANGE(lbl_80390D50[i][1], piece)) {
                 for (j = lbl_80390D50[i][1].last; j > 0 && j >= lbl_80390D50[i][1].first; j--) {
                     sprintf(name, "FLR_break%d", j);
-                    actor = FindActorByName(name);
+                    actor = CActorMgr__FindSimpleByName(name);
                     if (actor) CExploder__Break(actor, &push);
                 }
                 for (j = piece - 20; j > 0 && j > piece - 27; j--) {
                     sprintf(name, "FLR_break%d", j);
-                    actor = FindActorByName(name);
+                    actor = CActorMgr__FindSimpleByName(name);
                     if (actor) CExploder__Break(actor, &push);
                 }
                 for (j = lbl_80390D50[i][1].last - 1; j > 0; j--) {
                     sprintf(name, "FLR_break%d", j);
-                    actor = FindActorByName(name);
+                    actor = CActorMgr__FindSimpleByName(name);
                     if (actor && !IsRemoved(actor)) {
                         CExploder__RemoveBroken(actor, 0.0f);
                         CActor__MarkForDeath(actor, 0.0f);
@@ -309,7 +305,7 @@ void DreamTower__BigDestruction(ts_Actor* ts, int thread) {
         int end = piece - 2;
         for (; piece > end; piece--) {
             sprintf(name, "FLR_break%d", piece);
-            actor = FindActorByName(name);
+            actor = CActorMgr__FindSimpleByName(name);
             if (actor) CExploder__Break(actor, &push);
         }
     }

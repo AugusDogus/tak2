@@ -377,13 +377,13 @@ void CEnemy__GroundBlow(CEnemy* self, Vec3f* at, float radius, float innerRadius
     AreaAttackEvent attack;
     attack.pos = *at;
     attack.range = radius;
-    attack.unk_14 = 362.0f;
+    attack.arc = 362.0f;
     attack.unk_C = 1.0f;
     attack.kind = kWeaponGroundBlow;
-    attack.unk_18 = YawN(d);
+    attack.heading = YawN(d);
     attack.found = 0;
-    attack.unk_24 = 0.0f;
-    attack.unk_28 = 0.0f;
+    attack.bestAngle = 0.0f;
+    attack.maxPitch = 0.0f;
     CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | EVENT_AREA_ATTACK, (int)&attack, self, 0);
 }
 }

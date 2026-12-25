@@ -1,12 +1,8 @@
 // Names of the events for the scripts. A name that is not known yet gets the next free id.
-#define OWNS_8028B854
 #include "game/functions.h"
 #include "game/events.h"
 
 extern "C" {
-EventName* EventNameRegistry__AllocateId(EventNameRegistry* registry, const char* name);
-EventName* EventNameRegistry__Insert(EventNameRegistry* registry, const char* name, int id);
-EventName* EventNameRegistry__FindById(EventNameRegistry* registry, int id);
 
 // Constructor of the registry; EventNameRegistry__Initialize does the rest.
 void EventNameRegistry__Construct(EventNameRegistry* registry)
@@ -26,7 +22,7 @@ void EventNameRegistry__Initialize(EventNameRegistry* registry, int firstId, int
 }
 
 // The id of a name, which is added if it is new. A null pointer, -1 and "" count as the empty name.
-// The original does not check whether there is an id left for a new name.
+// There is no check whether an id is left for a new name.
 int EventNameRegistry__ResolveId(EventNameRegistry* registry, const char* name)
 {
     EventName* entry = registry->first;

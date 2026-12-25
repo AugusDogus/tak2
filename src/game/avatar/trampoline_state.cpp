@@ -59,9 +59,9 @@ void AvatarRoamTrampoline::Begin()
         break;
     case STEP_LAUNCH: {
         if (gGame->setup.level == LEVEL_ST1D1 && (pad->ts->scriptFlags & 0x100)
-            && CPersistentData__GetInt((char*)&gGame->persistentData, "cutCATAP") != 1) {
+            && CPersistentData__GetInt(&gGame->persistentData, "cutCATAP") != 1) {
             CPersistentData__SetInt(&gGame->persistentData, "cutCATAP", 1);
-            CutscenePlayer__Play((char*)(CutscenePlayer*)gGame->cutscenePlayer, "brcatap", 0, 0, 1);
+            CutscenePlayer__Play((CutscenePlayer*)gGame->cutscenePlayer, "brcatap", 0, 0, 1);
             step = STEP_NONE;
             break;
         }

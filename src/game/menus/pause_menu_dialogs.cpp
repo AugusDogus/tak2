@@ -609,7 +609,7 @@ void PauseMenu::BuildPauseMenu() {
     if (levelEnded) title = "End of Level";
     else title = "Paused";
     float extraHeight = 0.0f;
-    if (CPersistentData__GetInt((char*)&gGame->persistentData, "bossFightRunning")) extraHeight = 91.0f;
+    if (CPersistentData__GetInt(&gGame->persistentData, "bossFightRunning")) extraHeight = 91.0f;
     pauseList.Init(textures, kGadgetPanel, 0, 1, 1);
     pauseList.SetScreenPos(0.5f, 0.5f);
     pauseList.SetSize(330.0f, extraHeight + 260.0f);

@@ -115,7 +115,7 @@ static inline void SendEvent(int id, CActor* sender, CActor* to)
     CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | id, 0, sender, Receiver(to));
 }
 // A macro, because an inline function gives other code in AvatarRoamFlea__Cancel.
-#define ShowHint(hint, seconds) CGameMgr__ShowHint((char*)&gGame->hints, hint, seconds, 0)
+#define ShowHint(hint, seconds) CGameMgr__ShowHint(&gGame->hints, hint, seconds, 0)
 // Takes back one showing of a hint.
 static inline void Uncount(HintTable& table, int hint)
 {
@@ -160,7 +160,7 @@ extern "C" void AvatarRoamFlea__Begin(AvatarRoamFlea* self)
     CAvatar__SetInputMap(self->avatar, &self->inputs);
     SetHandler(self->inputs, 5, 0, 0);
     SetHandler(self->inputs, 5, 1, 0);
-    HintTable__Clear((char*)&gGame->hints);
+    HintTable__Clear(&gGame->hints);
     ShowHint(HINT_FLEA_AIM_A, 3.0f);
     self->hintTime = gTime.prevTime + 15.0f;
     self->hintShown = 0;
@@ -222,7 +222,7 @@ void AvatarRoamFlea::End()
     GeneralCamera_SetUp(AimCamera(avatar), savedView);
     if (avatar->camera->stack.CurrentId() == kGeneralCam && !gGame->cutscenePlayer->IsRunning())
         avatar->camera->SetMode(kFollowCam);
-    CutscenePlayer__UseFollowCamera((char*)gGame->cutscenePlayer);
+    CutscenePlayer__UseFollowCamera(gGame->cutscenePlayer);
     SendEvent(EVENT_STOP, avatar, flea);
     ShowHint(HINT_NONE, 0.0f);
     DisplayShake__Reset(lbl_803E0370);
@@ -378,7 +378,7 @@ void AvatarRoamFlea::Think()
         }
         break;
     case FLEA_CANCEL:
-        if ((S16)ts_GetCurrentScript((char*)avatar->ts, TS_THREAD_ANIM) != ANIM_AVATAR_FLEA_CANCEL) {
+        if ((S16)ts_GetCurrentScript(avatar->ts, TS_THREAD_ANIM) != ANIM_AVATAR_FLEA_CANCEL) {
             step = FLEA_DONE;
             AvatarModeRoam__StartStandard(mode);
         }
@@ -697,8 +697,8 @@ void AvatarRoamFlea::HandleEvent(int id, void* data, CActor* sender)
                 flea->vel.Zero();
                 SendEvent(FLEA_EVENT_SPLAT, avatar, flea);
                 CSimple__ClearRotateToAngle((CSimple*)flea);
-                float x = ScriptGetVariableFloat((char*)flea->ts, TS_THREAD_AI, "fSplatXAngle");
-                float y = ScriptGetVariableFloat((char*)flea->ts, TS_THREAD_AI, "fSplatYAngle");
+                float x = ScriptGetVariableFloat(flea->ts, TS_THREAD_AI, "fSplatXAngle");
+                float y = ScriptGetVariableFloat(flea->ts, TS_THREAD_AI, "fSplatYAngle");
                 CSimple__RotateToXAngle((CSimple*)flea, x, 0.0f, 0.0f);
                 CSimple__RotateToYAngle((CSimple*)flea, y, 0.0f, 0.0f);
             }

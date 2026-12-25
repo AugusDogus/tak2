@@ -1,29 +1,6 @@
 // Opcodes of the animation scripts that start, stop and wait for animations on one of the four players, and a few stack operations.
-#define OWNS_802A8A9C
 #include "game/functions.h"
 #include "game/script.h"
-
-// Scripts compiled with label text have one debug word after every opcode.
-static inline void SkipDebugWord(ts_Thread* t, S32** pc)
-{
-    if (t && t->script->labelText) (*pc)++;
-}
-
-// The player that the flags of an animation select.
-static inline int PlayerFromFlags(unsigned flags)
-{
-    int channel;
-    switch (flags & 0x30100) {
-    case 0:
-    default: channel = 0; break;
-    case 0x100: channel = 1; break;
-    case 0x10000: channel = 2; break;
-    case 0x20000: channel = 3; break;
-    }
-    return channel;
-}
-
-enum { kNoAnimation = 0xFFFF };
 
 extern "C" {
 
@@ -41,14 +18,14 @@ int AnimScript__OpWaitSeconds(ts_Actor* ts, int thread, S32** pc)
 // Frame -1 keeps the relative position of the animation before, -2 is the end.
 int AnimScript__OpStartAnimationMasked(ts_Actor* ts, int thread, S32** pc)
 {
-    int start = 0; // a second variable for the frame: the code depends on it
+    int start = 0; // the frame once more, or the code differs
     ts_Thread* t = ts->threads[thread];
     SkipDebugWord(t, pc);
     int groupMask = t->PopInt();
     int flags = t->PopInt();
     int frame = t->PopInt();
     int anim = t->PopInt();
-    if (anim != kNoAnimation) {
+    if (anim != TS_NO_ANIMATION) {
         int channel = PlayerFromFlags(flags);
         start = frame;
         ts->startedAnim[channel] = anim;
@@ -142,7 +119,7 @@ int AnimScript__OpBlendAnimationMasked(ts_Actor* ts, int thread, S32** pc)
     int flags = t->PopInt();
     int frame = t->PopInt();
     int anim = t->PopInt();
-    if (anim != kNoAnimation) {
+    if (anim != TS_NO_ANIMATION) {
         int channel = PlayerFromFlags(flags);
         AnimScript__StartAnimation(ts, anim, frame, flags, groupMask);
         AnimPlayer__StartBlend(&ts->players[channel], (U16)blendFrames);

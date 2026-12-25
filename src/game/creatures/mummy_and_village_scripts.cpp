@@ -8,18 +8,6 @@
 #include "game/weapons.h"
 #include "game/world.h"
 
-// Data of the event that an actor with an AI script sends itself when a weapon hits it (see Simple__GetWeaponHitInfo).
-struct WeaponHitEvent {
-    GP(Weapon) weapon;
-    GP(S32) result;                 // 0x04, answer to the weapon
-    GP(CActor) actor;               // 0x08, the one that was hit
-    GP(Vec3f) point;                // 0x0C
-    GP(Vec3f) vel;                  // 0x10, of the missile or of the actor that was hit
-    GP(Model) model;                // 0x14, of the actor
-    GP(Vec3f) normal;               // 0x18
-};
-SIZE_CHECK(WeaponHitEvent, 0x1C);
-
 extern "C" {
 extern S32 lbl_80405F88;                    // state of the random numbers
 extern const F32 lbl_80406F74;              // pi / 4

@@ -78,7 +78,7 @@ void AvatarMountState_36BC58::Begin()
             break;
         case ACTOR_BOAR:
             CAvatar__StartAnimation(avatar, 0x3200, 1, 1, 0, 1);
-            CGameMgr__ShowHint((char*)&gGame->hints, 52, 5.0f, 1);
+            CGameMgr__ShowHint(&gGame->hints, 52, 5.0f, 1);
             break;
         case ACTOR_PHOENIX:
             CAvatar__StartAnimation(avatar, 0x3200, 1, 1, 0, 1);

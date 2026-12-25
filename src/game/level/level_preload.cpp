@@ -1,5 +1,4 @@
 // Loads the models and databases that each level needs before its actors are made.
-#define OWNS_8006B2F0
 #include "game/functions.h"
 #include "game/files.h"
 #include "game/level.h"
@@ -90,7 +89,7 @@ extern "C" void Preload__ExplodingBarrel() {
 
 // Everything the level of self needs; also sets the texture databases above.
 extern "C" void CWorld__PreloadLevel(CWorld* self) {
-    CPersistentData__GetInt((char*)&gGame->persistentData, "phase");
+    CPersistentData__GetInt(&gGame->persistentData, "phase");
     if (self->setup->level != LEVEL_D_SNOWTRICK && self->setup->level != LEVEL_D_SNOW && self->setup->level != LEVEL_D_SANDAIR) {
         LoadModel("SpawnFeather");
         LoadModel("BlueFeather");

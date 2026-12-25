@@ -204,7 +204,7 @@ static inline void Push(AvatarModeFloat* mode, const Vec3f& push) { mode->body.f
 void AvatarModeFloat::Hit(const Vec3f& pos, const Vec3f& dir, int kind, int a, int b, float up, float power)
 {
     if (kind != kHitByWoody) return;
-    if (ts_GetCurrentScript((char*)(ts_Actor*)avatar->ts, 0) == kAnimCrash) return;
+    if (ts_GetCurrentScript((ts_Actor*)avatar->ts, 0) == kAnimCrash) return;
     const Mtx44& surface = body.surface;
     Push(this, surface.ToLocal(dir) * 5.0f);
     AvatarModeFloat__PlayEvent(this, "Float_WoodyHit", kAnimWoodyHit, tuning->RRWoodySpearDamage);
@@ -226,7 +226,7 @@ void AvatarModeFloat__Crash(AvatarModeFloat* self, int surface, const Vec3f* pos
     float strength = Min(Abs(Dot(*normal, Velocity(self))) / self->tuning->MaxCrashDamageSpeed, 1.0f);
     int kick = 1;
     if (!IsHard(self->tuning)) {
-        if (ts_GetCurrentScript((char*)(ts_Actor*)self->avatar->ts, 0) == kAnimCrash) return;
+        if (ts_GetCurrentScript((ts_Actor*)self->avatar->ts, 0) == kAnimCrash) return;
         const char* name = "Float_Crash";
         float damage = self->tuning->CrashDamage;
         if (surface == CSurfaceTable__FindType(gSurfaces, "Wood", -1) || surface == CSurfaceTable__FindType(gSurfaces, "CamNoCollide", -1)) {

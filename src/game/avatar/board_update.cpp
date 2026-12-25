@@ -123,7 +123,7 @@ void AvatarBoardState::HandleEvent(int id, void* data, CActor* sender)
 {
     if ((U16)id == kEventRideOver) {
         AvatarBoardState__Finish(this);
-        AnimScript__CallActorLabel((char*)&gWorld->script->script, 1, id, (int)data, (int)sender);
+        AnimScript__CallActorLabel(&gWorld->script->script, 1, id, (int)data, (int)sender);
     }
 }
 
@@ -170,7 +170,7 @@ void AvatarBoardState::Touch(CActor* other, Contact* contact)
     float facing = Dot(dir, normal);
     if (facing < -cosf(Rad(40.0f)) && speed > 10.0f && HasNoRail(tricks)) {
         if (IsType(other, kClass_Pickup)) return;
-        if ((U8)ts_GetCurrentScript((char*)avatar->ts, 0) == kRideWipeout) return;
+        if ((U8)ts_GetCurrentScript(avatar->ts, 0) == kRideWipeout) return;
         Vec3f v = AvatarBoardState__GetWorldVelocity(this, 0);
         float one = 1.0f;
         float strength = v.Length() / maxSpeed;

@@ -1,5 +1,4 @@
 // Script natives of the Planetarium: the power cannon, the nutcracker throne, the towers, switches and electric charges.
-#define OWNS_800278C0
 #include "game/functions.h"
 #include "game/actor_mgr.h"
 #include "game/actor_types.h"
@@ -13,11 +12,10 @@
 extern "C" {
 int GetMountState(AvatarMode* mode) asm("AvatarModeMount__GetStateId");     // 0 rides, 1 is attached, 2 sits on the throne
 CActor* GetMount(AvatarMode* mode) asm("CAvatar__GetMount");
-CSimple* FindActorByName(const char* name) asm("CActorMgr__FindSimpleByName");
 }
 
 static inline float GetScriptFloat(CActor* actor, const char* name) {
-    return ScriptGetVariableFloat((char*)(ts_Actor*)actor->ts, TS_THREAD_AI, name);
+    return ScriptGetVariableFloat((ts_Actor*)actor->ts, TS_THREAD_AI, name);
 }
 
 extern "C" {
@@ -202,7 +200,7 @@ void Planetarium__AreMultSwitchesActive(ts_Actor* ts, int thread) {
     int i;
     for (i = 1; i <= count; i++) {
         sprintf(switchName, "%s%d", name, i);
-        float time = GetScriptFloat(FindActorByName(switchName), "curOnTime");
+        float time = GetScriptFloat(CActorMgr__FindSimpleByName(switchName), "curOnTime");
         if (time != -1.0f && !(time > 0.0f)) {
             active = 0;
             break;
@@ -211,7 +209,7 @@ void Planetarium__AreMultSwitchesActive(ts_Actor* ts, int thread) {
     if (active) {
         for (i = 1; i <= count; i++) {
             sprintf(switchName, "%s%d", name, i);
-            CSimple* device = FindActorByName(switchName);
+            CSimple* device = CActorMgr__FindSimpleByName(switchName);
             ts_SetVarFloat(device->ts, TS_THREAD_AI, "curOnTime", -1.0f);
             ts_SetVarFloat(device->ts, TS_THREAD_AI, "onTime", -1.0f);
             ts_SetVarInt(device->ts, TS_THREAD_AI, "bIsLockedOn", 1);

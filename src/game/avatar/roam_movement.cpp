@@ -121,7 +121,7 @@ AvatarState* AvatarModeRoam::Begin()
         // Back to the camera height from before the trampoline, read from a copy of the whole state.
         FollowCamera* camera = (FollowCamera*)CameraList__Find(&avatar->camera->stack, kFollowCam);
         S32 copy[sizeof(AvatarRoamTrampoline) / 4];
-        AvatarRoamTrampoline__CopyConstruct(copy, &((AvatarModeRoam*)(AvatarMode*)avatar->modes[AVATAR_MODE_ROAM])->trampoline);
+        AvatarRoamTrampoline__CopyConstruct((AvatarRoamTrampoline*)copy, &((AvatarModeRoam*)(AvatarMode*)avatar->modes[AVATAR_MODE_ROAM])->trampoline);
         FollowCamera__SetHeight(camera, 0, ((AvatarRoamTrampoline*)copy)->savedCameraDistance);
     }
     avatar->tripFlags &= ~2;
@@ -259,7 +259,7 @@ void AvatarModeRoam__BeginStep(AvatarModeRoam* self)
     self->unk_28D0 = 1;
     self->oldGround = self->ground;
     self->unk_2864 = self->unk_2830;
-    if ((S16)ts_GetCurrentScript((char*)(ts_Actor*)self->avatar->ts, 0) == 0x3e00) {
+    if ((S16)ts_GetCurrentScript((ts_Actor*)self->avatar->ts, 0) == 0x3e00) {
         if (self->goalSpeed > 2.0f) self->goalSpeed = 2.0f;
     }
     self->unk_28AC = self->goalSpeed;

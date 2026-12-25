@@ -300,7 +300,7 @@ void AlchemyCardMenu::UpdateMixedCards()
         } else if (reward == kRewardCharacter) {
             if (DinkyTemple__IsCharacterUnlocked(lbl_8039A5CC[i].rewardId)) unlocked = 1;
         } else if (reward == kRewardFlag || reward == kRewardFlagWithEvent) {
-            if (CPersistentData__GetInt((char*)&gGame->persistentData, lbl_8039A5CC[i].rewardFlag)) unlocked = 1;
+            if (CPersistentData__GetInt(&gGame->persistentData, lbl_8039A5CC[i].rewardFlag)) unlocked = 1;
         }
         if (unlocked) {
             lbl_8039A5CC[i].mixed = 1;

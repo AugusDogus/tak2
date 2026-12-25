@@ -1,5 +1,4 @@
-// HintTable: the hints that can be on screen, and how often each may be shown.
-#define OWNS_80052EAC
+// The constructor of HintTable: how often each hint may be shown.
 #include "game/functions.h"
 #include "game/level.h"
 

@@ -1,5 +1,4 @@
 // Registers the native functions that the game's scripts call, each under its name.
-#define OWNS_8002F9E4
 #include "game/functions.h"
 
 // The scripts know a function by the name it has here. The last argument, passed on to the function, is always 0.

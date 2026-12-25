@@ -58,7 +58,7 @@ AvatarGuises::~AvatarGuises()
         if (models[i].model) {
             CActor__ClearModelSlots(avatar, models[i].model);
             for (int k = 0; k < TS_THREAD_COUNT; k++) {
-                if (models[i].model->threads[k]) AnimScript__DestroyThread((char*)models[i].model, k);
+                if (models[i].model->threads[k]) AnimScript__DestroyThread(models[i].model, k);
             }
             AnimMixer__Destroy(models[i].model->mixer);
             RenderInstance__FreeInstanceData(models[i].model);

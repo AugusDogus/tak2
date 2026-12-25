@@ -31,14 +31,6 @@ enum {
     kEventPickupThrown = 0x2003D
 };
 
-// Data of kEventPickupTouched.
-struct PickupTouch {
-    GP(CPickup) pickup;
-    Vec3f pos;
-    Vec3f up;                           // 0x10
-    S32 taken;                          // 0x1C, answer of the receiver
-};
-
 // A thing that can be unlocked, for the setting pickup_ID_String.
 struct UnlockableId {
     GP(const char) name;

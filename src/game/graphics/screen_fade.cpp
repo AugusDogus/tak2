@@ -59,7 +59,7 @@ struct DistortionWave {
 
     DistortionWave(int kind, float frequency, float amplitude) {
         table = 0;
-        DistortionWave__Init(this, kind, frequency, amplitude);
+        DistortionWave__Init((WaterSignal*)this, kind, frequency, amplitude);
     }
 };
 SIZE_CHECK(DistortionWave, 0x14);

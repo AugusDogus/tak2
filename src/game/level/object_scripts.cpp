@@ -1,5 +1,4 @@
 // Script natives of single objects: sheep, exploders, tilting platforms, paths and orbs, explosions, spawn generators.
-#define OWNS_8001B15C
 #include "game/functions.h"
 #include "game/actor_types.h"
 #include "game/avatar.h"
@@ -13,7 +12,7 @@
 #include "game/world.h"
 
 extern "C" {
-extern S32 lbl_80405F88;                // state of the random numbers
+extern S32 lbl_80405F88;                // seed of the random numbers
 void ShakeCamera(float seconds, float amplitude, float speed, float near, float far, CCameraMgr* camera, Vec3f pos) asm("CCameraMgr__ShakeFrom");
 
 void Sheep__IsActorSheep(ts_Actor* ts, int thread) {
@@ -76,7 +75,7 @@ static inline Vec3f operator-=(Vec3f& v, float s) { v = v - s; return v; }
 static inline Vec3f operator+=(Vec3f& v, float s) { v = v + s; return v; }
 
 extern "C" {
-// Sends event 0x2007F to every sheep within half a metre that is less than 30 degrees off the heading of the actor.
+// Sends event 0x7F to every sheep within half a metre that is less than 30 degrees off the heading of the actor.
 void Sheep__MovingForward(ts_Actor* ts) {
     CActor* self = ts->actorInfo.actor;
     Vec3f pos = self->pos;
@@ -102,7 +101,7 @@ void Sheep__MovingForward(ts_Actor* ts) {
             dir = d;
             dir.Normalize();
             forward.Normalize();
-            if (Dot(dir, forward) > 0.866f) CEventDispatcher__SendTo(&gEvents, 0x2007F, 0, self, other);
+            if (Dot(dir, forward) > 0.866f) CEventDispatcher__SendTo(&gEvents, EVENT_TO_ACTORS | 0x7F, 0, self, other);
         }
     }
 }
@@ -129,12 +128,12 @@ void Tippy__CalcTiltAngle(ts_Actor* ts, int thread) {
     Bone* root;
     int found;
     switch (gGame->guise) {
-    case 0:
+    case SPIRIT_NONE:
     default: found = Skeleton__FindBoneByName(avatar->ts->skeleton, &root, "Tak"); break;
-    case 1: found = Skeleton__FindBoneByName(avatar->ts->skeleton, &root, "TakCat"); break;
-    case 8: found = Skeleton__FindBoneByName(avatar->ts->skeleton, &root, "TakEagle"); break;
-    case 2: found = Skeleton__FindBoneByName(avatar->ts->skeleton, &root, "TakDragon"); break;
-    case 4: found = Skeleton__FindBoneByName(avatar->ts->skeleton, &root, "TakPiranha"); break;
+    case SPIRIT_JAGUAR: found = Skeleton__FindBoneByName(avatar->ts->skeleton, &root, "TakCat"); break;
+    case SPIRIT_EAGLE: found = Skeleton__FindBoneByName(avatar->ts->skeleton, &root, "TakEagle"); break;
+    case SPIRIT_DRAGON: found = Skeleton__FindBoneByName(avatar->ts->skeleton, &root, "TakDragon"); break;
+    case SPIRIT_PIRANHA: found = Skeleton__FindBoneByName(avatar->ts->skeleton, &root, "TakPiranha"); break;
     }
     if (!found) {
         root = 0;
@@ -194,7 +193,7 @@ void Path__TFromPoint(ts_Actor* ts, int thread) {
 }
 }
 
-// Approach of math/geom.h with the result in another variable, which the code needs.
+// Approach of math/geom.h with the result in another variable.
 static inline void StepSpeed(float& result, float speed, float goal) {
     if (speed > goal) {
         result = speed - 0.15f;

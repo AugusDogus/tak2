@@ -40,7 +40,7 @@ float AvatarPopFloat(CAvatar* self, int thread) { return ts_PopFloat(self->ts, t
 void CActor__SetAnimScriptVarInt(CActor* self, const char* name, int value, int thread) { ts_SetVarInt(self->ts, thread, name, value); }
 void AvatarSetScriptVarFloat(CAvatar* self, const char* name, float value, int thread) { ts_SetVarFloat(self->ts, thread, name, value); }
 int AvatarGetScriptVarInt(CAvatar* self, const char* name, int thread) { return ts_GetVarInt(self->ts, thread, name); }
-float AvatarGetScriptVarFloat(CAvatar* self, const char* name, int thread) { return ScriptGetVariableFloat((char*)self->ts, thread, name); }
+float AvatarGetScriptVarFloat(CAvatar* self, const char* name, int thread) { return ScriptGetVariableFloat(self->ts, thread, name); }
 
 // Script (rate): speed of the animation of the calling thread.
 void SetAnimationRate(CAvatar* self, int thread)

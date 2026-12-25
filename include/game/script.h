@@ -42,6 +42,33 @@ enum {
     TS_PAUSED = 0x08      // ts_Advance does nothing
 };
 
+// ts_Actor::scriptFlags: the bits that the game itself uses. The meaning of the others depends on the script.
+enum ts_ScriptFlag {
+    TS_ON_GROUND = 0x10000000,      // kept equal to CMover::onGround
+    TS_KEEP_SCRIPT = 0x20000000     // ts_StartScript does nothing
+};
+
+// Flags of AnimScript__StartAnimation and of the opcodes that start an animation. The low 16 bits become AnimPlayer::flags.
+enum ts_StartFlag {
+    TS_START_NO_BLEND = 0x20,           // without it the new animation is blended in over 2 frames
+    TS_START_PLAYER1 = 0x100,           // player 0 when no player is given
+    TS_START_PRIORITY3 = 0x200,
+    TS_START_PRIORITY0 = 0x400,
+    TS_START_NO_BLEND_IF_SAME = 0x4000, // blends only when the animation changes
+    TS_START_PLAYER2 = 0x10000,
+    TS_START_PLAYER3 = 0x20000,
+    TS_START_KEEP_IF_PLAYING = 0x40000, // does nothing when the player already has the animation
+    TS_START_PLAYER_MASK = 0x30100
+};
+
+// Start frames of AnimScript__StartAnimation with a special meaning.
+enum {
+    TS_FRAME_KEEP_POSITION = -1,        // the same relative position as in the animation before
+    TS_FRAME_LAST = -2
+};
+
+enum { TS_NO_ANIMATION = 0xFFFF };      // the opcodes start nothing
+
 typedef void (*ts_NativeFn)(ts_Actor* ts, int thread, int arg);
 
 // Reference from a script to a native function, resolved by name hash when a thread is created.
@@ -122,12 +149,51 @@ OFFSET_CHECK(ts_Thread, label, 0xA);
 OFFSET_CHECK(ts_Thread, script, 0x1C);
 OFFSET_CHECK(ts_Thread, stack, 0x30);
 
+// Steps over the debug word that follows every opcode of a script with label texts.
+static inline void SkipDebugWord(ts_Thread* t, S32** pc) { if (t && t->script->labelText) (*pc)++; }
+
+// The player that the flags of an animation select (TS_START_PLAYER).
+static inline int PlayerFromFlags(unsigned flags)
+{
+    int player;
+    switch (flags & TS_START_PLAYER_MASK) {
+    case 0:
+    default: player = 0; break;
+    case TS_START_PLAYER1: player = 1; break;
+    case TS_START_PLAYER2: player = 2; break;
+    case TS_START_PLAYER3: player = 3; break;
+    }
+    return player;
+}
+
+// Header of one thread in save data. The state block and the heap strings follow, padded to 16 bytes.
+struct SavedThread {
+    S32 sp;
+    S32 callSp;             // 0x04
+    S32 pcOffset;           // 0x08, from the start of the code
+    S32 stateSize;          // 0x0C
+    S32 stringSize;         // 0x10
+    S32 nextOpcode;         // 0x14, written only
+    S32 scriptFlags;        // 0x18, of the actor
+    S32 preRestoreEntry;    // 0x1C
+    S32 postRestoreEntry;   // 0x20
+    U16 label;              // 0x24
+    U8 flags;               // 0x26
+    S32 ticksLeft;          // 0x28
+    S32 condition;          // 0x2C
+    S32 source;             // 0x30
+    char state[1];          // 0x34
+};
+OFFSET_CHECK(SavedThread, ticksLeft, 0x28);
+enum { kSavedThreadHeader = 0x34 };     // bytes before the state
+OFFSET_CHECK(SavedThread, state, kSavedThreadHeader);
+
 // Script and animation instance of an actor (original name, from a string).
 struct ts_Actor : public Instance {
     InstanceInfo actorInfo;       // 0xB0, Instance::info points here
     GP(ts_Thread) threads[TS_THREAD_COUNT]; // 0xF0
-    GP(ts_Actor) self;            // 0x100
-    U32 scriptFlags;              // 0x104, set and tested by script opcodes; 0x20000000: ts_StartScript does nothing
+    GP(void) self;                // 0x100, the instance itself, or the CAvatar
+    U32 scriptFlags;              // 0x104, ts_ScriptFlag; set and tested by script opcodes
     AnimPlayer players[4];        // 0x108
     GP(AnimMixerEntry) mixerEntries[4]; // 0x158, one for each player
     GP(AnimationTable) animations; // 0x168, the active one of animationSlots

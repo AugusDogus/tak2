@@ -1,13 +1,10 @@
 // Access to a script thread from C++: its value stack, its variables by name or index, and the table of native functions.
-#define OWNS_802AB084
 #include "game/functions.h"
 #include "game/script.h"
 
 extern "C" {
 
 unsigned HashString(const char* text, unsigned length, unsigned seed) asm("Hash__Buffer32");
-
-void Script__PrepareVariableForPop(ts_Thread* t, int index);
 
 // A type tag that is copied as a struct.
 struct TypeTag {

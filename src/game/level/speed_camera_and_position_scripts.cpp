@@ -1,5 +1,4 @@
 // Script natives for the speed of the game, the user camera, the push of the swinging block, and positions of actors.
-#define OWNS_80023728
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/camera.h"
@@ -14,7 +13,7 @@ static inline void SetGameSpeed(CWorld* world, float speed) {
     world->gameSpeed = speed;
 }
 
-// Changes the mode of a clock. LeaveMode and EnterMode of Clock give other code here.
+// Changes the mode of a clock. The same as Clock::SetMode, which gives other code here.
 static inline void SetClockMode(Clock& clock, int mode, int steps = 0) {
     switch (clock.mode) {
     case Clock::kPaused: clock.smoothDt = 0.017f; break;
@@ -40,7 +39,7 @@ static inline void SetClockMode(Clock& clock, int mode, int steps = 0) {
 }
 
 extern "C" {
-extern S32 lbl_80405F88;            // state of the random numbers
+extern S32 lbl_80405F88;            // seed of the random numbers
 extern U32 lbl_80405708;            // event groups that are told when an ignored actor is removed
 
 // 1 to 4: a sixteenth, an eighth, a quarter, half of the normal speed; anything else is the normal speed. Does nothing

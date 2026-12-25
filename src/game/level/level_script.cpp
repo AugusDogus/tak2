@@ -1,5 +1,4 @@
 // The script of a level, the creation of actors by type name, and random numbers for the scripts.
-#define OWNS_8009932C
 #include "game/functions.h"
 #include "game/actor_types.h"
 #include "game/engine.h"
@@ -9,13 +8,9 @@
 #include "game/simple.h"
 
 extern "C" {
-extern S32 lbl_80405F88;                // random seed
+extern S32 lbl_80405F88;                // seed of the random numbers
 
-int FindActorType(const char* name) asm("ActorTypeIdFromName");
 Flags GetActorTypeCategory(const char* name) asm("ActorTypeCategoryFromName");
-
-CSimple* Simple__CreateFromType(const char* type, const char* model, const char* modelPath, const char* script, const Vec3f& pos,
-                     float yaw, int visibilitySet);
 }
 
 static inline float PopYawAndZY(ts_Actor* ts, int thread, Vec3f& pos)
@@ -56,7 +51,7 @@ LevelScript::LevelScript(const char* levelPath)
     char file[256];
     sprintf(file, "%s.adb", levelPath);
     if (AnimScript__LoadActorThread(&script, file, 0)) {
-        AnimScript__RunActorThread((char*)&script);
+        AnimScript__RunActorThread(&script);
         CEventDispatcher__Register((char*)&gEvents, (char*)this, EVENT_TO_LEVEL);
     }
 }
@@ -66,7 +61,7 @@ LevelScript::~LevelScript()
 {
     if (script.threads[TS_THREAD_AI]) {
         LevelScript::HandleEvent(0xFFFF0054, 0, 0);
-        AnimScript__DestroyThread((char*)&script, TS_THREAD_AI);
+        AnimScript__DestroyThread(&script, TS_THREAD_AI);
     }
 }
 
@@ -81,7 +76,7 @@ extern "C" void fn_80099628() {}
 
 void LevelScript::HandleEvent(int id, void* data, CActor* sender)
 {
-    AnimScript__CallActorLabel((char*)&script, TS_THREAD_ANIM2, id, (int)data, (int)sender);
+    AnimScript__CallActorLabel(&script, TS_THREAD_ANIM2, id, (int)data, (int)sender);
 }
 
 // Size of what SaveState writes in front of the state of the script: the size of that state, padded to 16 bytes.
@@ -98,13 +93,13 @@ void LevelScript::SaveState(char* data, int save)
 {
     if (save) {
         ts_Actor* ts = &script;
-        *(S32*)data = AnimScript__SaveState(ts, data + LevelScript__GetSaveHeaderSize(this));
+        *(S32*)data = AnimScript__SaveState(ts, (SavedThread*)(data + LevelScript__GetSaveHeaderSize(this)));
     } else {
         ts_Actor* ts = &script;
         int result = -2;
         int entry = AnimScript__GetPreRestoreEntryPoint(ts, TS_THREAD_AI);
         if (entry != -1) result = AnimScript__CallActorLabelWithResult(ts, entry, 0, 0);
-        if (result == -2) AnimScript__RestoreState(ts, data + LevelScript__GetSaveHeaderSize(this), *(S32*)data);
+        if (result == -2) AnimScript__RestoreState(ts, (SavedThread*)(data + LevelScript__GetSaveHeaderSize(this)), *(S32*)data);
         entry = AnimScript__GetPostRestoreEntryPoint(ts, TS_THREAD_AI);
         if (entry != -1) AnimScript__CallActorLabelWithResult(ts, entry, 0, 1);
     }
@@ -130,7 +125,7 @@ extern "C" CSimple* Simple__CreateFromType(const char* type, const char* model, 
         actor = 0;
     } else {
         strcpy(actor->name, type);
-        actor->actorType = FindActorType(type);
+        actor->actorType = ActorTypeIdFromName(type);
         actor->category |= GetActorTypeCategory(type);
         if (script && *script) AnimScript__LoadActorThread(actor->ts, script, 0);
     }
@@ -149,7 +144,7 @@ extern "C" int Game__GetNewRandomIntImpl(S32* last, int lo, int hi)
 }
 
 // Puts a random number that is not in the list at its front and drops the last one. After 20 attempts it takes any number.
-// The original has no return statement; the number is left in the result register.
+// There is no return statement: the caller gets the number that is left in the result register.
 extern "C" int Game__GetNewRandomIntListImpl(S32* list, int count, int lo, int hi)
 {
     int tries = 0;

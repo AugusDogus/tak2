@@ -1,29 +1,8 @@
 // Saving and restoring the script threads of an actor. Pointers in the variables are replaced by ids while the state is copied.
-#define OWNS_802A5CE4
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/actor_mgr.h"
 #include "game/script.h"
-
-// Header of one thread in save data. The state block and the heap strings follow, padded to 16 bytes.
-struct SavedThread {
-    S32 sp;
-    S32 callSp;
-    S32 pcOffset;           // 0x08, from the start of the code
-    S32 stateSize;
-    S32 stringSize;         // 0x10
-    S32 nextOpcode;         // 0x14, written only
-    S32 scriptFlags;
-    S32 preRestoreEntry;    // 0x1C
-    S32 postRestoreEntry;   // 0x20
-    U16 label;
-    U8 flags;
-    S32 ticksLeft;          // 0x28
-    S32 condition;
-    S32 source;             // 0x30
-    char state[1];          // 0x34
-};
-enum { kSavedThreadHeader = 0x34 };
 
 extern "C" {
 // Bytes up to the next multiple of 16.
@@ -31,7 +10,7 @@ static inline int AlignPadding(int size) { return ((size ^ 0xF) + 1) & 0xF; }
 
 // Whether the pointer is an actor of the stage; it may be any value.
 int Cast__ContainsActor(void* actor) {
-    ActorListNode* n = (ActorListNode*)gActorMgr;   // one variable for both pointers, or the registers differ
+    ActorListNode* n = (ActorListNode*)gActorMgr;   // one variable for both pointers, or the code differs
     CActorMgr* mgr = (CActorMgr*)n;
     n = mgr->all.head;
     while (n) {

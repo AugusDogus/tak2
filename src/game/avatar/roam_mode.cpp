@@ -198,14 +198,14 @@ void AvatarModeRoam__StartStandard(AvatarModeRoam* self) { SetNextState(self, &s
 
 void AvatarModeRoam__StartSheep(AvatarModeRoam* self)
 {
-    CGameMgr__ShowHint((char*)&gGame->hints, 0, 0.0f, 0);
+    CGameMgr__ShowHint(&gGame->hints, 0, 0.0f, 0);
     PutAwayHandItem(self->avatar->inventory, 0);
     SetNextState(self, &self->sheep);
 }
 
 void AvatarModeRoam__StartCarry(AvatarModeRoam* self)
 {
-    CGameMgr__ShowHint((char*)&gGame->hints, 0, 0.0f, 0);
+    CGameMgr__ShowHint(&gGame->hints, 0, 0.0f, 0);
     PutAwayHandItem(self->avatar->inventory, 0);
     SetNextState(self, &self->carry);
 }
@@ -297,7 +297,7 @@ void AvatarModeRoam__UseChooseAnimal(AvatarModeRoam* self)
 {
     CAvatar* avatar = self->avatar;
     UseDevice(UsedDevice(avatar), avatar);
-    CGameMgr__ShowHint((char*)&gGame->hints, 0, 0.0f, 0);
+    CGameMgr__ShowHint(&gGame->hints, 0, 0.0f, 0);
     AvatarModeRoam__StartCostumeChange(self);
 }
 

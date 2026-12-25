@@ -67,7 +67,7 @@ void AvatarRoamGuardian__CreateLight(AvatarRoamGuardian* self);
 void AvatarRoamGuardian__UpdateFireball(AvatarRoamGuardian* self);
 }
 
-static inline int CurrentAnimation(CAvatar* avatar) { return ts_GetCurrentScript((char*)(ts_Actor*)avatar->ts, 0); }
+static inline int CurrentAnimation(CAvatar* avatar) { return ts_GetCurrentScript((ts_Actor*)avatar->ts, 0); }
 
 // Handler for releasing the button of the catch, also called when its time is over: ends the catch.
 extern "C" void AvatarRoamGuardian__EndCatch(AvatarRoamGuardian* self)
@@ -112,7 +112,7 @@ void AvatarRoamGuardian::Begin()
     camera->SetMode(kAttachedCam);
     AttachedCamera* attached = (AttachedCamera*)CameraList__Find(&camera->stack, kAttachedCam);
     SetCameraOffset(attached, Vec3f(0.0f, 3.5f, -4.0f));
-    CGameMgr__ShowHint((char*)&gGame->hints, 0, 0.0f, 0);
+    CGameMgr__ShowHint(&gGame->hints, 0, 0.0f, 0);
     unk_170 = avatar->unk_6374;
     avatar->unk_6374 = HOLDS_NOTHING;
     unk_15C = 0;

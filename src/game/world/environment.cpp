@@ -152,7 +152,7 @@ int Environment__Load(Environment* self, char* level)
     self->actors = new Array<EnvironmentActor>(128);
     if (!PropertyStream__Open((char*)&gAttrReader, level)) return 0;
     self->loaded = gAttrReader.IsOpen();
-    int phase = CPersistentData__GetInt((char*)&gGame->persistentData, "phase");
+    int phase = CPersistentData__GetInt(&gGame->persistentData, "phase");
 
     gAttrReader.unk_08 = 0;
     char* name = PropertyStream__ReadFirstEnvName((char*)&gAttrReader);

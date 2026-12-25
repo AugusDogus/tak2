@@ -164,7 +164,7 @@ void AvatarRoamStandard__BindInputs(AvatarRoamStandard* self)
     } else if (HandsFree(self->avatar->inventory)
                && FindNearby(self->avatar, kClass_Device, DEVICE_SHRINE, &self->avatar->unk_64DC, 1.5f, Rad(90.0f), 0, 1.0f)
                && (((CDevice*)self->avatar->unk_64DC)->id & self->avatar->inventory->slots[ITEM_TIKI].flags) && self->mode->onGround) {
-        if (CPersistentData__GetInt((char*)&gGame->persistentData, "phase") > 0)
+        if (CPersistentData__GetInt(&gGame->persistentData, "phase") > 0)
             PersistentData__SetValue(&gGame->persistentData, "shrinevisited", "", gWorld->setup->level, 1);
         self->avatar->inventory->unk_1C0 = ITEM_TIKI;
         hint = HINT_PLACE_TIKI;

@@ -55,7 +55,7 @@ SIZE_CHECK(Variable, 0x40);
 OFFSET_CHECK(Variable, changeEvent, 0x38);
 
 typedef float (*VarConvertFn)(float value);
-typedef float (*VarScaleFn)(float scale, float value);
+typedef float (*VarScaleFn)(int scaleBits, float value);    // the scale is a float, passed as its bits
 
 // Float shown in another unit: "real", "1/real", "deg" or "1/deg".
 class VarRealUnit : public Variable {
@@ -242,7 +242,7 @@ public:
     virtual void* GetTarget();                          // slot 6, 0x801C6F1C
 };
 
-// Named set of variables; a .var file fills one (name from the matched methods).
+// Named set of variables; a .var file fills one (name from the recovered methods).
 struct VariableContext {
     char name[0x20];
     S32 checkTargets;         // 0x20, set for the global context: each address is listed only once in targets
@@ -282,7 +282,7 @@ SIZE_CHECK(ConsoleCommand, 0x10);
 class CConsole {
 public:
     GP(ConsoleOutput) output;
-    S32 verbosity;            // 0x04, 0 prints nothing, 3 everything
+    S32 verbosity;            // 0x04, highest level that is printed: 0 only plain output, 1 errors, 2 notices, 3 debug
     RingRef<VariableContext> contexts; // 0x08, the first is "global"
     GP(VariableContext) current; // 0x10
     GP(char) line;            // 0x14, buffer for the command that is run
@@ -297,7 +297,7 @@ public:
 SIZE_CHECK(CConsole, 0x28);
 OFFSET_CHECK(CConsole, commands, 0x1C);
 
-// Set of tuning values that a section of a .var file loads (name from the matched methods).
+// Set of tuning values that a section of a .var file loads (name from the recovered methods).
 class TuningTable : public EventHandler {
 public:
     GP(char) name;            // 0x1C

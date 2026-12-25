@@ -10,13 +10,6 @@
 #include "game/query.h"
 #include "game/script.h"
 
-// Data of the events about a collision, see CSimple__SendTouchEvents.
-struct TouchEvent {
-    GP(Vec3f) pos;
-    GP(Vec3f) normal;
-    S32 surface;            // 0x08
-};
-
 // Script variable nCodeState of Frog__WatchFlea and Frog__Grindline.
 enum TongueState {
     kTongueStart = 0,
@@ -238,9 +231,9 @@ void Frog__WatchFlea(ts_Actor* ts, int thread)
     int save = 0;
     int draw = 0;
     if (state == kTongueOut || state == kTongueBack) {
-        end.x = ScriptGetVariableFloat((char*)ts, thread, "fTargetX");
-        end.y = ScriptGetVariableFloat((char*)ts, thread, "fTargetY");
-        end.z = ScriptGetVariableFloat((char*)ts, thread, "fTargetZ");
+        end.x = ScriptGetVariableFloat(ts, thread, "fTargetX");
+        end.y = ScriptGetVariableFloat(ts, thread, "fTargetY");
+        end.z = ScriptGetVariableFloat(ts, thread, "fTargetZ");
         if (tongue == 0xFF) CActor__GetBoneMatrix(self, "tongue", &tongue);
         start = GetBonePos(self, tongue);
     }
@@ -332,9 +325,9 @@ void Frog__Grindline(ts_Actor* ts, int thread)
     Vec3f start;
     if (self->hasTarget) {
         Vec3f* tip = &end;
-        end.x = ScriptGetVariableFloat((char*)ts, thread, "fTargetX");
-        tip->y = ScriptGetVariableFloat((char*)ts, thread, "fTargetY");
-        tip->z = ScriptGetVariableFloat((char*)ts, thread, "fTargetZ");
+        end.x = ScriptGetVariableFloat(ts, thread, "fTargetX");
+        tip->y = ScriptGetVariableFloat(ts, thread, "fTargetY");
+        tip->z = ScriptGetVariableFloat(ts, thread, "fTargetZ");
         CActor__GetBoneMatrix(self, "tongue", &tongue);
         start = GetBonePos(self, tongue);
         Vec3f d = end - start;

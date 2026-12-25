@@ -367,7 +367,7 @@ extern "C" void CWorld__RespawnPlayer(CWorld* self, int player) {
         if (IsSplitScreen(self->setup->level)) view = self->views[player];
         if (!gGame->IsTwoPlayerLevel(self->setup->level) || IsSplitScreen(self->setup->level)) {
             if (self->setup->level == LEVEL_ARENA) Fade__StartInPreset(2, 0, view);
-            else Fade__StartInPreset(CPersistentData__GetInt((char*)&gGame->persistentData, "last_fade"), 0, view);
+            else Fade__StartInPreset(CPersistentData__GetInt(&gGame->persistentData, "last_fade"), 0, view);
         }
     }
 }

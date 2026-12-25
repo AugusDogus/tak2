@@ -97,7 +97,7 @@ void AvatarRoamBoomDust::End()
         CExploder__Break(barrel, &zeroVector);
     }
     CEventDispatcher__Send((char*)&gEvents, EVENT_TO_LEVEL | 0xFC, 0, 0, 0);
-    CGameMgr__ShowHint((char*)&gGame->hints, 0, 0.0f, 0);
+    CGameMgr__ShowHint(&gGame->hints, 0, 0.0f, 0);
     ResetFront(avatar->tuning);
     avatar->tuning.minExtents = &avatar->tuning.minCollision;
 }
@@ -115,7 +115,7 @@ void AvatarRoamBoomDust::Think()
     if (slowed == 0 && CurrentAnimation(avatar) != ANIM_CARRY_LIFT) {
         avatar->tuning.minCollisionNow.front = 1.1f;
         avatar->tuning.minExtents = &avatar->tuning.minCollisionNow;
-        CGameMgr__ShowHint((char*)&gGame->hints, 7, 3.0f, 0);
+        CGameMgr__ShowHint(&gGame->hints, 7, 3.0f, 0);
         slowed = 1;
     }
     if (charging) {

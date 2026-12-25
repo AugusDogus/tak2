@@ -71,7 +71,7 @@ void Database__FinalizeRegistration() {
             Database__TraceRecord(record, entry, "Mark permanent");
         }
     }
-    IdGenerator__Commit((char*)&gScriptSystem);
+    IdGenerator__Commit(&gScriptSystem);
 }
 
 // Registers an object without records; false when the pool is empty.
@@ -96,7 +96,7 @@ int Database__RegisterRecord(void* object, int kind, char* data, int type, int f
     record->flags = flags;
     if (name) strcpy(record->name, name);
     else strcpy(record->name, "");
-    record->id = IdGenerator__Allocate((char*)&gScriptSystem);
+    record->id = IdGenerator__Allocate(&gScriptSystem);
     record->size = size;
     Database__TraceRecord(record, entry, "Add new");
     return 1;

@@ -367,7 +367,7 @@ void AvatarInventory__ShowItemA(AvatarInventory* self, int item)
 void AvatarInventory__AddItemB(AvatarInventory* self, int item)
 {
     SLOTS(self)->rowB[item].amount += 1.0f;
-    CPersistentData__AddInt((char*)&gGame->persistentData, lbl_80405114[item], 1);
+    CPersistentData__AddInt(&gGame->persistentData, lbl_80405114[item], 1);
     AvatarInventory__SelectItemB(self, item);
     AvatarInventory__ShowItemB(self, item);
     self->useRowB = 0;
@@ -377,7 +377,7 @@ void AvatarInventory__AddItemB(AvatarInventory* self, int item)
 void AvatarInventory__AddItemA(AvatarInventory* self, int item)
 {
     SLOTS(self)->rowA[item].amount += 1.0f;
-    CPersistentData__AddInt((char*)&gGame->persistentData, lbl_80405110[item], 1);
+    CPersistentData__AddInt(&gGame->persistentData, lbl_80405110[item], 1);
     AvatarInventory__SelectItemA(self, item);
     AvatarInventory__ShowItemA(self, item);
     self->useRowB = 1;
@@ -758,17 +758,17 @@ int AvatarInventory__SetGuise(AvatarInventory* self, int item, U32 flags, int sp
     case AVATAR_ITEM_SQUIRREL:
         CAvatar__StartOverlayAnimation(self->avatar, ANIM_SQUIRREL, 0x2524);
         self->avatar->forceAnimation = 1;
-        CGameMgr__ShowHint((char*)&gGame->hints, 63, 3.0f, 1);
+        CGameMgr__ShowHint(&gGame->hints, 63, 3.0f, 1);
         break;
     case AVATAR_ITEM_BEAR:
-        CGameMgr__ShowHint((char*)&gGame->hints, 65, 3.0f, 1);
+        CGameMgr__ShowHint(&gGame->hints, 65, 3.0f, 1);
         break;
     case AVATAR_ITEM_BOAR:
-        CGameMgr__ShowHint((char*)&gGame->hints, 66, 3.0f, 1);
+        CGameMgr__ShowHint(&gGame->hints, 66, 3.0f, 1);
         break;
     case AVATAR_ITEM_FROG: {
         float health = self->avatar->health;
-        if (Level() != LEVEL_D_FROGGER || health > 1.0f) CGameMgr__ShowHint((char*)&gGame->hints, 64, 3.0f, 1);
+        if (Level() != LEVEL_D_FROGGER || health > 1.0f) CGameMgr__ShowHint(&gGame->hints, 64, 3.0f, 1);
         break;
     }
     }

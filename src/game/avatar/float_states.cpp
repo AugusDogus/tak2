@@ -68,7 +68,7 @@ void Crash(AvatarModeFloat* mode, int surface, const Vec3f* point, const Vec3f& 
 
 static inline int HasHardSurface(AvatarModeFloat* mode) { int r = 1; if (mode->tuning->HardSurface == 0) r = 0; return r; }
 static inline FloatEmitter* Emitter(AvatarFloatKayakState* s, int i) { return (FloatEmitter*)&s->sounds[i]; }
-static inline int CurrentAnimation(CAvatar* avatar) { return ts_GetCurrentScript((char*)avatar->ts, 0); }
+static inline int CurrentAnimation(CAvatar* avatar) { return ts_GetCurrentScript(avatar->ts, 0); }
 static inline void SetJump(AvatarFloatKayakState* s, int jumping, float time) { s->jumping = jumping; s->jumpTime = time; }
 static inline void SetDuck(AvatarFloatKayakState* s, int ducking, float time) { s->ducking = ducking; s->duckTime = time; }
 // Force for one frame that changes the speed like v would in a thirtieth of a second.
@@ -454,7 +454,7 @@ void AvatarFloatKayakState__Steer(AvatarFloatKayakState* self, float x, float y)
     int level = gWorld->setup->level;
     ts_Actor* ts = self->avatar->ts;
     if (level != LEVEL_ST1RR1 && level != LEVEL_D_KUALIFIER) {
-        int animation = (S16)ts_GetCurrentScript((char*)ts, 0);
+        int animation = (S16)ts_GetCurrentScript(ts, 0);
         if (Abs(x) >= 0.1f) {
             if (x > 0.0f) {
                 if (animation == ANIM_FLOAT) {

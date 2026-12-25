@@ -526,8 +526,8 @@ void Missile__LaunchWithLight(CMissile* self)
             light->SetAttenuation(0.0f, 0.0f, 0.3f);
             AddLight(self, light);
         }
-        self->endTime = self->startTime + ScriptGetVariableFloat((char*)self->owner->ts, TS_THREAD_AI, "dartLife");
-        self->ownDamage = ScriptGetVariableFloat((char*)self->owner->ts, TS_THREAD_AI, "fDartDamage");
+        self->endTime = self->startTime + ScriptGetVariableFloat(self->owner->ts, TS_THREAD_AI, "dartLife");
+        self->ownDamage = ScriptGetVariableFloat(self->owner->ts, TS_THREAD_AI, "fDartDamage");
         self->hasOwnDamage = 1;
         return;
     }

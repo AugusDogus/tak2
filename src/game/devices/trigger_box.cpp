@@ -21,12 +21,6 @@ enum {
     kNoIntSetting = 0x7FFFFFFF          // what Attr__ReadInt returns for a missing value
 };
 
-// Events that a box with a list of the actors inside receives from an actor.
-enum {
-    EVENT_CHECK_TRIGGER = 0xE0,         // the sender may be inside now
-    EVENT_LEAVE_TRIGGER = 0xE1          // the sender is not inside any more
-};
-
 // Which of the two events of a trigger is sent.
 enum TriggerEvent {
     kEnterEvent = 0,

@@ -1,6 +1,5 @@
 // Script natives of the last levels: target list of the final fight, the spirit eagle, the attacks of Tlaloc, and small
 // queries about the avatar and its weapons.
-#define OWNS_8002BAB0
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/array.h"
@@ -33,25 +32,6 @@ enum {
     kWeaponGroundPound = 0x67
 };
 
-enum {
-    EVENT_EAGLE_ATTACK = 0x13D,         // the sender is the eagle, the receiver its target
-    EVENT_FIND_AIM_TARGET = 0x13E       // data: AimQuery
-};
-
-// Data of EVENT_FIND_AIM_TARGET: the nearest enemy inside a cone. The enemies fill in what they find.
-struct AimQuery {
-    Vec3f pos;
-    F32 yaw;
-    F32 pitch;
-    F32 range;
-    F32 bestDistSq;                     // of found, at first the square of the range
-    F32 rangeSq;                        // limit for an enemy of a kind that goes before the kind of found
-    F32 halfYaw;                        // half of the opening angles
-    F32 halfPitch;
-    CActor* found;
-    S32 useKinds;                       // some kinds of enemies go before others, whatever the distance
-};
-
 // Copy of an AvatarRoamTrampoline.
 struct TrampolineCopy {
     char base[0x110];
@@ -62,13 +42,11 @@ SIZE_CHECK(TrampolineCopy, sizeof(AvatarRoamTrampoline));
 
 extern "C" {
 extern S32 lbl_80404E08;                // the final fight runs, set by Tlaloc__FinalFightParams
-extern S32 lbl_80405F88;                // random seed
+extern S32 lbl_80405F88;                // seed of the random numbers
 extern const F32 kTwoPi asm("lbl_80406F6C");    // must be const, unlike in math/geom.h
 
 CMissile* FireMissile(WeaponDef* def, const Mtx33* rot, const Vec3f* pos, const Vec3f* velocity, const Vec3f* spin, CActor* owner,
                       Weapon* weapon, int, CActor* target) asm("ProjectileWeaponDef__FireMissile");
-Weapon* CFighter_GetWeapon(CActor* fighter, int weapon) asm("CFighter__SelectWeapon");
-void SetScriptPointer(ts_Actor* ts, int thread, const char* name, void* value) asm("ts_SetVarInt");
 }
 
 static inline void SetCarrierDelta(CSimple* actor, const Vec3f& delta) { actor->carrierDelta = delta; }
@@ -178,14 +156,14 @@ void Simple__GetModelName(ts_Actor* ts, int thread) {
     ts->threads[TS_THREAD_AI]->flags = flags;
 }
 
-// Raises the follow camera of the first player to a height of 5. The original saves the default height in a copy of the
-// trampoline state, where it is lost.
+// Raises the follow camera of the first player to a height of 5. The default height is saved in a copy of the
+// trampoline state, where it is lost (a bug).
 void Avatar__SetTrampBounceCamera() {
     CAvatar* avatar = gWorld->GetPlayer(0);
     avatar->tripFlags |= 2;
     FollowCamera* camera = (FollowCamera*)CameraList__Find(&avatar->camera->stack, kFollowCam);
     TrampolineCopy trampoline;
-    AvatarRoamTrampoline__CopyConstruct(&trampoline, &((AvatarModeRoam*)avatar->modes[AVATAR_MODE_ROAM])->trampoline);
+    AvatarRoamTrampoline__CopyConstruct((AvatarRoamTrampoline*)&trampoline, &((AvatarModeRoam*)avatar->modes[AVATAR_MODE_ROAM])->trampoline);
     trampoline.savedCameraDistance = camera->defaultHeight;
     FollowCamera__SetHeight(camera, 0, 5.0f);
 }
@@ -238,22 +216,22 @@ void Eagle__DirectionalAttachActor(ts_Actor* ts, int thread) {
 // ahead of the avatar if there is none. The eagle comes from a random side and flies off on the other one.
 void Eagle__Create() {
     CAvatar* avatar = gWorld->GetPlayer(0);
-    AimQuery query;
-    query.pos = avatar->pos;
-    query.useKinds = 1;
-    query.found = 0;
+    TargetSearch query;
+    query.position = avatar->pos;
+    query.keepTarget = 1;
+    query.target = 0;
     query.range = 30.0f;
-    query.bestDistSq = Sq(30.0f);
-    query.rangeSq = Sq(30.0f);
-    query.yaw = Atan2(-gCameraMgr->rot.m[6], -gCameraMgr->rot.m[8]);
+    query.bestDistanceSq = Sq(30.0f);
+    query.keepDistanceSq = Sq(30.0f);
+    query.heading = Atan2(-gCameraMgr->rot.m[6], -gCameraMgr->rot.m[8]);
     query.pitch = 0.0f;
-    query.halfYaw = Half(Radians(80.0f));
-    query.halfPitch = Half(Radians(50.0f));
+    query.headingCone = Half(Radians(80.0f));
+    query.pitchCone = Half(Radians(50.0f));
     Vec3f start;
     Vec3f aim;
     Vec3f end;
-    CEventDispatcher__SendToAll(&gEvents, EVENT_TO_ACTORS | EVENT_FIND_AIM_TARGET, &query, 0);
-    CActor* target = query.found;
+    CEventDispatcher__SendToAll(&gEvents, EVENT_TO_ACTORS | EVENT_FIND_PREY, &query, 0);
+    CActor* target = query.target;
     if (target) {
         CEnemy__GetAimPoint((CEnemy*)target, &aim);
     } else {
@@ -284,7 +262,7 @@ void Eagle__Create() {
         start = aim + side * 20.0f + up * 6.0f / 2.0f;
         end = aim + -side * 15.0f;
     }
-    CFloater* eagle = (CFloater*)Simple__CreateFromType("SpiritEagle", "SpiritEagle", "", "environ\\spiriteagle\\spiriteagle.adb", &start, -1, 0.0f);
+    CFloater* eagle = (CFloater*)Simple__CreateFromType("SpiritEagle", "SpiritEagle", "", "environ\\spiriteagle\\spiriteagle.adb", start, 0.0f, -1);
     CSimple__SetAlpha(eagle, 0.0f);
     CSimple__AlphaToTarget(eagle, 0.7f, 1.5f, 0);
     eagle->excludeMask.v = kLayerAll.v;
@@ -304,7 +282,7 @@ void Eagle__Create() {
     path[6] = end;
     FollowPoints(eagle, path, 7);
     SetPathSpeed(eagle, 20.0f);
-    SetScriptPointer(eagle->ts, TS_THREAD_AI, "pTarget", target);
+    ts_SetVarInt(eagle->ts, TS_THREAD_AI, "pTarget", (int)target);
 }
 
 // Pushes 0 if the check is asked for (second argument) and the actor is saved with its state, else 1.
@@ -322,7 +300,7 @@ void Eagle__RestoreSelfAndTarget(ts_Actor* ts, int thread) {
 void Avatar__StopSpiritAttack() {
     CAvatar* avatar = gWorld->GetPlayer(0);
     switch (gGame->guise) {
-    case 0: break;
+    case SPIRIT_NONE: break;
     case SPIRIT_DRAGON: CAvatar__StopDragonAttack((char*)avatar); break;
     case SPIRIT_PIRANHA: CAvatar__StopPiranhaAttack((char*)avatar); break;
     case SPIRIT_EAGLE: CAvatar__StopEagleAttack((char*)avatar); break;
@@ -362,7 +340,7 @@ void Tlaloc__FireGroundLightning(ts_Actor* ts, int thread) {
     v->y = 13.0f;
     v->z = 0.0f;
     CFighter__AddWeapon(fighter, kWeaponGroundLightning);
-    Weapon* weapon = CFighter_GetWeapon(fighter, kWeaponGroundLightning);
+    Weapon* weapon = (Weapon*)CFighter__SelectWeapon(fighter, kWeaponGroundLightning);
     WeaponDef* def = weapon->def;
     pos.Set(x, y, z);
     CMissile* missile = FireMissile(def, &rot, &pos, v, &spin, fighter, weapon, 0, target);

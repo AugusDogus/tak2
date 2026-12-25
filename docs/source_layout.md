@@ -31,7 +31,8 @@ emits code or data. The layout of a class is checked where it is defined with `S
 | `game/text.h`, `menu.h`, `main_menu.h` | `MenuItem`, `TextItem`, fonts; menus and the on-screen display; the entries of the main menu |
 | `game/sound.h` | `CSoundMgr`, streams, voices, environment sounds, `AvatarVoice` |
 | `game/path.h`, `files.h` | splines and paths; archives, level databases, partitions |
-| `game/world.h`, `engine.h`, `level.h`, `save.h` | `CWorld`, `CGameMgr`; `Clock`, input, `CEngine`; `LevelInfo`, hints, cutscenes; the memory card |
+| `game/world.h`, `engine.h`, `level.h`, `save.h` | `CWorld`, `CGameMgr`; `Clock`, input, `CEngine`; `LevelInfo`, hints, `CutscenePlayer`; the memory card |
+| `game/cutscene.h` | the commands of a cutscene script |
 
 Older small headers remain for the files in `src/game` that include them. `alloc.h`, `curnode.h`, `ilist.h`, `slist.h` and
 `nodepool.h` only include the header that owns the class. `vtab.h` (dummy virtual slots),
@@ -52,7 +53,7 @@ Some headers are split because one class holds another by value: `CFighter` (`fl
   is the slot, the prefix the class that introduces it. A comment such as `// 0x1C4` is the offset of the member.
 - `fn_ADDRESS`, `lbl_ADDRESS`: symbols without a recovered name. A few headers give such a constant a readable name with a `#define`
   (`kRayNearest`, `kLayer02000000`); drop it when the symbol is renamed.
-- Known wrong symbol: `gMemoryCard` is the `MemoryCard`, not a graphics object. `BoneChainSet__DeactivateAll` disables the chains and `DeactivateAll` enables them.
+- Known wrong symbol: `gMemoryCard` is the `MemoryCard`, not a graphics object.
 - An emitter is held as an id, not a pointer: `ParticleEmitter__Create` returns `index << 16 | serial`. Such members say "id of an Emitter".
 
 ## Checking an edit

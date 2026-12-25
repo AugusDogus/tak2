@@ -1,6 +1,5 @@
 // Script natives of the woody bridge and the hanging bridge, the flies around Stink, the magic cage and the alchemy animals.
-// After them functions that the compiler copied into the file: a matrix copy and parts of the avatar's states.
-#define OWNS_8000B974
+// After them inline functions of the headers whose copy is in this file: a matrix copy and parts of the avatar's states.
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
@@ -292,7 +291,7 @@ Mtx44* Mtx44__Copy(Mtx44* d, const Mtx44* s)
 }
 
 // The copy constructor of AvatarRoamTrampoline, which other natives call to read the state. The classes are written out here
-// with their vtables: the real one gets a constructor made by the compiler.
+// with their vtables, because the constructor that the compiler makes for the real one copies in another order.
 struct StateCopy {
     GP(CAvatar) avatar;
     GP(char) vtable;
@@ -341,9 +340,9 @@ struct TrampolineCopy : RoamStateCopy {
 };
 SIZE_CHECK(TrampolineCopy, 0x130);
 
-extern "C" TrampolineCopy* AvatarRoamTrampoline__CopyConstruct(TrampolineCopy* self, const TrampolineCopy* other)
+extern "C" AvatarRoamTrampoline* AvatarRoamTrampoline__CopyConstruct(AvatarRoamTrampoline* self, const AvatarRoamTrampoline* other)
 {
-    return new (self) TrampolineCopy(*other);
+    return (AvatarRoamTrampoline*)new (self) TrampolineCopy(*(const TrampolineCopy*)other);
 }
 
 void AvatarState::Begin() {}

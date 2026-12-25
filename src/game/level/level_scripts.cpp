@@ -1,12 +1,11 @@
 // Script natives of single levels: actors found by name, the River Run woodies, the tower's gunk.
-#define OWNS_8000568C
 #include "game/functions.h"
 #include "game/array.h"
 #include "game/avatar.h"
+#include "game/avatar_modes.h"
 #include "game/files.h"
 #include "game/floater.h"
 #include "game/menu.h"
-#include "game/offset.h"
 #include "game/script.h"
 #include "game/world.h"
 
@@ -14,7 +13,7 @@ extern "C" {
 extern const char* lbl_80390900[42];                // the bones of the tower's gunk
 void RespawnWoody(CActor* woody) asm("CRiverRunWoody__Respawn");
 
-// Sends event 0x2000C to every actor called <name><number>.
+// Sends EVENT_GO to every actor called <name><number>.
 void Level__EnvActorGoToSet(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
@@ -27,9 +26,9 @@ void Level__EnvActorGoToSet(ts_Actor* ts, int thread) {
     char* full = (char*)MemAlloc(length + 1, 8);
     strcpy(full, name);
     strcat(full, number);
-    Array<char*>* actors = new Array<char*>(8, 8);
+    Array<CActor*>* actors = new Array<CActor*>(8, 8);
     int count = CActorMgr__FindSimplesByPrefix(actors, full);
-    for (int i = 0; i < count; i++) CEventDispatcher__SendTo(&gEvents, 0x2000C, 0, self, (*actors)[i]);
+    for (int i = 0; i < count; i++) CEventDispatcher__SendTo(&gEvents, EVENT_TO_ACTORS | EVENT_GO, 0, self, (*actors)[i]);
     if (owned && name) delete[] name;
     if (full) delete[] full;
     if (actors) {
@@ -51,7 +50,7 @@ void Day2__Start() {
     CWorld* world = gWorld;
     CAvatar* avatar = 0;
     if (world->numPlayers) avatar = world->players[0];
-    AvatarInteractState__Start(OFF(char*, avatar, 0x414) + 8, 0x14);
+    AvatarInteractState__Start((char*)&((AvatarModeInteract*)(AvatarMode*)avatar->modes[AVATAR_MODE_INTERACT])->state, 0x14);
 }
 
 void Day2__LowerBearPlatform() {
@@ -84,14 +83,14 @@ void RR_TakAttak(ts_Actor* ts, int thread) { CRiverRunWoody__AttackAll(ts_PopInt
 void IsTakInABarrel(ts_Actor* ts, int thread) {
     int result = 0;
     int level = gWorld->setup->level;
-    if (level == 2 || level == 0x26) result = 1;
+    if (level == LEVEL_ST1RR1 || level == LEVEL_D_KUALIFIER) result = 1;
     ts_PushInt(ts, thread, result);
 }
 
 void IsTakInAKayak(ts_Actor* ts, int thread) {
     int result = 0;
     int level = gWorld->setup->level;
-    if (level == 8 || level == 0x15 || level == 0x27) result = 1;
+    if (level == LEVEL_ST1RR2 || level == LEVEL_ST2RR3 || level == LEVEL_D_KRASHKOURSE) result = 1;
     ts_PushInt(ts, thread, result);
 }
 
@@ -111,13 +110,13 @@ void AnmlTmpl__CreateCollLayerList(ts_Actor* ts, int thread) {
     layers->Clear();
     int count = actors->count;
     for (int i = 0; i < count; i++) {
-        int layer = ts_GetVarInt((*actors)[i]->ts, 3, "ID") % 100;
+        int layer = ts_GetVarInt((*actors)[i]->ts, TS_THREAD_AI, "ID") % 100;
         layers->Add(layer);
     }
 }
 
 void Level__GetEnvActorByBaseNameAndID(ts_Actor* ts, int thread) {
-    char* actor = 0;
+    CActor* actor = 0;
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
     char number[16];
@@ -173,7 +172,7 @@ static inline void PushVec(ts_Actor* ts, int thread, Vec3f& p) {
 
 extern "C" {
 // Finds the visible gunk bone nearest to a point and hides it if it is within range.
-// The first bone's distance is taken without the actor's rotation (a bug of the original).
+// The first bone's distance is taken without the actor's rotation (a bug).
 void Planetarium__TowerFindGunkBonePosHide(ts_Actor* ts, int thread) {
     int nearest = 0;
     CActor* tower = ts_PopActor(ts, thread, 0);
@@ -299,6 +298,7 @@ void Night4__SpawnManaForSectionFromBasename(ts_Actor* ts, int thread) {
     if (owned && name) delete[] name;
 }
 
-void fn_80006C94(int, unsigned) {}      // the static initialiser of the original file
+// The static constructors of the file: there are none.
+void fn_80006C94(int, unsigned) {}
 void fn_80006C98() { fn_80006C94(1, 0xFFFF); }
 }

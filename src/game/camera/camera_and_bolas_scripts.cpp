@@ -20,7 +20,7 @@ void Camera__SetSpectatorMode(ts_Actor* ts, int thread) {
     float y = ts_PopFloat(ts, thread);
     float z = ts_PopFloat(ts, thread);
     int owned = 0;
-    CSimple* target = (CSimple*)CActorMgr__FindSimpleByName(ts_PopString(ts, thread, &owned));
+    CSimple* target = CActorMgr__FindSimpleByName(ts_PopString(ts, thread, &owned));
     Vec3f eye;
     for (int i = 0; i < NumPlayers(gWorld); i++) {
         CAvatar* avatar = gWorld->GetPlayer(i);

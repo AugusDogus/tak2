@@ -7,6 +7,10 @@
 
 class CActor;
 class CEventDispatcher;
+class CPickup;
+class CSimple;
+struct Model;
+class Weapon;
 
 // Class id with the mask that selects its subclasses (descriptive name). The first word of every actor and collision
 // object is its class id. The globals are declared as arrays: scalar declarations give other code.
@@ -16,6 +20,14 @@ struct TypeId {
     U32 childMask;        // bits that number the direct subclasses
     S32 childShift;       // 0x0C
 
+    // Copies member by member; the assignment that the compiler makes copies a block.
+    TypeId& operator=(const TypeId& o) {
+        value = o.value;
+        mask = o.mask;
+        childMask = o.childMask;
+        childShift = o.childShift;
+        return *this;
+    }
     bool Is(U32 type) const { return (type & mask) == value; }
 };
 SIZE_CHECK(TypeId, 0x10);
@@ -55,25 +67,47 @@ enum EventId {
     EVENT_FIND_NEAREST_AVATAR = 0x000,   // data: FindNearestEvent
     EVENT_GO = 0x00C,
     EVENT_STOP = 0x00D,
+    EVENT_WEAPON_HIT = 0x00F,            // a CSimple tells its script about a hit; data: WeaponHitEvent
+    EVENT_SETTINGS_CHANGED = 0x010,      // a tuning value of the avatar was set in the console
     EVENT_NEW_STATE = 0x011,
     EVENT_AVATAR_MOUNTED = 0x012,        // an avatar got onto a mount or into a vehicle
     EVENT_BLAST = 0x015,                 // data: BlastEvent
+    EVENT_VOLUME_ENTERED = 0x01E,        // an avatar entered a CVolTrigger; data for the level script: its id
+    EVENT_VOLUME_LEFT = 0x01F,
     EVENT_FALL_DEATH = 0x021,            // data: F32 delay before removal, or null
     EVENT_ACTOR_REMOVED = 0x023,         // the sender goes away: forget pointers to it
     EVENT_AVATAR_RELEASED = 0x026,       // end of a grab
+    EVENT_TOUCHED = 0x027,               // a CSimple tells its script about a contact with the sender; data: TouchEvent
+    EVENT_HIT_LANDED = 0x037,            // to the one whose attack hit the sender
+    EVENT_AVATAR_RESPAWN = 0x039,        // an avatar starts again; data: S32 player number
     EVENT_BROKEN = 0x05C,                // a breakable object came apart
+    EVENT_TOUCHED_BY = 0x061,            // the sender touched the receiver; data: TouchEvent
     EVENT_SET_START = 0x065,             // data: address of a pointer to the instance to start from
     EVENT_AVATAR_TRIGGER_CHECKPOINT = 0x066,
     EVENT_ACTIVATE = 0x071,
     EVENT_DEACTIVATE = 0x072,
+    EVENT_PICKUP_TOUCHED = 0x074,        // data: PickupTouch
     EVENT_SPAWN_GREMLIN = 0x086,
     EVENT_GAIN_HEALTH = 0x08A,
+    EVENT_CUTSCENE_BEGIN = 0x094,        // to an actor that a cutscene takes over
+    EVENT_CUTSCENE_RELEASED = 0x095,     // to an actor that a cutscene gives back
     EVENT_AVATAR_DIED = 0x096,
+    EVENT_CUTSCENE_STARTED = 0x0A4,      // data: name of the cutscene
     EVENT_AREA_ATTACK = 0x0C6,           // data: AreaAttackEvent
     EVENT_FIND_TARGET = 0x0DC,           // data: FindTargetEvent
+    EVENT_CHECK_TRIGGER = 0x0E0,         // to a CTriggerBox: the sender may be inside now
+    EVENT_LEAVE_TRIGGER = 0x0E1,         // to a CTriggerBox: the sender is not inside any more
+    EVENT_EXPLODE = 0x10C,
+    EVENT_CREDITS = 0x10F,
     EVENT_AVATAR_SHUT_OFF = 0x11B,
     EVENT_CHECK_TARGET = 0x134,          // data: S32 answer that the receiver may clear
+    EVENT_TEETER_TILTED = 0x138,         // the board is more than 10 degrees nearer to level than at the start
+    EVENT_TRAMPOLINE_SPEED = 0x13A,      // data: S32 vertical speed
+    EVENT_EAGLE_ATTACK = 0x13D,          // the sender is the spirit eagle, the receiver its prey
+    EVENT_FIND_PREY = 0x13E,             // of the spirit eagle, data: TargetSearch (missile.h)
     EVENT_HINT_SHOWN = 0x13F,            // data: S32 hint number
+    EVENT_LEVEL_GO = 0x149,              // "levelgo" and "levelstop" of a cutscene
+    EVENT_LEVEL_STOP = 0x14A,
     EVENT_REFRESH_UNLOCKABLES = 0x150
 };
 
@@ -97,17 +131,46 @@ struct BlastEvent {
 };
 OFFSET_CHECK(BlastEvent, radius, 0x18);
 
-// Data of EVENT_AREA_ATTACK and EVENT_FIND_TARGET.
+// Data of EVENT_WEAPON_HIT.
+struct WeaponHitEvent {
+    GP(Weapon) weapon;
+    GP(S32) result;       // 0x04, answer to the weapon
+    GP(CSimple) actor;    // 0x08, the one that was hit
+    GP(Vec3f) point;      // 0x0C
+    GP(Vec3f) vel;        // 0x10, of the missile or of the actor that was hit
+    GP(Model) model;      // 0x14, of the actor
+    GP(Vec3f) normal;     // 0x18
+};
+SIZE_CHECK(WeaponHitEvent, 0x1C);
+
+// Data of EVENT_TOUCHED and EVENT_TOUCHED_BY.
+struct TouchEvent {
+    GP(Vec3f) pos;
+    GP(Vec3f) normal;     // 0x04
+    S32 surface;          // 0x08
+};
+SIZE_CHECK(TouchEvent, 0xC);
+
+// Data of EVENT_PICKUP_TOUCHED, which a pickup sends to the actor that touched it.
+struct PickupTouch {
+    GP(CPickup) pickup;
+    Vec3f pos;            // 0x04
+    Vec3f up;             // 0x10
+    S32 taken;            // 0x1C, answer of the receiver
+};
+SIZE_CHECK(PickupTouch, 0x20);
+
+// Data of EVENT_AREA_ATTACK and EVENT_FIND_TARGET: a cone at pos. FindTargetEvent__TestActor tests an actor against it.
 struct FindTargetEvent {
     Vec3f pos;
-    F32 unk_C;
+    F32 unk_C;            // argument of AttackEnemyRadius, never read
     F32 range;            // 0x10
-    F32 unk_14;
-    F32 unk_18;
+    F32 arc;              // 0x14, opening angle in degrees; negative: the cone points backwards
+    F32 heading;          // 0x18, radians
     S32 kind;             // 0x1C
     GP(CActor) found;     // 0x20
-    F32 unk_24;
-    F32 unk_28;
+    F32 bestAngle;        // 0x24, degrees between the heading and found
+    F32 maxPitch;         // 0x28, degrees up or down, 0 for any
 };
 typedef FindTargetEvent AreaAttackEvent;
 SIZE_CHECK(FindTargetEvent, 0x2C);
@@ -148,7 +211,7 @@ public:
 SIZE_CHECK(CEventDispatcher, 0xA4);
 OFFSET_CHECK(CEventDispatcher, single, 0x20);
 
-// Event names known to the scripts (name from the matched registry functions).
+// Event names known to the scripts (name from the recovered functions).
 struct EventName {
     GP(EventName) next;
     S32 id;

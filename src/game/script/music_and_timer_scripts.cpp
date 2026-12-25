@@ -1,5 +1,4 @@
 // Script natives of the music, numbers that move towards a goal, the timer on the screen, and the speed and chains of an actor.
-#define OWNS_800971C4
 #include "game/functions.h"
 #include "math/geom.h"
 #include "math/mtx.h"
@@ -176,7 +175,7 @@ void CActor__GetVelocity(ts_Actor* ts, int thread) {
     ts_PushFloat(ts, thread, vel.x);
 }
 
-// Switches the chains of the actor that runs the script on or off. The names of the two functions are the wrong way round.
+// Switches the chains of the actor that runs the script on or off.
 void CActor__ChainsActive(ts_Actor* ts, int thread) {
     int active = ts_PopInt(ts, thread);
     BoneChainSet* chains = ts->actorInfo.actor->chains;

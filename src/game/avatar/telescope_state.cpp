@@ -81,7 +81,7 @@ void AvatarRoam_345088::Begin()
 {
     CAvatar__SetInputMap(avatar, &inputs);
     target = avatar->unk_64DC;
-    CGameMgr__ShowHint((char*)&gGame->hints, 0, 0.0f, 0);
+    CGameMgr__ShowHint(&gGame->hints, 0, 0.0f, 0);
 
     avatar->camera->SetMode(kGeneralCam);
     GeneralCamera* camera = FindGeneralCamera(&avatar->camera->stack, kGeneralCam);

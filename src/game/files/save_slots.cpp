@@ -153,8 +153,8 @@ extern "C" int SaveGame__CanSaveNow(SaveGame*)
     int letterbox = 1;
     if (!cutscene->bottomBar) letterbox = 0;
     if (letterbox) return 0;
-    if (CPersistentData__GetInt((char*)&game->persistentData, "bossFightRunning")) return 0;
-    if (CPersistentData__GetInt((char*)&gGame->persistentData, "savegameDisabled")) return 0;
+    if (CPersistentData__GetInt(&game->persistentData, "bossFightRunning")) return 0;
+    if (CPersistentData__GetInt(&gGame->persistentData, "savegameDisabled")) return 0;
     if (interacting) return 0;
     if (dead) return 0;
     if (mounted && gGame->setup.level != LEVEL_ST1N4) return 0;

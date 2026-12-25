@@ -1,6 +1,5 @@
 // The loading screen: Tak moves along a path while a level loads, and the first pad plays with him. A thread of its own draws the
 // frames and shows the messages of the disc drive. Also loads the level archives and the models of the player.
-#define OWNS_800554B4
 #include "game/functions.h"
 #include "game/animation.h"
 #include "game/camera.h"
@@ -69,7 +68,6 @@ extern GP(DiscMessage) lbl_80406400;
 extern S32 lbl_804063FC;                // frames until a disc message may appear
 extern S32 lbl_80404F40;                // a disc message is shown, the scene stands still
 extern S32 lbl_80404F44;                // the scene is complete
-extern S32 lbl_80404F00;                // the loading screen is on
 
 // Scene
 extern S32 lbl_80404F18;                // database with the textures
@@ -86,8 +84,7 @@ extern F32 lbl_804063AC;                // expected length of the loading, secon
 extern U32 lbl_804063A8;                // time of the last frame, milliseconds
 extern F32 lbl_804063B0;                // seconds since the start
 
-// Tak
-extern ts_Actor lbl_803C5544;
+// Tak (lbl_803C5544)
 extern Vec3f lbl_803C5710;              // his place
 extern S32 lbl_804063D0;                // he runs from right to left
 extern F32 lbl_804063C8;                // place on the path, 0 to 1
@@ -125,7 +122,7 @@ extern F32 lbl_804063D8;                // place of the trails on the path
 extern S32 lbl_804063DC;                // the trails are on
 extern S32 lbl_804063E0;                // not used
 
-extern S32 lbl_80405F88;                // state of the random numbers
+extern S32 lbl_80405F88;                // seed of the random numbers
 extern Vec3f lbl_803D613C;              // zero
 extern Vec3f lbl_803D6148;              // y axis
 extern const char* lbl_8039A314[];      // files of the characters
@@ -137,16 +134,6 @@ int OSResumeThread(void*);
 void VIWaitForRetrace();
 TextureAnim* CreateTextureAnim(TextureAnim*, TextureSet*, TextureAnimFile*, int, int) asm("TextureAnim__Init");
 int AnimationFrame(AnimPlayer*) asm("AnimPlayer__GetFrame");
-
-void LoadingScreen__DestroyTak(LoadingScreen* self);
-void* LoadingScreen__ThreadMain(void*);
-int LoadingScreen__EndFrameHook();
-void* LoadingScreen__LoadGuiseModel(LoadingScreen* self, int guise);
-void* LoadingScreen__LoadCharacterModel(LoadingScreen* self, int character);
-void LoadingScreen__CreateTak(LoadingScreen* self, void* database);
-void LoadingScreen__DrawFrame();
-int LoadingScreen__DrawSpritesHook();
-Vec3f LoadingScreen__PathPoint(float t);
 }
 
 LoadingScreen::LoadingScreen() {
@@ -304,19 +291,19 @@ extern "C" void* LoadingScreen__LoadLevelArchive(LoadingScreen*, const char* nam
     return database;
 }
 
-// Loads the model of Tak or of the animal that he has become.
+// Loads the model of Tak or of the animal that he has become (SpiritAnimal).
 void* LoadingScreen__LoadGuiseModel(LoadingScreen*, int guise) {
     gGame->guise = guise;
     DBFileMgr__PushFlags();
     DBFileMgr__SetFlags(kDbFileShrink);
     void* database;
     switch (guise) {
-    case 0:
+    case SPIRIT_NONE:
     default: database = (void*)dblLoad("players\\dave\\dave.dbl", 0, 0); break;
-    case 1: database = (void*)dblLoad("players\\dave\\TakCat.dbl", 0, 0); break;
-    case 2: database = (void*)dblLoad("players\\dave\\TakDragon.dbl", 0, 0); break;
-    case 4: database = (void*)dblLoad("players\\dave\\TakPiranha.dbl", 0, 0); break;
-    case 8: database = (void*)dblLoad("players\\dave\\TakEagle.dbl", 0, 0); break;
+    case SPIRIT_JAGUAR: database = (void*)dblLoad("players\\dave\\TakCat.dbl", 0, 0); break;
+    case SPIRIT_DRAGON: database = (void*)dblLoad("players\\dave\\TakDragon.dbl", 0, 0); break;
+    case SPIRIT_PIRANHA: database = (void*)dblLoad("players\\dave\\TakPiranha.dbl", 0, 0); break;
+    case SPIRIT_EAGLE: database = (void*)dblLoad("players\\dave\\TakEagle.dbl", 0, 0); break;
     }
     DBFileMgr__PopFlags();
     gGame->guiseData = database;
@@ -383,7 +370,7 @@ extern "C" void LoadingScreen__Begin(LoadingScreen* self, float loadTime) {
 
     GameSetup* setup = &gGame->setup;
     void* model;
-    if (!setup->characters[0]) model = LoadingScreen__LoadGuiseModel(self, CPersistentData__GetInt((char*)&gGame->persistentData, "takanimal"));
+    if (!setup->characters[0]) model = LoadingScreen__LoadGuiseModel(self, CPersistentData__GetInt(&gGame->persistentData, "takanimal"));
     else model = LoadingScreen__LoadCharacterModel(self, setup->characters[0]);
     LoadingScreen__CreateTak(self, model);
     lbl_80404F30 = 0xFF;

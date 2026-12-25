@@ -413,7 +413,7 @@ int CWorld__CreatePlayer(CWorld* self, int character, int isPlayer) {
         self->players[self->numPlayers]->inventory->unk_208 = AVATAR_ITEM_FROG;
     }
     // Item 6 are the bolas.
-    if (CPersistentData__GetInt((char*)&gGame->persistentData, "bolas") ||
+    if (CPersistentData__GetInt(&gGame->persistentData, "bolas") ||
         (gWorld->GetLevel() > LEVEL_ST1D2 && gWorld->GetLevel() <= LEVEL_FINAL) ||
         gWorld->GetLevel() == LEVEL_HOLONED || gWorld->GetLevel() == LEVEL_HOLOLAING || gWorld->GetLevel() == LEVEL_HOLOCHRIS)
         AvatarInventory__AddItem(self->players[self->numPlayers]->inventory, 6, 0, 1.0f);

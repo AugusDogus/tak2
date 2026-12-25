@@ -30,7 +30,7 @@ CActor::~CActor()
     if (chains) BoneChainSet__Destroy(chains, 3);
     AnimMixer__Destroy(ts->mixer);
     for (int i = 0; i < TS_THREAD_COUNT; i++) {
-        if (ts->threads[i]) AnimScript__DestroyThread((char*)(ts_Actor*)ts, i);
+        if (ts->threads[i]) AnimScript__DestroyThread((ts_Actor*)ts, i);
     }
     CActor__ReleaseModel(this);
     CActor__RemoveFromLists((char*)this);
@@ -63,7 +63,7 @@ void CActor__ctor_8023A9C0(CActor* self)
     self->collision = 0;
     self->forceUpdate = 0;
     self->active = 1;
-    self->saveKey = IdGenerator__Allocate((char*)&gScriptSystem);
+    self->saveKey = IdGenerator__Allocate(&gScriptSystem);
     self->unk_118 = 0;
     self->sounds = new CActorSoundEmitter(self, (int)Sfx__GetEnvGroupName());
 }

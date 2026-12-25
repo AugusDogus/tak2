@@ -1,11 +1,8 @@
 // Script natives that test and compare strings.
-#define OWNS_801E16EC
 #include "game/functions.h"
 #include "game/script.h"
 
 extern "C" {
-int TopType(ts_Actor* ts, int thread) asm("ScriptTopType");
-
 // Argument: a string or 0. Pushes 1 for 0 or an empty string.
 void String__IsEmpty(ts_Actor* ts, int thread) {
     int owned;
@@ -21,7 +18,7 @@ void String__IsEmpty(ts_Actor* ts, int thread) {
 void String__CompareNoCase(ts_Actor* ts, int thread) {
     char* second = 0;
     int ownsSecond = 0;
-    switch (TopType(ts, thread)) {
+    switch (ScriptTopType(ts, thread)) {
     case TS_INT:
         second = (char*)ts_PopInt(ts, thread);
         break;
@@ -33,7 +30,7 @@ void String__CompareNoCase(ts_Actor* ts, int thread) {
     }
     char* first = 0;
     int ownsFirst = 0;
-    switch (TopType(ts, thread)) {
+    switch (ScriptTopType(ts, thread)) {
     case TS_INT:
         first = (char*)ts_PopInt(ts, thread);
         break;

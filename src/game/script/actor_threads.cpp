@@ -1,5 +1,4 @@
 // The AI script thread of an actor: loading and running it, calling its labels from the game, and actors found by name.
-#define OWNS_801D5974
 #include "game/functions.h"
 #include "game/actor_mgr.h"
 #include "game/array.h"
@@ -24,16 +23,16 @@ void AnimScript__RunActorThread(ts_Actor* ts)
 }
 
 // The CSimple with this name, without regard to case, or 0. Protagonists come first.
-CActor* CActorMgr__FindSimpleByName(const char* name)
+CSimple* CActorMgr__FindSimpleByName(const char* name)
 {
     ActorListNode* node;
     for (node = gActorMgr->protagonists.Next(0); node; node = gActorMgr->protagonists.Next(node)) {
         CActor* actor = node->actor;
-        if (IsType(actor, kClass_Simple) && strcasecmp(actor->ts->info->name, name) == 0) return actor;
+        if (IsType(actor, kClass_Simple) && strcasecmp(actor->ts->info->name, name) == 0) return (CSimple*)actor;
     }
     for (node = gActorMgr->nonProtagonists.Next(0); node; node = gActorMgr->nonProtagonists.Next(node)) {
         CActor* actor = node->actor;
-        if (IsType(actor, kClass_Simple) && strcasecmp(actor->ts->info->name, name) == 0) return actor;
+        if (IsType(actor, kClass_Simple) && strcasecmp(actor->ts->info->name, name) == 0) return (CSimple*)actor;
     }
     return 0;
 }

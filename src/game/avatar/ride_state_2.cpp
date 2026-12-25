@@ -64,7 +64,7 @@ void SendEvent(CEventDispatcher* events, int id, void* data, void* sender, Event
 int ProbeSurroundings(CMover* mover, const Flags& layers, float distance, float drop) asm("CMover__AvoidPit");
 }
 
-static inline int AnimClass(CActor* actor) { return ts_GetCurrentScript((char*)actor->ts, 0) & ANIM_CLASS_MASK; }
+static inline int AnimClass(CActor* actor) { return ts_GetCurrentScript(actor->ts, 0) & ANIM_CLASS_MASK; }
 static inline FollowCamera* RideCamera(CCameraMgr* cameras) { return FindCamera(&cameras->stack, kFollowCam); }
 static inline RigidBodyInterface& Body(CCatapult* catapult) { return *catapult; }
 static inline Flags operator~(const Flags& f)
@@ -82,7 +82,7 @@ void AvatarMountState_36BC58::End()
 {
     CAvatar__StopOverlayAnimation((char*)avatar, -1);
     FollowCamera__ClearFlags(RideCamera(gCameraMgr), kFollowSwingBehind);
-    HintTable__Clear((char*)&gGame->hints);
+    HintTable__Clear(&gGame->hints);
     if (mode->mount) AvatarRideState__Dismount(this);
 }
 
@@ -152,7 +152,7 @@ void AvatarRideState__MountAction(RideState* self)
 {
     if (!self->mode->mount) return;
     if (self->unk_194) {
-        int anim = (S16)ts_GetCurrentScript((char*)self->avatar->ts, 0);
+        int anim = (S16)ts_GetCurrentScript(self->avatar->ts, 0);
         if ((anim & ~0xFF) == ANIM_RIDE_ACTION) return;
         self->unk_188 = 0.4f;
         CAvatar__StartAnimation(self->avatar, ANIM_RIDE_ACTION, 1, 1, 0, 1);
@@ -392,9 +392,9 @@ void AvatarRideState__SteerBoar(RideState* self, float x, float y)
         }
     }
     if (y < -0.5) {
-        float time = ScriptGetVariableFloat((char*)boar->ts, 3, "fRidingStopTime");
+        float time = ScriptGetVariableFloat(boar->ts, 3, "fRidingStopTime");
         ts_SetVarFloat(boar->ts, 3, "fRidingStopTime", time - gTime.dt * 2.0f);
-        time = ScriptGetVariableFloat((char*)boar->ts, 3, "fRidingSlowDownTime");
+        time = ScriptGetVariableFloat(boar->ts, 3, "fRidingSlowDownTime");
         ts_SetVarFloat(boar->ts, 3, "fRidingSlowDownTime", time - gTime.dt * 2.0f);
     }
 }
@@ -490,7 +490,7 @@ int CAvatar__FindCreatureToRide(CAvatar* avatar, Vec3f* out)
                 Camera__TryComputeHeadingBetweenXZPoints(&from, to.x, to.z, &angle);
                 angle = WrapPi(angle * lbl_80406F88 - yaw) * lbl_80406F8C;
                 if (Abs(angle) < 45.0f) {
-                    if (creature->actorType == ACTOR_RHINO) CGameMgr__ShowHint((char*)&gGame->hints, 1, 0.0f, 0);
+                    if (creature->actorType == ACTOR_RHINO) CGameMgr__ShowHint(&gGame->hints, 1, 0.0f, 0);
                     *out = creature->CActor::pos;
                     return 1;
                 }
@@ -509,6 +509,6 @@ void AvatarRideState__UpdateHint(RideState* self)
         CAvatar* avatar = self->avatar;
         if (avatar->unk_5BA0 && avatar->unk_5BA4) hint = 0x2A;
     }
-    CGameMgr__ShowHint((char*)&gGame->hints, hint, time, 0);
+    CGameMgr__ShowHint(&gGame->hints, hint, time, 0);
 }
 }

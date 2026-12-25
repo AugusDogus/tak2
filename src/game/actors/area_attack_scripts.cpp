@@ -140,18 +140,15 @@ void AttackEnemyRadius(ts_Actor* ts, int thread) {
     pos.y = ts_PopFloat(ts, thread);
     pos.z = ts_PopFloat(ts, thread);
     attack.range = ts_PopFloat(ts, thread);
-    attack.unk_14 = ts_PopFloat(ts, thread);
+    attack.arc = ts_PopFloat(ts, thread);
     attack.unk_C = ts_PopFloat(ts, thread);
     attack.kind = ts_PopInt(ts, thread);
-    attack.unk_18 = ts_PopFloat(ts, thread);
+    attack.heading = ts_PopFloat(ts, thread);
     attack.found = 0;
-    attack.unk_28 = attack.unk_24 = 0.0f;
+    attack.maxPitch = attack.bestAngle = 0.0f;
     CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | EVENT_AREA_ATTACK, (int)&attack, ts, 0);
 }
 
-// Members of FindTargetEvent, as FindTargetEvent__TestActor reads them: unk_14 is the width of the arc in degrees, unk_18 its heading in
-// radians, unk_24 the angle of the best target so far, unk_28 the largest angle above or below in degrees, 0 for any.
-//
 // Looks for the target nearest to the middle of an arc. Arguments: x, y, z, range, arc, kind, heading of the arc.
 // Pushes 0, 0 if there is none, else 1 and the heading to it in radians.
 void KungLaoEnemyTargetCheck(ts_Actor* ts, int thread) {
@@ -161,14 +158,14 @@ void KungLaoEnemyTargetCheck(ts_Actor* ts, int thread) {
     pos.y = ts_PopFloat(ts, thread);
     pos.z = ts_PopFloat(ts, thread);
     search.range = ts_PopFloat(ts, thread);
-    search.unk_14 = ts_PopFloat(ts, thread);
+    search.arc = ts_PopFloat(ts, thread);
     search.kind = ts_PopInt(ts, thread);
-    search.unk_18 = ts_PopFloat(ts, thread);
+    search.heading = ts_PopFloat(ts, thread);
     float zero = 0.0f;
     search.found = 0;
     search.unk_C = zero;
-    search.unk_24 = zero;
-    search.unk_28 = zero;
+    search.bestAngle = zero;
+    search.maxPitch = zero;
     CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | EVENT_FIND_TARGET, (int)&search, ts, 0);
     if (!search.found) {
         ts_PushInt(ts, thread, 0);
@@ -222,13 +219,13 @@ void ThwarkThrowTargetCheck(ts_Actor* ts, int thread) {
     from.y = ts_PopFloat(ts, thread);
     from.z = ts_PopFloat(ts, thread);
     search.range = ts_PopFloat(ts, thread);
-    search.unk_14 = ts_PopFloat(ts, thread);
-    search.unk_18 = ts_PopFloat(ts, thread);
+    search.arc = ts_PopFloat(ts, thread);
+    search.heading = ts_PopFloat(ts, thread);
     search.kind = 0;
     search.unk_C = 0.0f;
     search.found = 0;
-    search.unk_24 = 0.0f;
-    search.unk_28 = 20.0f;
+    search.bestAngle = 0.0f;
+    search.maxPitch = 20.0f;
     for (ActorListNode* node = gActorMgr->protagonists.head; node; node = gActorMgr->protagonists.Next(node)) {
         CActor* actor = node->actor;
         if (IsType(actor, kClass_Avatar)) {
@@ -300,13 +297,13 @@ void LightningStrike(ts_Actor* ts, int thread) {
     center.y = ts_PopFloat(ts, thread);
     center.z = ts_PopFloat(ts, thread);
     search.range = ts_PopFloat(ts, thread);
-    search.unk_14 = ts_PopFloat(ts, thread);
-    search.unk_18 = 0.0f;
+    search.arc = ts_PopFloat(ts, thread);
+    search.heading = 0.0f;
     search.kind = 0;
     search.unk_C = 0.0f;
     search.found = 0;
-    search.unk_24 = 0.0f;
-    search.unk_28 = 0.0f;
+    search.bestAngle = 0.0f;
+    search.maxPitch = 0.0f;
     Mtx33 rot;
     rot.SetIdentity();
     Vec3f vel, angVel;

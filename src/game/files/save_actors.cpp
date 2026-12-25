@@ -239,7 +239,7 @@ extern "C" char* SaveGame__SerializeActor(SaveGame* self, char* data, CActor* ac
 extern "C" void SaveGame__RestoreActors(SaveGame* self, SavedPickup* pickups, SavedActor* actors)
 {
     U32 savedMask = SAVE_GAME_RESPAWN | SAVE_GAME_STATE;
-    int phase = CPersistentData__GetInt((char*)&gGame->persistentData, "phase");
+    int phase = CPersistentData__GetInt(&gGame->persistentData, "phase");
     for (ActorListNode* node = NextActor(0); node; node = NextActor(node)) {
         CActor* actor = node->actor;
         CSimple* simple = (CSimple*)actor;
@@ -320,7 +320,7 @@ extern "C" void SaveGame__CreateMissingActors(SaveGame* self, U32 stateMask)
     char* data = self->unpacked;
     SavedPickup* savedPickup = (SavedPickup*)(data + record->pickupsOffset);
     SavedActor* saved = (SavedActor*)(data + record->actorsOffset);
-    U8 phaseBit = 1 << CPersistentData__GetInt((char*)&gGame->persistentData, "phase");
+    U8 phaseBit = 1 << CPersistentData__GetInt(&gGame->persistentData, "phase");
     U32 i;
     for (i = 0; i < self->record->numPickups; i++, savedPickup++) {
         if (SaveGame__FindActor(self, savedPickup->key) || !(savedPickup->phases & phaseBit) || !(savedPickup->key & stateMask)) continue;

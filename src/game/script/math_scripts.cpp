@@ -1,5 +1,4 @@
 // Script natives for maths: angles (in radians), random numbers, named points and vectors; also for collision layers and debug shapes.
-#define OWNS_801DF968
 #include "game/functions.h"
 #include "game/files.h"
 #include "game/query.h"
@@ -8,7 +7,7 @@
 #include "math/geom.h"
 
 extern "C" {
-extern S32 lbl_80405F88;    // state of the random numbers
+extern S32 lbl_80405F88;    // seed of the random numbers
 extern F32 lbl_80406F8C;    // 180 / pi
 
 // Heading from the actor of the script to a point. The z of the point is on top of the stack, then x.
@@ -148,7 +147,7 @@ void GetNamedPointValues(ts_Actor* ts, int thread) {
     }
 }
 
-// Pushes a pointer to the point, 0 if there is none. The original never frees the name.
+// Pushes a pointer to the point, 0 if there is none. The name is never freed.
 void GetNamedPointFromName(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);

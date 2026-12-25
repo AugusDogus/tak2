@@ -67,7 +67,7 @@ extern "C" SaveGame* SaveGame__ctor(SaveGame* self)
     self->numValidSlots = -1;
     self->saveLevel = 1;
     SaveGame__AllocFile(self);
-    AnimScript__SetSaveExclusionTest((void*)SaveGame__IsActorNotRestored);
+    AnimScript__SetSaveExclusionTest(SaveGame__IsActorNotRestored);
     return self;
 }
 
@@ -240,7 +240,7 @@ extern "C" void SaveGame__BuildRecord(SaveGame* self)
     CAvatar* player = gWorld->GetPlayer(0);
     FollowCamera* camera = (FollowCamera*)CameraList__Find(&player->camera->stack, kFollowCam);
     self->record->cameraPos = camera->eye;
-    int phase = CPersistentData__GetInt((char*)&gGame->persistentData, "phase");
+    int phase = CPersistentData__GetInt(&gGame->persistentData, "phase");
     self->record->phase = phase;
     switch (phase) {
     case 0:
@@ -525,7 +525,7 @@ extern "C" void SaveGame__ApplyRecord(SaveGame* self)
     CCameraMgr__Update(cameras);
     CCameraMgr__SetBlendTime(cameras, 0.5f);
     if (self->keepPlayer == 0) fn_80070A14(gWorld);
-    IdGenerator__SetNext((char*)&gScriptSystem, self->record->nextScriptId);
+    IdGenerator__SetNext(&gScriptSystem, self->record->nextScriptId);
     if (self->keepPlayer == 0 && self->checkpoint == 0) {
         GameSetup* setup = &gGame->setup;
         CInputMgr* input = gInput;

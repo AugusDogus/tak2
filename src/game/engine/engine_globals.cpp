@@ -26,7 +26,7 @@ S32* Rand__Construct(S32* seed, int value);
 void EngineGlobals__ConstructOrDestroyStatics(int construct, int priority) {
     if (priority != kDefaultInitPriority) return;
     if (construct) {
-        EventNameRegistry__Construct((char*)&lbl_803D5328);
+        EventNameRegistry__Construct(&lbl_803D5328);
         CEventDispatcher__Construct(&gEvents);
         LoadContext__Construct(&gDataPath);
         Rand__Construct(&lbl_80405F88, -1);

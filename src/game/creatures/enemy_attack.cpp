@@ -210,7 +210,7 @@ void CEnemy__AttackPuffer(CEnemy* self)
     case kPhaseRun:
         if (DistSq(self->CActor::pos, self->aim) < 0.1f) {
             if (TargetAvatar(self)->held == 0) {
-                if ((S16)ts_GetCurrentScript((char*)(ts_Actor*)self->target->ts, 0) == 0x4400) {
+                if ((S16)ts_GetCurrentScript((ts_Actor*)self->target->ts, 0) == 0x4400) {
                     ZeroVec(v);
                     SetY(v, -20.0f);
                     SetVel(self, v);

@@ -43,7 +43,7 @@ int DinkyTemple__IsLevelUnlocked(int level, S32* onePlayer, S32* twoPlayers) {
     }
     char name[32];
     sprintf(name, "dinky_%d", level - (LEVEL_D_PHNX - 1));
-    U32 unlocked = CPersistentData__GetInt((char*)&gGame->persistentData, name);
+    U32 unlocked = CPersistentData__GetInt(&gGame->persistentData, name);
     if (gLevels[level].flags & LEVEL_TWO_PLAYERS) unlocked &= ~DINKY_ONE_PLAYER;
     else if (!(gLevels[level].flags & LEVEL_ONE_OR_TWO_PLAYERS)) unlocked &= ~DINKY_TWO_PLAYERS;
     if (onePlayer) *onePlayer = unlocked & 1;
@@ -55,7 +55,7 @@ int DinkyTemple__IsLevelUnlocked(int level, S32* onePlayer, S32* twoPlayers) {
 void DinkyTemple__UnlockLevel(int level, int onePlayer) {
     char name[32];
     sprintf(name, "dinky_%d", level - (LEVEL_D_PHNX - 1));
-    U32 unlocked = CPersistentData__GetInt((char*)&gGame->persistentData, name);
+    U32 unlocked = CPersistentData__GetInt(&gGame->persistentData, name);
     if (onePlayer) unlocked |= DINKY_ONE_PLAYER;
     else unlocked |= DINKY_TWO_PLAYERS;
     CPersistentData__SetInt(&gGame->persistentData, name, unlocked);
@@ -66,7 +66,7 @@ int DinkyTemple__IsCharacterUnlocked(int character) {
     if (character == 0 || character == 3 || character == 4) return 1;
     char name[32];
     sprintf(name, "dinkyChar_%s", lbl_8039A314[lbl_80390F2C[character].model]);
-    return CPersistentData__GetInt((char*)&gGame->persistentData, name) != 0;
+    return CPersistentData__GetInt(&gGame->persistentData, name) != 0;
 }
 
 void DinkyTemple__UnlockCharacter(int character) {
@@ -216,14 +216,14 @@ void DinkyTemple::Update() {
 }
 
 void DinkyTemple::DestroyText() {
-    DELETE_ITEM(gGame->dinkyTemple->descriptionText);
+    DELETE_ITEM(gGame->dinkyTemple->gameName);
     DELETE_ITEM(gGame->dinkyTemple->lockedTexts[0]);
     DELETE_ITEM(gGame->dinkyTemple->lockedTexts[1]);
     DELETE_ITEM(gGame->dinkyTemple->modeTexts[0]);
     DELETE_ITEM(gGame->dinkyTemple->modeTexts[1]);
-    DELETE_ITEM(gGame->dinkyTemple->unk_A8);
-    DELETE_ITEM(gGame->dinkyTemple->unk_AC);
-    DELETE_ITEM(gGame->dinkyTemple->unk_B0);
+    DELETE_ITEM(gGame->dinkyTemple->exitIcon);
+    DELETE_ITEM(gGame->dinkyTemple->nextIcon);
+    DELETE_ITEM(gGame->dinkyTemple->helpIcon);
     DELETE_ITEM(gGame->dinkyTemple->exitText);
     DELETE_ITEM(gGame->dinkyTemple->nextText);
     DELETE_ITEM(gGame->dinkyTemple->helpText);

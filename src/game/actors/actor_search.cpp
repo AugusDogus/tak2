@@ -124,11 +124,11 @@ extern "C" int FindTargetEvent__TestActor(FindTargetEvent* find, CActor* actor)
     F32 angle;
     Camera__TryComputeHeadingBetweenXZPoints(&find->pos, actor->Pos().x, actor->Pos().z, &angle);
     float heading;
-    if (!(find->unk_14 < 0.0f)) heading = WrapPi(find->unk_18);
-    else heading = WrapPi(Rad(180.0f) + find->unk_18);
+    if (!(find->arc < 0.0f)) heading = WrapPi(find->heading);
+    else heading = WrapPi(Rad(180.0f) + find->heading);
     angle = WrapPi(Rad(angle) - heading) * lbl_80406F8C;
-    if (Abs(angle) > Abs(find->unk_14 * 0.5f)) return 0;
-    if (find->unk_28 != 0.0f) {
+    if (Abs(angle) > Abs(find->arc * 0.5f)) return 0;
+    if (find->maxPitch != 0.0f) {
         dir = actor->Pos() - find->pos;
         level = dir;
         dir.Normalize();
@@ -136,13 +136,13 @@ extern "C" int FindTargetEvent__TestActor(FindTargetEvent* find, CActor* actor)
         level.Normalize();
         float cosine = Dot(dir, level);
         cosine = ClampCosine(cosine);
-        if (Abs(acosf(cosine)) > Rad(find->unk_28)) return 0;
+        if (Abs(acosf(cosine)) > Rad(find->maxPitch)) return 0;
     }
     if (find->found == 0) {
-        find->unk_24 = Abs(angle);
+        find->bestAngle = Abs(angle);
     } else {
-        if (!(Abs(angle) < find->unk_24)) return 0;
-        find->unk_24 = Abs(angle);
+        if (!(Abs(angle) < find->bestAngle)) return 0;
+        find->bestAngle = Abs(angle);
     }
     return 1;
 }

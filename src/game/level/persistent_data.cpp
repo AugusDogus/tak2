@@ -1,5 +1,4 @@
 // PersistentData: named values that survive a level change and go into the save game, and the warp destinations kept in it.
-#define OWNS_80052EAC
 #include "math/plain_calls.h"
 #include "game/functions.h"
 #include "game/actor_mgr.h"
@@ -7,12 +6,6 @@
 #include "game/save.h"
 #include "game/simple.h"
 #include "game/world.h"
-
-// Values of an entry "warp". Its key is the name of an actor of the level.
-enum {
-    kWarpEntryPoint = 1,        // the avatar appears at the actor, otherwise in front of it and facing it
-    kWarpShrine = 2
-};
 
 // What happens when a value reaches a goal.
 struct PersistentGoal {
@@ -31,18 +24,6 @@ extern const F32 kPi asm("lbl_80406F68");     // const, or PersistentData__GetWa
 extern PersistentGoal lbl_8039AAD0[];   // ends with the name "-1", which is the only row in the game
 extern S32 lbl_80404EFC;                // text buffer used last
 extern char lbl_803BF1A4[2][0x32];
-
-void PersistentData__Clear(PersistentData* self);
-PersistentEntry* PersistentData__AddEntry(PersistentData* self, const char* name, const char* key, int level, int value);
-int PersistentData__GetValue(PersistentData* self, const char* name, const char* key, int level);
-void PersistentData__SetValue(PersistentData* self, const char* name, const char* key, int level, int value);
-int PersistentData__AddValue(PersistentData* self, const char* name, const char* key, int level, int n);
-PersistentEntry* PersistentData__FindFirst(PersistentData* self, const char* name, const char* key, int level, int value, int match);
-PersistentEntry* PersistentData__FindNext(PersistentData* self, const char* name, const char* key, int level, int value, int match,
-    PersistentEntry* after);
-void PersistentData__OnValueChanged(PersistentData* self, PersistentEntry* entry);
-int PersistentData__TallyDataByNameImpl(PersistentData* self, const char* name);
-int PersistentData__CalcSaveSize(PersistentData* self);
 }
 
 enum { MATCH_ENTRY = MATCH_NAME | MATCH_KEY | MATCH_LEVEL };
@@ -76,7 +57,7 @@ void PersistentData__WarpTo(PersistentData* self, int level, const char* key, in
     }
 }
 
-void PersistentData__WarpToEntryPoint(PersistentData* self, int level, const char* key) { PersistentData__WarpTo(self, level, key, kWarpEntryPoint); }
+void PersistentData__WarpToEntryPoint(PersistentData* self, int level, const char* key) { PersistentData__WarpTo(self, level, key, WARP_ENTRY_POINT); }
 
 // Place and heading for the avatar at the actor of the warp destination: 3 units in front of a shrine, turned to it.
 // Leaves both alone if the level has no such actor.
@@ -91,7 +72,7 @@ void PersistentData__GetWarpPosition(PersistentData* self, Vec3f* pos, F32* yaw)
             !strcasecmp(self->warp->key, actor->ts->info->name)) {
             *pos = actor->pos;
             *yaw = actor->angles.y;
-            if (self->warp->value & kWarpEntryPoint) return;
+            if (self->warp->value & WARP_ENTRY_POINT) return;
             float x = pos->x;
             pos->x = sinf(*yaw) * 3.0f + x;
             float z = pos->z;

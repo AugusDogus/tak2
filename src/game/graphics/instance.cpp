@@ -529,7 +529,7 @@ int Database__LoadChunk96(DatabaseTable* table, DatabaseChunk* chunk, GP(Databas
     for (U16 i = 0; i < table->count; i++) {
         Instance* instance = (Instance*)dblGetItem(table, i);
         RenderInstance__Initialize(instance, table, (DatabaseTable*)models, (DatabaseTable*)lods);
-        instance->id = IdGenerator__Allocate((char*)&gScriptSystem);
+        instance->id = IdGenerator__Allocate(&gScriptSystem);
     }
     chunk->flags &= ~kChunkDiscard;
     *out = table;

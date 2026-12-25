@@ -1,5 +1,4 @@
 // The number of the script that a thread of an actor runs.
-#define OWNS_802ABEEC
 #include "game/functions.h"
 #include "game/script.h"
 

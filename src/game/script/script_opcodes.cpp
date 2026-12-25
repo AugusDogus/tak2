@@ -1,41 +1,12 @@
 // Opcodes of the script interpreter, first part: starting and awaiting animations, waits, jumps and tests.
 // An opcode returns 1 to stop the thread until the next tick, 0 to go on; pc points after the opcode.
-#define OWNS_802A5CE4
 #include "game/functions.h"
 #include "game/animation.h"
 #include "game/script.h"
 
-// Flags of the opcodes that start an animation. The low 16 bits become AnimPlayer::flags.
-enum {
-    kStartNoBlend = 0x20,           // without it the new animation is blended in over 2 frames
-    kStartPlayer1 = 0x100,          // player 0 when no player is given
-    kStartPriority3 = 0x200,
-    kStartPriority0 = 0x400,
-    kStartNoBlendIfSame = 0x4000,   // blends only when the animation changes
-    kStartPlayer2 = 0x10000,
-    kStartPlayer3 = 0x20000,
-    kStartKeepIfPlaying = 0x40000,  // does nothing when the player already has the animation
-    kStartPlayerMask = 0x30100
-};
-
-enum { kNoAnimation = 0xFFFF };
-
-// Start frames with a special meaning.
-enum {
-    kFrameKeepPosition = -1,        // the same relative position as in the animation before
-    kFrameLast = -2
-};
-
 extern "C" {
 unsigned LengthInTicks(Animation*) asm("Animation__GetLength");
 unsigned LengthInFrames(Animation*) asm("Animation__GetFrameCount");
-
-void AnimScript__StartAnimation(ts_Actor* ts, int animation, int frame, unsigned flags, unsigned groupMask);
-
-// Steps over the debug word that follows an opcode when the script has labels.
-static inline void SkipDebugWord(ts_Thread* t, S32** pc) {
-    if (t && t->script->labelText) (*pc)++;
-}
 
 // Starts an animation. Stack: animation, frame, flags.
 int AnimScript__OpStartAnimation(ts_Actor* ts, int thread, S32** pc) {
@@ -45,15 +16,8 @@ int AnimScript__OpStartAnimation(ts_Actor* ts, int thread, S32** pc) {
     int flags = t->PopInt();
     int frame = t->PopInt();
     int animation = t->PopInt();
-    if (animation != kNoAnimation) {
-        int player;
-        switch (flags & (unsigned)kStartPlayerMask) {
-        case 0:
-        default: player = 0; break;
-        case kStartPlayer1: player = 1; break;
-        case kStartPlayer2: player = 2; break;
-        case kStartPlayer3: player = 3; break;
-        }
+    if (animation != TS_NO_ANIMATION) {
+        int player = PlayerFromFlags(flags);
         startFrame = frame;
         ts->startedAnim[player] = animation;
         ts->startedFrame[player] = startFrame;
@@ -65,33 +29,33 @@ int AnimScript__OpStartAnimation(ts_Actor* ts, int thread, S32** pc) {
 
 // Starts an animation on the player that the flags name, for the bone groups in groupMask.
 void AnimScript__StartAnimation(ts_Actor* ts, int animation, int frame, unsigned flags, unsigned groupMask) {
-    if (animation == kNoAnimation) return;
+    if (animation == TS_NO_ANIMATION) return;
     int index;
     int priority;
-    switch (flags & kStartPlayerMask) {
+    switch (flags & TS_START_PLAYER_MASK) {
     case 0:
     default: index = 0; priority = 2; break;
-    case kStartPlayer1: index = 1; priority = 1; break;
-    case kStartPlayer2: index = 2; priority = 1; break;
-    case kStartPlayer3: index = 3; priority = 1; break;
+    case TS_START_PLAYER1: index = 1; priority = 1; break;
+    case TS_START_PLAYER2: index = 2; priority = 1; break;
+    case TS_START_PLAYER3: index = 3; priority = 1; break;
     }
     AnimPlayer* player = &ts->players[index];
     AnimMixerEntry** entry = &ts->mixerEntries[index];
-    if (flags & kStartPriority3) priority = 3;
-    if (flags & kStartPriority0) priority = 0;
-    if (flags & kStartKeepIfPlaying) {
+    if (flags & TS_START_PRIORITY3) priority = 3;
+    if (flags & TS_START_PRIORITY0) priority = 0;
+    if (flags & TS_START_KEEP_IF_PLAYING) {
         if (player->current == (Animation*)AnimationTable__GetById(ts->animations, animation)) return;
     }
     player->next = (Animation*)AnimationTable__GetById(ts->animations, animation);
-    if (frame == kFrameKeepPosition) {
+    if (frame == TS_FRAME_KEEP_POSITION) {
         float position = (float)(unsigned)player->frame / (float)LengthInTicks(player->current);
         frame = (int)((float)LengthInFrames(player->next) * position);
     }
     player->frame = (int)((float)frame * 10.000001f);
-    if (frame == kFrameLast) player->frame = LengthInTicks(player->next) - 1;
-    if (flags & kStartNoBlendIfSame) {
-        if (player->current == player->next) flags |= kStartNoBlend;
-        else flags &= ~kStartNoBlend;
+    if (frame == TS_FRAME_LAST) player->frame = LengthInTicks(player->next) - 1;
+    if (flags & TS_START_NO_BLEND_IF_SAME) {
+        if (player->current == player->next) flags |= TS_START_NO_BLEND;
+        else flags &= ~TS_START_NO_BLEND;
     }
     AnimMixer__RemoveAnimation(ts->mixer, entry, 0x14);
     player->flags = (U16)flags;
@@ -142,15 +106,8 @@ int AnimScript__OpStartAnimationBlended(ts_Actor* ts, int thread, S32** pc) {
     unsigned flags = t->PopInt();
     int frame = t->PopInt();
     int animation = t->PopInt();
-    if (animation != kNoAnimation) {
-        int player;
-        switch (flags & kStartPlayerMask) {
-        case 0:
-        default: player = 0; break;
-        case kStartPlayer1: player = 1; break;
-        case kStartPlayer2: player = 2; break;
-        case kStartPlayer3: player = 3; break;
-        }
+    if (animation != TS_NO_ANIMATION) {
+        int player = PlayerFromFlags(flags);
         AnimScript__StartAnimation(ts, animation, frame, flags, 0xFFFFFFFF);
         AnimPlayer__StartBlend(&ts->players[player], (U16)blendFrames);
     }
@@ -255,7 +212,7 @@ int AnimScript__OpSetLabel(ts_Actor* ts, int thread, S32** pc) {
     return 0;
 }
 
-// Runs again on each tick until bit 0x10000000 of the script flags is set. The condition tells whether it is.
+// Runs again on each tick until the actor stands on the ground. The condition tells whether it does.
 int AnimScript__OpWaitActorReady(ts_Actor* ts, int thread, S32** pc) {
     int hasDebugWord = 0;
     ts_Thread* t = ts->threads[thread];
@@ -263,7 +220,7 @@ int AnimScript__OpWaitActorReady(ts_Actor* ts, int thread, S32** pc) {
         hasDebugWord = 1;
         (*pc)++;
     }
-    unsigned ready = ts->scriptFlags & 0x10000000;
+    unsigned ready = ts->scriptFlags & TS_ON_GROUND;
     if (ready) {
         ts->threads[thread]->condition = 1;
         return 0;

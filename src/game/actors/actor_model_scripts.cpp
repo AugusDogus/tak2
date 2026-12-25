@@ -74,7 +74,7 @@ void Actor__GetXZDistanceToOtherActor(ts_Actor* ts, int thread)
 }
 
 // Says whether the state of this script thread is saved and restored.
-void Actor__RestoreScriptOnLoadGame(ts_Actor* ts, int thread) { AnimScript__SetThreadSaved(ts, (void*)thread, ts_PopInt(ts, thread)); }
+void Actor__RestoreScriptOnLoadGame(ts_Actor* ts, int thread) { AnimScript__SetThreadSaved(ts, thread, ts_PopInt(ts, thread)); }
 
 // Puts a model into one of the three model slots, see Actor__SwitchModelGeometry.
 void Actor__LoadModelGeometry(ts_Actor* ts, int thread)

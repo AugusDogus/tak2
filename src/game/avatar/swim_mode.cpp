@@ -187,7 +187,7 @@ AvatarState* AvatarModeSwim::Begin()
     if (inventory->defs[inventory->handItem].flags & ITEM_NOT_IN_WATER) AvatarInventory__ClearHand(inventory, 0);
     inventory = avatar->inventory;
     if (inventory->defs[inventory->guise].flags & ITEM_NOT_IN_WATER) AvatarInventory__UseItem(inventory, inventory->guise, 0, 1.0f);
-    CGameMgr__ShowHint((char*)&gGame->hints, 0, 0.0f, 0);
+    CGameMgr__ShowHint(&gGame->hints, 0, 0.0f, 0);
     const Mtx33& rot = avatar->rot;
     Vec3f v;
     v = rot.Fwd();
