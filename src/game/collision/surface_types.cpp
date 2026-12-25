@@ -231,8 +231,7 @@ void SurfaceType__Load(CSurfaceTable* self, void* database, const char* path)
     else levelTypes = 0;
     int total = levelTypes;
     char token[0x100];
-    TableReader reader;
-    TableReader__ConstructAndOpen(&reader, path);
+    TableReader reader(path);
     if (reader.IsOpen()) {
         while (TableReader__ReadToken(&reader, token, sizeof(token)) > 0) {
             SurfaceType__SplitKeyValue(self, token);
@@ -243,22 +242,15 @@ void SurfaceType__Load(CSurfaceTable* self, void* database, const char* path)
             if (i >= levelTypes) total++;
         }
     }
-    if (total <= 0) {
-        TableReader__Destroy(&reader, 2);
-        return;
-    }
+    if (total <= 0) return;
     self->entries = new CSurfaceTable::Entry[total];
-    if (!self->entries) {
-        TableReader__Destroy(&reader, 2);
-        return;
-    }
+    if (!self->entries) return;
     self->count = 0;
     self->kineticCount = 0;
     while (self->count < levelTypes) {
         char* name = Database__GetSurfaceTypeName((DatabaseFile*)database, self->count);
         if (self->count >= total || !SurfaceType__AddEntry(self, name, strlen(name), 1, kSurfaceDefault)) {
             SurfaceType__Clear(self);
-            TableReader__Destroy(&reader, 2);
             return;
         }
     }
@@ -272,7 +264,6 @@ void SurfaceType__Load(CSurfaceTable* self, void* database, const char* path)
                 // The length still counts the state, but the text ends after the name.
                 if (self->count >= total || !SurfaceType__AddEntry(self, token, length, 0, state)) {
                     SurfaceType__Clear(self);
-                    TableReader__Destroy(&reader, 2);
                     return;
                 }
             } else if (state == kSurfaceStatic) {
@@ -286,7 +277,6 @@ void SurfaceType__Load(CSurfaceTable* self, void* database, const char* path)
             }
         }
     }
-    TableReader__Destroy(&reader, 2);
 }
 
 // Ends the text at the first colon and returns what follows it, 0 if there is no colon.
