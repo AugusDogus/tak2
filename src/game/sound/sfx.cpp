@@ -4,6 +4,13 @@
 #include "game/files.h"
 #include "game/sound.h"
 
+GP(SoundBank) gSfx3DBank = 0;
+GP(SoundBank) gSfx2DBank = 0;
+GP(Sfx2DPlayer) gSfx2DPlayer = 0;
+GP(Sfx3DPlayer) gSfx3DPlayer = 0;
+GP(SfxEnvPlayer) gSfxEnvPlayer = 0;
+S32 gSoundOcclusionEnabled = 1;
+
 extern "C" {
 // Loads the bank of the 2D sounds and makes their player.
 int Sfx__Init2D(const char* bank, int maxChannels)

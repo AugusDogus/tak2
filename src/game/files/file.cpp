@@ -3,6 +3,8 @@
 #include "game/files.h"
 #include "newlib/stdarg.h"
 
+GP(PathRemap) gPathRemaps = 0;
+
 extern "C" {
 char* __builtin_saveregs();         // with this type va_start copies in place, without a call of memcpy
 

@@ -48,3 +48,11 @@ extern "C" U32 Hash__Buffer32(const void* data, U32 length, U32 seed) {
     MIX(a, b, c);
     return c;
 }
+
+// Two functions that the game does not use. Only their constants are left, which look like those of hash tables that are filled up to
+// three quarters: this code is a guess.
+extern "C" {
+int Hash__DroppedTableSize(int count) { return (int)((float)count * 0.75f + 1.0f); }
+
+int Hash__DroppedIsFull(int count, int size) { return (float)count / (float)size * 0.75f > 1.0f; }
+}

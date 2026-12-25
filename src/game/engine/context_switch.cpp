@@ -94,4 +94,5 @@ Task__SwitchContext:\n\
 	mtcrf 255, 0\n\
 	addi 1, 1, 0xe8\n\
 	blr\n\
-\t.size Task__SwitchContext,.-Task__SwitchContext\n");
+\t.size Task__SwitchContext,.-Task__SwitchContext\n\
+\t.previous\n");

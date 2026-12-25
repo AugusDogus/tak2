@@ -1,3 +1,8 @@
+#include "game/sound.h"
+#include "game/inline/variables.h"
+#include "game/inline/sound_driver.h"
+#include "game/inline/new.h"
+
 #include "game/engine/context_switch.cpp"
 #include "game/models/instance_setup.cpp"
 #include "game/graphics/debug_draw.cpp"
@@ -5,5 +10,7 @@
 #include "game/math/hash.cpp"
 #include "game/files/registered_objects.cpp"
 #include "game/files/path_names.cpp"
+#include "game/inline/frame.h"
 #include "game/sound/sfx.cpp"
+#include "game/inline/terrain.h"
 #include "game/sound/collision_sound_occlusion.cpp"

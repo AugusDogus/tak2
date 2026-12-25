@@ -3,6 +3,8 @@
 #include "game/files.h"
 #include "game/model.h"
 
+S32 gLevelLoading = 1;          // 1 while a level or a cutscene is loaded or removed, never read
+
 extern "C" {
 // Those of the register functions that are declared int return nothing.
 int Model__Register(Model* model, const char* name) { Database__RegisterRecordByPath(model, kObjectModel, name); }
@@ -44,10 +46,11 @@ int ModelRef__Register(ModelRef* ref, const char* name) {
 
 // Registered model or set of levels of detail, 0 when there is neither. The result is valid until the next call.
 ModelRef* Model__FindLoaded(const char* name) {
-    gFoundModelRef.model = Model__FindRegistered(name);
-    if (gFoundModelRef.model) gFoundModelRef.lods = 0;
-    else gFoundModelRef.lods = LodSet__FindRegistered(name);
-    if (gFoundModelRef.model || gFoundModelRef.lods) return &gFoundModelRef;
+    static ModelRef found;
+    found.model = Model__FindRegistered(name);
+    if (found.model) found.lods = 0;
+    else found.lods = LodSet__FindRegistered(name);
+    if (found.model || found.lods) return &found;
     return 0;
 }
 }

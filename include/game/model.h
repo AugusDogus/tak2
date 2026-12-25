@@ -555,7 +555,6 @@ extern "C" {
 extern AttacherMgr gAttacherMgr;            // the attacher manager
 extern InstancePool gInstancePool;           // instances for the attachers
 extern GP(Instance) gDrawnInstance;           // the instance that is being drawn
-extern ModelRef gFoundModelRef;               // result of Model__FindLoaded
 }
 
 #endif

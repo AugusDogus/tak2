@@ -21,6 +21,16 @@ void DebugDraw__LineRgb(const Vec3f& a, const Vec3f& b, const Vec3f& rgb) {
     DebugDraw__QueueLine(&a, &b, &c);
 }
 
+// Point in such a colour. The game does not use this function, only its constant is left: this code is a guess.
+void DebugDraw__DroppedPointRgb(const Vec3f& p, const Vec3f& rgb, float size) {
+    Color c;
+    c.a = 255;
+    c.r = (int)(rgb.x * 255.0f);
+    c.g = (int)(rgb.y * 255.0f);
+    c.b = (int)(rgb.z * 255.0f);
+    DebugDraw__Point_802B58C0(&p, size, &c);
+}
+
 // Point.
 void DebugDraw__Point_801BDB48(const Vec3f& p, int color, float size) {
     Color c;
@@ -114,6 +124,20 @@ void DebugDraw__SurfacePoint(const Vec3f& p, const Vec3f& normal, int frontColor
     DebugDraw__Line_801BDA74(p + v - u, p + v + u, planeColor);
     DebugDraw__Line_801BDA74(p - v - u, p + v - u, planeColor);
     DebugDraw__Line_801BDA74(p - v + u, p + v + u, planeColor);
+}
+
+// Line with an arrowhead of the given size. The game does not use this function, only its constants are left: this code is a guess.
+void DebugDraw__DroppedArrow(const Vec3f& from, const Vec3f& to, int color, float size) {
+    Vec3f dir = to - from;
+    dir *= 1.0f / dir.Length();
+    Vec3f side;
+    if (dir.y > 0.9995f || dir.y < -0.9995f) side.Set(1.0f, 0.0f, 0.0f);
+    else side = Cross(dir, Vec3f(0.0f, 1.0f, 0.0f));
+    side *= size * 0.5f;
+    Vec3f base = to - dir * size;
+    DebugDraw__Line_801BDA74(from, to, color);
+    DebugDraw__Line_801BDA74(to, base + side, color);
+    DebugDraw__Line_801BDA74(to, base - side, color);
 }
 
 // In fact a capsule: the ends are half spheres.

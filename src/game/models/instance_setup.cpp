@@ -2,7 +2,6 @@
 #include "game/functions.h"
 #include "game/light.h"
 #include "game/model.h"
-#include "game/offset.h"
 #include "game/texture.h"
 
 // Type of the records of a model that hold the texture id of an animation instead of a pointer.
@@ -51,7 +50,7 @@ int Instance__InitFromModel(const ModelRef* ref, Instance* inst, InstanceInfo* i
                 inst->textureAnim = (TextureAnim*)TextureAnim__Create(model->textures, file, 0, 0x7FFF);
                 if (inst->textureAnim) {
                     inst->textureAnim->timeLeft = 0;
-                    int frameTime = OFF(S16, file, 0x6);
+                    int frameTime = file->frameTime;
                     inst->textureAnim->frameTime = frameTime;
                 }
             }
@@ -94,5 +93,12 @@ int Instance__Release(Instance* inst) {
     RenderInstance__FreeSkeleton(inst);
     RenderInstance__ReleaseRuntimeData(inst);
     return 1;
+}
+
+// The game does not use this function, only its constants are left: this code is a guess.
+void Instance__DroppedSetFadeDistance(Instance* inst, float distance) {
+    if (distance < 0.0f) distance = 0.0f;
+    if (distance > 2000.0f) distance = 2000.0f;
+    inst->fadeDistance = distance;
 }
 }
