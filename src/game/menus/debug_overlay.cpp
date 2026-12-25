@@ -105,7 +105,7 @@ void DebugOverlay::Draw() {
     if (showAll || showCamera) cameraText.SetText(CMenuItem__Printf("%s", CameraModeName(gCameraMgr->stack.CurrentId())));
     if (showAll) {
         U32 polygons = gRenderStats.total.polygons;
-        int strips = gRenderStats.total.vertices;     // the text calls the vertices strips
+        int strips = gRenderStats.total.batches;      // the text calls the batches strips
         float averageStrip;
         if (polygons) averageStrip = (float)polygons / (float)strips;
         else averageStrip = 0.0f;

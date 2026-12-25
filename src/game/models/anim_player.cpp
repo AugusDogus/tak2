@@ -24,7 +24,7 @@ unsigned short Animation__GetFrameCount(Animation* animation) { return animation
 // Moves a looping animation to a place from 0 to 1.
 void AnimPlayer__SetFrameFraction(AnimPlayer* player, float fraction) {
     if (player->current) {
-        if (player->flags & kAnimLoop) {
+        if (player->flags & kAnimManual) {
             unsigned length = Animation__GetLength(player->current);
             AnimPlayer__SetTicks(player, (int)((float)length * fraction));
         }
@@ -54,7 +54,7 @@ void AnimPlayer__Advance(AnimPlayer* player, int ticks) {
         if (player->flags & kAnimAdvanceInBlend) player->frame += step;
         player->blendLeft -= (int)__builtin_fabs((double)step);
         if (AnimPlayer__FinishBlend(player)) player->flags &= ~kAnimBlending;
-    } else if (!(player->flags & kAnimLoop)) {
+    } else if (!(player->flags & kAnimManual)) {
         int frame = player->frame + step;
         if (player->flags & kAnimClamp) {
             if (player->rate < 0) {
@@ -91,7 +91,7 @@ short AnimPlayer__ScaleTicks(AnimPlayer* player, int ticks) {
 // Whether a player has no animation or has reached its end.
 int AnimPlayer__IsFinished(AnimPlayer* player) {
     if ((player && !player->current) ||
-        (!(player->flags & (kAnimLoop | kAnimBlending)) && player->frame >= Animation__GetLength(player->current)))
+        (!(player->flags & (kAnimManual | kAnimBlending)) && player->frame >= Animation__GetLength(player->current)))
         return 1;
     return 0;
 }

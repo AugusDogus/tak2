@@ -53,7 +53,7 @@ ProtagonistNode::~ProtagonistNode()
 }
 
 // Attaches the actor to another one, or to none, from the next step on. Returns 0, 1 if that is so already, 3 if the parent is
-// in no group. OnParentPending is called when an attachment is replaced that has not taken effect yet.
+// in no group. OnPendingParentReplaced is called when that replaces a change which has not taken effect yet.
 int Attachment__SetParent(ProtagonistNode* self, CProtagonist* parent)
 {
     if (parent && parent->groupNode == 0) return 3;
@@ -72,7 +72,7 @@ int Attachment__SetParent(ProtagonistNode* self, CProtagonist* parent)
         parent->groupNode->pending.child = ActorOf(self);
         if (self->pending.next) self->pending.next->groupNode->pending.prev = ActorOf(self);
     }
-    if (self->links.parent != self->pending.parent) ActorOf(self)->OnParentPending(parent);
+    if (self->links.parent != self->pending.parent) ActorOf(self)->OnPendingParentReplaced(parent);
     self->pending.parent = parent;
     return 0;
 }

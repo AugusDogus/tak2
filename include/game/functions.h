@@ -10173,7 +10173,6 @@ int CProtagonist__TryGrab(CProtagonist* self, CActor* other, Contact* contact);
 void CProtagonist__OnTouched(CProtagonist* self, CActor* other, Contact* contact);
 void CProtagonist__OnParentChanged(CProtagonist* self);
 void CProtagonist__OnPendingParentDropped(CProtagonist* self);
-void CProtagonist__OnParentPending(CProtagonist* self, void* parent);
 void CProtagonist__OnParentRemoved(CProtagonist* self, int parent);
 int CQueryLine__GetStageVolume(CQueryLine* self, StageVolume* out);
 int CQueryXZ__GetStageVolume(CQueryXZ* self, StageVolume* out);
@@ -10258,5 +10257,6 @@ ActorListNode* ProtagonistNodeOwner__CreateNode(ProtagonistGroup* self, CActor* 
 void ProtagonistNodeOwner__FreeNode(ProtagonistGroup* self, ActorListNode* node);
 void SurfaceMap__dtor(SurfaceMap* self, int flags);
 int SurfaceMap__GetSurfaceType(SurfaceMap* self, const Vec3f& point, const Vec3f& dir, int part);
+void CProtagonist__OnPendingParentReplaced(CProtagonist* self, void* parent);
 }
 #endif

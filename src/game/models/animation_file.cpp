@@ -93,7 +93,7 @@ int AnimationTable__LoadChunk(AnimationTable* table, DatabaseChunk* chunk, GP(An
     int i;
     for (i = 0; i < table->jointCount; i++) {
         AnimJoint* joint = &table->joints[i];
-        SwapBytes(joint->unk_10);
+        SwapBytes(joint->group);
         SwapBytes(joint->unk_12);
         SwapBytes(joint->rotation[0]);
         SwapBytes(joint->rotation[1]);

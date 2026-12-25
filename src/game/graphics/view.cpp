@@ -200,7 +200,7 @@ void Model__DrawBatches(Model* model, Mtx44* mtx, void* colors, Skeleton* skelet
         GXCallDisplayList(batch->displayList, batch->size);
         CountTriangles(batch);
     }
-    if (gSceneMgr.current) gSceneMgr.current->stats.vertices += model->vertexCount;
+    if (gSceneMgr.current) gSceneMgr.current->stats.batches += model->batchCount;
     if (skeleton && gSceneMgr.current) gSceneMgr.current->stats.bonesRendered += skeleton->boneCount;
     Profiler__Stop(PROFILE_RENDER_IMMEDIATE);
 }
@@ -220,7 +220,7 @@ void Model__DrawShadowedBatches(Model* model, Mtx44* mtx)
             CountTriangles(batch);
         }
     }
-    if (gSceneMgr.current) gSceneMgr.current->stats.vertices += model->vertexCount;
+    if (gSceneMgr.current) gSceneMgr.current->stats.batches += model->batchCount;
 }
 
 }

@@ -12,9 +12,6 @@
 #include "math/quat.h"
 #include "game/inline/helpers.h"
 
-     // RayHit::surface: nothing was hit
-
-// Results of FloatingBody::Touch, the flags of CProtagonist::ResolveContact.
 FloatingBody::FloatingBody(CActor* a, AvatarFloatTuning* t) : tuning(t), actor(a) { FloatingBody__Reset(this); }
 
 extern "C" {
@@ -23,7 +20,7 @@ void FloatingBody__Reset(FloatingBody* self)
 {
     self->surface.SetIdentity();
     self->inWater = 1;
-    self->riding = 0;
+    self->jumped = 0;
     self->submersion = 1.0f;
     self->weight = 1.0f;
     self->surfaceHitTime = 0.0f;
@@ -74,7 +71,7 @@ void FloatingBody::Start()
     position = actor->pos;
     matrix.Set(actor->rot);
     velocity = actor->vel;
-    airTime = 0.0f;
+    unk_04C = 0.0f;
     lastSubmersion = submersion;
 }
 
@@ -124,7 +121,7 @@ void FloatingBody::Step(float dt)
     }
 
     Vec3f gravity(0.0f, -tuning->GravityStrength, 0.0f);
-    if (inWater && !riding && hit->surface != kNoSurface) gravity = normal * -tuning->GravityStrength;
+    if (inWater && !jumped && hit->surface != kNoSurface) gravity = normal * -tuning->GravityStrength;
     gravity *= Min(1.0f - submersion, 1.0f);
     gravity *= weight;
     Vec3f drag = flowForce;
@@ -243,10 +240,11 @@ extern "C" RayHit* FloatingBody__FindSurface(FloatingBody* self)
 // Dropped by the linker of the original, which kept its constants. The code is a guess.
 extern "C" float FloatingBody__Dropped2(FloatingBody* self, float depth) { return depth * 0.4f + 0.05f; }
 
-// The actor touches something. Returns result flags for CProtagonist::ResolveContact.
-int FloatingBody::Touch(CStageEntity* other, Contact* contact, int skip)
+// The actor touches something. Returns result flags for CProtagonist::ResolveContact: kContactTooLate if the other one has been
+// moved already or the plane is not known.
+int FloatingBody::Touch(CStageEntity* other, Contact* contact, int otherMoved)
 {
-    if (skip) return kContactTooLate;
+    if (otherMoved) return kContactTooLate;
     PORT_TEMP0(Vec3f, point);
     PORT_TEMP0(Vec3f, normal);
     if (IsType(other, kClass_Simple)) {

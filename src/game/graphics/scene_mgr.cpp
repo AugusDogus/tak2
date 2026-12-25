@@ -568,7 +568,7 @@ void RenderStats__EndFrame() {
             gRenderStats.total.clippedTriangles += counters->clippedTriangles;
             gRenderStats.total.unclippedTriangles += counters->unclippedTriangles;
             gRenderStats.total.unk_008 += counters->unk_008;
-            gRenderStats.total.vertices += counters->vertices;
+            gRenderStats.total.batches += counters->batches;
             gRenderStats.total.polygons += counters->polygons;
             gRenderStats.total.culledSpheres += counters->culledSpheres;
             gRenderStats.total.culledBoxes += counters->culledBoxes;

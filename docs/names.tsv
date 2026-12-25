@@ -6581,7 +6581,7 @@ address	name	origin	evidence
 80259880	CProtagonist__SetUseVolumes	descriptive	slot 37, stores useVolumes
 80259888	CProtagonist__OnParentChanged	descriptive	name of the method in the source; empty default of slot 38
 8025988C	CProtagonist__OnPendingParentDropped	descriptive	name of the method in the source; empty default of slot 39
-80259890	CProtagonist__OnParentPending	descriptive	name of the method in the source; empty default of slot 40
+80259890	CProtagonist__OnPendingParentReplaced	descriptive	slot 40: a change of the parent that had not taken effect was replaced; Attachment__SetParent calls it, also to cancel a change
 80259894	CProtagonist__GetVelocity	descriptive	slot 41, returns the address of vel
 8025989C	CProtagonist__OnParentRemoved	descriptive	name of the method in the source; empty default of slot 43
 802598A0	CProtagonist__OnParentMoved	descriptive	name of the method in the source

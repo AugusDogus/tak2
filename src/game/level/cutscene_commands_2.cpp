@@ -153,11 +153,11 @@ int CutsceneCommand__UpdateActor(CutsceneCommand* self, float t)
             if (!ReadToken(self, kToken_Loop)) return 0;
             if (i != -1) {
                 int flags = 0x20;
-                if (self->intValue) flags = 0x20 | kAnimKeepFrame;
+                if (self->intValue) flags = 0x20 | kAnimLoop;
                 if (IsType(self->actor, kClass_Simple)) flags |= 0x400;
                 CActor__StartAnimationById(self->actor, i, flags, 0, 0, 0);
                 self->flags |= kCommandFlag_Animated;
-                if (flags & kAnimKeepFrame) self->flags |= kCommandFlag_AnimationLoops;
+                if (flags & kAnimLoop) self->flags |= kCommandFlag_AnimationLoops;
                 self->lastFrame = Animation__GetFrameCount(self->actor->ts->players[0].next) - 1;
                 self->animationStart = self->nextTime;
                 self->animationStart += self->player->animationDelay;
@@ -236,7 +236,7 @@ int CutsceneCommand__UpdateObject(CutsceneCommand* self, float t)
             }
             if (!found) return 0;
             if (!ReadToken(self, kToken_Loop)) return 0;
-            AnimScript__StartAnimation(self->instance, i, 0, self->intValue ? kAnimKeepFrame : 0, -1);
+            AnimScript__StartAnimation(self->instance, i, 0, self->intValue ? kAnimLoop : 0, -1);
             break;
         }
         case kEvent_Curve:

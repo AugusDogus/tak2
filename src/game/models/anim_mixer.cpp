@@ -60,7 +60,7 @@ int AnimMixer__Update(AnimMixer* mixer, int ticks, int apply) {
             AnimPlayer__Advance(e->player, ticks);
             if (AnimPlayer__IsFinished(e->player)) {
                 unsigned flags = e->player->flags;
-                if (flags & kAnimKeepFrame) {
+                if (flags & kAnimLoop) {
                     if (ticks < 0) e->player->frame = Animation__GetLength(e->player->current);
                     else e->player->frame = e->player->frame - Animation__GetLength(e->player->current);
                 } else if (flags & kAnimRemoveAtEnd) {

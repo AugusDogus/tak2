@@ -41,7 +41,7 @@ struct BoneDef {
     Vec3f end;                      // 0xA0
     F32 length;                     // 0xAC
     char name[0x10];                // 0xB0
-    S32 unk_C0;                     // 0 after loading
+    S32 nextInGroup;                // 0xC0: in the file the number of the next bone of the same group; the loader clears it
     GP(BoneDef) parent;             // 0xC4
     U8 group;                       // 0xC8: bone group for the animation channels
     U8 id;                          // 0xC9
@@ -159,7 +159,7 @@ struct ModelBatch {
     GP(Material) material2;         // 0x08: 0 for none, -1 in the file
     GP(TevMaterial) tev;            // 0x0C
     S32 size;                       // 0x10
-    char unk_14[2];
+    U16 vertexCount;                // 0x14
     U16 triangleCount;              // 0x16
     U8 unk_18;
     U8 flags;                       // 0x19
@@ -192,15 +192,15 @@ struct Model {
     Aabb box;                       // 0x14
     GP(Skeleton) skeleton;          // 0x2C
     char name[0x20];                // 0x30
-    char unk_50[4];
+    S32 positionCount;              // 0x50
     GP(void) positions;             // 0x54: 12 bytes each
-    S32 unk_58;                     // 0 after loading, as unk_5C
+    S32 unk_58;                     // 0 in all files and after loading, as unk_5C
     S32 unk_5C;
     char unk_60[4];
     GP(TextureSet) textures;        // 0x64
     char unk_68[8];
-    S32 ready;                      // 0x70
-    S32 vertexCount;                // 0x74
+    S32 vertexCount;                // 0x70: in all display lists; one without any is not faded
+    S32 batchCount;                 // 0x74
     GP(ModelBatch) batches;         // 0x78
     char unk_7C[0xC];
     GP(void) normals;               // 0x88: 3 bytes each
@@ -517,7 +517,7 @@ struct Attacher {
     GP(CActor) owner;               // 0x08
     F32 life;                       // 0x0C: seconds, 0 for ever
     Vec3f pos;                      // 0x10: in the world
-    Vec3f local;                    // 0x1C: in the space of the bone
+    Vec3f local;                    // 0x1C: in the bind pose of the model, moved by the bone
     Vec3f angles;                   // 0x28
     GP(Bone) bone;                  // 0x34
     U16 flags;                      // 0x38

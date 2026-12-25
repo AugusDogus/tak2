@@ -326,7 +326,7 @@ void AvatarFloatKayakState::Appear()
 }
 
 // A pressed, in the water. With HardSurface the float jumps at once, otherwise the jump is charged until the
-// button is released. FloatingBody::riding is 1 from a jump until the float is back in the water.
+// button is released. FloatingBody::jumped is 1 from a jump until the float is back in the water.
 void AvatarFloatKayakState::JumpPressed()
 {
     if (jumpTime < mode->tuning->MinTimeBetweenJumps) return;
@@ -336,7 +336,7 @@ void AvatarFloatKayakState::JumpPressed()
     if (body->submersion <= 0.0f) return;
     if (HasHardSurface(mode)) {
         float up = mode->tuning->JumpReleaseForceScale;
-        body->riding = 1;
+        body->jumped = 1;
         mode->Push(mode->body.surface.ToLocal(Vec3f(0.0f, up, 0.0f)), gTime.dt);
         CActor__SetAnimScriptVarInt(avatar, "jumpType", 1, 0);
         AvatarModeFloat__PlayEvent(mode, "Float_JumpTrigger", ANIM_FLOAT_JUMP, 0.0f);
@@ -356,7 +356,7 @@ void AvatarFloatKayakState::JumpReleased()
     if (!jumping) return;
     if (HasHardSurface(mode)) return;
     float up = jumpTime * mode->tuning->JumpReleaseForceScale / mode->tuning->MaxJumpPressTime;
-    mode->body.riding = 1;
+    mode->body.jumped = 1;
     mode->Push(Vec3f(0.0f, up, 0.0f), gTime.dt);
     CActor__SetAnimScriptVarInt(avatar, "jumpType", 1, 0);
     AvatarModeFloat__PlayEvent(mode, "Float_JumpTrigger", ANIM_FLOAT_JUMP, 0.0f);
@@ -516,7 +516,7 @@ void AvatarFloatKayakState::EndStep(F32 dt)
             jumpTime = limit;
             if (!jumping) {
                 FloatingBody* body = &mode->body;
-                if (body->submersion > 0.0f) body->riding = 0;
+                if (body->submersion > 0.0f) body->jumped = 0;
             }
         }
     }
@@ -532,7 +532,7 @@ void AvatarFloatKayakState::EndStep(F32 dt)
     AvatarFloatState::EndStep(dt);
     FloatingBody* body = &mode->body;
     if (body->lastSubmersion == 0.0f && body->submersion != 0.0f) {
-        body->riding = 0;
+        body->jumped = 0;
         RayHit hit;
         avatar->floatHit->Get(&hit);
         Vec3f vel = avatar->vel;

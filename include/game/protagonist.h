@@ -77,10 +77,10 @@ public:
     virtual void SetUseVolumes(int use) { useVolumes = use; }                                  // slot 37, sets useVolumes
     virtual void OnParentChanged() {}                                         // slot 38, what it stands on has changed
     virtual void OnPendingParentDropped() {}                                         // slot 39, a pending change of that was dropped
-    virtual void OnParentPending(void* parent) {}                             // slot 40, will stand on parent from the next step on
+    virtual void OnPendingParentReplaced(void* parent) {}                     // slot 40, a pending change of that was replaced by one to parent
     virtual Vec3f* GetVelocity() { return &vel; }                                       // slot 41, velocity
     virtual void UpdateReach(F32 dt);                                   // slot 42, sets reach for the time dt
-    // What it stands on goes away. parent is the CProtagonist* that this one stood on.
+    // What it stands on goes away. parent is the CProtagonist* that the removed actor stood on itself, or 0.
     virtual void OnParentRemoved(int parent) {}                               // slot 43
     virtual void OnParentMoved() {}                                         // slot 44, called for it and those that stand on it
 

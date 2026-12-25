@@ -28,8 +28,8 @@ SIZE_CHECK(AnimCurve, 0xC);
 // Name and rest rotation of a bone in an animation file.
 struct AnimJoint {
     char name[0x10];
-    U16 unk_10;
-    U16 unk_12;
+    U16 group;                      // the bone group, as BoneDef::group; the game does not read it
+    U16 unk_12;                     // 0 in all files
     F32 rotation[9];                // 3x3, row vectors
 };
 SIZE_CHECK(AnimJoint, 0x38);
@@ -75,7 +75,7 @@ struct Animation {
     U16 length;                     // in frames
     U16 trackCount;
     GP(AnimationTrack) tracks;
-    U32 groupMask;                  // bone groups that the animation moves
+    U32 groupMask;                  // bone groups that the animation moves: at least those of its joints
 };
 SIZE_CHECK(Animation, 0x1C);
 OFFSET_CHECK(Animation, groupMask, 0x18);
@@ -97,11 +97,11 @@ enum {
     kAnimChannelBlend = 0x8,        // the blend was started by the channel or the mixer, not by the player
     kAnimMirrored = 0x10,           // left and right bones exchanged
     kAnimNoBlend = 0x20,            // starts at once instead of blending in
-    kAnimKeepFrame = 0x40,          // at the end the surplus ticks carry over
+    kAnimLoop = 0x40,               // starts again at the end, with the surplus ticks
     kAnimAdvanceInBlend = 0x80,     // the frame also advances while `current` blends into `next`
-    kAnimLoop = 0x800,
+    kAnimManual = 0x800,            // time does not move it, AnimPlayer__SetFrameFraction does; it never ends
     kAnimFixedBlend = 0x1000,       // weight from `blend` instead of time
-    kAnimClamp = 0x2000,
+    kAnimClamp = 0x2000,            // stops at the last frame (or the first) once instead of passing it
     kAnimNoBlendIfSame = 0x4000,    // Instance__StartAnimation sets kAnimNoBlend if the player already has this animation
     kAnimFirst = 0x8000             // first frame of a movement in its channel; bone chains start again from the pose
 };

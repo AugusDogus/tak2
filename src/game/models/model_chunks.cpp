@@ -174,7 +174,7 @@ extern "C" void Model__Fixup(Model* model, DatabaseTable* materials, DatabaseTab
     model->unk_5C = 0;
     model->unk_58 = 0;
     model->textures = TextureMgr__GetCurrentSet();
-    if (model->vertexCount) {
+    if (model->batchCount) {
         RELOCATE(model->batches, model);
         for (ModelBatch* batch = model->batches; batch; batch = batch->next) {
             if (batch->next) RELOCATE(batch->next, batch);
@@ -229,7 +229,7 @@ extern "C" void BoneDef__FixupTree(BoneDef* bones, BoneDef* bone, BoneDef* paren
 {
     if (bone->group <= 31) *groups |= 1 << bone->group;
     bone->parent = parent;
-    bone->unk_C0 = 0;
+    bone->nextInGroup = 0;
     int bad = 0;
     if (Abs(X(bone->box.hi)) > 10000.0f || Abs(Y(bone->box.hi)) > 10000.0f || Abs(Z(bone->box.hi)) > 10000.0f ||
         Abs(X(bone->box.lo)) > 10000.0f || Abs(Y(bone->box.lo)) > 10000.0f || Abs(Z(bone->box.lo)) > 10000.0f)

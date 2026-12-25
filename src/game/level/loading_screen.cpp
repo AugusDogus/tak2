@@ -408,7 +408,7 @@ extern "C" void LoadingScreen__Begin(LoadingScreen* self, float loadTime) {
     gLoadingTakT = 0.0f;
     gLoadingTakSpeed = 1.0f / loadTime;
     gLoadingTakNormalSpeed = 1.0f / loadTime;
-    AnimScript__StartAnimation(&gLoadingTak, kNormalAnimation, 0, kAnimKeepFrame, -1);
+    AnimScript__StartAnimation(&gLoadingTak, kNormalAnimation, 0, kAnimLoop, -1);
     AnimMixer__Update(gLoadingTak.mixer, 1, 1);
     gNextStepFrame = kRightFootFrame;
     gLoadingNormalAnimation = 1;
@@ -673,7 +673,7 @@ void LoadingScreen__DrawFrame() {
         int normal = other ^ 1;
         bool isNormal = normal != 0;
         if ((gLoadingNormalAnimation && !isNormal) || (!gLoadingNormalAnimation && isNormal)) {
-            AnimScript__StartAnimation(&gLoadingTak, normal ? kNormalAnimation : kOtherAnimation, frame, kAnimKeepFrame | 0x80, -1);
+            AnimScript__StartAnimation(&gLoadingTak, normal ? kNormalAnimation : kOtherAnimation, frame, kAnimLoop | 0x80, -1);
             gLoadingNormalAnimation = normal;
         }
         gLoadingSlowMotion = slow;

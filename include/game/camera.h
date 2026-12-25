@@ -1020,7 +1020,7 @@ struct SceneStats {
     S32 triangles;                        // 0x10
     S32 clippedTriangles;                 // 0x14, of instances that cross the frustum
     S32 unclippedTriangles;               // 0x18
-    S32 vertices;                         // 0x1C, the debug overlay calls them strips
+    S32 batches;                          // 0x1C, of the models; the debug overlay calls them strips
     S32 polygons;                         // 0x20
     S32 culledSpheres;                    // 0x24
     S32 culledBoxes;                      // 0x28

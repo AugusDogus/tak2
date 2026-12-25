@@ -131,7 +131,7 @@ void RenderInstance__SelectLod(Instance* self, float distance, S32* level, F32* 
                     *opacity = 1.0f;
                     return;
                 }
-                if (!self->lods->models[i]->ready) goto opaque;
+                if (!self->lods->models[i]->vertexCount) goto opaque;
                 *opacity = (hi - distance) / (hi - lo);
                 return;
             }
