@@ -45,7 +45,8 @@ extern "C" void ParticleMgr__SetNextEffectMatrix(const Mtx44* mtx) { gParticleSy
 // Point to which the particles of the next effect fly.
 extern "C" void ParticleMgr__SetNextEffectTarget(const Vec3f* target) { gParticleSystem.effectExtra.target = target; }
 
-// Spawns one particle and returns its id, or 0. offset, dir, speed and addVel may be 0: then the values of the definition count.
+// Spawns one particle and returns its id, or 0. offset and addVel are added to the position and velocity. Pointers may be 0; without dir
+// and speed those of the definition count.
 // The particle starts after delay seconds. view is the only view that shows it, or -1.
 extern "C" unsigned Particle__Spawn(int library, const Vec3f* offset, const Vec3f* dir, const F32* speed, const Vec3f* addVel, unsigned flags,
                                 float firstStep, float size, float alpha, float color, float delay, ParticleDef* def, int view,
@@ -440,12 +441,12 @@ extern "C" void Particle__Update(Particle* p, int forces)
     if (!(p->flags & kParticleFixed)) {
         prev = p->pos;
         p->pos += p->vel * dt;
-        if (gParticleSystem.collide && (p->def->collide & kCollideWorldMask) && !(prev == p->pos)) {
-            S32 followUp;
+        if (gParticleSystem.collide && (p->def->collide & kCollideHitMask) && !(prev == p->pos)) {
+            S32 surface;
             Vec3f pos;
             pos = p->pos;
-            if (gParticleSystem.collide(&pos, &prev, &hitPos, &hitNormal, &followUp, p->def->collide & 1, (p->def->collide >> 1) & 1)) {
-                Particle__SpawnFollowUp(p, followUp, &hitPos, &hitNormal);
+            if (gParticleSystem.collide(&pos, &prev, &hitPos, &hitNormal, &surface, p->def->collide & 1, (p->def->collide >> 1) & 1)) {
+                Particle__SpawnFollowUp(p, surface, &hitPos, &hitNormal);
                 switch (p->def->flags & kParticleDefHitMask) {
                 case kParticleDefHitBounce:
                     p->pos = prev;

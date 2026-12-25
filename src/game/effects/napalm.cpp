@@ -173,7 +173,8 @@ extern "C" void NapalmBlob__Ignite(NapalmBlob* self, float time)
     }
 }
 
-// Makes the blob wobble, larger ones less, unless it wobbles more already.
+// Makes the blob wobble, unless it wobbles more already. Between the sizes 1 and 3 the wobble gets smaller, the others have the
+// smallest one.
 extern "C" void NapalmBlob__StartPulse(NapalmBlob* self, float angle)
 {
     float amplitude = 0.35f;
@@ -352,8 +353,8 @@ extern "C" int NapalmManager__IsInPuddle(NapalmManager* self, Vec3f point)
     return 0;
 }
 
-// Stuck blobs of one kind on the same plane that touch: the larger one takes in the smaller one if they overlap, otherwise they are
-// pushed along the line between them. A blob meets at most one other in a frame.
+// Stuck blobs of one kind on the same plane that touch: the larger one takes in the smaller one if they overlap, otherwise they get
+// a velocity towards each other, which a stuck blob does not use. A blob meets at most one other in a frame.
 extern "C" void NapalmManager__MergeBlobs(NapalmManager* self)
 {
     for (NapalmBlob* next = self->blobs.head; next;) {

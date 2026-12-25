@@ -7462,7 +7462,7 @@ address	name	origin	evidence
 80288AD0	GlobalWind__Spawn	descriptive	allocates a force of type GLOBAL_WIND, fills it and returns its id; neighbour is WindGust__Spawn
 80288C44	VortexWind__Spawn	descriptive	allocates a force of type VORTEX_WIND, fills it and returns its id
 80288D58	WindGust__Create	descriptive	allocates a force of type WIND_GUST with all parameters; WindGust__Spawn calls it with zero acceleration
-80288F18	Wind__EvaluateGustStrength	descriptive, from dbzsagas-decomp (same engine)	
+80288F18	GlobalWind__UpdateVelocity	descriptive	sets localVel of a WindSwing from its direction, angle and level; only the global wind has one, not the gust
 8028901C	WindMgr__Update	descriptive	advances every enabled force by the frame time and frees those that have ended
 80289EA8	WindMgr__CollectActive	descriptive, from dbzsagas-decomp (same engine)	
 80289F10	WindMgr__TransformForces	descriptive	computes the world position and force of every enabled force from the local ones and a matrix
@@ -7551,7 +7551,7 @@ address	name	origin	evidence
 8028DBDC	ParticleMgr__FlushSpawnRequests	descriptive, from dbzsagas-decomp (same engine)	
 8028DC5C	ParticleMgr__Update	descriptive	update per frame of emitters, requests, particles and the fade
 8028DF44	ParticleMgr__UpdateEmitters	descriptive, from dbzsagas-decomp (same engine)	
-8028DFB8	ParticleMgr__ResetRenderState	descriptive, from dbzsagas-decomp (same engine)	
+8028DFB8	ParticleMgr__MarkAllUnseen	descriptive	clears kParticleSeen of all active particles and counts them; touches no render state
 8028E024	ParticleMgr__Render	descriptive	sets the render state and draws all libraries for one Scene
 8028E4C4	ParticleMgr__RenderLibrary	descriptive	draws the active particles of one library in batches of equal texture and draw flags
 8028E6C8	ParticleMgr__CullLibrary	descriptive	frustum and view test of each particle, sets kParticleSkip or kParticleSeen
@@ -7584,12 +7584,12 @@ address	name	origin	evidence
 80292C40	Emitter__Create	descriptive	allocates an emitter and sets all its values from arguments, returns its id
 80293088	ParticleEmitter__Create	descriptive	
 80293114	Emitter__CreateFromDef	descriptive	unpacks EmitterDef number index of a library and calls 80292C40
-80293540	Emitter__SetSpinParams	descriptive, from dbzsagas-decomp (same engine)	
+80293540	Emitter__SetOrbit	descriptive	sets radius, speed and axis of the orbit of an emitter and a random angle; turns nothing by itself
 802935D0	Emitter__Activate	descriptive, from dbzsagas-decomp (same engine)	
 80293654	Emitter__Deactivate	descriptive, from dbzsagas-decomp (same engine)	
 802936D0	Emitter__IsActive	descriptive, from dbzsagas-decomp (same engine)	
 8029370C	Emitter__IsLocked	descriptive	returns flag 0x80, which blocks Emitter__Activate and Emitter__Deactivate
-80293748	Emitter__SetEmitRate	descriptive, from dbzsagas-decomp (same engine)	
+80293748	Emitter__SetInterval	descriptive	sets the seconds between two effects, not a rate; Attacher__EmitterUpdateDelay calls it
 802937D8	Emitter__ResetEmissionState	descriptive, from dbzsagas-decomp (same engine)	
 80293840	Emitter__Update	descriptive	per-frame update: lifetime, distance to the camera, visibility, spawning
 80294BF0	ParticleEmitter__Kill	descriptive	
@@ -7767,7 +7767,7 @@ address	name	origin	evidence
 802A0880	SwooshStreak__ShutdownSystem	descriptive	Frees all swooshes and generators, deletes the pool list and the array, clears the manager
 802A0A78	SwooshStreak__AllocateEntry	descriptive	Takes a swoosh from the free list, gives it an id and clears it; counterpart of SwooshStreak__FreeEntry
 802A0B44	SwooshStreak__FreeLibrary	descriptive	frees the swooshes of a library, no assets
-802A0BC8	SwooshGenerator__FreeLibrary	descriptive	wrong name: frees the generators of a library, not the streaks
+802A0BC8	SwooshGenerator__FreeLibrary	descriptive	frees the generators of a library, or all with 0
 802A0CE8	SwooshStreak__CreateOnBone	descriptive	Creates a swoosh without a definition on part of a bone; called by Actor__CreateSwoosh
 802A0DD4	SwooshStreak__CreateManual	descriptive	Creates a swoosh with a given number of points that the caller sets itself
 802A0E44	SwooshStreak__CreateByName	descriptive	Looks a definition up by name and creates a swoosh between two points
@@ -9194,7 +9194,7 @@ address	name	origin	evidence
 802E8700	GroundShadowMgr__DestroyShadow	descriptive	method of GroundShadowMgr
 802E8870	GroundShadow__SetHiddenFlag	descriptive	sets kInstanceHidden
 802E8880	GroundShadow__ClearHiddenFlag	descriptive	clears kInstanceHidden
-802E8890	GroundShadowMgr__IsShadowInView	descriptive	method of GroundShadowMgr
+802E8890	GroundShadowMgr__IsShadowInReach	descriptive	compares the distance of the owner from the camera with viewDistSq; no test of the view
 802E8984	GroundShadow__UpdateFixed	descriptive	update callback of the shadows that do not turn
 802E9798	GroundShadow__UpdateTurning	descriptive	update callback of the shadows that turn with their owner
 802EA61C	NoiseTable__Destroy	descriptive	destructor, frees the values
@@ -9242,7 +9242,7 @@ address	name	origin	evidence
 802EEE64	LeafSystem__SetLeafShade	descriptive	sets the four shade colours of a leaf from the 16-bit ground colour
 802EEF74	LeafSystem__DestroyGroup	descriptive, from dbzsagas-decomp (same engine)	
 802EF028	LeafSystem__SelectView	descriptive	returns the index of the view for a mover: 0 with one view, its own side, or the nearer eye
-802EF13C	LeafSystem__IsGroupVisible	descriptive	actor of the group is within viewDistSq of the eye
+802EF13C	LeafSystem__IsGroupInReach	descriptive	actor of the group is within viewDistSq of the eye; the direction is not used
 802EF1C8	LeafSystem__UpdateGroup	descriptive	moves, fades, respawns or hides the leaves of one group
 802EF6F8	LeafSystem__SpawnGroupLeaves	descriptive	lays out all leaves of a group
 802EF760	LeafSystem__SpawnGroupLeaf	descriptive	lays one leaf of a group on the ground at a random place ahead of the actor or along the path
@@ -9311,7 +9311,7 @@ address	name	origin	evidence
 802F6648	TireTrackSet__Construct	descriptive	copies the name, loads the database, makes the material
 802F66F0	TireTrackSet__Destroy	descriptive	wrong name: destructor of TireTrackSet
 802F67DC	TireTrackSet__NewPiece	descriptive	takes a piece from the pool, sets texture and color, adds it to the list
-802F68A8	TireTrackSet__FreePiece	descriptive	wrong name: takes a piece out of a TireTrackSet
+802F68A8	TireTrackSet__FreePiece	descriptive	takes a piece out of a TireTrackSet and frees it
 802F6978	TireTrackSet__FreeAllPieces	descriptive	frees pieces until the list is empty
 802F69B8	TireTrackSet__InitMaterial	descriptive	white with alpha and the first texture of the database
 802F6A88	TireTrackMgr__Construct	descriptive	makes the pool and the array of sets, stored in gTracks
@@ -9323,7 +9323,7 @@ address	name	origin	evidence
 802F70E8	TireTrackMgr__CreateTrack	descriptive	allocates a TireTrack for a set
 802F7158	TireTrackMgr__FreeAllPieces	descriptive	calls 802F6978 for all sets
 802F71E4	TireTrackMgr__AllocPiece	descriptive	takes a piece from the pool, constructs it and gives it a serial
-802F75D0	TireTrackMgr__FreePiece	descriptive	wrong name: gives a piece back to the pool of TireTrackMgr
+802F75D0	TireTrackMgr__FreePiece	descriptive	gives a piece back to the pool of TireTrackMgr
 802F7658	TireTrackMgr__FreeOldestPieces	descriptive	frees up to four unreferenced pieces with the lowest serial
 802F7794	WorldLighting__Construct	descriptive	default settings and two directional lights
 802F79BC	WorldLighting__Load	descriptive	binds all settings, runs the variable file, removes the context
@@ -11400,8 +11400,8 @@ address	name	origin	evidence
 803E0370	gMotionBlur	descriptive	the MotionBlur, updated by the world every frame
 803E03C4	gLensFlareNoise	descriptive	noise generator for the flicker of the lens flares
 803E3BFC	gPerlinNoise	descriptive	state of the noise generator
-803E7434	kEffectGravity	descriptive	(0, -9.8, 0), used for the leaves
-803E7440	kEffectDown	descriptive	(0, -1, 0)
+803E7434	kLeafGravityVec	descriptive	(0, -9.8, 0), used for the leaves
+803E7440	kLeafDown	descriptive	(0, -1, 0)
 803E744C	gProjection	descriptive	set by Projection__Set
 803E748C	gScreenRipples	descriptive	the ripples, [layer][axis]
 803E74AC	kScreenRippleMatrix	descriptive	identity for drawing the grid
@@ -12077,8 +12077,8 @@ address	name	origin	evidence
 80406048	gSwooshTexCoordStartReady	descriptive	guard of kSwooshTexCoordStart
 8040604C	kSwooshTexCoordEnd	descriptive	texture coordinate (1, 0) of the second edge
 80406054	gSwooshTexCoordEndReady	descriptive	guard of kSwooshTexCoordEnd
-80406058	gParticleRandomSeed	descriptive	state of the random numbers of particles and emitters
-8040605C	gSwooshRandomSeed	descriptive	state of the random numbers of the swooshes
+80406058	particleRandom	descriptive	state of the random numbers of particles and emitters
+8040605C	swooshRandom	descriptive	state of the random numbers of the swooshes
 80406060	gHwLightMask	descriptive	GX light slots in use
 80406064	gBillboardYaw	descriptive	angle of the world x axis in the view, turns the billboards
 80406068	gCurrentFrustum	descriptive	set by Frustum__SetCurrent, used by the culling tests
@@ -12120,7 +12120,7 @@ address	name	origin	evidence
 80406108	gScreenRippleRealTime	descriptive	the ripples follow the real time
 8040610C	gDistortionMaxColorReady	descriptive	guard of lbl_803E7590
 80406110	gDistortionMinColorReady	descriptive	guard of lbl_803E75A0
-80406114	gDistortions	descriptive	list of the live distortions
+80406114	distortions	descriptive	list of the live distortions
 8040611C	gDistortionsReady	descriptive	the distortion system is initialized
 80406120	FontData	library source	
 80406124	SheetImage	library source	

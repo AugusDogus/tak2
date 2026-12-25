@@ -46,7 +46,7 @@ enum {
     kFollowUpMask = 0xC0,           // how the particles of the effect start:
     kFollowUpPlain = 0,
     kFollowUpReflected = 0x40,      // along the reflected velocity
-    kFollowUpFixed = 0x80,          // with kParticleFixed
+    kFollowUpFixed = 0x80,          // with kParticleFixed: they stay where they are
     kFollowUpAhead = 0xC0           // along the velocity
 };
 
@@ -65,9 +65,9 @@ enum {
 
 // ParticleDef::collide
 enum {
-    kCollideWorldMask = 0x3,
+    kCollideHitMask = 0x3,          // tested with ParticleMgr::collide: bit 0 the world, bit 1 actors
     kCollideWater = 0x4,            // dies in water
-    kCollideSplash = 0x8,           // and makes a splash there
+    kCollideSplash = 0x8,           // and makes a splash there, only in a WaterPool
     kCollideFloat = 0x10            // stays on the water
 };
 
@@ -94,8 +94,8 @@ enum {
     kParticleDefRandomOrbitAngle = 0x100000,
     kParticleDefNoQuad = 0x200000,              // is not drawn
     kParticleDefFacingMask = 0xC00000,          // how the quad is turned; 0 or both bits: it faces the camera
-    kParticleDefFaceFree = 0x400000,            // by its own rotation
-    kParticleDefFaceUp = 0x800000,              // lies flat, turns about the y axis only
+    kParticleDefFaceFree = 0x400000,            // by its velocity, or by its direction and rotation
+    kParticleDefFaceUp = 0x800000,              // lies flat, turns about the y axis; tilted only with kParticleDefAlongVelocity
     kParticleDefTextureMask = 0x3000000,        // at the last texture:
     kParticleDefTextureLoop = 0,
     kParticleDefTextureBackAndForth = 0x1000000,
@@ -127,7 +127,7 @@ struct ParticleDef {
     U8 heightCurve;                 // 0x016
     U8 collide;                     // 0x017
     S16 batch;                      // 0x018, only particles with the same number are drawn together
-    U16 radius;                     // 0x01A, 65535 is 500
+    U16 radius;                     // 0x01A, how far it gets from its origin, 65535 is 500, 0 for no limit
     U8 radiusVar;                   // 0x01C
     char unk_01D[3];
     Vec3f pos;                      // 0x020
@@ -153,7 +153,7 @@ struct ParticleDef {
     char unk_151;
     U16 followUpCount;              // 0x152
     U16 deathFollowUp;              // 0x154, index of the one for the death of the particle
-    ParticleFollowUp followUps[1];  // 0x156
+    ParticleFollowUp followUps[1];  // 0x156, for a hit: by the type of the surface
 };
 OFFSET_CHECK(ParticleDef, firstTexture, 0x0C);
 OFFSET_CHECK(ParticleDef, radius, 0x1A);
@@ -199,7 +199,7 @@ struct EmitterDef {
     U16 nearDist, farDist;          // 0x0C
     U16 interval;                   // 0x10, 65535 is 100 seconds
     U8 intervalVar;                 // 0x12
-    U8 velScale, accScale;          // 0x13, percent
+    U8 velScale, inheritScale;      // 0x13, percent, see Emitter
     U8 life, lifeVar;               // 0x15, 255 is 30 seconds
     U8 boxSize;                     // 0x17, 255 is 10
     U16 fadeStart, fadeNear, fadeFar; // 0x18, 65535 is 1000
@@ -224,11 +224,11 @@ enum {
     kParticleView0 = 0x1000,        // drawn only in this view; the next three bits are for views 1 to 3
     kParticleViewMask = 0xF000,
     kParticleFixed = 0x10000,       // does not move by its velocity
-    kParticleInBox = 0x20000,       // dies outside the box of its emitter
-    kParticleInRadius = 0x40000,    // dies outside radiusSq
+    kParticleInBox = 0x20000,       // dies when the box of its emitter has left its origin
+    kParticleInRadius = 0x40000,    // dies when it is farther than radiusSq from its origin
     kParticleNew = 0x80000,         // not updated yet
     kParticleHasDir = 0x100000,
-    kParticleKeepsYaw = 0x200000,   // was drawn along its velocity until it stopped falling
+    kParticleKeepsYaw = 0x200000,   // was drawn along its velocity until that had no vertical part
     kParticleSettles = 0x400000,    // gets kParticleKeepsYaw when it no longer moves up or down
     kParticleUnderWater = 0x800000, // dies at the surface, by its radius
     kParticleOnPath = 0x1000000,
@@ -260,12 +260,12 @@ struct Particle {
         GP(Path) path;              // with kParticleOnPath
         GP(Emitter) emitter;        // with kParticleInBox
     };
-    Vec3f origin;                   // 0x74, or the offset from the path
+    Vec3f origin;                   // 0x74, where it started, or the offset from the path
     F32 pathDist;                   // 0x80
     F32 orbitRadius, orbitRadiusSpeed; // 0x84
     F32 orbitAngle, orbitSpeed;     // 0x8C
     Vec2f size;                     // 0x94, half of the width and of the height
-    F32 fullWidth, fullHeight;      // 0x9C
+    F32 fullWidth, fullHeight;      // 0x9C, size where the curves are 1, halves too
     U8 color[4];                    // 0xA4
     U16 texture;                    // 0xA8
     S8 textureStep;                 // 0xAA
@@ -304,7 +304,7 @@ enum EmitterType {
     kEmitterOrbit,
     kEmitterWake,                   // against the velocity
     kEmitterWakePair,               // to both sides of the velocity
-    kEmitterOrbit4,
+    kEmitterOrbit4,                 // as kEmitterOrbit, but without `aim`
     kEmitterBox,                    // fills a box around the anchor
     kEmitterFade                    // fades and scales with the distance to the camera
 };
@@ -317,7 +317,7 @@ enum {
     kEmitterLocked = 0x80,          // Emitter__Activate and Emitter__Deactivate have no effect
     kEmitterRestart = 0x100,
     kEmitterOwnsPlanes = 0x200,
-    kEmitterBoxMoved = 0x400,
+    kEmitterBoxMoved = 0x400,       // in this frame; nothing reads it
     kEmitterFillBox = 0x800,
     kEmitterView0 = 0x1000,         // as kParticleView0
     kEmitterOnParticle = 0x10000,   // follows the orbit of its particle
@@ -346,7 +346,7 @@ struct Emitter {
     GP(const Vec3f) aim;            // 0x04C
     Vec3f dir;                      // 0x050
     F32 speed;                      // 0x05C
-    F32 velScale, accScale;         // 0x060
+    F32 velScale, inheritScale;     // 0x060, factors of *vel: for the speed of a wake, and for what all particles get in addition
     F32 timer;                      // 0x068
     F32 interval;                   // 0x06C, seconds, 100 (kNoInterval) for none
     F32 distInterval;               // 0x070
@@ -360,8 +360,8 @@ struct Emitter {
     F32 ownAlpha;                   // 0x098
     GP(F32) alpha;                  // 0x09C
     F32 ownColor;                   // 0x0A0
-    GP(F32) color;                  // 0x0A4
-    F32 baseInterval;               // 0x0A8
+    GP(F32) color;                  // 0x0A4, points to ownColor, never read
+    F32 baseInterval;               // 0x0A8, of a kEmitterBox: a tenth of the volume for each effect
     S32 intervalVar;                // 0x0AC
     GP(const Vec3f) axis;           // 0x0B0, of the orbit
     GP(Emitter) next;               // 0x0B4
@@ -452,19 +452,20 @@ struct ParticleHideBox {
 };
 SIZE_CHECK(ParticleHideBox, 0x64);
 
-// A flash that brightens or darkens the light on all particles for a time. Name descriptive.
+// A flash that brightens or darkens the light on all particles for a time. Nothing in the game starts one. Name descriptive.
 struct ParticleFade {
     S32 active;
     F32 ambient;                    // factor of the ambient light
     F32 light;                      // 0x08, factor of the other lights
-    F32 fadeIn, fadeOut;            // times
+    F32 fadeIn, fadeOut;            // times at which it is full and at which it starts to end
     F32 length;
     F32 time;
 };
 SIZE_CHECK(ParticleFade, 0x1C);
 
-// Tests the way of a particle: position, last position, hit point, normal, follow-up, and the two bits of ParticleDef::collide.
-typedef int (*ParticleCollideFn)(const Vec3f* pos, const Vec3f* prev, Vec3f* hit, Vec3f* normal, S32* followUp, int a, int b);
+// Tests the way of a particle: position, last position, hit point, normal, type of the surface, and whether the world and actors count.
+// It is Collision__CastSegment.
+typedef int (*ParticleCollideFn)(const Vec3f* pos, const Vec3f* prev, Vec3f* hit, Vec3f* normal, S32* surface, int world, int actors);
 
 // The particle system. Name from the recovered function names.
 struct ParticleMgr {
@@ -516,11 +517,11 @@ struct ParticleMgr {
     Extra emitterExtra;             // 0x584
     Extra effectExtra;              // 0x58C
     Extra particleExtra;            // 0x594
-    // While drawing
-    Mtx44 camera;                   // 0x59C
-    Vec3f eye;                      // 0x5DC
+    // While drawing. The first four are never read
+    Mtx44 projection;               // 0x59C
+    Vec3f eye;                      // 0x5DC, the last row of projection
     F32 eyeZ;                       // 0x5E8
-    F32 lodScale;                   // 0x5EC
+    F32 lodScale;                   // 0x5EC, 100 / far clip distance
     S32 fog;                        // 0x5F0
     F32 fogStart, fogEnd, invFogDepth; // 0x5F4
     S32 activeCount;                // 0x600
@@ -542,7 +543,7 @@ OFFSET_CHECK(ParticleMgr, enabled, 0x52C);
 OFFSET_CHECK(ParticleMgr, names, 0x540);
 OFFSET_CHECK(ParticleMgr, fade, 0x568);
 OFFSET_CHECK(ParticleMgr, emitterExtra, 0x584);
-OFFSET_CHECK(ParticleMgr, camera, 0x59C);
+OFFSET_CHECK(ParticleMgr, projection, 0x59C);
 OFFSET_CHECK(ParticleMgr, fog, 0x5F0);
 OFFSET_CHECK(ParticleMgr, updating, 0x608);
 
@@ -581,7 +582,7 @@ struct Force {
 };
 SIZE_CHECK(Force, 0xC);
 
-// Force at a point, 1 / distance.
+// Force at a point: 1 / distance, or, if it is radial, away from the point and equally strong everywhere.
 struct PointForce : Force {
     Vec3f localPos, pos;            // 0x0C
     Vec3f vel, acc;                 // 0x24
@@ -595,12 +596,12 @@ OFFSET_CHECK(PointForce, effects, 0x58);
 struct WindSwing {
     Vec3f localVel;                 // 0x00
     Vec3f vel;                      // 0x0C
-    Vec3f dir;                      // 0x18
+    Vec3f dir;                      // 0x18, times the speed of the wind
     F32 strength;                   // 0x24, second wave when not 0
     F32 sinAngle, sinAngleInc;      // 0x28
     F32 middle, amplitude;          // 0x30, from sinAngleMin and sinAngleMax
     F32 level;                      // 0x38
-    F32 damping;                    // 0x3C
+    F32 damping;                    // 0x3C, added to level each second: below 0 it fades
     F32 lifetime;                   // 0x40
     U8 effects;                     // 0x44, 1 swings, 2 fades, 4 fades after the lifetime
 };
@@ -624,7 +625,8 @@ struct VortexWind : Force {
 OFFSET_CHECK(VortexWind, effects, 0x40);
 struct RippleForce : VortexWind {};
 
-// Wind that blows inside a moving sphere, with breaks. Name from the level files, as are radius, delay and lifetime.
+// Wind that blows inside a moving sphere, with breaks. Name from the level files, as are radius and delay; their "lifetime" is
+// the duration.
 struct WindGust : Force {
     Vec3f localPos;                 // 0x0C
     Vec3f vel, acc;                 // 0x18
@@ -635,7 +637,7 @@ struct WindGust : Force {
     F32 delay, delayLeft;           // 0x68, blows when delayLeft is 0
     F32 duration, durationLeft;     // 0x70
     F32 lifetime;                   // 0x78
-    U8 effects;                     // 0x7C, 1 moves, 2 accelerates, 8 not by the frame time
+    U8 effects;                     // 0x7C, 1 moves, 2 accelerates, 8 the same in each frame and at each distance
 };
 OFFSET_CHECK(WindGust, radius, 0x60);
 OFFSET_CHECK(WindGust, effects, 0x7C);

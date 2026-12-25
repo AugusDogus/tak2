@@ -33,7 +33,7 @@ void GroundShadowMgr__Update(GroundShadowMgr* self, const Mtx44* view)
     while (shadow) {
         float distSq;
         int hide = 0;
-        if (GroundShadowMgr__IsShadowHidden(self, shadow) || !GroundShadowMgr__IsShadowInView(self, view, shadow, &distSq)) hide = 1;
+        if (GroundShadowMgr__IsShadowHidden(self, shadow) || !GroundShadowMgr__IsShadowInReach(self, view, shadow, &distSq)) hide = 1;
         if (hide) {
             GroundShadow__SetHiddenFlag(shadow);
         } else {
@@ -137,7 +137,7 @@ int GroundShadowMgr__SetShadowStrength(GroundShadowMgr* self, GroundShadow* shad
     return 1;
 }
 
-// Fades to a strength of 0 to 1.
+// Fades GroundShadow::fade to target, 0 to 1. The strength is a factor of its own.
 int GroundShadowMgr__FadeShadow(GroundShadowMgr* self, GroundShadow* shadow, float target, float seconds)
 {
     if (!shadow) return 0;
@@ -227,7 +227,7 @@ void GroundShadow__SetHiddenFlag(GroundShadow* shadow) { shadow->flags |= kInsta
 void GroundShadow__ClearHiddenFlag(GroundShadow* shadow) { shadow->flags &= ~kInstanceHidden; }
 
 // The squared distance of the owner from the camera; 0 if it is out of reach.
-int GroundShadowMgr__IsShadowInView(GroundShadowMgr* self, const Mtx44* view, GroundShadow* shadow, F32* distSq)
+int GroundShadowMgr__IsShadowInReach(GroundShadowMgr* self, const Mtx44* view, GroundShadow* shadow, F32* distSq)
 {
     if (shadow->viewDistSq == 0.0f) {
         *distSq = 0.0f;

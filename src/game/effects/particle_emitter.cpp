@@ -9,9 +9,10 @@ const float kNoNearDist = 1000.0f;      // Emitter::nearDist when the distance t
 
 static inline bool IsNanOrInf(float f) { return (*(unsigned*)&f & 0x7F800000) == 0x7F800000; }
 
-// Creates an emitter and returns its id, or 0. anchor, vel and aim are read in each frame, unless ownPos or liveDir say otherwise.
+// Creates an emitter and returns its id, or 0. anchor and vel are read in each frame, but with ownPos the anchor is copied and vel ignored.
+// aim is read in each frame with liveDir, otherwise copied.
 // view is the only view that shows it, or -1.
-extern "C" unsigned Emitter__Create(int library, unsigned type, int effect, const Vec3f* anchor, const Vec3f* vel, float velScale, const Vec3f* aim, float accScale,
+extern "C" unsigned Emitter__Create(int library, unsigned type, int effect, const Vec3f* anchor, const Vec3f* vel, float velScale, const Vec3f* aim, float inheritScale,
                            int liveDir, float interval, int intervalVar, float size, float distInterval, float radius, float life,
                            float nearDist, int sizeVar, int ownPos, U16 group, int view, float farDist, float boxSize,
                            float fadeStart, float fadeNear, float scaleNear, float fadeFar, float scaleFar)
@@ -74,25 +75,25 @@ extern "C" unsigned Emitter__Create(int library, unsigned type, int effect, cons
         if (vel) {
             e->vel = vel;
             e->velScale = 0.0f;
-            e->accScale = accScale;
+            e->inheritScale = inheritScale;
         }
         break;
     case kEmitterOrbit4:
         e->vel = vel;
         e->velScale = velScale;
-        e->accScale = accScale;
+        e->inheritScale = inheritScale;
         break;
     case kEmitterWake:
     case kEmitterWakePair:
         e->vel = vel;
         e->velScale = velScale;
-        e->accScale = accScale;
+        e->inheritScale = inheritScale;
         e->flags |= kEmitterNeedsSpeed;
         break;
     case kEmitterBox:
         ownPos = 0;
         e->boxPos.x = 3.39e38f;
-        e->accScale = 0.0f;
+        e->inheritScale = 0.0f;
         e->velScale = 0.0f;
         e->flags |= kEmitterFillBox;
         break;
@@ -104,7 +105,7 @@ extern "C" unsigned Emitter__Create(int library, unsigned type, int effect, cons
         e->vel = 0;
         e->distInterval = 0.0f;
         e->velScale = 0.0f;
-        e->accScale = 0.0f;
+        e->inheritScale = 0.0f;
         e->flags &= ~kEmitterNeedsSpeed;
     }
     return e->id;
@@ -150,7 +151,7 @@ extern "C" unsigned Emitter__CreateFromDef(int library, int index, const Vec3f* 
         size = Particle__RandomizeFloat(size, sizeVar);
         sizeVar = 0;
     }
-    unsigned id = Emitter__Create(library, def->type, def->effect, anchor, vel, (float)def->velScale * 0.01f, aim, (float)def->accScale * 0.01f,
+    unsigned id = Emitter__Create(library, def->type, def->effect, anchor, vel, (float)def->velScale * 0.01f, aim, (float)def->inheritScale * 0.01f,
                          liveDir, interval, intervalVar, size, (float)def->distInterval * (10.0f / 255.0f),
                          (float)def->radius * (1000.0f / 65535.0f), life, (float)def->nearDist * (1000.0f / 65535.0f), sizeVar, ownPos,
                          group, view, (float)def->farDist * (1000.0f / 65535.0f), (float)def->boxSize * (10.0f / 255.0f),
@@ -161,14 +162,14 @@ extern "C" unsigned Emitter__CreateFromDef(int library, int index, const Vec3f* 
     Emitter* e = gParticleSystem.GetEmitter(id);
     if (e->vel && (def->flags & kEmitterDefNeedsSpeed)) e->flags |= kEmitterNeedsSpeed;
     if (def->type == kEmitterOrbit || def->type == kEmitterOrbit4)
-        Emitter__SetSpinParams(id, (float)def->orbitRadius * (50.0f / 255.0f), UnpackS16(def->orbitSpeed, Rad(10000.0f)), axis);
+        Emitter__SetOrbit(id, (float)def->orbitRadius * (50.0f / 255.0f), UnpackS16(def->orbitSpeed, Rad(10000.0f)), axis);
     return id;
 }
 
 // The next functions take the id of an emitter and return 0 when it is gone.
 
 // Orbit of the place where the particles start. speed is in radians per second; it begins at a random angle.
-extern "C" int Emitter__SetSpinParams(unsigned id, float radius, float speed, const Vec3f* axis)
+extern "C" int Emitter__SetOrbit(unsigned id, float radius, float speed, const Vec3f* axis)
 {
     ParticleMgr* mgr = &gParticleSystem;
     Emitter* e = mgr->GetEmitter(id);
@@ -226,7 +227,7 @@ extern "C" int Emitter__IsLocked(unsigned id)
 }
 
 // Sets the seconds between two particles. With keepBase the change is for the moment: the update starts from the old value again.
-extern "C" int Emitter__SetEmitRate(unsigned id, float interval, int keepBase)
+extern "C" int Emitter__SetInterval(unsigned id, float interval, int keepBase)
 {
     Emitter* e = gParticleSystem.GetEmitter(id);
     if (e->id != id) return 0;
@@ -302,7 +303,7 @@ extern "C" void Emitter__Update(Emitter* e)
             interval = 1.0f / rate;
             if (!(interval <= kNoInterval)) interval = kNoInterval;
         }
-        Emitter__SetEmitRate(e->id, interval, 1);
+        Emitter__SetInterval(e->id, interval, 1);
         if (interval == kNoInterval) return;
     }
     float scale = 1.0f;
@@ -310,9 +311,9 @@ extern "C" void Emitter__Update(Emitter* e)
     if (type == kEmitterFade) {
         if (!(dist >= e->fadeStart)) {
             alpha = 0.0f;
-            Emitter__SetEmitRate(e->id, kNoInterval, 1);
+            Emitter__SetInterval(e->id, kNoInterval, 1);
         } else {
-            if (e->interval == kNoInterval) Emitter__SetEmitRate(e->id, e->baseInterval, 1);
+            if (e->interval == kNoInterval) Emitter__SetInterval(e->id, e->baseInterval, 1);
             if (!(dist >= e->fadeNear)) {
                 scale = e->scaleNear;
                 alpha *= (dist - e->fadeStart) / (e->fadeNear - e->fadeStart);
@@ -448,10 +449,10 @@ extern "C" void Emitter__Update(Emitter* e)
             }
         }
         Vec3f* vel = 0;
-        if (e->accScale != 0.0f && e->vel) {
+        if (e->inheritScale != 0.0f && e->vel) {
             velValue = *e->vel;
             vel = &velValue;
-            velValue *= e->accScale;
+            velValue *= e->inheritScale;
         }
         way = place - e->prev;
         while (e->timer <= 0.0f) {

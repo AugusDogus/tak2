@@ -177,7 +177,7 @@ extern "C" float Emitter__FillBox(Emitter* e, int view, const Aabb* box, float c
     return count;
 }
 
-// Sets the volume per effect of a kEmitterBox and starts it again with an empty box.
+// Sets the volume per effect of a kEmitterBox, a tenth of it, and starts it again with an empty box.
 extern "C" void Emitter__SetBoxInterval(Emitter* e, float interval)
 {
     if (interval == e->baseInterval) return;

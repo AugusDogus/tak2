@@ -59,7 +59,7 @@ struct NapalmBlob {
     F32 pulse;                      // 0xB8, amplitude
     F32 pulseAngle;                 // 0xBC
     F32 pulseBase;                  // 0xC0
-    U32 emitter;                    // 0xC4, handle of the smoke
+    U32 emitter;                    // 0xC4, handle of the steam
     U8 kind;                        // 0xC8
     char unk_C9[3];
     S32 canBurn;                    // 0xCC, otherwise it gives off steam when it is lit

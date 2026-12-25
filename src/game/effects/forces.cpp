@@ -296,7 +296,7 @@ extern "C" unsigned GlobalWind__Spawn(const Vec3f* dir, float strength, float si
     if (sinAngleInc != 0.0f && !(min >= max)) force->swing.effects = effects | kWind_Swings;
     if (damping != 0.0f && !(force->swing.effects & kWind_FadesAtEnd)) force->swing.effects |= kWind_Fades;
     gWindMgr.wind = &force->swing;
-    Wind__EvaluateGustStrength(&force->swing);
+    GlobalWind__UpdateVelocity(&force->swing);
     return force->id;
 }
 
@@ -354,7 +354,7 @@ extern "C" void WindMgr__Dropped3(RippleForce* force) { force->lifetime = 0.0f; 
 extern "C" void WindMgr__Dropped4(PointMultiplier* force) { force->lifetime = 0.0f; }
 
 // Sets the velocity of the global wind for its present angle.
-extern "C" void Wind__EvaluateGustStrength(WindSwing* wind)
+extern "C" void GlobalWind__UpdateVelocity(WindSwing* wind)
 {
     float speed = 1.0f;
     if (wind->effects & kWind_Swings) {
@@ -422,7 +422,7 @@ extern "C" void WindMgr__Update()
             }
             if (done && gWindMgr.wind == &force->swing) gWindMgr.wind = 0;
             else gWindMgr.wind = &force->swing;
-            Wind__EvaluateGustStrength(&force->swing);
+            GlobalWind__UpdateVelocity(&force->swing);
             break;
         }
         case kForceVortexWind: {

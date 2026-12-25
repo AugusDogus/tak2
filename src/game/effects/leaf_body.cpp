@@ -6,8 +6,8 @@ static F32 kLeafGravity = 9.8f;         // not used
 static F32 kLeafDrag = -0.01f;
 static F32 kLeafSpinDrag = 0.0f;
 
-static Vec3f kEffectGravity(0.0f, -9.8f, 0.0f);
-static Vec3f kEffectDown(0.0f, -1.0f, 0.0f);    // not used
+static Vec3f kLeafGravityVec(0.0f, -9.8f, 0.0f);
+static Vec3f kLeafDown(0.0f, -1.0f, 0.0f);    // not used
 
 extern "C" {
 // Stops the leaf where it is.
@@ -95,7 +95,7 @@ void Leaf__SumForces(Leaf* self, float)
     self->motion.torque = self->twist;
     self->motion.force += self->motion.velocity * kLeafDrag;
     self->motion.torque += self->motion.spin * kLeafSpinDrag;
-    self->motion.force += kEffectGravity * self->body->weight;
+    self->motion.force += kLeafGravityVec * self->body->weight;
 }
 
 // One Euler step: place, orientation, momentum, then the inverse inertia in world space and the spin.

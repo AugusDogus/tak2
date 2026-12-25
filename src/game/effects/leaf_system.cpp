@@ -1,5 +1,5 @@
-// Leaves on the ground: groups that are laid out again wherever the player looks, clusters that lie in a circle, and the
-// actors (movers) that blow them about.
+// Leaves on the ground: groups that are laid out again ahead of an actor, clusters that lie in a circle, and the actors (movers)
+// that blow them about. The functions that made them were dropped by the linker of the original: the game has no leaves.
 #include "game/functions.h"
 #include "math/geom.h"
 #include "math/mtx.h"
@@ -216,7 +216,7 @@ extern "C" void LeafSystem__DestroyGroup(LeafSystem* self, LeafGroup* group)
 extern "C" int LeafSystem__SelectView(LeafSystem* self, LeafMover* mover, Vec3f* eyes, Vec3f* directions, int views)
 {
     if (views == 1) return 0;
-    if (mover->side >= 0) return mover->side;
+    if (mover->view >= 0) return mover->view;
     Vec3f pos = mover->actor->pos;
     float distSq0 = LenSq(eyes[0] - pos);
     float distSq1 = LenSq(eyes[1] - pos);
@@ -224,7 +224,7 @@ extern "C" int LeafSystem__SelectView(LeafSystem* self, LeafMover* mover, Vec3f*
 }
 
 // Is the actor of the group near enough to the eye?
-extern "C" int LeafSystem__IsGroupVisible(LeafSystem* self, LeafGroup* group, Vec3f* eye, Vec3f* direction)
+extern "C" int LeafSystem__IsGroupInReach(LeafSystem* self, LeafGroup* group, Vec3f* eye, Vec3f* direction)
 {
     Vec3f d = group->actor->pos - *eye;
     return LenSq(d) < group->viewDistSq;
@@ -253,7 +253,7 @@ extern "C" void LeafSystem__UpdateGroup(LeafSystem* self, LeafGroup* group, Vec3
 {
     UpdateMover(group);
     int view = LeafSystem__SelectView(self, group, eyes, directions, views);
-    int visible = LeafSystem__IsGroupVisible(self, group, &eyes[view], &directions[view]);
+    int visible = LeafSystem__IsGroupInReach(self, group, &eyes[view], &directions[view]);
     if (visible != group->visible) {
         if (!visible) LeafSystem__SetInstancesVisible(self, group->leaves, group->count, 0);
         else if (group->spawning) LeafSystem__SpawnGroupLeaves(self, group);

@@ -149,10 +149,10 @@ public:
     LightGlowSet lightGlows;                  // 0x1B58
     LevelObjectList levelObjects;             // 0x1BAC
     F32 unk_1BBC;
-    F32 effectSpeedX;                         // 0x1BC0, the next seven are for CWorld__ApplyScreenTint; per second
-    F32 effectSpeedY;                         // 0x1BC4
-    F32 effectX;                              // 0x1BC8, width of the edge
-    F32 effectY;                              // 0x1BCC, radius of the middle
+    F32 effectEdgeSpeed;                      // 0x1BC0, the next seven are for CWorld__ApplyScreenTint; per second
+    F32 effectRadiusSpeed;                    // 0x1BC4
+    F32 effectEdge;                           // 0x1BC8, width of the edge
+    F32 effectRadius;                         // 0x1BCC, half the size of the middle
     F32 effectTimeLeft;                       // 0x1BD0
     U32 effectColor1;                         // 0x1BD4, of the whole screen
     U32 effectColor2;                         // 0x1BD8, of the middle

@@ -178,7 +178,7 @@ struct SwooshStreak {
     F32 insetStart, insetEnd;       // 0x18, part of the bone
     GP(const Vec3f) from;           // 0x20
     GP(const Vec3f) to;             // 0x24
-    GP(BallisticPath) arc;          // 0x28
+    GP(BallisticPath) arc;          // 0x28, nothing sets one
     F32 arcWidth;                   // 0x2C, half of it
     F32 arcStep;                    // 0x30, time between the points
     GP(SwooshPoint) points;         // 0x34
@@ -192,7 +192,7 @@ struct SwooshStreak {
     U8 color[4];                    // 0x68, without a definition, like alpha
     F32 alpha;                      // 0x6C
     F32 colorScale, alphaScale;     // 0x70
-    GP(const F32) brightness;       // 0x78
+    GP(const F32) brightness;       // 0x78, nothing sets it
     F32 minBrightness;              // 0x7C
     GP(const F32) opacity;          // 0x80
     F32 range;                      // 0x84, from the camera
@@ -298,7 +298,7 @@ struct SwooshMgr {
     S32 count;                      // 0x20
     S32 generatorCount;             // 0x24
     GP(PoolList<SwooshGenerator>) generators; // 0x28
-    // Limits for the number of generators of a definition
+    // Limits for the number of generators of a definition. Nothing sets one
     GP(SwooshGeneratorDef) limitDefs[kLimits]; // 0x2C
     S32 limits[kLimits];            // 0x54
     S32 limitCounts[kLimits];       // 0x7C
@@ -324,7 +324,7 @@ public:
     U32 color;                      // 0x70
     U32 serial;                     // 0x74, the oldest ones are used again
     U8 refs;                        // 0x78, tracks that still add to it
-    U8 busy;                        // 0x79
+    U8 busy;                        // 0x79, nothing sets it
 
     // Sizes for all tracks
     static F32 pieceLength;
@@ -466,7 +466,7 @@ public:
     F32 holdTime;                   // 0x08
     F32 alpha;                      // 0x0C
     S32 model;                      // 0x10, index from GroundDecalMgr__LoadDecalModel
-    F32 scaleX, scaleZ;             // 0x14
+    F32 scaleX, scaleZ;             // 0x14, along the axes of the world, not of the decal
     F32 rayHeight;                  // 0x1C, the ground is searched from this height
     F32 groundOffset;               // 0x20
     F32 angleVar;                   // 0x24, degrees

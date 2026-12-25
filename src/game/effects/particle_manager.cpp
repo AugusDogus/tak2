@@ -384,7 +384,7 @@ extern "C" void ParticleMgr__UpdateEmitters()
 }
 
 // Before the scenes are drawn: counts the particles and marks them as not seen.
-extern "C" void ParticleMgr__ResetRenderState()
+extern "C" void ParticleMgr__MarkAllUnseen()
 {
     ParticleMgr* mgr = &gParticleSystem;
     mgr->activeCount = 0;
@@ -448,13 +448,13 @@ extern "C" void ParticleMgr__Render(Scene* scene)
     RenderState__Change(kRenderState_CullMode, 2);
     MatrixStack__Select(kMatrixStack_Projection);
     MatrixStack__Push();
-    gParticleSystem.camera = *MatrixStack__GetTop(kMatrixStack_Projection);
-    gParticleSystem.eye = gParticleSystem.camera.Pos();
+    gParticleSystem.projection = *MatrixStack__GetTop(kMatrixStack_Projection);
+    gParticleSystem.eye = gParticleSystem.projection.Pos();
     gParticleSystem.eyeZ = gParticleSystem.eye.Ref().z;
-    S32 quads = 0;
+    S32 vertices = 0;
     gParticleSystem.quadPos = 0;
     gParticleSystem.quadColor = 0;
-    ParticleMgr__BeginVertexBuffers(&quads);
+    ParticleMgr__BeginVertexBuffers(&vertices);
     RenderState__Change(kRenderState_CullMode, 2);
     GXClearVtxDesc();
     GXSetVtxDesc(9, 3);         // position, 16-bit index
@@ -462,7 +462,7 @@ extern "C" void ParticleMgr__Render(Scene* scene)
     GXSetVtxDesc(13, 2);        // texture coordinates, 8-bit index
     Gfx__SetMaterialChannel(gGfxContext, 1, &white);
     for (int j = 0; j < kParticleLibraries; j++)
-        if (gParticleSystem.libraries[j]) ParticleMgr__RenderLibrary(j, viewIndex, &quads);
+        if (gParticleSystem.libraries[j]) ParticleMgr__RenderLibrary(j, viewIndex, &vertices);
     MatrixStack__Select(kMatrixStack_Projection);
     MatrixStack__Pop();
     TextureStageState__SelectStage(0);
@@ -478,9 +478,9 @@ extern "C" void ParticleMgr__Render(Scene* scene)
 static inline char* AddOffset(char* base, const int& offset) { return base + offset; }
 static inline char* MemberAt(char* base, int offset) { return AddOffset(base, offset); }
 
-// Draws the particles of a library, all with the same texture and draw flags in one go. *quads is the number of quads
-// already in the vertex buffers.
-extern "C" void ParticleMgr__RenderLibrary(int library, int view, S32* quads)
+// Draws the particles of a library, all with the same texture and draw flags in one go. *vertices is the number of
+// vertices already in the vertex buffers. New buffers start when that and the new quads come to 200, long before they are full.
+extern "C" void ParticleMgr__RenderLibrary(int library, int view, S32* vertices)
 {
     IntrusiveList* list = (IntrusiveList*)MemberAt((char*)&gParticleSystem, (int)&((ParticleMgr*)0)->active) + library;
     if (list->head) {
@@ -498,7 +498,7 @@ extern "C" void ParticleMgr__RenderLibrary(int library, int view, S32* quads)
                 unsigned flags = def->flags;
                 int count = 0;
                 int batch = def->batch;
-                int first = *quads;
+                int first = *vertices;
                 unsigned drawFlags = flags & kParticleDefDrawMask;
                 unsigned texture = p->texture;
                 if (flags & kParticleDefDepthWrite) RenderState__Change(kRenderState_DepthWrite, 1);
@@ -510,14 +510,14 @@ extern "C" void ParticleMgr__RenderLibrary(int library, int view, S32* quads)
                         && (p->def->flags & kParticleDefDrawMask) == drawFlags) {
                         p->flags |= kParticleSkip;
                         gParticleSystem.drawnCount++;
-                        count += Particle__AddQuad(p, drawFlags, quads, (p->def->flags & kParticleDefNoQuad) != 0);
+                        count += Particle__AddQuad(p, drawFlags, vertices, (p->def->flags & kParticleDefNoQuad) != 0);
                     }
                     p = p->next;
                     if ((unsigned)(count + first) >= kMaxQuads) p = 0;
                 }
                 ParticleMgr__BindTexture(texture);
                 ParticleMgr__DrawIndexedQuads(first, count * 4);
-                if ((unsigned)(count + first) >= kMaxQuads) ParticleMgr__BeginVertexBuffers(quads);
+                if ((unsigned)(count + first) >= kMaxQuads) ParticleMgr__BeginVertexBuffers(vertices);
             } while (next);
         }
         ParticleMgr__EndLibrary(library);
@@ -526,7 +526,8 @@ extern "C" void ParticleMgr__RenderLibrary(int library, int view, S32* quads)
 
 static inline float Larger(const Vec2f& v) { return Max(v.x, v.y); }
 
-// Marks the particles of a library that this view does not show with kParticleSkip, the others with kParticleSeen.
+// Marks the particles of a library that are in view with kParticleSeen, the others with kParticleSkip. Those without size or alpha
+// are skipped too, but count as seen.
 extern "C" void ParticleMgr__CullLibrary(int library, int view)
 {
     for (Particle* p = (Particle*)gParticleSystem.active[library].head; p; p = p->next) {

@@ -787,7 +787,7 @@ OFFSET_CHECK(LeafInstance, leaf, 0x100);
 // Something that blows leaves about (name descriptive).
 struct LeafMover {
     CActor* actor;
-    S32 side;                    // 0x04, view that sees the leaves, -1: the nearer one
+    S32 view;                    // 0x04, that shows the leaves, -1: the nearer one
     F32 radius;                  // 0x08
     F32 strength;                // 0x0C
     F32 nearRadius;              // 0x10

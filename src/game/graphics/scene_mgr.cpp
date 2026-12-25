@@ -166,7 +166,7 @@ void SceneMgr__RenderAll() {
         Gfx__Clear(gDisplay.clearFlags, &gDisplay.clearColor, 0);
         return;
     }
-    ParticleMgr__ResetRenderState();
+    ParticleMgr__MarkAllUnseen();
     Scene* scene;
     for (scene = gSceneMgr.used.head; scene; scene = scene->next) {
         if (scene->type == kSceneTexture) {

@@ -479,7 +479,7 @@ struct RenderNode : RenderBounds {
 SIZE_CHECK(RenderNode, 0x48);
 OFFSET_CHECK(RenderNode, instance, 0x40);
 
-// Refraction trail behind a moving point (the constructor stores this name).
+// A disc that shows the screen behind it distorted (the constructor stores this name). See effects/distortion.cpp.
 struct WorldSpaceDistortion : RenderNode {
     Vec3f pos, dir;              // 0x48
     F32 attack, hold, decay;     // 0x60, seconds
@@ -488,7 +488,7 @@ struct WorldSpaceDistortion : RenderNode {
     F32 age;                     // 0x78
     F32 level;                   // 0x7C, 0..1
     S32 segments, rings;         // 0x80, segments * (rings + 1) vertices
-    F32 scaleY;                  // 0x88, of the disc
+    F32 scaleY;                  // 0x88, of the disc, along the y axis of the world
     F32 keyRadius;               // 0x8C, where the colour is keyColor; the shift fades out beyond it
     F32 outerRadius;             // 0x90, of the last ring
     WaterSignal* wave;           // 0x94, moves the rings, owned
@@ -503,7 +503,7 @@ struct WorldSpaceDistortion : RenderNode {
     Vec4f innerColor, keyColor, outerColor;     // 0xB8, at the centre, at keyRadius and at the edge
     F32 alphas[3];               // 0xE8
     F32 twist;                   // 0xF4, how far the rings swing, in turns
-    F32 twistPeriod;             // 0xF8, 0: they do not swing
+    F32 twistPeriod;             // 0xF8, seconds for one radian of the swing, 0: they do not swing
     F32 twistPhase;              // 0xFC, radians
     F32 spin;                    // 0x100, constant rotation of the inner rings, in turns
     F32 pull;                    // 0x104, how far the centre is moved against dir
