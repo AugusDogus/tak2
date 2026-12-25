@@ -7,6 +7,7 @@
 #include "game/light.h"
 #include "game/menu.h"
 #include "game/query.h"
+#include "game/surface_types.h"
 #include "game/world.h"
 
 extern "C" {

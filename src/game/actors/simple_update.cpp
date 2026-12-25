@@ -6,6 +6,7 @@
 #include "game/query.h"
 #include "game/script.h"
 #include "game/simple.h"
+#include "game/surface_types.h"
 #include "game/weapons.h"
 #include "game/world.h"
 

@@ -4,6 +4,7 @@
 #include "game/actor.h"
 #include "game/actor_mgr.h"
 #include "game/chain.h"
+#include "game/chain_params.h"
 #include "game/heap.h"
 #include "game/offset.h"
 #include "game/rigid_body.h"
@@ -43,7 +44,7 @@ extern "C" void DynamicBoneChain__CollideAllWithBoxes(DynamicBoneChain* self, Co
 void CProtagonist::BeginStep(F32 dt) {}
 void CProtagonist::Move(F32 dt) {}
 void CProtagonist::EndStep(F32 dt) {}
-void CProtagonist::GiveUpStep() {}
+void CProtagonist::GiveUpStep(F32 rest) {}
 int CProtagonist::GetPushHint(CActor* other) { return pushHint; }
 int CProtagonist::ResolveContactForBoth(CActor* other, Contact* contact, U32* mine, U32* theirs) { return 0; }
 int CProtagonist::ResolveContact(CActor* other, Contact* contact, int arg) { return kContactIgnored; }

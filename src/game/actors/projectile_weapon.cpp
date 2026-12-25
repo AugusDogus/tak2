@@ -7,6 +7,7 @@
 #include "game/missile.h"
 #include "game/pickups.h"
 #include "game/script.h"
+#include "game/surface_types.h"
 #include "game/weapons.h"
 #include "game/world.h"
 #include "game/inline/helpers.h"

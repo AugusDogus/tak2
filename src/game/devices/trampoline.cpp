@@ -6,6 +6,8 @@
 #include "game/files.h"
 #include "game/model.h"
 #include "game/script.h"
+#include "game/surface_types.h"
+#include "game/tuning.h"
 #include "game/variables.h"
 #include "math/color.h"
 #include "game/inline/helpers.h"

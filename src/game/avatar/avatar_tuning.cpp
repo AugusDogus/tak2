@@ -3,6 +3,8 @@
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/collision.h"
+#include "game/surface_pairs.h"
+#include "game/surface_types.h"
 #include "game/variables.h"
 
 extern template struct EventFunctor<AvatarTuning>;

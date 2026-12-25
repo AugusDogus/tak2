@@ -4,6 +4,7 @@
 #include "game/collision.h"
 #include "game/pool.h"
 #include "game/query.h"
+#include "game/tuning.h"
 #include "game/variables.h"
 #include "game/water.h"
 

@@ -8,6 +8,8 @@
 #include "game/light.h"
 #include "game/model.h"
 #include "game/offset.h"
+#include "game/surface_pairs.h"
+#include "game/tuning.h"
 #include "game/variables.h"
 #include "game/water.h"
 #include "math/geom.h"

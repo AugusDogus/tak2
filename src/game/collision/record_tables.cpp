@@ -3,6 +3,7 @@
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/record_table.h"
+#include "game/surface_pairs.h"
 #include "game/vehicle.h"
 
 typedef RecordTable<WheelSurface> WheelFrictionGrid;

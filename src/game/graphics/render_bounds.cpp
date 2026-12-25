@@ -4,6 +4,7 @@
 #include "game/effect.h"
 #include "game/gfx.h"
 #include "game/light.h"
+#include "game/surface_pairs.h"
 
 inline RenderEffect::~RenderEffect() {}
 inline RenderBounds::~RenderBounds() {}

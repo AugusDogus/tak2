@@ -8,6 +8,8 @@
 #include "game/path.h"
 #include "game/query.h"
 #include "game/script.h"
+#include "game/surface_pairs.h"
+#include "game/surface_types.h"
 #include "game/water.h"
 
 extern "C" {

@@ -2,6 +2,7 @@
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/chain.h"
+#include "game/effect.h"
 #include "game/events.h"
 #include "game/files.h"
 #include "game/lodbounds.h"

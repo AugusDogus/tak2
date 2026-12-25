@@ -239,15 +239,6 @@ struct ProtagonistQueue {
 };
 SIZE_CHECK(ProtagonistQueue, 0x8);
 
-// List of protagonists that are moved one after the other (descriptive name). vtable 0x803811D0
-class ProtagonistList : public ActorList {
-public:
-    ProtagonistList(ActorListOwner* owner) : ActorList(owner) {}
-    virtual ~ProtagonistList();                                             // slot 0, 0x802599A8
-    virtual void Advance();                                           // slot 2, 0x802526A4
-};
-SIZE_CHECK(ProtagonistList, 0xC);
-
 // Actors that can reach each other in this frame: they move in common steps (name from the functions
 // ProtagonistGroup__*Subgroup). vtable 0x80381208
 class ProtagonistSubgroup : public ActorList {
@@ -261,6 +252,15 @@ public:
     virtual void Advance();                                           // slot 2, 0x80242F34
 };
 SIZE_CHECK(ProtagonistSubgroup, 0x18);
+
+// List of protagonists that are moved one after the other (descriptive name). vtable 0x803811D0
+class ProtagonistList : public ActorList {
+public:
+    ProtagonistList(ActorListOwner* owner) : ActorList(owner) {}
+    virtual ~ProtagonistList();                                             // slot 0, 0x802599A8
+    virtual void Advance();                                           // slot 2, 0x802526A4
+};
+SIZE_CHECK(ProtagonistList, 0xC);
 
 // The nodes sorted along x and along z (descriptive name).
 struct ProtagonistSweep {

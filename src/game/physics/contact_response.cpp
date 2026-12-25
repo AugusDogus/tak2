@@ -3,6 +3,7 @@
 #include "game/impact.h"
 #include "game/offset.h"
 #include "game/rigid_body.h"
+#include "game/surface_pairs.h"
 
 extern "C" {
 extern char RigidBodyInterface__vtable[];         // vtable of RigidBodyInterface

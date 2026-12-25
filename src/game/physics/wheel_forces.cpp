@@ -7,6 +7,8 @@
 #include "game/effect.h"
 #include "game/offset.h"
 #include "game/rigid_body.h"
+#include "game/surface_pairs.h"
+#include "game/surface_types.h"
 #include "game/vehicle.h"
 
 extern "C" const char WheelSurfaceTable__vtable[];   // vtable of WheelSurfaceTable

@@ -11,6 +11,8 @@
 #include "game/path.h"
 #include "game/query.h"
 #include "game/sound.h"
+#include "game/surface_pairs.h"
+#include "game/surface_types.h"
 #include "game/water.h"
 #include "game/world.h"
 

@@ -9,6 +9,7 @@
 #include "game/query.h"
 #include "game/script.h"
 #include "game/simple.h"
+#include "game/surface_types.h"
 #include "game/variables.h"
 #include "game/world.h"
 #include "game/inline/helpers.h"

@@ -6,6 +6,8 @@
 #include "math/mtx.h"
 #include "game/check.h"
 #include "game/collision.h"
+#include "game/surface_pairs.h"
+#include "game/surface_types.h"
 
 struct Bone;
 class ActorInterface;

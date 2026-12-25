@@ -1,6 +1,7 @@
 // Manager of the water pools (gSplashes): loads the pools of a level and passes on what happens to one of them.
 #include "game/functions.h"
 #include "game/camera.h"
+#include "game/effect.h"
 #include "game/engine.h"
 #include "game/files.h"
 #include "game/variables.h"

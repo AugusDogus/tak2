@@ -5,6 +5,7 @@
 #include "game/devices.h"
 #include "game/floating_body.h"
 #include "game/offset.h"
+#include "game/tuning.h"
 #include "game/variables.h"
 
 extern "C" {

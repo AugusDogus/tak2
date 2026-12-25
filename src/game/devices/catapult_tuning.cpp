@@ -1,5 +1,7 @@
 // The settings of the catapult: default values, the settings file, and the surface types they name.
 #include "game/functions.h"
+#include "game/surface_pairs.h"
+#include "game/surface_types.h"
 #include "game/variables.h"
 #include "game/vehicle.h"
 

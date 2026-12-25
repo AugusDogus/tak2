@@ -3,6 +3,8 @@
 #include "game/avatar.h"
 #include "game/collision.h"
 #include "game/engine.h"
+#include "game/surface_pairs.h"
+#include "game/surface_types.h"
 
 extern "C" {
 // Script method: a new box from the script stack, bottom, top, half width and front (the back is the same). It is used at once.

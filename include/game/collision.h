@@ -332,6 +332,81 @@ enum CollisionReport {
     kReportTouch = 3        // they touch, a Touch was made
 };
 
+// ---- Contacts ----
+
+struct PooledListChunk;
+
+// Two entities that touch, with their touching shapes, vtable 0x8037FE78.
+struct Contact : PooledObject {
+    GP(CStageEntity) a;         // 0x14: the entity that asked
+    GP(CStageEntity) b;         // 0x18
+    GP(Touch) touches;          // 0x1C
+    GP(PooledListChunk) list;   // 0x20
+    GP(Contact) prev;           // 0x24
+    GP(Contact) next;           // 0x28
+    GP(Contact) chain;          // 0x2C: next contact of the same two entities (ProtagonistSubgroup__ChainPairContacts)
+    S32 owned;                  // 0x30: deleted with the list
+
+    Contact(MarkPool* p) : PooledObject(p)
+    {
+        a = 0;
+        b = 0;
+        touches = 0;
+        list = 0;
+        prev = 0;
+        next = 0;
+        owned = 0;
+    }
+    void Add(Touch* t, int own);
+    virtual ~Contact();         // 0x80237ED8
+
+    // The first contact of a query result.
+    static Contact* First(const PooledListChunk* list);
+};
+SIZE_CHECK(Contact, 0x34);
+OFFSET_CHECK(Contact, touches, 0x1C);
+OFFSET_CHECK(Contact, next, 0x28);
+OFFSET_CHECK(Contact, owned, 0x30);
+
+// Two shapes that touch, vtable 0x8037FE60. Holds the pair.
+struct Touch : PooledObject {
+    GP(CollisionShape) a;       // 0x14
+    GP(CollisionShape) b;       // 0x18: of the static boxes a StaticBox
+    GP(CollisionPair) pair;     // 0x1C
+    GP(Contact) contact;        // 0x20
+    GP(Touch) prev;             // 0x24
+    GP(Touch) next;             // 0x28
+    S32 ownsPair;               // 0x2C
+    S32 owned;                  // 0x30: deleted with the contact
+
+    Touch(MarkPool* p, CollisionShape* x, CollisionShape* y, CollisionPair* q, int own) : PooledObject(p)
+    {
+        a = x;
+        b = y;
+        pair = q;
+        contact = 0;
+        prev = 0;
+        next = 0;
+        ownsPair = own;
+        owned = 0;
+    }
+    bool Is(const CollisionPair* p) const { return pair == p; }
+    virtual ~Touch();           // 0x80237DAC
+};
+SIZE_CHECK(Touch, 0x34);
+OFFSET_CHECK(Touch, pair, 0x1C);
+OFFSET_CHECK(Touch, owned, 0x30);
+
+inline void Contact::Add(Touch* t, int own)
+{
+    Touch* h = touches;
+    t->contact = this;
+    t->prev = 0;
+    t->next = h;
+    t->owned = own;
+    touches = t;
+}
+
 // The interface of an entity with one shape, vtable 0x80344E68 (descriptive name).
 class SingleShapeInterface : public CollisionInterface {
 public:
@@ -342,6 +417,43 @@ public:
     virtual void* GetCollisionShape() { return shape; }            // slot 0, 0x80003EC0
 };
 SIZE_CHECK(SingleShapeInterface, 8);
+
+// Result of a query: the contacts found (name from the class evidence, descriptive). Its destructor deletes the owned ones.
+struct PooledListChunk : PooledObject {
+    GP(Contact) items;          // 0x14
+    PooledListChunk(MarkPool* p) : PooledObject(p)
+    {
+        items = 0;
+    }
+    void Add(Contact* n, int own);
+    virtual ~PooledListChunk(); // slot 0, 0x80003EC8, vtable 0x80344E50
+};
+SIZE_CHECK(PooledListChunk, 0x18);
+
+inline Contact* Contact::First(const PooledListChunk* list) { return list->items; }
+inline void PooledListChunk::Add(Contact* n, int own)
+{
+    Contact* head = items;
+    n->list = this;
+    n->prev = 0;
+    n->next = head;
+    n->owned = own;
+    items = n;
+}
+
+// Deletes the contacts that belong to the list.
+inline PooledListChunk::~PooledListChunk()
+{
+    while (items) {
+        Contact* c = items;
+        if (c->owned) {
+            items = c->next;
+            if (c) PoolDelete(c);
+        } else {
+            items = c->next;
+        }
+    }
+}
 
 // ---- Pairs of shapes ----
 
@@ -1092,115 +1204,6 @@ struct StackObbObbPair : StackObbObbPairBase {
 SIZE_CHECK(StackObbObbPair, sizeof(ObbObbPair));
 OFFSET_CHECK(StackObbObbPair, points, 0x178);
 
-// ---- Contacts ----
-
-// Two shapes that touch, vtable 0x8037FE60. Holds the pair.
-struct Touch : PooledObject {
-    GP(CollisionShape) a;       // 0x14
-    GP(CollisionShape) b;       // 0x18: of the static boxes a StaticBox
-    GP(CollisionPair) pair;     // 0x1C
-    GP(Contact) contact;        // 0x20
-    GP(Touch) prev;             // 0x24
-    GP(Touch) next;             // 0x28
-    S32 ownsPair;               // 0x2C
-    S32 owned;                  // 0x30: deleted with the contact
-
-    Touch(MarkPool* p, CollisionShape* x, CollisionShape* y, CollisionPair* q, int own) : PooledObject(p)
-    {
-        a = x;
-        b = y;
-        pair = q;
-        contact = 0;
-        prev = 0;
-        next = 0;
-        ownsPair = own;
-        owned = 0;
-    }
-    bool Is(const CollisionPair* p) const { return pair == p; }
-    virtual ~Touch();           // 0x80237DAC
-};
-SIZE_CHECK(Touch, 0x34);
-OFFSET_CHECK(Touch, pair, 0x1C);
-OFFSET_CHECK(Touch, owned, 0x30);
-
-struct Contact;
-
-// Result of a query: the contacts found (name from the class evidence, descriptive). Its destructor deletes the owned ones.
-struct PooledListChunk : PooledObject {
-    GP(Contact) items;          // 0x14
-    PooledListChunk(MarkPool* p) : PooledObject(p)
-    {
-        items = 0;
-    }
-    void Add(Contact* n, int own);
-    virtual ~PooledListChunk(); // slot 0, 0x80003EC8, vtable 0x80344E50
-};
-SIZE_CHECK(PooledListChunk, 0x18);
-
-// Two entities that touch, with their touching shapes, vtable 0x8037FE78.
-struct Contact : PooledObject {
-    GP(CStageEntity) a;         // 0x14: the entity that asked
-    GP(CStageEntity) b;         // 0x18
-    GP(Touch) touches;          // 0x1C
-    GP(PooledListChunk) list;   // 0x20
-    GP(Contact) prev;           // 0x24
-    GP(Contact) next;           // 0x28
-    GP(Contact) chain;          // 0x2C: next contact of the same two entities (ProtagonistSubgroup__ChainPairContacts)
-    S32 owned;                  // 0x30: deleted with the list
-
-    Contact(MarkPool* p) : PooledObject(p)
-    {
-        a = 0;
-        b = 0;
-        touches = 0;
-        list = 0;
-        prev = 0;
-        next = 0;
-        owned = 0;
-    }
-    void Add(Touch* t, int own)
-    {
-        Touch* h = touches;
-        t->contact = this;
-        t->prev = 0;
-        t->next = h;
-        t->owned = own;
-        touches = t;
-    }
-    virtual ~Contact();         // 0x80237ED8
-
-    // The first contact of a query result.
-    static Contact* First(const PooledListChunk* list) { return list->items; }
-};
-SIZE_CHECK(Contact, 0x34);
-OFFSET_CHECK(Contact, touches, 0x1C);
-OFFSET_CHECK(Contact, next, 0x28);
-OFFSET_CHECK(Contact, owned, 0x30);
-
-inline void PooledListChunk::Add(Contact* n, int own)
-{
-    Contact* head = items;
-    n->list = this;
-    n->prev = 0;
-    n->next = head;
-    n->owned = own;
-    items = n;
-}
-
-// Deletes the contacts that belong to the list.
-inline PooledListChunk::~PooledListChunk()
-{
-    while (items) {
-        Contact* c = items;
-        if (c->owned) {
-            items = c->next;
-            if (c) PoolDelete(c);
-        } else {
-            items = c->next;
-        }
-    }
-}
-
 // ---- Quadtree of the moving entities ----
 
 struct SpatialNode;
@@ -1421,264 +1424,5 @@ public:
     virtual CollisionInterface* NextChild();               // slot 3, CollisionVolumeSet__Next
 };
 SIZE_CHECK(CollisionVolumeSet, 0x18);
-
-// ---- Surface types and tables ----
-
-// List of names, base of the *.tbl loaders, vtable 0x8037B960.
-class NameTable {
-public:
-    S32 count;
-    // vtable pointer at 0x04
-    virtual const char* GetEntryName(int i) = 0;        // slot 0
-    virtual int FormatHeader(char* buf, int size);      // slot 1, 0x801D58DC
-    virtual const char* FormatRow(int i, char* buf, int size);  // slot 2, 0x801D58E4
-};
-SIZE_CHECK(NameTable, 8);
-
-// Names from the lines of a file, tables\WhlType.tbl and tables\AvaType.tbl, vtable 0x8037B938.
-class SurfaceTypeTable : public NameTable {
-public:
-    struct Entry {
-        GP(char) name;
-        S32 unk_04;
-    };
-    GP(Entry) entries;          // 0x08
-
-    SurfaceTypeTable() asm("NameList__Construct");
-    virtual const char* GetEntryName(int i);            // NameList__GetEntryName
-};
-SIZE_CHECK(SurfaceTypeTable, 0xC);
-
-// The surface types of the level, vtable 0x80381058 (named after CSurfaceTable__FindType). Names come from the level
-// file and from a text file with entries name:state.
-class CSurfaceTable : public NameTable {
-public:
-    struct Entry {
-        GP(char) name;
-        S32 fromFile;           // 0x04: not in the level file
-        S32 kinetic;            // 0x08: the state; only these are rows of the pair table
-        S32 fixed;              // 0x0C: the state was given in the file
-    };
-    S32 kineticCount;           // 0x08
-    GP(Entry) entries;          // 0x0C
-    S32 maxLength;              // 0x10: longest name
-
-    CSurfaceTable() asm("SurfaceType__Construct");
-    virtual const char* GetEntryName(int i);            // SurfaceType__GetEntryName
-    virtual int FormatHeader(char* buf, int size);      // SurfaceType__FormatHeader
-    virtual const char* FormatRow(int i, char* buf, int size);  // SurfaceType__FormatRow
-};
-SIZE_CHECK(CSurfaceTable, 0x14);
-OFFSET_CHECK(CSurfaceTable, entries, 0xC);
-
-class SurfacePairTable;
-
-// One property set of a pair table, vtable 0x8037B8C0. It has one cell for every pair.
-class SurfaceRecord {
-public:
-    GP(SurfacePairTable) table; // 0x00
-    GP(SurfaceRecord) next;     // 0x04
-    // vtable pointer at 0x08
-
-    SurfaceRecord() { table = 0; next = 0; }
-    virtual ~SurfaceRecord();                                   // slot 0, 0x801CEC4C
-    virtual void AllocateCells(int count) = 0;                  // slot 1
-    virtual int ReadProperty(const char* name, int pair) = 0;   // slot 2, 0 if the name is not one of its own
-    virtual void WriteProperties(int pair) = 0;                 // slot 3
-    virtual void FreeCells() = 0;                               // slot 4
-};
-SIZE_CHECK(SurfaceRecord, 0xC);
-
-// Table for pairs of surface types, a *.tbd file, vtable 0x8037B8F8.
-class SurfacePairTable {
-public:
-    S32 pairCount;              // 0x00
-    GP(SurfaceRecord) records;  // 0x04
-    TableReader reader;         // 0x08
-    GP(File) output;            // 0x0C
-    // vtable pointer at 0x10
-
-    SurfacePairTable() asm("TableSet__Construct");
-    virtual ~SurfacePairTable();                                // slot 0, 0x801CE5E8
-    virtual void Clear();                                       // slot 1, 0x801CE640
-    virtual int FindRow(const char* name) = 0;                  // slot 2
-    virtual int FindColumn(const char* name) = 0;               // slot 3
-    virtual int GetPair(int row, int column) = 0;               // slot 4, -1 if there is none
-    virtual int GetPairNames(int pair, const char** row, const char** column) = 0;  // slot 5
-};
-SIZE_CHECK(SurfacePairTable, 0x14);
-OFFSET_CHECK(SurfacePairTable, output, 0xC);
-
-// Table of the pairs of level surface types (each pair once), vtable 0x803810A8, tables\SurfSurf.tbd.
-class SurfacePairMap : public SurfacePairTable {
-public:
-    GP(CSurfaceTable) types;    // 0x14
-    S32 rowCount;               // 0x18: kinetic types, they are the first rows and columns
-    S32 columnCount;            // 0x1C: all types
-    GP(S32) toIndex;            // 0x20: type to row or column
-    GP(S32) toType;             // 0x24
-
-    SurfacePairMap() asm("SurfacePairMap__Construct");
-    virtual ~SurfacePairMap();
-    virtual void Clear();                                       // SurfacePairMap__Clear
-    virtual int FindRow(const char* name);
-    virtual int FindColumn(const char* name);
-    virtual int GetPair(int row, int column);
-    virtual int GetPairNames(int pair, const char** row, const char** column);
-    int GetCompactPairIndex(int a, int b) asm("SurfacePairMap__GetCompactPairIndex");
-    // The same inline: the number of the pair of two indices, -1 if neither is a row.
-    int GetCompactPair(int a, int b) const
-    {
-        if (a > b) {
-            int t = a;
-            a = b;
-            b = t;
-        }
-        if (a >= rowCount) return -1;
-        return b + ((a * ((columnCount << 1) - a - 1)) >> 1);
-    }
-};
-SIZE_CHECK(SurfacePairMap, 0x28);
-
-// Table with a type list each for rows and columns; the wheel and the avatar table are such (vtables 0x803665F0, 0x8036A8A8).
-class SurfaceTable : public SurfacePairTable {
-public:
-    GP(NameTable) rowTypes;     // 0x14
-    GP(NameTable) columnTypes;  // 0x18
-    S32 rowCount;               // 0x1C
-    S32 columnCount;            // 0x20
-};
-SIZE_CHECK(SurfaceTable, 0x24);
-OFFSET_CHECK(SurfaceTable, rowCount, 0x1C);
-
-// Editor side of a surface record: a table of cells of type T with row and column names (descriptive name). Some slots
-// are not declared with their arguments because no caller is known.
-template <class T> class RecordTableBase {
-public:
-    // vtable pointer at 0x00
-    virtual void GetCellOf(int row, int column, T* out) = 0;        // slot 0
-    virtual void SetCellOf(int row, int column, const T* v) = 0;    // slot 1
-    virtual int Save(const char* name);                             // slot 2
-    virtual int Load(const char* name);                             // slot 3
-    virtual int AddName(const char* name, int isRow);               // slot 4
-    virtual int Apply(void* edit);                                  // slot 5
-    virtual ~RecordTableBase();                                     // slot 6
-    virtual T* GetCell(int row, int column);                        // slot 7
-    virtual const char* GetTypeName() = 0;                          // slot 8
-    virtual int GetVersion() = 0;                                   // slot 9
-    virtual void Refresh();                                         // slot 10
-    virtual void OnChanged();                                 // slot 11
-    virtual void OnFirstChange() = 0;                             // slot 12
-    virtual int Read(void* file, void* cell, int size, int version);    // slot 13, one cell of a file with this version
-};
-template <class T> class RecordTable : public RecordTableBase<T> {
-public:
-    GP(T) cells;                // 0x04
-    S32 rowCount;               // 0x08
-    S32 columnCount;            // 0x0C
-    GP(GP(char)) rowNames;      // 0x10
-    GP(GP(char)) columnNames;   // 0x14
-    GP(char) path;              // 0x18
-    S32 ready;                  // 0x1C
-};
-
-// Record of a pair table with cells of type T.
-template <class T> class SurfaceRecordOf : public SurfaceRecord, public RecordTable<T> {
-public:
-    GP(T) properties;           // 0x2C: one for every pair
-};
-
-// What happens between two surfaces, tables\SurfSurf.tbd (field names original, record type "SurfSurf").
-struct SurfacePair {
-    S32 collisionType;
-    F32 cor;                    // coefficient of restitution
-    F32 cog;
-};
-SIZE_CHECK(SurfacePair, 0xC);
-
-// Vtables 0x803795A0 and, for the table side, 0x80379520.
-class SurfSurfRecord : public SurfaceRecordOf<SurfacePair> {
-public:
-    virtual ~SurfSurfRecord();                                  // 0x801B499C
-    virtual void AllocateCells(int count);                      // SurfSurf__AllocateCells
-    virtual int ReadProperty(const char* name, int pair);       // SurfSurf__ReadProperty
-    virtual void WriteProperties(int pair);                     // SurfSurf__WriteProperties
-    virtual void FreeCells();                                   // 0x801B4D40
-    virtual void GetCellOf(int row, int column, SurfacePair* out);      // SurfSurf__GetPairProperties
-    virtual void SetCellOf(int row, int column, const SurfacePair* v);  // SurfSurf__SetPairProperties
-    virtual int Save(const char* name);                         // 0x801B507C
-    virtual int AddName(const char* name, int isRow);           // 0x801B5074
-    virtual const char* GetTypeName();                          // 0x801B5F1C, "SurfSurf"
-    virtual int GetVersion();                                   // 0x801B5F28
-    virtual void OnFirstChange();                             // 0x801B4FA8
-};
-SIZE_CHECK(SurfSurfRecord, 0x30);
-
-// Particles of an impact, as the editor side of the table holds them (field name original).
-struct CollPart {
-    S32 effectID;
-};
-
-// Vtables 0x8038B2D8 and, for the table side, 0x8038B258. tables\SurfSurf.tbd, record type "CollPart".
-class CollPartRecord : public SurfaceRecord, public RecordTable<CollPart> {
-public:
-    GP(U16) effectIDs;                      // 0x2C, one for every pair, 0xFFFF for none
-
-    virtual ~CollPartRecord();
-    virtual void AllocateCells(int count);
-    virtual int ReadProperty(const char* name, int pair);
-    virtual void WriteProperties(int pair);
-    virtual void FreeCells();
-    virtual void GetCellOf(int row, int column, CollPart* out);
-    virtual void SetCellOf(int row, int column, const CollPart* v);
-    virtual int Save(const char* name);
-    virtual int AddName(const char* name, int isRow);
-    virtual const char* GetTypeName();                          // 0x80307DEC, "CollPart"
-    virtual int GetVersion();                                   // 0x80307DF8
-    virtual void OnFirstChange();
-};
-SIZE_CHECK(CollPartRecord, 0x30);
-
-// How an avatar moves on a surface, tables\AvaSurf.tbd (field names original, record type "AvaSurf").
-struct AvatarSurface {
-    F32 staticCOF;
-    F32 dynamicCOF;             // 0x04
-    F32 maxTurnRate;            // 0x08
-    F32 turnTimeConstant;       // 0x0C
-    F32 turnDampingFactor;      // 0x10
-    F32 maxSpeed;               // 0x14
-    F32 speedTimeConstant;      // 0x18
-    F32 escapeVelocity;         // 0x1C
-    F32 initialJumpThrust;      // 0x20
-    S32 footEffectID;           // 0x24
-    S32 fallEffectID;           // 0x28
-};
-SIZE_CHECK(AvatarSurface, 0x2C);
-
-// Vtables 0x8036ADD0 and, for the table side, 0x8036AD50.
-class AvatarSurfaceRecord : public SurfaceRecordOf<AvatarSurface> {
-public:
-    virtual ~AvatarSurfaceRecord();                             // AvatarSurfaceRecord__dtor
-    virtual void AllocateCells(int count);                      // 0x80149E30
-    virtual int ReadProperty(const char* name, int pair);       // 0x80149F3C
-    virtual void WriteProperties(int pair);                     // 0x8014A410
-    virtual void FreeCells();                                   // 0x8014A6CC
-    virtual void GetCellOf(int row, int column, AvatarSurface* out);        // 0x8014A714
-    virtual void SetCellOf(int row, int column, const AvatarSurface* v);    // AvaSurf__SetPairProperties
-    virtual int Save(const char* name);                         // AvaSurf__Save
-    virtual int AddName(const char* name, int isRow);           // AvaSurf__AddName
-    virtual const char* GetTypeName();                          // AvaSurf__GetTypeName, "AvaSurf"
-    virtual int GetVersion();                                   // AvaSurf__GetVersion
-    virtual void OnFirstChange();                             // 0x8014A710
-};
-SIZE_CHECK(AvatarSurfaceRecord, 0x30);
-
-extern "C" {
-extern GP(CSurfaceTable) gSurfaces;             // the types of the level
-extern GP(SurfacePairMap) gSurfaceMaterials;    // the pairs of these types
-extern SurfSurfRecord gSurfSurfRecord;             // its SurfSurf record
-extern GP(AvatarSurfaceRecord) gAvatarSurfaces;    // how the avatar moves on each pair of avatar and level surface
-extern CollPartRecord gCollPartRecord;             // its CollPart record
-}
 
 #endif

@@ -4,6 +4,7 @@
 #include "game/avatar_modes.h"
 #include "game/collision.h"
 #include "game/devices.h"
+#include "game/surface_pairs.h"
 
 // Script functions, with the type of the object they are registered with.
 extern "C" {

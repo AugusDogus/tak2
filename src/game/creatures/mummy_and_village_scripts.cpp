@@ -4,6 +4,7 @@
 #include "game/floater.h"
 #include "game/pickups.h"
 #include "game/script.h"
+#include "game/tuning.h"
 #include "game/variables.h"
 #include "game/weapons.h"
 #include "game/world.h"

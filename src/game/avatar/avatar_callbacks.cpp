@@ -5,6 +5,7 @@
 #include "game/collision.h"
 #include "game/functor.h"
 #include "game/query.h"
+#include "game/surface_pairs.h"
 
 // Stores a value, which is then valid.
 template <class T, class V> static inline void SetValue(LazyValue<T, V>* self, const void* v) {

@@ -5,8 +5,8 @@
 #include "game/collision.h"
 #include "game/functions.h"
 #include "game/pool.h"
+#include "game/inline/placement_new.h"
 
-inline void* operator new(unsigned, void* p) { return p; }
 
 extern "C" {
 int SpatialTree__InsertEntry(SpatialNode* node, NodePool<SpatialNode>* pool, float minArea, SpatialEntry* entry);

@@ -15,6 +15,7 @@
 #include "game/rigid_body.h"
 #include "game/script.h"
 #include "game/sound.h"
+#include "game/surface_types.h"
 #include "game/vehicle.h"
 #include "game/weapons.h"
 #include "game/world.h"

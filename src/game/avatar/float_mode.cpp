@@ -7,6 +7,7 @@
 #include "game/level.h"
 #include "game/path.h"
 #include "game/query.h"
+#include "game/surface_types.h"
 #include "game/world.h"
 #include "math/geom.h"
 #include "game/inline/avatar_helpers.h"

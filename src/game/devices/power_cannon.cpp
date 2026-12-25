@@ -8,6 +8,7 @@
 #include "game/level.h"
 #include "game/model.h"
 #include "game/script.h"
+#include "game/surface_types.h"
 #include "game/world.h"
 #include "math/geom.h"
 #include "game/weapons.h"

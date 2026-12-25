@@ -1,4 +1,5 @@
 // DynamicBoneChain: creation, the link to the bones of an instance, its tunables, and the reset to the pose of the bones.
+#include "game/chain_params.h"
 #include "game/functions.h"
 #include "game/chain.h"
 #include "game/offset.h"

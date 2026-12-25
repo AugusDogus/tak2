@@ -8,6 +8,7 @@
 #include "game/files.h"
 #include "game/model.h"
 #include "game/path.h"
+#include "game/surface_types.h"
 
 // Events that the throne sends.
 enum {

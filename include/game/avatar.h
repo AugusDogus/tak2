@@ -13,6 +13,8 @@
 #include "game/functor.h"
 #include "game/ring.h"
 #include "game/sound.h"
+#include "game/surface_pairs.h"
+#include "game/surface_types.h"
 #include "game/text.h"
 #include "game/water.h"
 #include "game/weapons.h"

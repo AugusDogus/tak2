@@ -4,6 +4,8 @@
 #include "game/collision.h"
 #include "game/files.h"
 #include "game/offset.h"
+#include "game/surface_pairs.h"
+#include "game/surface_types.h"
 #include "game/world.h"
 
 // State of a surface type in the text file, "name:static" or "name:dynamic".

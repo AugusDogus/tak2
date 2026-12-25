@@ -5,6 +5,7 @@
 #include "game/impact.h"
 #include "game/offset.h"
 #include "game/record_table.h"
+#include "game/surface_pairs.h"
 
 extern "C" {
 extern char SurfaceRecord__vtable[];     // vtable of SurfaceRecord

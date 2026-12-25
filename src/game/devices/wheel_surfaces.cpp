@@ -1,6 +1,7 @@
 // The two property sets of the tyre table (tables\WhlSurf.tbd): friction, and the spray of a tread on a surface.
 #include "game/functions.h"
 #include "game/offset.h"
+#include "game/surface_pairs.h"
 #include "game/vehicle.h"
 
 extern "C" {

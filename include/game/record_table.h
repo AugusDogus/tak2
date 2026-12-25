@@ -9,6 +9,7 @@
 #include "game/files.h"
 #include "game/functions.h"
 #include "game/offset.h"
+#include "game/surface_pairs.h"
 
 // Argument of RecordTableBase::Apply: the new contents for the cells of one row or one column.
 template <class T> struct RecordEdit {

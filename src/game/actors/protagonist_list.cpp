@@ -25,15 +25,12 @@ static inline int IsAsleep(const CSimple* actor)
     if (actor->skipScatterUpdate || !actor->envActive) asleep = 1;
     return asleep;
 }
-// CProtagonist with the arguments that slots 25 and 28 get here: the first none, the second the rest of the frame.
+// CProtagonist with the arguments that slot 25 gets here: none.
 class SteppedActor : public CActor {
 public:
     SteppedActor(const TypeId& id);
     virtual void Animate(int force);
     virtual void BeginStep();               // slot 25
-    virtual void Move(F32 dt);              // slot 26
-    virtual void EndStep(F32 dt);           // slot 27
-    virtual void GiveUp(F32 rest);          // slot 28
 };
 static inline SteppedActor* Stepped(CProtagonist* actor) { return (SteppedActor*)(CActor*)actor; }
 // An inline: written out, the code comes out different.
@@ -77,7 +74,7 @@ void ProtagonistList::Advance()
                 if (hi - lo <= 0.01f) {
                     SetStepping(actor, 0);
                     actor->EndStep(dt);
-                    Stepped(actor)->GiveUp(end - t);
+                    actor->GiveUpStep(end - t);
                     return;
                 }
                 if (result & kResolvedTooFar) hi = t;

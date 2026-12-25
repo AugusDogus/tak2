@@ -2,6 +2,7 @@
 #include "game/functions.h"
 #include "math/geom.h"
 #include "game/path.h"
+#include "game/string.h"
 #include "game/variables.h"
 
 extern "C" {

@@ -6,6 +6,7 @@
 #include "game/events.h"
 #include "game/query.h"
 #include "game/simple.h"
+#include "game/surface_types.h"
 #include "math/geom.h"
 #include "game/inline/avatar_helpers.h"
 

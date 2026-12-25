@@ -7363,7 +7363,7 @@ void DynamicBoneChain__CollideAllWithBoxes(DynamicBoneChain* self, Colliders* co
 void CProtagonist__BeginStep(CProtagonist* self, float dt);
 void CProtagonist__MoveStep(CProtagonist* self, float dt);
 void CProtagonist__EndStep(CProtagonist* self, float dt);
-void CProtagonist__SkipRest(CProtagonist* self);
+void CProtagonist__SkipRest(CProtagonist* self, F32 rest);
 int CProtagonist__GetPushHint(CProtagonist* self, CActor* other);
 int CProtagonist__ResolveContactForBoth(CProtagonist* self, CActor* other, Contact* contact, U32* mine, U32* theirs);
 int CProtagonist__ResolveContact(CProtagonist* self, CActor* other, Contact* contact, int arg);

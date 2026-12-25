@@ -4,6 +4,7 @@
 #include "game/offset.h"
 #include "game/record_table.h"
 #include "game/rigid_body.h"
+#include "game/surface_pairs.h"
 
 typedef RecordTable<SurfacePair> SurfacePairGrid;
 

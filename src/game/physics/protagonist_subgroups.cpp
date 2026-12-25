@@ -3,6 +3,7 @@
 #include "game/collision.h"
 #include "game/engine.h"
 #include "game/rigid_body.h"
+#include "game/surface_types.h"
 #include "game/world.h"
 
 // How many nodes of a queue were in a subgroup before.

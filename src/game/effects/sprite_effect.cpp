@@ -1,6 +1,7 @@
 // SpriteEffect: three layers of sprites on the surface of a water pool, with the settings of a file watere%d.var.
 #include "game/functions.h"
 #include "game/effect.h"
+#include "game/tuning.h"
 #include "game/variables.h"
 #include "game/water.h"
 

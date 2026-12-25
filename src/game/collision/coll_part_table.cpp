@@ -4,6 +4,7 @@
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/record_table.h"
+#include "game/surface_pairs.h"
 #include "game/water.h"
 
 typedef RecordTable<U16> CollPartGrid;

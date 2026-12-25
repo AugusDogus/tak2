@@ -7,6 +7,7 @@
 #include "game/query.h"
 #include "game/script.h"
 #include "game/snowboard.h"
+#include "game/surface_pairs.h"
 #include "game/inline/helpers.h"
 
 extern "C" {

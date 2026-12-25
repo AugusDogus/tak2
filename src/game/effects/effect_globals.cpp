@@ -5,6 +5,7 @@
 #include "game/offset.h"
 #include "game/ring.h"
 #include "game/screen_ripples.h"
+#include "game/surface_pairs.h"
 #include "game/water.h"
 #include "game/inline/placement_new.h"
 

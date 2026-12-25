@@ -2,6 +2,7 @@
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/collision.h"
+#include "game/surface_pairs.h"
 
 extern "C" {
 // Slot 1: sets the properties of a pair of surface types.

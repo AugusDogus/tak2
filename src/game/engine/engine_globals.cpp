@@ -4,6 +4,7 @@
 #include "game/collision.h"
 #include "game/events.h"
 #include "game/files.h"
+#include "game/surface_types.h"
 #include "game/variables.h"
 
 // Class that only BufferOwner__dtor deletes; the game never creates one. Vtable 0x8037B9A0, descriptive name.

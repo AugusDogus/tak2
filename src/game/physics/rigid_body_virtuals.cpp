@@ -2,6 +2,7 @@
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/rigid_body.h"
+#include "game/surface_pairs.h"
 #include "math/geom.h"
 
 CRigidBody::~CRigidBody() {}

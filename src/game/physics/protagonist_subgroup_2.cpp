@@ -20,13 +20,11 @@ enum {
     kStepTooLong = 2
 };
 
-// CProtagonist with the parameters that the subgroup passes: no time to slot 25, the rest of the frame to slot 28.
+// CProtagonist with the parameters that the subgroup passes: no time to slot 25.
 struct SteppedActor {
     char pad[0x30];
     VS8(a) VS8(b) VS8(c) VS1(d)
     virtual void Begin();
-    VS2(e)
-    virtual void SkipRest(float dt);
 };
 
 static inline CProtagonist* ActorOf(ActorListNode* node) { return (CProtagonist*)(CActor*)node->actor; }
@@ -77,7 +75,7 @@ void ProtagonistSubgroup::Advance()
                 float rest = end - t;
                 for (n = head; n; n = n->next) ActorOf(n)->stepping = 0;
                 for (n = head; n; n = n->next) ActorOf(n)->EndStep(dt);
-                for (n = head; n; n = n->next) ((SteppedActor*)ActorOf(n))->SkipRest(rest);
+                for (n = head; n; n = n->next) ActorOf(n)->GiveUpStep(rest);
                 return;
             }
             if (result == kStepTooLong) hi = t;

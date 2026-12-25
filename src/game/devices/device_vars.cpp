@@ -4,6 +4,8 @@
 #include "game/collision.h"
 #include "game/devices.h"
 #include "game/effect.h"
+#include "game/surface_pairs.h"
+#include "game/tuning.h"
 #include "game/variables.h"
 #include "game/vehicle.h"
 #include "math/geom.h"

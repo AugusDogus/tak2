@@ -1,6 +1,7 @@
 #ifndef GAME_INLINE_CAMERA_H
 #define GAME_INLINE_CAMERA_H
 #include "game/camera.h"
+#include "game/surface_types.h"
 
 extern "C" int FindCameraSurface(CSurfaceTable* types, const char* name, int none) asm("CSurfaceTable__FindType");
 

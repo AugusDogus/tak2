@@ -12,6 +12,7 @@
 #include "game/light.h"
 #include "game/model.h"
 #include "game/path.h"
+#include "game/surface_pairs.h"
 #include "game/variables.h"
 #include "game/water.h"
 #include "game/world.h"

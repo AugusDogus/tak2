@@ -4,6 +4,8 @@
 #include "game/avatar_modes.h"
 #include "game/collision.h"
 #include "game/events.h"
+#include "game/surface_pairs.h"
+#include "game/surface_types.h"
 #include "game/inline/avatar_helpers.h"
 
 extern "C" {
