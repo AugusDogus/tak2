@@ -10744,7 +10744,9 @@ address	name	origin	evidence
 8038C16C	mask4	library source	
 8038C17C	mask3	library source	
 8038C220	ifiquantlevels8	library source	
+8038D220	ifquantlevels8align	library source	
 8038E260	ifimquantlevels8	library source	
+8038F260	ifmquantlevels8align	library source	
 80390300	patterns	library source	
 80390700	VarBitsLensalign	library source	n100f, bink/src/sdk/varbits.c
 80390740	VarBitsLens	library source	n100f, bink/src/sdk/varbits.c
@@ -10909,6 +10911,7 @@ address	name	origin	evidence
 803A3720	waitmsg	library source	
 803A3740	versionmsg	library source	
 803A3764	__SN_Libsn_version	library source	
+803A3768	LinkFiddle	library source	
 803A3770	indebugger	library source	
 803A3778	SN_ISI	library source	
 803A377C	SN_DSI	library source	
@@ -11025,6 +11028,8 @@ address	name	origin	evidence
 803A99F0	ZenkakuToCode	library source	
 803AA380	mtxUnit	library source	
 803AA468	__AXSrcCycles	library source	
+803AA47C	__AXMainMixCycles	library source	
+803AA4BC	__AXAuxMixCycles	library source	
 803AA540	__AXCompressorTable	library source	
 803ABF80	axDspSlave	library source	
 803ADE50	__MIXVolumeTable	library source	
@@ -11032,11 +11037,29 @@ address	name	origin	evidence
 803AEC48	LatencyTable	library source	
 803AEC80	CardData	library source	
 803AF2F0	GXNtsc240Ds	library source	
+803AF32C	GXNtsc240DsAa	library source	
+803AF368	GXNtsc240Int	library source	
+803AF3A4	GXNtsc240IntAa	library source	
 803AF3E0	GXNtsc480IntDf	library source	
+803AF41C	GXNtsc480Int	library source	
+803AF458	GXNtsc480IntAa	library source	
+803AF494	GXNtsc480Prog	library source	
 803AF638	GXMpal480IntDf	library source	
+803AF674	GXMpal480Int	library source	
+803AF6B0	GXMpal480IntAa	library source	
+803AF6EC	GXPal264Ds	library source	
 803AF7DC	GXPal528IntDf	library source	
+803AF818	GXPal528Int	library source	
+803AF854	GXPal524IntAa	library source	
+803AF890	GXEurgb60Hz240Ds	library source	
 803AF980	GXEurgb60Hz480IntDf	library source	
+803AF9BC	GXEurgb60Hz480Int	library source	
+803AF9F8	GXEurgb60Hz480IntAa	library source	
+803AFA34	GXRmHW	library source	
 803AFDA8	TEVCOpTableST0	library source	
+803AFDBC	TEVCOpTableST1	library source	
+803AFDD0	TEVAOpTableST0	library source	
+803AFDE4	TEVAOpTableST1	library source	
 803B0098	GD2HWFiltConv	library source	
 803B0108	audiomem	library source	
 803B0110	sysopen	library source	
@@ -11803,6 +11826,7 @@ address	name	origin	evidence
 80405A54	__AXFXFree	library source	
 80405A58	__DSPVersion	library source	
 80405A60	__CARDVersion	library source	
+80405A64	__CARDFreq	library source	
 80405A68	__CARDVendorID	library source	
 80405A6A	__CARDPermMask	library source	
 80405A70	next	library source	
@@ -11813,6 +11837,7 @@ address	name	origin	evidence
 80405AB0	GXTexImage2Ids	library source	
 80405AB8	GXTexImage3Ids	library source	
 80405AC0	GXTexTlutIds	library source	
+80405AC8	GX2HWFiltConv	library source	
 80405AE0	GDTexMode0Ids	library source	
 80405AE8	GDTexMode1Ids	library source	
 80405AF0	GDTexImage0Ids	library source	
@@ -12239,6 +12264,9 @@ address	name	origin	evidence
 804064FC	halF	library source	
 80406514	ln2HI	library source	
 8040651C	ln2LO	library source	
+80406524	invln2	library source	
+80406528	P1	library source	
+8040652C	P2	library source	
 80406548	bp	library source	
 80406550	dp_h	library source	
 80406558	dp_l	library source	
@@ -12375,6 +12403,9 @@ address	name	origin	evidence
 80407104	kUnusedMinusOne	descriptive	-1, no code uses it
 80407118	kWaterQuarterFlip	descriptive	bit of the quarter number that changes in each direction
 80407270	__AR_sqrtf_half	library source	
+80407278	__AR_sqrtf_three	library source	
+80407280	__AR_sqrt_half	library source	
+80407288	__AR_sqrt_three	library source	
 80407330	value0_3	library source	
 80407334	value0_6	library source	
 80407338	i2fMagic	library source	
