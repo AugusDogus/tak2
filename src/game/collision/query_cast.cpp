@@ -197,11 +197,11 @@ int OctreeCube__FindSegmentEntry(float margin, const OctreeCube* cube, const Vec
     if (Z(d) > 0.0f) faceZ = cube->center.z - half;
     else faceZ = cube->center.z + half;
     float tx, ty, tz;
-    if (Abs(d.x) < 1e-7f) tx = -kFloatMax;
+    if (Abs(d.x) < 1e-7f) tx = -kInfinity;
     else tx = (faceX - from->x) / d.x;
-    if (Abs(Y(d)) < 1e-7f) ty = -kFloatMax;
+    if (Abs(Y(d)) < 1e-7f) ty = -kInfinity;
     else ty = (faceY - from->y) / Y(d);
-    if (Abs(Z(d)) < 1e-7f) tz = -kFloatMax;
+    if (Abs(Z(d)) < 1e-7f) tz = -kInfinity;
     else tz = (faceZ - from->z) / Z(d);
     // The last of the three planes that the segment reaches
     if (tx > ty) {
@@ -239,11 +239,11 @@ int OctreeCube__FindSegmentExit(float margin, const OctreeCube* cube, const Vec3
     if (Z(d) > 0.0f) faceZ = cube->center.z + half;
     else faceZ = cube->center.z - half;
     float tx, ty, tz;
-    if (Abs(d.x) < 1e-7f) tx = kFloatMax;
+    if (Abs(d.x) < 1e-7f) tx = kInfinity;
     else tx = (faceX - from->x) / d.x;
-    if (Abs(Y(d)) < 1e-7f) ty = kFloatMax;
+    if (Abs(Y(d)) < 1e-7f) ty = kInfinity;
     else ty = (faceY - from->y) / Y(d);
-    if (Abs(Z(d)) < 1e-7f) tz = kFloatMax;
+    if (Abs(Z(d)) < 1e-7f) tz = kInfinity;
     else tz = (faceZ - from->z) / Z(d);
     // The first of the three planes that the segment reaches
     if (tx < ty) {
@@ -290,11 +290,11 @@ int OctreeCube__FindExitFace(const OctreeCube* cube, const Vec3f* from, const Ve
     if (Abs(Z(d)) < 1e-7f) SetZ(d, 0.0f);
     float tx, ty, tz;
     if (d.x != 0.0f) tx = (faceX - from->x) / d.x;
-    else tx = kFloatMax;
+    else tx = kInfinity;
     if (Y(d) != 0.0f) ty = (faceY - from->y) / Y(d);
-    else ty = kFloatMax;
+    else ty = kInfinity;
     if (Z(d) != 0.0f) tz = (faceZ - from->z) / Z(d);
-    else tz = kFloatMax;
+    else tz = kInfinity;
     if (tx < ty) {
         if (tx < tz) {
             if (!upX) return 3;

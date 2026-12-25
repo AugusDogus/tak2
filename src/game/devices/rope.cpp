@@ -499,10 +499,10 @@ RopeCatenaryFunction::RopeCatenaryFunction()
 static inline float ATanh(float x)
 {
     float rest = 1.0f - x * x;
-    if (rest <= 0.0f) return kFloatMax;
+    if (rest <= 0.0f) return kInfinity;
     float root = sqrtf(rest);
     float sum = x + 1.0f;
-    if (IsZero(root, sum)) return kFloatMax;
+    if (IsZero(root, sum)) return kInfinity;
     return logf(sum / root);
 }
 

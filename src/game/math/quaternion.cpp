@@ -241,8 +241,8 @@ const F32 kSqrt2 = 1.41421356f;
 
 static inline float FloatFromBits(int bits) { return *(F32*)&bits; }
 
-const float kFloatMax = FloatFromBits(0x7f800000);
-const float kFloatMin = FloatFromBits(0xff800000);
+const float kInfinity = FloatFromBits(0x7f800000);
+const float kMinusInfinity = FloatFromBits(0xff800000);
 
 // Functions that nothing calls: retail's linker dropped their code and kept their constants. What the code did is a guess.
 extern "C" {

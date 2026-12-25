@@ -590,7 +590,7 @@ S32 gNewAlign = 8;                  // alignment of the next new, then 8 again
 
 static inline int HasMainHeap() {
     int has = 1;
-    if (!gHeapInfo.mainHeap) has = 0;
+    if (!gRuntimeInfo.mainHeap) has = 0;
     return has;
 }
 

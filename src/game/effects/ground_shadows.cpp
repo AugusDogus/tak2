@@ -206,7 +206,7 @@ GroundShadow* GroundShadowMgr__AllocShadow(GroundShadowMgr* self, GroundShadowMo
     shadow->distFadeStart = 0.0f;
     shadow->distFadeScale = 0.0f;
     shadow->mtx.SetIdentity();
-    shadow->mtx.m[3][1] = kFloatMin;
+    shadow->mtx.m[3][1] = kMinusInfinity;
     self->shadows.AddTail(shadow);
     SceneMgr__AttachInstance(shadow, 0, 0);
     return shadow;

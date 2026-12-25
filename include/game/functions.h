@@ -5069,9 +5069,7 @@ int StorageDevice__GetFreeSpace(StorageDevice* self, S32* files, S32* blocks);
 int StorageDevice__GetFreeSpaceInSlot(StorageDevice* self, int slot, S32* files, S32* blocks);
 int StorageDevice__GetCapacity(StorageDevice* self, S32* blocks);
 int StorageDevice__GetCapacityInSlot(StorageDevice* self, int slot, S32* blocks);
-void fn_801AECE0(StorageDevice* self);
 int MemoryCard__BytesToBlocks(MemoryCard* self, int size);
-int fn_801AECF0(MemoryCard* self);
 int MemoryCard__GetFreeSpace(MemoryCard* self, S32* files, S32* blocks);
 int MemoryCard__GetCapacity(MemoryCard* self, S32* blocks);
 int MemoryCard__GetBlockSize(MemoryCard* self);
@@ -10260,5 +10258,7 @@ void Profiler__NextFrame();
 TuningTable* TuningTableList__FindByName(TuningTableList* self, const char* name, int dataSize);
 void Database__OnPoolEmpty();
 char* Database__GetFileNameByRecordId(int id, U16* outType);
+void StorageDevice__UnusedHandler(StorageDevice* self);
+int MemoryCard__ReturnsZero(MemoryCard* self);
 }
 #endif

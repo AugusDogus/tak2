@@ -120,14 +120,14 @@ void DebugOverlay::Draw() {
         statLines[3].SetText(CMenuItem__Printf("Bones Comp/Updt/Rend: %4ld/%4ld/%4ld", gRenderStats.total.bonesComputed,
                                               gRenderStats.total.bonesUpdated, gRenderStats.total.bonesRendered));
         if (gWorld->showHeap) {
-            if (!gHeapInfo.heapBase) {
+            if (!gRuntimeInfo.heapBase) {
                 statLines[2].SetText("Not using Avalanche memory manager");
             } else {
                 S32 freeBytes, freeHandles, usedBytes, usedHandles, highWater;
                 MainHeap__GetStats(&freeBytes, &freeHandles, &usedBytes, &usedHandles);
                 MainHeap__GetLowWaterMark(0, &highWater);
-                statLines[0].SetText(CMenuItem__Printf("Heap:  0x%08x, %d, %d handles", gHeapInfo.heapBase, MainHeap__GetSize(),
-                                                      gHeapInfo.heapHandles));
+                statLines[0].SetText(CMenuItem__Printf("Heap:  0x%08x, %d, %d handles", gRuntimeInfo.heapBase, MainHeap__GetSize(),
+                                                      gRuntimeInfo.heapHandles));
                 statLines[1].SetText(CMenuItem__Printf("Free:  %d bytes, %d handles", freeBytes, freeHandles));
                 statLines[2].SetText(CMenuItem__Printf("Alloc: %d bytes, %d handles", usedBytes, usedHandles));
                 statLines[3].SetText(CMenuItem__Printf("High:  %d bytes (%s)", highWater, MainHeap__IsLowWaterTracked() ? "On" : "Off"));

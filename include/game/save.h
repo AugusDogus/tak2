@@ -105,7 +105,7 @@ struct SavedActor {
     S32 dataSize;         // 0x08
     S32 type;             // 0x0C, actor type id
     U32 kind;             // 0x10
-    S32 anims[4];         // 0x14
+    S32 scriptIds[4];     // 0x14, ts_Thread::source of each thread
     Vec3f pos;            // 0x24
     S32 visibilitySet;    // 0x30, CSimple::visibilitySet
     U16 settingsSize;     // 0x34, bytes of the settings, rounded up to 16

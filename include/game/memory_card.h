@@ -72,7 +72,7 @@ public:
     virtual int SetFileName(const char* fileName) = 0;                                  // slot 17
     virtual char* Alloc(int size) = 0;                                                  // slot 18
     virtual int Free(void* data) = 0;                                                   // slot 19
-    virtual int StorageDevice_v20() = 0;                                                // slot 20
+    virtual int ReturnsZero() = 0;                                                      // slot 20
     virtual int SetComment(const char* comment) { return 0; }                           // slot 21, 0x801AEC88
     virtual int SetCommentInSlot(int slot, const char* comment) { return 0; }           // slot 22, 0x801AEC90
     virtual int GetFreeSpace(S32* files, S32* blocks) { *files = 0; *blocks = 0; return 0; }                        // slot 23, 0x801AEC98
@@ -81,7 +81,7 @@ public:
     virtual int GetCapacityInSlot(int slot, S32* blocks) { *blocks = 0; return 0; }     // slot 26, 0x801AECD0
     virtual int GetBlockSize() = 0;                                                     // slot 27
     virtual int GetFileBlocks(int slot, int size) = 0;                                  // slot 28
-    virtual void StorageDevice_v29() {}                                                 // slot 29, 0x801AECE0
+    virtual void UnusedHandler() {}                                                     // slot 29, 0x801AECE0
 };
 SIZE_CHECK(StorageDevice, 0x10);
 
@@ -166,7 +166,7 @@ public:
     virtual int SetFileName(const char* fileName);                                      // slot 17, 0x801ACEE0
     virtual char* Alloc(int size);                                                      // slot 18, 0x801ACF34
     virtual int Free(void* data);                                                       // slot 19, 0x801AD004
-    virtual int StorageDevice_v20() { return 0; }                                       // slot 20, 0x801AECF0
+    virtual int ReturnsZero() { return 0; }                                             // slot 20, 0x801AECF0
     virtual int SetComment(const char* comment);                                        // slot 21, 0x801ADD8C
     virtual int SetCommentInSlot(int slot, const char* comment);                        // slot 22, 0x801ADDC8
     virtual int GetFreeSpace(S32* files, S32* blocks) { return GetFreeSpaceInSlot(slot, files, blocks); }   // slot 23, 0x801AECF8

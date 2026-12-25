@@ -87,7 +87,7 @@ enum RuntimeState {
 
 #ifndef TAK2_HOST
 extern "C" {
-extern RuntimeInfo gHeapInfo;
+extern RuntimeInfo gRuntimeInfo;
 }
 #endif
 #endif

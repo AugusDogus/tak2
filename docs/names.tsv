@@ -4629,7 +4629,9 @@ address	name	origin	evidence
 801AECAC	StorageDevice__GetFreeSpaceInSlot	descriptive	slot 24 of StorageDevice, sets both results to 0
 801AECC0	StorageDevice__GetCapacity	descriptive	slot 25 of StorageDevice, sets the result to 0
 801AECD0	StorageDevice__GetCapacityInSlot	descriptive	slot 26 of StorageDevice, sets the result to 0
+801AECE0	StorageDevice__UnusedHandler	descriptive	slot 29 of StorageDevice, empty; MemoryCard does not override it and nothing calls it
 801AECE4	MemoryCard__BytesToBlocks	descriptive	slot 5 of MemoryCard, size rounded up to blocks of 0x2000 bytes
+801AECF0	MemoryCard__ReturnsZero	descriptive	slot 20 of MemoryCard, returns 0; nothing calls it
 801AECF8	MemoryCard__GetFreeSpace	descriptive	slot 23 of MemoryCard, GetFreeSpaceInSlot with the selected slot
 801AED3C	MemoryCard__GetCapacity	descriptive	slot 25 of MemoryCard, GetCapacityInSlot with the selected slot
 801AED78	MemoryCard__GetBlockSize	descriptive	slot 27 of MemoryCard, returns 0x2000
@@ -4772,7 +4774,7 @@ address	name	origin	evidence
 801B86DC	MemInit	descriptive	
 801B8800	App__ResetRuntime	descriptive	Clears the profiler records and kills all tasks; called by the engine reset fn_80272310
 801B8824	App__ShutdownRuntime	descriptive, from dbzsagas-decomp (same engine)	
-801B888C	App__SetHeapSize	descriptive	Setter of the first word of gHeapInfo, the heap size
+801B888C	App__SetHeapSize	descriptive	Setter of the first word of gRuntimeInfo, the heap size
 801B8898	App__SetHeapHandles	descriptive	Setter of the number that MemInit prints as handles
 801B88A4	App__SetMainHeapPools	descriptive	stores EngineConfig::mainHeapPools for MemPool__Create
 801B88B0	App__SetVirtualHeapPools	descriptive	stores EngineConfig::virtualHeapPools for MemPool__Create
@@ -6021,7 +6023,7 @@ address	name	origin	evidence
 8020FC30	Quat__SlerpShortest	descriptive	negates b when that is nearer, then calls 8020FD74
 8020FD74	Quat__Slerp	descriptive	spherical interpolation with acosf and sinf
 8020FFEC	Vec3__RotateAboutAxis	descriptive	Rodrigues' formula, angle in radians
-80210188	Quat__InitFloatConstants	descriptive	sets kFloatMax and kFloatMin before main, the function g++ makes for the globals of the file
+80210188	Quat__InitFloatConstants	descriptive	sets kInfinity and kMinusInfinity before main, the function g++ makes for the globals of the file
 802101BC	Quat__ConstructStatics	descriptive	calls fn_80210188(1, 0xFFFF) before main
 802101E8	BanjoCamera__DestroyBetweenQuery	descriptive	atexit callback that destroys the static line query of 80210214
 80210214	BanjoCamera__IsLevelBetween	descriptive	casts a segment against kLayerC0000000 with kRayAny and returns whether anything was hit
@@ -10975,7 +10977,7 @@ address	name	origin	evidence
 803A5D40	ErrorTable	library source	
 803A66C0	XYPAL	library source	
 803A68D4	gMainTimings	descriptive	five bars; the title of the display is "Main Timings"
-803A6924	gHeapInfo	descriptive	
+803A6924	gRuntimeInfo	descriptive	the RuntimeInfo: settings and state of heaps, files, tasks and profiler, not only of the heap
 803A6960	gDataRoot	descriptive	root directory of File__BuildPath
 803A6A60	gGameTitle	descriptive	name of the game, set by App__SetTitle
 803A6AA0	gHostRoot	descriptive	"host0:", the root of files on the host computer; nothing uses it
@@ -12036,8 +12038,8 @@ address	name	origin	evidence
 80405F98	sDummyPoint1Ready	descriptive	guard of sDummyPoint1
 80405F9C	sDummyPoint2Ready	descriptive	guard of sDummyPoint2
 80405FA0	sDummyPoint3Ready	descriptive	guard of sDummyPoint3
-80405FA8	kFloatMax	descriptive	
-80405FAC	kFloatMin	descriptive	
+80405FA8	kInfinity	descriptive	bits 0x7F800000: plus infinity, not the largest float
+80405FAC	kMinusInfinity	descriptive	bits 0xFF800000: minus infinity
 80405FB0	gBetweenQueryReady	descriptive	its guard; drop the asm alias sBetweenQueryReady
 80405FB4	gUnusedOctreeIndex1	descriptive	a byte with a constructor that sets -1, no code reads it
 80405FB5	gUnusedOctreeIndex2	descriptive	as gUnusedOctreeIndex1

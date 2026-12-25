@@ -128,7 +128,7 @@ char* MemoryCard::Alloc(int size) {
     int enabled = OSDisableInterrupts();
     OSDisableScheduler();
     OSRestoreInterrupts(enabled);
-    MemHeap* previous = MemPool__SetCurrent(gHeapInfo.virtualHeap);
+    MemHeap* previous = MemPool__SetCurrent(gRuntimeInfo.virtualHeap);
     int bytes = BytesToBlocks(((size + 7) & ~7) + kDataOverhead) << kBlockShift;
     char* data = (char*)MemAlloc(bytes, 8);
     MemPool__SetCurrent(previous);

@@ -73,7 +73,7 @@ int AnimationTable__LoadChunk(AnimationTable* table, DatabaseChunk* chunk, GP(An
     int enabled = OSDisableInterrupts();
     OSDisableScheduler();
     OSRestoreInterrupts(enabled);
-    MemHeap* heap = MemPool__SetCurrent(gHeapInfo.virtualHeap);
+    MemHeap* heap = MemPool__SetCurrent(gRuntimeInfo.virtualHeap);
     AnimationTable* copy = (AnimationTable*)MemAlloc(chunk->size, 8);
     MemPool__SetCurrent(heap);
     enabled = OSDisableInterrupts();

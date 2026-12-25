@@ -117,7 +117,7 @@ void FloatingBody::Step(float dt)
         flowDir.Set(0.0f, 0.0f, 0.0f);
         flowSpeed = 0.0f;
         if (IsHard(tuning)) point.Set(X(position), Y(position), Z(position));
-        else point.Set(position.x, kFloatMin, position.z);
+        else point.Set(position.x, kMinusInfinity, position.z);
         flowForce.x = 0.0f; flowForce.y = 0.0f; flowForce.z = 0.0f;
         forward.x = 0.0f; forward.y = 0.0f; forward.z = 0.0f;
         surface.SetIdentity();

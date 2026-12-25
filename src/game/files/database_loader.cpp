@@ -371,7 +371,7 @@ DatabaseFile* Database__ParseFile(const char* name, int keepBuffer, DatabaseChun
             int enabled = OSDisableInterrupts();
             OSDisableScheduler();
             OSRestoreInterrupts(enabled);
-            MemHeap* previous = MemPool__SetCurrent(gHeapInfo.virtualHeap);
+            MemHeap* previous = MemPool__SetCurrent(gRuntimeInfo.virtualHeap);
             char* copy = (char*)MemAlloc(gDBFileMgr.chunk.size, 8);
             MemPool__SetCurrent(previous);
             enabled = OSDisableInterrupts();

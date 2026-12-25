@@ -35,7 +35,7 @@ inline SurfaceMap::~SurfaceMap() {}
 
 // The menus come from the virtual heap.
 CWorld::CWorld(CGameMgr* owner, GameSetup* settings) : game(owner), setup(settings) {
-    MemHeap* heap = MemPool__SetCurrent(gHeapInfo.virtualHeap);
+    MemHeap* heap = MemPool__SetCurrent(gRuntimeInfo.virtualHeap);
     hud = new PauseMenu;
     mainMenu = 0;
     if (gLevelRequest.level == LEVEL_INTRO || gLevelRequest.level == LEVEL_TAK2_END) mainMenu = new MainMenu;

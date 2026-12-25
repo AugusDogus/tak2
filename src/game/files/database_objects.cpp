@@ -22,7 +22,7 @@ int Database__LoadScript(ts_Script* script, DatabaseChunk* chunk, GP(ts_Script)*
     int enabled = OSDisableInterrupts();
     OSDisableScheduler();
     OSRestoreInterrupts(enabled);
-    MemHeap* previous = MemPool__SetCurrent(gHeapInfo.virtualHeap);
+    MemHeap* previous = MemPool__SetCurrent(gRuntimeInfo.virtualHeap);
     ts_Script* copy = (ts_Script*)MemAlloc(chunk->size, 8);
     MemPool__SetCurrent(previous);
     enabled = OSDisableInterrupts();

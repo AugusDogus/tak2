@@ -179,7 +179,7 @@ void CRiverRunWoody__PushFromAvatar(CRiverRunWoody* self, CAvatar* avatar, float
 // Nearest other Woody on the river; offset points from it to this one.
 CRiverRunWoody* CRiverRunWoody__FindNearestBuddy(CRiverRunWoody* self, F32* distanceSq, Vec3f* offset)
 {
-    *distanceSq = kFloatMax;
+    *distanceSq = kInfinity;
     CRiverRunWoody* nearest = 0;
     for (int i = 0; i < gRiverRunWoodies.count; i++) {
         CRiverRunWoody* woody = gRiverRunWoodies[i];

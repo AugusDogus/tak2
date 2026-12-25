@@ -150,7 +150,7 @@ extern "C" char* SaveGame__SerializeActor(SaveGame* self, char* data, CActor* ac
         saved->visibilitySet = -1;
         saved->settingsSize = 0;
         saved->settingsUsed = 0;
-        for (int i = 0; i <= 3; i++) saved->anims[i] = AnimScript__GetThreadSource(actor->ts, i);
+        for (int i = 0; i <= 3; i++) saved->scriptIds[i] = AnimScript__GetThreadSource(actor->ts, i);
         saved->kind = kind;
         saved->dataSize = 0;
         saved->flags = 0;
@@ -367,7 +367,7 @@ extern "C" void SaveGame__CreateMissingActors(SaveGame* self, U32 stateMask)
             }
             if (created) {
                 for (int thread = TS_THREAD_AI; thread >= 0; thread--) {
-                    int source = saved->anims[thread];
+                    int source = saved->scriptIds[thread];
                     if (!source || created->ts->threads[thread]) continue;
                     char* file = Database__GetFileNameByRecordId(source, 0);
                     int type = thread == TS_THREAD_AI ? kChunkAiScript : kChunkAnimScript;
