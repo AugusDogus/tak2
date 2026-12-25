@@ -292,7 +292,7 @@ float WaterRingWave::GetHeight(float time, float px, float pz)
     return height * (age / -release);
 }
 
-void WaterRingWave::WaterWaveGenerator_v03() {}
+void WaterRingWave::Empty() {}
 
 // The ring drifts by (dx, dz).
 int WaterRingWave::Step(float dt, float dx, float dz)

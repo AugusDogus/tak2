@@ -9161,6 +9161,8 @@ address	name	origin	evidence
 802E6394	WaterPathMesh__SpreadBetweenPaths	descriptive	stores the two paths, places the frame in the middle and moves every cell between them
 802E6B4C	WaterPathMesh__CastSegment	descriptive	override of slot 7, segment test that also returns the flow
 802E7664	ImpactListeners__ctor	descriptive	wrong name: it is the constructor of ImpactListeners
+802E76E8	ImpactListeners__UnusedCallback1	descriptive	slot 1 of vtable 8038B3C8, calls the same slot of every listener; no code calls it
+802E7788	ImpactListeners__UnusedCallback2	descriptive	slot 2 of vtable 8038B3C8, calls the same slot of every listener; no code calls it
 802E7828	ImpactListeners__OnImpact	descriptive	slot 3 of vtable 8038B3C8, forwards an impact to every listener; called by the contact response
 802E7918	CollPartRecord__Construct	descriptive	constructor of the record with type name CollPart
 802E7980	CollPartRecord__Destroy	descriptive	slot 0 of vtable 8038B2D8
@@ -9349,6 +9351,7 @@ address	name	origin	evidence
 802FB7BC	WaterWaveGenerator__Step	descriptive, from dbzsagas-decomp (same engine)	
 802FB7F4	WaterRingWave__Destroy	descriptive	slot 0 of the vtable at 8038B0C8; stores the vtable of WaterWaveGenerator and frees
 802FB828	WaterRingWave__GetHeight	descriptive	slot 2 of the same vtable, height of a growing ring of cosine waves
+802FB94C	WaterRingWave__Empty	descriptive	empty slot 3 of the vtable at 8038B0C8; no code calls it
 802FB950	WaterRingWave__Step	descriptive	slot 1 of the same vtable, moves the centre and calls the base Step
 802FB98C	Water__Construct	descriptive, from dbzsagas-decomp (same engine)	
 802FBA34	Water__ResetPoolDef	descriptive	only calls the function that sets the default settings
@@ -9472,7 +9475,7 @@ address	name	origin	evidence
 803088F8	LightGlowSet__GetGlowPosition	descriptive	world position of a MovingLightGlow: *pos, or local * rot + pos when attached
 803089D0	LightGlowSet__GetGlowDirection	descriptive	row of the glow's matrix chosen by MovingLightGlow::axis, negated for 4 to 6, zero for 0
 80308B38	WaterWaveGenerator__dtor	descriptive	slot 0 of vtable 8038B0F8, whose slot 1 is WaterWaveGenerator__Step
-80308B6C	WaterWaveGenerator__v03	descriptive	empty slot 3 of the same vtable
+80308B6C	WaterWaveGenerator__Empty	descriptive	empty slot 3 of vtable 8038B0F8; no code calls it
 80308B70	SpriteEffectVars__dtor	descriptive	slot 0, only calls TuningTable__Destroy
 80308B90	SpriteEffectVars__Register	descriptive	slot 2, binds the Sprite%d_ values of the three layers
 8030909C	SpriteEffectVars__HandleEvent	descriptive	empty slot 1 of the tuning table
@@ -12260,6 +12263,7 @@ address	name	origin	evidence
 804063D4	gLoadingTakNormalSpeed	descriptive	the speed without slow motion
 804063D8	gSparksT	descriptive	place of the trails on the path, 0 to 1
 804063DC	gSparksOn	descriptive	the trails are on
+804063E0	gUnusedSparks	descriptive	cleared with gSparksT and gSparksOn when the loading screen starts; never read
 804063E4	gLoadingStartMessages	descriptive	buffer of the start queue
 804063EC	gLoadingStopMessages	descriptive	buffer of the two other queues
 804063FC	gDiscMessageDelay	descriptive	frames until such a message may appear

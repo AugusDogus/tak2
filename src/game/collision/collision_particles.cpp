@@ -11,16 +11,16 @@ CollPartRecord gCollPartRecord;
 
 ImpactListeners::ImpactListeners() : listeners(8, 8, 1) { listeners.r->owns = 1; }
 
-void ImpactListeners::ImpactListener_v01()
+void ImpactListeners::UnusedCallback1()
 {
     unsigned n = listeners.Count();
-    for (unsigned i = 0; i < n; i++) listeners.Get(i)->ImpactListener_v01();
+    for (unsigned i = 0; i < n; i++) listeners.Get(i)->UnusedCallback1();
 }
 
-void ImpactListeners::ImpactListener_v02()
+void ImpactListeners::UnusedCallback2()
 {
     unsigned n = listeners.Count();
-    for (unsigned i = 0; i < n; i++) listeners.Get(i)->ImpactListener_v02();
+    for (unsigned i = 0; i < n; i++) listeners.Get(i)->UnusedCallback2();
 }
 
 void ImpactListeners::OnImpact(const Vec3f* pos, const Vec3f* normal, CActor* a, CActor* b, U8 surfaceA, U8 surfaceB,

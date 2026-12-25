@@ -13,8 +13,8 @@ class CActor;
 class ImpactListener {
 public:
     virtual ~ImpactListener() {}                                // slot 0, 0x803090E4
-    virtual void ImpactListener_v01() = 0;
-    virtual void ImpactListener_v02() = 0;
+    virtual void UnusedCallback1() = 0;                         // slots 1 and 2, no code calls them
+    virtual void UnusedCallback2() = 0;
     // Speed along the normal and across it; 0 for an actor stands for the world.
     virtual void OnImpact(const Vec3f* pos, const Vec3f* normal, CActor* a, CActor* b, U8 surfaceA, U8 surfaceB,
         float speed, float slide) = 0;                          // slot 3
@@ -28,8 +28,8 @@ public:
     ImpactListeners();                                          // 0x802E7664
     // slot 0, the destructor that the compiler makes: 0x80307564
     static int Dropped1(float speed) { return speed > -0.001f && speed < 0.001f; }      // not in the game, only its constants are
-    virtual void ImpactListener_v01();                          // slot 1, 0x802E76E8
-    virtual void ImpactListener_v02();                          // slot 2, 0x802E7788
+    virtual void UnusedCallback1();                          // slot 1, 0x802E76E8
+    virtual void UnusedCallback2();                          // slot 2, 0x802E7788
     virtual void OnImpact(const Vec3f* pos, const Vec3f* normal, CActor* a, CActor* b, U8 surfaceA, U8 surfaceB,
         float speed, float slide);                              // slot 3, 0x802E7828
 };

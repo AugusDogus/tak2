@@ -269,7 +269,7 @@ int WaterPool__Init(WaterPool* self, const WaterPoolDef* def, const char* name)
     self->ringWaveLength = def->ringWaveLength;
     self->ringWaveStartPosition = def->ringWaveStartPosition;
     self->ringWaveHeight = def->ringWaveHeight;
-    self->ringEnd = def->unk_84C;
+    self->ringEnd = def->ringEnd;
     self->ringWavePhaseShift = def->ringWavePhaseShift;
     for (i = 0; i < 3; i++)
         self->rings[i].time = -(self->ringAttack + self->ringSustain + self->ringRelease + 1.0f);
@@ -338,7 +338,7 @@ void WaterPoolDef__SetDefaults(WaterPoolDef* def)
     def->ringWaveLength = 0.02f;
     def->ringWaveStartPosition = 0.1f;
     def->ringWaveHeight = 0.1f;
-    def->unk_84C = 10.0f;
+    def->ringEnd = 10.0f;
     def->ringWavePhaseShift = 3.14f;
     for (i = 0; i < 10; i = next) {
         next = i + 1;

@@ -31,9 +31,6 @@ static S32 dartGroupOrders[10][12] = {
 };
 
 extern "C" {
-// Distorts the picture behind a disc of rings around pos; the axis is dir. The colours are those at the centre, at
-// keyRadius and at the edge. The disc grows for attack seconds, stays for hold and shrinks for decay.
-
 void DinkyDart__EnablePlate(ts_Actor* ts, int thread) {
     CTriggerBox* plate = (CTriggerBox*)ts_PopActor(ts, thread, 0);
     Vec3f pos;

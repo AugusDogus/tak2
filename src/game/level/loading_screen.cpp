@@ -39,9 +39,9 @@ struct DiscMessage_LoadingScreen {
 
 // Screen quads of the loading screen.
 struct LoadingQuads {
-    S32 unk_0;
+    S32 image1;                         // sprites 1 and 3 of the screen, not used after their creation
     GP(void) progress;                  // covers the part of the bar that is still to come; never set
-    S32 unk_8;
+    S32 image3;
     S32 unk_C;
 };
 
@@ -68,25 +68,21 @@ struct Radians {
     operator float() const { return v; }
 };
 
-// The types of the variables have constructors, which do nothing. So only the whole unit can define them.
-#define CONSTRUCTED
-
 extern "C" {
-CONSTRUCTED ts_Actor gLoadingTak;
-CONSTRUCTED Vec3f gLoadingTakPos;                // his place
-CONSTRUCTED Vec3f gLoadingEye;                   // eye of the camera
-CONSTRUCTED Vec3f gLoadingTarget;                // its target
-CONSTRUCTED Mtx44 gLoadingCamera;                // its matrix
-CONSTRUCTED LoadingSceneRoot gLoadingSceneRoot;
-CONSTRUCTED Vec3f gBallPos;                      // place of the ball
-CONSTRUCTED Vec3f gSparksPos1;                   // of the trails
-CONSTRUCTED Vec3f gSparksPos2;
-CONSTRUCTED Vec3f gUnusedLoadingPos;             // never used
-CONSTRUCTED Quad gProgressCorners;               // corners of the progress bar
-CONSTRUCTED Radians gBallPitch;                // of the ball around him: from the top, 0 to pi
-CONSTRUCTED Radians gBallYaw;                  // about the y axis
+ts_Actor gLoadingTak;
+Vec3f gLoadingTakPos;                // his place
+Vec3f gLoadingEye;                   // eye of the camera
+Vec3f gLoadingTarget;                // its target
+Mtx44 gLoadingCamera;                // its matrix
+LoadingSceneRoot gLoadingSceneRoot;
+Vec3f gBallPos;                      // place of the ball
+Vec3f gSparksPos1;                   // of the trails
+Vec3f gSparksPos2;
+Vec3f gUnusedLoadingPos;             // never used
+Quad gProgressCorners;               // corners of the progress bar
+Radians gBallPitch;                // of the ball around him: from the top, 0 to pi
+Radians gBallYaw;                  // about the y axis
 }
-#undef CONSTRUCTED
 
 extern "C" {
 // Drawing thread
@@ -122,7 +118,7 @@ extern S32 gLastAnimationFrame;                // frame of the animation in the 
 // Particles
 extern F32 gSparksT;                // place of the trails on the path
 extern S32 gSparksOn;                // the trails are on
-extern S32 lbl_804063E0;                // not used
+extern S32 gUnusedSparks;                // cleared, never read
 
 S32 gLoadingScreenOn = 0;                    // the loading screen is up
 void* gBallEmitter = 0;                      // emitter of the ball that flies around him
@@ -365,8 +361,8 @@ extern "C" void LoadingScreen__Begin(LoadingScreen* self, float loadTime) {
         Vec3f(0.3f, 0.73f, 0.0f), Vec3f(0.7f, 0.73f, 0.0f), Vec3f(0.7f, 0.93f, 0.0f), Vec3f(0.3f, 0.93f, 0.0f)
     };
     gProgressCorners = *(Quad*)barCorners;
-    gLoadingQuads.unk_0 = EffectHandle__Create(0, kLoadingSprites, 1, 0x38, barCorners, 0, 0, -1);
-    gLoadingQuads.unk_8 = EffectHandle__Create(1, kLoadingSprites, 3, 0x38, barCorners, 0, 0, -1);
+    gLoadingQuads.image1 = EffectHandle__Create(0, kLoadingSprites, 1, 0x38, barCorners, 0, 0, -1);
+    gLoadingQuads.image3 = EffectHandle__Create(1, kLoadingSprites, 3, 0x38, barCorners, 0, 0, -1);
 
     gLoadingEye.Set(0.0f, 0.5f, 2.2f);
     gLoadingTarget.Set(0.0f, 0.5f, 0.0f);
@@ -430,7 +426,7 @@ extern "C" void LoadingScreen__Begin(LoadingScreen* self, float loadTime) {
     }
     gSparksT = 0.0f;
     gSparksOn = 0;
-    lbl_804063E0 = 0;
+    gUnusedSparks = 0;
     gBallEmitter = (void*)ParticleEmitter__Create("LoadBall", &gBallPos, 0, 0, 0, 0, 0, 0, -1);
     if (gBallEmitter) Emitter__SetAlwaysActive((unsigned)gBallEmitter);
 

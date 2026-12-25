@@ -62,7 +62,7 @@ S32 gLoadingTakFromRight;
 F32 gLoadingTakNormalSpeed;
 F32 gSparksT;
 S32 gSparksOn;
-S32 lbl_804063E0;
+S32 gUnusedSparks;
 S32 gLoadingStartMessages[2];           // buffers of the queues
 S32 gLoadingStopMessages[2];
 S32 gLoadingStoppedMessages[2];         // no code uses it: the name is a guess

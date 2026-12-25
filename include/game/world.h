@@ -149,7 +149,7 @@ public:
     LensFlare lensFlare;                      // 0x1AE0
     LightGlowSet lightGlows;                  // 0x1B58
     LevelObjectList levelObjects;             // 0x1BAC
-    F32 unk_1BBC;
+    F32 unk_1BBC;                             // 15 after EVENT_RESET_VIEW, never read
     F32 effectEdgeSpeed;                      // 0x1BC0, the next seven are for CWorld__ApplyScreenTint; per second
     F32 effectRadiusSpeed;                    // 0x1BC4
     F32 effectEdge;                           // 0x1BC8, width of the edge
@@ -182,7 +182,7 @@ public:
     StickCamera stickCameras[kMaxPlayers];                // 0x3768
     CameraLOD actorLod;                       // 0x3818, settings ActorLOD
     S32 cameraMode;                           // 0x3868
-    S32 unk_386C;
+    S32 startsUnderWater;                     // 0x386C, first value of cameraUnderWater, always 0
     S32 cameraUnderWater;                     // 0x3870
     S32 unk_3874;
     GP(MainMenu) mainMenu;                    // 0x3878, only in the main menu level

@@ -19,10 +19,6 @@ enum { kQuad_NorthWest, kQuad_NorthEast, kQuad_SouthWest, kQuad_SouthEast };
 enum { kSwell_Segment = 0, kSwell_Arc = 1 };
 
 extern "C" {
-// Constant here, a variable in math/geom.h: the code of this file needs it so.
-}
-
-extern "C" {
 // The functions named Dropped stand for functions that retail does not have: its linker dropped what nothing calls, but kept their
 // constants. The constants are retail's, the code is a guess.
 // Prints a node and its children.

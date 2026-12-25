@@ -5,11 +5,6 @@
 #include "game/path.h"
 #include "game/variables.h"
 
-extern "C" {
-}
-
-// What the reader returns when an actor has no settings.
-
 PathFollower::PathFollower()
 {
     actor = 0;

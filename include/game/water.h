@@ -400,12 +400,12 @@ struct WaterPoolDef {
     S32 wakePointCount;                                  // 0x808
     F32 wakeRadius, wakeHeight, wakeLifetime;
     F32 wakeForwardContribution, wakePerpendicularContribution;      // 0x818
-    F32 unk_820;
+    F32 unk_820;                                         // no setting, never read
     F32 wakeTrailAffector, wakeDelay;                    // 0x824
     F32 ringAttack, ringSustain, ringRelease;            // 0x82C
     F32 ringGrowRate, ringWaveLength;
     F32 ringWaveStartPosition, ringWaveHeight, ringWavePhaseShift;
-    F32 unk_84C;
+    F32 ringEnd;                                         // 0x84C, always 10, no setting
     Vec3f noiseScale;                                    // 0x850
     F32 noiseFrequency;                                  // 0x85C
 };
@@ -503,7 +503,7 @@ struct WaterPool {
     F32 ringAttack, ringSustain, ringRelease;    // 0x114
     F32 ringGrowRate, ringWaveLength;            // 0x120
     F32 ringWaveStartPosition, ringWaveHeight;   // 0x128
-    F32 ringEnd;                 // 0x130, WaterPoolDef::unk_84C
+    F32 ringEnd;                 // 0x130, phase at which a ring ends
     F32 ringWavePhaseShift;      // 0x134
     F32 level, targetLevel;      // 0x138
     F32 levelSpeed;              // 0x140

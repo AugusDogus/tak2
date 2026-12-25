@@ -3,6 +3,6 @@
 #include "game/water_waves.h"
 
 inline WaterWaveGenerator::~WaterWaveGenerator() {}
-inline void WaterWaveGenerator::WaterWaveGenerator_v03() {}
+inline void WaterWaveGenerator::Empty() {}
 
 #endif

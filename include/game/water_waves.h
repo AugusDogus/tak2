@@ -32,7 +32,7 @@ struct WaterWaveGenerator {
     virtual ~WaterWaveGenerator();                           // slot 0
     virtual int Step(float dt, float dx, float dz);          // slot 1, not 0 when it has ended
     virtual float GetHeight(float time, float x, float z) = 0;   // slot 2
-    virtual void WaterWaveGenerator_v03();                   // slot 3
+    virtual void Empty();                                    // slot 3, no code calls it
 };
 SIZE_CHECK(WaterWaveGenerator, 0x2C);
 OFFSET_CHECK(WaterWaveGenerator, timeLeft, 0x1C);
@@ -51,7 +51,7 @@ struct WaterRingWave : WaterWaveGenerator {
     virtual ~WaterRingWave();
     virtual int Step(float dt, float dx, float dz);
     virtual float GetHeight(float time, float x, float z);
-    virtual void WaterWaveGenerator_v03();
+    virtual void Empty();
 };
 SIZE_CHECK(WaterRingWave, 0x5C);
 OFFSET_CHECK(WaterRingWave, attack, 0x34);

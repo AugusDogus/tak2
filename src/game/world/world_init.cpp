@@ -149,7 +149,7 @@ int CWorld__InitCameras(CWorld* self) {
         self->linkCameras[i].SetId(kLinkCam);
         self->flexibleCameras[i].SetId(kFlexibleCam);
         self->cameraMode = kFollowCam;
-        self->unk_386C = 0;
+        self->startsUnderWater = 0;
         FlexibleCamera__RemoveBehaviors(&self->flexibleCameras[i], kFCBAll, 0.0f);
         switch (self->setup->level) {
         case LEVEL_ST1RR1:
@@ -202,7 +202,7 @@ int CWorld__InitCameras(CWorld* self) {
             self->cameraMode = kFollowCam;
             break;
         }
-        self->cameraUnderWater = self->unk_386C;
+        self->cameraUnderWater = self->startsUnderWater;
         PlayerCamera(i)->SetMode(self->cameraMode);
         CAvatar__EnableControl(self->players[i], 1);
     }

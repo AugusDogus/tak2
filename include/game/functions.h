@@ -9459,8 +9459,6 @@ void WaterPathMesh__Destroy(WaterPathMesh* self, int flags);
 int WaterPathMesh__SpreadBetweenPaths(WaterPathMesh* self, Path* a, Path* b);
 int WaterPathMesh__CastSegment(WaterPathMesh* self, const Segment* seg, WaterHit* hit, Vec3f* flow);
 ImpactListeners* ImpactListeners__ctor(ImpactListeners* self);
-void fn_802E76E8(ImpactListeners* self);
-void fn_802E7788(ImpactListeners* self);
 void ImpactListeners__OnImpact(ImpactListeners* self, const Vec3f* pos, const Vec3f* normal, CActor* a, CActor* b, U8 surfaceA, U8 surfaceB, float speed, float slide);
 CollPartRecord* CollPartRecord__Construct(CollPartRecord* self);
 void CollPartRecord__Destroy(CollPartRecord* self, int flags);
@@ -9633,7 +9631,6 @@ float WaterPoolSurface__GetHeight(WaterPoolSurface* self, float x, float z);
 int WaterPoolSurface__CastSegment(WaterPoolSurface* self, const Segment* seg, Vec3f* hit);
 void WaterPoolSurface__CastSegmentTriangle(const Segment* seg, const Vec3f* a, const Vec3f* b, const Vec3f* c, Vec3f* hit, F32* best);
 int WaterPoolSurface__CastLocalSegment(WaterPoolSurface* self, const Segment* seg, const Vec3f* dir, Vec3f* hit);
-void fn_802FB94C(WaterRingWave* self);
 CSplashMgr* Water__Construct(CSplashMgr* self);
 void Water__ResetPoolDef(WaterPoolDef* def);
 int Water__LoadPoolDef(const char* directory, const char* name, WaterPoolDef* def);
@@ -10258,5 +10255,8 @@ int SurfaceMap__GetSurfaceType(SurfaceMap* self, const Vec3f& point, const Vec3f
 void CProtagonist__OnPendingParentReplaced(CProtagonist* self, void* parent);
 void AvatarRopeState__StopSwing(AvatarRopeState* self);
 Vec3f* CAvatar__GetSpinePos(CAvatar* self);
+void ImpactListeners__UnusedCallback1(ImpactListeners* self);
+void ImpactListeners__UnusedCallback2(ImpactListeners* self);
+void WaterRingWave__Empty(WaterRingWave* self);
 }
 #endif
