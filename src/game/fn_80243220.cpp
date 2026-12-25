@@ -23,192 +23,206 @@
 // ppcdiff-run: PPC_RET=fn_80243944=3,fn_802447A4=3,fn_80244D8C=3,fn_802453C8=0 PPC_AFTER=fn_8023DE0C:a1+0=0;fn_80243944:a2+0>+0x14=1 PPC_POKE=a1+0=0x92001000,0x92001000=0x92002000,0x92001014=0x92001040,0x92001040=0x92002000,0x92001054=0,0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92200000,0x92002128=0
 // ppcdiff-run: PPC_RET=fn_80243944=1,fn_802447A4=2,fn_80244D8C=2,fn_802453C8=0 PPC_AFTER=fn_8023DE0C:a1+0=0;fn_80243944:a2+0>+0x14=0 PPC_POKE=a1+0=0x92001000,0x92001000=0x92002000,0x92001014=0x92001040,0x92001040=0x92002000,0x92001054=0,0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92200000,0x92002128=0
 #include "port/types.h"
-#include "math/vec.h"
-#include "game/segquery.h"
-#define F(T, p, off) PORT_F(T, p, off)
-extern "C" {
-void fn_8023DE0C(char* list, char* owner);          // out a1=4
-void fn_8023DE2C(char* list, int flags);            // in a1=4
-void fn_8023DEF8(char* list, char* obj);            // in a1=4
-void fn_8023E5B8(char* node, char* list, int);      // in a2=4
-int fn_80243944(char* t, char* q, char* obj, char* list, char* node);        // in a4=4
-int fn_802447A4(char* t, char* q, char* obj, char* list, char* node);        // in a4=4
-int fn_80244D8C(char* t, char* q, char* obj, char* list, char* node, char* list2);   // in a4=4 a6=4
-int fn_802453C8(char* t, char* q, char* obj, char* list, char* node);        // in a4=4
-extern unsigned lbl_8040706C, lbl_80407070, lbl_80407084, lbl_80407088, lbl_8040708C, lbl_80407090;
-}
-struct List4 { S32 w[4]; };
-
-// Classifies the objects of the broad-phase list t[0] by their flags into three groups (L0/L1/L2) and resolves the pair
-// tests of the group members against the query record *out (a pool node that is allocated here) until a result bit of mask
-// lbl_80407090 is raised (early exit, returns 2). Returns 1 if the final result has the bit lbl_8040708C, else 0; 0 and
-// *out cleared when the query record has no result.
-extern "C" int fn_80243220(char* t, GP(char)* out) {
-    SegPoolReset();
-    char* n = 0;
+struct Pool;
+struct Mark;
+struct Hit;
+extern "C" { extern char lbl_80344E50[]; }   // vtable of a query result node
+// A block taken from the pool; its users have their vtable pointer at +0x10.
+struct Chunk { GP(Pool) pool; S32 prev, self, end; };
+struct Mark { GP(Chunk) node; GP(Mark) prev; GP(Mark) next; S32 top, last; };
+// Stack-like pool for query results.
+struct Pool {
+    GP(char) base;
+    S32 f4;
+    S32 size;
+    S32 top;
+    S32 last;
+    S32 limit;
+    char pad[0x30 - 0x18];
+    GP(Mark) marks;
+    void* Alloc(unsigned n)
     {
-        char* mgr = lbl_80405750;
-        char* pool = mgr + 4;
-        if (pool) {
-            int top = F(int, pool, 0xc);
-            if ((unsigned)(top + 0x18) >= (unsigned)F(unsigned, pool, 0x8)) {
-                n = 0;
+        if ((unsigned)(top + n) >= (unsigned)limit) return 0;
+        Chunk* p = (Chunk*)(base + top);
+        p->prev = last;
+        last = top;
+        top = last + n;
+        p->self = top;
+        p->end = top;
+        return p;
+    }
+    void Free(Chunk* n)
+    {
+        if (n->end == top) {
+            last = n->prev;
+            if (last == -1) {
+                top = 0;
             } else {
-                n = F(char*, pool, 0) + top;
-                F(int, n, 0x4) = F(int, pool, 0x10);
-                int t2 = F(int, pool, 0xc);
-                F(int, pool, 0x10) = t2;
-                F(int, pool, 0xc) = t2 + 0x18;
-                F(int, n, 0x8) = t2 + 0x18;
-                F(int, n, 0xc) = F(int, pool, 0xc);
+                Chunk* p = (Chunk*)(base + last);
+                top = p->end;
+                p->self = top;
             }
-            if (n) { F(int, n, 0x14) = 0; F(void*, n, 0x10) = lbl_80344E50; F(char*, n, 0) = pool; }
         } else {
-            n = (char*)fn_801BB8D8(0x18);
-            F(char*, n, 0) = pool;
-            F(char*, n, 0x14) = pool;
-            F(void*, n, 0x10) = lbl_80344E50;
+            ((Chunk*)(base + n->self))->prev = n->prev;
+            if (n->prev != -1) ((Chunk*)(base + n->prev))->self = n->self;
         }
     }
-    *out = n;
-    if (!n) return 0;
-    PORT_TEMP0(List4, l0); PORT_TEMP0(List4, l1); PORT_TEMP0(List4, l2); PORT_TEMP0(List4, l3); PORT_TEMP0(List4, l4); PORT_TEMP0(List4, l5);
-    char* L0 = (char*)&l0; char* L1 = (char*)&l1; char* L2 = (char*)&l2; char* L3 = (char*)&l3; char* L4 = (char*)&l4; char* L5 = (char*)&l5;
-    fn_8023DE0C(L0, F(char*, t, 4));
-    fn_8023DE0C(L1, F(char*, t, 4));
-    fn_8023DE0C(L2, F(char*, t, 4));
-    fn_8023DE0C(L3, F(char*, t, 4));
-    fn_8023DE0C(L4, F(char*, t, 4));
-    fn_8023DE0C(L5, F(char*, t, 4));
-    unsigned acc;
-    int ret;
-    char* p;
-    for (p = F(char*, t, 0); p; p = F(char*, p, 0x14)) {
-        char* obj = F(char*, p, 0);
-        unsigned fl = F(unsigned, obj, 0x128);
-        if (fl & lbl_8040706C) fn_8023DEF8(L0, obj);
-        else if (fl & lbl_80407070) fn_8023DEF8(L1, obj);
-        else fn_8023DEF8(L2, obj);
-    }
-    acc = lbl_80407084;
-    unsigned M90 = lbl_80407090;
-    p = 0;
-    for (;;) {
-        p = p ? F(char*, p, 0x14) : F(char*, L1, 0);
-        if (!p) break;
-        acc |= fn_80243944(t, (char*)out, F(char*, p, 0), L1, p);
-        if (acc & M90) goto early;
-    }
+    void Rewind()
     {
-        int pass = 0;
-        for (;;) {
-            p = F(char*, L2, 0);
-            if (p) {
-                unsigned M88 = lbl_80407088;
-                M90 = lbl_80407090;
-                while (p) {
-                    char* o = F(char*, p, 0);
-                    acc = (acc & ~M88) | fn_80243944(t, (char*)out, o, L1, 0);
-                    if (acc & M90) goto early;
-                    acc |= fn_802447A4(t, (char*)out, o, L4, 0);
-                    if (acc & M90) goto early;
-                    acc |= fn_80244D8C(t, (char*)out, o, L5, 0, L4);
-                    if (acc & M90) goto early;
-                    acc |= fn_80244D8C(t, (char*)out, o, L2, p, L4);
-                    if (acc & M90) goto early;
-                    if (acc & M88) {
-                        p = F(char*, p, 0x14);
-                    } else {
-                        char* nx = F(char*, p, 0x14);
-                        fn_8023E5B8(p, L3, 0);
-                        p = nx;
-                    }
-                }
+        top = marks->top;
+        last = marks->last;
+        limit = size;
+    }
+};
+struct Result {
+    GP(Pool) pool;
+    S32 prev, self, end;
+    GP(void) vt;
+    GP(Hit) hits;
+#ifdef TAK2_HOST
+    void* operator new(size_t n) { return port_alloc(n, 0); }
+    void* operator new(size_t n, Pool* p) throw() { return p->Alloc(n); }
+#else
+    void* operator new(unsigned n) { return ::operator new(n); }
+    void* operator new(unsigned n, Pool* p) throw() { return p->Alloc(n); }
+#endif
+    Result(Pool* p) { vt = lbl_80344E50; pool = p; hits = 0; }
+};
+static inline Result* NewResult(Pool* p) { if (p) return new (p) Result(p); return new Result(p); }
+static inline void Dtor(Result* n, int f) { PORT_FNAT(void, (void*, int), n->vt, 0xc)((char*)n + PORT_F(S16, n->vt, 8), f); }
+static inline void Delete(Result* n)
+{
+    if (n->pool) {
+        Dtor(n, 2);
+        n->pool->Free((Chunk*)n);
+    } else
+        Dtor(n, 3);
+}
+// Collision manager (+4 the query node pool)
+struct World { S32 f0; Pool pool; };
+struct Body { char p0[0x128]; U32 flags; };
+struct Node { GP(Body) o; char pad[0x10]; GP(Node) next; };
+struct Bodies;
+extern "C" {
+extern GP(World) lbl_80405750;
+// Body flags of the lists `last` and `still`, and the result bits of a collision
+extern const U32 lbl_8040706C, lbl_80407070, lbl_80407084, lbl_80407088, lbl_8040708C, lbl_80407090;
+int fn_8023DEF8(Bodies*, Body*);                // in a1=4
+int fn_8023E5B8(Node*, Bodies*, Node* after);   // in a2=4
+struct Sim;
+unsigned fn_80243944(Sim*, GP(Result)*, Body*, Bodies*, Node*);            // in a4=4
+unsigned fn_802447A4(Sim*, GP(Result)*, Body*, Bodies*, Node*);            // in a4=4
+unsigned fn_80244D8C(Sim*, GP(Result)*, Body*, Bodies*, Node*, Bodies*);   // in a4=4 a6=4
+unsigned fn_802453C8(Sim*, GP(Result)*, Body*, Bodies*, Node*);            // in a4=4
+}
+// List of bodies; moving a node to another list keeps the body.
+struct Bodies {
+    GP(Node) head;
+    GP(void) owner;
+    GP(void) vt;
+    Bodies(void* w) asm("fn_8023DE0C");         // out a1=4
+    void Destroy(int) asm("fn_8023DE2C");       // destructor; in a1=4
+    Node* Next(Node* n) { if (n) return n->next; return head; }
+};
+struct Sim { GP(Node) head; GP(void) owner; };
+#define DESTROY_LISTS() \
+    parked.Destroy(2); hit.Destroy(2); done.Destroy(2); moving.Destroy(2); still.Destroy(2); last.Destroy(2)
+static inline int Has(unsigned a, unsigned b) { int f = 1; if (!(a & b)) f = 0; return f; }
+// Collides the bodies of a simulation island. The bodies are sorted by their flags into last/still/moving; moving bodies
+// are tested until none of them touches another one (at most five passes). The hits go into the new record list *out.
+// Returns 2 as soon as a result has the bit lbl_80407090, else 1 if one has lbl_8040708C, else 0; *out is 0 without hits.
+extern "C" int fn_80243220(Sim* self, GP(Result)* out)
+{
+    lbl_80405750->pool.Rewind();
+    *out = NewResult(&lbl_80405750->pool);
+    if (!*out) return 0;
+    PORT_TEMP(Bodies, last)(self->owner);
+    PORT_TEMP(Bodies, still)(self->owner);
+    PORT_TEMP(Bodies, moving)(self->owner);
+    PORT_TEMP(Bodies, done)(self->owner);
+    PORT_TEMP(Bodies, hit)(self->owner);
+    PORT_TEMP(Bodies, parked)(self->owner);
+    Node* n;
+    for (n = self->head; n; n = n->next) {
+        Body* b = n->o;
+        if (b->flags & lbl_8040706C) fn_8023DEF8(&last, b);
+        else if (b->flags & lbl_80407070) fn_8023DEF8(&still, b);
+        else fn_8023DEF8(&moving, b);
+    }
+    unsigned flags = lbl_80407084;
+    n = 0;
+    while ((n = still.Next(n)) != 0) {
+        flags |= fn_80243944(self, out, n->o, &still, n);
+        if (flags & lbl_80407090) goto fail;
+    }
+    int pass;
+    for (pass = 0; pass <= 4; pass++) {
+        for (n = moving.head; n;) {
+            Body* b = n->o;
+            flags &= ~lbl_80407088;
+            flags |= fn_80243944(self, out, b, &still, 0);
+            if (flags & lbl_80407090) goto fail;
+            flags |= fn_802447A4(self, out, b, &hit, 0);
+            if (flags & lbl_80407090) goto fail;
+            flags |= fn_80244D8C(self, out, b, &parked, 0, &hit);
+            if (flags & lbl_80407090) goto fail;
+            flags |= fn_80244D8C(self, out, b, &moving, n, &hit);
+            if (flags & lbl_80407090) goto fail;
+            if (flags & lbl_80407088) {
+                n = n->next;
+            } else {
+                Node* next = n->next;
+                fn_8023E5B8(n, &done, 0);
+                n = next;
             }
-            p = F(char*, L4, 0);
-            if (p) {
-                M90 = lbl_80407090;
-                do {
-                    char* o = F(char*, p, 0);
-                    acc |= fn_80243944(t, (char*)out, o, L1, 0);
-                    if (acc & M90) goto early;
-                    acc |= fn_802447A4(t, (char*)out, o, L4, p);
-                    if (acc & M90) goto early;
-                    acc |= fn_80244D8C(t, (char*)out, o, L5, 0, L4);
-                    if (acc & M90) goto early;
-                    fn_8023E5B8(p, L2, 0);
-                    p = F(char*, L4, 0);
-                } while (p);
-            }
-            if (F(int, L2, 0) == 0) break;
-            int nextpass = pass + 1;
-            p = F(char*, L3, 0);
-            while (p) {
-                fn_8023E5B8(p, L5, 0);
-                p = F(char*, L3, 0);
-            }
-            pass = nextpass;
-            if (pass > 4) break;
         }
-        if (pass > 4) {
-            M90 = lbl_80407090;
-            p = 0;
-            for (;;) {
-                p = p ? F(char*, p, 0x14) : F(char*, L2, 0);
-                if (!p) break;
-                acc |= fn_80243944(t, (char*)out, F(char*, p, 0), L1, 0);
-                if (acc & M90) goto early;
-            }
+        for (n = hit.head; n; n = hit.head) {
+            Body* b = n->o;
+            flags |= fn_80243944(self, out, b, &still, 0);
+            if (flags & lbl_80407090) goto fail;
+            flags |= fn_802447A4(self, out, b, &hit, n);
+            if (flags & lbl_80407090) goto fail;
+            flags |= fn_80244D8C(self, out, b, &parked, 0, &hit);
+            if (flags & lbl_80407090) goto fail;
+            fn_8023E5B8(n, &moving, 0);
+        }
+        if (!moving.head) break;
+        for (n = done.head; n; n = done.head) fn_8023E5B8(n, &parked, 0);
+    }
+    if (pass > 4) {
+        n = 0;
+        while ((n = moving.Next(n)) != 0) {
+            flags |= fn_80243944(self, out, n->o, &still, 0);
+            if (flags & lbl_80407090) goto fail;
         }
     }
-    p = F(char*, L3, 0);
-    while (p) { fn_8023E5B8(p, L1, 0); p = F(char*, L3, 0); }
-    p = F(char*, L2, 0);
-    while (p) { fn_8023E5B8(p, L1, 0); p = F(char*, L2, 0); }
-    p = F(char*, L5, 0);
-    while (p) { fn_8023E5B8(p, L1, 0); p = F(char*, L5, 0); }
-    p = 0;
-    for (;;) {
-        p = p ? F(char*, p, 0x14) : F(char*, L0, 0);
-        if (!p) break;
-        char* o = F(char*, p, 0);
-        int k = 0;
-        M90 = lbl_80407090;
-        while (k <= 4) {
-            unsigned M88 = lbl_80407088;
-            acc = (acc & ~M88) | fn_80243944(t, (char*)out, o, L1, 0);
-            if (acc & M90) goto early;
-            if (!(acc & M88)) break;
-            k++;
+    while ((n = done.head) != 0) fn_8023E5B8(n, &still, 0);
+    while ((n = moving.head) != 0) fn_8023E5B8(n, &still, 0);
+    while ((n = parked.head) != 0) fn_8023E5B8(n, &still, 0);
+    n = 0;
+    while ((n = last.Next(n)) != 0) {
+        Body* b = n->o;
+        for (pass = 0; pass <= 4; pass++) {
+            flags &= ~lbl_80407088;
+            flags |= fn_80243944(self, out, b, &still, 0);
+            if (flags & lbl_80407090) goto fail;
+            if (!(flags & lbl_80407088)) break;
         }
     }
-    M90 = lbl_80407090;
-    for (;;) {
-        // (p is 0 here)
-        p = p ? F(char*, p, 0x14) : F(char*, L0, 0);
-        if (!p) break;
-        acc |= fn_802453C8(t, (char*)out, F(char*, p, 0), L0, p);
-        if (acc & M90) goto early;
+    while ((n = last.Next(n)) != 0) {
+        flags |= fn_802453C8(self, out, n->o, &last, n);
+        if (flags & lbl_80407090) goto fail;
     }
-    {
-        char* nd = *out;
-        if (F(int, nd, 0x14) != 0) {
-            ret = (acc & lbl_8040708C) != 0;
-        } else {
-            if (nd) PoolDelete(nd);
-            *out = 0;
-            ret = 0;
-        }
+    if (!(*out)->hits) {
+        if (*out) Delete(*out);
+        *out = 0;
+        DESTROY_LISTS();
+        return 0;
+    fail:
+        DESTROY_LISTS();
+        return 2;
     }
-    goto done;
-early:
-    ret = 2;
-done:
-    fn_8023DE2C(L5, 2);
-    fn_8023DE2C(L4, 2);
-    fn_8023DE2C(L3, 2);
-    fn_8023DE2C(L2, 2);
-    fn_8023DE2C(L1, 2);
-    fn_8023DE2C(L0, 2);
-    return ret;
+    int r = Has(flags, lbl_8040708C);
+    DESTROY_LISTS();
+    return r;
 }

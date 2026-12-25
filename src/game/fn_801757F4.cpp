@@ -1,88 +1,3 @@
-#include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
-#include "math/vec.h"
-#include "game/fcmp.h"
-extern "C" {
-extern const F32 lbl_80406F88;           // degrees to radians
-extern const F32 lbl_80406F8C;           // radians to degrees
-void fn_801B74A0(Vec3f*, Vec3f*, float, float);   // in a1=3 out a2=3   (direction of a heading in degrees)
-float fn_8018BDD4(float);                // acos
-float fn_8018D25C(float);                // cos
-float fn_8018D424(float);                // sin
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-static inline float Fabs(float f)
-{
-    union { float f; unsigned u; } b;   // a host local: plain type (U32 is the big-endian guest type)
-    b.f = f;
-    b.u &= 0x7fffffffu;
-    return b.f;
-}
-// Angle (radians) between the ground normal and the horizontal direction of heading `deg`.
-static inline float Lean(const Vec3f* n, float deg)
-{
-    PORT_TEMP(Vec3f, zero)(0.0f, 0.0f, 0.0f);
-    PORT_TEMP0(Vec3f, dir);
-    fn_801B74A0(&zero, &dir, deg, 1.0f);
-    dir.y = 0.0f;
-    const volatile Vec3f* d = &dir;      // read back as stored: n.y * 0 must stay a product
-    float dot = Mulf(n->x, d->x) + Mulf(n->y, d->y) + Mulf(n->z, d->z);
-    if (!OGe(dot, -1.0f))
-        dot = -1.0f;
-    if (!OLe(dot, 1.0f))
-        dot = 1.0f;
-    return fn_8018BDD4(dot);
-}
-// Board ride: tilt the rider to the ground normal n. On the ground (s+0x954) pitch and roll (degrees, s+0x9d0 /
-// s+0x9d4) come from the normal's lean along and across the heading; with `smooth` the pitch moves at most 30
-// degrees per second. The rider's matrix (pl+0x40) is rebuilt from pitch, yaw (pl+0x36c) and roll.
-extern "C" void fn_801757F4(char* s, Vec3f* n, S32 smooth, float unused, float dt)
-{
-    float pitch;
-    float roll;
-    if (F(S32, s, 0x954) != 0) {
-        float yawDeg = Mulf(F(F32, F(GP(char), s, 0), 0x36c), lbl_80406F8C);
-        float a1 = Lean(n, yawDeg);
-        pitch = 90.0f - Mulf(a1, lbl_80406F8C);
-        float a2 = Lean(n, yawDeg + 90.0f);
-        roll = a2 * lbl_80406F8C - 90.0f;
-    } else {
-        pitch = F(F32, s, 0x9d0);
-        roll = F(F32, s, 0x9d4);
-    }
-    float cur = F(F32, s, 0x9d0);
-    float diff = cur - pitch;
-    if (smooth != 0 && !OLe(Fabs(diff), Mulf(dt, 30.0f))) {
-        float step = OGe(diff, 0.0f) ? Mulf(dt, -30.0f) : Mulf(dt, 30.0f);
-        if (!OLe(Fabs(step), Fabs(diff)))
-            step = diff;
-        F(F32, s, 0x9d0) = cur + step;
-    } else {
-        F(F32, s, 0x9d0) = pitch;
-    }
-    char* pl = F(GP(char), s, 0);
-    F(F32, s, 0x9d4) = roll;
-    float ex = Mulf(F(F32, s, 0x9d0), lbl_80406F88);
-    float ey = F(F32, pl, 0x36c);
-    float ez = Mulf(roll, lbl_80406F88);
-    float six = fn_8018D424(ex), cox = fn_8018D25C(ex);
-    float siy = fn_8018D424(ey), coy = fn_8018D25C(ey);
-    float siz = fn_8018D424(ez), coz = fn_8018D25C(ez);
-    float sxsy = Mulf(six, siy), cxcy = Mulf(cox, coy), sxcy = Mulf(six, coy), cxsy = Mulf(cox, siy);
-    F(F32, pl, 0x40) = coy * coz;
-    F(F32, pl, 0x44) = siz;
-    F(F32, pl, 0x60) = Mulf(-six, siy) * siz + cxcy;
-    F(F32, pl, 0x4c) = Mulf(-cox, coy) * siz + sxsy;
-    F(F32, pl, 0x58) = sxcy * siz + cxsy;
-    F(F32, pl, 0x48) = -siy * coz;
-    F(F32, pl, 0x5c) = -six * coz;
-    F(F32, pl, 0x50) = cox * coz;
-    F(F32, pl, 0x54) = cxsy * siz + sxcy;
-}
 // ppcdiff-run: PPC_AFTER=fn_801B74A0:a2+0=0xbf3f76da;fn_801B74A0:a2+4=0x3e99999a;fn_801B74A0:a2+8=0x3f57c732 PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=1,f2=0.016 PPC_POKE=a1+0=0x92600000,a1+0x954=1,0x9260036c=0x3f154443,a1+0x9d0=0x42200000,a1+0x9d4=0x41447fd2,a2+0=0xbddaad9c,a2+4=0x3f7e6aec,a2+8=0x3cf8d33a
 // ppcdiff-run: PPC_AFTER=fn_801B74A0:a2+0=0x3f56cdf4;fn_801B74A0:a2+4=0x3e99999a;fn_801B74A0:a2+8=0x3f31e50c PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=0,f2=3.0 PPC_POKE=a1+0=0x92600000,a1+0x954=1,0x9260036c=0xbfa0acfd,a1+0x9d0=0x42200000,a1+0x9d4=0xbff79a55,a2+0=0x3e9dac0c,a2+4=0x3f6517c0,a2+8=0x3ea5607d
 // ppcdiff-run: PPC_AFTER=fn_801B74A0:a2+0=0xbefd5c3c;fn_801B74A0:a2+4=0x3e99999a;fn_801B74A0:a2+8=0xbf521b32 PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=1,f2=3.0 PPC_POKE=a1+0=0x92600000,a1+0x954=1,0x9260036c=0x3eb1d3a5,a1+0x9d0=0x41200000,a1+0x9d4=0x40be336a,a2+0=0x3f1918df,a2+4=0x3f125b39,a2+8=0xbf0fcb98
@@ -107,3 +22,93 @@ extern "C" void fn_801757F4(char* s, Vec3f* n, S32 smooth, float unused, float d
 // ppcdiff-run: PPC_AFTER=fn_801B74A0:a2+0=0xbf47e152;fn_801B74A0:a2+4=0x3e99999a;fn_801B74A0:a2+8=0x3e1808c2 PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=0,f2=3.0 PPC_POKE=a1+0=0x92600000,a1+0x954=1,0x9260036c=0xbedaf894,a1+0x9d0=0x42200000,a1+0x9d4=0x416d6c34,a2+0=0x3eb88983,a2+4=0x3f6b1c61,a2+8=0x3e271c94
 // ppcdiff-run: PPC_AFTER=fn_801B74A0:a2+0=0x3eb24300;fn_801B74A0:a2+4=0x3e99999a;fn_801B74A0:a2+8=0xbb8dd93e PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=0,f2=3.0 PPC_POKE=a1+0=0x92600000,a1+0x954=1,0x9260036c=0x3f2aae21,a1+0x9d0=0xc1a00000,a1+0x9d4=0xc18ce54a,a2+0=0x3e4f64b7,a2+4=0x3f585a54,a2+8=0xbefd4aba
 // ppcdiff-run: PPC_AFTER=fn_801B74A0:a2+0=0xbead96a8;fn_801B74A0:a2+4=0x3e99999a;fn_801B74A0:a2+8=0x3f54e681 PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=1,f2=3.0 PPC_POKE=a1+0=0x92600000,a1+0x954=1,0x9260036c=0xc02f3f5f,a1+0x9d0=0x41200000,a1+0x9d4=0x4128108b,a2+0=0xbefb6a45,a2+4=0x3f5ca875,a2+8=0x3e0138bf
+#include "port/types.h"
+#include "math/vec.h"
+extern "C" {
+extern F32 lbl_80406F88;           // degrees to radians
+extern F32 lbl_80406F8C;           // radians to degrees
+void fn_801B74A0(float, float, Vec3f*, Vec3f*);   // in a1=3 out a2=3   (direction of a heading in degrees)
+float fn_8018BDD4(float);                // acos
+float fn_8018D25C(float);                // cos
+float fn_8018D424(float);                // sin
+}
+struct M33 {
+    F32 m[9];
+    void SetEuler(const Vec3f& a)
+    {
+        float x = a.x;
+        float sa = fn_8018D424(x), ca = fn_8018D25C(x);
+        float y = a.y;
+        float sb = fn_8018D424(y), cb = fn_8018D25C(y);
+        float z = a.z;
+        float sc = fn_8018D424(z), cc = fn_8018D25C(z);
+        m[0] = cb * cc;
+        m[1] = sc;
+        m[2] = -sb * cc;
+        m[3] = -ca * cb * sc + sa * sb;
+        m[4] = ca * cc;
+        m[5] = ca * sb * sc + sa * cb;
+        m[6] = sa * cb * sc + ca * sb;
+        m[7] = -sa * cc;
+        m[8] = -sa * sb * sc + ca * cb;
+    }
+};
+struct Player {
+    char pad0[0x40];
+    M33 rot;                             // +0x40
+    char pad64[0x36c - 0x64];
+    F32 heading;                         // +0x36c
+};
+struct Ride {
+    GP(Player) player;
+    char pad4[0x954 - 4];
+    S32 grounded;                        // +0x954
+    char pad958[0x9d0 - 0x958];
+    F32 pitch, roll;                     // +0x9d0 degrees
+};
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+static inline float ACos(float d)
+{
+    if (!(d >= -1.0f)) d = -1.0f;
+    if (!(d <= 1.0f)) d = 1.0f;
+    return fn_8018BDD4(d);
+}
+// Board ride: tilt the rider to the ground normal n. On the ground pitch and roll (degrees) come from the normal's lean
+// along and across the heading; with `smooth` the pitch moves at most 30 degrees per second. The rider's matrix is
+// rebuilt from pitch, heading and roll.
+extern "C" void fn_801757F4(Ride* s, Vec3f* n, float heading, float dt, int smooth)
+{
+    Vec3f a;
+    float pitch, roll;
+    if (s->grounded) {
+        PORT_TEMP0(Vec3f, zero);
+        PORT_TEMP0(Vec3f, dir);
+        Zero(zero);
+        float yaw = s->player->heading * lbl_80406F8C;
+        fn_801B74A0(yaw, 1.0f, &zero, &dir);
+        SetY(dir, 0.0f);
+        a.Set(dir.x, dir.y, dir.z);
+        pitch = 90.0f - ACos(Dot(*n, a)) * lbl_80406F8C;
+        fn_801B74A0(yaw + 90.0f, 1.0f, &zero, &dir);
+        SetY(dir, 0.0f);
+        a.Set(dir.x, dir.y, dir.z);
+        roll = ACos(Dot(*n, a)) * lbl_80406F8C - 90.0f;
+    } else {
+        pitch = s->pitch;
+        roll = s->roll;
+    }
+    float diff = s->pitch - pitch;
+    if (smooth && !(__builtin_fabsf(diff) <= dt * 30.0f)) {
+        if (!(diff >= 0.0f)) pitch = dt * 30.0f;
+        else pitch = dt * -30.0f;
+        if (!(__builtin_fabsf(pitch) <= __builtin_fabsf(diff))) pitch = diff;
+        s->pitch += pitch;
+    } else {
+        s->pitch = pitch;
+    }
+    s->roll = roll;
+    a.Set(s->pitch * lbl_80406F88, s->player->heading, s->roll * lbl_80406F88);
+    s->player->rot.SetEuler(a);
+}

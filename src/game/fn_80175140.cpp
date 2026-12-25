@@ -1,92 +1,123 @@
 #include "port/types.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
+struct M33 {
+    F32 m[9];
+    Vec3f Right() const { return Vec3f(m[0], m[1], m[2]); }
+    Vec3f Up() const { return Vec3f(m[3], m[4], m[5]); }
+};
+struct M4 {
+    F32 m[16];
+    Vec3f Right() const { return Vec3f(m[0], m[1], m[2]); }
+    Vec3f Up() const { return Vec3f(m[4], m[5], m[6]); }
+};
+struct Model {
+    char pad0[0x104];
+    U32 flags;                           // +0x104
+};
+struct Player {
+    char pad0[0x34];
+    Vec3f pos;                           // +0x34
+    M33 rot;                             // +0x40
+};
+struct Tracker { S32 state; };           // trick tracker
+struct Ride {
+    GP(Player) player;
+    char pad4[0x95c - 4];
+    S32 wasGrounded;                     // +0x95c
+    char pad960[0x9a8 - 0x960];
+    F32 drag, steer;                     // +0x9a8
+    char pad9b0[0x9b4 - 0x9b0];
+    F32 level;                           // +0x9b4 degrees turned toward level so far
+    char pad9b8[0x9c4 - 0x9b8];
+    F32 m9c4, m9c8;                      // +0x9c4
+    char pad9cc[0xa5c - 0x9cc];
+    Tracker tracker;                     // +0xa5c
+    char pada60[0xbec - 0xa60];
+    Vec3f speed;                         // +0xbec
+};
+struct HitRec {
+    S32 obj, sub;
+    Vec3f pos, nrm;                      // +8
+    char rest[0x44 - 0x20];
+    HitRec() { sub = 0; }
+};
 extern "C" {
-extern F32 lbl_80406F8C;   // radians -> degrees
-void fn_80176980(char*);
-char* fn_80171538(char*, Vec3f*, Vec3f*, char*, F32*, int);   // out a4=18 a5=1
-void fn_80170A74(char*, char*);   // out a2=16
-float fn_8018BDD4(float);     // acosf
-void fn_80177E10(char*, float, int);
+extern F32 lbl_80406F8C;                 // radians to degrees
+void fn_80176980(Ride*);
+int fn_80171538(Ride*, Vec3f*, Vec3f*, HitRec*, F32*, int);   // out a4=18 a5=1   (ground probe)
+void fn_80170A74(Ride*, M4*);            // out a2=16
+float fn_8018BDD4(float);                // acos
+void fn_80177E10(Tracker*, int, float);
 }
-
-// Angle of the first body row against the ground plane: the heading change (degrees) that brings row 0 of the object's
-// matrix into the plane perpendicular to the ground normal, accumulated in p+0x9b4 (clamped to +-20 per second), then
-// the three decaying values at p+0xbec/0xbf0/0xbf4 are advanced.
-extern "C" void fn_80175140(char* p, char* q, float dt) {
-    if (F(int, p, 0x95c) != 0) {
-        fn_80176980(p);
-        F(float, p, 0x9b4) = 0.0f;
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+static inline void SetZ(Vec3f& v, float z) { v.z = z; }
+static inline void NormFast(Vec3f& v) { float l = v.Length(); v *= 1.0f / l; }
+static inline float ACos(float d)
+{
+    if (!(d >= -1.0f)) d = -1.0f;
+    if (!(d <= 1.0f)) d = 1.0f;
+    return fn_8018BDD4(d);
+}
+// Board ride, airborne update: turns the board toward the plane of the ground below it (at most 20 degrees per second),
+// lets forward and side speed decay and adds the steering. The angle of the second axis is computed but not used.
+extern "C" void fn_80175140(Ride* s, Model* model, float dt)
+{
+    if (s->wasGrounded) {
+        fn_80176980(s);
+        s->level = 0.0f;
     }
-    char hit[0x48];
-    char out2[0x10];
-    char S2[0x40];
-    float zero = 0.0f;
-    F(int, hit, 4) = 0;
-    Vec3f up = Vec3f(zero, 1.0f, zero);
-    char* obj = F(char*, p, 0);
-    Vec3f r1 = F(Vec3f, obj, 0x4c);
-    Vec3f r0 = F(Vec3f, obj, 0x40);
-    Vec3f pos = F(Vec3f, obj, 0x34);
-    Vec3f upc = up;
-    if (fn_80171538(p, &pos, &upc, hit, (F32*)out2, 0) != 0) up = F(Vec3f, hit, 0x14);
-    fn_80170A74(p, S2);
-    Vec3f a = F(Vec3f, S2, 0x10);
-    Vec3f b = F(Vec3f, S2, 0);
-    float ang = zero;
-    if (fabsf(up.y) > 0.05f) {
-        Vec3f n = r0;
-        float d = (r0 * up).Ref().Sum();
-        n.y = n.y - d / up.y;
-        Vec3f t = n * (1.0f / n.Length());
-        n = t;
-        float c = (r0 * n).Ref().Sum();
-        if (c < -1.0f) c = -1.0f;
-        if (c > 1.0f) c = 1.0f;
-        float v = -(fn_8018BDD4(c) * lbl_80406F8C) - F(float, p, 0x9b4);
-        float d2 = (r0 * up).Ref().Sum();
-        ang = v;
-        if (!(d2 >= zero)) ang = -ang;
-        Vec3f m = b;
-        float e = (b * up).Ref().Sum();
-        m.y = m.y - e / up.y;
-        Vec3f u = m * (1.0f / m.Length());
-        m = u;
-        float c2 = (b * m).Ref().Sum();
-        if (c2 < -1.0f) c2 = -1.0f;
-        if (c2 > 1.0f) c2 = 1.0f;
-        fn_8018BDD4(c2);
+    PORT_TEMP0(M4, m);
+    Vec3f normal, up, right, mup, mright, v;
+    PORT_TEMP0(HitRec, rec);
+    PORT_TEMP0(F32, depth);
+    normal.Set(0.0f, 1.0f, 0.0f);
+    Player* p = s->player;
+    up = p->rot.Up();
+    right = p->rot.Right();
+    {
+        PORT_TEMP(Vec3f, at)(p->pos);
+        PORT_TEMP(Vec3f, d)(normal);
+        if (fn_80171538(s, &at, &d, &rec, &depth, 0)) normal = rec.nrm;
     }
-    float delta = ang * dt;
-    float lim = dt * 20.0f;
-    if (delta > lim) delta = lim;
-    lim = dt * -20.0f;
-    if (delta < lim) delta = lim;
-    F(float, p, 0x9b4) = F(float, p, 0x9b4) + delta;
-    fn_80177E10(p + 0xa5c, delta, 2);
-    float a1 = F(float, p, 0xbec);
-    if (a1 > zero) {
-        float r = a1 - F(float, p, 0x9a8) * dt;
-        F(float, p, 0xbec) = r;
-        if (!(r >= 0.01f)) F(float, p, 0xbec) = 0.01f;
-    } else if (a1 < zero) {
-        float r = F(float, p, 0x9a8) * dt + a1;
-        F(float, p, 0xbec) = r;
-        if (!(r <= -0.01f)) F(float, p, 0xbec) = -0.01f;
+    fn_80170A74(s, &m);
+    float ang = 0.0f;
+    mup = m.Up();
+    mright = m.Right();
+    if (!(__builtin_fabsf(normal.y) <= 0.05f)) {
+        v = right;
+        v.y = right.y - Dot(right, normal) / normal.y;
+        NormFast(v);
+        ang = -(ACos(Dot(right, v)) * lbl_80406F8C) - s->level;
+        if (!(Dot(right, normal) >= 0.0f)) ang = -ang;
+        v = mright;
+        v.y = mright.y - Dot(mright, normal) / normal.y;
+        NormFast(v);
+        float b = -(ACos(Dot(mright, v)) * lbl_80406F8C);
+        if (!(Dot(mright, normal) >= 0.0f)) b = -b;
     }
-    float a2 = F(float, p, 0xbf4);
-    if (a2 > zero) {
-        float r = a2 - F(float, p, 0x9a8) * dt;
-        F(float, p, 0xbf4) = r;
-        if (!(r >= zero)) F(float, p, 0xbf4) = zero;
-    } else if (a2 < zero) {
-        float r = F(float, p, 0x9a8) * dt + a2;
-        F(float, p, 0xbf4) = r;
-        if (!(r <= zero)) F(float, p, 0xbf4) = zero;
+    float d = ang * dt;
+    if (!(d <= dt * 20.0f)) d = dt * 20.0f;
+    if (!(d >= dt * -20.0f)) d = dt * -20.0f;
+    s->level += d;
+    fn_80177E10(&s->tracker, 2, d);
+    if (!(s->speed.x <= 0.0f)) {
+        s->speed.x -= s->drag * dt;
+        if (!(s->speed.x >= 0.01f)) s->speed.x = 0.01f;
+    } else if (!(s->speed.x >= 0.0f)) {
+        s->speed.x += s->drag * dt;
+        if (!(s->speed.x <= -0.01f)) s->speed.x = -0.01f;
     }
-    float w = F(float, p, 0x9ac) * F(float, p, 0x9c4);
-    w = w * dt;
-    w = w * 0.0066666668f;
-    F(float, p, 0xbf0) = w * F(float, p, 0x9c8) + F(float, p, 0xbf0);
-    F(unsigned, q, 0x104) &= ~0x10000000u;
+    if (!(Z(s->speed) <= 0.0f)) {
+        SetZ(s->speed, Z(s->speed) - s->drag * dt);
+        if (!(Z(s->speed) >= 0.0f)) SetZ(s->speed, 0.0f);
+    } else if (!(Z(s->speed) >= 0.0f)) {
+        SetZ(s->speed, Z(s->speed) + s->drag * dt);
+        if (!(Z(s->speed) <= 0.0f)) SetZ(s->speed, 0.0f);
+    }
+    float k = s->steer * s->m9c4 * dt * (1.0f / 150.0f);
+    SetY(s->speed, Y(s->speed) + k * s->m9c8);
+    model->flags &= ~0x10000000;
 }

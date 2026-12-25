@@ -1,69 +1,143 @@
 #include "port/types.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+#include "math/vec.h"
+struct M4;
+extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+struct M4 {
+    F32 m[4][4];
+    M4() {}
+    M4& operator=(const M4& o)
+    {
+        m[0][0] = o.m[0][0];
+        m[0][1] = o.m[0][1];
+        m[0][2] = o.m[0][2];
+        m[0][3] = o.m[0][3];
+        m[1][0] = o.m[1][0];
+        m[1][1] = o.m[1][1];
+        m[1][2] = o.m[1][2];
+        m[1][3] = o.m[1][3];
+        m[2][0] = o.m[2][0];
+        m[2][1] = o.m[2][1];
+        m[2][2] = o.m[2][2];
+        m[2][3] = o.m[2][3];
+        m[3][0] = o.m[3][0];
+        m[3][1] = o.m[3][1];
+        m[3][2] = o.m[3][2];
+        m[3][3] = o.m[3][3];
+        return *this;
+    }
+    // *this = a * b for affine matrices
+    void Mul(const M4& a, const M4& b)
+    {
+        PORT_TEMP0(M4, t);
+        float b00 = b.m[0][0];
+        float b10 = b.m[1][0];
+        float b20 = b.m[2][0];
+        float b30 = b.m[3][0];
+        float b01 = b.m[0][1];
+        float b11 = b.m[1][1];
+        float b21 = b.m[2][1];
+        float b31 = b.m[3][1];
+        float b02 = b.m[0][2];
+        float b12 = b.m[1][2];
+        float b22 = b.m[2][2];
+        float b32 = b.m[3][2];
+        float x, y, z;
+        x = a.m[0][0];
+        y = a.m[0][1];
+        z = a.m[0][2];
+        t.m[0][0] = x * b00 + y * b10 + z * b20;
+        t.m[0][1] = x * b01 + y * b11 + z * b21;
+        t.m[0][2] = x * b02 + y * b12 + z * b22;
+        t.m[0][3] = 0.0f;
+        x = a.m[1][0];
+        y = a.m[1][1];
+        z = a.m[1][2];
+        t.m[1][0] = x * b00 + y * b10 + z * b20;
+        t.m[1][1] = x * b01 + y * b11 + z * b21;
+        t.m[1][2] = x * b02 + y * b12 + z * b22;
+        t.m[1][3] = 0.0f;
+        x = a.m[2][0];
+        y = a.m[2][1];
+        z = a.m[2][2];
+        t.m[2][0] = x * b00 + y * b10 + z * b20;
+        t.m[2][1] = x * b01 + y * b11 + z * b21;
+        t.m[2][2] = x * b02 + y * b12 + z * b22;
+        t.m[2][3] = 0.0f;
+        x = a.m[3][0];
+        y = a.m[3][1];
+        z = a.m[3][2];
+        t.m[3][0] = x * b00 + y * b10 + z * b20 + b30;
+        t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
+        t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
+        t.m[3][3] = 1.0f;
+        fn_8000FBA0(this, &t);
+    }
+    M4 operator*(const M4& b) const
+    {
+        PORT_TEMP0(M4, r);
+        r.Mul(*this, b);
+        return r;
+    }
+    // the same product written out element by element
+    M4 Times(const M4& b) const
+    {
+        PORT_TEMP0(M4, t);
+        t.m[0][0] = m[0][0] * b.m[0][0] + m[0][1] * b.m[1][0] + m[0][2] * b.m[2][0];
+        t.m[0][1] = m[0][0] * b.m[0][1] + m[0][1] * b.m[1][1] + m[0][2] * b.m[2][1];
+        t.m[0][2] = m[0][0] * b.m[0][2] + m[0][1] * b.m[1][2] + m[0][2] * b.m[2][2];
+        t.m[0][3] = 0.0f;
+        t.m[1][0] = m[1][0] * b.m[0][0] + m[1][1] * b.m[1][0] + m[1][2] * b.m[2][0];
+        t.m[1][1] = m[1][0] * b.m[0][1] + m[1][1] * b.m[1][1] + m[1][2] * b.m[2][1];
+        t.m[1][2] = m[1][0] * b.m[0][2] + m[1][1] * b.m[1][2] + m[1][2] * b.m[2][2];
+        t.m[1][3] = 0.0f;
+        t.m[2][0] = m[2][0] * b.m[0][0] + m[2][1] * b.m[1][0] + m[2][2] * b.m[2][0];
+        t.m[2][1] = m[2][0] * b.m[0][1] + m[2][1] * b.m[1][1] + m[2][2] * b.m[2][1];
+        t.m[2][2] = m[2][0] * b.m[0][2] + m[2][1] * b.m[1][2] + m[2][2] * b.m[2][2];
+        t.m[2][3] = 0.0f;
+        t.m[3][0] = m[3][0] * b.m[0][0] + m[3][1] * b.m[1][0] + m[3][2] * b.m[2][0] + b.m[3][0];
+        t.m[3][1] = m[3][0] * b.m[0][1] + m[3][1] * b.m[1][1] + m[3][2] * b.m[2][1] + b.m[3][1];
+        t.m[3][2] = m[3][0] * b.m[0][2] + m[3][1] * b.m[1][2] + m[3][2] * b.m[2][2] + b.m[3][2];
+        t.m[3][3] = 1.0f;
+        return t;
+    }
+    // position row
+    void SetPos(const Vec3f& p)
+    {
+        m[3][0] = p.x;
+        m[3][1] = p.y;
+        m[3][2] = p.z;
+    }
+};
+struct Bone { M4 local; char p40[0xd0 - 0x40]; Vec3f lo; Vec3f hi; };
+struct Node { char p0[0xd8]; GP(Bone) bone; };
+// One link of the chain: scene node, local rotation, position.
+struct Link { GP(Node) node; Mtx33 rot; Vec3f pos; };
+struct Chain {
+    char p0[8];
+    S32 count;            // 0x08
+    GP(Link) links;       // 0x0c
+    GP(M4) view;          // 0x10
+};
 extern "C" {
-extern const F32 lbl_80380890[];
-extern const F32 lbl_80380894[];
-extern const F32 lbl_80380898[];
-F32* fn_802AE24C(void*);
-void fn_8000FBA0(F32*, F32*);
-void fn_801BDE90(void*, void*, F32*, int);  // in a3=16
-void fn_801BDA74(void*, void*, int);
-void fn_801BDB48(void*, int, float);
+const M4* fn_802AE24C(Node*);            // world matrix of a scene node
+int fn_801BDE90(const Vec3f* lo, const Vec3f* hi, const M4*, int color);   // in a3=16
+int fn_801BDA74(const Vec3f* a, const Vec3f* b, int color);
+int fn_801BDB48(const Vec3f* p, float r, int color);
 }
-static inline void Mul4(F32* C, const F32* X, const F32* Y, float zero, float one)
+// Debug drawing of a chain: the box of every bone at its link, and the links themselves if `lines` is set.
+extern "C" void fn_80241E34(Chain* self, int color, int lines)
 {
-    for (int r = 0; r < 3; r++) {
-        for (int c = 0; c < 3; c++) {
-            float t = X[r * 4 + 1] * Y[4 + c];
-            t = X[r * 4] * Y[c] + t;
-            C[r * 4 + c] = X[r * 4 + 2] * Y[8 + c] + t;
+    for (int i = 1; i < self->count; color++, i++) {
+        int c = color % 7;
+        Node* n = self->links[i].node;
+        Bone* b = n->bone;
+        PORT_TEMP(M4, m)(b->local.Times(*fn_802AE24C(n)) * *self->view);
+        m.SetPos(self->links[i - 1].pos);
+        fn_801BDE90(&b->lo, &b->hi, &m, c);
+        if (lines) {
+            fn_801BDA74(&self->links[i - 1].pos, &self->links[i].pos, c);
+            fn_801BDB48(&self->links[i - 1].pos, 0.05f, c);
+            fn_801BDB48(&self->links[i].pos, 0.05f, c);
         }
-        C[r * 4 + 3] = zero;
-    }
-    for (int c = 0; c < 3; c++) {
-        float t = X[13] * Y[4 + c];
-        t = X[12] * Y[c] + t;
-        t = X[14] * Y[8 + c] + t;
-        C[12 + c] = t + Y[12 + c];
-    }
-    C[15] = one;
-}
-extern "C" void fn_80241E34(char* o, int j, int flag)
-{
-    float zero = lbl_80380890[0];
-    float one = lbl_80380894[0];
-    for (int i = 1; i < F(int, o, 8);) {
-        int seg = i * 0x34;
-        char* node = F(char*, F(char*, o, 0xc), seg);
-        int next = i + 1;
-        char* B = F(char*, node, 0xd8);
-        int jm = j % 7;
-        F32* m = fn_802AE24C(node);
-        float E[16];
-        float Fm[16];
-        float H[16];
-        float K[16];
-        Mul4(E, (const F32*)B, m, zero, one);
-        for (int k = 0; k < 16; k++)
-            Fm[k] = E[k];
-        const F32* G = F(const F32*, o, 0x10);
-        Mul4(H, Fm, G, zero, one);
-        fn_8000FBA0(K, H);
-        float L[16];
-        for (int k = 0; k < 16; k++)
-            L[k] = K[k];
-        F32* tr = (F32*)(F(char*, o, 0xc) + seg - 0xc);
-        L[12] = tr[0];
-        L[13] = tr[1];
-        L[14] = tr[2];
-        fn_801BDE90(B + 0xd0, B + 0xdc, L, jm);
-        if (flag) {
-            char* P = F(char*, o, 0xc);
-            fn_801BDA74(P + (seg - 0x34) + 0x28, P + seg + 0x28, jm);
-            fn_801BDB48(P + (seg - 0x34) + 0x28, jm, lbl_80380898[0]);
-            fn_801BDB48(P + seg + 0x28, jm, lbl_80380898[0]);
-        }
-        i = next;
-        j++;
     }
 }

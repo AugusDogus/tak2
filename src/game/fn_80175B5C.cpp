@@ -1,93 +1,3 @@
-#include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
-#include "math/vec.h"
-#include "game/fcmp.h"
-extern "C" {
-extern const F32 lbl_80406F88;           // degrees to radians
-int fn_80119C38(void*, int);             // button pressed
-char* fn_80171538(char*, Vec3f*, Vec3f*, S32*, F32*, int);   // out a4=18 a5=1   (ground probe)
-void fn_80175EEC(char* s, Vec3f* n, float yaw);    // in a2=3
-void fn_80176290(char* s, float dt);
-void fn_80176A30(char* p);
-void fn_801C0D58(S32 handle, float vol);
-}
-static inline float Fabs(float f)
-{
-    union { float f; unsigned u; } b;   // a host local: plain type (U32 is the big-endian guest type)
-    b.f = f;
-    b.u &= 0x7fffffffu;
-    return b.f;
-}
-// Board ride, grounded update: loop sound volumes (wind s+0x978 and, when carving, s+0x97c from the speed s+0xbec
-// over the limit s+0x9e8; scrape s+0x980 from the turn rate s+0x9d8), slope and speed (fn_80175EEC / fn_80176290)
-// and a ground probe that keeps the rider on the surface, the boost button (0x10: half a unit of boost energy
-// s+0xa28 buys 3 s of boost, strength s+0xa2c) and the boosted speed.
-extern "C" void fn_80175B5C(char* s, char* model, float dt)
-{
-    F(F32, s, 0x9b4) = 0.0f;
-    if (F(S32, s, 0x95c) == 0)
-        fn_80176A30(s);
-    {
-        float sp = Fabs(F(F32, s, 0xbec));
-        if (!OLe(sp, 2.0f))
-            fn_801C0D58(F(S32, s, 0x978), sp * 0.15000000596046448f / F(F32, s, 0x9e8) + 0.1f);
-        else
-            fn_801C0D58(F(S32, s, 0x978), 0.0f);
-    }
-    {
-        float sp = Fabs(F(F32, s, 0xbec));
-        if (!OLe(sp, 2.0f) && F(S32, s, 0x964) != 0 && F(S32, s, 0xa5c) != 2)
-            fn_801C0D58(F(S32, s, 0x97c), sp * 0.25f / F(F32, s, 0x9e8) + 0.5f);
-        else
-            fn_801C0D58(F(S32, s, 0x97c), 0.0f);
-    }
-    {
-        float turn = Fabs(F(F32, s, 0x9d8));
-        if (!OLe(turn, 0.1f) && !OLe(Fabs(F(F32, s, 0xbec)), 4.0f)) {
-            float v = turn * F(F32, s, 0xa54) / (lbl_80406F88 * 180.0f) * 0.75f;
-            if (!OLe(v, 0.4000000059604645f))
-                v = 0.4000000059604645f;
-            fn_801C0D58(F(S32, s, 0x980), v);
-        } else {
-            fn_801C0D58(F(S32, s, 0x980), 0.0f);
-        }
-    }
-    if (F(S32, s, 0xa5c) != 2) {
-        fn_80175EEC(s, (Vec3f*)(s + 0xcbc), F(F32, F(GP(char), s, 0), 0x36c));
-        fn_80176290(s, dt);
-        PORT_TEMP0(S32, rec[18]);
-        PORT_TEMP0(F32, depth);
-        rec[1] = 0;
-        char* pl = F(GP(char), s, 0);
-        PORT_TEMP(Vec3f, pos)(F(F32, pl, 0x34), F(F32, pl, 0x38), F(F32, pl, 0x3c));
-        PORT_TEMP(Vec3f, dir)(0.0f, 1.0f, 0.0f);
-        if (fn_80171538(s, &pos, &dir, rec, &depth, 0) != 0) {
-            pl = F(GP(char), s, 0);
-            F(F32, pl, 0x38) = F(F32, pl, 0x38) - depth;
-        }
-    }
-    if (fn_80119C38(F(GP(void), F(GP(char), s, 0), 0x330), 0x10) && !OLe(F(F32, s, 0xa28), 0.0f) &&
-        F(U8, F(GP(char), F(GP(char), F(GP(char), s, 0), 0x80), 0xf0), 0xb) != 6 && !OLt(F(F32, s, 0xa28), 0.5f)) {
-        float e = F(F32, s, 0xa28) - 0.5f;
-        float b = F(F32, s, 0xa2c) + 0.5f;
-        F(F32, s, 0xa28) = e;
-        F(F32, s, 0xa2c) = b;
-        F(F32, s, 0xa18) = 3.0f;
-    }
-    if (!OLe(F(F32, s, 0xa18), 0.0f) && F(S32, s, 0x964) == 0) {
-        float b = F(F32, s, 0xa2c) * 1.7999999523162842f + 0.1f;
-        if (!OLe(b, 1.0f))
-            b = 1.0f;
-        float base = F(F32, s, 0x9cc);
-        volatile float gain = base * F(F32, s, 0xa50);
-        F(F32, s, 0xbec) = gain * b + base;
-    } else {
-        F(F32, s, 0xa18) = 0.0f;
-        F(F32, s, 0xa2c) = 0.0f;
-    }
-    F(U32, model, 0x104) = F(U32, model, 0x104) | 0x10000000;
-    F(F32, s, 0xbf0) = 0.0f;
-}
 // ppcdiff-run: PPC_RET=fn_80119C38=1,fn_80171538=0x92640000 PPC_ARGS=a1=0x92500000,a2=0x92580000,f1=0.016 PPC_POKE=a1+0=0x92600000,0x92600330=0x92610000,0x92600080=0x92620000,0x926200f0=0x92630000,0x92630008=0x00000006,a1+0x95c=0,a1+0xbec=0xc0400000,a1+0x9e8=0x41a00000,a1+0x964=1,a1+0xa5c=0,a1+0x9d8=0x00000000,a1+0xa54=0x3f800000,a1+0xa28=0x00000000,a1+0xa2c=0x3e4ccccd,a1+0xa18=0x00000000,a1+0x9cc=0x41000000,a1+0xa50=0x3f000000,0x92600038=0x40a00000
 // ppcdiff-run: PPC_RET=fn_80119C38=1,fn_80171538=0 PPC_ARGS=a1=0x92500000,a2=0x92580000,f1=0.016 PPC_POKE=a1+0=0x92600000,0x92600330=0x92610000,0x92600080=0x92620000,0x926200f0=0x92630000,0x92630008=0,a1+0x95c=0,a1+0xbec=0x40400000,a1+0x9e8=0x41a00000,a1+0x964=1,a1+0xa5c=0,a1+0x9d8=0x00000000,a1+0xa54=0x41f00000,a1+0xa28=0x00000000,a1+0xa2c=0x00000000,a1+0xa18=0x3f800000,a1+0x9cc=0x41000000,a1+0xa50=0x3f000000,0x92600038=0x40a00000
 // ppcdiff-run: PPC_RET=fn_80119C38=1,fn_80171538=0x92640000 PPC_ARGS=a1=0x92500000,a2=0x92580000,f1=0.016 PPC_POKE=a1+0=0x92600000,0x92600330=0x92610000,0x92600080=0x92620000,0x926200f0=0x92630000,0x92630008=0,a1+0x95c=0,a1+0xbec=0xc1200000,a1+0x9e8=0x41a00000,a1+0x964=1,a1+0xa5c=0,a1+0x9d8=0xc0400000,a1+0xa54=0x41f00000,a1+0xa28=0x40000000,a1+0xa2c=0x3e4ccccd,a1+0xa18=0x00000000,a1+0x9cc=0x41000000,a1+0xa50=0x3f000000,0x92600038=0x40a00000
@@ -120,3 +30,108 @@ extern "C" void fn_80175B5C(char* s, char* model, float dt)
 // ppcdiff-run: PPC_RET=fn_80119C38=0,fn_80171538=0 PPC_ARGS=a1=0x92500000,a2=0x92580000,f1=0.016 PPC_POKE=a1+0=0x92600000,0x92600330=0x92610000,0x92600080=0x92620000,0x926200f0=0x92630000,0x92630008=0,a1+0x95c=1,a1+0xbec=0xc1200000,a1+0x9e8=0x41a00000,a1+0x964=1,a1+0xa5c=2,a1+0x9d8=0x3f000000,a1+0xa54=0x41f00000,a1+0xa28=0x00000000,a1+0xa2c=0x40000000,a1+0xa18=0x00000000,a1+0x9cc=0x41000000,a1+0xa50=0x3f000000,0x92600038=0x40a00000
 // ppcdiff-run: PPC_RET=fn_80119C38=1,fn_80171538=0x92640000 PPC_ARGS=a1=0x92500000,a2=0x92580000,f1=0.016 PPC_POKE=a1+0=0x92600000,0x92600330=0x92610000,0x92600080=0x92620000,0x926200f0=0x92630000,0x92630008=0x00000006,a1+0x95c=1,a1+0xbec=0xc1200000,a1+0x9e8=0x41a00000,a1+0x964=0,a1+0xa5c=0,a1+0x9d8=0x00000000,a1+0xa54=0x41f00000,a1+0xa28=0x40000000,a1+0xa2c=0x00000000,a1+0xa18=0x3f800000,a1+0x9cc=0x41000000,a1+0xa50=0x3f000000,0x92600038=0x40a00000
 // ppcdiff-run: PPC_RET=fn_80119C38=0,fn_80171538=0x92640000 PPC_ARGS=a1=0x92500000,a2=0x92580000,f1=0.016 PPC_POKE=a1+0=0x92600000,0x92600330=0x92610000,0x92600080=0x92620000,0x926200f0=0x92630000,0x92630008=0x00000006,a1+0x95c=1,a1+0xbec=0x3f000000,a1+0x9e8=0x41a00000,a1+0x964=0,a1+0xa5c=0,a1+0x9d8=0x00000000,a1+0xa54=0x3f800000,a1+0xa28=0x3e99999a,a1+0xa2c=0x00000000,a1+0xa18=0x00000000,a1+0x9cc=0x41000000,a1+0xa50=0x3f000000,0x92600038=0x40a00000
+#include "port/types.h"
+#include "math/vec.h"
+struct Desc { char pad[0xb]; U8 kind; };
+struct Model {
+    char pad0[0xf0];
+    GP(Desc) desc;                       // +0xf0
+    char padf4[0x104 - 0xf4];
+    U32 flags;                           // +0x104
+};
+struct Player {
+    char pad0[0x34];
+    Vec3f pos;                           // +0x34
+    char pad40[0x80 - 0x40];
+    GP(Model) model;                     // +0x80
+    char pad84[0x330 - 0x84];
+    GP(char) pad;                        // +0x330
+    char pad334[0x36c - 0x334];
+    F32 heading;                         // +0x36c
+    const Vec3f& Pos() const { return pos; }
+};
+struct Ride {
+    GP(Player) player;
+    char pad4[0x95c - 4];
+    S32 wasGrounded, m960, m964;         // +0x95c
+    char pad968[0x978 - 0x968];
+    S32 wind, wind2, scrape;             // +0x978 loop sounds
+    char pad984[0x9b4 - 0x984];
+    F32 m9b4;                            // +0x9b4
+    char pad9b8[0x9cc - 0x9b8];
+    F32 baseSpeed;                       // +0x9cc
+    char pad9d0[0x9d8 - 0x9d0];
+    F32 turn;                            // +0x9d8
+    char pad9dc[0x9e8 - 0x9dc];
+    F32 maxSpeed;                        // +0x9e8
+    char pad9ec[0xa18 - 0x9ec];
+    F32 boost;                           // +0xa18 seconds left
+    char pada1c[0xa28 - 0xa1c];
+    F32 energy, strength;                // +0xa28
+    char pada30[0xa50 - 0xa30];
+    F32 boostGain, maxLean, lean;        // +0xa50
+    S32 trick;                           // +0xa5c
+    char pada60[0xbec - 0xa60];
+    F32 speed, mbf0;                     // +0xbec
+    char padbf4[0xcbc - 0xbf4];
+    Vec3f normal;                        // +0xcbc
+};
+struct HitRec {
+    S32 obj, sub;
+    char rest[0x44 - 8];
+    HitRec() { sub = 0; }
+};
+extern "C" {
+extern F32 lbl_80406F88;                 // degrees to radians
+int fn_80119C38(char*, int);             // button pressed
+int fn_80171538(Ride*, Vec3f*, Vec3f*, HitRec*, F32*, int);   // out a4=18 a5=1   (ground probe)
+void fn_80175EEC(Ride*, Vec3f*, float);  // in a2=3
+void fn_80176290(Ride*, float);
+void fn_80176A30(Ride*);
+int fn_801C0D58(int handle, float vol);
+}
+static inline void SubY(Vec3f& v, float d) { v.y -= d; }
+// Board ride, grounded update: loop sound volumes (wind, carving wind from the speed over its limit, scrape from the
+// turn rate), slope and speed, a ground probe that keeps the rider on the surface, the boost button (half a unit of
+// boost energy buys 3 s of boost) and the boosted speed.
+extern "C" void fn_80175B5C(Ride* s, Model* model, float dt)
+{
+    s->m9b4 = 0.0f;
+    if (!s->wasGrounded) fn_80176A30(s);
+    if (!(__builtin_fabsf(s->speed) <= 2.0f)) fn_801C0D58(s->wind, __builtin_fabsf(s->speed) * 0.15f / s->maxSpeed + 0.1f);
+    else fn_801C0D58(s->wind, 0.0f);
+    if (!(__builtin_fabsf(s->speed) <= 2.0f) && s->m964 && s->trick != 2)
+        fn_801C0D58(s->wind2, __builtin_fabsf(s->speed) * 0.25f / s->maxSpeed + 0.5f);
+    else fn_801C0D58(s->wind2, 0.0f);
+    if (!(__builtin_fabsf(s->turn) <= 0.1f) && !(__builtin_fabsf(s->speed) <= 4.0f)) {
+        float full = lbl_80406F88 * 180.0f;
+        float v = __builtin_fabsf(s->turn) * s->maxLean / full * 0.75f;
+        if (!(v <= 0.4f)) v = 0.4f;
+        fn_801C0D58(s->scrape, v);
+    } else fn_801C0D58(s->scrape, 0.0f);
+    if (s->trick != 2) {
+        fn_80175EEC(s, &s->normal, s->player->heading);
+        fn_80176290(s, dt);
+        PORT_TEMP0(HitRec, rec);
+        Vec3f up(0.0f, 1.0f, 0.0f);
+        PORT_TEMP(Vec3f, pos)(s->player->pos);
+        PORT_TEMP(Vec3f, dir)(up);
+        PORT_TEMP0(F32, depth);
+        if (fn_80171538(s, &pos, &dir, &rec, &depth, 0)) SubY(s->player->pos, depth);
+    }
+    if (fn_80119C38(s->player->pad, 0x10) && !(s->energy <= 0.0f) && s->player->model->desc->kind != 6 && !(s->energy < 0.5f)) {
+        s->energy -= 0.5f;
+        s->strength += 0.5f;
+        s->boost = 3.0f;
+    }
+    if (!(s->boost <= 0.0f) && !s->m964) {
+        float k = s->strength * 1.8f + 0.1f;
+        if (!(k <= 1.0f)) k = 1.0f;
+        s->speed = s->baseSpeed * s->boostGain * k + s->baseSpeed;
+    } else {
+        s->strength = 0.0f;
+        s->boost = 0.0f;
+    }
+    model->flags |= 0x10000000;
+    s->mbf0 = 0.0f;
+}

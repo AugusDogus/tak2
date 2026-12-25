@@ -5,136 +5,174 @@
 // ppcdiff-run: PPC_CMPVALS=1 PPC_RET=fn_80240344=1,fn_802AE24C=0x91409000 PPC_POKE=a1+8=4,a1+0xc=0x91400000,0x91400000=0x91401000,0x914010d8=0x91402000,0x91400034=0x91403000,0x914030d8=0x91404000,a1+0x10=0x91405000,0x91400068=0x91406000,0x9140009c=0x91407000,0x914060d8=0x91408000,0x914070d8=0x91408000
 // ppcdiff-run: PPC_RANDDATA=1 PPC_RET=fn_80240344=1,fn_802AE24C=0x91409000 PPC_POKE=a1+8=4,a1+0xc=0x91400000,0x91400000=0x91401000,0x914010d8=0x91402000,0x91400034=0x91403000,0x914030d8=0x91404000,a1+0x10=0x91405000,0x91400068=0x91406000,0x9140009c=0x91407000,0x914060d8=0x91408000,0x914070d8=0x91408000
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+struct M4;
+extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+struct M4 {
+    F32 m[4][4];
+    M4() {}
+    M4& operator=(const M4& o)
+    {
+        m[0][0] = o.m[0][0];
+        m[0][1] = o.m[0][1];
+        m[0][2] = o.m[0][2];
+        m[0][3] = o.m[0][3];
+        m[1][0] = o.m[1][0];
+        m[1][1] = o.m[1][1];
+        m[1][2] = o.m[1][2];
+        m[1][3] = o.m[1][3];
+        m[2][0] = o.m[2][0];
+        m[2][1] = o.m[2][1];
+        m[2][2] = o.m[2][2];
+        m[2][3] = o.m[2][3];
+        m[3][0] = o.m[3][0];
+        m[3][1] = o.m[3][1];
+        m[3][2] = o.m[3][2];
+        m[3][3] = o.m[3][3];
+        return *this;
+    }
+    void SetScale(float x, float y, float z)
+    {
+        m[0][0] = x; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = y; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = z; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    // *this = a * b for affine matrices
+    void Mul(const M4& a, const M4& b)
+    {
+        PORT_TEMP0(M4, t);
+        float b00 = b.m[0][0];
+        float b10 = b.m[1][0];
+        float b20 = b.m[2][0];
+        float b30 = b.m[3][0];
+        float b01 = b.m[0][1];
+        float b11 = b.m[1][1];
+        float b21 = b.m[2][1];
+        float b31 = b.m[3][1];
+        float b02 = b.m[0][2];
+        float b12 = b.m[1][2];
+        float b22 = b.m[2][2];
+        float b32 = b.m[3][2];
+        float x, y, z;
+        x = a.m[0][0];
+        y = a.m[0][1];
+        z = a.m[0][2];
+        t.m[0][0] = x * b00 + y * b10 + z * b20;
+        t.m[0][1] = x * b01 + y * b11 + z * b21;
+        t.m[0][2] = x * b02 + y * b12 + z * b22;
+        t.m[0][3] = 0.0f;
+        x = a.m[1][0];
+        y = a.m[1][1];
+        z = a.m[1][2];
+        t.m[1][0] = x * b00 + y * b10 + z * b20;
+        t.m[1][1] = x * b01 + y * b11 + z * b21;
+        t.m[1][2] = x * b02 + y * b12 + z * b22;
+        t.m[1][3] = 0.0f;
+        x = a.m[2][0];
+        y = a.m[2][1];
+        z = a.m[2][2];
+        t.m[2][0] = x * b00 + y * b10 + z * b20;
+        t.m[2][1] = x * b01 + y * b11 + z * b21;
+        t.m[2][2] = x * b02 + y * b12 + z * b22;
+        t.m[2][3] = 0.0f;
+        x = a.m[3][0];
+        y = a.m[3][1];
+        z = a.m[3][2];
+        t.m[3][0] = x * b00 + y * b10 + z * b20 + b30;
+        t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
+        t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
+        t.m[3][3] = 1.0f;
+        fn_8000FBA0(this, &t);
+    }
+    M4 operator*(const M4& b) const
+    {
+        PORT_TEMP0(M4, r);
+        r.Mul(*this, b);
+        return r;
+    }
+    // *this = a * inverse(p) for a rigid p
+    void MulInverse(const M4& a, const M4& p)
+    {
+        PORT_TEMP0(M4, r);
+        r.m[0][0] = a.m[0][0] * p.m[0][0] + a.m[0][1] * p.m[0][1] + a.m[0][2] * p.m[0][2];
+        r.m[0][1] = a.m[0][0] * p.m[1][0] + a.m[0][1] * p.m[1][1] + a.m[0][2] * p.m[1][2];
+        r.m[0][2] = a.m[0][0] * p.m[2][0] + a.m[0][1] * p.m[2][1] + a.m[0][2] * p.m[2][2];
+        r.m[0][3] = 0.0f;
+        r.m[1][0] = a.m[1][0] * p.m[0][0] + a.m[1][1] * p.m[0][1] + a.m[1][2] * p.m[0][2];
+        r.m[1][1] = a.m[1][0] * p.m[1][0] + a.m[1][1] * p.m[1][1] + a.m[1][2] * p.m[1][2];
+        r.m[1][2] = a.m[1][0] * p.m[2][0] + a.m[1][1] * p.m[2][1] + a.m[1][2] * p.m[2][2];
+        r.m[1][3] = 0.0f;
+        r.m[2][0] = a.m[2][0] * p.m[0][0] + a.m[2][1] * p.m[0][1] + a.m[2][2] * p.m[0][2];
+        r.m[2][1] = a.m[2][0] * p.m[1][0] + a.m[2][1] * p.m[1][1] + a.m[2][2] * p.m[1][2];
+        r.m[2][2] = a.m[2][0] * p.m[2][0] + a.m[2][1] * p.m[2][1] + a.m[2][2] * p.m[2][2];
+        r.m[2][3] = 0.0f;
+        float x = a.m[3][0] - p.m[3][0];
+        float y = a.m[3][1] - p.m[3][1];
+        float z = a.m[3][2] - p.m[3][2];
+        r.m[3][0] = x * p.m[0][0] + y * p.m[0][1] + z * p.m[0][2];
+        r.m[3][1] = x * p.m[1][0] + y * p.m[1][1] + z * p.m[1][2];
+        r.m[3][2] = x * p.m[2][0] + y * p.m[2][1] + z * p.m[2][2];
+        r.m[3][3] = 1.0f;
+        *this = r;
+    }
+};
+// row vector times affine matrix
+static inline Vec3f operator*(const Vec3f& v, const M4& M)
+{
+    return Vec3f(v.x * M.m[0][0] + v.y * M.m[1][0] + v.z * M.m[2][0] + M.m[3][0],
+                 v.x * M.m[0][1] + v.y * M.m[1][1] + v.z * M.m[2][1] + M.m[3][1],
+                 v.x * M.m[0][2] + v.y * M.m[1][2] + v.z * M.m[2][2] + M.m[3][2]);
+}
+static inline float Min(float a, float b) { if (!(b >= a)) return b; return a; }
+static inline float Max(float a, float b) { if (!(b <= a)) return b; return a; }
+static inline Vec3f Min(const Vec3f& a, const Vec3f& b) { return Vec3f(Min(a.x, b.x), Min(a.y, b.y), Min(a.z, b.z)); }
+static inline Vec3f Max(const Vec3f& a, const Vec3f& b) { return Vec3f(Max(a.x, b.x), Max(a.y, b.y), Max(a.z, b.z)); }
+struct Bone { M4 bind; char pad40[0x54]; Vec3f start; Vec3f end; };
+struct Node { char p0[0xd8]; GP(Bone) bone; U8 scale; };
+// One link of the chain: scene node, local rotation, position.
+struct Link { GP(Node) node; Mtx33 rot; Vec3f pos; };
+struct Chain {
+    char p0[8];
+    S32 count;            // 0x08
+    GP(Link) links;       // 0x0c
+    GP(M4) view;          // 0x10
+    F32 margin;           // 0x14
+    F32 scale;            // 0x18
+    Vec3f lo;             // 0x1c
+    Vec3f hi;             // 0x28
+    void Grow(const Vec3f& c) { lo = Min(lo, c); hi = Max(hi, c); }
+};
 extern "C" {
-extern const F32 lbl_8038082C[];
-extern const F32 lbl_80380830[];
-extern const F32 lbl_80380834[];
-int fn_80240344(char* o, void* a, F32* S, F32* t8, F32* t70);  // out a3=16 out a4=16 out a5=16
-void fn_8000FBA0(F32*, F32*);
-void fn_802AD814(void*, F32*);
-F32* fn_802AE24C(void*);
-void fn_802AD470(void*, float);
-void fn_802AD8FC(void*);
+int fn_80240344(Chain* o, F32* scale, M4* S, Mtx33* N, M4* Q);  // out a3=16 out a4=9 out a5=16
+int fn_802AD814(Node*, M4*);
+const M4* fn_802AE24C(Node*);
+int fn_802AD470(Node*, float);
+int fn_802AD8FC(Node*);
 }
-static inline void Mul4(F32* C, const F32* X, const F32* Y, float zero, float one)
+// Places the first link of the chain, then lays the links out in their rest pose and refreshes the bounds.
+extern "C" void fn_8023ED30(Chain* o)
 {
-    for (int r = 0; r < 3; r++) {
-        for (int c = 0; c < 3; c++) {
-            float t = X[r * 4 + 1] * Y[4 + c];
-            t = X[r * 4] * Y[c] + t;
-            C[r * 4 + c] = X[r * 4 + 2] * Y[8 + c] + t;
-        }
-        C[r * 4 + 3] = zero;
-    }
-    for (int c = 0; c < 3; c++) {
-        float t = X[13] * Y[4 + c];
-        t = X[12] * Y[c] + t;
-        t = X[14] * Y[8 + c] + t;
-        C[12 + c] = t + Y[12 + c];
-    }
-    C[15] = one;
-}
-static inline Vec3f Xf(const F32* M, float vx, float vy, float vz)
-{
-    volatile float mx = vy * M[4];
-    float x = mx;
-    x = vx * M[0] + x;
-    x = vz * M[8] + x;
-    volatile float my = vy * M[5];
-    float y = my;
-    y = vx * M[1] + y;
-    y = vz * M[9] + y;
-    volatile float mz = vy * M[6];
-    float z = mz;
-    z = vx * M[2] + z;
-    z = vz * M[10] + z;
-    return Vec3f(x + M[12], y + M[13], z + M[14]);
-}
-static inline void Bounds(char* o, const Vec3f& p)
-{
-    F32* lo = (F32*)(o + 0x1c);
-    F32* hi = (F32*)(o + 0x28);
-    float x = lo[0];
-    if (!(p.x >= x)) x = p.x;
-    float y = lo[1];
-    if (!(p.y >= y)) y = p.y;
-    float z = lo[2];
-    if (!(p.z >= z)) z = p.z;
-    Vec3f a(x, y, z);
-    *(Vec3f*)lo = a;
-    x = hi[0];
-    if (!(p.x <= x)) x = p.x;
-    y = hi[1];
-    if (!(p.y <= y)) y = p.y;
-    z = hi[2];
-    if (!(p.z <= z)) z = p.z;
-    Vec3f b(x, y, z);
-    *(Vec3f*)hi = b;
-}
-extern "C" void fn_8023ED30(char* o)
-{
-    float S[16];
-    float t8[16];
-    float t70[16];
-    if (!fn_80240344(o, o + 0x18, S, t8, t70))
-        return;
-    float zero = lbl_8038082C[0];
-    float one = lbl_80380830[0];
-    float s = F(float, o, 0x18);
-    char* q = F(char*, o, 0xc);
-    const F32* R = F(const F32*, F(char*, q, 0), 0xd8);
-    float A[16];
-    A[0] = s * R[0]; A[1] = s * R[4]; A[2] = s * R[8]; A[3] = zero;
-    A[4] = s * R[1]; A[5] = s * R[5]; A[6] = s * R[9]; A[7] = zero;
-    A[8] = s * R[2]; A[9] = s * R[6]; A[10] = s * R[10]; A[11] = zero;
-    float nx = -R[12], ny = -R[13], nz = -R[14];
-    float tx = ny * R[1];
-    tx = nx * R[0] + tx;
-    tx = nz * R[2] + tx;
-    float ty = ny * R[5];
-    ty = nx * R[4] + ty;
-    ty = nz * R[6] + ty;
-    float tz = ny * R[9];
-    tz = nx * R[8] + tz;
-    tz = nz * R[10] + tz;
-    A[12] = tx; A[13] = ty; A[14] = tz; A[15] = one;
-    float B[16];
-    Mul4(B, A, S, zero, one);
-    fn_8000FBA0(A, B);
-    char* obj = F(char*, q, 0x34);
-    fn_802AD814(obj, A);
-    const F32* m = fn_802AE24C(F(char*, q, 0x34));
-    const F32* G = F(const F32*, o, 0x10);
-    float C2[16];
-    Mul4(C2, m, G, zero, one);
-    float D2[16];
-    fn_8000FBA0(D2, C2);
-    float E[16];
-    for (int i = 0; i < 16; i++)
-        E[i] = D2[i];
-    float Fm[16];
-    for (int i = 0; i < 16; i++)
-        Fm[i] = E[i];
-    F(float, o, 0x18) = F(float, o, 0x18) * lbl_80380834[0] * (float)F(unsigned char, F(char*, q, 0x34), 0xdc);
-    const F32* R2 = F(const F32*, F(char*, q, 0x34), 0xd8);
-    Vec3f p1 = Xf(Fm, R2[0x94 / 4], R2[0x98 / 4], R2[0x9c / 4]);
-    F(Vec3f, q, 0x28) = p1;
-    F(Vec3f, o, 0x1c) = F(Vec3f, q, 0x28);
-    F(Vec3f, o, 0x28) = F(Vec3f, q, 0x28);
-    const F32* R3 = F(const F32*, F(char*, q, 0x34), 0xd8);
-    Vec3f p2 = Xf(Fm, R3[0xa0 / 4], R3[0xa4 / 4], R3[0xa8 / 4]);
-    F(Vec3f, q, 0x5c) = p2;
-    Bounds(o, F(Vec3f, q, 0x5c));
-    for (int i = 2; i < F(int, o, 8); i++) {
-        char* qq = F(char*, o, 0xc);
-        char* ob = F(char*, qq, i * 0x34);
-        fn_802AD470(ob, lbl_80380830[0]);
-        fn_802AD8FC(F(char*, F(char*, o, 0xc), i * 0x34));
-        char* qb = F(char*, o, 0xc);
-        const F32* R4 = F(const F32*, F(char*, qb, i * 0x34), 0xd8);
-        Vec3f p = Xf(Fm, R4[0xa0 / 4], R4[0xa4 / 4], R4[0xa8 / 4]);
-        F(Vec3f, F(char*, o, 0xc) + i * 0x34, 0x28) = p;
-        Bounds(o, F(Vec3f, F(char*, o, 0xc) + i * 0x34, 0x28));
+    PORT_TEMP0(Mtx33, N);
+    PORT_TEMP0(M4, S);
+    PORT_TEMP0(M4, Q);
+    if (!fn_80240344(o, &o->scale, &S, &N, &Q)) return;
+    PORT_TEMP0(M4, A);
+    A.SetScale(o->scale, o->scale, o->scale);
+    A.MulInverse(A, o->links[0].node->bone->bind);
+    A.Mul(A, S);
+    fn_802AD814(o->links[1].node, &A);
+    PORT_TEMP0(M4, M);
+    M = *fn_802AE24C(o->links[1].node) * *o->view;
+    o->scale *= 0.03125f * (float)o->links[1].node->scale;
+    o->links[0].pos = o->links[1].node->bone->start * M;
+    o->lo = o->links[0].pos;
+    o->hi = o->links[0].pos;
+    o->links[1].pos = o->links[1].node->bone->end * M;
+    o->Grow(o->links[1].pos);
+    for (int i = 2; i < o->count; i++) {
+        fn_802AD470(o->links[i].node, 1.0f);
+        fn_802AD8FC(o->links[i].node);
+        o->links[i].pos = o->links[i].node->bone->end * M;
+        o->Grow(o->links[i].pos);
     }
 }

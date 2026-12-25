@@ -1,78 +1,47 @@
 #include "port/types.h"
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" {
-extern const float lbl_8037F75C[], lbl_8037F760[], lbl_8037F764[];
-extern F32 lbl_80405FA8[1];
-}
+extern "C" F32 lbl_80405FA8;
+struct Cube { Vec3f c; F32 ext; };
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+// Entry point of the segment p..q into the cube grown by margin.
 // out a4=3
-extern "C" int fn_8021DB80(F32* box, Vec3f* o, Vec3f* e, Vec3f* out, float margin)
+extern "C" int fn_8021DB80(float margin, Cube* b, Vec3f* p, Vec3f* q, Vec3f* out)
 {
-    Vec3f d(e->x - o->x, e->y - o->y, e->z - o->z);
-    float ext = box[3] + margin;
+    Vec3f d = *q - *p;
+    float e = b->ext + margin;
     float bx, by, bz;
-    if (d.x > lbl_8037F75C[0])
-        bx = box[0] - ext;
-    else
-        bx = box[0] + ext;
-    if (d.y > lbl_8037F75C[0])
-        by = box[1] - ext;
-    else
-        by = box[1] + ext;
-    if (d.z > lbl_8037F75C[0])
-        bz = box[2] - ext;
-    else
-        bz = box[2] + ext;
+    if (d.x > 0.0f) bx = b->c.x - e;
+    else bx = b->c.x + e;
+    if (Y(d) > 0.0f) by = b->c.y - e;
+    else by = b->c.y + e;
+    if (Z(d) > 0.0f) bz = b->c.z - e;
+    else bz = b->c.z + e;
     float tx, ty, tz;
-    if (!(__builtin_fabs(d.x) >= lbl_8037F760[0]))
-        tx = -lbl_80405FA8[0];
-    else
-        tx = (bx - o->x) / d.x;
-    if (!(__builtin_fabs(d.y) >= lbl_8037F760[0]))
-        ty = -lbl_80405FA8[0];
-    else
-        ty = (by - o->y) / d.y;
-    if (!(__builtin_fabs(d.z) >= lbl_8037F760[0]))
-        tz = -lbl_80405FA8[0];
-    else
-        tz = (bz - o->z) / d.z;
-    int r = 0;
-    int axis;
-    float t;
+    if (!(__builtin_fabsf(d.x) >= 1e-7f)) tx = -lbl_80405FA8;
+    else tx = (bx - p->x) / d.x;
+    if (!(__builtin_fabsf(Y(d)) >= 1e-7f)) ty = -lbl_80405FA8;
+    else ty = (by - p->y) / Y(d);
+    if (!(__builtin_fabsf(Z(d)) >= 1e-7f)) tz = -lbl_80405FA8;
+    else tz = (bz - p->z) / Z(d);
     if (tx > ty) {
         if (tx > tz) {
-            if (tx > lbl_8037F764[0])
-                return 0;
-            axis = 0;
-            t = tx;
-        } else
-            goto zcase;
-    } else if (ty > tz) {
-        if (ty > lbl_8037F764[0])
-            return 0;
-        axis = 1;
-        t = ty;
-    } else {
-    zcase:
-        if (tz > lbl_8037F764[0])
-            return 0;
-        axis = 2;
-        t = tz;
-    }
-    {
-        Vec3f hit(o->x + d.x * t, o->y + d.y * t, o->z + d.z * t);
-        Vec3f sc(d.x * t, d.y * t, d.z * t);
-        *out = hit;
-        float a, b, ca, cb;
-        if (axis == 0) {
-            a = out->y; ca = box[1]; b = out->z; cb = box[2];
-        } else if (axis == 1) {
-            a = out->x; ca = box[0]; b = out->z; cb = box[2];
-        } else {
-            a = out->x; ca = box[0]; b = out->y; cb = box[1];
+            if (tx > 1.0f) return 0;
+            *out = *p + d * tx;
+            int r = 0;
+            if (!(__builtin_fabsf(out->y - b->c.y) > b->ext)) r = __builtin_fabsf(out->z - b->c.z) <= b->ext;
+            return r;
         }
-        if (!(__builtin_fabs(a - ca) > box[3]))
-            r = __builtin_fabs(b - cb) <= box[3];
+    } else if (ty > tz) {
+        if (ty > 1.0f) return 0;
+        *out = *p + d * ty;
+        int r = 0;
+        if (!(__builtin_fabsf(out->x - b->c.x) > b->ext)) r = __builtin_fabsf(out->z - b->c.z) <= b->ext;
+        return r;
     }
+    if (tz > 1.0f) return 0;
+    *out = *p + d * tz;
+    int r = 0;
+    if (!(__builtin_fabsf(out->x - b->c.x) > b->ext)) r = __builtin_fabsf(out->y - b->c.y) <= b->ext;
     return r;
 }

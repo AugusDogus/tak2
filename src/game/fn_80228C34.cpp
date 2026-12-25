@@ -3,175 +3,185 @@
 // ppcdiff-run: PPC_RANDDATA=1 PPC_FEWVALS=3
 // ppcdiff-run: PPC_FEWVALS=4 PPC_CMPVALS=1
 #include "port/types.h"
-#include "game/fcmp.h"
-#define F(T, p, off) PORT_F(T, p, off)
+#include "math/vec.h"
+struct Tri;
+struct Box;
+struct Rec;
+struct Tracker;
 extern "C" {
-int fn_80231B58(char* box, char* rec, int filter);          // record overlaps the sweep box
-char* fn_80232068(char* box, char* obj);                    // next object of a record inside the box
-void fn_80235FE8(char* world, char* owner, char* st);       // in a3=2 (begin hit list)
-int fn_80235FF8(char* world, char* obj, char* st);          // in a3=2 (report hit, 0 = stop)
-void fn_80236398(char* world, char* st);                    // in a2=2 (end)
-int fn_80236A28(char* obj, F32* pt);                      // in a2=3
-extern unsigned lbl_80406FB4, lbl_80406FB8, lbl_80406FD0;
-extern GP(char) lbl_803A81F4[];
-extern F32 lbl_8037F7BC[];
+extern GP(Vec3f) lbl_803A81F4[];
+extern const U32 lbl_80406FB4, lbl_80406FB8, lbl_80406FD0;
+int fn_80231B58(Box* box, Rec* rec, int filter);   // sets the swept box up for a record; 0: no overlap
+Tri* fn_80232068(Box* box, int stamp);             // next triangle of the current record
+int fn_80236A28(Tri* tri, Vec3f* p);               // point in triangle
 }
-struct V3 { F32 x, y, z; };
-struct S2 { S32 x, y; };
-
-// Is the record's type mask accepted by the cell filter (cell[0][0])?
-static inline bool Accepts(char* cell, int idx) {
-    char* mask = F(char*, F(char*, cell, 0), 0);
-    return (F(unsigned, cell, idx * 0x30 + 4) & (unsigned)mask) != 0;
-}
-
-// Sweeps a segment (query T+0x18: start +4, dir +0x10, t range +0x20/+0x24, mode flags +0x1c) through the cells of the world
-// T+0x1c: an iterator in T (+0x4c cell, +0x50 filter, +0x54 cell copy, +0x58 record index, +0x5c/+0x68 swept box) walks cells
-// (next at +0x60c, record count +0x604, 0x30-byte records) and their records' objects; every object whose plane test passes
-// is reported through fn_80236A28/fn_80235FF8.
-extern "C" void fn_80228C34(char* T) {
-    char* Q = F(char*, T, 0x18);
-    PORT_TEMP0(V3, v8);
-    PORT_TEMP0(V3, tmp);
+// A block taken from an arena.
+struct Arena;
+struct Block {
+    GP(Arena) arena;
+    S32 prev;
+    S32 top, end;
+};
+struct T24 { unsigned char b0, b1, b2; int Get() const { return b0 | (b1 << 8) | (b2 << 16); } };
+struct Tri {
+    S32 stamp, f4;
+    Vec3f n;
+    S32 i14, i18;
+    T24 i1c;
+    unsigned char set;
+    Vec3f N() const { return n; }
+    Vec3f& P0() { return lbl_803A81F4[set][i14]; }
+};
+// Two Ref() levels: the second one is what lets the loop pass keep the address of the product in a register.
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Ref().Sum(); }
+struct Ray {
+    S32 type;
+    Vec3f start, dir;
+    U32 flags;
+    F32 t0, t1, t;
+    GP(Tracker) owner;
+    static bool Has(U32 v, U32 f) { return (v & f) != 0; }
+    Vec3f At(float s) const { Vec3f r = start + dir * s; return r; }
+    bool InRange(float s) const
     {
-        float l0 = F(float, Q, 0x20);
-        PORT_TEMP0(V3, m);
-        m.x = F(float, Q, 0x10) * l0; m.y = F(float, Q, 0x14) * l0; m.z = F(float, Q, 0x18) * l0;
-        PORT_TEMP0(V3, p);
-        p.x = F(float, Q, 4) + m.x; p.y = F(float, Q, 8) + m.y; p.z = F(float, Q, 0xc) + m.z;
-        v8 = p;
-        float l1 = F(float, Q, 0x24);
-        PORT_TEMP0(V3, m1);
-        m1.z = F(float, Q, 0x18) * l1; m1.x = F(float, Q, 0x10) * l1; m1.y = F(float, Q, 0x14) * l1;
-        PORT_TEMP0(V3, p1);
-        p1.x = F(float, Q, 4) + m1.x; p1.z = F(float, Q, 0xc) + m1.z; p1.y = F(float, Q, 8) + m1.y;
-        tmp = p1;
-        F(V3, T, 0x5c) = p;
-        F(V3, T, 0x68) = tmp;
-    }
-    char* W = F(char*, T, 0x1c);
-    F(char*, T, 0x4c) = F(char*, W, 8);
-    if (F(char*, T, 0x4c)) {
-        do {
-            F(int, T, 0x58) = 0;
-            F(char*, T, 0x54) = F(char*, T, 0x4c);
-            bool found = false;
-            while (F(int, T, 0x58) < F(int, F(char*, T, 0x54), 0x604)) {
-                char* cell = F(char*, T, 0x54);
-                int idx = F(int, T, 0x58);
-                if (Accepts(cell, idx) && fn_80231B58(T + 0x5c, cell + idx * 0x30 + 4, F(int, T, 0x50))) { found = true; break; }
-                F(int, T, 0x58) = idx + 1;
-            }
-            if (found) break;
-            char* nx = F(char*, F(char*, T, 0x4c), 0x60c);
-            F(char*, T, 0x4c) = nx;
-        } while (F(char*, T, 0x4c));
-    }
-    if (F(char*, T, 0x4c) == 0) return;
-    PORT_TEMP0(S2, st);
-    fn_80235FE8(F(char*, T, 0x1c), F(char*, T, 0), (char*)&st);
-    for (;;) {
-        // next object
-        char* obj = fn_80232068(T + 0x5c, F(char*, F(char*, T, 0x54) + F(int, T, 0x58) * 0x30, 0x20));
-        if (!obj) {
-            for (;;) {
-                F(int, T, 0x58) = F(int, T, 0x58) + 1;
-                if (!(F(int, T, 0x58) < F(int, F(char*, T, 0x54), 0x604))) break;
-                char* cell = F(char*, T, 0x54);
-                int idx = F(int, T, 0x58);
-                if (Accepts(cell, idx)) {
-                    char* rec = cell + idx * 0x30 + 4;
-                    if (fn_80231B58(T + 0x5c, rec, F(int, T, 0x50))) {
-                        obj = fn_80232068(T + 0x5c, F(char*, rec, 0x1c));
-                        if (obj) break;
-                    }
-                }
-            }
-            if (!obj) {
-                for (;;) {
-                    char* nx = F(char*, F(char*, T, 0x4c), 0x60c);
-                    F(char*, T, 0x4c) = nx;
-                    if (!nx) break;
-                    char* c = F(char*, T, 0x4c);
-                    F(int, T, 0x58) = 0;
-                    F(char*, T, 0x54) = c;
-                    while (F(int, T, 0x58) < F(int, F(char*, T, 0x54), 0x604)) {
-                        char* cell = F(char*, T, 0x54);
-                        int idx = F(int, T, 0x58);
-                        if (Accepts(cell, idx)) {
-                            char* rec = cell + idx * 0x30 + 4;
-                            if (fn_80231B58(T + 0x5c, rec, F(int, T, 0x50))) {
-                                obj = fn_80232068(T + 0x5c, F(char*, rec, 0x1c));
-                                if (obj) break;
-                            }
-                        }
-                        F(int, T, 0x58) = idx + 1;
-                    }
-                    if (obj) break;
-                }
-            }
-        }
-        if (!obj) {
-            fn_80236398(F(char*, T, 0x1c), (char*)&st);
-            return;
-        }
-        // test the object's plane against the segment
-        char* Qq = F(char*, T, 0x18);
-        PORT_TEMP0(V3, a);
-        a.x = F(float, obj, 8); a.y = F(float, obj, 0xc); a.z = F(float, obj, 0x10);
-        PORT_TEMP0(V3, dd);
-        dd.x = a.x * F(float, Qq, 0x10); dd.y = a.y * F(float, Qq, 0x14); dd.z = a.z * F(float, Qq, 0x18);
-        char* pv = lbl_803A81F4[F(unsigned char, obj, 0x1f)] + F(int, obj, 0x14) * 0xc;
-        unsigned fl = F(unsigned, Qq, 0x1c);
-        float den = dd.x + dd.y + dd.z;
-        bool ok = true;
-        float zero = lbl_8037F7BC[0];
-        if ((fl & lbl_80406FB4) == 0) {
-            if (!OGt(den, zero)) ok = false;
-        }
-        if (ok) {
-            if ((fl & lbl_80406FB8) == 0) {
-                if (!OLt(den, zero)) ok = false;
-            }
-        }
-        float t = 0;
-        char flag = 0;
-        if (ok) {
-            PORT_TEMP0(V3, df);
-            df.x = F(float, pv, 0) - F(float, Qq, 4);
-            df.y = F(float, pv, 4) - F(float, Qq, 8);
-            df.z = F(float, pv, 8) - F(float, Qq, 0xc);
-            PORT_TEMP0(V3, pr);
-            pr.x = a.x * df.x; pr.y = a.y * df.y; pr.z = a.z * df.z;
-            float num = pr.x + pr.y + pr.z;
-            unsigned b1 = *(unsigned*)&den;
-            unsigned b2 = *(unsigned*)&num;
-            unsigned e1 = (b1 >> 23) & 0xff;
-            unsigned e2 = (b2 >> 23) & 0xff;
-            bool bad = (e1 == 0) || (e2 >= e1 + 0x7f);
-            if (!bad) {
-                t = num / den;
-                unsigned m = F(unsigned, Qq, 0x1c) & lbl_80406FD0;
-                bool r;
-                if (m == 1) r = OGe(t, F(float, Qq, 0x20));
-                else if (m < 1) r = false;
-                else if (m == 2) r = OLe(t, F(float, Qq, 0x24));
-                else if (OLt(t, F(float, Qq, 0x20))) r = false;
-                else r = OLe(t, F(float, Qq, 0x24));
-                flag = r;
-            }
-        }
-        int hit = 0;
-        if (flag) {
-            PORT_TEMP0(V3, h);
-            h.x = F(float, Qq, 0x10) * t; h.y = F(float, Qq, 0x14) * t; h.z = F(float, Qq, 0x18) * t;
-            PORT_TEMP0(V3, hp);
-            hp.x = F(float, Qq, 4) + h.x; hp.y = F(float, Qq, 8) + h.y; hp.z = F(float, Qq, 0xc) + h.z;
-            v8 = hp;
-            if (fn_80236A28(obj, &v8.x)) hit = 1;
-        }
-        if (hit) {
-            if (!fn_80235FF8(F(char*, T, 0x1c), obj, (char*)&st)) return;
+        switch (flags & lbl_80406FD0) {
+        case 0: return false;
+        case 1: return s >= t0;
+        case 2: return s <= t1;
+        default: return s >= t0 && s <= t1;
         }
     }
+    bool PlaneT(const Vec3f& n, const Vec3f& p, F32* out) const
+    {
+        float den = Dot(n, dir);
+        U32 f = flags;
+        if ((!Has(f, lbl_80406FB4) && den <= 0.0f) || (!Has(f, lbl_80406FB8) && den >= 0.0f)) return false;
+        float num = Dot(n, (p - start).Ref());
+        *out = num;
+        if (IsZero(den, num)) return false;
+        *out = *out / den;
+        return InRange(*out);
+    }
+    bool HitPlane(Vec3f n, const Vec3f& p, F32* out, Vec3f* pos) const
+    {
+        if (!PlaneT(n, p, out)) return false;
+        *pos = start + dir * *out;
+        return true;
+    }
+};
+// Cells of the world grid: up to 32 records each.
+struct Rec {
+    U32 mask;
+    S32 f4[6];
+    S32 key;
+    S32 f20[4];
+    S32 Key() const { return key; }
+};
+struct CellHead { U32 mask; };
+struct Cell {
+    GP(CellHead) head;
+    Rec recs[32];
+    S32 count, f608;
+    GP(Cell) next;
+    bool Active(const Rec* r) const { return (r->mask & head->mask) != 0; }
+};
+struct World { S32 f0, f4; GP(Cell) first; };
+struct Box {
+    Vec3f a, b;
+    char p18[0x774 - 0x18];
+    S32 walk[6];
+    void Set(const Vec3f& p, const Vec3f& q) { a = p; b = q; }
+};
+// Walks the triangles of one cell.
+struct CellWalk {
+    S32 filter;
+    GP(Cell) cell;
+    S32 idx;
+    Box box;
+    bool First(Cell* c)
+    {
+        cell = c;
+        idx = 0;
+        while (idx < cell->count) {
+            Rec* r = &cell->recs[idx];
+            if (cell->Active(r) && fn_80231B58(&box, r, filter)) return true;
+            idx++;
+        }
+        return false;
+    }
+    Tri* Next()
+    {
+        Tri* t = fn_80232068(&box, cell->recs[idx].Key());
+        if (t) return t;
+        while (++idx < cell->count) {
+            Rec* r = &cell->recs[idx];
+            if (cell->Active(r) && fn_80231B58(&box, r, filter)) {
+                t = fn_80232068(&box, r->key);
+                if (t) return t;
+            }
+        }
+        return 0;
+    }
+};
+// Walks the triangles of all cells.
+struct WorldWalk {
+    GP(Cell) cell;
+    CellWalk in;
+    bool Valid() const { return cell != 0; }
+    void SetSegment(const Vec3f& a, const Vec3f& b) { in.box.Set(a, b); }
+    bool First(World* w)
+    {
+        cell = w->first;
+        while (cell) {
+            if (in.First(cell)) break;
+            cell = cell->next;
+        }
+        return Valid();
+    }
+    Tri* Next()
+    {
+        Tri* t = in.Next();
+        while (!t) {
+            cell = cell->next;
+            if (!cell) break;
+            if (in.First(cell)) t = in.Next();
+        }
+        return t;
+    }
+};
+struct Hits { S32 arena; GP(void) list; };   // triangles found so far
+extern "C" {
+void fn_80235FE8(World* w, GP(Arena) a, Hits* h);   // starts the list
+int fn_80235FF8(World* w, Tri* t, Hits* h);         // adds the triangle's edges, 0: failed
+void fn_80236398(World* w, Hits* h);                // releases the list
+}
+struct Tracker : Block {
+    GP(char) vt;
+    S32 f14;
+    GP(Ray) ray;
+    GP(World) world;
+    char p20[0x4c - 0x20];
+    WorldWalk walk;
+
+    bool Start(const Vec3f& a, const Vec3f& b)
+    {
+        walk.SetSegment(a, b);
+        return walk.First(world);
+    }
+};
+// Sweeps the ray through the world cells and passes every triangle it hits on to the hit list.
+extern "C" void fn_80228C34(Tracker* o)
+{
+    if (!o->Start(o->ray->At(o->ray->t0), o->ray->At(o->ray->t1))) return;
+    PORT_TEMP0(Hits, h);
+    fn_80235FE8(o->world, o->arena, &h);
+    Tri* tri;
+    while ((tri = o->walk.Next()) != 0) {
+        F32 t;
+        PORT_TEMP0(Vec3f, pos);
+        if (o->ray->HitPlane(tri->N(), tri->P0(), &t, &pos) && fn_80236A28(tri, &pos)) {
+            if (!fn_80235FF8(o->world, tri, &h)) return;
+        }
+    }
+    fn_80236398(o->world, &h);
 }

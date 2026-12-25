@@ -1,74 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "game/fcmp.h"
-extern "C" {
-extern const F32 lbl_80406F70;           // pi / 2
-extern F32 lbl_803D5278;                 // frame time
-int fn_8011A730(char*);                  // sprint requested
-void fn_8011B0F8(char*, float, int);     // spend power
-float fn_80182684(char*, int);           // power left
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-// Player state (flying carpet style free flight in a fixed arena): stick (sx, sy) -> lean targets on the state
-// machine (pitch +0x6bc from sy, roll +0x6d8 from sx, each a quarter of pi/2 per unit and held at rate s+0x138) and
-// the wanted velocity +0x6e4 = (forward * sy - right * sx) * speed (2, or 4 while sprinting on power 0x14). Unless
-// s+0x1bc the flight is kept inside x in [-52.5, -45] and z in [-108.5, -103] at height 60.
-extern "C" void fn_8017BCDC(char* s, float sx, float sy)
-{
-    float speed = 2.0f;
-    if (fn_8011A730(F(GP(char), F(GP(char), s, 0), 0x5bf8))) {
-        char* pl = F(GP(char), s, 0);
-        float cost = F(F32, pl, 0x2ec);
-        if (!OLt(fn_80182684(F(GP(char), pl, 0x5bf8), 0x14), cost)) {
-            pl = F(GP(char), s, 0);
-            speed = 4.0f;
-            fn_8011B0F8(F(GP(char), pl, 0x5bf8), F(F32, pl, 0x2ec) * lbl_803D5278, 0);
-        }
-    }
-    float half = lbl_80406F70;
-    char* sm = F(GP(char), s, 0xf0);
-    float pitch = Mulf(sy, half) * 0.25f;
-    float rate = F(F32, s, 0x138);
-    F(S32, sm, 0x6b8) = 1;
-    if (!OGe(pitch, -half))
-        F(F32, sm, 0x6bc) = -half;
-    else if (!OLe(pitch, half))
-        F(F32, sm, 0x6bc) = half;
-    else
-        F(F32, sm, 0x6bc) = pitch;
-    F(F32, sm, 0x6c0) = rate;
-    char* pl = F(GP(char), s, 0);
-    float fx = Mulf(F(F32, pl, 0x58), sy), fy = Mulf(F(F32, pl, 0x5c), sy), fz = Mulf(F(F32, pl, 0x60), sy);
-    float lx = Mulf(-F(F32, pl, 0x40), sx), ly = Mulf(-F(F32, pl, 0x44), sx), lz = Mulf(-F(F32, pl, 0x48), sx);
-    volatile float sumx = fx + lx, sumy = fy + ly, sumz = fz + lz;
-    float vx = sumx * speed, vy = sumy * speed, vz = sumz * speed;
-    if (F(S32, s, 0x1bc) == 0) {
-        if (!OLe(F(F32, pl, 0x34), -45.0f) && !OLe(vx, 0.0f))
-            vx = 0.0f;
-        if (!OGe(F(F32, F(GP(char), s, 0), 0x34), -52.5f) && !OGe(vx, 0.0f))
-            vx = 0.0f;
-        if (!OLe(F(F32, F(GP(char), s, 0), 0x3c), -103.0f) && !OLe(vz, 0.0f))
-            vz = 0.0f;
-        if (!OGe(F(F32, F(GP(char), s, 0), 0x3c), -108.5f) && !OGe(vz, 0.0f))
-            vz = 0.0f;
-        F(F32, F(GP(char), s, 0), 0x38) = 60.0f;
-    }
-    sm = F(GP(char), s, 0xf0);
-    F(S32, sm, 0x6e0) = 1;
-    float roll = Mulf(sx, lbl_80406F70) * 0.25f;
-    F(F32, sm, 0x6e4) = vx;
-    F(F32, sm, 0x6ec) = vz;
-    F(F32, sm, 0x6e8) = vy;
-    float r2 = F(F32, s, 0x138);
-    sm = F(GP(char), s, 0xf0);
-    F(F32, sm, 0x6dc) = r2;
-    F(S32, sm, 0x6d4) = 1;
-    F(F32, sm, 0x6d8) = roll;
-}
 // ppcdiff-run: PPC_RET=fn_8011A730=0 PPC_RETF=fn_80182684=2.0 PPC_ARGS=a1=0x92500000,f1=0.5,f2=0.8 PPC_POKE=a1+0=0x92600000,a1+0xf0=0x92610000,0x92605bf8=0x92620000,0x926002ec=0x3f800000,0x803D5278=0x3c83126f,a1+0x138=0x40000000,a1+0x1bc=0,0x92600034=0xc2400000,0x9260003c=0xc2d20000,0x92600038=0x40400000,0x92600040=0xbf7938ef,0x92600044=0xbcfef9b6,0x92600048=0x3f3913e6,0x9260004c=0x3ef8768a,0x92600050=0x3e89141e,0x92600054=0xbdedbfcf,0x92600058=0xbec12364,0x9260005c=0xbf59ffac,0x92600060=0x3e232ee4
 // ppcdiff-run: PPC_RET=fn_8011A730=0 PPC_RETF=fn_80182684=2.0 PPC_ARGS=a1=0x92500000,f1=7.0,f2=9.0 PPC_POKE=a1+0=0x92600000,a1+0xf0=0x92610000,0x92605bf8=0x92620000,0x926002ec=0x3f800000,0x803D5278=0x3c83126f,a1+0x138=0x40000000,a1+0x1bc=0,0x92600034=0xc2200000,0x9260003c=0xc2c80000,0x92600038=0x40400000,0x92600040=0x3ec4f922,0x92600044=0x3e0ed196,0x92600048=0xbe848226,0x9260004c=0x3f635543,0x92600050=0x3e873177,0x92600054=0x3cfa19f1,0x92600058=0xbe9bc4eb,0x9260005c=0x3effd479,0x92600060=0xbf15e5e0
 // ppcdiff-run: PPC_RET=fn_8011A730=1 PPC_RETF=fn_80182684=2.0 PPC_ARGS=a1=0x92500000,f1=0.0,f2=0.8 PPC_POKE=a1+0=0x92600000,a1+0xf0=0x92610000,0x92605bf8=0x92620000,0x926002ec=0x3f800000,0x803D5278=0x3c83126f,a1+0x138=0x40000000,a1+0x1bc=0,0x92600034=0xc2400000,0x9260003c=0xc2d20000,0x92600038=0x40400000,0x92600040=0x3e8805bd,0x92600044=0x3eaae42f,0x92600048=0xbdc7ad40,0x9260004c=0xbe2ba325,0x92600050=0x3dce3766,0x92600054=0xbe40f2ff,0x92600058=0xbf06989f,0x9260005c=0xbf2b5d19,0x92600060=0x3e8b50fc
@@ -109,3 +38,83 @@ extern "C" void fn_8017BCDC(char* s, float sx, float sy)
 // ppcdiff-run: PPC_RET=fn_8011A730=0 PPC_RETF=fn_80182684=0.5 PPC_ARGS=a1=0x92500000,f1=7.0,f2=9.0 PPC_POKE=a1+0=0x92600000,a1+0xf0=0x92610000,0x92605bf8=0x92620000,0x926002ec=0x3f800000,0x803D5278=0x3c83126f,a1+0x138=0x40000000,a1+0x1bc=0,0x92600034=0xc2200000,0x9260003c=0xc2d20000,0x92600038=0x40400000,0x92600040=0xbe2326af,0x92600044=0x3ef9f4c1,0x92600048=0xbf196be5,0x9260004c=0x3eed91f1,0x92600050=0x3e7a5e53,0x92600054=0xbf386aaf,0x92600058=0xbf420519,0x9260005c=0xbf7a7709,0x92600060=0xbec17c33
 // ppcdiff-run: PPC_RET=fn_8011A730=1 PPC_RETF=fn_80182684=2.0 PPC_ARGS=a1=0x92500000,f1=-0.9,f2=-0.6 PPC_POKE=a1+0=0x92600000,a1+0xf0=0x92610000,0x92605bf8=0x92620000,0x926002ec=0x3f800000,0x803D5278=0x3c83126f,a1+0x138=0x40000000,a1+0x1bc=0,0x92600034=0xc2200000,0x9260003c=0xc2c80000,0x92600038=0x40400000,0x92600040=0xbdbd03af,0x92600044=0xbf6eeb02,0x92600048=0xbdeee6f4,0x9260004c=0x3f02e8a6,0x92600050=0x3e9acd5b,0x92600054=0x3ef7b552,0x92600058=0xbf0e2c24,0x9260005c=0x3e3d0ec6,0x92600060=0xbf3c4c14
 // ppcdiff-run: PPC_RET=fn_8011A730=0 PPC_RETF=fn_80182684=2.0 PPC_ARGS=a1=0x92500000,f1=0.0,f2=9.0 PPC_POKE=a1+0=0x92600000,a1+0xf0=0x92610000,0x92605bf8=0x92620000,0x926002ec=0x3f800000,0x803D5278=0x3c83126f,a1+0x138=0x40000000,a1+0x1bc=0,0x92600034=0xc2200000,0x9260003c=0xc2d20000,0x92600038=0x40400000,0x92600040=0x3f269cc7,0x92600044=0x3e97aded,0x92600048=0xbf5b19b1,0x9260004c=0x3e6fd9b7,0x92600050=0xbe8ba120,0x92600054=0xbf499c7f,0x92600058=0x3dfcec43,0x9260005c=0xbf23659a,0x92600060=0x3ee2f7d3
+#include "port/types.h"
+#include "math/vec.h"
+struct Power;
+extern "C" {
+extern const F32 lbl_80406F70;           // pi / 2
+extern F32 lbl_803D5278[];               // frame time
+int fn_8011A730(Power*);                 // sprint requested
+int fn_8011B0F8(Power*, float, int);     // spend power
+float fn_80182684(Power*, int);          // power left
+}
+struct Rot : Mtx33 {
+    Vec3f Right() const { return Vec3f(m[0], m[1], m[2]); }
+    Vec3f Fwd() const { return Vec3f(m[6], m[7], m[8]); }
+};
+static inline Vec3f operator-(const Vec3f& a) { return Vec3f(-a.x, -a.y, -a.z); }
+static inline int CanPay(Power* p, float cost) { return !(fn_80182684(p, 0x14) < cost); }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline void SetZ(Vec3f& v, float z) { v.z = z; }
+struct Player {
+    char pad0[0x34];
+    Vec3f pos;                           // +0x34
+    Rot rot;                             // +0x40
+    char pad64[0x2ec - 0x64];
+    F32 sprintCost;                      // +0x2ec
+    char pad2f0[0x5bf8 - 0x2f0];
+    GP(Power) power;                     // +0x5bf8
+};
+struct Body {
+    char pad0[0x6b8];
+    S32 pitchOn; F32 pitch, pitchRate;   // +0x6b8
+    char pad6c4[0x6d4 - 0x6c4];
+    S32 rollOn; F32 roll, rollRate;      // +0x6d4
+    S32 velOn; Vec3f vel;                // +0x6e0
+    void SetPitch(float a, float r)
+    {
+        pitchOn = 1;
+        if (!(a >= -lbl_80406F70)) pitch = -lbl_80406F70;
+        else if (!(a <= lbl_80406F70)) pitch = lbl_80406F70;
+        else pitch = a;
+        pitchRate = r;
+    }
+    void SetRoll(float a, float r) { rollOn = 1; roll = a; rollRate = r; }
+    void SetVel(const Vec3f& v) { velOn = 1; vel = v; }
+};
+struct State {
+    GP(Player) player;
+    char pad4[0xf0 - 4];
+    GP(Body) body;                       // +0xf0
+    char padf4[0x138 - 0xf4];
+    F32 rate;                            // +0x138
+    char pad13c[0x1bc - 0x13c];
+    S32 unbound;                         // +0x1bc
+};
+// Player state (flying carpet style free flight in a fixed arena): the stick (sx, sy) sets the body's pitch and roll
+// targets (a quarter of pi/2 per unit) and the wanted velocity (forward * sy - right * sx) * speed (2, or 4 while
+// sprinting on power 0x14). Unless unbound the flight is kept inside x in [-52.5, -45] and z in [-108.5, -103] at
+// height 60.
+extern "C" void fn_8017BCDC(State* s, float sx, float sy)
+{
+    float speed = 2.0f;
+    if (fn_8011A730(s->player->power)) {
+        if (CanPay(s->player->power, s->player->sprintCost)) {
+            speed = 4.0f;
+            fn_8011B0F8(s->player->power, s->player->sprintCost * lbl_803D5278[0], 0);
+        }
+    }
+    s->body->SetPitch(sy * lbl_80406F70 * 0.25f, s->rate);
+    Vec3f v = s->player->rot.Fwd() * sy;
+    v += -s->player->rot.Right() * sx;
+    v *= speed;
+    if (!s->unbound) {
+        if (!(s->player->pos.x <= -45.0f) && !(v.x <= 0.0f)) v.x = 0.0f;
+        if (!(s->player->pos.x >= -52.5f) && !(v.x >= 0.0f)) v.x = 0.0f;
+        if (!(s->player->pos.z <= -103.0f) && !(Z(v) <= 0.0f)) SetZ(v, 0.0f);
+        if (!(s->player->pos.z >= -108.5f) && !(Z(v) >= 0.0f)) SetZ(v, 0.0f);
+        s->player->pos.y = 60.0f;
+    }
+    s->body->SetVel(v);
+    s->body->SetRoll(sx * lbl_80406F70 * 0.25f, s->rate);
+}

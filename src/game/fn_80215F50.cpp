@@ -1,31 +1,69 @@
+#include "port/types.h"
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
-extern const float lbl_8037F150[];
-extern const float lbl_8037F154[];
 float fn_8018D424(float);
 float fn_8018D25C(float);
 }
-extern "C" void fn_80215F50(char* o, float ang)
+struct M33 {
+    F32 m[9];
+    M33() {}
+    M33& operator=(const M33& b) {
+        m[0] = b.m[0]; m[1] = b.m[1]; m[2] = b.m[2];
+        m[3] = b.m[3]; m[4] = b.m[4]; m[5] = b.m[5];
+        m[6] = b.m[6]; m[7] = b.m[7]; m[8] = b.m[8];
+        return *this;
+    }
+    void SetIdentity() {
+        m[0] = 1.0f; m[1] = 0.0f; m[2] = 0.0f;
+        m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
+        m[6] = 0.0f; m[7] = 0.0f; m[8] = 1.0f;
+    }
+    void SetRotX(float a) {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = 1.0f; m[1] = 0.0f; m[2] = 0.0f;
+        m[3] = 0.0f; m[4] = c; m[5] = s;
+        m[6] = 0.0f; m[7] = -s; m[8] = c;
+    }
+    void SetRotY(float a) {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = c; m[1] = 0.0f; m[2] = -s;
+        m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
+        m[6] = s; m[7] = 0.0f; m[8] = c;
+    }
+    // *this = *this * r
+    void Mul(const M33& r) {
+        PORT_TEMP0(M33, t);
+        t.m[0] = m[0] * r.m[0] + m[1] * r.m[3] + m[2] * r.m[6];
+        t.m[1] = m[0] * r.m[1] + m[1] * r.m[4] + m[2] * r.m[7];
+        t.m[2] = m[0] * r.m[2] + m[1] * r.m[5] + m[2] * r.m[8];
+        t.m[3] = m[3] * r.m[0] + m[4] * r.m[3] + m[5] * r.m[6];
+        t.m[4] = m[3] * r.m[1] + m[4] * r.m[4] + m[5] * r.m[7];
+        t.m[5] = m[3] * r.m[2] + m[4] * r.m[5] + m[5] * r.m[8];
+        t.m[6] = m[6] * r.m[0] + m[7] * r.m[3] + m[8] * r.m[6];
+        t.m[7] = m[6] * r.m[1] + m[7] * r.m[4] + m[8] * r.m[7];
+        t.m[8] = m[6] * r.m[2] + m[7] * r.m[5] + m[8] * r.m[8];
+        *this = t;
+    }
+};
+inline Vec3f operator*(const Vec3f& v, const M33& M) {
+    return Vec3f(v.x * M.m[0] + v.y * M.m[3] + v.z * M.m[6],
+                 v.x * M.m[1] + v.y * M.m[4] + v.z * M.m[7],
+                 v.x * M.m[2] + v.y * M.m[5] + v.z * M.m[8]);
+}
+struct Orbit { char p0[0x1c]; Vec3f dir; };
+// Rotates the view direction about Y.
+extern "C" void fn_80215F50(Orbit* o, float ang)
 {
-    float one = lbl_8037F150[0];
-    float zero = lbl_8037F154[0];
-    Mtx33 a;
-    a.m[0] = one; a.m[1] = zero; a.m[2] = zero;
-    a.m[3] = zero; a.m[4] = one; a.m[5] = zero;
-    a.m[6] = zero; a.m[7] = zero; a.m[8] = one;
-    float s = fn_8018D424(ang);
-    float c = fn_8018D25C(ang);
-    Mtx33 b;
-    b.m[0] = c; b.m[1] = zero; b.m[2] = -s;
-    b.m[3] = zero; b.m[4] = one; b.m[5] = zero;
-    b.m[6] = s; b.m[7] = zero; b.m[8] = c;
-    Mtx33 r;
-    for (int i = 0; i < 3; i++)
-        for (int j = 0; j < 3; j++)
-            r.m[i * 3 + j] = a.m[i * 3] * b.m[j] + a.m[i * 3 + 1] * b.m[3 + j] + a.m[i * 3 + 2] * b.m[6 + j];
-    a = r;
-    Vec3f v = F(Vec3f, o, 0x1c);
-    Vec3f t = v * a;
-    F(Vec3f, o, 0x1c) = t;
+    M33 a;
+    M33& m = a;
+    m.SetIdentity();
+    {
+        M33 b;
+        M33& r = b;
+        r.SetRotY(ang);
+        m.Mul(r);
+    }
+    o->dir = o->dir * m;
 }

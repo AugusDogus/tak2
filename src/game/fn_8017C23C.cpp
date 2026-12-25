@@ -7,67 +7,128 @@
 // ppcdiff-run: --sane PPC_POKE=a1+0x1bc=0
 // ppcdiff-run: --sane PPC_POKE=a1+0x1bc=0 PPC_CMPVALS=1
 // ppcdiff-run: --sane PPC_POKE=a1+0x1bc=0 PPC_FEWVALS=2
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-#include "game/fcmp.h"
+#include "math/vec.h"
 #include "game/vtab.h"
 extern "C" {
-extern GP(char) lbl_8040572C;               // cameras (0xe0 bytes each)
-void fn_80151F18(char*);
 int fn_80214620(void*, int);             // camera mode switch
 }
-struct Meter { char pad[4]; VS1(a) virtual void Read(F32* out); };
-struct CamMode { char pad[0xc]; VS4(a) virtual int Mode(); };
-static inline char* CamRec(char* s) { return lbl_8040572C + F(S32, F(GP(char), s, 0), 0x60fc) * 0xe0; }
-// Steering targets of the ride state (s; handle +0xf0): the handle's +0x6d0 follows +0x140 and +0x6cc is -18 while
-// boosting (+0x1bc; the player's camera is then switched to mode 15, saving the view for blending) or 0. The turn
-// target +0x6c4 is linear in the input v (handle +0x688) up to the threshold +0x164, and beyond it a cubic in
-// 1.57 (coefficients +0x1a0..+0x1ac) plus +0x1b8, mirrored for negative input; +0x6c8 follows +0x148.
-extern "C" void fn_8017C23C(char* s)
-{
-    PORT_TEMP0(F32, tmp);
-    float v = F(F32, F(GP(char), s, 0xf0), 0x688);
-    bool neg = OLt(v, 0.0f);
-    float k = 1.5700000524520874f;
-    F(GP(Meter), F(GP(char), s, 0), 0x3ec)->Read(&tmp);
-    float w = F(F32, s, 0x140);
-    if (F(S32, s, 0x1bc) != 0) {
-        char* h = F(GP(char), s, 0xf0);
-        F(F32, h, 0x6d0) = w;
-        F(F32, h, 0x6cc) = -18.0f;
-        CamMode* cur = F(GP(CamMode), CamRec(s), 0x80);
-        int mode = 0;
-        if (cur != 0) mode = cur->Mode();
-        if (mode != 0xf) {
-            char* cm = CamRec(s);
-            if (fn_80214620(cm + 0x70, 0xf) != 0) {
-                F(F32, cm, 0x8c) = 0.0f;
-                if (F(S32, cm, 0x84) != 0) {
-                    F(F32, cm, 0x8c) = F(F32, cm, 0x88);
-                    U32 wx = F(U32, cm, 0x40), wz = F(U32, cm, 0x48), wy = F(U32, cm, 0x44);
-                    F(U32, cm, 0x94) = wx;
-                    F(U32, cm, 0x9c) = wz;
-                    F(U32, cm, 0x98) = wy;
-                    for (int i = 0; i < 9; i++) F(F32, cm, 0xa0 + i * 4) = F(F32, cm, 0x4c + i * 4);
-                }
+struct Mat3 {
+    F32 m[9];
+    Mat3& operator=(const Mat3& o) {
+        m[0] = o.m[0]; m[1] = o.m[1]; m[2] = o.m[2];
+        m[3] = o.m[3]; m[4] = o.m[4]; m[5] = o.m[5];
+        m[6] = o.m[6]; m[7] = o.m[7]; m[8] = o.m[8];
+        return *this;
+    }
+};
+struct CamMode { char pad[0xc]; VS4(a) virtual int Id(); };
+struct CamModes {
+    char pad[0x10];
+    GP(CamMode) cur;
+    int Id() const { if (!cur) return 0; return cur->Id(); }
+};
+// One player's camera (0xe0 bytes): current view, mode switch at +0x70, blend timer, view the blend starts from.
+struct Camera {
+    char pad[0x40];
+    Vec3f pos;                           // +0x40
+    Mat3 rot;                            // +0x4c
+    CamModes modes;                      // +0x70
+    S32 blend;                           // +0x84
+    F32 blendTime, time;                 // +0x88
+    S32 x90;
+    Vec3f fromPos;                       // +0x94
+    Mat3 fromRot;                        // +0xa0
+    char xc4[0x1c];
+    void SetMode(int m) {
+        if (fn_80214620(&modes, m)) {
+            time = 0.0f;
+            if (blend) {
+                time = blendTime;
+                fromPos = pos;
+                fromRot = rot;
             }
         }
-    } else {
-        char* h = F(GP(char), s, 0xf0);
-        F(F32, h, 0x6d0) = w;
-        F(F32, h, 0x6cc) = 0.0f;
     }
-    float turn;
-    if (!OGt(v, F(F32, s, 0x164))) {
-        turn = F(F32, s, 0x19c) * k * v + F(F32, s, 0x1b8);
+};
+extern "C" GP(Camera) lbl_8040572C;     // camera table, one per player
+static inline Camera* PlayerCamera(int player) {
+    char* c = (char*)(player * sizeof(Camera));
+    c += (int)lbl_8040572C;
+    return (Camera*)c;
+}
+struct Body {                            // rider body
+    char pad[0x688];
+    F32 input;                           // +0x688
+    char pad68c[0x6c4 - 0x68c];
+    F32 turn, turnRate;                  // +0x6c4
+    F32 lean, leanRate;                  // +0x6cc
+    void SetTurn(float a, float r) { turn = a; turnRate = r; }
+    void SetLean(float a, float r) { lean = a; leanRate = r; }
+};
+struct Reading { F32 v[5]; };
+struct Meter { char pad[4]; VS1(a) virtual void Read(Reading* out); };
+struct Player {
+    char pad[0x2d4];
+    F32 gravity;
+    char pad2d8[0x3ec - 0x2d8];
+    GP(Meter) meter;                     // +0x3ec
+    char pad3f0[0x60fc - 0x3f0];
+    S32 index;                           // +0x60fc
+};
+struct State {
+    GP(Player) player;
+    char pad4[0xf0 - 4];
+    GP(Body) body;                       // +0xf0
+    char padf4[0x140 - 0xf4];
+    F32 leanRate, m144, turnRate;        // +0x140
+    F32 m14c, m150;
+    char pad154[0x164 - 0x154];
+    F32 limit;                           // +0x164
+    char pad168[0x190 - 0x168];
+    F32 a2, a1, a0;
+    F32 slope, c3, c2, c1, c0;           // +0x19c
+    F32 altK, alt0;
+    F32 bias;                            // +0x1b8
+    S32 boost;                           // +0x1bc
+};
+extern "C" int fn_80151F18(Body*);
+// Drive and steering targets of the ride state, a copy of fn_8011F11C with two overrides: the stick's magnitude is
+// replaced by 1.57 and the computed acceleration by -18 while boosting (the player's camera is then switched to mode
+// 15) or 0, so the acceleration's arithmetic is dead. The turn is linear in the stick up to the limit, and beyond it a
+// cubic plus the bias, mirrored for negative input.
+extern "C" void fn_8017C23C(State* s)
+{
+    float v = s->body->input;
+    float a;
+    int neg;
+    if (!(v < 0.0f)) {
+        a = v;
+        neg = 0;
     } else {
-        float p = ((F(F32, s, 0x1a0) * k + F(F32, s, 0x1a4)) * k + F(F32, s, 0x1a8)) * k + F(F32, s, 0x1ac);
-        turn = p + F(F32, s, 0x1b8);
-        if (neg) turn = -turn;
+        a = -v;
+        neg = 1;
     }
-    char* h = F(GP(char), s, 0xf0);
-    float side = F(F32, s, 0x148);
-    F(F32, h, 0x6c4) = turn;
-    F(F32, h, 0x6c8) = side;
-    fn_80151F18(F(GP(char), s, 0xf0));
+    a = 1.57f;
+    PORT_TEMP0(Reading, out);
+    s->player->meter->Read(&out);
+    float acc = (s->a2 * a + s->a1) * a * a + s->a0;
+    acc = out.v[0] * acc - (1.0f - out.v[0]) * s->player->gravity * s->leanRate;
+    float alt = s->altK * out.v[1] + s->alt0;
+    if (alt > acc) acc = alt;
+    if (s->boost) {
+        s->body->SetLean(-18.0f, s->leanRate);
+        if (lbl_8040572C[s->player->index].modes.Id() != 0xf)
+            PlayerCamera(s->player->index)->SetMode(0xf);
+    } else {
+        s->body->SetLean(0.0f, s->leanRate);
+    }
+    if (!(v > s->limit)) {
+        s->body->SetTurn(s->slope * a * v + s->bias, s->turnRate);
+    } else {
+        float t = ((s->c3 * a + s->c2) * a + s->c1) * a + s->c0 + s->bias;
+        if (neg) s->body->SetTurn(-t, s->turnRate);
+        else s->body->SetTurn(t, s->turnRate);
+    }
+    fn_80151F18(s->body);
 }

@@ -1,46 +1,32 @@
 #include "port/types.h"
-struct V3 { F32 x, y, z; };
-struct O { char pad[0x24]; F32 yaw, pitch, lo, hi; };
-struct G { char pad[0x40]; V3 p; };
+#include "math/vec.h"
+struct LinkCamera { char p0[0x24]; F32 yaw, pitch, minPitch, maxPitch; };
+struct Player { char p0[0x40]; Vec3f pos; };
 extern "C" {
-extern F32 lbl_80406F68;
-extern GP(G) lbl_8040572C;
-extern const F32 lbl_8037F230[];
-extern const F32 lbl_8037F234[];
-void fn_80217BAC(O*, V3*); // out a2=3
+extern F32 lbl_80406F68;        // pi
+extern GP(Player) lbl_8040572C;
+int fn_80217BAC(LinkCamera*, Vec3f*);  // out a2=3
 float fn_8018C24C(float, float);
-float fn_8018CF54(float);
 }
-static inline float At2(float y, float x)
+static inline float Atan2(float y, float x)
 {
-    float a;
-    if (x == lbl_8037F230[0]) {
-        if (y == lbl_8037F230[0])
-            a = lbl_8037F230[0];
-        else if (y > lbl_8037F230[0])
-            a = lbl_80406F68 * lbl_8037F234[0];
-        else
-            a = -lbl_80406F68 * lbl_8037F234[0];
-    } else
-        a = fn_8018C24C(y, x);
-    return a;
+    if (x == 0.0f) {
+        if (y == 0.0f) return 0.0f;
+        if (y > 0.0f) return lbl_80406F68 * 0.5f;
+        return -lbl_80406F68 * 0.5f;
+    }
+    return fn_8018C24C(y, x);
 }
-extern "C" void fn_8021765C(O* o)
+static inline float LenXZ(const Vec3f& v) { return fn_8018CF54(v.x * v.x + v.z * v.z); }
+static inline float Yaw(const Vec3f& d) { return Atan2(d.x, d.z); }
+static inline float Pitch(const Vec3f& d) { float y = d.y; return Atan2(y, LenXZ(d)); }
+extern "C" void fn_8021765C(LinkCamera* o)
 {
-    V3 v;
+    Vec3f v;
     fn_80217BAC(o, &v);
-    V3 p = lbl_8040572C->p;
-    V3 d;
-    d.z = p.z - v.z;
-    d.y = p.y - v.y;
-    d.x = p.x - v.x;
-    float t = At2(d.x, d.z);
-    o->yaw = t;
-    float len = fn_8018CF54(d.x * d.x + d.z * d.z);
-    float u = At2(d.y, len);
-    o->pitch = u;
-    if (!(u >= o->lo))
-        o->pitch = o->lo;
-    if (!(o->pitch <= o->hi))
-        o->pitch = o->hi;
+    Vec3f d = lbl_8040572C->pos - v;
+    o->yaw = Yaw(d);
+    o->pitch = Pitch(d);
+    if (!(o->pitch >= o->minPitch)) o->pitch = o->minPitch;
+    if (!(o->pitch <= o->maxPitch)) o->pitch = o->maxPitch;
 }

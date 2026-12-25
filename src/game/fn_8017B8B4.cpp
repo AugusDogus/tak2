@@ -1,126 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "game/fcmp.h"
-extern "C" {
-extern const F32 lbl_80406F70;           // pi/2
-extern const F32 lbl_80406F74;           // pi/4
-// linear solve (LU with pivoting), result left in b
-int fn_801B7434(float* a, float* b, int* perm, float* vv, int n, float tiny);   // in a1=16 a2=4 a3=4 a4=4 out a2=4 ign a3=0 a3=1 a3=2 a3=3 a4=0 a4=1 a4=2 a4=3
-}
-static inline unsigned Exp(float f) { return (*(unsigned*)&f >> 23) & 0xff; }
-static inline bool Tiny(float a, float b)
-{
-    unsigned e = Exp(a);
-    if (e == 0)
-        return true;
-    return Exp(b) >= e + 0x7f;
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-// Fan updraft flight state (variables registered by fn_8017B578): validate its two tunable response curves and, when
-// they are well formed, fit and latch their polynomial coefficients. Curve 1 (+0x158 FanUpdraftMaxAscent, +0x15c
-// MaxDescent, +0x160 NeutralPitch, an angle up to pi/2): a quadratic pair at +0x190. Curve 2 (+0x164 BreakpointHorizPitch,
-// +0x168 BreakpointHorizSpeed, +0x16c PeakHorizPitch, +0x170 PeakHorizSpeed): a
-// cubic through three conditions solved as a 4x4 system, coefficients at +0x1a0. Rejected input reverts to the last
-// accepted values (+0x174.., +0x180..).
-extern "C" void fn_8017B8B4(char* o)
-{
-    F(F32, o, 0x13c) = 6.0f;
-    if (!OGe(F(F32, o, 0x158), 0.0f))
-        F(F32, o, 0x158) = 0.0f;
-    if (!OLe(F(F32, o, 0x15c), 0.0f))
-        F(F32, o, 0x15c) = 0.0f;
-    if (!OGe(F(F32, o, 0x160), 0.0f))
-        F(F32, o, 0x160) = 0.0f;
-    float T = lbl_80406F70;
-    if (!OLe(F(F32, o, 0x160), T))
-        F(F32, o, 0x160) = T;
-    {
-        float c = F(F32, o, 0x160), a = F(F32, o, 0x158), b = F(F32, o, 0x15c);
-        float T2 = T * T;
-        float T3 = T2 * T;
-        float den = T2 * c * c * (c - T);
-        float m = (a - b) * c * c;
-        float n1 = m - T2 * a;
-        float n2 = T3 * a - Mulf(m, c);
-        if (!Tiny(den, n1) && !Tiny(den, n2)) {
-            float q2 = n2 / den, q1 = n1 / den;
-            if (!OGt(q2, 0.0f) && !OGt(q2, lbl_80406F74 * (q1 * -3.0f))) {
-                float sa = F(F32, o, 0x158), sb = F(F32, o, 0x15c), sc = F(F32, o, 0x160);
-                F(F32, o, 0x190) = q1;
-                F(F32, o, 0x194) = q2;
-                F(F32, o, 0x174) = sa;
-                F(F32, o, 0x178) = sb;
-                F(F32, o, 0x17c) = sc;
-                F(F32, o, 0x198) = sa;
-            }
-        }
-    }
-    {
-        float a = F(F32, o, 0x174), b = F(F32, o, 0x178), c = F(F32, o, 0x17c);
-        F(F32, o, 0x158) = a;
-        F(F32, o, 0x15c) = b;
-        F(F32, o, 0x160) = c;
-    }
-    if (!OGe(F(F32, o, 0x164), 0.0f))
-        F(F32, o, 0x164) = 0.0f;
-    T = lbl_80406F70;
-    if (!OLe(F(F32, o, 0x164), T))
-        F(F32, o, 0x164) = T;
-    if (!OGe(F(F32, o, 0x168), 0.0f))
-        F(F32, o, 0x168) = 0.0f;
-    if (!OGe(F(F32, o, 0x16c), 0.0f))
-        F(F32, o, 0x16c) = 0.0f;
-    if (!OLe(F(F32, o, 0x16c), T))
-        F(F32, o, 0x16c) = T;
-    if (!OGe(F(F32, o, 0x170), 0.0f))
-        F(F32, o, 0x170) = 0.0f;
-    float sq = F(F32, o, 0x164) * F(F32, o, 0x164);
-    if (!Tiny(sq, F(F32, o, 0x168))) {
-        float s = F(F32, o, 0x164), u = F(F32, o, 0x16c), w = F(F32, o, 0x168), z = F(F32, o, 0x170);
-        PORT_TEMP0(F32, A[16]);   // passed to fn_801B7434 (guest stack on the host)
-        PORT_TEMP0(F32, rhs[4]);
-        PORT_TEMP0(F32, vv[4]);
-        PORT_TEMP0(S32, perm[4]);
-        T = lbl_80406F70;
-        float s2 = s * s, u2 = u * u, T2 = T * T;
-        A[0] = s2 * s; A[1] = s2; A[2] = s; A[3] = 1.0f;
-        A[4] = u2 * u; A[5] = u2; A[6] = u; A[7] = 1.0f;
-        A[8] = T2 * T; A[9] = T2; A[10] = T; A[11] = 1.0f;
-        A[12] = u * (u * 3.0f); A[13] = u + u; A[14] = 1.0f; A[15] = 0.0f;
-        rhs[0] = w; rhs[1] = z; rhs[2] = 0.0f; rhs[3] = 0.0f;
-        float k = w / sq;
-        if (fn_801B7434(A, rhs, (int*)perm, vv, 4, 0.0001f)) {
-            float s1 = F(F32, o, 0x164);
-            float b0 = rhs[0], b1 = rhs[1], b2 = rhs[2];
-            float twob1 = b1 + b1;
-            float ds = (b0 * (s1 * 3.0f) + twob1) * s1 + b2;
-            float dT = (b0 * (T * 3.0f) + twob1) * T + b2;
-            if (!OLt(ds, (k + k) * s1) && !OGt(dT, 0.0f)) {
-                float b3 = rhs[3], sw = F(F32, o, 0x168), su = F(F32, o, 0x16c), sz = F(F32, o, 0x170);
-                F(F32, o, 0x19c) = k;
-                F(F32, o, 0x1a0) = b0;
-                F(F32, o, 0x1a4) = b1;
-                F(F32, o, 0x1a8) = b2;
-                F(F32, o, 0x1ac) = b3;
-                F(F32, o, 0x180) = s1;
-                F(F32, o, 0x184) = sw;
-                F(F32, o, 0x188) = su;
-                F(F32, o, 0x18c) = sz;
-            }
-        }
-    }
-    float e = -F(F32, o, 0x150) / F(F32, o, 0x154);
-    float a = F(F32, o, 0x180), b = F(F32, o, 0x184), c = F(F32, o, 0x188), d = F(F32, o, 0x18c);
-    F(F32, o, 0x164) = a;
-    F(F32, o, 0x168) = b;
-    F(F32, o, 0x16c) = c;
-    F(F32, o, 0x170) = d;
-    F(F32, o, 0x1b0) = e;
-}
 // ppcdiff-run: PPC_RET=fn_801B7434=1 PPC_AFTER=fn_801B7434:a2+0=0x3f000000;fn_801B7434:a2+4=0xbf000000;fn_801B7434:a2+8=0x41200000;fn_801B7434:a2+12=0x3f651196 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x158=0x3f000000,a1+0x15c=0xc0000000,a1+0x160=0x00000000,a1+0x164=0x3e4ccccd,a1+0x168=0x3f800000,a1+0x16c=0x40000000,a1+0x170=0x3f800000,a1+0x150=0x3ffe7f99,a1+0x154=0x3ff07867
 // ppcdiff-run: PPC_RET=fn_801B7434=0 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x158=0x40000000,a1+0x15c=0xbf000000,a1+0x160=0xbf800000,a1+0x164=0x00000000,a1+0x168=0x3f800000,a1+0x16c=0x3f800000,a1+0x170=0x3f800000,a1+0x150=0x3f931a6c,a1+0x154=0x3f9451ee
 // ppcdiff-run: PPC_RET=fn_801B7434=1 PPC_AFTER=fn_801B7434:a2+0=0xbe4ccccd;fn_801B7434:a2+4=0x3f800000;fn_801B7434:a2+8=0x41200000;fn_801B7434:a2+12=0x3f3a6cef PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x158=0xbf800000,a1+0x15c=0x3f800000,a1+0x160=0x3f99999a,a1+0x164=0x00000000,a1+0x168=0xbf800000,a1+0x16c=0xbf800000,a1+0x170=0xbf800000,a1+0x150=0x3fdf8d18,a1+0x154=0x3f80686d
@@ -161,3 +38,103 @@ extern "C" void fn_8017B8B4(char* o)
 // ppcdiff-run: PPC_RET=fn_801B7434=0 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x158=0xbf800000,a1+0x15c=0x3f800000,a1+0x160=0x00000000,a1+0x164=0x40000000,a1+0x168=0x00000000,a1+0x16c=0x3fa66666,a1+0x170=0x3f800000,a1+0x150=0x3f87e480,a1+0x154=0x3fec5668
 // ppcdiff-run: PPC_RET=fn_801B7434=1 PPC_AFTER=fn_801B7434:a2+0=0xbf800000;fn_801B7434:a2+4=0x3e4ccccd;fn_801B7434:a2+8=0x41200000;fn_801B7434:a2+12=0x3ea4a823 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x158=0x00000000,a1+0x15c=0xc0000000,a1+0x160=0x3f99999a,a1+0x164=0x00000000,a1+0x168=0x00000000,a1+0x16c=0xbf800000,a1+0x170=0xbf800000,a1+0x150=0x3f8f8fa9,a1+0x154=0x3fd215c7
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x158=0x3f000000,a1+0x15c=0x00000000,a1+0x160=0x3fc90fdb,a1+0x164=0x3f19999a,a1+0x168=0xbf800000,a1+0x16c=0x3ecccccd,a1+0x170=0x00000000,a1+0x150=0x3f94aba9,a1+0x154=0x3faafbd6
+#include "port/types.h"
+#include "math/vec.h"
+extern "C" {
+extern const F32 lbl_80406F70;           // pi/2
+extern const F32 lbl_80406F74;           // pi/4
+// linear solve (LU with pivoting), result left in b
+int fn_801B7434(F32* a, F32* b, S32* perm, F32* vv, int n, float tiny);
+}
+struct State {
+    char pad0[0x13c];
+    F32 maxTurnRate;                     // +0x13c
+    char pad140[0x150 - 0x140];
+    F32 bottomSpeed, cushion;            // +0x150
+    F32 maxAscent, maxDescent, neutralPitch;                       // +0x158
+    F32 breakPitch, breakSpeed, peakPitch, peakSpeed;              // +0x164
+    F32 okAscent, okDescent, okNeutral;                            // +0x174 last accepted values
+    F32 okBreakPitch, okBreakSpeed, okPeakPitch, okPeakSpeed;      // +0x180
+    F32 v3, v2, v0;                      // +0x190
+    F32 h2;                              // +0x19c
+    F32 c3, c2, c1, c0;                  // +0x1a0
+    F32 slope;                           // +0x1b0
+};
+static inline float Mul(float a, float b) { return a * b; }
+// Fan updraft flight state (variables registered by fn_8017B578): validate its two tunable response curves and, when
+// they are well formed, fit and latch their polynomial coefficients. Curve 1 (+0x158 FanUpdraftMaxAscent, +0x15c
+// MaxDescent, +0x160 NeutralPitch, an angle up to pi/2): a quadratic pair at +0x190. Curve 2 (+0x164 BreakpointHorizPitch,
+// +0x168 BreakpointHorizSpeed, +0x16c PeakHorizPitch, +0x170 PeakHorizSpeed): a
+// cubic through three conditions solved as a 4x4 system, coefficients at +0x1a0. Rejected input reverts to the last
+// accepted values (+0x174.., +0x180..).
+extern "C" void fn_8017B8B4(State* s)
+{
+    s->maxTurnRate = 6.0f;
+    if (!(s->maxAscent >= 0.0f)) s->maxAscent = 0.0f;
+    if (!(s->maxDescent <= 0.0f)) s->maxDescent = 0.0f;
+    if (!(s->neutralPitch >= 0.0f)) s->neutralPitch = 0.0f;
+    if (!(s->neutralPitch <= lbl_80406F70)) s->neutralPitch = lbl_80406F70;
+    {
+        float t = lbl_80406F70;
+        float c = s->neutralPitch, a = s->maxAscent, b = s->maxDescent;
+        float den = t * t * c * c * (c - t);
+        float n1 = (a - b) * c * c - t * t * a;
+        float n2 = t * t * t * a - (a - b) * c * c * c;
+        if (!IsZero(den, n1) && !IsZero(den, n2)) {
+            n2 /= den;
+            n1 /= den;
+            if (!(n2 > 0.0f) && !(n2 > lbl_80406F74 * Mul(n1, -3.0f))) {
+                s->v3 = n1;
+                s->v2 = n2;
+                s->v0 = s->maxAscent;
+                s->okAscent = s->maxAscent;
+                s->okDescent = s->maxDescent;
+                s->okNeutral = s->neutralPitch;
+            }
+        }
+    }
+    s->maxAscent = s->okAscent;
+    s->maxDescent = s->okDescent;
+    s->neutralPitch = s->okNeutral;
+    if (!(s->breakPitch >= 0.0f)) s->breakPitch = 0.0f;
+    if (!(s->breakPitch <= lbl_80406F70)) s->breakPitch = lbl_80406F70;
+    if (!(s->breakSpeed >= 0.0f)) s->breakSpeed = 0.0f;
+    if (!(s->peakPitch >= 0.0f)) s->peakPitch = 0.0f;
+    if (!(s->peakPitch <= lbl_80406F70)) s->peakPitch = lbl_80406F70;
+    if (!(s->peakSpeed >= 0.0f)) s->peakSpeed = 0.0f;
+    float k = s->breakPitch * s->breakPitch;
+    if (!IsZero(k, s->breakSpeed)) {
+        PORT_TEMP0(F32, A[16]);
+        PORT_TEMP0(F32, rhs[4]);
+        PORT_TEMP0(F32, vv[4]);
+        PORT_TEMP0(S32, perm[4]);
+        float x = s->breakPitch, u = s->peakPitch, t = lbl_80406F70;
+        k = s->breakSpeed / k;
+        A[3] = 1.0f; A[2] = x; A[1] = x * x; A[0] = x * x * x;
+        A[7] = 1.0f; A[6] = u; A[5] = u * u; A[4] = u * u * u;
+        A[11] = 1.0f; A[10] = t; A[9] = t * t; A[8] = t * t * t;
+        A[15] = 0.0f; A[14] = 1.0f; A[13] = u + u; A[12] = 3.0f * u * u;
+        rhs[0] = s->breakSpeed; rhs[1] = s->peakSpeed; rhs[2] = 0.0f; rhs[3] = 0.0f;
+        if (fn_801B7434(A, rhs, perm, vv, 4, 0.0001f)) {
+            float x = s->breakPitch;
+            float ds = (rhs[0] * Mul(x, 3.0f) + (rhs[1] + rhs[1])) * x + rhs[2];
+            float dt = (rhs[0] * Mul(t, 3.0f) + (rhs[1] + rhs[1])) * t + rhs[2];
+            if (!(ds < (k + k) * x) && !(dt > 0.0f)) {
+                s->h2 = k;
+                s->c3 = rhs[0];
+                s->c2 = rhs[1];
+                s->c1 = rhs[2];
+                s->c0 = rhs[3];
+                s->okBreakPitch = s->breakPitch;
+                s->okBreakSpeed = s->breakSpeed;
+                s->okPeakPitch = s->peakPitch;
+                s->okPeakSpeed = s->peakSpeed;
+            }
+        }
+    }
+    s->breakPitch = s->okBreakPitch;
+    s->breakSpeed = s->okBreakSpeed;
+    s->peakPitch = s->okPeakPitch;
+    s->peakSpeed = s->okPeakSpeed;
+    s->slope = -s->bottomSpeed / s->cushion;
+}

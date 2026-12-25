@@ -1,4 +1,17 @@
-#include "port/types.h"
-struct V3 { F32 x, y, z; };
+#include "math/vec.h"
 extern "C" const F32 lbl_80406F90;
-extern "C" int fn_80181CFC(char* p, char* o) { PORT_F(S32, o, 0) = 2; V3* c = (V3*)(p + 0x60); float h = PORT_F(F32, p, 0x6c) * lbl_80406F90; V3 a; a.x = c->x - h; a.y = c->y - h; a.z = c->z - h; PORT_F(V3, o, 0x2c) = a; V3 b; b.x = c->x + h; b.z = c->z + h; b.y = c->y + h; PORT_F(V3, o, 0x38) = b; return 1; }
+static inline Vec3f operator+(const Vec3f& a, float k) { return Vec3f(a.x + k, a.y + k, a.z + k); }
+static inline Vec3f operator-(const Vec3f& a, float k) { return Vec3f(a.x - k, a.y - k, a.z - k); }
+struct Box {
+    Vec3f lo, hi;
+    void Around(const Vec3f& c, float h) { lo = c - h; hi = c + h; }
+};
+struct Bounds { S32 kind; char pad4[0x28]; Box box; };
+struct Sphere { char pad0[0x60]; Vec3f center; F32 radius; };
+// Axis-aligned box around a sphere shape (kind 2). Returns 1.
+extern "C" int fn_80181CFC(Sphere* p, Bounds* o)
+{
+    o->kind = 2;
+    o->box.Around(p->center, p->radius * lbl_80406F90);
+    return 1;
+}

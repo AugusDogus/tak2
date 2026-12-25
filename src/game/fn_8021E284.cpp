@@ -1,62 +1,37 @@
 #include "port/types.h"
-struct V3 { F32 x, y, z; };
-struct Box { V3 c; F32 ext; };
-extern "C" {
-extern const F32 lbl_8037F778[];
-extern const F32 lbl_8037F77C[];
-extern F32 lbl_80405FA8;
-}
-extern "C" int fn_8021E284(Box* b, V3* p, V3* q)
+#include "math/vec.h"
+extern "C" F32 lbl_80405FA8;
+struct Cube { Vec3f c; F32 ext; };
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+static inline void SetZ(Vec3f& v, float z) { v.z = z; }
+// Face of the cube through which the segment p..q leaves: 0..2 for +x, +y, +z, 3..5 for -x, -y, -z.
+extern "C" int fn_8021E284(Cube* b, Vec3f* p, Vec3f* q)
 {
-    V3 d;
-    d.x = q->x - p->x;
-    d.y = q->y - p->y;
-    d.z = q->z - p->z;
-    float z0 = lbl_8037F778[0];
-    int px = d.x > z0;
-    int py = d.y > z0;
-    int pz = d.z > z0;
-    float e, planeX, planeY, planeZ;
-    if (px) {
-        e = b->ext;
-        planeX = b->c.x + e;
-    } else {
-        e = b->ext;
-        planeX = b->c.x - e;
-    }
-    if (py)
-        planeY = b->c.y + e;
-    else
-        planeY = b->c.y - e;
-    if (pz)
-        planeZ = b->c.z + e;
-    else
-        planeZ = b->c.z - e;
-    if (!(__builtin_fabsf(d.x) >= lbl_8037F77C[0]))
-        d.x = lbl_8037F778[0];
-    if (!(__builtin_fabsf(d.y) >= lbl_8037F77C[0]))
-        d.y = lbl_8037F778[0];
-    if (!(__builtin_fabsf(d.z) >= lbl_8037F77C[0]))
-        d.z = lbl_8037F778[0];
+    Vec3f d = *q - *p;
+    int px = d.x > 0.0f;
+    int py = Y(d) > 0.0f;
+    int pz = Z(d) > 0.0f;
+    float bx, by, bz;
+    if (px) bx = b->c.x + b->ext;
+    else bx = b->c.x - b->ext;
+    if (py) by = b->c.y + b->ext;
+    else by = b->c.y - b->ext;
+    if (pz) bz = b->c.z + b->ext;
+    else bz = b->c.z - b->ext;
+    if (!(__builtin_fabsf(d.x) >= 1e-7f)) d.x = 0.0f;
+    if (!(__builtin_fabsf(Y(d)) >= 1e-7f)) SetY(d, 0.0f);
+    if (!(__builtin_fabsf(Z(d)) >= 1e-7f)) SetZ(d, 0.0f);
     float tx, ty, tz;
-    if (d.x != lbl_8037F778[0])
-        tx = (planeX - p->x) / d.x;
-    else
-        tx = lbl_80405FA8;
-    if (d.y != lbl_8037F778[0])
-        ty = (planeY - p->y) / d.y;
-    else
-        ty = lbl_80405FA8;
-    if (d.z != lbl_8037F778[0])
-        tz = (planeZ - p->z) / d.z;
-    else
-        tz = lbl_80405FA8;
+    if (d.x != 0.0f) tx = (bx - p->x) / d.x;
+    else tx = lbl_80405FA8;
+    if (Y(d) != 0.0f) ty = (by - p->y) / Y(d);
+    else ty = lbl_80405FA8;
+    if (Z(d) != 0.0f) tz = (bz - p->z) / Z(d);
+    else tz = lbl_80405FA8;
     if (!(tx >= ty)) {
-        if (!(tx >= tz))
-            return px ? 0 : 3;
-        return pz ? 2 : 5;
-    }
-    if (!(ty >= tz))
-        return py ? 1 : 4;
+        if (!(tx >= tz)) { if (!px) return 3; return 0; }
+    } else if (!(ty >= tz)) return py ? 1 : 4;
     return pz ? 2 : 5;
 }

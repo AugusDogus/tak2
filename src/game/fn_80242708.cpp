@@ -1,93 +1,79 @@
 #include "port/types.h"
 // ppcdiff-run: PPC_CMPVALS=1
 // ppcdiff-run: PPC_ARGS=a1=0
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
-extern "C" {
-extern float lbl_803808A4[], lbl_803808A8[];   // 0.0f, 1.0f
-float fn_802423F0(char*, Vec3f*, Vec3f*, S32*, F32*);
-}
-static inline Vec3f& Node(char* path, int i) { return F(Vec3f, F(char*, path, 0xc) + i * 0x34, 0x28); }
-
-// Closest point of the polyline path (count +8, 0x34-byte nodes at +0xc, position at node+0x28) to P, searched from the
-// segment *seg: first the segment [seg-1, seg], then forward while the point stays beyond the segment start and
-// improves, then backward. Returns the squared distance; *seg/*t/out hold the best segment, its parameter and the
-// point. Falls back to fn_802423F0 when *seg is outside the path.
-extern "C" float fn_80242708(char* path, Vec3f* P, Vec3f* out, S32* seg, F32* t) {
-    int k = *seg;
-    if (k < 0 || k >= F(int, path, 8)) return fn_802423F0(path, P, out, seg, t);
-    if (k == 0) k = 1;
-    int back = k - 1;
+// One link of the chain: scene node, local rotation, position.
+struct Link { GP(char) node; Mtx33 rot; Vec3f pos; };
+struct Chain {
+    char p0[8];
+    S32 count;            // 0x08
+    GP(Link) links;       // 0x0c
+};
+static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
+extern "C" float fn_802423F0(Chain*, Vec3f*, Vec3f*, S32*, F32*);
+// Nearest point of the chain to p, starting at the link *seg of the last search: first the segment [*seg - 1, *seg],
+// then forward while the point lies beyond the start of the segment and gets nearer, then backward. Returns the squared
+// distance; *out is the point, *seg the link at the end of its segment, *t the parameter. Searches all links with
+// fn_802423F0 if *seg is not a link of the chain.
+extern "C" float fn_80242708(Chain* self, Vec3f* p, Vec3f* out, S32* seg, F32* t)
+{
+    if (*seg < 0 || *seg >= self->count) return fn_802423F0(self, p, out, seg, t);
+    int cur = *seg;
+    if (cur == 0) cur = 1;
+    int prev = cur - 1;
+    Vec3f d = *p - self->links[prev].pos;
+    Vec3f e = self->links[cur].pos - self->links[prev].pos;
     float best;
-    {
-        Vec3f d = *P - Node(path, k - 1);
-        Vec3f e = Node(path, k) - Node(path, k - 1);
-        float dot = (d * e).Ref().Sum();
-        if (!(dot > lbl_803808A4[0])) {
-            *t = lbl_803808A4[0];
-            best = (d * d).Ref().Sum();
-            *out = Node(path, k - 1);
-        } else {
-            float ee = (e * e).Ref().Sum();
-            float tt = dot / ee;
-            *t = tt;
-            if (!(tt <= lbl_803808A8[0])) *t = lbl_803808A8[0];
-            float tc = *t;
-            Vec3f s = e * tc;
-            Vec3f dd = d * d;
-            best = dd.Ref().Sum() - tc * dot;
-            Vec3f r = Node(path, k - 1) + s;
-            *out = r;
-        }
+    float dot = Dot(d, e);
+    if (!(dot > 0.0f)) {
+        *t = 0.0f;
+        best = LenSq(d);
+        *out = self->links[prev].pos;
+    } else {
+        *t = dot / LenSq(e);
+        if (!(*t <= 1.0f)) *t = 1.0f;
+        best = LenSq(d) - *t * dot;
+        *out = self->links[prev].pos + e * *t;
     }
-    int i = k + 1;
-    if (i < F(int, path, 8)) {
-        do {
-            Vec3f d = *P - Node(path, i - 1);
-            Vec3f e = Node(path, i) - Node(path, i - 1);
-            float dot = (d * e).Ref().Sum();
-            if (dot <= lbl_803808A4[0]) break;
-            float ee = (e * e).Ref().Sum();
-            float tt = dot / ee;
-            if (!(tt <= lbl_803808A8[0])) tt = lbl_803808A8[0];
-            float dist = (d * d).Ref().Sum() - tt * dot;
+    int i;
+    for (i = cur + 1; i < self->count; i++) {
+        prev = i - 1;
+        d = *p - self->links[prev].pos;
+        e = self->links[i].pos - self->links[prev].pos;
+        dot = Dot(d, e);
+        if (dot <= 0.0f) break;
+        float u = dot / LenSq(e);
+        if (!(u <= 1.0f)) u = 1.0f;
+        float dist = LenSq(d) - u * dot;
+        if (dist >= best) break;
+        *seg = i;
+        *t = u;
+        *out = self->links[prev].pos + e * u;
+        best = dist;
+    }
+    for (i = cur - 1; i > 0; i--) {
+        prev = i - 1;
+        d = *p - self->links[prev].pos;
+        e = self->links[i].pos - self->links[prev].pos;
+        dot = Dot(d, e);
+        if (!(dot > 0.0f)) {
+            float dist = LenSq(d);
+            if (dist >= best) break;
+            *t = 0.0f;
+            *out = self->links[prev].pos;
+            best = dist;
+        } else {
+            float len = LenSq(e);
+            if (dot > len) break;
+            float u = dot / len;
+            float dist = LenSq(d) - u * dot;
             if (dist >= best) break;
             *seg = i;
-            *t = tt;
-            Vec3f s = e * tt;
+            *t = u;
+            *out = self->links[prev].pos + e * u;
             best = dist;
-            Vec3f r = Node(path, i - 1) + s;
-            *out = r;
-            i++;
-        } while (i < F(int, path, 8));
-    }
-    int j = back;
-    if (j > 0) {
-        do {
-            Vec3f d = *P - Node(path, j - 1);
-            Vec3f e = Node(path, j) - Node(path, j - 1);
-            float dot = (d * e).Ref().Sum();
-            if (!(dot > lbl_803808A4[0])) {
-                float dist = (d * d).Ref().Sum();
-                if (dist >= best) return best;
-                *t = lbl_803808A4[0];
-                best = dist;
-                *out = Node(path, j - 1);
-            } else {
-                float ee = (e * e).Ref().Sum();
-                if (dot > ee) return best;
-                float tt = dot / ee;
-                float dist = (d * d).Ref().Sum() - tt * dot;
-                if (dist >= best) return best;
-                *seg = j;
-                *t = tt;
-                Vec3f s = e * tt;
-                best = dist;
-                Vec3f r = Node(path, j - 1) + s;
-                *out = r;
-            }
-            j--;
-        } while (j > 0);
+        }
     }
     return best;
 }

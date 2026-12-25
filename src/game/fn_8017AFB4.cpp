@@ -1,67 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "game/fcmp.h"
-extern "C" {
-void fn_801187FC(char*, int, int, int, int, int);
-void fn_800F38C0(char*);
-void fn_8012A15C(char*, int);
-void fn_80250BD4(void*, void*);
-float fn_8018CF54(float);                // sqrt
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-static inline float Addf(float a, float b)
-{
-    volatile float r = a + b;
-    return r;
-}
-// Player state: leaving the throne (state machine s+0xf0, throne at +0x538). A moving throne (+0x690) throws the
-// rider off sideways: velocity = -0.7 * throne velocity + 7 along the player's right axis (flattened), on the side
-// facing the throne's motion; a standing one just hands over its velocity. Then +2 up, the player lifted 0.5, and the
-// mount link is dropped.
-extern "C" void fn_8017AFB4(char* s)
-{
-    if (F(S32, F(GP(char), F(GP(char), s, 0xf0), 0x538), 0x690) != 0)
-        fn_801187FC(F(GP(char), s, 0), 0x2d00, 1, 1, 0, 1);
-    else
-        fn_801187FC(F(GP(char), s, 0), 0x300, 1, 1, 0, 1);
-    fn_800F38C0(F(GP(char), F(GP(char), s, 0xf0), 0x538));
-    char* thr = F(GP(char), F(GP(char), s, 0xf0), 0x538);
-    if (F(S32, thr, 0x690) != 0) {
-        char* pl = F(GP(char), s, 0);
-        float rx = F(F32, pl, 0x40), ry = F(F32, pl, 0x44), rz = F(F32, pl, 0x48);
-        thr = F(GP(char), F(GP(char), s, 0xf0), 0x538);
-        float vx = F(F32, thr, 0x64), vy = F(F32, thr, 0x68), vz = F(F32, thr, 0x6c);
-        float inv = 1.0f / fn_8018CF54(Mulf(vx, vx) + Mulf(vy, vy) + Mulf(vz, vz));
-        float dot = Mulf(rx, Mulf(vx, inv)) + Mulf(ry, Mulf(vy, inv)) + Mulf(rz, Mulf(vz, inv));
-        if (!OGe(dot, 0.0f)) {
-            rx = -rx;
-            rz = -rz;
-        }
-        float sx = Mulf(rx, 7.0f), sz = Mulf(rz, 7.0f);
-        thr = F(GP(char), F(GP(char), s, 0xf0), 0x538);
-        float tx = Mulf(F(F32, thr, 0x64), -0.7f), tz = Mulf(F(F32, thr, 0x6c), -0.7f), ty = Mulf(F(F32, thr, 0x68), -0.7f);
-        pl = F(GP(char), s, 0);
-        float ox = tx + sx, oz = tz + sz, oy = Addf(ty, 0.0f);
-        F(F32, pl, 0x64) = ox;
-        F(F32, pl, 0x6c) = oz;
-        F(F32, pl, 0x68) = oy;
-    } else {
-        char* pl = F(GP(char), s, 0);
-        F(U32, pl, 0x64) = F(U32, thr, 0x64);
-        F(U32, pl, 0x6c) = F(U32, thr, 0x6c);
-        F(U32, pl, 0x68) = F(U32, thr, 0x68);
-    }
-    char* pl = F(GP(char), s, 0);
-    F(F32, pl, 0x68) = F(F32, pl, 0x68) + 2.0f;
-    pl = F(GP(char), s, 0);
-    F(F32, pl, 0x38) = F(F32, pl, 0x38) + 0.5f;
-    fn_8012A15C(F(GP(char), s, 0xf0), 0);
-    fn_80250BD4(F(GP(void), s, 0), 0);
-}
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000,a1+0xf0=0x92610000,0x92610538=0x92620000,0x92620690=1,0x92600040=0x3d7cf91d,0x92600044=0xbf4d6ec0,0x92600048=0xbf71d71f,0x92600038=0xbf799941,0x92600068=0x3f7c3fe0,0x92620064=0xbedd76ff,0x92620068=0x3ff4c9e5,0x9262006c=0xbe52a73e
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000,a1+0xf0=0x92610000,0x92610538=0x92620000,0x92620690=1,0x92600040=0xbe8006d6,0x92600044=0x3ea093af,0x92600048=0xbebccec5,0x92600038=0xbe1fcde4,0x92600068=0x3f24c2f2,0x92620064=0x3fa716c8,0x92620068=0x3ef4dcac,0x9262006c=0x4075f67c
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000,a1+0xf0=0x92610000,0x92610538=0x92620000,0x92620690=1,0x92600040=0x3f13da11,0x92600044=0xbf27ccbc,0x92600048=0xbf7aca1e,0x92600038=0xbf7aa107,0x92600068=0x3e74b8a5,0x92620064=0x3d4867dc,0x92620068=0xc05f63e3,0x9262006c=0x3cee47b7
@@ -74,3 +10,59 @@ extern "C" void fn_8017AFB4(char* s)
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000,a1+0xf0=0x92610000,0x92610538=0x92620000,0x92620690=1,0x92600040=0x3ef99945,0x92600044=0x3e2770e2,0x92600048=0xbe820fbb,0x92600038=0xbf60379d,0x92600068=0x3f0fd8e7,0x92620064=0xc07ee221,0x92620068=0x3f268265,0x9262006c=0xbf4339b4
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000,a1+0xf0=0x92610000,0x92610538=0x92620000,0x92620690=1,0x92600040=0xbdbeb9ae,0x92600044=0xbe04019e,0x92600048=0xbe8adff1,0x92600038=0xbe7c361d,0x92600068=0xbf161f7d,0x92620064=0x40726ce7,0x92620068=0x3eec98e5,0x9262006c=0x3f84f111
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000,a1+0xf0=0x92610000,0x92610538=0x92620000,0x92620690=0,0x92600040=0xbea8958d,0x92600044=0x3f0cb94a,0x92600048=0x3e67b1ad,0x92600038=0x3eb034f0,0x92600068=0xbf468d05,0x92620064=0xc06fcf30,0x92620068=0xbfb65883,0x9262006c=0x40311b3d
+#include "port/types.h"
+#include "math/vec.h"
+struct Rot33 : Mtx33 { Vec3f Right() const { return Vec3f(m[0], m[1], m[2]); } };
+struct Player {
+    char pad0[0x34];
+    Vec3f pos;                           // +0x34
+    Rot33 rot;                           // +0x40
+    Vec3f vel;                           // +0x64
+};
+struct Throne {
+    char pad0[0x64];
+    Vec3f vel;                           // +0x64
+    char pad70[0x690 - 0x70];
+    S32 moving;                          // +0x690
+};
+struct RideHandle { char pad0[0x538]; GP(Throne) throne; };
+struct State { GP(Player) player; char pad4[0xec]; GP(RideHandle) ride; };
+extern "C" {
+void fn_801187FC(Player*, int, int, int, int, int);
+void fn_800F38C0(Throne*);
+int fn_8012A15C(RideHandle*, int);
+int fn_80250BD4(Player*, void*);
+}
+static inline Vec3f& Self(Vec3f& v) { return v; }
+static inline Vec3f Unit(const Vec3f& a) { Vec3f v = a; float l = Self(v).Length(); Self(v) *= 1.0f / l; return v; }
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
+// Player state: leaving the throne (state machine s+0xf0, throne at +0x538). A moving throne (+0x690) throws the
+// rider off sideways: velocity = -0.7 * throne velocity + 7 along the player's right axis (flattened), on the side
+// facing the throne's motion; a standing one just hands over its velocity. Then +2 up, the player lifted 0.5, and the
+// mount link is dropped.
+extern "C" void fn_8017AFB4(State* s)
+{
+    if (s->ride->throne->moving != 0)
+        fn_801187FC(s->player, 0x2d00, 1, 1, 0, 1);
+    else
+        fn_801187FC(s->player, 0x300, 1, 1, 0, 1);
+    fn_800F38C0(s->ride->throne);
+    if (s->ride->throne->moving != 0) {
+        Vec3f right;
+        right = s->player->rot.Right();
+        float side = Dot(right, Unit(s->ride->throne->vel));
+        if (!(side >= 0.0f))
+            right *= -1.0f;
+        Self(right).y = 0.0f;
+        right *= 7.0f;
+        s->player->vel = s->ride->throne->vel * -0.7f + right;
+        Self(s->player->vel).y += 2.0f;
+        Self(s->player->pos).y += 0.5f;
+    } else {
+        s->player->vel = s->ride->throne->vel;
+        Self(s->player->vel).y += 2.0f;
+        Self(s->player->pos).y += 0.5f;
+    }
+    fn_8012A15C(s->ride, 0);
+    fn_80250BD4(s->player, 0);
+}

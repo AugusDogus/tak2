@@ -1,328 +1,436 @@
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
-#include "game/fcmp.h"
+struct Kart;
+struct Tuning;
+struct View;
+struct M4;
+struct M33;
+struct Part;
+struct Piece;
+struct Helper;
+struct M4 {
+    F32 m[4][4];
+    Vec3f Pos() const { return Vec3f(m[3][0], m[3][1], m[3][2]); }
+};
+struct Flags {
+    U32 v;
+    Flags(unsigned x) : v(x) {}
+    Flags(const Flags& o) : v(o.v) {}
+    Flags operator|(const Flags& o) const { Flags r(*this); r.v |= o.v; return r; }
+    void operator|=(const Flags& o) { v |= o.v; }
+};
+struct Model { char p0[0xc]; GP(char) skel; };
+struct Part { char p0[0xc0]; GP(Part) parent; Part* Parent() { return parent; } };
+struct LevelInfo { S32 pad; S32 level; };
+struct Player { char p0[0x36c]; F32 yaw; };
+struct PGlobals {
+    char pad[0x3a0];
+    GP(LevelInfo) info;
+    char pad3a4[0x3dc - 0x3a4];
+    GP(Player) players[2];
+    U32 count;
+    char p3e8[0x26d4 - 0x3e8];
+    Vec3f mid;                           // 0x26d4
+    bool Has(unsigned i) { return i < count; }
+    Player* Get(unsigned i) { return Has(i) ? players[i] : 0; }
+    bool IsLevel(int l) { return info->level == l; }
+    int Level() { return info->level; }
+};
+struct Game { char p0[0x118]; S32 mode; bool Is(int m) { return mode == m; } };
 extern "C" {
-extern char* lbl_80404F64;
-extern char* lbl_80404EDC;
-extern S32 lbl_80405BD8, lbl_80405BDC;
-extern char* lbl_8040596C;
-extern char* lbl_80405788;
-extern char* lbl_80405780;
+extern GP(PGlobals) lbl_80404F64;
+extern GP(Game) lbl_80404EDC;
+extern Flags lbl_80405BD8, lbl_80405BDC;
+extern GP(char) lbl_8040596C;
+extern GP(char) lbl_80405788;
+extern GP(char) lbl_80405780;
 extern S32 lbl_803D525C[];
 extern char lbl_803D53E4[];
-extern char lbl_8035D79C[], lbl_8035D7B4[], lbl_8035D7C8[], lbl_8035D7D8[], lbl_8035D7E8[], lbl_8035D7F0[], lbl_8035D7F8[], lbl_8035D800[];
-extern char lbl_8035D808[], lbl_8035D818[], lbl_8035D830[], lbl_8035D838[], lbl_8035D844[], lbl_8035D854[], lbl_80354DC8[];
-extern char lbl_8035D860[], lbl_8035D868[], lbl_8035D870[], lbl_8035D878[], lbl_8035D880[], lbl_8035D888[], lbl_8035D88C[];
 void* fn_801CB364(void*, const char*, int, int);
-int fn_802503A4(char*, void*);
-int fn_8023B764(void* g, char* a, char* b, char* c, int v, int z, int w);
-int fn_800862D4(char*, int);
-void fn_80086358(char*, int);
-int fn_8023B8C8(char*, int, int, int, int);
-Vec3f fn_8023BAB8(char* o, int a);
-int fn_802AF10C(char* tbl, char* out, char* name);
-void* fn_801E18B4(void* mem, const char* name, char* node);   // object constructor
-char* fn_802AF104(char*);
-int fn_8020CD84(char* src, float* dst);   // in a1=9 out a2=9
-void fn_802AF75C(char* o, Vec3f* out);    // out a2=3
-void fn_802AF730(char* o, Vec3f* out);    // out a2=3
-float fn_8018C020(float);
-void fn_800EC160(char*);
-void fn_800E86E0(char*);
-void fn_800E88D0(char*, int);
-void fn_800E930C(char*);
-void fn_800E37E8(char*);
-int fn_802F6EB4(char*, char*, float);
-int fn_800EA674(char*);
-void fn_800EA434(char*, int);
-void fn_800EA494(char*, char*);
-void fn_800EA584(char*, char*);
+int fn_802503A4(Kart*, void*);
+int fn_8023B764(Kart*, const char*, const char*, const char*, int, int, int);
+int fn_800862D4(void*, int);
+int fn_80086358(void*, int);
+int fn_8023B8C8(Kart*, int, int, int, int);
+Vec3f fn_8023BAB8(Player*, int);
+int fn_802AF10C(char* skel, GP(Part)* out, const char* name);
+M4* fn_802AF104(Part*);
+int fn_8020CD84(M33*, M33*);             // inverse, 0 if singular
+int fn_802AF75C(Part*, Vec3f* out);
+int fn_802AF730(Part*, Vec3f* out);
+float fn_8018C020(float);                // asinf
+float fn_8018D424(float);                // sinf
+float fn_8018D25C(float);                // cosf
+int fn_800EC160(View*);
+void fn_800E86E0(Tuning*);
+void fn_800E88D0(Tuning*, const char*);
+void fn_800E930C(Tuning*);
+void fn_800E37E8(Kart*);
+int fn_802F6EB4(char*, const char*, float);
+int fn_800EA674(View*);
+void fn_800EA434(View*, const char*);
+void fn_800EA494(View*, const char*);
+void fn_800EA584(View*, const char*);
 char* fn_8025D44C(char*, const char*);
-int fn_801C0BD0(char*, char*, char*, float, float);
-void fn_8008BA90(char*, char*);
+int fn_801C0BD0(const char*, Kart*, float, float, S32*);
+int fn_8008BA90(const char*, GP(Piece)*);
 int fn_801CE3A8(void*, const char*, int);
-void fn_800E301C(char*);
-float fn_8018CF54(float);          // sqrtf
-float fn_8018D424(float);          // sinf
-float fn_8018D25C(float);          // cosf
+void fn_800E301C(Kart*);
+Helper* fn_801E18B4(void* mem, const char* name, char* skel);   // constructor, 0x44 bytes
 }
-struct Ob { char pad[0x30]; VS8(a) VS8(b) VS1(c) virtual void V17(); VS2(d) virtual void V20(); };
-struct M3 { F32 m[9]; };
-static inline int Level() { return F(S32, F(char*, lbl_80404F64, 0x3a0), 4); }
-static inline char* Player(unsigned i)
-{
-    char* G = lbl_80404F64;
-    return i < F(U32, G, 0x3e4) ? F(char*, G, 0x3dc + i * 4) : 0;
-}
-static inline void Zero3(char* v)
-{
-    F(F32, v, 0) = 0.0f;
-    F(F32, v, 8) = 0.0f;
-    F(F32, v, 4) = 0.0f;
-}
-static inline void StV(char* p, const Vec3f& v)
-{
-    F(F32, p, 0) = v.x;
-    F(F32, p, 4) = v.y;
-    F(F32, p, 8) = v.z;
-}
-// rotation about Y into the 3x3 at m
-static inline void RotY(char* m, float s, float c)
-{
-    F(F32, m, 0x00) = c;
-    F(F32, m, 0x08) = -s;
-    F(F32, m, 0x10) = 1.0f;
-    F(F32, m, 0x18) = s;
-    F(F32, m, 0x1c) = 0.0f;
-    F(F32, m, 0x20) = c;
-    F(F32, m, 0x04) = 0.0f;
-    F(F32, m, 0x0c) = 0.0f;
-    F(F32, m, 0x14) = 0.0f;
-}
-// x*a + y*b + z*c with the middle product rounded on its own, as the original does
-static inline float Row3(float x, float a, float y, float b, float z, float c)
-{
-    volatile float t = y * b;
-    float r = x * a + t;
-    return z * c + r;
-}
-// m = m * t (3x3)
-static inline void MulTo(char* m, const M3& t)
-{
-    M3 p;
-    for (int i = 0; i < 3; i++)
-        for (int j = 0; j < 3; j++)
-            p.m[i * 3 + j] = F(F32, m, (i * 3 + 1) * 4) * t.m[3 + j] + F(F32, m, (i * 3) * 4) * t.m[j] + F(F32, m, (i * 3 + 2) * 4) * t.m[6 + j];
-    for (int k = 0; k < 9; k++)
-        F(F32, m, k * 4) = p.m[k];
-}
-// Glider/cart set-up: resources and script names, start transform (given, at the player, or origin), the four runner
-// attachments (two sides x two ends: mount points, lengths and angles from the model nodes), suspension defaults, sounds.
-struct Vec3f2 { Vec3f v[2]; };   // two points passed by address (guest temp)
-extern "C" void fn_800E1F78(char* o, int unused, int cfg, int owner, F32* pos, int rider, float yaw)
-{
-    F(S32, o, 0x2c00) = 0;
-    F(S32, o, 0x434) = 0;
-    F(S32, o, 0x2c08) = 0;
-    F(S32, o, 0x2bfc) = 0;
-    F(S32, o, 0x10) = F(S32, o, 0x10) | (lbl_80405BDC | lbl_80405BD8);
-    fn_802503A4(o, fn_801CB364(lbl_803D53E4, lbl_8035D79C, 0, 0));
-    fn_8023B764(o, lbl_8035D7B4, lbl_8035D7C8, lbl_8035D7D8, 0xffff, 0, 0xffff);
-    if (rider != 0) {
-        F(S32, o, 0x2908) = rider;
-        char* w = o + 0x2908;
-        fn_800862D4(w, 0x3d);
-        fn_800862D4(w, 0x4f);
-        fn_800862D4(w, 0x50);
-        if (Level() == 0x25)
-            fn_80086358(w, 0x4f);
-        else
-            fn_80086358(w, 0x3d);
+struct M33 {
+    F32 m[9];
+    M33() {}
+    M33& operator=(const M33& b)
+    {
+        m[0] = b.m[0]; m[1] = b.m[1]; m[2] = b.m[2];
+        m[3] = b.m[3]; m[4] = b.m[4]; m[5] = b.m[5];
+        m[6] = b.m[6]; m[7] = b.m[7]; m[8] = b.m[8];
+        return *this;
     }
-    fn_8023B8C8(o, 0, 1, 1, 0);
-    F(S32, o, 0x2ab8) = 1;
-    F(S32, o, 0x2ae4) = 0;
-    Zero3(o + 0x2abc);
-    F(S32, o, 0x2ad4) = 0;
-    F(F32, o, 0x2ac8) = 1.0f;
-    F(S32, o, 0x420) = lbl_803D525C[0];
-    F(S32, o, 0x42c) = owner;
-    F(S32, o, 0x430) = owner != 0;
-    char* M = o + 0x40;
-    if (pos != 0) {
-        F(F32, o, 0x34) = pos[0];
-        F(F32, o, 0x38) = pos[1];
-        F(F32, o, 0x3c) = pos[2];
-        float s = fn_8018D424(yaw);
-        float c = fn_8018D25C(yaw);
-        RotY(M, s, c);
-    } else if (F(U32, o, 0x2adc) <= 1) {
-        Vec3f p = fn_8023BAB8(Player(F(U32, o, 0x2adc)), 0);
-        StV(o + 0x34, p);
-        float a = F(F32, Player(F(U32, o, 0x2adc)), 0x36c);
+    void Set(float a, float b, float c, float d, float e, float f, float g, float h, float i)
+    {
+        m[0] = a; m[1] = b; m[2] = c;
+        m[3] = d; m[4] = e; m[5] = f;
+        m[6] = g; m[7] = h; m[8] = i;
+    }
+    void Set(const M4& a)
+    {
+        m[0] = a.m[0][0]; m[1] = a.m[0][1]; m[2] = a.m[0][2];
+        m[3] = a.m[1][0]; m[4] = a.m[1][1]; m[5] = a.m[1][2];
+        m[6] = a.m[2][0]; m[7] = a.m[2][1]; m[8] = a.m[2][2];
+    }
+    void SetIdentity()
+    {
+        m[0] = 1.0f; m[1] = 0.0f; m[2] = 0.0f;
+        m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
+        m[6] = 0.0f; m[7] = 0.0f; m[8] = 1.0f;
+    }
+    void SetRotY(float a)
+    {
         float s = fn_8018D424(a);
         float c = fn_8018D25C(a);
-        RotY(M, s, c);
-    } else {
-        Zero3(o + 0x34);
-        float s = fn_8018D424(0.0f);
-        float c = fn_8018D25C(0.0f);
-        RotY(M, s, c);
+        m[0] = c; m[1] = 0.0f; m[2] = -s;
+        m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
+        m[6] = s; m[7] = 0.0f; m[8] = c;
     }
-    Zero3(o + 0x64);
-    Zero3(o + 0x70);
-    ((Ob*)o)->V20();
-    ((Ob*)o)->V17();
-    for (int k = 0; k < 3; k++)
-        F(F32, o, 0x28c8 + k * 4) = F(F32, o, 0x34 + k * 4);
-    for (int k = 0; k < 9; k++)
-        F(F32, o, 0x28d4 + k * 4) = F(F32, M, k * 4);
-    char* node = F(char*, F(char*, o, 0x80), 0xc);
-    fn_802AF10C(node, o + 0x5c8, lbl_8035D7E8);
-    fn_802AF10C(node, o + 0xe74, lbl_8035D7F0);
-    fn_802AF10C(node, o + 0x1728, lbl_8035D7F8);
-    fn_802AF10C(node, o + 0x1fd4, lbl_8035D800);
-    F(void*, o, 0x28f8) = fn_801E18B4(operator new(0x44), lbl_80354DC8, node);
-    F(F32, o, 0x28fc) = 0.0f;
-    F(F32, o, 0x2900) = 1.0f;
-    F(F32, o, 0x2904) = 0.0f;
-    char* body = F(char*, F(char*, o, 0x5c8), 0xc0);
-    if (body == 0) {
-        for (int k = 0; k < 9; k++)
-            F(F32, o, 0x590 + k * 4) = (k % 4 == 0) ? 1.0f : 0.0f;
-        Zero3(o + 0x5b4);
-    } else {
-        char* m = fn_802AF104(body);
-        float tx = F(F32, m, 0x30), ty = F(F32, m, 0x34), tz = F(F32, m, 0x38);
-        F(F32, o, 0x5b4) = tx;
-        F(F32, o, 0x5b8) = ty;
-        F(F32, o, 0x5bc) = tz;
-        m = fn_802AF104(body);
-        for (int i = 0; i < 3; i++)
-            for (int j = 0; j < 3; j++)
-                F(F32, o, 0x590 + (i * 3 + j) * 4) = F(F32, m, i * 0x10 + j * 4);
-        PORT_TEMP0(M3, inv);
-        if (fn_8020CD84(o + 0x590, inv.m)) {
-            for (int k = 0; k < 9; k++)
-                F(F32, o, 0x590 + k * 4) = inv.m[k];
-        }
+    void SetRotZ(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = c; m[1] = s; m[2] = 0.0f;
+        m[3] = -s; m[4] = c; m[5] = 0.0f;
+        m[6] = 0.0f; m[7] = 0.0f; m[8] = 1.0f;
     }
-    for (int side = 0; side < 2; side++) {
-        int off = side * 0x1160;
-        PORT_TEMP0(Vec3f2, P);
-        float ang[2];
-        for (int j = 0; j < 2; j++) {
-            PORT_TEMP0(Vec3f, Q);
-            fn_802AF75C(F(char*, o, 0x5c8 + off + j * 0x8ac), &P.v[j]);
-            fn_802AF730(F(char*, o, 0x5c8 + off + j * 0x8ac), &Q);
-            float dx = Q.x - P.v[j].x, dy = Q.y - P.v[j].y, dz = Q.z - P.v[j].z;
-            float inv = 1.0f / fn_8018CF54(dx * dx + dy * dy + dz * dz);
-            ang[j] = fn_8018C020(dy * inv);
+    // *this = *this * r
+    void Mul(const M33& r)
+    {
+        M33 t;
+        t.m[0] = m[0] * r.m[0] + m[1] * r.m[3] + m[2] * r.m[6];
+        t.m[1] = m[0] * r.m[1] + m[1] * r.m[4] + m[2] * r.m[7];
+        t.m[2] = m[0] * r.m[2] + m[1] * r.m[5] + m[2] * r.m[8];
+        t.m[3] = m[3] * r.m[0] + m[4] * r.m[3] + m[5] * r.m[6];
+        t.m[4] = m[3] * r.m[1] + m[4] * r.m[4] + m[5] * r.m[7];
+        t.m[5] = m[3] * r.m[2] + m[4] * r.m[5] + m[5] * r.m[8];
+        t.m[6] = m[6] * r.m[0] + m[7] * r.m[3] + m[8] * r.m[6];
+        t.m[7] = m[6] * r.m[1] + m[7] * r.m[4] + m[8] * r.m[7];
+        t.m[8] = m[6] * r.m[2] + m[7] * r.m[5] + m[8] * r.m[8];
+        *this = t;
+    }
+    M33& Ref() { return *this; }
+    void RotateY(float a)
+    {
+        M33 t;
+        t.Ref().SetRotY(a);
+        Mul(t);
+    }
+    void Invert()
+    {
+        PORT_TEMP0(M33, inv);
+        if (fn_8020CD84(this, &inv)) *this = inv;
+    }
+};
+inline Vec3f operator*(const Vec3f& v, const M33& M)
+{
+    return Vec3f(v.x * M.m[0] + v.y * M.m[3] + v.z * M.m[6],
+                 v.x * M.m[1] + v.y * M.m[4] + v.z * M.m[7],
+                 v.x * M.m[2] + v.y * M.m[5] + v.z * M.m[8]);
+}
+static inline float Max(float a, float b) { if (a < b) a = b; return a; }
+struct Tuning {
+    S32 dirty;
+    F32 width, front, back, bottom, top; // 0x04
+    char p18[0x118 - 0x18];
+    char smoke[0x28];                    // 0x118 emitter name
+    F32 f140, steer, drive, f14c, f150, f154;   // 0x140
+    M33 rot;                             // 0x158 inverse of the body's node
+    Vec3f pos;                           // 0x17c
+};
+struct View {                            // one wheel
+    char p0[0x34];
+    F32 rest, slope, rate;               // 0x34
+    char p40[0x4c - 0x40];
+    Vec3f pos;                           // 0x4c
+    M33 rot;                             // 0x58
+    char p7c[0x9c - 0x7c];
+    F32 len, force;                      // 0x9c
+    char pa4[0x884 - 0xa4];
+    M33 mount;                           // 0x884
+    void SetPose(const Vec3f& p, const M33& r)
+    {
+        pos = p;
+        rot = r;
+        fn_800EC160(this);
+    }
+    // rest length, rate and slope of the load curve
+    void SetSpring(float a, float b, float c) { rate = b; rest = a; slope = c; }
+    void SetLoad(float t)
+    {
+        t = Max(t, 0.0f);
+        if (t > 1.0f) t = 1.0f;
+        len = t * slope + rest;
+        force = rate * len;
+    }
+};
+struct Wheel {
+    GP(Part) part; View view;
+    // rest length, rate and slope of the load curve
+    void SetSpring(float a, float b, float c) { view.SetSpring(a, b, c); }
+    void SetLoad(float t) { view.SetLoad(t); }
+    void SetPose(const Vec3f& p, const M33& r) { view.SetPose(p, r); }
+    void SetMount(float a, float b, float c, float d, float e, float f, float g, float h, float i) { view.mount.Set(a, b, c, d, e, f, g, h, i); }
+};
+struct Ends { Vec3f v[2]; };
+struct Axle { F32 length; S32 f4; Wheel wheel[2]; };   // Kart + 0x5c0, two
+struct Bag { S32 owner; char p4[0x1ac]; };
+struct Object {
+    char p0[0x30];
+    VS8(a) VS8(b) VS1(c)                 // 0x30 vptr
+    virtual void V17();
+    VS2(d)
+    virtual void V20();
+};
+struct Kart : Object {
+    Vec3f pos;                           // 0x34
+    M33 rot;                             // 0x40
+    Vec3f vel, spin;                     // 0x64
+    char p7c[0x80 - 0x7c];
+    GP(Model) model;                     // 0x80
+    char p84[0x420 - 0x84];
+    S32 born;                            // 0x420
+    char p424[0x42c - 0x424];
+    S32 pad;                             // 0x42c
+    S32 hasPad;                          // 0x430
+    S32 fire;                            // 0x434
+    Tuning tuning;                       // 0x438
+    Axle axle[2];                        // 0x5c0
+    M33 wheelRot[2];                     // 0x2880
+    Vec3f startPos;                      // 0x28c8
+    M33 startRot;                        // 0x28d4
+    GP(Helper) helper;                   // 0x28f8
+    F32 tilt, tiltSpeed, f2904;          // 0x28fc
+    Bag bag;                             // 0x2908
+    S32 f2ab8;
+    Vec3f f2abc;
+    F32 health;                          // 0x2ac8
+    S32 shadow;                          // 0x2acc
+    S32 f2ad0, f2ad4, f2ad8;
+    U32 player;                          // 0x2adc
+    F32 charge;                          // 0x2ae0
+    S32 f2ae4;
+    Vec3f torque;                        // 0x2ae8
+    char p2af4[4];
+    GP(char) sound;                      // 0x2af8
+    S32 handle, f2b00;                   // 0x2afc
+    S32 last[4];                         // 0x2b04
+    S32 surface;                         // 0x2b14
+    F32 speed;                           // 0x2b18
+    Vec3f f2b1c, f2b28, f2b34;
+    GP(Piece) pieces;                    // 0x2b40
+    char p2b44[0x2b58 - 0x2b44];
+    S32 s58, s5c, s60, s64, s68, s6c, s70;   // 0x2b58, surface ids by class
+    char p2b74[0x2bc0 - 0x2b74];
+    S32 boosted, f2bc4, active;          // 0x2bc0
+    char p2bcc[0x2bfc - 0x2bcc];
+    S32 f2bfc, f2c00, f2c04, grounded;
+    void FindPieces(const char* n) { fn_8008BA90(n, &pieces); }
+    bool IsPlayer(unsigned n) { return player == n; }
+    bool NoPieces() { return pieces == 0; }
+    bool HasPlayer() { return player <= 1; }
+};
+static inline Flags& ObjFlags(Kart* o) { return PORT_F(Flags, o, 0x10); }
+static inline bool IsRoot(Part* p) { return p == 0; }
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline void SetY(Vec3f& v, float k) { v.y = k; }
+static inline void SetZ(Vec3f& v, float k) { v.z = k; }
+static inline void NormFast(Vec3f& r)
+{
+    float l = r.Length();
+    r *= 1.0f / l;
+}
+static inline Vec3f SubTo(Vec3f& a, const Vec3f& b) { Vec3f t = a - b; a = t; return t; }
+static inline void SetGlow(const char* name)
+{
+    if (name && name[0]) fn_802F6EB4(lbl_8040596C, name, 0.5f);
+}
+// Sets up the catapult vehicle (o): resources and script names, the rider's inventory (rider), flags, start transform
+// (given in start/yaw, taken from its player, or the origin), the four wheel nodes and the cannon helper, the inverse of
+// the body node. Per axle the mount points, strut length and strut angle are averaged from the two wheel nodes and
+// mirrored to both sides. Then tuning (read with prefix cfg), suspension defaults, wheel emitters, looping sound, debris
+// pieces, the point between both players, surface ids, and the reset fn_800E301C.
+extern "C" void fn_800E1F78(Kart* o, int unused, const char* cfg, int pad, Vec3f* start, float yaw, int rider)
+{
+    o->fire = 0;
+    o->grounded = 0;
+    o->f2bfc = 0;
+    o->f2c00 = 0;
+    ObjFlags(o) |= lbl_80405BDC | lbl_80405BD8;
+    fn_802503A4(o, fn_801CB364(lbl_803D53E4, "replace\\catapult.dbl", 0, 0));
+    fn_8023B764(o, "environ\\catapult", "catapult.mdb", "catapult.sdb", 0xffff, 0, 0xffff);
+    if (rider) {
+        o->bag.owner = rider;
+        fn_800862D4(&o->bag, 0x3d);
+        fn_800862D4(&o->bag, 0x4f);
+        fn_800862D4(&o->bag, 0x50);
+        if (lbl_80404F64->IsLevel(0x25)) fn_80086358(&o->bag, 0x4f);
+        else fn_80086358(&o->bag, 0x3d);
+    }
+    fn_8023B8C8(o, 0, 1, 1, 0);
+    o->f2ab8 = 1;
+    o->f2ae4 = 0;
+    Zero(o->f2abc);
+    o->f2ad4 = 0;
+    o->health = 1.0f;
+    o->born = lbl_803D525C[0];
+    o->pad = pad;
+    o->hasPad = pad != 0;
+    if (start) {
+        o->pos = *start;
+        o->rot.SetRotY(yaw);
+    } else if (o->HasPlayer()) {
+        o->pos = fn_8023BAB8(lbl_80404F64->Get(o->player), 0);
+        o->rot.SetRotY(lbl_80404F64->Get(o->player)->yaw);
+    } else {
+        o->pos.Set(0.0f, 0.0f, 0.0f);
+        o->rot.SetRotY(0.0f);
+    }
+    Zero(o->vel);
+    Zero(o->spin);
+    o->V20();
+    o->V17();
+    o->startPos = o->pos;
+    o->startRot = o->rot;
+    char* skel = o->model->skel;
+    fn_802AF10C(skel, &o->axle[0].wheel[0].part, "frwhlL");
+    fn_802AF10C(skel, &o->axle[0].wheel[1].part, "frwhlR");
+    fn_802AF10C(skel, &o->axle[1].wheel[0].part, "bkwhlL");
+    fn_802AF10C(skel, &o->axle[1].wheel[1].part, "bkwhlR");
+    o->helper = fn_801E18B4(operator new(0x44), "cannon", skel);
+    o->tilt = 0.0f;
+    o->tiltSpeed = 1.0f;
+    o->f2904 = 0.0f;
+    Part* body = o->axle[0].wheel[0].part->Parent();
+    if (IsRoot(body)) {
+        o->tuning.rot.SetIdentity();
+        Zero(o->tuning.pos);
+    } else {
+        o->tuning.pos = fn_802AF104(body)->Pos();
+        o->tuning.rot.Set(*fn_802AF104(body));
+        o->tuning.rot.Invert();
+    }
+    PORT_TEMP0(Ends, hub);
+    float ang[2];
+    PORT_TEMP0(Vec3f, d);
+    M4 spare;                            // never used, only its stack slot remains
+    M33 r;
+    int i, j, next;
+    for (i = 0; i <= 1; i++) {
+        for (j = 0; j <= 1; j++) {
+            fn_802AF75C(o->axle[i].wheel[j].part, &hub.v[j]);
+            fn_802AF730(o->axle[i].wheel[j].part, &d);
+            SubTo(d, hub.v[j]);
+            NormFast(d);
+            ang[j] = fn_8018C020(d.y);
         }
-        P.v[0].x = (P.v[0].x - P.v[1].x) * 0.5f;
-        P.v[0].y = (P.v[0].y + P.v[1].y) * 0.5f;
-        P.v[0].z = (P.v[0].z + P.v[1].z) * 0.5f;
+        hub.v[0].x = (hub.v[0].x - hub.v[1].x) * 0.5f;
+        SetY(hub.v[0], (Y(hub.v[0]) + hub.v[1].y) * 0.5f);
+        SetZ(hub.v[0], (Z(hub.v[0]) + hub.v[1].z) * 0.5f);
         ang[0] = (ang[0] + ang[1]) * 0.5f;
-        P.v[1].x = -P.v[0].x;
-        P.v[1].y = P.v[0].y;
-        P.v[1].z = P.v[0].z;
+        hub.v[1].x = -hub.v[0].x;
+        hub.v[1].y = Y(hub.v[0]);
+        hub.v[1].z = Z(hub.v[0]);
         ang[1] = -ang[0];
-        float h = P.v[0].y;
-        F(F32, o, 0x5c0 + off) = h / fn_8018D25C(ang[0]);
-        for (int k = 0; k < 2; k++) {
-            float a = ang[k];
-            float s = fn_8018D424(a);
-            float c = fn_8018D25C(a);
-            float len = -F(F32, o, 0x5c0 + off);
-            M3 r;
-            r.m[0] = c; r.m[1] = s; r.m[2] = 0.0f;
-            r.m[3] = -s; r.m[4] = c; r.m[5] = 0.0f;
-            r.m[6] = 0.0f; r.m[7] = 0.0f; r.m[8] = 1.0f;
-            float vx = 0.0f, vz = 0.0f;
-            float tx = Row3(vx, r.m[0], len, r.m[3], vz, r.m[6]);
-            float ty = Row3(vx, r.m[1], len, r.m[4], vz, r.m[7]);
-            float tz = Row3(vx, r.m[2], len, r.m[5], vz, r.m[8]);
-            char* e = o + 0x5cc + off + k * 0x8ac;
-            float wx = P.v[k].x + tx, wy = P.v[k].y + ty, wz = P.v[k].z + tz;
-            F(F32, e, 0x4c) = wx;
-            F(F32, e, 0x50) = wy;
-            F(F32, e, 0x54) = wz;
-            for (int q = 0; q < 9; q++)
-                F(F32, e, 0x58 + q * 4) = r.m[q];
-            fn_800EC160(e);
-            if (side == 0) {
-                for (int q = 0; q < 9; q++)
-                    F(F32, o, 0x2880 + k * 0x24 + q * 4) = r.m[q];
-            }
+        o->axle[i].length = Y(hub.v[0]) / fn_8018D25C(ang[0]);
+        for (j = 0; j <= 1; j++) {
+            r.SetRotZ(ang[j]);
+            d.Set(0.0f, -o->axle[i].length, 0.0f);
+            o->axle[i].wheel[j].SetPose(hub.v[j] + d * r, r);
+            if (i == 0) o->wheelRot[j] = r;
         }
-        char* a0 = o + 0xe50 + off;
-        F(F32, a0, 0x00) = 0.0f; F(F32, a0, 0x04) = 0.0f; F(F32, a0, 0x08) = -1.0f;
-        F(F32, a0, 0x0c) = 0.0f; F(F32, a0, 0x10) = 1.0f; F(F32, a0, 0x14) = 0.0f;
-        F(F32, a0, 0x18) = 1.0f; F(F32, a0, 0x1c) = 0.0f; F(F32, a0, 0x20) = 0.0f;
-        char* a1 = o + 0x16fc + off;
-        F(F32, a1, 0x00) = 0.0f; F(F32, a1, 0x04) = 0.0f; F(F32, a1, 0x08) = 1.0f;
-        F(F32, a1, 0x0c) = 0.0f; F(F32, a1, 0x10) = 1.0f; F(F32, a1, 0x14) = 0.0f;
-        F(F32, a1, 0x18) = -1.0f; F(F32, a1, 0x1c) = 0.0f; F(F32, a1, 0x20) = 0.0f;
+        o->axle[i].wheel[0].SetMount(0.0f, 0.0f, -1.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f);
+        o->axle[i].wheel[1].SetMount(0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, -1.0f, 0.0f, 0.0f);
     }
-    char* w = o + 0x438;
-    fn_800E86E0(w);
-    fn_800E88D0(w, cfg);
-    fn_800E930C(w);
-    if (F(S32, lbl_80404EDC, 0x118) == 7) {
-        F(F32, o, 0x440) = 1.8f;
-        F(F32, o, 0x444) = 1.6f;
-        F(F32, o, 0x43c) = 2.2f;
+    fn_800E86E0(&o->tuning);
+    fn_800E88D0(&o->tuning, cfg);
+    fn_800E930C(&o->tuning);
+    if (lbl_80404EDC->Is(7)) {
+        o->tuning.front = 1.8f;
+        o->tuning.back = 1.6f;
+        o->tuning.width = 2.2f;
     }
     fn_800E37E8(o);
-    F(F32, o, 0x58c) = 0.0f;
-    F(F32, o, 0x578) = 0.0f;
-    F(F32, o, 0x57c) = 0.0f;
-    F(F32, o, 0x580) = 0.0f;
-    F(F32, o, 0x584) = 0.0f;
-    F(F32, o, 0x588) = 0.0f;
-    if (F(U8, o, 0x550) != 0)
-        fn_802F6EB4(lbl_8040596C, o + 0x550, 0.5f);
-    for (int side = 0; side < 2; side++) {
-        for (int j = 0; j < 2; j++) {
-            char* e = o + 0x5cc + side * 0x1160 + j * 0x8ac;
-            F(F32, e, 0x3c) = 1.0f;
-            F(F32, e, 0x34) = 10.0f;
-            F(F32, e, 0x38) = 690.0f;
-            float t = 0.0f;
-            if (!OLe(t, 1.0f))
-                t = 1.0f;
-            float v = t * 690.0f + 10.0f;
-            F(F32, e, 0x9c) = v;
-            F(F32, e, 0xa0) = 1.0f * v;
-            fn_800EA674(e);
-            fn_800EA434(e, 0);
-            fn_800EA494(e, lbl_8035D808);
-            fn_800EA584(e, lbl_8035D818);
+    o->tuning.f140 = 0.0f;
+    o->tuning.steer = 0.0f;
+    o->tuning.drive = 0.0f;
+    o->tuning.f14c = 0.0f;
+    o->tuning.f150 = 0.0f;
+    o->tuning.f154 = 0.0f;
+    SetGlow(o->tuning.smoke);
+    for (i = 0; i <= 1; i = next) {
+        next = i + 1;
+        for (j = 0; j <= 1; j++) {
+            o->axle[i].wheel[j].SetSpring(10.0f, 1.0f, 690.0f);
+            o->axle[i].wheel[j].SetLoad(0.0f);
+            fn_800EA674(&o->axle[i].wheel[j].view);
+            fn_800EA434(&o->axle[i].wheel[j].view, 0);
+            fn_800EA494(&o->axle[i].wheel[j].view, "CatWheelDust");
+            fn_800EA584(&o->axle[i].wheel[j].view, "EMITTER_WHEEL_ON_GRASS");
         }
     }
-    F(S32, o, 0x2ad0) = 0;
-    Zero3(o + 0x2ae8);
-    Zero3(o + 0x2b1c);
-    Zero3(o + 0x2b28);
-    Zero3(o + 0x2b34);
-    {
-        float s = fn_8018D424(1.5f);
-        float c = fn_8018D25C(1.5f);
-        M3 t;
-        t.m[0] = c; t.m[1] = 0.0f; t.m[2] = -s;
-        t.m[3] = 0.0f; t.m[4] = 1.0f; t.m[5] = 0.0f;
-        t.m[6] = s; t.m[7] = 0.0f; t.m[8] = c;
-        MulTo(M, t);
+    o->f2ad0 = 0;
+    Zero(o->torque);
+    Zero(o->f2b1c);
+    Zero(o->f2b28);
+    Zero(o->f2b34);
+    o->rot.RotateY(1.5f);
+    o->sound = fn_8025D44C(lbl_80405788, "Sfx3D");
+    fn_801C0BD0("rolling_01", o, 0.0f, 0.0f, &o->handle);
+    o->f2b00 = 0;
+    o->surface = -1;
+    for (i = 0; i < 4; i++) o->last[i] = -1;
+    o->FindPieces("catapult_piece");
+    if (o->NoPieces()) o->FindPieces("catbreak");
+    if (o->IsPlayer(1)) {
+        Vec3f a = fn_8023BAB8(lbl_80404F64->Get(0), 0);
+        Vec3f b = fn_8023BAB8(lbl_80404F64->Get(1), 0);
+        Vec3f d = a - b;
+        d *= 0.5f;
+        d += b;
+        lbl_80404F64->mid = d;
     }
-    F(char*, o, 0x2af8) = fn_8025D44C(lbl_80405788, lbl_8035D830);
-    fn_801C0BD0(lbl_8035D838, o, o + 0x2afc, 0.0f, 0.0f);
-    F(S32, o, 0x2b00) = 0;
-    F(S32, o, 0x2b14) = -1;
-    for (int k = 3; k >= 0; k--)
-        F(S32, o, 0x2b04 + k * 4) = -1;
-    fn_8008BA90(lbl_8035D844, o + 0x2b40);
-    if (F(S32, o, 0x2b40) == 0)
-        fn_8008BA90(lbl_8035D854, o + 0x2b40);
-    if (F(S32, o, 0x2adc) == 1) {
-        char* G = lbl_80404F64;
-        Vec3f A = fn_8023BAB8(F(S32, G, 0x3e4) != 0 ? F(char*, G, 0x3dc) : 0, 0);
-        G = lbl_80404F64;
-        Vec3f B = fn_8023BAB8(1u < F(U32, G, 0x3e4) ? F(char*, G, 0x3e0) : 0, 0);
-        Vec3f mid((A.x - B.x) * 0.5f + B.x, (A.y - B.y) * 0.5f + B.y, (A.z - B.z) * 0.5f + B.z);
-        StV(lbl_80404F64 + 0x26d4, mid);
-    }
-    F(S32, o, 0x2b58) = fn_801CE3A8(lbl_80405780, lbl_8035D860, -1);
-    F(S32, o, 0x2b5c) = fn_801CE3A8(lbl_80405780, lbl_8035D868, -1);
-    F(S32, o, 0x2b60) = fn_801CE3A8(lbl_80405780, lbl_8035D870, -1);
-    F(S32, o, 0x2b64) = fn_801CE3A8(lbl_80405780, lbl_8035D878, -1);
-    F(S32, o, 0x2b68) = fn_801CE3A8(lbl_80405780, lbl_8035D880, -1);
-    F(S32, o, 0x2b70) = fn_801CE3A8(lbl_80405780, lbl_8035D888, -1);
-    F(S32, o, 0x2b6c) = fn_801CE3A8(lbl_80405780, lbl_8035D88C, -1);
-    F(S32, o, 0x2bc0) = 0;
-    F(S32, o, 0x2bc4) = 1;
-    F(S32, o, 0x2bc8) = 0;
+    o->s58 = fn_801CE3A8(lbl_80405780, "Dirt", -1);
+    o->s5c = fn_801CE3A8(lbl_80405780, "Stone", -1);
+    o->s60 = fn_801CE3A8(lbl_80405780, "Wood", -1);
+    o->s64 = fn_801CE3A8(lbl_80405780, "Grass", -1);
+    o->s68 = fn_801CE3A8(lbl_80405780, "Bounce", -1);
+    o->s70 = fn_801CE3A8(lbl_80405780, "Ice", -1);
+    o->s6c = fn_801CE3A8(lbl_80405780, "Snow", -1);
+    o->active = 0;
+    o->boosted = 0;
+    o->f2bc4 = 1;
     fn_800E301C(o);
 }
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a5=0,a6=0,a4=0 PPC_RET=fn_8020CD84=1,fn_802AF104=0x926c0000 PPC_POKE=a1+0x2adc=1,0x80404F64=0x92630000,0x926303a0=0x92640000,0x92640004=3,0x926303e4=0,0x926303dc=0x92650000,0x926303e0=0x92660000,0x80404EDC=0x92680000,0x92680118=7,a1+0x5c8=0x92690000,0x926900c0=0x926a0000,a1+0x550=0x41000000,a1+0x2b40=0,a1+0x80=0x926b0000

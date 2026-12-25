@@ -2,126 +2,115 @@
 // ppcdiff-run: PPC_FEWVALS=2 PPC_SEEDSTUB=1 PPC_CMPVALS=1
 // ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_RANDDATA=1
 // ppcdiff-plain: off random inputs alias self, the player and the sample arrays; the steered runs cover the paths
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
-#include "game/rayhit.h"
+struct M33 : Mtx33 {
+    Vec3f Right() const { return Vec3f(m[0], m[1], m[2]); }
+    Vec3f Up() const { return Vec3f(m[3], m[4], m[5]); }
+    Vec3f Fwd() const { return Vec3f(m[6], m[7], m[8]); }
+};
+struct Player {
+    char pad0[0x34];
+    Vec3f pos;                           // +0x34
+    M33 rot;                             // +0x40
+};
+struct Ride {
+    GP(Player) player;
+    char pad4[0x954 - 4];
+    S32 grounded;                        // +0x954
+    char pad958[0x968 - 0x958];
+    S32 crash;                           // +0x968
+    char pad96c[0xbec - 0x96c];
+    Vec3f speed;                         // +0xbec
+    Vec3f normals[7];                    // +0xbf8
+    Vec3f points[7];                     // +0xc4c
+    F32 dist[7];                         // +0xca0
+    Vec3f normal, up, dir;               // +0xcbc
+};
+struct HitRec {
+    S32 obj, sub;
+    Vec3f pos, nrm;                      // +8
+    S16 mat;
+    U8 surf;                             // +0x22
+    char rest[0x44 - 0x24];
+    HitRec() { sub = 0; }
+};
 extern "C" {
-extern float lbl_80365BBC[], lbl_80365BB8[], lbl_80365BC0[], lbl_80365BC4[], lbl_80365BC8[];
-extern S32 lbl_80405BB0;
 extern GP(char) lbl_8040513C;
-extern char lbl_80365BB0[];
-extern Vec3f lbl_803BF7AC;
-Vec3f* fn_80171310(Vec3f* out, char*, int);   // out pointer like its definition (was declared returning by value; host ABI, 2026-10-07)
-int fn_80171538(char*, Vec3f*, Vec3f*, HitRec*, F32*, int);   // in a2=3 a3=3 out a4=17 a5=1
-char* fn_80149DAC(char*, int);
+extern Vec3f lbl_803BF7AC;              // sum of the normals
+extern S32 lbl_80405BB0;                // its initialisation guard
+int fn_80171538(Ride*, Vec3f*, Vec3f*, HitRec*, F32*, int);   // out a4=18 a5=1   (ground probe)
+Vec3f fn_80171310(Ride*, int);           // out a1=3
+const char* fn_80149DAC(char*, int);     // name of a surface
 int fn_80190C20(const char*, const char*);
 }
-
-// Ground-contact fan for the player: from the facing frame (player matrix rows) cast seven short two-sided probes along the -forward
-// direction, one per sample (+0xca0 distances, +0xbf8 normals, +0xc4c points); the normals of the hits beyond the 3rd sample whose
-// distance is below the limit are averaged and normalised into +0xcbc.
-extern "C" void fn_801742F0(char* self) {
-    if (lbl_80405BB0 == 0) lbl_80405BB0 = 1;
-    char* P = F(char*, self, 0);
-    F32* M = (F32*)(P + 0x40);
-    Vec3f a(M[0], M[1], M[2]);
-    Vec3f b(M[3], M[4], M[5]);
-    Vec3f c(M[6], M[7], M[8]);
-    float f31 = lbl_80365BB8[0];
-    lbl_803BF7AC.x = f31; lbl_803BF7AC.z = f31; lbl_803BF7AC.y = f31;
-    int inactive = (F(int, self, 0x954) == 0);
-    b = Vec3f(M[3], M[4], M[5]);
-    Vec3f T;
-    fn_80171310(&T, self, 0);
-    (void)T;
-    a = Vec3f(F(float, self, 0xbec), F(float, self, 0xbf0), f31);
-    {
-        char* PP = F(char*, self, 0);
-        F32* MM = (F32*)(PP + 0x40);
-        PORT_TEMP0(Vec3f, w);
-        float t = a.y * MM[3];
-        w.x = a.x * MM[0] + t;
-        float u = a.y * MM[4];
-        w.y = a.x * MM[1] + u;
-        float v = a.y * MM[5];
-        w.z = a.x * MM[2] + v;
-        a = w;
-    }
-    if (inactive) a.y = f31;
-    PORT_TEMP0(Vec3f, sq);
-    sq.y = a.y * a.y; sq.z = a.z * a.z; sq.x = a.x * a.x;
-    if ((sq.x + sq.y) + sq.z == f31) {
-        F32* M2 = (F32*)(F(char*, self, 0) + 0x40);
-        a = Vec3f(M2[0], M2[1], M2[2]);
-    }
-    a = Vec3f(-a.x, -a.y, -a.z);
-    PORT_TEMP0(Vec3f, sq2);
-    sq2.y = a.y * a.y; sq2.z = a.z * a.z; sq2.x = a.x * a.x;
-    float len = fn_8018CF54((sq2.x + sq2.y) + sq2.z);
-    float inv = lbl_80365BBC[0] / len;
-    PORT_TEMP0(Vec3f, n);
-    n.x = a.x * inv; n.z = a.z * inv; n.y = a.y * inv;
-    a = n;
-    F(Vec3f, self, 0xcd4) = a;
-    F(Vec3f, self, 0xcc8) = b;
-    F(int, self, 0x968) = 0;
-    float k1 = lbl_80365BC0[0];
-    PORT_TEMP0(Vec3f, a1);
-    a1.x = a.x * k1; a1.y = a.y * k1; a1.z = a.z * k1;
-    a = a1;
-    float k2 = lbl_80365BC4[0];
-    f31 = lbl_80365BC8[0];
-    PORT_TEMP0(Vec3f, a2);
-    a2.y = a.y * k2; a2.x = a.x * k2; a2.z = a.z * k2;
-    char* PW = F(char*, self, 0);
-    c = Vec3f(F(float, PW, 0x34) - a2.x, F(float, PW, 0x38) - a2.y, F(float, PW, 0x3c) - a2.z);
-    HitRec rec;
-    rec.sub = 0;
-    for (int i = 0; i < 7; i++) {
-        Vec3f A = c;
-        Vec3f B = b;
-        float outT;
-        if (fn_80171538(self, &A, &B, &rec, &outT, 0)) {
-            F(Vec3f, self, 0xbf8 + i * 0xc) = rec.nrm;
-            F(float, self, 0xca0 + i * 4) = outT;
-            F(Vec3f, self, 0xc4c + i * 0xc) = rec.pos;
-            char* t = fn_80149DAC(lbl_8040513C, rec.surf);
-            if (t != 0 && fn_80190C20(t, lbl_80365BB0) == 0) F(int, self, 0x968) = 1;
+static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+static inline void SetZ(Vec3f& v, float z) { v.z = z; }
+static inline void NormFast(Vec3f& v) { float l = v.Length(); v *= 1.0f / l; }
+static inline Vec3f operator-(const Vec3f& v) { return Vec3f(-v.x, -v.y, -v.z); }
+// Board ride: ground probes under the board. Seven short two-sided probes in a row along the direction of travel, from
+// the nose to the tail (distances +0xca0, normals +0xbf8, points +0xc4c); the ground normal +0xcbc is the average over
+// the probes behind the third that hit. +0x968 is set when a probe finds a "crash" surface.
+extern "C" void fn_801742F0(Ride* s)
+{
+    int n = 0;
+    Vec3f dir, pos, up, vel;
+    PORT_TEMP0(HitRec, rec);
+    float unused[6];                     // never used, but it takes room in the frame
+    if (!lbl_80405BB0) lbl_80405BB0 = 1;
+    dir = s->player->rot.Right();
+    up = s->player->rot.Up();
+    pos = s->player->rot.Fwd();
+    Zero(lbl_803BF7AC);
+    int air = !s->grounded;
+    up = s->player->rot.Up();
+    vel = fn_80171310(s, 0);
+    dir = s->speed;
+    SetZ(dir, 0.0f);
+    dir = dir * s->player->rot;
+    if (air) SetY(dir, 0.0f);
+    if (LenSq(dir) == 0.0f) dir = s->player->rot.Right();
+    dir = -dir;
+    NormFast(dir);
+    s->dir = dir;
+    s->up = up;
+    s->crash = 0;
+    dir = dir * 0.2f;
+    pos = s->player->pos - dir * 3.0f;
+    int i;
+    for (i = 0; i < 7; i++) {
+        PORT_TEMP0(F32, depth);
+        int hit;
+        {
+            PORT_TEMP(Vec3f, at)(pos);
+            PORT_TEMP(Vec3f, d)(up);
+            hit = fn_80171538(s, &at, &d, &rec, &depth, 0);
+        }
+        if (hit) {
+            s->normals[i] = rec.nrm;
+            s->dist[i] = depth;
+            s->points[i] = rec.pos;
+            const char* name = fn_80149DAC(lbl_8040513C, rec.surf);
+            if (name && !fn_80190C20(name, "crash")) s->crash = 1;
         } else {
-            F(float, self, 0xca0 + i * 4) = f31;
+            s->dist[i] = 5000.0f;
         }
-        PORT_TEMP0(Vec3f, cn);
-        cn.y = c.y + a.y; cn.z = c.z + a.z; cn.x = c.x + a.x;
-        c = cn;
+        pos += dir;
     }
-    lbl_803BF7AC.x = lbl_80365BB8[0]; lbl_803BF7AC.z = lbl_80365BB8[0]; lbl_803BF7AC.y = lbl_80365BB8[0];
-    int cnt = 0;
-    for (int i = 0; i < 7; i++) {
-        if (i > 2 && !OGe(F(float, self, 0xca0 + i * 4), f31)) {
-            cnt++;
-            PORT_TEMP0(Vec3f, s);
-            s.y = lbl_803BF7AC.y + F(float, self, 0xbf8 + i * 0xc + 4);
-            s.z = lbl_803BF7AC.z + F(float, self, 0xbf8 + i * 0xc + 8);
-            s.x = lbl_803BF7AC.x + F(float, self, 0xbf8 + i * 0xc);
-            lbl_803BF7AC = s;
+    Zero(lbl_803BF7AC);
+    n = 0;
+    for (i = 0; i < 7; i++) {
+        if (i > 2 && !(s->dist[i] >= 5000.0f)) {
+            n++;
+            lbl_803BF7AC += s->normals[i];
         }
+        pos += dir;
     }
-    if (cnt > 0) {
-        float f31b = lbl_80365BBC[0];
-        float k = f31b / (float)cnt;
-        F(Vec3f, self, 0xcbc) = lbl_803BF7AC;
-        PORT_TEMP0(Vec3f, m);
-        m.x = F(float, self, 0xcbc) * k; m.y = F(float, self, 0xcc0) * k; m.z = F(float, self, 0xcc4) * k;
-        F(Vec3f, self, 0xcbc) = m;
-        PORT_TEMP0(Vec3f, sq3);
-        sq3.x = F(float, self, 0xcbc) * F(float, self, 0xcbc);
-        sq3.y = F(float, self, 0xcc0) * F(float, self, 0xcc0);
-        sq3.z = F(float, self, 0xcc4) * F(float, self, 0xcc4);
-        float inv3 = f31b / fn_8018CF54((sq3.x + sq3.y) + sq3.z);
-        PORT_TEMP0(Vec3f, m2);
-        m2.x = F(float, self, 0xcbc) * inv3; m2.z = F(float, self, 0xcc4) * inv3; m2.y = F(float, self, 0xcc0) * inv3;
-        F(Vec3f, self, 0xcbc) = m2;
+    if (n > 0) {
+        s->normal = lbl_803BF7AC;
+        s->normal *= 1.0f / (float)n;
+        NormFast(s->normal);
     }
 }

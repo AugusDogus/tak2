@@ -1,173 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "math/vec.h"
-#include "game/fcmp.h"
-#include "game/rayhit.h"
-extern "C" {
-extern GP(char) lbl_80404EDC;            // HUD / session
-extern F32 lbl_803D5278;                 // frame time
-extern char lbl_803D5340[];              // message hub
-void fn_80205680(void*, float);
-void fn_8005559C(char*, int, int, float);
-int fn_8011A730(char*);
-float fn_80182684(char*, int);
-void fn_801187FC(char*, int, int, int, int, int);   // start player animation
-void fn_8023B8C8(char*, int, int, int, int);        // play animation
-void fn_802523D0(void*);
-int fn_80140F58(char*, int);
-void fn_8013C960(char*, int, float);
-void fn_801CA6EC(void*, int, void*, void*, void*);
-void fn_8015C52C(char*, int);
-void fn_80130734(void*);
-void fn_80131CCC(char*);
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float t = a * b;
-    return t;
-}
-static inline S32 Anim(char* s) { return F(S16, F(GP(char), F(GP(char), F(GP(char), s, 0), 0x80), 0xf0), 0xa); }
-// stronger while the charged power (slot 0x14) is at or above the player's threshold
-static inline bool Charged(char* s)
-{
-    if (fn_8011A730(F(GP(char), F(GP(char), s, 0), 0x5bf8)) == 0)
-        return false;
-    char* own = F(GP(char), s, 0);
-    float lim = F(F32, own, 0x2ec);
-    return !OLt(fn_80182684(F(GP(char), own, 0x5bf8), 0x14), lim);
-}
-static inline void Resume(char* s)
-{
-    fn_801187FC(F(GP(char), s, 0), 0x6300, 0, 0, 0, 1);
-    fn_8023B8C8(F(GP(char), s, 0x120), 0x100, 0, 0, 0);
-}
-// Carry-and-throw power (player animations 0x6200..0x6601), per frame. The carried object (s+0x120) rides on the
-// player; the charge meter (s+0x4d0) moves between 0 and 3; 0x6200/0x6400 go to the walk cycle 0x6300 when the stick
-// is used, 0x6300 back to idle 0x6400; 0x6600 releases the object 0.6 ahead of the player (with a ground probe below
-// it), 0x6601 ends the power.
-extern "C" void fn_8015B434(char* s)
-{
-    char* c = F(GP(char), s, 0x120);
-    if (c != 0) {
-        char* m = F(GP(char), c, 0x80);
-        if (!(F(U32, m, 0x104) & 1))
-            F(U16, m, 0x108) = F(U16, F(GP(char), F(GP(char), s, 0), 0x80), 0x108);
-        char* own = F(GP(char), s, 0);
-        c = F(GP(char), s, 0x120);
-        U32 x = F(U32, own, 0x34), z = F(U32, own, 0x3c), y = F(U32, own, 0x38);
-        F(U32, c, 0x34) = x;
-        F(U32, c, 0x3c) = z;
-        F(U32, c, 0x38) = y;
-        fn_80205680(F(GP(char), s, 0x120), F(F32, F(GP(char), s, 0), 0x36c));
-    }
-    if (F(S32, s, 0x130) == 0 && Anim(s) != 0x6500) {
-        char* own = F(GP(char), s, 0);
-        F(F32, own, 0x24c) = 1.1f;
-        own = F(GP(char), s, 0);
-        F(GP(char), own, 0x25c) = own + 0x248;
-        fn_8005559C(lbl_80404EDC + 0x516c, 7, 0, 3.0f);
-        F(S32, s, 0x130) = 1;
-    }
-    if (F(S32, s, 0x124) != 0) {
-        float rate = -0.25f;
-        if (Charged(s))
-            rate = 0.25f;
-        float v = rate * lbl_803D5278 + F(F32, s, 0x4d0);
-        F(F32, s, 0x4d0) = v;
-        float w = 0.0f;
-        if (!OLe(v, 0.0f))
-            w = v;
-        F(F32, s, 0x4d0) = w;
-        float u = 3.0f;
-        if (!OGe(w, 3.0f))
-            u = w;
-        F(F32, s, 0x4d0) = u;
-    }
-    switch (Anim(s)) {
-    case 0x6200: {
-        F(S32, F(GP(char), s, 0xf0), 0x27f4) = 5;
-        F(S32, F(GP(char), s, 0xf0), 0x27e4) = 4;
-        char* p = F(GP(char), s, 0xf0);
-        if (F(F32, p, 0x27f8) != 0.0f && F(S32, p, 0x2824) != 0)
-            Resume(s);
-        break;
-    }
-    case 0x6300: {
-        float need = 2.0f;
-        if (Charged(s))
-            need = 3.0f;
-        char* p = F(GP(char), s, 0xf0);
-        if (!OLe(F(F32, p, 0x27f8), need))
-            F(F32, p, 0x27f8) = need;
-        p = F(GP(char), s, 0xf0);
-        if (F(F32, p, 0x27f8) == 0.0f) {
-            char* own = F(GP(char), s, 0);
-            F(F32, own, 0x64) = 0.0f;
-            F(F32, own, 0x6c) = 0.0f;
-            F(F32, own, 0x68) = 0.0f;
-            fn_801187FC(F(GP(char), s, 0), 0x6400, 0, 0, 0, 1);
-            fn_8023B8C8(F(GP(char), s, 0x120), 0x200, 0, 0, 0);
-        }
-        break;
-    }
-    case 0x6400: {
-        char* p = F(GP(char), s, 0xf0);
-        if (F(F32, p, 0x27f8) != 0.0f && F(S32, p, 0x2824) != 0)
-            Resume(s);
-        break;
-    }
-    case 0x6500:
-        F(S32, F(GP(char), s, 0xf0), 0x27f4) = 4;
-        F(S32, F(GP(char), s, 0xf0), 0x27e4) = 5;
-        break;
-    case 0x6600: {
-        F(S32, F(GP(char), s, 0xf0), 0x27f4) = 4;
-        F(S32, F(GP(char), s, 0xf0), 0x27e4) = 5;
-        c = F(GP(char), s, 0x120);
-        if (c != 0 && (F(U32, F(GP(char), c, 0x80), 0x104) & 1)) {
-            char* own = F(GP(char), s, 0);
-            float fx = F(F32, own, 0x58), fz = F(F32, own, 0x60), fy = F(F32, own, 0x5c);
-            float ox = Mulf(fx, 0.6f), oz = Mulf(fz, 0.6f), oy = Mulf(fy, 0.6f);
-            float px = F(F32, own, 0x34) + ox, pz = F(F32, own, 0x3c) + oz, py = F(F32, own, 0x38) + oy;
-            F(F32, c, 0x34) = px;
-            F(F32, c, 0x38) = py;
-            F(F32, c, 0x3c) = pz;
-            c = F(GP(char), s, 0x120);
-            F(F32, c, 0x64) = 0.0f;
-            F(F32, c, 0x6c) = 0.0f;
-            F(F32, c, 0x68) = 0.0f;
-            fn_802523D0(F(GP(char), s, 0x120));
-            char* m = F(GP(char), F(GP(char), s, 0x120), 0x80);
-            F(U8, m, 1) = F(U8, m, 1) & 0x7f;
-            PORT_TEMP0(RayQuery, q);
-            c = F(GP(char), s, 0x120);
-            RayQueryInit(&q, Vec3f(F(F32, c, 0x34), F(F32, c, 0x38) + 0.25f, F(F32, c, 0x3c)), -1.0f, 0.0f);
-            if (RayQueryCastNode(&q) != 0 && !OGe(F(F32, F(GP(char), s, 0x120), 0x38) - 0.1f, RayQueryHit(&q).y)) {
-                char* p = F(GP(char), s, 0xf0);
-                int snd = fn_80140F58(p + 0x128, F(S32, p, 0x282c));
-                fn_8013C960(F(GP(char), s, 0xf0), snd, 0.5f);
-            }
-            c = F(GP(char), s, 0x120);
-            fn_801CA6EC(lbl_803D5340, 0x200df, 0, F(GP(char), s, 0), c ? c + 0x194 : 0);
-            if (F(S32, s, 0x124) != 0)
-                fn_8015C52C(s, 1);
-            own = F(GP(char), s, 0);
-            F(F32, own, 0x24c) = F(F32, own, 0x238);
-            own = F(GP(char), s, 0);
-            F(GP(char), own, 0x25c) = own + 0x234;
-            F(GP(char), s, 0x120) = 0;
-            fn_80004020(&q, 2);
-        }
-        break;
-    }
-    case 0x6601:
-        fn_80130734(F(GP(char), s, 0xf0));
-        break;
-    default:
-        break;
-    }
-    fn_80131CCC(F(GP(char), s, 0xf0));
-}
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_8011A730=1 PPC_RETF=fn_80182684=1.0 PPC_AFTER=fn_8021D378:a2+0x14=0x92800000;fn_8021D378:a4+0x94=0x00000000 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x92100018=0x100000,a1+0=0x92600000,0x92600080=0x92610000,0x926100f0=0x92620000,0x92620008=0x6200,a1+0x120=0x92630000,0x92630080=0x92640000,0x92640104=1,a1+0xf0=0x92650000,0x926527f8=0x40200000,0x92652824=0,a1+0x124=1,a1+0x130=0,a1+0x4d0=0x3f800000,0x803D5278=0x3c888889,0x926002ec=0x3f800000,0x92630038=0x00000000,0x92600058=0x00000000,0x9260005c=0x00000000,0x92600060=0x3f800000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_8011A730=1 PPC_RETF=fn_80182684=2.0 PPC_AFTER=fn_8021D378:a2+0x14=0x92800000;fn_8021D378:a4+0x94=0x00000000 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x92100018=0x100000,a1+0=0x92600000,0x92600080=0x92610000,0x926100f0=0x92620000,0x92620008=0x6300,a1+0x120=0x92630000,0x92630080=0x92640000,0x92640104=1,a1+0xf0=0x92650000,0x926527f8=0x40a00000,0x92652824=1,a1+0x124=1,a1+0x130=0,a1+0x4d0=0x3a83126f,0x803D5278=0x3c888889,0x926002ec=0x3f800000,0x92630038=0x40800000,0x92600058=0x00000000,0x9260005c=0x00000000,0x92600060=0x3f800000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_8011A730=1 PPC_RETF=fn_80182684=1.0 PPC_AFTER=fn_8021D378:a2+0x14=0;fn_8021D378:a4+0x94=0xc0a00000 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x92100018=0x100000,a1+0=0x92600000,0x92600080=0x92610000,0x926100f0=0x92620000,0x92620008=0x6400,a1+0x120=0x92630000,0x92630080=0x92640000,0x92640104=1,a1+0xf0=0x92650000,0x926527f8=0x40a00000,0x92652824=1,a1+0x124=1,a1+0x130=1,a1+0x4d0=0x3f800000,0x803D5278=0x3c888889,0x926002ec=0x3f800000,0x92630038=0x40800000,0x92600058=0x00000000,0x9260005c=0x00000000,0x92600060=0x3f800000
@@ -216,3 +46,442 @@ extern "C" void fn_8015B434(char* s)
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_8011A730=0 PPC_RETF=fn_80182684=2.0 PPC_AFTER=fn_8021D378:a2+0x14=0;fn_8021D378:a4+0x94=0x00000000 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x92100018=0x100000,a1+0=0x92600000,0x92600080=0x92610000,0x926100f0=0x92620000,0x92620008=0x6300,a1+0x120=0x92630000,0x92630080=0x92640000,0x92640104=1,a1+0xf0=0x92650000,0x926527f8=0x00000000,0x92652824=1,a1+0x124=0,a1+0x130=1,a1+0x4d0=0x403fef9e,0x803D5278=0x3c888889,0x926002ec=0x3f800000,0x92630038=0x40800000,0x92600058=0x00000000,0x9260005c=0x00000000,0x92600060=0x3f800000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_8011A730=1 PPC_RETF=fn_80182684=2.0 PPC_AFTER=fn_8021D378:a2+0x14=0;fn_8021D378:a4+0x94=0xc0a00000 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x92100018=0x100000,a1+0=0x92600000,0x92600080=0x92610000,0x926100f0=0x92620000,0x92620008=0x6200,a1+0x120=0x92630000,0x92630080=0x92640000,0x92640104=0,a1+0xf0=0x92650000,0x926527f8=0x40a00000,0x92652824=1,a1+0x124=0,a1+0x130=0,a1+0x4d0=0x403fef9e,0x803D5278=0x3c888889,0x926002ec=0x3f800000,0x92630038=0x40800000,0x92600058=0x00000000,0x9260005c=0x00000000,0x92600060=0x3f800000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_8011A730=1 PPC_RETF=fn_80182684=1.0 PPC_AFTER=fn_8021D378:a2+0x14=0x92800000;fn_8021D378:a4+0x94=0xc0a00000 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x92100018=0x100000,a1+0=0x92600000,0x92600080=0x92610000,0x926100f0=0x92620000,0x92620008=0x6400,a1+0x120=0x92630000,0x92630080=0x92640000,0x92640104=1,a1+0xf0=0x92650000,0x926527f8=0x00000000,0x92652824=1,a1+0x124=1,a1+0x130=1,a1+0x4d0=0x403fef9e,0x803D5278=0x3c888889,0x926002ec=0x3f800000,0x92630038=0x40800000,0x92600058=0x00000000,0x9260005c=0x00000000,0x92600060=0x3f800000
+#include "port/types.h"
+#include "math/vec.h"
+// Collision query on the stack: vertical line, cast against the collision world.
+#ifdef TAK2_HOST
+typedef __SIZE_TYPE__ SizeT;
+#else
+typedef unsigned SizeT;
+#endif
+struct Pool;
+struct Mark;
+// Header of a block of the stack-like pool.
+struct Chunk {
+    GP(Pool) pool;
+    S32 prev, self, end;
+};
+struct Pool {
+    GP(char) base;
+    S32 f4;
+    S32 size;
+    S32 top;
+    S32 last;
+    S32 limit;
+    char pad[0x30 - 0x18];
+    GP(Mark) marks;
+    void* Alloc(unsigned n)
+    {
+        if ((unsigned)(top + n) >= (unsigned)limit) return 0;
+        Chunk* p = (Chunk*)(base + top);
+        p->prev = last;
+        last = top;
+        top = last + n;
+        p->self = top;
+        p->end = top;
+        return p;
+    }
+    void Free(Chunk* n)
+    {
+        if (n->end == top) {
+            last = n->prev;
+            if (last == -1) {
+                top = 0;
+            } else {
+                Chunk* p = (Chunk*)(base + last);
+                top = p->end;
+                p->self = top;
+            }
+        } else {
+            ((Chunk*)(base + n->self))->prev = n->prev;
+            if (n->prev != -1) ((Chunk*)(base + n->prev))->self = n->self;
+        }
+    }
+    void Rewind();
+};
+struct Mark {
+    GP(Chunk) node;
+    GP(Mark) prev;
+    GP(Mark) next;
+    S32 top;
+    S32 last;
+    void Clear()
+    {
+        node = 0;
+        prev = 0;
+        next = 0;
+        top = 0;
+        last = -1;
+    }
+    Mark() { Clear(); }
+};
+inline void Pool::Rewind()
+{
+    top = marks->top;
+    last = marks->last;
+    limit = size;
+}
+extern "C" {
+extern char lbl_80344E50[], lbl_80344E68[], lbl_80381640[], lbl_8037FC10[], lbl_80384B20[];
+}
+struct Result : Chunk {
+    GP(void) vt;
+    GP(char) hits;
+    void* operator new(SizeT n) { return ::operator new(n); }
+    void* operator new(SizeT n, Pool* p) throw() { return p->Alloc(n); }
+    Result(Pool* p) { hits = 0; vt = lbl_80344E50; pool = p; }
+    Result() { pool = 0; hits = 0; vt = lbl_80344E50; }
+};
+static inline Result* NewResult(Pool* p) { if (p) return new (p) Result(p); return new Result; }
+static inline void Dtor(Result* n, int f) { PORT_FNAT(void, (void*, int), n->vt, 0xc)((char*)n + PORT_F(S16, n->vt, 8), f); }
+static inline void Delete(Result* n)
+{
+    if (n->pool) {
+        Dtor(n, 2);
+        n->pool->Free(n);
+    } else
+        Dtor(n, 3);
+}
+// Set of layer bits.
+struct Flags {
+    U32 v;
+    Flags() {}
+    Flags(const Flags& o) { v = o.v; }
+    Flags& operator=(const Flags& o) { v = o.v; return *this; }
+    void operator|=(const Flags& o) { v |= o.v; }
+};
+struct EntityId { S32 w[4]; };
+struct World;
+struct Entity;
+struct Ray;
+struct Part;
+extern "C" {
+extern EntityId lbl_803C5CAC;
+extern Flags lbl_80405BBC, lbl_80405BEC, lbl_80405BC8, lbl_80405BF4, lbl_80405BCC;
+extern const U32 lbl_80406FAC, lbl_80406FBC, lbl_80406FC0, lbl_80406FC4, lbl_80406FC8;
+extern const U32 lbl_80406FD0, lbl_80406FD4, lbl_80406FD8;
+extern F32 lbl_80405900, lbl_80405908;
+extern GP(World) lbl_80405750;
+void fn_8021D378(World*, Result*, Pool*, Entity*);
+void fn_80004020(void*, int);
+}
+struct ShapeList { char pad[0x18]; S32 count; S32 f1c; GP(S32) ids; };
+struct Entity {
+    EntityId id;
+    Flags f10, f14, f18, f1c, f20;
+    S32 f24;
+    S32 f28;
+    GP(Ray) f2c;
+    GP(char) vt;
+    Entity(const EntityId& i)
+    {
+        vt = lbl_80381640;
+        id = i;
+        f10 = lbl_80405BBC;
+        f14 = lbl_80405BEC;
+        f18 = lbl_80405BBC;
+        f1c = lbl_80405BBC;
+        f20 = lbl_80405BBC;
+        f24 = 1;
+        f28 = 0;
+        f2c = 0;
+    }
+};
+struct Filter {
+    GP(char) vt;
+    GP(Ray) ray;
+    Filter() { vt = lbl_80344E68; ray = 0; }
+    void Set(Ray* r) { ray = r; }
+};
+struct QueryVt : Entity {
+    QueryVt(const EntityId& i) : Entity(i) { vt = lbl_8037FC10; }
+};
+struct Query : QueryVt {
+    S32 f34;
+    Filter filter;
+    GP(ShapeList) list;
+    S32 owned;
+    Mark mark;
+    Query(const EntityId& i) : QueryVt(i)
+    {
+        f10 |= lbl_80405BC8;
+        list = 0;
+        owned = 0;
+        f24 = 1;
+        f28 = 0;
+        f34 = 0;
+    }
+    void Update()
+    {
+        if (!list) {
+            f24 = 0;
+            f28 = 0;
+        } else {
+            int n = list->count;
+            if (n > 1) {
+                f24 = 1;
+            } else {
+                f24 = 0;
+                if (n == 1) f28 = list->ids[0];
+                else f28 = 0;
+            }
+        }
+    }
+};
+static inline void ZeroVec(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+struct Bits {
+    U32 v;
+    Bits() {}
+    static U32 Mix(U32 f, U32 x, U32 mask) { return (f & ~mask) | (x & mask); }
+};
+struct Ray {
+    S32 kind;
+    Vec3f start, dir;
+    Bits flags;
+    F32 t0, t1, t;
+    GP(Part) prim;
+    S32 f30;
+    Vec3f hit;
+    Ray() {
+        kind = 1;
+        ZeroVec(start);
+        dir.Set(1.0f, 0.0f, 0.0f);
+        t0 = 0.0f;
+        t1 = 1.0f;
+        U32 f = 0;
+        f = Bits::Mix(f, lbl_80406FBC, lbl_80406FD4);
+        f = Bits::Mix(f, lbl_80406FAC, lbl_80406FD0);
+        f = Bits::Mix(f, lbl_80406FC0, lbl_80406FD8);
+        flags.v = f;
+        f30 = 0;
+    }
+    void Init(U32 c, float a, float b) {
+        t1 = b;
+        flags.v = (flags.v & ~lbl_80406FD4) | (lbl_80406FBC & lbl_80406FD4);
+        flags.v = (flags.v & ~lbl_80406FD0) | (lbl_80406FAC & lbl_80406FD0);
+        flags.v = (flags.v & ~lbl_80406FD8) | (c & lbl_80406FD8);
+        t0 = a;
+    }
+    int IsSolid() const
+    {
+        U32 k = flags.v & lbl_80406FD8;
+        return k == lbl_80406FC4 || k == lbl_80406FC8;
+    }
+    Vec3f& Start() { return start; }
+    Vec3f& Dir() { return dir; }
+};
+struct QueryXZVt : Query {
+    QueryXZVt(const EntityId& i) : Query(i) { vt = lbl_80384B20; }
+};
+struct QueryXZ : QueryXZVt {
+    Ray ray;
+    void SetTop(float y) { ray.Start().y = y; ray.Dir().Set(0.0f, -1.0f, 0.0f); }
+    void SetXZ(float x, float z) { ray.Start().x = x; ray.Start().z = z; }
+    void Set(float x, float y, float z) { SetTop(y); SetXZ(x, z); }
+    void Above(const Vec3f& p, float h) { Set(p.x, p.y + h, p.z); }
+    QueryXZ(const EntityId& i = lbl_803C5CAC) : QueryXZVt(i) {
+        f24 = 0;
+        f34 = 1;
+        f2c = &ray;
+        filter.Set(&ray);
+        Update();
+        ray.Init(lbl_80406FC4, 0.0f, lbl_80405908);
+        SetTop(lbl_80405900);
+        SetXZ(0.0f, 0.0f);
+    }
+};
+struct World {
+    S32 f0;
+    Pool pool;
+    Result* Find(Entity* q)
+    {
+        Pool* p = &pool;
+        Result* n = NewResult(p);
+        if (!n) return 0;
+        fn_8021D378(this, n, p, q);
+        if (!n->hits) {
+            Delete(n);
+            n = 0;
+        }
+        return n;
+    }
+};
+static inline Result* Cast(Entity* q) { lbl_80405750->pool.Rewind(); return lbl_80405750->Find(q); }
+
+struct Clip { char pad[8]; S16 w8; S16 id; };
+struct Model {
+    U8 b0;
+    U8 b1;
+    char pad2[0xf0 - 2];
+    GP(Clip) clip;                       // +0xf0
+    char padf4[0x104 - 0xf4];
+    U32 flags;                           // +0x104
+    U16 light;                           // +0x108
+};
+struct Object {
+    char pad[0x34];
+    Vec3f pos;                           // +0x34
+    Mtx33 rot;                           // +0x40
+    Vec3f vel;                           // +0x64
+    char pad70[0x80 - 0x70];
+    GP(Model) model;                     // +0x80
+    char pad84[0x194 - 0x84];
+    char link[4];                        // +0x194
+    Vec3f Row(int i) const { return Vec3f(rot.m[i * 3], rot.m[i * 3 + 1], rot.m[i * 3 + 2]); }
+};
+struct Speed { S32 f0; F32 v; F32 f8, fc, f10; };
+struct Motion {
+    char pad[8];
+    Speed run;                           // +0x8
+    Speed carry;                         // +0x1c
+    GP(Speed) cur;                       // +0x30
+    void Restore() { carry.v = run.v; }
+};
+extern "C" float fn_80182684(char*, int);
+struct Player : Object {
+    char pad198[0x22c - 0x198];
+    Motion motion;                       // +0x22c
+    char pad260[0x2ec - 0x260];
+    F32 full;                            // +0x2ec
+    char pad2f0[0x36c - 0x2f0];
+    F32 yaw;                             // +0x36c
+    char pad370[0x5bf8 - 0x370];
+    GP(char) meters;                     // +0x5bf8
+    bool Full() const { float need = full; return fn_80182684(meters, 0x14) >= need; }
+};
+struct Moves { char pad[8]; };
+struct Control {
+    char pad[0x128];
+    Moves moves;                         // +0x128
+    char pad130[0x27e4 - 0x130];
+    S32 w27e4;
+    char pad27e8[0x27f4 - 0x27e8];
+    S32 w27f4;
+    F32 stick;                           // +0x27f8
+    char pad27fc[0x2824 - 0x27fc];
+    S32 grounded;                        // +0x2824
+    S32 w2828;
+    S32 surface;                         // +0x282c
+};
+struct Carry {
+    GP(Player) owner;
+    char pad4[0xf0 - 4];
+    GP(Control) ctl;                     // +0xf0
+    char padf4[0x120 - 0xf4];
+    GP(Object) held;                     // +0x120
+    S32 charging;                        // +0x124
+    S32 w128, w12c;
+    S32 slowed;                          // +0x130
+    char pad134[0x4d0 - 0x134];
+    F32 charge;                          // +0x4d0
+};
+struct Hud { char pad[0x516c]; char bar[4]; };
+extern "C" {
+extern GP(Hud) lbl_80404EDC;             // HUD / session
+extern struct { F32 dt; F32 w[3]; } lbl_803D5278;   // frame time
+extern char lbl_803D5340[];              // message hub
+int fn_80205680(Object*, float);
+int fn_8005559C(char*, int, float, int);
+int fn_8011A730(char*);
+float fn_80182684(char*, int);
+void fn_801187FC(Player*, int, int, int, int, int);   // start player animation
+int fn_8023B8C8(Object*, int, int, int, int);        // play animation
+int fn_802523D0(Object*);
+int fn_80140F58(Moves*, int);
+int fn_8013C960(Control*, int, float);
+void fn_801CA6EC(void*, int, int, Player*, char*);
+int fn_8015C52C(Carry*, int);
+int fn_80130734(Control*);
+int fn_80131CCC(Control*);
+}
+static inline float Max(float a, float b) { if (a > b) return a; return b; }
+static inline float Min(float a, float b) { if (a < b) return a; return b; }
+// Carry-and-throw power (player animations 0x6200..0x6601), per frame. The carried object (s+0x120) rides on the
+// player; the charge meter (s+0x4d0) moves between 0 and 3; 0x6200/0x6400 go to the walk cycle 0x6300 when the stick
+// is used, 0x6300 back to idle 0x6400; 0x6600 releases the object 0.6 ahead of the player (with a ground probe below
+// it), 0x6601 ends the power.
+extern "C" void fn_8015B434(Carry* s)
+{
+    if (s->held) {
+        if ((s->held->model->flags & 1) == 0) s->held->model->light = s->owner->model->light;
+        s->held->pos = s->owner->pos;
+        fn_80205680(s->held, s->owner->yaw);
+    }
+    if (s->slowed == 0 && s->owner->model->clip->id != 0x6500) {
+        s->owner->motion.carry.v = 1.1f;
+        s->owner->motion.cur = &s->owner->motion.carry;
+        fn_8005559C(lbl_80404EDC->bar, 7, 3.0f, 0);
+        s->slowed = 1;
+    }
+    if (s->charging) {
+        float rate = -0.25f;
+        if (fn_8011A730(s->owner->meters) && s->owner->Full()) rate = 0.25f;
+        s->charge += rate * lbl_803D5278.dt;
+        s->charge = Max(s->charge, 0.0f);
+        s->charge = Min(s->charge, 3.0f);
+    }
+    switch (s->owner->model->clip->id) {
+    case 0x6200:
+        s->ctl->w27f4 = 5;
+        s->ctl->w27e4 = 4;
+        if (s->ctl->stick != 0.0f && s->ctl->grounded) {
+            fn_801187FC(s->owner, 0x6300, 0, 0, 0, 1);
+            fn_8023B8C8(s->held, 0x100, 0, 0, 0);
+        }
+        break;
+    case 0x6300: {
+        float most = 2.0f;
+        if (fn_8011A730(s->owner->meters) && s->owner->Full()) most = 3.0f;
+        if (s->ctl->stick > most) s->ctl->stick = most;
+        if (s->ctl->stick == 0.0f) {
+            ZeroVec(s->owner->vel);
+            fn_801187FC(s->owner, 0x6400, 0, 0, 0, 1);
+            fn_8023B8C8(s->held, 0x200, 0, 0, 0);
+        }
+        break;
+    }
+    case 0x6400:
+        if (s->ctl->stick != 0.0f && s->ctl->grounded) {
+            fn_801187FC(s->owner, 0x6300, 0, 0, 0, 1);
+            fn_8023B8C8(s->held, 0x100, 0, 0, 0);
+        }
+        break;
+    case 0x6500:
+        s->ctl->w27f4 = 4;
+        s->ctl->w27e4 = 5;
+        break;
+    case 0x6600: {
+        int force = 1;
+        s->ctl->w27f4 = 4;
+        s->ctl->w27e4 = 5;
+        if (s->held && (s->held->model->flags & 1)) {
+            Vec3f fwd = s->owner->Row(2);
+            Vec3f p = s->owner->pos + fwd * 0.6f;
+            s->held->pos = p;
+            ZeroVec(s->held->vel);
+            fn_802523D0(s->held);
+            s->held->model->b1 &= 0x7f;
+            PORT_TEMP0(QueryXZ, q);
+            q.f14 = lbl_80405BF4;
+            q.Above(s->held->pos, 0.25f);
+            if (Cast(&q)) {
+                if (s->held->pos.y - 0.1f < q.ray.hit.y) {
+                    int snd = fn_80140F58(&s->ctl->moves, s->ctl->surface);
+                    fn_8013C960(s->ctl, snd, 0.5f);
+                }
+            }
+            fn_801CA6EC(lbl_803D5340, 0x200df, 0, s->owner, s->held ? s->held->link : 0);
+            if (s->charging) fn_8015C52C(s, force);
+            s->owner->motion.Restore();
+            s->owner->motion.cur = &s->owner->motion.run;
+            s->held = 0;
+            fn_80004020(&q, 2);
+        }
+        break;
+    }
+    case 0x6601:
+        fn_80130734(s->ctl);
+        break;
+    }
+    fn_80131CCC(s->ctl);
+}

@@ -1,47 +1,12 @@
-struct V3 { float x, y, z; };
-union FB { float f; unsigned u; };
-extern "C" {
-extern float lbl_8037CB0C[];
-float fn_8018CF54(float);
-}
-struct O { char pad[0x34]; V3 p; char pad2[0x64 - 0x40]; V3 f64; };
-extern "C" void fn_801E2A88(float scale, O* o, V3* v)
+#include "port/types.h"
+#include "math/vec.h"
+struct Obj { char pad[0x34]; Vec3f pos; char pad40[0x64 - 0x40]; Vec3f vel; };
+static inline void Copy(Vec3f& d, const Vec3f& s) { d.x = s.x; d.y = s.y; d.z = s.z; }
+// Turns the target point into a velocity of the given speed towards it and sets it on the object.
+extern "C" void fn_801E2A88(Obj* o, Vec3f* v, float speed)
 {
-    V3 d;
-    d.x = o->p.x - v->x;
-    d.y = o->p.y - v->y;
-    d.z = o->p.z - v->z;
-    *v = d;
-    V3 sq;
-    sq.x = v->x * v->x;
-    sq.y = v->y * v->y;
-    sq.z = v->z * v->z;
-    FB len;
-    FB one;
-    len.f = fn_8018CF54(sq.x + sq.y + sq.z);
-    one.f = lbl_8037CB0C[0];
-    unsigned ea = (len.u << 1) >> 24;
-    int tiny;
-    if (ea != 0) {
-        unsigned eb = (one.u << 1) >> 24;
-        tiny = eb >= ea + 0x7f;
-    } else {
-        tiny = 1;
-    }
-    if (!tiny) {
-        float k = lbl_8037CB0C[0] / len.f;
-        V3 n;
-        n.x = v->x * k;
-        n.z = v->z * k;
-        n.y = v->y * k;
-        *v = n;
-    }
-    V3 m;
-    m.x = v->x * scale;
-    m.y = v->y * scale;
-    m.z = v->z * scale;
-    *v = m;
-    o->f64.x = v->x;
-    o->f64.y = v->y;
-    o->f64.z = v->z;
+    *v = o->pos - *v;
+    v->Normalize();
+    *v *= speed;
+    Copy(o->vel, *v);
 }
