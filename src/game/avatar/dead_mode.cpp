@@ -4,7 +4,6 @@
 #include "game/avatar_modes.h"
 #include "game/collision.h"
 #include "game/engine.h"
-#include "game/offset.h"
 #include "game/pool.h"
 #include "game/query.h"
 #include "game/script.h"

@@ -1,6 +1,6 @@
 #ifndef GAME_INLINE_FUNCTOR_H
 #define GAME_INLINE_FUNCTOR_H
-// A file that includes this has the vtables of the functors that it makes. Without it, declare them `extern template`.
+// The bodies of the functors. A unit that includes this has the vtables of the functors that it makes.
 #include "game/avatar_modes.h"
 #include "game/functor.h"
 #include "game/lazy_value.h"

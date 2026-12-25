@@ -1,6 +1,6 @@
 #ifndef GAME_INLINE_GAME_H
 #define GAME_INLINE_GAME_H
-// What the nine files with the scripts, the avatar and the world begin with. The compiler puts the strings of inline functions
+// What the nine units with the scripts of the game and the avatar begin with. The compiler puts the strings of inline functions
 // into .rodata even when nothing calls them, so the order of these headers is the order of the strings in the game.
 #include "game/inline/variables.h"
 #include "game/inline/sound_driver.h"

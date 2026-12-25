@@ -12,10 +12,6 @@
 #include "game/inline/avatar_helpers.h"
 #include "game/inline/helpers.h"
 
-extern "C" {
-extern const U32 kObbObbSpheres;                  // ObbObbPair::done: the spheres were compared
-}
-
 // First argument of the functions that change the distance, height and focal height of the follow camera.
 enum {
     kCameraLock = 1,                    // sets the value and holds it: other changes wait

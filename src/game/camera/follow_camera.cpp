@@ -6,7 +6,6 @@
 #include "game/avatar_modes.h"
 #include "game/camera.h"
 #include "game/engine.h"
-#include "game/offset.h"
 #include "game/query.h"
 #include "game/simple.h"
 #include "game/inline/helpers.h"

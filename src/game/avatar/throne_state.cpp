@@ -5,7 +5,6 @@
 #include "game/camera.h"
 #include "game/devices.h"
 #include "game/floater.h"
-#include "game/offset.h"
 #include "math/geom.h"
 #include "game/inline/avatar_helpers.h"
 

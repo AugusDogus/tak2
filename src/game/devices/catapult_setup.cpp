@@ -10,7 +10,6 @@
 #include "game/floater.h"
 #include "game/level.h"
 #include "game/model.h"
-#include "game/offset.h"
 #include "game/pickups.h"
 #include "game/rigid_body.h"
 #include "game/script.h"

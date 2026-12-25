@@ -2,7 +2,6 @@
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/files.h"
-#include "game/offset.h"
 #include "game/script.h"
 #include "game/texture.h"
 

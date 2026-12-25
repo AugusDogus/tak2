@@ -1,7 +1,8 @@
 #ifndef GAME_VTAB_HOST_H
 #define GAME_VTAB_HOST_H
-// Host twin of game/vtab.h: the VSn slot padding is accounted for by tools/port/gmtest/vtab_twin.py (each `virtual` method becomes an inline gvcall through
-// the guest vtable), so the macros expand to nothing.
+// For the tests of the port on the host: tools/port/gmtest/vtab_twin.py includes this in the copies that it makes of the sources. There each
+// `virtual` method becomes an inline gvcall through the guest vtable. The VSn macros stood for unknown slots in front of a method and
+// expand to nothing.
 #define VS1(x)
 #define VS2(x)
 #define VS3(x)

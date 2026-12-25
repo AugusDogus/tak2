@@ -9,7 +9,6 @@
 #include "game/entity.h"
 #include "game/events.h"
 #include "game/level.h"
-#include "game/offset.h"
 #include "game/script.h"
 #include "game/world.h"
 #include "math/geom.h"

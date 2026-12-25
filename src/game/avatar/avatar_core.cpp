@@ -23,11 +23,6 @@ struct AlchemyIngredient {
     F32 amount;
 };
 
-extern "C" {
-extern ts_Actor gLoadingTak;
-extern Vec3f kUpVector;                              // up, the direction to an actor at the same place
-}
-
 // 10 animals, 10 minerals, 10 vegetables.
 static AlchemyIngredient gAlchemyIngredients[30] = {
     { "ALCMY_A_red_butterfly", AVATAR_ITEM_ALCHEMY_ANIMAL, 50.0f },

@@ -23,7 +23,6 @@
 enum { kEventRideOver = 0x68 };         // the race or the trick run has ended
 
 extern "C" {
-
 S32 gBoardDebug = 0;                    // debug switch, 1: the board stands still and the path of the rail is shown
 S32 gBoardDebugUnused = 0;              // no code uses it
 F32 gRailDebugDistance = 0.0f;          // of the debug display: distance along the rail, and speed

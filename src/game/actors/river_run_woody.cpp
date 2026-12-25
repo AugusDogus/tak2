@@ -5,7 +5,6 @@
 #include "game/devices.h"
 #include "game/river_things.h"
 #include "game/engine.h"
-#include "game/offset.h"
 #include "game/path.h"
 #include "game/query.h"
 #include "game/script.h"

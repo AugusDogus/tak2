@@ -3,9 +3,8 @@
 #include "port/types.h"
 #include "game/check.h"
 #ifndef TAK2_HOST
-// Objects that call a member function of their owner. Every owner class has its own vtable for each template, so a
-// file that uses one declares `extern template struct FunctorA<Owner>;` first; otherwise the compiler emits the
-// vtable there. The class that owns the vtable instantiates it: `template struct FunctorA<Owner>;`.
+// Objects that call a member function of their owner. Every owner class has its own vtable for each template.
+// The units that make functors include game/inline/functor.h, which has the bodies of Call, and with them get the vtables.
 
 // Base: one virtual at slot 0 (descriptive name). Not pure here, so that no vtable of the base is emitted.
 struct Functor {

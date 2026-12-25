@@ -6,7 +6,6 @@
 #include "game/check.h"
 #include "game/files.h"                  // DvdFileInfo
 #include "game/list.h"
-#include "game/offset.h"
 #include "game/pool.h"
 #include "game/ring.h"
 #include "math/vec.h"

@@ -11,7 +11,6 @@
 #include "game/level_script.h"
 #include "game/light.h"
 #include "game/napalm.h"
-#include "game/offset.h"
 #include "game/simple.h"
 #include "game/surface_pairs.h"
 #include "game/surface_types.h"

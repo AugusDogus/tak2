@@ -1,6 +1,5 @@
 // Numeric helpers: roots of polynomials, ballistic paths, systems of linear equations and a secant root finder.
 #include "game/functions.h"
-#include "game/offset.h"
 #include "game/floater.h"
 #include "math/geom.h"
 
