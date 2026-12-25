@@ -404,12 +404,7 @@ void AvatarRoamSquirrel__ComputeGlide(AvatarRoamSquirrel* self) { self->glide.va
 int AvatarRoamSquirrel__FindClimbPath(AvatarRoamSquirrel* self, GP(Path)* out, F32* time)
 {
     if (PathManager__FindFirstPath(GetPathMgr(), "squirrel")) {
-        Path* path;
-        {
-            Vec3f pos = self->avatar->pos;
-            PathManager* paths = GetPathMgr();
-            path = PathManager__FindNearestPath(paths, &pos, PathManager__GetGroupMask(GetPathMgr(), "squirrel"));
-        }
+        Path* path = PathManager__FindNearestPath(GetPathMgr(), self->avatar->pos, PathManager__GetGroupMask(GetPathMgr(), "squirrel"));
         if (path) {
             DrawCurve(path);
             Path__SetMeasureHeight(path, 1);

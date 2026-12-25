@@ -79,7 +79,7 @@ public:
         return type;
     }
 
-    int SetCurrent(int type) asm("CameraStack__SetCurrent");  // 1 when there is a camera of that type
+    int SetCurrent(int type);             // 0x80214620, 1 when there is a camera of that type
     // Type of the current camera, 0 without one.
     int CurrentId()
     {

@@ -5,11 +5,6 @@
 
 enum { kMaxContactPoints = 20 };
 
-extern "C" {
-// The result as a parameter: a returned value is copied once more in Contact__GetSurfaces.
-void GetFaceCenter(Vec3f* out, MeshFaces* faces, int i) asm("MeshFaces__FaceCenter");
-}
-
 // ---- Two oriented boxes ----
 
 static inline void SetRelative(ObbObbPair* pair, Mat33 rows) { pair->relative.Set(rows); }
@@ -273,7 +268,7 @@ void Contact__GetSurfaces(Contact* contact, const Vec3f* point, const Vec3f* nor
         int nearest = 0;
         int count = faces->Count();
         for (int i = 1; i < count; i++) {
-            GetFaceCenter(&center, faces, i);
+            MeshFaces__FaceCenter(&center, faces, i);
             SetDifference(d, *point, center);
             Vec3f sq = d * d;
             float dist = sq.Ref().Sum();

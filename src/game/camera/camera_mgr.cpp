@@ -76,13 +76,13 @@ extern "C" void Mtx44__LookAt(const Vec3f* eye, const Vec3f* at, const Vec3f* wo
 
 // ---- Cameras of a player ----
 
-// CameraStack::SetCurrent: makes the camera of a type the current one; 0 if there is none.
-extern "C" int CameraStack__SetCurrent(CameraStack* self, int type)
+// Makes the camera of a type the current one; 0 if there is none.
+int CameraStack::SetCurrent(int type)
 {
-    Camera* camera = CameraStack__Find(self, type);
+    Camera* camera = CameraStack__Find(this, type);
     int found;
     if (camera) {
-        self->cur = camera;
+        cur = camera;
         camera->OnActivate();
         found = 1;
     } else {

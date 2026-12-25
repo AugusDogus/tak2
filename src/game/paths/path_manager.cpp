@@ -270,7 +270,7 @@ PathNode* PathManager__FindFirstPath(PathManager* self, const char* name)
 }
 
 // The path nearest to a point, among those that are not disabled in the groups of the mask.
-Path* PathManager__FindNearestPath(PathManager* self, const Vec3f* pos, int groupMask)
+Path* PathManager__FindNearestPath(PathManager* self, Vec3f pos, int groupMask)
 {
     float best = 1e38f;
     Path* nearest = 0;
@@ -279,7 +279,7 @@ Path* PathManager__FindNearestPath(PathManager* self, const Vec3f* pos, int grou
         if (group && (groupMask & group->mask)) {
             for (PathNode* node = group->paths; node; node = node->next) {
                 if (node->path->disabled == 0) {
-                    float distance = node->path->GetDistanceAtPoint(*pos);
+                    float distance = node->path->GetDistanceAtPoint(pos);
                     if (distance < best) {
                         nearest = node->path;
                         best = distance;

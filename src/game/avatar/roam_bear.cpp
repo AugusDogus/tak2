@@ -227,12 +227,7 @@ void AvatarRoamBear__Stick(AvatarRoamBear* self, float x, float y)
     }
     if (self->mode->onGround && self->mode->surface == (int)gWorld->surfaceIceSlide) {
         if (PathManager__FindFirstPath(GetPathMgr(), "bear")) {
-            Path* path;
-            {
-                Vec3f pos = self->avatar->CActor::pos;
-                PathManager* paths = GetPathMgr();
-                path = PathManager__FindNearestPath(paths, &pos, PathManager__GetGroupMask(GetPathMgr(), "bear"));
-            }
+            Path* path = PathManager__FindNearestPath(GetPathMgr(), self->avatar->CActor::pos, PathManager__GetGroupMask(GetPathMgr(), "bear"));
             if (path) {
                 Path__SetMeasureHeight(path, 1);
                 float distance = path->GetNearestDistance(self->avatar->CActor::pos);

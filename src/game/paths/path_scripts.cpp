@@ -31,9 +31,7 @@ void GetNearestPath(ts_Actor* ts, int thread) {
     float z = ts_PopFloat(ts, thread);
     int owned;
     char* group = ts_PopString(ts, thread, &owned);
-    Vec3f pos(x, y, z);
-    PathManager* paths = GetPathMgr();
-    ts_PushInt(ts, thread, (int)PathManager__FindNearestPath(paths, &pos, PathManager__GetGroupMask(GetPathMgr(), group)));
+    ts_PushInt(ts, thread, (int)PathManager__FindNearestPath(GetPathMgr(), Vec3f(x, y, z), PathManager__GetGroupMask(GetPathMgr(), group)));
     if (owned && group) delete[] group;
 }
 

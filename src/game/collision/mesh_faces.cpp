@@ -105,9 +105,9 @@ int MeshFaces__GetFaceCenter(MeshFaces* self, int i, Vec3f* out)
     return 1;
 }
 
-// Centre of face i, which must exist.
-Vec3f MeshFaces__FaceCenter(MeshFaces* self, int i)
+// Centre of face i, which must exist. The result is out.
+Vec3f* MeshFaces__FaceCenter(Vec3f* out, MeshFaces* self, int i)
 {
-    Vec3f center = Center((*self->faces)[i].triangle);
-    return center;
+    *out = Center((*self->faces)[i].triangle);
+    return out;
 }

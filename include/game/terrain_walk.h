@@ -3,7 +3,6 @@
 // Inline parts of the tests against the terrain meshes: the walks over the triangles, and the list of the faces that touch a shape.
 #include "game/collision.h"
 #include "game/functions.h"
-#include "game/offset.h"
 #include "game/pool.h"
 
 // ---- Triangles found by a walk ----
@@ -55,8 +54,7 @@ inline int IsActive(const TerrainMesh* mesh, const TerrainMeshPart* part)
     if (!(part->layer & *mesh->layers)) r = 0;
     return r;
 }
-// mesh->parts[i].stamp.current; the code only comes out right with one offset from the mesh.
-inline int StampOf(const TerrainMesh* mesh, int i) { return OFF(S32, (const TerrainMeshPart*)(const void*)mesh + i, 0x20); }
+inline int StampOf(const TerrainMeshPart& part) { return part.stamp.current; }
 inline TerrainTriangle* BoxPartWalk::Get(int stamp) { return walk.found.Next(stamp); }
 inline int BoxPartWalk::First(TerrainMesh* m)
 {
@@ -69,7 +67,7 @@ inline int BoxPartWalk::First(TerrainMesh* m)
 }
 inline TerrainTriangle* BoxPartWalk::Next()
 {
-    TerrainTriangle* t = Get(StampOf(mesh, part));
+    TerrainTriangle* t = Get(StampOf(mesh->parts[part]));
     if (t) return t;
     for (part++; part < mesh->count; part++) {
         TerrainMeshPart* p = &mesh->parts[part];
@@ -100,7 +98,6 @@ inline void LineTerrainWalk::SetSegment(const Vec3f& from, const Vec3f& to)
 {
     parts.walk.SetSegment(from, to);
 }
-inline int StampOf(const TerrainMeshPart& part) { return part.stamp.current; }
 inline int LinePartWalk::First(TerrainMesh* m)
 {
     mesh = m;

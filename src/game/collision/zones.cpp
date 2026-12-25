@@ -4,10 +4,6 @@
 #include "game/inline/collision_pairs.h"
 #include "game/inline/zones.h"
 
-extern "C" {
-void SortZones(GP(Zone)* zones, int count, int size, int (*compare)(GP(Zone)*, GP(Zone)*)) asm("qsort");
-}
-
 static inline Vec3f Half(const ObbShape& box) { return box.box.hi; }
 static inline void GetBoundsXZ(const ObbShape& box, RectXZ& r)
 {
@@ -289,13 +285,13 @@ int SpatialGrid__FindZones(ZoneGrid* self, const Vec3f* p, GP(Zone)* out, int ma
             Zone* zone = cell->zones[i];
             if (zone->Contains(*p)) out[n++] = zone;
         }
-        if (sort) SortZones(out, n, sizeof(GP(Zone)), Zone__CompareIds);
+        if (sort) qsort(out, n, sizeof(GP(Zone)), Zone__CompareIds);
     }
     return n;
 }
 
 // Compares two zones by id, for qsort.
-int Zone__CompareIds(GP(Zone)* a, GP(Zone)* b) { return (*a)->Id() - (*b)->Id(); }
+int Zone__CompareIds(const void* a, const void* b) { return (*(const GP(Zone)*)a)->Id() - (*(const GP(Zone)*)b)->Id(); }
 
 // The cell that the point is in; 0 outside of the grid.
 int SpatialGrid__GetCell(ZoneGrid* self, const Vec3f* p, S32* x, S32* z)

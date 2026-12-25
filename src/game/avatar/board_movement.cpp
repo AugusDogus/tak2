@@ -10,10 +10,6 @@
 #include "game/surface_pairs.h"
 #include "game/inline/helpers.h"
 
-extern "C" {
-Path* FindNearestPath_BoardMovement(void* manager, Vec3f pos, int groups) asm("PathManager__FindNearestPath");
-}
-
 enum { kGroundProbes = 7, kMiddleProbe = 3 };
 #define kNoGround 5000.0f                   // distance of a probe that hit nothing
 #define kBoardOnGround 0x10000000           // ts_Actor::scriptFlags
@@ -249,7 +245,7 @@ void AvatarBoardState__ApproachRail(AvatarBoardState* s, float dt)
 void AvatarBoardState__FindRail(AvatarBoardState* s, float dt)
 {
     Vec3f at, d;
-    Path* rail = FindNearestPath_BoardMovement(GetPathMgr(), s->avatar->CActor::pos, PathManager__GetGroupMask(GetPathMgr(), "rail"));
+    Path* rail = PathManager__FindNearestPath(GetPathMgr(), s->avatar->CActor::pos, PathManager__GetGroupMask(GetPathMgr(), "rail"));
     if (rail) {
         float t = rail->GetNearestDistance(s->avatar->CActor::pos);
         at = Rail__EvaluateAtDistance(rail, t);

@@ -10,10 +10,6 @@
 #include "game/inline/helpers.h"
 #include "game/inline/near_zero.h"
 
-extern "C" {
-Path* FindNearestPath(PathManager* paths, Vec3f pos, int groupMask) asm("PathManager__FindNearestPath");
-}
-
 // Below this a time or a rate counts as zero.
 #define kTiny 1e-07f
 // Farther than any contact.
@@ -233,7 +229,7 @@ Vec3f FCB_SplineBased::Evaluate(FlexibleCamera* camera, float dt)
     int groupB = PathManager__GetGroupMask(paths, buffer);
     int group = PathManager__GetGroupMask(paths, name);
     Vec3f anchor = camera->Anchor();
-    Path* path = FindNearestPath(paths, anchor, groupA | group);
+    Path* path = PathManager__FindNearestPath(paths, anchor, groupA | group);
     if (path == 0) return anchor;
     if (PathManager__GetMaskOfPath(paths, path) == groupA) {
         strcpy(buffer, path->name);

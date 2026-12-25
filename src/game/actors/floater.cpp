@@ -404,8 +404,7 @@ int CFloater::SaveRestore(void* record, int save) {
         if (head->hasPath) {
             int group = PathManager__GetMaskOfPath(GetPathMgr(), PathOf(*this));
             if (group) {
-                Vec3f p = CActor::pos;
-                Path* nearest = PathManager__FindNearestPath(GetPathMgr(), &p, group);
+                Path* nearest = PathManager__FindNearestPath(GetPathMgr(), CActor::pos, group);
                 if (nearest != 0 && nearest != PathOf(*this)) SetPath(nearest);
             }
             size += PathFollower__SaveRestore(this, (PathFollowerRecord*)((char*)record + size), save);
