@@ -1,4 +1,4 @@
-// The mode of a dead avatar with its only state, the bilinear lookup in square maps, and the empty virtuals that all modes and states share.
+// The mode of a dead avatar with its only state.
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"

@@ -2718,16 +2718,16 @@ address	name	origin	evidence
 80118788	FindNearestAvatar	descriptive	sends EVENT_FIND_NEAREST_AVATAR and returns the answer
 801187FC	CAvatar__StartAnimation	descriptive	
 801188B0	CAvatar__AttractPickups	descriptive	calls 8011707C for the pickup kinds, twice the range with UnlockableStrongerMagnet
-80118C20	PlayRespawnVoiceOver	descriptive	random voice-over, called by the respawn function fn_801310C4
+80118C20	PlayRespawnVoiceOver	descriptive	random voice-over, called by the respawn function AvatarModeRoam__Respawn
 80118CD0	PlayIdleVoiceOver	original: registered for scripts	
 80118D64	PlaySplatVoiceOver	original: registered for scripts	
-80118E08	PlayHitVoiceOver	descriptive	random line, called where the avatar loses health in a hit (fn_8012A468, fn_8014F834)
+80118E08	PlayHitVoiceOver	descriptive	random line, called where the avatar loses health in a hit (AvatarModeMount__Hit, AvatarModeSwim__Hit)
 80118E68	CAvatar__SayStream	descriptive	forwards a line to the AvatarVoice, bit 0 of the flags is the priority
 80118EA8	CAvatar__SayRandomLine	descriptive	one of n lines with a chance, avoiding the last ones
 80118F54	CAvatar__StartDoorTimer	descriptive	called by Avatar__StartDoorTimer, sets doorTime and doorTimerOn
 80118F64	CAvatar__ResetDoorTimer	descriptive	called by Avatar__ResetDoorTimer
 80118F84	CAvatar__GetTypeName	descriptive	slot 4, returns Avatar
-80118F90	CAvatar__ExpireOtherPickups	descriptive	gives the other pickups with unk_63C at most 5 more seconds when one of them is taken
+80118F90	CAvatar__ExpireOtherPickups	descriptive	gives the other exclusive pickups at most 5 more seconds when one of them is taken
 80119034	CAvatar__UpdateTether	descriptive	sets both ends of the strip between the right hand and tetherTarget
 80119448	CAvatar__HideTether	descriptive	clears the flag of the strip that the update tests
 80119478	CAvatar__MountRide	descriptive	called by Avatar__MountRide, sets the values mount and isOnGround
@@ -3696,7 +3696,7 @@ address	name	origin	evidence
 8016D3C4	AvatarBoardState__Think	descriptive	slot 7; HUD, wrong-way warning, turn-around, air time and score text
 8016DD7C	AvatarBoardState__BeginStep	descriptive	slot 8, empty
 8016DD80	AvatarBoardState__Step	descriptive	slot 9; one step of the ride: ground, boost, tricks, snow track
-8016F3B0	AvatarBoardState__ApplyTrickResult	descriptive	acts on the record filled by fn_801791CC, fn_80178F1C and fn_80179028: turns, animation, adrenaline, wall bounce, feathers, sounds
+8016F3B0	AvatarBoardState__ApplyTrickResult	descriptive	acts on the record filled by AvatarTrickTracker__Land, UpdateInAir and UpdateOnGround: turns, animation, adrenaline, wall bounce, feathers, sounds
 8016F6CC	AvatarBoardState__EndStep	descriptive	slot 10; plays Hawk_screech at a random place every 60 to 120 seconds
 8016F8F4	AvatarBoardState__AfterSteps	descriptive	slot 11, empty
 8016F8F8	AvatarBoardState__RotateModel	descriptive	sets the local matrix of the main bone from the trick angles about a point 0.5 up, mirrored when flipped
@@ -3799,8 +3799,8 @@ address	name	origin	evidence
 8017B390	AvatarThroneState__HandleEvent	descriptive	that member
 8017B40C	AvatarArenaUpdraft__ctor	descriptive	constructor; the other functions of the class are called AvatarArenaUpdraft__
 8017B558	AvatarArenaUpdraft__IgnoreInput	descriptive	empty handler bound to inputs 0 and 1
-8017B55C	AvatarArenaUpdraft__ThrustOn	descriptive	input 4 pressed: unk_1B8 = FanUpdraftForwardThrust
-8017B568	AvatarArenaUpdraft__ThrustOff	descriptive	input 4 released: unk_1B8 = 0
+8017B55C	AvatarArenaUpdraft__ThrustOn	descriptive	input 4 pressed: thrust = FanUpdraftForwardThrust
+8017B568	AvatarArenaUpdraft__ThrustOff	descriptive	input 4 released: thrust = 0
 8017B578	AvatarArenaUpdraft__Init	descriptive	virtual slot 0
 8017B8B4	AvatarArenaUpdraft__TuningChanged	descriptive	virtual slot 1
 8017BCDC	AvatarArenaUpdraft__OnStick	descriptive	stick handler: velocity, pitch and bank, limits of the arena
