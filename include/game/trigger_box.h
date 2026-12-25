@@ -21,15 +21,15 @@ enum TriggerFlags {
     kTriggerEnvActor = 0x100,       // fired by other actors
     kTriggerPlate = 0x200,          // the types of kTriggerKindPlate have it; nothing tests it
     kTriggerStartsDisabled = 0x400,
-    kTriggerListens = 0x800,
+    kTriggerListens = 0x800,        // hears the events for actors
     kTriggerInsideBox = 0x1000,     // the position in the box counts, not the shape
-    kTriggerBehindPath = 0x2000,
+    kTriggerBehindPath = 0x2000,    // an avatar in the water on one side of splinePath counts
     kTriggerMissile = 0x4000,       // fired by missiles
     kTriggerNoContacts = 0x8000,    // collides with none of those that may fire it
     kTriggerAlwaysAwake = 0x10000,
     kTriggerWatchesActors = 0x20000,// keeps the list of the actors inside
     kTriggerWatchesPlayers = 0x40000,   // with more than one player: kTriggerWatchesActors
-    kTriggerPressurePlate = 0x80000
+    kTriggerPressurePlate = 0x80000 // the pressure plates of Gloomleaf Swamp: only those that may fire the box count in protagonistsOn
 };
 
 // TriggerType::kind

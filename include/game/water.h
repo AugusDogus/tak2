@@ -657,7 +657,7 @@ typedef WaterPoolMap<U8> WaterPoolByteMap;
 SIZE_CHECK(WaterPoolByteMap, 0x18);
 SIZE_CHECK(WaterPoolFloatMap, 0x18);
 
-// One cell of a WaterPool, drawn as a quadtree over the unit square (name descriptive).
+// One cell of a WaterPool, drawn as a quadtree over the unit square (name descriptive; no code of the game makes one).
 struct WaterPoolSurface : RenderBounds {
     WaterPool* pool;             // 0x40
     Instance* instance;          // 0x44
