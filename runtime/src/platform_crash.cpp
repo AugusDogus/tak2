@@ -7,11 +7,11 @@
 #include <execinfo.h>
 #include <unistd.h>
 void (*g_crash_extra)(FILE*) = nullptr;   // set by main: e.g. the last native overrides entered (all-on discovery)
-extern unsigned char* gm_mem;
+extern unsigned char* g_guest_mem1;
 static void on_crash(int sig, siginfo_t* si, void*) {
     fprintf(stderr, "\n*** signal %d at address %p\n", sig, si ? si->si_addr : nullptr);
-    if (si && gm_mem) {   // inside the guest reservation: native code dereferenced a guest address (a bad guest pointer, like the interpreter's "bad read")
-        long long off = (long long)((const char*)si->si_addr - (const char*)gm_mem);
+    if (si && g_guest_mem1) {   // inside the guest reservation: native code dereferenced a guest address (a bad guest pointer, like the interpreter's "bad read")
+        long long off = (long long)((const char*)si->si_addr - (const char*)g_guest_mem1);
         if (off >= -0x80000000LL && off < 0x80000000LL) fprintf(stderr, "*** guest address %08X\n", (unsigned)(0x80000000u + (unsigned)off));
     }
     if (g_crash_extra) g_crash_extra(stderr);

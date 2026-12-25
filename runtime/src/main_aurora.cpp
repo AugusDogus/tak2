@@ -15,7 +15,9 @@
 //   tak2 --dol main.dol --env build/port/env --iso disc.iso [--headless] [--frames N] [--seconds S] [--overrides] [--steps N]
 #include "boot.h"
 #include "screen.h"
+#ifdef TAK2_HOST_OVERRIDES
 #include "verify.h"
+#endif
 #include "shell.h"
 #include <atomic>
 #include "platform.h"
@@ -23,6 +25,8 @@
 #include "replay.h"
 #include <chrono>
 #include <condition_variable>
+#include <climits>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <map>
@@ -37,6 +41,7 @@ void install_host_overrides(Cpu&);
 std::vector<unsigned> host_override_addrs();
 std::vector<std::pair<unsigned, int>> host_override_kinds();
 void gm_bind(Cpu&, GuestMem&);
+#endif
 // TAK2_TEXTWATCH=1: log every guest write into the game's .text (0x80003100-0x80344A60, cached or uncached mirror), once per 32-byte line with the
 // writing pc. Whole-game AOT translates .text ahead of time, so any self-modification must be known (2026-10-11).
 static double g_game_fps = 0;   // DISTINCT pictures per second (the presented image read back; [present])
@@ -52,7 +57,6 @@ static void install_textwatch(GuestMem& mem, Cpu& cpu) {
     };
     fprintf(stderr, "[textwatch] on\n");
 }
-#endif
 
 
 #if defined(__APPLE__)
@@ -200,8 +204,8 @@ int main(int argc, char** argv) {
         if (replaying) { if (!(tape_play.v2 ? tape_play.get2(fr, st) : tape_play.get(fr, st))) memset(st, 0, 12); }   // the tape is the whole truth: keyboard, bots and presses are ignored
         else if (!rec_path.empty()) { tape_rec.put(fr, st); tape_rec.put2(fr, st); }
     };
-#ifdef TAK2_HOST_OVERRIDES
     install_textwatch(g.mem, g.cpu);   // any mode (TAK2_TEXTWATCH)
+#ifdef TAK2_HOST_OVERRIDES
     std::unique_ptr<OverrideVerifier> ver;
     if (overrides) {
         g_crash_extra = print_ov_ring;
@@ -751,7 +755,9 @@ int main(int argc, char** argv) {
     }
     wd_stop = true; if (wd.joinable()) wd.join();
     for (auto& kv : axcalls) fprintf(stderr, "[axcall] %08X %llu\n", kv.first, (unsigned long long)kv.second);
+#ifdef TAK2_HOST_OVERRIDES
     if (ver) ver->report("build/port/hybrid_verify.tsv");
+#endif
     if (wavf) {   // RIFF header for 32 kHz stereo s16 (little-endian host)
         unsigned char h[44] = {'R','I','F','F',0,0,0,0,'W','A','V','E','f','m','t',' ',16,0,0,0,1,0,2,0,0x00,0x7D,0,0,0,0xF4,1,0,4,0,16,0,'d','a','t','a'};
         unsigned riff = wav_bytes + 36; memcpy(h + 4, &riff, 4); memcpy(h + 40, &wav_bytes, 4); fseek(wavf, 0, SEEK_SET); fwrite(h, 1, 44, wavf); fclose(wavf);

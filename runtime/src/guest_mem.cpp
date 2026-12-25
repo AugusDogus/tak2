@@ -2,10 +2,11 @@
 #include "platform.h"
 #include <cstdio>
 
+unsigned char* g_guest_mem1 = nullptr;   // host address of guest 0x80000000, for the crash report (platform_crash.cpp)
 GuestMem::GuestMem() {
     void* p = platform::reserve_guest(kSpan);
     if (!p) throw Halt("cannot reserve guest memory");
-    base_ = (u8*)p;
+    base_ = (u8*)p; g_guest_mem1 = host(kMem1);
     memset(lc_, 0, sizeof lc_);
 }
 GuestMem::~GuestMem() { platform::release_guest(base_, kSpan); }

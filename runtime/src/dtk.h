@@ -2,13 +2,14 @@
 // here the stream is decoded in software (32-byte blocks = 28 stereo frames at 48 kHz, bit-exact with FFmpeg's adpcm_dtk), low-pass filtered and resampled to the 32 kHz AX
 // output rate, scaled by the AI stream volumes and added to the AX buffer. The stream loops until DVDStopStreamAtEnd is requested.
 #pragma once
+#include <cstdio>
+#include <cstdlib>
 #include <cstdint>
 #include <cmath>
 #include <vector>
 #include <functional>
 #include <algorithm>
 #include <cstring>
-#include <cstdlib>
 
 struct Dtk {
     typedef int16_t s16;

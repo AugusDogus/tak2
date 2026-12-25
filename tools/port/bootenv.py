@@ -1,5 +1,5 @@
 # bootenv.py - build the emulator + SDK stub environment used by boot_trace.py and gxprobe.py
-import sys, os, re, csv, collections
+import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from dolemu import Emu, Halt, M32, s32
 import hle
@@ -16,28 +16,9 @@ def make(verbose=False, native_gx=False, MW=()):
     emu = Emu(R + '/orig/G2FE78/sys/main.dol', R + '/config/G2FE78/symbols.txt')
     sy = emu.sym_by_name
 
-    SDK_PREFIX = re.compile(r'^(OS|DVD|VI|GX|PAD|AR|ARQ|AX|AI|CARD|DB|EXI|SI|__OS|__DVD|__VI|__GX|__PAD|__AR|__AX|__CARD|__EXI|__SI|__AI|DSP|__DSP|SP|__SP)')
     stub = {}
-    for ad, nm in emu.fname.items():
-        if ad in emu.fset and SDK_PREFIX.match(nm):
-            stub[ad] = nm
-    native_ok = set()
-    for row in csv.DictReader(open(R + '/tools/port/data/sdk_calls.csv')):
-        a = int(row['address'], 16)
-        if row['subsystem'] in ('libc', 'math', 'zlib'):
-            native_ok.add(a)
-        elif row['subsystem'] != 'subsystem':
-            stub.setdefault(a, row['name'])
-    # everything from the AR driver on (0x8030E338..) is Dolphin SDK
-    for ad in emu.fstarts:
-        if ad >= 0x8030E338 and ad not in native_ok:
-            stub.setdefault(ad, emu.name(ad))
-    for a in native_ok: stub.pop(a, None)
-    for nm in ('memset', 'memcpy', 'memmove'): stub.pop(sy[nm], None)
-
-    # never stub application code: the research CSV counts 0x801AA348-0x801B0000 (main, System, the Game main loop...) as SDK
-    GAME = lambda a: 0x800034A0 <= a < 0x80188000 or 0x801AA348 <= a < 0x8030B54C
-    for a in [a for a in stub if GAME(a)]: del stub[a]
+    for l in open(R + '/tools/port/data/sdk_stubs.txt'):
+        if l[0] != '#': a, nm = l.split(); stub[int(a, 16)] = nm
     if native_gx:
         for a in [a for a in stub if GX_LO <= a < GX_HI and a not in hle.EXTRA_NAMES and a not in KEEP_STUB]: del stub[a]
 
