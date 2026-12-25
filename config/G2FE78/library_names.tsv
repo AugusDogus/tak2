@@ -1015,3 +1015,5 @@ XmlFree	fn_80344718
 __OSFpscrEnableBits	lbl_80405480
 _ctors	lbl_803A9858
 __OSRebootParams	lbl_803D12D0
+__OSRebootParams	lbl_803D12D0
+__OSFpscrEnableBits	lbl_80405480
