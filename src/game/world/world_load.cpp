@@ -290,7 +290,7 @@ int CWorld::Init() {
     splashes = new SplashSpawner;
     gTuning = TuningTableList__Construct((TuningTableList*)((char*)::operator new(sizeof(TuningTableList))));
     LoadContext__Clear(&gDataPath);
-    LoadContext__SetBasePath(&gDataPath, "");
+    LoadContext__SetBasePath(&gDataPath, "\0");    // the second empty text, as in CGameMgr__LoadPermanentData
     ItemDisplay__LoadIcons();
     lastResult = 2;
     numSameResults = 0;

@@ -67,29 +67,6 @@ S32 gTimeModeBeforeDiscError;                   // mode of gTime when the device
 void GoToWarp(PersistentData* data, int level, const char* key, int value) asm("PersistentData__WarpTo");
 }
 
-// Bits of the buttons in a cheat.
-enum {
-    kPauseCheatUp = 0x1,
-    kPauseCheatDown = 0x2,
-    kPauseCheatLeft = 0x4,
-    kPauseCheatRight = 0x8,
-    kPauseCheatY = 0x10,
-    kPauseCheatA = 0x20,
-    kPauseCheatB = 0x40,
-    kPauseCheatX = 0x80,
-    kPauseCheatKey14 = 0x100,
-    kPauseCheatStart = 0x200
-};
-
-extern "C" {
-S32 kCheatButtons[8] = { kPauseCheatB, kPauseCheatX, kPauseCheatY, kPauseCheatY, kPauseCheatB, kPauseCheatX, kPauseCheatY, kPauseCheatY };
-S32 gCheatInput[8] = { 0 };             // the last buttons pressed in the pause menu, a ring
-}
-static S32 sUnusedCheatButtons[8] = { kPauseCheatB, kPauseCheatX, kPauseCheatB, kPauseCheatX, kPauseCheatB, kPauseCheatX, kPauseCheatB, kPauseCheatX };
-extern "C" {
-S32 gCheatInputCount = 0;               // number of entries written to gCheatInput
-}
-
 // The word behind MenuList::SetUserData tells what the message box is open for; the callback does not get it.
 static inline int GetBoxId(MenuList& box) { return (int)box.userData; }
 static inline void SetBoxId(MenuList& box, int id) { box.userData = (void*)id; }

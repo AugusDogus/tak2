@@ -74,3 +74,26 @@ void PauseMenu::Draw() {
     if (setup->state == SETUP_LEVEL && setup->level == LEVEL_INTRO) MenuPage__GetFirst()->Clear();
     MenuItem::Draw();
 }
+
+// The cheat of the pause menu (RecordCheat), defined in front of the variables of the debug overlay as in the original
+
+// Bits of the buttons in a cheat.
+enum {
+    kPauseCheatUp = 0x1,
+    kPauseCheatDown = 0x2,
+    kPauseCheatLeft = 0x4,
+    kPauseCheatRight = 0x8,
+    kPauseCheatY = 0x10,
+    kPauseCheatA = 0x20,
+    kPauseCheatB = 0x40,
+    kPauseCheatX = 0x80,
+    kPauseCheatKey14 = 0x100,
+    kPauseCheatStart = 0x200
+};
+
+extern "C" {
+S32 kCheatButtons[8] = { kPauseCheatB, kPauseCheatX, kPauseCheatY, kPauseCheatY, kPauseCheatB, kPauseCheatX, kPauseCheatY, kPauseCheatY };
+S32 gCheatInput[8] = { 0 };             // the last buttons pressed in the pause menu, a ring
+static S32 sUnusedCheatButtons[8] = { kPauseCheatB, kPauseCheatX, kPauseCheatB, kPauseCheatX, kPauseCheatB, kPauseCheatX, kPauseCheatB, kPauseCheatX };
+S32 gCheatInputCount = 0;               // number of entries written to gCheatInput
+}
