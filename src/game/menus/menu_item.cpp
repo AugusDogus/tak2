@@ -14,11 +14,6 @@ F32 gScreenHeightOverride = 0.0f;
 
 const int kNoImageSize = 64;
 
-// The properties as words, to copy them without the assignment of MenuItemProps.
-struct MenuItemPropsWords {
-    S32 words[sizeof(MenuItemProps) / 4];
-};
-
 // Bit test, so -0 counts as not zero.
 static inline int IsZero(const F32& f) { return *(const S32*)&f == 0; }
 
@@ -179,7 +174,7 @@ void MenuItem::Init(void* textures, U32 image, int a, int b, int c)
 void MenuItem::CopyProperties(const MenuItem* from)
 {
     if (!from) return;
-    *(MenuItemPropsWords*)&props = *(const MenuItemPropsWords*)&from->props;
+    memcpy(&props, &from->props, sizeof(props));     // an assignment gives other code
 }
 
 void MenuItem::Clear()
