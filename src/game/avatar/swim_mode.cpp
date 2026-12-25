@@ -632,7 +632,7 @@ void AvatarSwimState::AfterSteps() {}
 
 extern "C" {
 // Registers the settings with their start values and ranges, and selects the sets of the avatar without a power.
-int AvatarSwimTuning__Register(AvatarSwimTuning* self, AvatarTuning* file)
+void AvatarSwimTuning__Register(AvatarSwimTuning* self, AvatarTuning* file)
 {
     RegisterFloat(file, &self->swim.WadeEnterDepth, "WadeEnterDepth", 0.7f, -2.0f, 2.0f, 0);
     RegisterFloat(file, &self->swim.WadeExitDepth, "WadeExitDepth", 0.6f, -2.0f, 2.0f, 0);

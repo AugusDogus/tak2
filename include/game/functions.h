@@ -3988,7 +3988,7 @@ int AvatarModeRope__ResolveContact(AvatarModeRope* self, CActor* other, Contact*
 int AvatarModeRope__TryRetrieve(AvatarModeRope* self, CRope* rope);
 int AvatarModeRope__Retrieve(AvatarModeRope* self, CRope* rope);
 int AvatarModeRope__AttachToRope(AvatarModeRope* self, CRope* rope);
-int AvatarModeRope__PlaceAvatar(AvatarModeRope* self);
+void AvatarModeRope__PlaceAvatar(AvatarModeRope* self);
 void RopeLaunch(AvatarModeRope* self);
 void RopeSwingState(AvatarModeRope* self);
 int AvatarModeRope__GetSwingState(AvatarModeRope* self);
@@ -4125,7 +4125,7 @@ void AvatarSwimState__BeginStep(AvatarSwimState* self, float dt);
 void AvatarSwimState__Step(AvatarSwimState* self, float dt);
 void AvatarSwimState__EndStep(AvatarSwimState* self, float dt);
 void AvatarSwimState__AfterSteps(AvatarSwimState* self);
-int AvatarSwimTuning__Register(AvatarSwimTuning* self, AvatarTuning* file);
+void AvatarSwimTuning__Register(AvatarSwimTuning* self, AvatarTuning* file);
 void AvatarSwimTuning__SetDepths(AvatarSwimTuning* self, AvatarSwimDepths* depths);
 void AvatarSwimTuning__SetLimits(AvatarSwimTuning* self, AvatarSwimLimits* limits);
 AvatarRoamWeb* AvatarRoamWeb__ctor(AvatarRoamWeb* self, CAvatar* avatar, AvatarModeRoam* mode);
@@ -4555,7 +4555,7 @@ void AvatarTrickTracker__ResetHistory(AvatarTrickTracker* self, AvatarInput* inp
 void AvatarTrickTracker__UpdateHistory(AvatarTrickTracker* self, AvatarInput* input);
 int AvatarTrickTracker__IsTrickHeld(AvatarTrickTracker* self, AvatarInput* input, BoardTrick* trick);
 float AvatarInput__GetStickAxis(AvatarInput* input, int axis);
-int AvatarTrickTracker__UpdateTricks(AvatarTrickTracker* self, TrickResult* out, float dt, AvatarInput* input, BoardTrick* trick, int which);
+void AvatarTrickTracker__UpdateTricks(AvatarTrickTracker* self, TrickResult* out, float dt, AvatarInput* input, BoardTrick* trick, int which);
 void AvatarTrickTracker__UpdateInAir(AvatarTrickTracker* self, float dt, TrickResult* out, AvatarInput* input);
 void AvatarTrickTracker__UpdateOnGround(AvatarTrickTracker* self, float dt, TrickResult* out, AvatarInput* input, Vec3f* pos, Vec3f* boardUp, Vec3f* boardRight, Vec3f* normal);  // declared differently in AvatarTrickTracker__UpdateOnGround
 void AvatarTrickTracker__Land(AvatarTrickTracker* self, float dt, TrickResult* out, AvatarInput* input, Vec3f* pos, Vec3f* boardUp, Vec3f* boardRight, Vec3f* normal, int crash);

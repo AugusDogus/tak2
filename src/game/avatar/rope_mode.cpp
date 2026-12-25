@@ -568,7 +568,7 @@ static inline void SetUp(Mtx33& m, const Vec3f& v) { m.m[3] = v.x; m.m[4] = v.y;
 static inline void SetFwd(Mtx33& m, const Vec3f& v) { m.m[6] = v.x; m.m[7] = v.y; m.m[8] = v.z; }
 
 // Puts the avatar to its place on the rope: upright along the line from its feet to its hands, turned to its heading.
-int AvatarModeRope__PlaceAvatar(AvatarModeRope* self)
+void AvatarModeRope__PlaceAvatar(AvatarModeRope* self)
 {
     Vec3f up;
     GetDirection(&self->rope->chain, self->segment, up);

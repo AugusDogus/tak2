@@ -102,7 +102,7 @@ void AvatarRoamWeb__UpdateJumpScale(AvatarRoamWeb* self)
 {
     CTrampoline* web = (CTrampoline*)(CActor*)self->web;
     if (!web) return;
-    if ((S32)self->flags < 0) {
+    if (self->flags & WEB_JUMP_HELD) {
         web->jumpScale = self->mode->tuning.form->TrampJumpScale;
         return;
     }
