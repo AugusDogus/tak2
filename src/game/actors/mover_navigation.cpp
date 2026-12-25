@@ -469,7 +469,7 @@ extern "C" float CMover__Dropped1(float percentSubmerged)
 // Creates the navigator on first use; returns whether there is one.
 extern "C" int CMover__EnsureNavigator(CMover* self)
 {
-    if (!self->navigator) self->navigator = (MoverNavigator*)MoverNavigator__ctor((MoverNavigator*)Heap_New(sizeof(MoverNavigator)), self);
+    if (!self->navigator) self->navigator = new MoverNavigator(self);
     int r = 1;
     if (!self->navigator) r = 0;
     return r;

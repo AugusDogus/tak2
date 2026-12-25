@@ -38,16 +38,14 @@ static inline int IsTurning(CMover* mover)
     return r;
 }
 
-// Constructor.
-extern "C" MoverNavigator* MoverNavigator__ctor(MoverNavigator* nav, CMover* owner)
+MoverNavigator::MoverNavigator(CMover* mover)
 {
-    nav->owner = owner;
-    nav->target = 0;
-    nav->targetPoint = 0;
-    memset(nav->auxIgnore, 0, sizeof(nav->auxIgnore));
-    Mover__CompactStateList(nav);
-    nav->probe.Set(0.0f, 0.0f, LenXZ(nav->owner->box.box.hi) + BoxCenter(owner).z + 0.5f);
-    return nav;
+    owner = mover;
+    target = 0;
+    targetPoint = 0;
+    memset(auxIgnore, 0, sizeof(auxIgnore));
+    Mover__CompactStateList(this);
+    probe.Set(0.0f, 0.0f, LenXZ(owner->box.box.hi) + BoxCenter(mover).z + 0.5f);
 }
 
 // Starts to walk to an actor.

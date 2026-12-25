@@ -88,8 +88,8 @@ MeleeWeapon::~MeleeWeapon()
     ((BladePair*)&lastBlade)->~BladePair();
 }
 
-// The queries of TestHit. They do the same as the classes of game/query.h and game/pool.h; the code of TestHit needs the
-// class id copied word by word, the small tests of the pool as functions, and the type of a box set first.
+// The queries of TestHit. They do the same as the classes of game/query.h and game/pool.h; with the small tests of the pool as functions
+// TestHit loads the addresses of its constants in retail's order.
 
 // MarkPool::Free and PoolDelete.
 struct ResultPool : MarkPool {
@@ -175,40 +175,8 @@ struct IgnoredActors {
     }
 };
 
-// CStageEntity.
-class HitQueryEntity {
-public:
-    TypeId type;
-    Flags category;
-    Flags includeMask;
-    Flags includeLacking;
-    Flags excludeMask;
-    Flags excludeLacking;
-    S32 selectShape;
-    CActor* ignoreActor;
-    void* shape;
-    // vtable pointer at 0x30
-
-    HitQueryEntity(const TypeId& id)
-    {
-        type.value = id.value;
-        type.mask = id.mask;
-        type.childMask = id.childMask;
-        type.childShift = id.childShift;
-        category = kLayerNone;
-        includeMask = kLayerAll;
-        includeLacking = kLayerNone;
-        excludeMask = kLayerNone;
-        excludeLacking = kLayerNone;
-        selectShape = 1;
-        ignoreActor = 0;
-        shape = 0;
-    }
-    virtual int GetStageVolume(StageVolume* out);
-};
-
 // CQuery.
-class HitQuery : public HitQueryEntity {
+class HitQuery : public CStageEntity {
 public:
     S32 ownShape;                   // 0x34
     SingleShapeInterface single;    // 0x38
@@ -216,7 +184,7 @@ public:
     S32 ownsIgnored;                // 0x44
     ResultMark mark;                // 0x48
 
-    HitQuery(const TypeId& id) : HitQueryEntity(id)
+    HitQuery(const TypeId& id) : CStageEntity(id, 0)
     {
         category |= kLayerQueries;
         ignored = 0;
@@ -295,30 +263,16 @@ public:
 };
 SIZE_CHECK(LineQuery, 0x90);
 
-// OwnedObbShape.
-struct QueryBox : ObbShape {
-    Mtx33 ownRot;       // 0x28
-    Vec3f ownPos;       // 0x4C
-
-    QueryBox()
-    {
-        type = kShapeObb;
-        rot = &ownRot;
-        pos = &ownPos;
-    }
-};
-SIZE_CHECK(QueryBox, 0x58);
-
 // CQueryObb.
 class BoxQuery : public HitQuery {
 public:
-    QueryBox box;       // 0x5C
+    OwnedObbShape box;       // 0x5C
 
     BoxQuery() : HitQuery(kClass_QueryObb[0]) { SetShape(&box); }
     ~BoxQuery();                                                        // 0x801816FC
     virtual int GetStageVolume(StageVolume* out);
     virtual const char* GetTypeName();
-    QueryBox& Box() { return box; }
+    OwnedObbShape& Box() { return box; }
 };
 
 SIZE_CHECK(BoxQuery, 0xB4);
@@ -344,7 +298,7 @@ static inline int Cast(LineQuery& query, RayHit& hit)
 }
 
 // Copies the box and the frame that `from` points to.
-static inline void SetBox(QueryBox& box, const ObbShape& from)
+static inline void SetBox(OwnedObbShape& box, const ObbShape& from)
 {
     box.box.lo = from.box.lo;
     box.box.hi = from.box.hi;
@@ -358,7 +312,7 @@ static inline Vec3f Value(const Vec3f& v) { return Vec3f(v.x, v.y, v.z); }
 // Finds what the weapon hits: first anything inside its box, else the nearest hit of up to three lines. The first line
 // has the length of the blade and lies halfway between the previous and the present one; the others go from the previous
 // and from the present tip to its end. Returns 1 and fills `hit` if there is something. The normal becomes the direction
-// from the present tip to the previous one. An enemy that has phased out is only hit by weapon type 0x54.
+// from the present tip to the previous one. An enemy that has phased out is only hit by the jaguar.
 int MeleeWeapon::TestHit(CActor* owner, RayHit* hit, RingRef<CActor>* ignore)
 {
     IgnoredActors ignored;
@@ -417,7 +371,7 @@ int MeleeWeapon::TestHit(CActor* owner, RayHit* hit, RingRef<CActor>* ignore)
             }
         }
         if (found) {
-            if (def->type != 0x54 && IsType(hit->actor, kClass_Enemy)) {
+            if (def->type != kWeaponJaguar && IsType(hit->actor, kClass_Enemy)) {
                 int phasing = ((CEnemy*)(CActor*)hit->actor)->phasingState;
                 if (phasing == 4 || phasing == 2) found = 0;
             }

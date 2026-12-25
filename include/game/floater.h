@@ -12,6 +12,7 @@
 #include "game/weapons.h"
 
 class CEnemy;
+class CMover;
 struct ControlSurface;
 struct EnemyGroup;
 struct EnemyPiece;
@@ -214,6 +215,8 @@ struct MoverNavigator {
     S32 waypointMoved;              // 0x98, waypoint or the speed changed, turns again
     S32 leadTarget;                 // 0x9C, aims ahead of a target that moves
     S32 cliffCheck;                 // 0xA0, Mover__SetNavigateCliffCheck
+
+    MoverNavigator(CMover* owner);                                          // 0x801F9DC8
 };
 SIZE_CHECK(MoverNavigator, 0xA4);
 OFFSET_CHECK(MoverNavigator, targetAdjust, 0x28);
