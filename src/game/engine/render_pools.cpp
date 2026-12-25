@@ -41,7 +41,7 @@ int MatrixPool__Initialize(int count)
     SList__Init(&gMatrixPool.used, 4);
     PooledMatrix* matrix = gMatrixPool.records;
     for (int i = 0; i < gMatrixPool.count; i++) {
-        matrix->unk_00 = 7;
+        matrix->recordType = 7;
         matrix->unk_01 = 0;
         matrix++;
     }

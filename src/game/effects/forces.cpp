@@ -85,7 +85,7 @@ extern "C" int WindMgr__Initialize(int count)
     gWindMgr.active = (ForceEntry**)MemAlloc(gWindMgr.count * sizeof(ForceEntry*), 8);
     ForceEntry* force = gWindMgr.entries;
     for (int i = 0; i < gWindMgr.count; i++, force++) {
-        force->unk_00 = 2;
+        force->recordType = 2;
         force->type = kForcePoint;
         force->flags = 0;
         force->id = 0;

@@ -101,7 +101,7 @@ struct EffectHandleMgr {
     S32 vertexCount;                // 0x44
     GP(S32) profilerBars;           // 0x48, one quad for each section
     S32 profilerBarCount;           // 0x4C
-    S32 unk_50[40];
+    S32 unk_50[40];                 // only cleared, like unk_F0
     S32 unk_F0;
 
     EffectHandle* Get(unsigned id) { return &entries[id >> 16]; }
@@ -423,7 +423,7 @@ struct TireTrackMgr {
     S32 piecesLeft;                 // 0x14
     U32 serial;                     // 0x18
     RingRef<TireTrackSet> sets;     // 0x1C
-    F32 unk_24;
+    F32 unk_24;                     // 100, 40 in the levels with tracks; never read
     S32 enabled;                    // 0x28
 
     TireTrackMgr();

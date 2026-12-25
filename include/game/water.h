@@ -838,6 +838,7 @@ SIZE_CHECK(LeafCluster, 0x30);
 OFFSET_CHECK(LeafCluster, leaves, 0x20);
 OFFSET_CHECK(LeafCluster, prev, 0x28);
 
+// Nothing makes one, LeafSystem__Clear only deletes them.
 struct LeafSystemEntry {
     char unk_00[0x7C];
     LeafSystemEntry* prev;       // 0x7C
@@ -848,8 +849,8 @@ SIZE_CHECK(LeafSystemEntry, 0x84);
 // Leaves on the ground and in the wind (name as in the recovered function names).
 class LeafSystem {
 public:
-    List<LeafSystemEntry> unk_00;
-    S32 unk_10;
+    List<LeafSystemEntry> entries;
+    S32 unk_10;                  // only cleared, after the entries
     LeafMover movers[8];         // 0x14
     S32 moverCount;              // 0x234
     List<LeafGroup> groups;      // 0x238

@@ -569,7 +569,7 @@ enum {
 
 // Common head of the forces. Each kind has its own data after it. Name after the table of force names.
 struct Force {
-    U8 unk_00;
+    U8 recordType;                  // 2; a PooledMatrix has 7, an Oscillator 8. Never read
     U8 type;                        // 0x01, ForceType
     U16 flags;                      // 0x02
     union {
@@ -672,7 +672,7 @@ OFFSET_CHECK(PointMultiplier, effects, 0x50);
 
 // Entry of the MatrixPool.
 struct PooledMatrix {
-    U8 unk_00;                      // 7
+    U8 recordType;                  // 7, as Force::recordType
     U8 unk_01;
     GP(PooledMatrix) next;          // 0x04
     GP(void) owner;                 // 0x08

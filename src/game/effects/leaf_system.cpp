@@ -23,7 +23,7 @@ static inline LeafInstance* Leaves(LeafCluster* cluster) { return cluster->leave
 
 LeafSystem* gLeafSystem = 0;
 
-LeafSystem::LeafSystem() : unk_00(0), groups(0), clusters(0)
+LeafSystem::LeafSystem() : entries(0), groups(0), clusters(0)
 {
     unk_10 = 0;
     moverCount = 0;
@@ -42,12 +42,12 @@ extern "C" void LeafSystem__Clear(LeafSystem* self)
     while ((cluster = self->clusters.head) != 0) LeafSystem__DestroyCluster(self, cluster);
     LeafGroup* group;
     while ((group = self->groups.head) != 0) LeafSystem__DestroyGroup(self, group);
-    LeafSystemEntry* entry = self->unk_00.head;
+    LeafSystemEntry* entry = self->entries.head;
     self->moverCount = 0;
     while (entry) {
-        self->unk_00.Remove(entry);
+        self->entries.Remove(entry);
         delete entry;
-        entry = self->unk_00.head;
+        entry = self->entries.head;
     }
     self->unk_10 = 0;
 }
