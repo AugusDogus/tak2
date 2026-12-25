@@ -439,6 +439,9 @@ struct WaterRipple {
     F32 fadeInRate, fadeOutRate;
     S32 blendMode;               // 0x98
 
+    WaterRipple(int texture, Vec3f* pos, float life, float angle, float angleVar, float spin, float spinVar, float growTime,
+        float holdTime, float size0, S32 blendMode, float size1, float size2, float fadeInTime, float fadeHoldTime, float alpha0,
+        float alpha1, float alpha2);                                    // 0x803040FC
     ~WaterRipple();
 };
 SIZE_CHECK(WaterRipple, 0x9C);

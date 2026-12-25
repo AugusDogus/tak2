@@ -9724,7 +9724,6 @@ void WaterPoolSurface__SampleHeights(WaterPoolSurface* self);
 void WaterPoolSurface__ResetModels(WaterPoolSurface* self, int rippleCount);
 void WaterPoolSurface__DrawLayers(WaterPoolSurface* self, Instance* inst, Mtx44* mtx);
 void WaterPoolSurface__DrawVisible(WaterPoolSurface* self, Instance* inst, Mtx44* mtx, float distance);
-WaterRipple* WaterRipple__ctor(WaterRipple* self, int texture, Vec3f* pos, float life, float angle, float angleVar, float spin, float spinVar, float growTime, float holdTime, float size0, S32 blendMode, float size1, float size2, float fadeInTime, float fadeHoldTime, float alpha0, float alpha1, float alpha2);
 void WaterRipple__UpdateMatrix(WaterRipple* self);
 void WaterRipple__SetPool(WaterRipple* self, WaterPool* pool);
 void WaterRipple__Step(WaterRipple* self, float dt);

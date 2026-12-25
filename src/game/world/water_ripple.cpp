@@ -19,39 +19,35 @@ static inline void Reset(WaterRipple* self)
 static inline unsigned Largest(unsigned a, unsigned b) { if (a > b) return a; return b; }
 static inline unsigned Smallest(unsigned a, unsigned b) { if (a < b) return a; return b; }
 
-extern "C" {
 // Constructor. `texture` is an index until the ripple gets its pool. Times are in seconds, angles in degrees with a random part of up
 // to angleVar and spinVar. The size goes from size0 to size1 during growTime, stays during holdTime and goes to size2 until the end; the
 // alpha does the same. But Reset clears shrinkRate and the times and rates of the alpha again: the size stays after growTime
 // and the alpha is always alpha0.
-WaterRipple* WaterRipple__ctor(WaterRipple* self, int texture, Vec3f* pos, float life, float angle, float angleVar, float spin, float spinVar,
+WaterRipple::WaterRipple(int texture, Vec3f* pos, float life, float angle, float angleVar, float spin, float spinVar,
                          float growTime, float holdTime, float size0, S32 blendMode, float size1, float size2, float fadeInTime,
                          float fadeHoldTime, float alpha0, float alpha1, float alpha2)
 {
-    self->texture = texture;
-    self->blendMode = blendMode;
-    self->timeLeft = life;
-    self->pool = 0;
-    self->growEnd = life - growTime;
-    self->shrinkStart = life - (holdTime + growTime);
-    self->size = size0;
-    self->growRate = (size1 - size0) / growTime;
-    self->shrinkRate = (size2 - size1) / self->shrinkStart;
-    self->fadeInEnd = life - fadeInTime;
-    self->fadeOutStart = life - (fadeHoldTime + fadeInTime);
-    self->alpha = alpha0;
-    self->fadeInRate = (alpha1 - alpha0) / fadeInTime;
-    self->fadeOutRate = (alpha2 - alpha1) / self->fadeOutStart;
-    Reset(self);
-    self->pos = *pos;
-    self->offset.Set(0.5f, 0.5f, 0.5f);
-    self->angle = angle + RandRange(&gRandom.seed, -angleVar, angleVar);
-    self->spin = spin + RandRange(&gRandom.seed, -spinVar, spinVar);
-    self->angle *= kDegToRad;
-    self->spin *= kDegToRad;
-    return self;
-}
-
+    this->texture = texture;
+    this->blendMode = blendMode;
+    timeLeft = life;
+    pool = 0;
+    growEnd = life - growTime;
+    shrinkStart = life - (holdTime + growTime);
+    size = size0;
+    growRate = (size1 - size0) / growTime;
+    shrinkRate = (size2 - size1) / shrinkStart;
+    fadeInEnd = life - fadeInTime;
+    fadeOutStart = life - (fadeHoldTime + fadeInTime);
+    alpha = alpha0;
+    fadeInRate = (alpha1 - alpha0) / fadeInTime;
+    fadeOutRate = (alpha2 - alpha1) / fadeOutStart;
+    Reset(this);
+    this->pos = *pos;
+    offset.Set(0.5f, 0.5f, 0.5f);
+    this->angle = angle + RandRange(&gRandom.seed, -angleVar, angleVar);
+    this->spin = spin + RandRange(&gRandom.seed, -spinVar, spinVar);
+    this->angle *= kDegToRad;
+    this->spin *= kDegToRad;
 }
 
 WaterRipple::~WaterRipple() {}

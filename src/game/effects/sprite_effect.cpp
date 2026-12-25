@@ -58,7 +58,7 @@ void SpriteEffect__Spawn(SpriteEffect* self, int poolIndex, Vec3f* pos, Vec3f* d
             const Vec3f& m = move;
             at.x = at.x + dx + m.x;
             at.z = at.z + dz + m.z;
-            WaterRipple* ripple = WaterRipple__ctor((WaterRipple*)operator new(sizeof(WaterRipple)), (U16)self->settings->layers[l].TextureIndex, &at,
+            WaterRipple* ripple = new WaterRipple((U16)self->settings->layers[l].TextureIndex, &at,
                 self->settings->layers[l].Duration,
                 self->settings->layers[l].InitialRotation, self->settings->layers[l].InitialRotationRandomness,
                 self->settings->layers[l].RotationSpeed, self->settings->layers[l].RotationSpeedRandomness,
