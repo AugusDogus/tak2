@@ -397,7 +397,7 @@ struct FullScreenMenu {
     virtual int LoadTextures(const char* name);         // slot 2
     virtual void ReleaseTextures();                     // slot 3, 0x802D9788
     virtual void* GetTextures();                        // slot 4, 0x802D9794
-    virtual void RefreshTexture();                      // slot 5, runs every frame, calls PollInput while visible
+    virtual void Update();                      // slot 5, runs every frame, calls PollInput while visible
     virtual void PollInput();                           // slot 6, 0x802D97FC, empty
     virtual void Show();                                // slot 7, 0x802D9814
     virtual void Hide();                                // slot 8, 0x802D9850

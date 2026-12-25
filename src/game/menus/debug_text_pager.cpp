@@ -23,7 +23,7 @@ void FullScreenMenu::ReleaseTextures() { textures = 0; }
 void* FullScreenMenu::GetTextures() { return textures; }
 
 // The update of the menu: polls the input while it is visible.
-void FullScreenMenu::RefreshTexture() {
+void FullScreenMenu::Update() {
     if (IsVisible()) PollInput();
 }
 

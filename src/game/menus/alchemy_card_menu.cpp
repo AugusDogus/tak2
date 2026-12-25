@@ -601,7 +601,7 @@ static inline void EndHelp(AlchemyCardMenu* menu)
 }
 
 // Closes the message or the help text. Returns whether no amounts are being chosen.
-int AlchemyCardMenu::UpdateMessage()
+int AlchemyCardMenu::DismissMessage()
 {
     if (messageShown) {
         if (helpShown) EndHelp(this);

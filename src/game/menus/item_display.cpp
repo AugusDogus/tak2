@@ -94,7 +94,7 @@ static MenuItem* gItemPicture = 0;          // the picture
 extern "C" {
 void ItemDisplay__LoadIcons() { gItemIconTextures = (void*)dblLoad("fluff\\inventoryicons_gcn.dbl", 0, 0); }
 
-void ItemDisplay__LoadCatapultSprites(const char* name) { gMeterTextures = (void*)dblLoad(name, 0, 0); }
+void ItemDisplay__LoadMeterSprites(const char* name) { gMeterTextures = (void*)dblLoad(name, 0, 0); }
 
 // The text for an error of the disc drive.
 const char* GetDiscErrorText(unsigned error) {

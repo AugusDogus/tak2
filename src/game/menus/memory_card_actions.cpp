@@ -144,7 +144,7 @@ void MemoryCardMenu::AskDelete() {
 void MemoryCardMenu::OnDeleteFile() { AskDelete(); }
 
 // Asks the system thread for a hot reset into the menu of the console ("Manage Memory Card") and waits for it.
-void MemoryCardMenu::HardReset() {
+void MemoryCardMenu::ResetToConsoleMenu() {
     CEngine* engine = gEngine;
     S32 message[3];                 // arguments of OSResetSystem: kind, code, force the menu
     message[0] = 1;

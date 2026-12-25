@@ -135,7 +135,7 @@ struct MainMenuBase : FullScreenMenu {
     // vtable 0x80372148
 
     MainMenuBase();                                     // 0x8003DCC8
-    virtual void RefreshTexture();                      // slot 5, 0x8003E428, also draws the list and the hints
+    virtual void Update();                      // slot 5, 0x8003E428, also draws the list and the hints
     virtual void PollInput();                           // slot 6, 0x8003DD84
     virtual void OnUp();                                // slot 21, 0x8003E464
     virtual void OnDown();                              // slot 22, 0x8003E4AC
@@ -168,7 +168,7 @@ struct MainMenu : MainMenuBase {
     // vtable 0x80371FE0
 
     virtual void Setup();                               // slot 1, 0x8003EA88
-    virtual void RefreshTexture();                      // slot 5, 0x800409D8
+    virtual void Update();                      // slot 5, 0x800409D8
     virtual void OnUp();                                // slot 21, 0x800416B8
     virtual void OnDown();                              // slot 22, 0x8004159C
     virtual void OnLeft();                              // slot 23, 0x80041020
@@ -280,7 +280,7 @@ struct MemoryCardMenu : MenuItem {
     virtual void OnFormat();                 // slot 126, 0x80044DF4, kAskFormat, calls AskFormat
     virtual void ConfirmFormat();                       // slot 127, 0x80044E28, kConfirmFormat
     virtual void RefuseFormat();                        // slot 128, 0x80044E80, kRefuseFormat
-    virtual void HardReset();                           // slot 129, 0x800451E4, kManageCard
+    virtual void ResetToConsoleMenu();                           // slot 129, 0x800451E4, kManageCard
     virtual void OnDeleteFile();                 // slot 130, 0x800451B0, kAskDeleteFile, calls AskDelete
     virtual void ConfirmDelete();                       // slot 131, 0x80045514, kConfirmDelete
     virtual void RefuseDelete();                        // slot 132, 0x80045588, kRefuseDelete

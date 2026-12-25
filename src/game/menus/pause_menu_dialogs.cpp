@@ -169,7 +169,7 @@ void PauseMenu::PollInput() {
         // With two players only the one who opened the menu can use it.
         if (alchemy.IsOpen() && (numPlayers != 2 || gGame->menuDevice == i)) {
             if (pad->IsPressed(PADKEY_Y)) {
-                if (alchemy.UpdateMessage()) {
+                if (alchemy.DismissMessage()) {
                     CWorld__ShowAlchemyCards(gWorld, 0);
                     Audio__Pause(gSound, 0);
                     gWorld->hud->messageOpen = 1;
@@ -240,7 +240,7 @@ void PauseMenu::PollInput() {
             if (MenuInput__SelectPressed(i)) list->OnSelect();
         } else if (shopList.isOpen) {
             if (MenuInput__SelectPressed(i)) {
-                CloseShopList();
+                CloseContinueBox();
                 CWorld__SetPaused(gWorld, 0, 0, 1);
             }
         } else if (titleScreen) {

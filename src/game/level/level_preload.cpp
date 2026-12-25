@@ -347,7 +347,7 @@ extern "C" void CWorld__PreloadLevel(CWorld* self) {
     case LEVEL_D_SANDAIR:
     case LEVEL_D_SNOWTRICK:
         gProgressMeterTextures = LoadDatabase("worlds\\d_phnx\\meters.dbl");
-        ItemDisplay__LoadCatapultSprites("fluff\\snowsprites_GCN.dbl");
+        ItemDisplay__LoadMeterSprites("fluff\\snowsprites_GCN.dbl");
         break;
     case LEVEL_PLNTRM1A:
         Preload__ExplodingBarrel();
@@ -605,7 +605,7 @@ extern "C" void CWorld__PreloadLevel(CWorld* self) {
         LoadFile("tables\\WhlType.tbl");
         LoadFile("tables\\WhlSurf.tbd");
         LoadFile("var\\catapult.var");
-        ItemDisplay__LoadCatapultSprites("fluff\\catapultsprites.dbl");
+        ItemDisplay__LoadMeterSprites("fluff\\catapultsprites.dbl");
     }
     if ((gLevels[self->setup->level].flags & LEVEL_DINKY_GAME) && gWorld->setup->level != LEVEL_D_TMPL)
         LoadDatabase("worlds\\d_phnx\\meters.dbl");

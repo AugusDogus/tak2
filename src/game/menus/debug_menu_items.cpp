@@ -40,8 +40,8 @@ void DebugMenu::Hide() {
 
 BaseMenu* DebugMenu::AddItem(const char* label) { return BaseMenu::AddItem(label); }
 
-BaseMenu* DebugMenu::AddLabelItem(const char* label, const char* command) {
-    return BaseMenu::AddLabelItem(label, command);
+BaseMenu* DebugMenu::AddCommandItem(const char* label, const char* command) {
+    return BaseMenu::AddCommandItem(label, command);
 }
 
 // AddCallbackItem with the callback and its first argument swapped.

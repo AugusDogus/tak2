@@ -184,9 +184,9 @@ void MainMenuBase::SelectionChanged() {
     if (list.GetSelected()) OnItemSelected();
 }
 
-// MainMenuBase::RefreshTexture
-void MainMenuBase::RefreshTexture() {
-    FullScreenMenu::RefreshTexture();
+// MainMenuBase::Update
+void MainMenuBase::Update() {
+    FullScreenMenu::Update();
     list.Draw();
     hints.Draw();
 }

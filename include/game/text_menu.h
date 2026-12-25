@@ -72,7 +72,7 @@ struct BaseMenu : EzNode {
     virtual ~BaseMenu();                                // slot 2, 0x802C9548
     virtual void DestroyChildren();                     // slot 18
     virtual BaseMenu* AddItem(const char* label);       // slot 19
-    virtual BaseMenu* AddLabelItem(const char* label, const char* command);     // slot 20
+    virtual BaseMenu* AddCommandItem(const char* label, const char* command);     // slot 20
     virtual BaseMenu* AddCallbackItem(const char* label, MenuCallback f, int callbackArg, int arg);     // slot 21
     virtual BaseMenu* AddFunctionItem(const char* label, MenuFunction f);       // slot 22
     virtual BaseMenu* AddFunctionWithArgItem(const char* label, MenuArgFunction f, int arg);            // slot 23
@@ -180,7 +180,7 @@ struct DebugMenu : GameMenu {
     virtual EzNode* Create();                           // slot 1, 0x802DC360
     virtual ~DebugMenu();                               // slot 2, 0x802CB8F4
     virtual BaseMenu* AddItem(const char* label);       // slot 19, 0x802CBCA0
-    virtual BaseMenu* AddLabelItem(const char* label, const char* command);     // slot 20, 0x802CBCC0
+    virtual BaseMenu* AddCommandItem(const char* label, const char* command);     // slot 20, 0x802CBCC0
     virtual BaseMenu* AddFunctionItem(const char* label, MenuFunction f);       // slot 22, 0x802CBD0C
     virtual BaseMenu* AddFunctionWithArgItem(const char* label, MenuArgFunction f, int arg);            // slot 23, 0x802CBD2C
     virtual BaseMenu* AddMethodItem(const char* label, MenuTarget* o, MenuMethod m);                    // slot 24, 0x802CBD4C

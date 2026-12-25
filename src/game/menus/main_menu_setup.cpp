@@ -267,8 +267,8 @@ void MainMenu::Setup() {
     SelectionChanged();
 }
 
-void MainMenu::RefreshTexture() {
-    MainMenuBase::RefreshTexture();
+void MainMenu::Update() {
+    MainMenuBase::Update();
     cursor.Draw();
     panel.Draw();
 }

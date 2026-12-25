@@ -856,7 +856,7 @@ address	name	origin	evidence
 8003DD60	MainMenuBase__AddItem	descriptive	member of that name
 8003DD84	MainMenuBase__PollInput	descriptive	member of that name
 8003E378	MainMenuBase__SelectionChanged	descriptive	member of that name
-8003E428	MainMenuBase__RefreshTexture	descriptive	Override of slot 5 of DebugTextPager: calls the base, then draws the list and the button hints. Kept extern "C" in the file.
+8003E428	MainMenuBase__Update	descriptive	slot 5: calls the base, then draws the list and the button hints
 8003E464	MainMenuBase__OnUp	descriptive	member of that name
 8003E4AC	MainMenuBase__OnDown	descriptive	member of that name
 8003E4F4	MainMenuBase__OnSelect	descriptive	member of that name
@@ -869,7 +869,7 @@ address	name	origin	evidence
 8003E6D4	MainMenuBase__OnShow	descriptive	member of that name
 8003E8A4	MainMenuBase__OnHide	descriptive	member of that name
 8003EA88	MainMenu__Setup	descriptive	Slot 1 of MainMenu: builds background, entries and button hints for gGame->menuScreen. Kept extern "C" in the file.
-800409D8	MainMenu__Update	descriptive	override of slot 5, MainMenu__RefreshTexture if that slot keeps its name
+800409D8	MainMenu__Update	descriptive	slot 5: calls the base, then draws the cursor and the panel
 80040A18	MainMenu__OnCancel	descriptive	member of that name
 80040AEC	MainMenu__OnRight	descriptive	member of that name
 80041020	MainMenu__OnLeft	descriptive	member of that name
@@ -915,7 +915,7 @@ address	name	origin	evidence
 80044E80	MemoryCardMenu__RefuseFormat	descriptive	result 0x204, closes the dialog and starts the first action
 80044ED8	MemoryCardMenu__AskDelete	descriptive	builds the dialog Do you really want to delete Game %d?
 800451B0	MemoryCardMenu__OnDeleteFile	descriptive	slot 130, result 0x214 of the entry Delete File, calls AskDelete
-800451E4	MemoryCardMenu__HardReset	descriptive	result 0x205, entry Manage Memory Card: posts a reset (1, 0, 1) and loops forever
+800451E4	MemoryCardMenu__ResetToConsoleMenu	descriptive	result 0x205, entry Manage Memory Card: requests a hot reset with the menu of the console forced (1, 0, 1) and loops forever
 80045214	MemoryCardMenu__ConfirmOverwrite	descriptive	result 0x208, marks the picked slot invalid and starts the save action
 800452AC	MemoryCardMenu__RefuseOverwrite	descriptive	result 0x209, reopens the list of games
 80045304	MemoryCardMenu__ConfirmNewSave	descriptive	result 0x215, marks the current slot invalid and starts the save action
@@ -942,14 +942,14 @@ address	name	origin	evidence
 8004671C	MemoryCardMenu__RunTask	descriptive	body of the task started by StartAction, runs the action of the menu that owns the task
 800467F0	MemoryCardMenu__OnTaskExit	descriptive	exit callback of the task, clears MemoryCardMenu::task
 80046824	LoadGameMenu__SetupCardStatus	descriptive	slot 113, text and entries for each card error
-80046F68	LoadGameMenu__ScanCard	descriptive	slot 142, first action: mounts the card, scans the save slots, shows the list
+80046F68	LoadGameMenu__CheckCard	descriptive	slot 142, first action: mounts the card, scans the save slots, shows the list
 800471C8	LoadGameMenu__UsePickedGame	descriptive	slot 144, selects the picked slot, then loads it or asks before replacing it
 800473D4	LoadGameMenu__LoadGame	descriptive	slot 148, loads the save and reports success or failure
 80047658	LoadGameMenu__Leave	descriptive	slot 123, override of MemoryCardMenu::Leave
 800476C8	LoadGameMenu__DescribeGame	descriptive	slot 140, runs when another entry of the list gets the focus; shows level, time and date of that save
 80047B48	SaveGameMenu__CheckCard	descriptive	slot 142, first task action: mounts the card, scans the slots, opens the list, or starts the save action when autosaving
-80047EC0	SaveGameMenu__SaveGame	descriptive	slot 147, task action: checks the space, writes the save, reports success or failure
-80048440	SaveGameMenu__AskSave	descriptive	slot 144, builds the Yes/No question 'save over Game N' or 'save in Game N'
+80047EC0	SaveGameMenu__WriteGame	descriptive	slot 147, task action: checks the space, writes the save, reports success or failure
+80048440	SaveGameMenu__UsePickedGame	descriptive	slot 144, builds the Yes/No question 'save over Game N' or 'save in Game N'
 80048890	SaveGameMenu__Leave	descriptive	slot 123 override: calls the base Leave, stops the task, requests the level change
 8004891C	SaveGameMenu__DescribeGame	descriptive	slot 140, same as LoadGameMenu's, with the text for an empty location
 80048D04	SaveGameMenu__ShowSaveError	descriptive	slot 150, shows the card status, for error 14 the text 'Save Failed!'
@@ -1009,7 +1009,7 @@ address	name	origin	evidence
 8004F2A0	DinkyTemple__OnButtonY	descriptive	name of the method in the source
 8004F2DC	DinkyTemple__OnButtonX	descriptive	name of the method in the source
 8004F318	ItemDisplay__LoadIcons	descriptive	Loads fluff\inventoryicons_gcn.dbl into lbl_80404EA0
-8004F34C	ItemDisplay__LoadCatapultSprites	descriptive	Loads the database given by name; the only caller passes fluff\catapultsprites.dbl
+8004F34C	ItemDisplay__LoadMeterSprites	descriptive	loads the database given by name into gMeterTextures: snowsprites_GCN.dbl for the board, catapultsprites.dbl for the catapult
 8004F378	GetDiscErrorText	descriptive	Returns the message for a disc drive error (cover open, wrong or no disc, read error)
 8004F3D0	ItemDisplay__ScreenX	descriptive	x * 640, the player argument is not used
 8004F3E0	ItemDisplay__ScreenY	descriptive	y * 448, the player argument is not used
@@ -1133,7 +1133,7 @@ address	name	origin	evidence
 80058670	PauseMenu__Shutdown	descriptive	PauseMenu::Shutdown
 800586EC	PauseMenu__OpenTitleScreen	descriptive	PauseMenu::OpenTitleScreen
 80058790	PauseMenu__CloseTitleScreen	descriptive	PauseMenu::CloseTitleScreen
-800587E8	PauseMenu__CloseShopList	descriptive	PauseMenu::CloseShopList
+800587E8	PauseMenu__CloseContinueBox	descriptive	slot 116: closes the box with the hint "Continue", which nothing opens
 80058818	PauseMenu__Setup	descriptive	Slot 101 of PauseMenu: loads the textures, adds the child items and styles the shop list
 80058C14	PauseMenu__Draw	descriptive	Slot 6 of PauseMenu: calls slot 3 of the first menu page in the main menu level, then draws the item tree
 80058C80	DebugOverlay__dtor	descriptive	Destructor, slot 0 of DebugOverlay__vtable
@@ -1232,7 +1232,7 @@ address	name	origin	evidence
 80061688	AlchemyCardMenu__FindCollectedCards	descriptive	marks every card whose bit is in the inventory as found
 8006172C	AlchemyCardMenu__UpdateMixedCards	descriptive	a card is mixed if its reward is unlocked
 80061884	AlchemyCardMenu__Setup	descriptive	lays out the whole screen, slot 101
-80062A14	AlchemyCardMenu__UpdateMessage	descriptive	closes message or help, returns whether no amounts are being chosen
+80062A14	AlchemyCardMenu__DismissMessage	descriptive	closes the message or the help, returns whether no amounts are being chosen
 80062AE8	AlchemyCardMenu__Refresh	descriptive	writes all numbers and texts
 80063098	AlchemyCardMenu__IsOpen	descriptive	returns isOpen
 800630A0	AlchemyCardMenu__LoadTextures	descriptive	releases and loads the texture database
@@ -3829,7 +3829,7 @@ address	name	origin	evidence
 8017D510	AvatarRoamGuardian__Save	descriptive	slot 26
 8017D588	UnusedStatusScreen__Reset	descriptive	slot 5
 8017D638	UnusedStatusScreen__DrawSelf	descriptive	slot 7
-8017D840	UnusedStatusScreen__Setup	descriptive	slot 94, end of Init: images, positions, pivots and text settings
+8017D840	UnusedStatusScreen__OnInit	descriptive	slot 94, end of Init: images, positions, pivots and text settings
 8017DF30	WheelSurfaceGrid__ctor	descriptive	constructor of RecordTable<WheelSurface>, vtable 80366570
 8017DF64	WheelSurfaceGrid__dtor	descriptive	its destructor
 8017E068	WheelSurfaceGrid__OnChanged	descriptive	empty RecordTable slot 11, called by every Refresh
@@ -8576,7 +8576,7 @@ address	name	origin	evidence
 802C95DC	BaseMenu__DestroyChildren	descriptive, from dbzsagas-decomp (same engine)	
 802C9634	BaseMenu__AddItem	descriptive, from dbzsagas-decomp (same engine)	
 802C96DC	BaseMenu__AddCallbackItem	descriptive, from dbzsagas-decomp (same engine)	
-802C9754	BaseMenu__AddLabelItem	descriptive, from dbzsagas-decomp (same engine)	
+802C9754	BaseMenu__AddCommandItem	descriptive	slot 20: AddItem, then SetCommand on the new entry, as the other Add functions call their setters
 802C97BC	BaseMenu__AddFunctionItem	descriptive, from dbzsagas-decomp (same engine)	
 802C9824	BaseMenu__AddFunctionWithArgItem	descriptive, from dbzsagas-decomp (same engine)	
 802C9894	BaseMenu__AddMethodItem	descriptive	AddItem, then SetMethod(object, method)
@@ -8634,7 +8634,7 @@ address	name	origin	evidence
 802CBC38	DebugMenu__Cancel	descriptive	overrides slot 47: calls the base version (which calls FocusParent) and ends editing; the name Cancel is a guess from its place after Confirm
 802CBC6C	DebugMenu__Hide	descriptive	overrides slot 64: GameMenu::Hide, then ends editing
 802CBCA0	DebugMenu__AddItem	descriptive	overrides slot 19, forwards to BaseMenu__AddItem
-802CBCC0	DebugMenu__AddLabelItem	descriptive	overrides slot 20, forwards to BaseMenu__AddLabelItem
+802CBCC0	DebugMenu__AddCommandItem	descriptive	overrides slot 20, forwards to BaseMenu__AddCommandItem
 802CBCE0	DebugMenu__AddCallbackItem	descriptive	slot 65, forwards to BaseMenu__AddCallbackItem with two arguments swapped
 802CBD0C	DebugMenu__AddFunctionItem	descriptive	overrides slot 22, forwards to BaseMenu__AddFunctionItem
 802CBD2C	DebugMenu__AddFunctionWithArgItem	descriptive	overrides slot 23, forwards to BaseMenu__AddFunctionWithArgItem
@@ -8838,7 +8838,7 @@ address	name	origin	evidence
 802D30B4	CMenuItem__GetOffset	descriptive	returns props.offset through two pointers
 802D30C8	CMenuItem__SetScale	descriptive	stores props.scale
 802D30D4	CMenuItem__UseImageSize	descriptive	width and height from imageWidth and imageHeight
-802D3130	CMenuItem__SetWidthAndHeight	descriptive	calls SetWidth and SetHeight; this is the real SetSize, but CMenuItem_SetSize is taken by 802D309C, which sets the pivot
+802D3130	CMenuItem__SetSize	descriptive	slot 15: calls SetWidth and SetHeight
 802D3198	CMenuItem__SetWidth	descriptive	stores props.width
 802D31A0	CMenuItem__SetHeight	descriptive	stores props.height
 802D31A8	CMenuItem__AddSize	descriptive	SetSize(width + w, height + h)
@@ -9012,10 +9012,10 @@ address	name	origin	evidence
 802D96B4	FullScreenMenu__ctor	descriptive	its class is now FullScreenMenu
 802D96D0	FullScreenMenu__dtor	descriptive	its class is now FullScreenMenu
 802D971C	FullScreenMenu__Setup	descriptive	its class is now FullScreenMenu
-802D9720	FullScreenMenu__LoadResource	descriptive	its class is now FullScreenMenu
-802D9788	FullScreenMenu__ReleaseResource	descriptive	its class is now FullScreenMenu
-802D9794	FullScreenMenu__GetResource	descriptive	its class is now FullScreenMenu
-802D979C	FullScreenMenu__RefreshTexture	descriptive	its class is now FullScreenMenu
+802D9720	FullScreenMenu__LoadTextures	descriptive	slot 2: dblLoad into textures, returns whether that worked
+802D9788	FullScreenMenu__ReleaseTextures	descriptive	slot 3: textures = 0, nothing is freed
+802D9794	FullScreenMenu__GetTextures	descriptive	slot 4: returns textures
+802D979C	FullScreenMenu__Update	descriptive	slot 5, called every frame: polls the input while the menu is visible
 802D97FC	FullScreenMenu__PollInput	descriptive	its class is now FullScreenMenu
 802D9800	FullScreenMenu__IsVisible	descriptive	its class is now FullScreenMenu
 802D9808	FullScreenMenu__IsHidden	descriptive	its class is now FullScreenMenu
@@ -9084,8 +9084,8 @@ address	name	origin	evidence
 802DC360	DebugMenu__Create	descriptive	Slot 1 of DebugMenu__vtable, returns new DebugMenu
 802DC388	ItemSelectorEntry__dtor	descriptive	Slot 2 of vtable 80386CF8, destroys icon and text
 802DC3D8	MenuListEntry__dtor	descriptive	Slot 2 of vtable 80386770, destroys the two icons and the text
-802DC45C	MenuList__SetCallbackArg	descriptive	Slot 136, stores callbackArg
-802DC468	MenuList__GetCallbackArg	descriptive	Slot 137, returns callbackArg
+802DC45C	MenuList__SetUserData	descriptive	slot 136: stores userData, which the callback does not get
+802DC468	MenuList__GetUserData	descriptive	slot 137: returns userData
 802DC474	MessagePanel__dtor	descriptive	Slot 0 of vtable 80385E90, destroys button and message, then the MenuPanel
 802DC4E0	TextPanel__dtor	descriptive	Slot 0 of vtable 80385AC8, destroys 4 buttons and 8 texts, then the MenuPanel
 802DC59C	TextEffect__dtor	descriptive	Slot 0 of vtable 80389A38

@@ -88,7 +88,7 @@ struct AlchemyCardMenu : MenuItem {
     void NumberCards();                                 // 0x80061500
     void FindSelectedCard();                            // 0x80061614
     void UpdateMixedCards();                            // 0x8006172C
-    int UpdateMessage();                                // 0x80062A14
+    int DismissMessage();                                // 0x80062A14
     void Refresh();                                     // 0x80062AE8
     void PrevIngredient();                              // 0x800632B4
     void NextIngredient();                              // 0x80063320
@@ -270,7 +270,7 @@ struct PauseMenu : MenuScreen {
     virtual void CloseMessage();                        // slot 113, 0x8005CB90
     virtual void PollInput();                           // slot 114, 0x8005B448
     virtual void ShowAutosaveDisabled();                // slot 115, 0x8005B1D4
-    virtual void CloseShopList();                       // slot 116, 0x800587E8
+    virtual void CloseContinueBox();                       // slot 116, 0x800587E8
     virtual void OpenPauseList();                       // slot 117, 0x8005CAEC
     virtual void ClosePauseList();                      // slot 118, 0x8005CB5C
     virtual void UpdateStatusDisplay();                       // slot 119, 0x8005A264

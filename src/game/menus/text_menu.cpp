@@ -50,7 +50,7 @@ BaseMenu* BaseMenu::AddCallbackItem(const char* label, MenuCallback f, int callb
     return item;
 }
 
-BaseMenu* BaseMenu::AddLabelItem(const char* label, const char* command) {
+BaseMenu* BaseMenu::AddCommandItem(const char* label, const char* command) {
     BaseMenu* item = AddItem(label);
     if (item) item->SetCommand(command);
     return item;

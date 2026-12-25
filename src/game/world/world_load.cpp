@@ -530,7 +530,7 @@ void CWorld__DrawMenus(CWorld* self) {
     else UiAnimator__SetMinLayer(-1);
     self->loadMenu->Draw();
     self->saveMenu->Draw();
-    if (self->mainMenu) self->mainMenu->RefreshTexture();
+    if (self->mainMenu) self->mainMenu->Update();
     self->hud->alchemy.CountMessageDown(gTime.delta * 0.001f);
     Menus__AfterDraw();
 }

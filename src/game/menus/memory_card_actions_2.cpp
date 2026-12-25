@@ -240,7 +240,7 @@ extern "C" void MemoryCardMenu__OnResult(int result, void* arg) {
     case kAskFormat: menu->OnFormat(); break;
     case kConfirmFormat: menu->ConfirmFormat(); break;
     case kRefuseFormat: menu->RefuseFormat(); break;
-    case kManageCard: menu->HardReset(); break;
+    case kManageCard: menu->ResetToConsoleMenu(); break;
     case kShowGames: menu->ShowGames(); break;
     }
     if (menu->games.IsOpen()) {
