@@ -17,58 +17,58 @@ PickGameMenu::PickGameMenu() {
     description.frame.AddChild(&descriptionHints);
 }
 
-// PickGameMenu::Setup. The last argument is not used. As a member it would put the vtable and a copy of the destructor into this file.
-extern "C" void PickGameMenu__Setup(PickGameMenu* self, int withNewGame, int) {
-    self->LoadTextures("shell\\gadgets.dbl");
-    self->Init(self->GetTextures(), kGadgetPanel, 0, 1, 1);
-    self->SetTitleStyle(56.0f, -4.0f, 0.5f);
-    self->SetTitleShadow(1, 0xFF, 2, 2);
-    self->SetSize(GetScreenWidthF() * 0.7f, GetScreenHeightF() * 0.62f);
-    self->Open(0.75f, 0);
-    self->SetIdleAnimation(1);
-    self->SetTitleColor(0.82f, 0.48f, 0.14f, 1.0f);
-    self->SetColor(0.0f, 0.0f, 0.0f, 0.0f);
-    self->backFrame.SetColor(1.0f, 1.0f, 1.0f, 1.0f);
-    self->SetMargins(0.0f, 0.0f, 0.0f, 40.0f);
-    self->SetLayer(0x6000);
-    self->hints.SetHint(0, "Move", self->GetTextures(), kGadgetStick);
-    self->hints.SetHint(1, "Select", self->GetTextures(), kGadgetSelect);
-    if (gCardJustFormatted == 0) self->hints.SetHint(2, "Back", self->GetTextures(), kGadgetBack);
-    self->hints.SetHint(3, "Delete", self->GetTextures(), kGadgetY);
-    self->hints.SetScale(1.0f, 1.25f);
-    self->hints.SetLabelStyles(28.0f, -4.0f, 0.0f);
+// The last argument is not used.
+void PickGameMenu::Setup(int withNewGame, int) {
+    LoadTextures("shell\\gadgets.dbl");
+    Init(GetTextures(), kGadgetPanel, 0, 1, 1);
+    SetTitleStyle(56.0f, -4.0f, 0.5f);
+    SetTitleShadow(1, 0xFF, 2, 2);
+    SetSize(GetScreenWidthF() * 0.7f, GetScreenHeightF() * 0.62f);
+    Open(0.75f, 0);
+    SetIdleAnimation(1);
+    SetTitleColor(0.82f, 0.48f, 0.14f, 1.0f);
+    SetColor(0.0f, 0.0f, 0.0f, 0.0f);
+    backFrame.SetColor(1.0f, 1.0f, 1.0f, 1.0f);
+    SetMargins(0.0f, 0.0f, 0.0f, 40.0f);
+    SetLayer(0x6000);
+    hints.SetHint(0, "Move", GetTextures(), kGadgetStick);
+    hints.SetHint(1, "Select", GetTextures(), kGadgetSelect);
+    if (gCardJustFormatted == 0) hints.SetHint(2, "Back", GetTextures(), kGadgetBack);
+    hints.SetHint(3, "Delete", GetTextures(), kGadgetY);
+    hints.SetScale(1.0f, 1.25f);
+    hints.SetLabelStyles(28.0f, -4.0f, 0.0f);
 
-    self->games.Reset();
-    self->games.SetMargins(16.0f, 16.0f, 16.0f, 16.0f);
-    self->games.SetPos(self->props.width * 0.2f, self->props.height * 0.58f);
-    self->games.SetSize(self->props.width * 0.3f, self->props.height * 0.7f);
-    self->games.SetEntryStyle(32.0f, -4.0f, 0.0f);
-    self->games.SetEntryShadow(0, 0xFF, 2, 2);
-    self->games.SetSelectedScale(1.0f, 1.0f);
-    self->games.SetEntryColor(0.87f, 0.66f, 0.24f, 1.0f);
-    self->games.SetSelectedColor(0.91f, 0.79f, 0.55f, 1.0f);
-    self->games.SetTitle("Pick a Game");
-    self->games.SetTitleStyle(40.0f, -4.0f, 0.5f);
-    self->games.SetTitleShadow(1, 0xFF, 2, 2);
-    self->games.SetTitleColor(0.82f, 0.48f, 0.14f, 1.0f);
-    if (withNewGame) self->games.AddItem("New Game", kNewGame);
-    self->games.AddItem("Game 1", kGame1);
-    self->games.AddItem("Game 2", kGame2);
-    self->games.AddItem("Game 3", kGame3);
-    self->games.SelectItem(kGame1);
-    self->games.Open(0.0f, 0);
+    games.Reset();
+    games.SetMargins(16.0f, 16.0f, 16.0f, 16.0f);
+    games.SetPos(props.width * 0.2f, props.height * 0.58f);
+    games.SetSize(props.width * 0.3f, props.height * 0.7f);
+    games.SetEntryStyle(32.0f, -4.0f, 0.0f);
+    games.SetEntryShadow(0, 0xFF, 2, 2);
+    games.SetSelectedScale(1.0f, 1.0f);
+    games.SetEntryColor(0.87f, 0.66f, 0.24f, 1.0f);
+    games.SetSelectedColor(0.91f, 0.79f, 0.55f, 1.0f);
+    games.SetTitle("Pick a Game");
+    games.SetTitleStyle(40.0f, -4.0f, 0.5f);
+    games.SetTitleShadow(1, 0xFF, 2, 2);
+    games.SetTitleColor(0.82f, 0.48f, 0.14f, 1.0f);
+    if (withNewGame) games.AddItem("New Game", kNewGame);
+    games.AddItem("Game 1", kGame1);
+    games.AddItem("Game 2", kGame2);
+    games.AddItem("Game 3", kGame3);
+    games.SelectItem(kGame1);
+    games.Open(0.0f, 0);
 
-    self->description.Reset();
-    self->description.SetMargins(16.0f, 16.0f, 16.0f, 16.0f);
-    self->description.SetPos(self->props.width * 0.65f, self->props.height * 0.58f);
-    self->description.SetSize(self->props.width * 0.6f, self->props.height * 0.7f);
-    self->description.SetTitleStyle(40.0f, -4.0f, 0.5f);
-    self->description.SetTitleColor(0.82f, 0.48f, 0.14f, 1.0f);
-    self->description.SetMessageColor(1.0f, 0.75f, 0.3f, 1.0f);
-    self->description.SetMessageStyle(32.0f, -4.0f, 0.5f);
-    self->description.SetMessageShadow(1, 0xFF, 2, 2);
-    self->description.Open(0.0f, 0);
-    self->description.message.SetWrapWidth(self->props.width * 0.6f);
+    description.Reset();
+    description.SetMargins(16.0f, 16.0f, 16.0f, 16.0f);
+    description.SetPos(props.width * 0.65f, props.height * 0.58f);
+    description.SetSize(props.width * 0.6f, props.height * 0.7f);
+    description.SetTitleStyle(40.0f, -4.0f, 0.5f);
+    description.SetTitleColor(0.82f, 0.48f, 0.14f, 1.0f);
+    description.SetMessageColor(1.0f, 0.75f, 0.3f, 1.0f);
+    description.SetMessageStyle(32.0f, -4.0f, 0.5f);
+    description.SetMessageShadow(1, 0xFF, 2, 2);
+    description.Open(0.0f, 0);
+    description.message.SetWrapWidth(props.width * 0.6f);
     Sfx__Play2D("menu_fade2", 1.0f, 0, 0.0f);
 }
 

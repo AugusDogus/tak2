@@ -4,6 +4,8 @@
 #include "game/text.h"
 #include "game/inline/helpers.h"
 
+// The compiler writes these in the whole unit.
+#ifndef WHOLE_UNIT
 // ---- Main menu ----
 
 // Destructor of MainMenuItem.
@@ -77,6 +79,8 @@ extern "C" void MemoryCardBootCheck__dtor(MemoryCardBootCheck* self, int flags)
     Destroy(self->background);
     MemoryCardMenu__Destroy(self, flags);
 }
+
+#endif
 
 // ---- Screens of a level ----
 

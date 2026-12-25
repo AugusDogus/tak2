@@ -60,7 +60,13 @@ extern "C" void UnusedStatusScreen__dtor(UnusedStatusScreen* self, int flags)
 // Whether v is within tolerance of 0.
 extern "C" int IsNearZero(float v, float tolerance) { return Abs(v) < tolerance; }
 
-AppState::~AppState() {}
+#ifndef WHOLE_UNIT
+extern "C" void AppState__dtor(AppState* self, int flags)
+{
+    self->AppState::~AppState();
+    if (flags & 1) operator delete(self);
+}
+#endif
 
 // The numbers of a TextItem from lineHeight to indent, which are copied as a whole.
 struct TextStyle {

@@ -11,27 +11,26 @@ typedef MemoryCardMenu::Action CardAction;
 // Blocks on the card that a save into the slot needs.
 static inline int BlocksOfSlot(int slot) { return SaveGame__GetSlotBlocks(gGame->saveGame, slot); }
 
-// MemoryCardBootCheck::Setup. As a member it would put the vtable and a copy of the destructor into this file.
-extern "C" void MemoryCardBootCheck__Setup(MemoryCardBootCheck* menu) {
-    MemoryCardMenu__Setup(menu);
-    menu->AddChild(&menu->background);
-    menu->AddChild(&menu->title);
-    menu->background.Init(menu->GetTextures(), kNoImage, 0, 1, 1);
+void MemoryCardBootCheck::Setup() {
+    MemoryCardMenu::Setup();
+    AddChild(&background);
+    AddChild(&title);
+    background.Init(GetTextures(), kNoImage, 0, 1, 1);
     float width = GetScreenWidthF();
-    menu->background.SetSize(width, GetScreenHeightF());
-    menu->background.SetColor(0.0f, 0.0f, 0.0f, 0.0f);
-    menu->background.SetLayer(-150);
-    menu->title.SetScreenPos(0.5f, 0.5f);
-    menu->title.SetLineHeight(34.0f);
-    menu->title.SetSpacing(-4.0f);
-    menu->title.SetLineGap(-8.0f);
-    menu->title.SetPivot(0.5f, 0.5f);
+    background.SetSize(width, GetScreenHeightF());
+    background.SetColor(0.0f, 0.0f, 0.0f, 0.0f);
+    background.SetLayer(-150);
+    title.SetScreenPos(0.5f, 0.5f);
+    title.SetLineHeight(34.0f);
+    title.SetSpacing(-4.0f);
+    title.SetLineGap(-8.0f);
+    title.SetPivot(0.5f, 0.5f);
     float maxWidth = GetScreenWidthF() * 0.85f;
-    menu->title.SetMaxSize(maxWidth, GetScreenHeightF() * 0.85f);
-    menu->title.SetWrapWidth(GetScreenWidthF() * 0.85f);
-    menu->title.SetJustify(0.5f);
-    menu->title.EnsureAnimSet(0);
-    menu->done = 0;
+    title.SetMaxSize(maxWidth, GetScreenHeightF() * 0.85f);
+    title.SetWrapWidth(GetScreenWidthF() * 0.85f);
+    title.SetJustify(0.5f);
+    title.EnsureAnimSet(0);
+    done = 0;
     for (unsigned int i = 0; i < gInput->GetNumDevices(); i++) gInput->GetDevice(i)->stickIsDpad = 1;
 }
 

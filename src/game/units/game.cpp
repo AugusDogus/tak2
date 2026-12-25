@@ -1,3 +1,6 @@
+// The classes of the first headers, in the order in which the original defines them: that of the vtables, backwards
+#include "game/game_mgr.h"
+#include "game/menu.h"
 #include "game/inline/game.h"
 
 #include "game/level/cutscene_commands.cpp"

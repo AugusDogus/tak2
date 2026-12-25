@@ -13,126 +13,126 @@ int SaveGame_GetBlocks(SaveGame* save, int slot) asm("SaveGame__GetSlotBlocks");
 
 static inline PauseMenu* GetHud() { return gWorld->hud; }
 
-// LoadGameMenu::SetupCardStatus: text and entries of the message about the state of the card. For a new adventure
-// (CWorld::isNewAdventure) the player can go on without a save, otherwise the screen is left. As a member it would put the vtable and a copy of the destructor into this file.
-extern "C" void LoadGameMenu__SetupCardStatus(LoadGameMenu* menu, int status) {
+// Text and entries of the message about the state of the card. For a new adventure
+// (CWorld::isNewAdventure) the player can go on without a save, otherwise the screen is left.
+void LoadGameMenu::SetupCardStatus(int status) {
     int blocks = SaveGame_GetBlocks(gGame->saveGame, gGame->saveGame->slot);
     int allBlocks = SaveGame_GetBlocks(gGame->saveGame, 0) + SaveGame_GetBlocks(gGame->saveGame, 1)
                   + SaveGame_GetBlocks(gGame->saveGame, 2);
-    menu->MemoryCardMenu::SetupCardStatus(status);
+    MemoryCardMenu::SetupCardStatus(status);
     switch (status) {
     case CARD_WRONG_DEVICE:
-        menu->errorList.ClearItems();
-        menu->errorList.ShowHighlight(1);
-        menu->errorList.SetTitle("Attention");
-        menu->errorList.SetMessage("Wrong Device in Slot A. Please insert a Memory Card.");
-        if (gWorld->isNewAdventure) menu->errorList.AddItem("Continue Without Save", kStartWithoutSave);
-        else menu->errorList.AddItem("Continue Without Save", kCancelMenuId);
-        menu->errorList.AddItem("Retry", kRetry);
-        menu->errorList.SelectItem(kRetry);
+        errorList.ClearItems();
+        errorList.ShowHighlight(1);
+        errorList.SetTitle("Attention");
+        errorList.SetMessage("Wrong Device in Slot A. Please insert a Memory Card.");
+        if (gWorld->isNewAdventure) errorList.AddItem("Continue Without Save", kStartWithoutSave);
+        else errorList.AddItem("Continue Without Save", kCancelMenuId);
+        errorList.AddItem("Retry", kRetry);
+        errorList.SelectItem(kRetry);
         break;
     case CARD_NO_FILE:
-        menu->errorList.ClearItems();
-        menu->errorList.ShowHighlight(1);
-        menu->errorList.SetTitle("File Not Found");
-        menu->errorList.SetMessage("The Memory Card in Slot A does not have a Tak 2: The Staff of Dreams save game file.");
-        if (gWorld->isNewAdventure) menu->errorList.AddItem("Continue Without Save", kStartWithoutSave);
-        else menu->errorList.AddItem("Continue Without Loading", kCancelMenuId);
-        menu->errorList.AddItem("Retry", kRetry);
-        menu->errorList.SelectItem(kRetry);
+        errorList.ClearItems();
+        errorList.ShowHighlight(1);
+        errorList.SetTitle("File Not Found");
+        errorList.SetMessage("The Memory Card in Slot A does not have a Tak 2: The Staff of Dreams save game file.");
+        if (gWorld->isNewAdventure) errorList.AddItem("Continue Without Save", kStartWithoutSave);
+        else errorList.AddItem("Continue Without Loading", kCancelMenuId);
+        errorList.AddItem("Retry", kRetry);
+        errorList.SelectItem(kRetry);
         break;
     case CARD_NO_CARD:
         if (!gWorld->isNewAdventure) {
-            menu->errorList.ClearItems();
-            menu->errorList.ShowHighlight(1);
-            menu->errorList.SetTitle("Load Game");
-            menu->errorList.SetMessage("No Memory Card found in Slot A.\nDo you wish to retry?");
-            menu->errorList.AddItem("Continue Without Save", kCancelMenuId);
-            menu->errorList.AddItem("Retry", kRetry);
-            menu->errorList.SelectItem(kRetry);
+            errorList.ClearItems();
+            errorList.ShowHighlight(1);
+            errorList.SetTitle("Load Game");
+            errorList.SetMessage("No Memory Card found in Slot A.\nDo you wish to retry?");
+            errorList.AddItem("Continue Without Save", kCancelMenuId);
+            errorList.AddItem("Retry", kRetry);
+            errorList.SelectItem(kRetry);
         } else {
-            menu->errorList.ClearItems();
-            menu->errorList.ShowHighlight(1);
+            errorList.ClearItems();
+            errorList.ShowHighlight(1);
             blocks = SaveGame_GetBlocks(gGame->saveGame, 0);
-            menu->errorList.SetMessage(CMenuItem__Printf("No Memory Card found in Slot A.", blocks, allBlocks));
-            menu->errorList.frame.HideTitleBar();
-            menu->errorList.SetTitle("Problem Detected");
+            errorList.SetMessage(CMenuItem__Printf("No Memory Card found in Slot A.", blocks, allBlocks));
+            errorList.frame.HideTitleBar();
+            errorList.SetTitle("Problem Detected");
             float width = GetScreenWidthF() * 0.7f;
             float height = GetScreenHeightF() * 0.61f;
-            menu->errorList.SetSize(width, height);
-            menu->errorList.AddItem("Continue Without Save", kStartWithoutSave);
-            menu->errorList.AddItem("Retry", kRetry);
-            menu->errorList.SelectItem(kRetry);
+            errorList.SetSize(width, height);
+            errorList.AddItem("Continue Without Save", kStartWithoutSave);
+            errorList.AddItem("Retry", kRetry);
+            errorList.SelectItem(kRetry);
         }
         break;
     case CARD_BROKEN:
     case CARD_WRONG_ENCODING:
-        menu->errorList.ClearItems();
-        menu->errorList.ShowHighlight(1);
-        menu->errorList.SetTitle("Format Now?");
-        menu->errorList.SetMessage("The Memory Card in Slot A is corrupted and needs to be formatted. Do you want to format?");
-        menu->cardFormatted = 1;
-        menu->errorList.AddItem("Format Memory Card", kAskFormat);
-        menu->errorList.AddItem("Retry", kRetry);
+        errorList.ClearItems();
+        errorList.ShowHighlight(1);
+        errorList.SetTitle("Format Now?");
+        errorList.SetMessage("The Memory Card in Slot A is corrupted and needs to be formatted. Do you want to format?");
+        cardFormatted = 1;
+        errorList.AddItem("Format Memory Card", kAskFormat);
+        errorList.AddItem("Retry", kRetry);
         if (gWorld->isNewAdventure) {
-            menu->errorList.AddItem("Continue Without Save", kStartWithoutSave);
-            menu->errorList.SelectItem(kStartWithoutSave);
+            errorList.AddItem("Continue Without Save", kStartWithoutSave);
+            errorList.SelectItem(kStartWithoutSave);
         } else {
-            menu->errorList.AddItem("Continue Without Save", kCancelMenuId);
-            menu->errorList.SelectItem(kCancelMenuId);
+            errorList.AddItem("Continue Without Save", kCancelMenuId);
+            errorList.SelectItem(kCancelMenuId);
         }
         break;
     case CARD_WRONG_SECTOR_SIZE:
-        menu->errorList.ClearItems();
-        menu->errorList.SetMessage(CMenuItem__Printf("No Memory Card found in Slot A.", blocks, allBlocks));
-        menu->errorList.ShowHighlight(1);
-        menu->errorList.frame.HideTitleBar();
-        if (gWorld->isNewAdventure) menu->errorList.AddItem("Continue Without Save", kStartWithoutSave);
-        else menu->errorList.AddItem("Continue Without Loading", kCancelMenuId);
-        menu->errorList.AddItem("Retry", kRetry);
-        menu->errorList.SelectItem(kRetry);
+        errorList.ClearItems();
+        errorList.SetMessage(CMenuItem__Printf("No Memory Card found in Slot A.", blocks, allBlocks));
+        errorList.ShowHighlight(1);
+        errorList.frame.HideTitleBar();
+        if (gWorld->isNewAdventure) errorList.AddItem("Continue Without Save", kStartWithoutSave);
+        else errorList.AddItem("Continue Without Loading", kCancelMenuId);
+        errorList.AddItem("Retry", kRetry);
+        errorList.SelectItem(kRetry);
         break;
     case CARD_DAMAGED_FILE:
-        menu->errorList.ClearItems();
-        menu->errorList.ShowHighlight(1);
-        menu->errorList.SetTitle("Attention");
-        menu->errorList.SetMessage("A Tak 2: The Staff of Dreams file on the Memory Card in Slot A is corrupt. This file needs to be deleted.");
-        menu->errorList.AddItem("Delete File", kAskDeleteFile);
-        if (gWorld->isNewAdventure) menu->errorList.AddItem("Continue Without Save", kStartWithoutSave);
-        else menu->errorList.AddItem("Continue Without Loading", kCancelMenuId);
-        menu->errorList.AddItem("Try Again", kRetry);
-        menu->errorList.SelectItem(kRetry);
+        errorList.ClearItems();
+        errorList.ShowHighlight(1);
+        errorList.SetTitle("Attention");
+        errorList.SetMessage("A Tak 2: The Staff of Dreams file on the Memory Card in Slot A is corrupt. This file needs to be deleted.");
+        errorList.AddItem("Delete File", kAskDeleteFile);
+        if (gWorld->isNewAdventure) errorList.AddItem("Continue Without Save", kStartWithoutSave);
+        else errorList.AddItem("Continue Without Loading", kCancelMenuId);
+        errorList.AddItem("Try Again", kRetry);
+        errorList.SelectItem(kRetry);
         break;
     case CARD_NO_SPACE:
         if (gWorld->isNewAdventure) {
-            menu->errorList.ClearItems();
-            menu->errorList.ShowHighlight(1);
-            menu->errorList.AddItem("Retry", kRetry);
+            errorList.ClearItems();
+            errorList.ShowHighlight(1);
+            errorList.AddItem("Retry", kRetry);
             int slots = 3;
             int empty = 0;
             for (int i = 0; i < slots; i++)
                 if (gGame->saveGame->slotErrors[i]) empty++;
             if (empty < slots) {
-                menu->errorList.SetMessage(CMenuItem__Printf("There is not enough space on the Memory Card in Slot A. In order to save Tak 2: The Staff of Dreams, 1 file and %d blocks are required.  Existing files may be loaded and overwritten. Up to 3 files and %d blocks are needed to save 3 games.", blocks, allBlocks));
-                menu->errorList.message.SetLineGap(-11.0f);
-                menu->errorList.AddItem("Continue", kStartCardFull);
+                errorList.SetMessage(CMenuItem__Printf("There is not enough space on the Memory Card in Slot A. In order to save Tak 2: The Staff of Dreams, 1 file and %d blocks are required.  Existing files may be loaded and overwritten. Up to 3 files and %d blocks are needed to save 3 games.", blocks, allBlocks));
+                errorList.message.SetLineGap(-11.0f);
+                errorList.AddItem("Continue", kStartCardFull);
             } else {
-                menu->errorList.SetMessage(CMenuItem__Printf("There is not enough space on the Memory Card in Slot A. In order to save Tak 2: The Staff of Dreams, 1 file and %d blocks are required.  Up to 3 files and %d blocks are needed to save 3 games.", blocks, allBlocks));
-                menu->errorList.AddItem("Continue Without Save", kStartCardFull);
+                errorList.SetMessage(CMenuItem__Printf("There is not enough space on the Memory Card in Slot A. In order to save Tak 2: The Staff of Dreams, 1 file and %d blocks are required.  Up to 3 files and %d blocks are needed to save 3 games.", blocks, allBlocks));
+                errorList.AddItem("Continue Without Save", kStartCardFull);
             }
-            menu->errorList.AddItem("Manage Memory Card", kManageCard);
-            menu->errorList.SelectItem(kRetry);
+            errorList.AddItem("Manage Memory Card", kManageCard);
+            errorList.SelectItem(kRetry);
         }
         break;
     case CARD_IO_ERROR:
-        menu->errorList.ClearItems();
-        menu->errorList.SetTitle("Attention");
-        menu->errorList.SetMessage("The Memory Card in Slot A is damaged and cannot be used.");
-        if (gWorld->isNewAdventure) menu->errorList.AddItem("Continue Without Save", kStartWithoutSave);
-        else menu->errorList.AddItem("Continue", kCancelMenuId);
-        menu->errorList.AddItem("Retry", kRetry);
-        menu->errorList.ShowHighlight(1);
-        menu->errorList.SelectItem(kRetry);
+        errorList.ClearItems();
+        errorList.SetTitle("Attention");
+        errorList.SetMessage("The Memory Card in Slot A is damaged and cannot be used.");
+        if (gWorld->isNewAdventure) errorList.AddItem("Continue Without Save", kStartWithoutSave);
+        else errorList.AddItem("Continue", kCancelMenuId);
+        errorList.AddItem("Retry", kRetry);
+        errorList.ShowHighlight(1);
+        errorList.SelectItem(kRetry);
         break;
     }
 }

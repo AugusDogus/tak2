@@ -287,14 +287,14 @@ void SaveGameMenu::UsePickedGame() {
     StopDialog();
 }
 
-// SaveGameMenu::Leave, back to the game. As a member it would put the vtable and a copy of the destructor into this file.
-extern "C" void SaveGameMenu__Leave(SaveGameMenu* menu) {
+// Back to the game.
+void SaveGameMenu::Leave() {
     int formatted = gCardJustFormatted;
     if (formatted) return;
-    MemoryCardMenu__Leave(menu);
-    menu->errorList.Transition(0.2f, 0);
+    MemoryCardMenu::Leave();
+    errorList.Transition(0.2f, 0);
     gWorld->hud->messageOpen = formatted;
-    menu->StopTask();
+    StopTask();
     CWorld__SetPaused(gWorld, 1, 1, 1);
 }
 

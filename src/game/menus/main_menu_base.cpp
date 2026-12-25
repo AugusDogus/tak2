@@ -188,10 +188,10 @@ void MainMenuBase::SelectionChanged() {
 }
 
 // MainMenuBase::RefreshTexture
-extern "C" void MainMenuBase__RefreshTexture(MainMenuBase* self) {
-    self->FullScreenMenu::RefreshTexture();
-    self->list.Draw();
-    self->hints.Draw();
+void MainMenuBase::RefreshTexture() {
+    FullScreenMenu::RefreshTexture();
+    list.Draw();
+    hints.Draw();
 }
 
 void MainMenuBase::OnUp() {

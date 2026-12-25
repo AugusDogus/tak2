@@ -968,6 +968,7 @@ GetNearestDistanceInRange__10SplinePathG5Vec3ffi	SplinePath__GetNearestDistanceI
 GetNearestDistance__10SplinePathG5Vec3f	SplinePath__GetNearestDistance
 GetNewestPart__10SurfaceMap	SurfaceMap__GetNewestPart
 GetNewestPart__14ActorInterface	ActorInterface__GetNewestPart
+GetNextItem__12MainMenuItem	MainMenuItem__GetNextItem
 GetNext__6EzNode	EzNode__GetNext
 GetNumDevices__9CInputMgr	CInputMgr__GetNumDevices
 GetNumLevels__11DinkyTemple	fn_8004E738
@@ -996,6 +997,7 @@ GetPosition__6CActor	CActor__GetPosition
 GetPosition__7CAvatar	CAvatar__GetFeet
 GetPosition__8AxStream	AxStream__GetPosition
 GetPosition__9DvdStream	DvdStream__GetPosition
+GetPrevItem__12MainMenuItem	MainMenuItem__GetPrevItem
 GetPrev__6EzNode	EzNode__GetPrev
 GetPreviousFocus__8BaseMenu	BaseMenu__GetPreviousFocus
 GetPrevious__12MainMenuList	MainMenuList__GetPrevious
@@ -1390,6 +1392,7 @@ Layout__9ScrollBar	ScrollBar__Layout
 LeaveRow__11TextRowTree	TextRowTree__LeaveRow
 Leave__11DinkyTemple	fn_8004F120
 Leave__12LoadGameMenu	LoadGameMenu__Leave
+Leave__12SaveGameMenu	SaveGameMenu__Leave
 Leave__14MemoryCardMenu	MemoryCardMenu__Leave
 Leave__19MemoryCardBootCheck	MemoryCardBootCheck__Leave
 ListenerDistanceSq__11SoundDriverP5Vec3f	SoundDriver__ListenerDistanceSq
@@ -2178,6 +2181,7 @@ Set__t9LazyValue2Z17AvatarThroneStateZiPCv	fn_8018577C
 Set__t9LazyValue2Z18AvatarRoamSquirrelZfPCv	fn_801870B4
 Set__t9LazyValue2Z7CAvatarZP6CActorPCv	fn_80184E1C
 SetupCaption__8MenuPage	MenuPage__SetupCaption
+SetupCardStatus__12LoadGameMenui	LoadGameMenu__SetupCardStatus
 SetupCardStatus__14MemoryCardMenui	MemoryCardMenu__SetupCardStatus
 SetupCardStatus__19MemoryCardBootChecki	MemoryCardBootCheck__SetupCardStatus
 SetupChains__6CActor	CActor__SetupChains
@@ -2192,6 +2196,7 @@ Setup__11CVolTrigger	CVolTrigger__Setup
 Setup__11TitleScreen	TitleScreen__Setup
 Setup__12CPowerCannon	CPowerCannon__Init
 Setup__12DebugOverlay	DebugOverlay__Setup
+Setup__12PickGameMenuii	PickGameMenu__Setup
 Setup__13CRiverFloater	CRiverFloater__Init
 Setup__14CRiverRunWoody	CRiverRunWoody__Init
 Setup__14FullScreenMenu	FullScreenMenu__Setup
@@ -2215,6 +2220,7 @@ Setup__8CFighter	CFighter__Setup
 Setup__8CFloater	CFloater__Setup
 Setup__8CZipline	CZipline__Setup
 Setup__8HudMeteriffff	HudMeter__Setup
+Setup__8MainMenu	MainMenu__Setup
 Setup__8MenuPage	MenuPage__Setup
 Setup__9CBeeSwarm	CBeeSwarm__Setup
 Setup__9CExploder	CExploder__Setup
@@ -2589,6 +2595,7 @@ _._10RenderNode	RenderNode__Destroy
 _._10SoundGroup	SoundGroup__Destroy
 _._10SplinePath	SplinePath__Destroy
 _._10TextEffect	TextEffect__dtor
+_._10TitleState	TitleState__dtor
 _._10UiAnimator	UiAnimator__dtor
 _._10UiKeyframe	UiKeyframe__Destroy
 _._10UserCamera	UserCamera__dtor
@@ -2660,12 +2667,17 @@ _._12FollowCamera	FollowCamera__dtor
 _._12InputMgrBase	InputMgrBase__dtor
 _._12ItemSelector	ItemSelector__dtor
 _._12LightGlowSet	LightGlowSet__Destroy
+_._12LoadGameMenu	LoadGameMenu__dtor
+_._12MainMenuBase	MainMenuBase__dtor
+_._12MainMenuItem	MainMenuItem__dtor
 _._12MainMenuList	MainMenuList__dtor
 _._12MessagePanel	MessagePanel__dtor
 _._12PathFollower	PathFollower__dtor
+_._12PickGameMenu	PickGameMenu__dtor
 _._12PooledObject	PooledObject__dtor
 _._12RenderEffect	RenderEffect__dtor
 _._12RowTableBase	RowTableBase__dtor
+_._12SaveGameMenu	SaveGameMenu__dtor
 _._12SfxEnvPlayer	SfxEnvPlayer__Destroy
 _._12SoundBankGcn	SoundBankGcn__Destroy
 _._12SoundChannel	SoundChannel__Destroy
@@ -2709,6 +2721,7 @@ _._14AvatarModeSwim	AvatarModeSwim__dtor
 _._14AvatarRoamFlea	fn_80161F8C
 _._14CRiverRunWoody	CRiverRunWoody__dtor
 _._14CShatterPieces	CShatterPieces__dtor
+_._14CardCheckState	CardCheckState__dtor
 _._14CollPartRecord	CollPartRecord__Destroy
 _._14ControlSurface	ControlSurface__dtor
 _._14EnemyLineQuery	CQueryLine__dtor
@@ -2793,6 +2806,7 @@ _._18WaterWaveGenerator	WaterWaveGenerator__dtor
 _._19AvatarRoamTelescope	AvatarRoamTelescope__dtor
 _._19AvatarSurfaceRecord	AvatarSurfaceRecord__dtor
 _._19DinkyProgressMeters	fn_800F1D3C
+_._19MemoryCardBootCheck	MemoryCardBootCheck__dtor
 _._19ProjectileWeaponDef	ProjectileWeaponDef__dtor
 _._19ProtagonistSubgroup	ProtagonistSubgroup__dtor
 _._20PadFirstPersonCamera	PadFirstPersonCamera__dtor
@@ -2847,6 +2861,7 @@ _._8CZipline	CZipline__dtor
 _._8EzString	EzString__dtor
 _._8GameMenu	GameMenu__dtor
 _._8HudMeter	HudMeter__dtor
+_._8MainMenu	MainMenu__dtor
 _._8MenuItem	CMenuItem__dtor
 _._8MenuList	MenuList__dtor
 _._8MenuPage	MenuPage__dtor

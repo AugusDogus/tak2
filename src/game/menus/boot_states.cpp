@@ -3,7 +3,6 @@
 #include "game/engine.h"
 #include "game/level.h"
 #include "game/menu.h"
-#include "game/offset.h"
 #include "game/sound.h"
 #include "game/world.h"
 
@@ -20,9 +19,6 @@ enum TitleStep {
 const int kLevelTitleShown = 74;
 
 extern "C" {
-extern char AppState__vtable[];             // vtable of AppState
-extern char TitleState__vtable[];             // vtable of TitleState
-extern char CardCheckState__vtable[];             // vtable of CardCheckState
 extern S32 gSkipTitleOnce, gSkipTitle;  // if one of them is set, the title and the card check are skipped
 
 LevelRequest gLevelRequest;
@@ -33,20 +29,6 @@ S32 gContinuedWithFullCard = 0;
 static S32 lbl_80404E88 = 0;        // no code uses it
 static S32 lbl_803C64E0[130];       // nor this
 #endif
-
-// Same layout as TitleState, to destroy its items.
-struct TitleItems {
-    char unk_000[0x18];
-    TextItem text;
-    MenuItem background;
-    MenuItem unk_3A0;
-    MenuItem unk_53C[3];
-    MenuItem unk_A10;
-    MenuItem unk_BAC;
-    MenuItem unk_D48;
-
-    ~TitleItems() {}
-};
 
 static inline void DrawScreen(float dt)
 {
@@ -63,14 +45,7 @@ TitleState::TitleState(CGameMgr* game, GameSetup* setup) : game(game), setup(set
     gLevelRequest.restore = 0;
 }
 
-// The destructor of TitleState. It is written out because ~AppState is inlined here.
-extern "C" void TitleState__dtor(TitleState* self, int flags)
-{
-    OFF(char*, self, 0) = TitleState__vtable;
-    ((TitleItems*)self)->~TitleItems();
-    OFF(char*, self, 0) = AppState__vtable;
-    if (flags & 1) operator delete(self);
-}
+TitleState::~TitleState() {}
 
 // Loads the font and shows the copyright text, only the first time.
 int TitleState::Init()
@@ -220,17 +195,7 @@ int TitleState::Exit()
 
 CardCheckState::CardCheckState(CGameMgr* game, GameSetup* setup) : game(game), setup(setup) {}
 
-// The destructor of CardCheckState. It is written out because ~AppState is inlined here.
-extern "C" void CardCheckState__dtor(CardCheckState* self, int flags)
-{
-    MemoryCardBootCheck* menu = &self->menu;
-    OFF(char*, self, 0) = CardCheckState__vtable;
-    menu->title.TextItem::~TextItem();
-    menu->background.MenuItem::~MenuItem();
-    menu->MemoryCardMenu::~MemoryCardMenu();
-    OFF(char*, self, 0) = AppState__vtable;
-    if (flags & 1) operator delete(self);
-}
+CardCheckState::~CardCheckState() {}
 
 int CardCheckState::Init()
 {

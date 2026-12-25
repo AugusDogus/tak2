@@ -208,7 +208,7 @@ public:
     // vtable pointer at 0x00
 
     AppState() {}
-    virtual ~AppState();              // slot 0, 0x80181250
+    virtual ~AppState() {}              // slot 0, 0x80181250
     virtual int Init() = 0;           // slot 1, 0 if it cannot start
     virtual int Update() = 0;         // slot 2, one frame, 0 when done
     virtual int Exit() = 0;           // slot 3, returns the mode for SetMode

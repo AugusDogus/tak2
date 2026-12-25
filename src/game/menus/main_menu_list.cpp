@@ -10,11 +10,9 @@ MainMenuItem::MainMenuItem(int id) : id(id) {
     AddChild(&place);
 }
 
-// MainMenuItem::GetNextItem
-extern "C" MainMenuItem* MainMenuItem__GetNextItem(MainMenuItem* self) { return (MainMenuItem*)self->next; }
+MainMenuItem* MainMenuItem::GetNextItem() { return (MainMenuItem*)next; }
 
-// MainMenuItem::GetPrevItem
-extern "C" MainMenuItem* MainMenuItem__GetPrevItem(MainMenuItem* self) { return (MainMenuItem*)self->prev; }
+MainMenuItem* MainMenuItem::GetPrevItem() { return (MainMenuItem*)prev; }
 
 MainMenuList::MainMenuList() {
     selected = 0;
