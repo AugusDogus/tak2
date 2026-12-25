@@ -207,7 +207,7 @@ void AvatarRoamSquirrel::EndAcornThrow()
 
 void AvatarRoamSquirrel::Begin()
 {
-    AvatarItemUse__Begin(&animalForm, "AnmlBoundSq");
+    AvatarAnimalForm__Begin(&animalForm, "AnmlBoundSq");
     CAvatar* owner = avatar;
     savedFootBones[1] = owner->rightFootBone;
     savedFootBones[0] = owner->leftFootBone;
@@ -260,7 +260,7 @@ void AvatarRoamSquirrel::BeginStep()
 {
     mode->fallDrag = 0.0f;
     AvatarModeRoam__BeginStep(mode);
-    AvatarItemUse__BeginStep(&animalForm);
+    AvatarAnimalForm__BeginStep(&animalForm);
 }
 
 static inline Vec3f EndOf(Path* path) { return path->EvaluateAtDistance(CPath__GetLength(path)); }
@@ -273,7 +273,7 @@ void AvatarRoamSquirrel::AfterSteps()
 {
     float dt = gTime.dt;
     AvatarModeRoam__AfterSteps(mode);
-    AvatarItemUse__AfterSteps(&animalForm, 1.0f);
+    AvatarAnimalForm__AfterSteps(&animalForm, 1.0f);
     AvatarRoamSquirrel__UpdateUseAction(this);
     if (onPath) {
         DrawCurve(path);
@@ -357,7 +357,7 @@ void AvatarRoamSquirrel::AfterSteps()
 // The lift is kept for the next state. The camera goes back to its normal distance if there is no updraft.
 void AvatarRoamSquirrel::End()
 {
-    AvatarItemUse__End(&animalForm);
+    AvatarAnimalForm__End(&animalForm);
     avatar->rightFootBone = savedFootBones[1];
     avatar->leftFootBone = savedFootBones[0];
     SetToes(mode, savedFootBones[2], savedFootBones[3]);

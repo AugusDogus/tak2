@@ -111,7 +111,7 @@ void AvatarRoamBear::StopShakeTree()
 // The bones of the feet are looked up again, because the model is another one. End puts the old ones back.
 void AvatarRoamBear::Begin()
 {
-    AvatarItemUse__Begin(&animalForm, "AnmlBoundBe");
+    AvatarAnimalForm__Begin(&animalForm, "AnmlBoundBe");
     CAvatar* owner = avatar;
     savedFootBones[1] = owner->rightFootBone;
     savedFootBones[0] = owner->leftFootBone;
@@ -183,7 +183,7 @@ void AvatarRoamBear::EndStep(F32 dt)
 void AvatarRoamBear::AfterSteps()
 {
     AvatarModeRoam__AfterSteps(mode);
-    AvatarItemUse__AfterSteps(&animalForm, 1.0f);
+    AvatarAnimalForm__AfterSteps(&animalForm, 1.0f);
     if (avatar->inventory->guise == AVATAR_ITEM_BEAR) {
         AvatarRoamBear__FindPushTarget(this);
         GP(CActor) near;
@@ -202,7 +202,7 @@ void AvatarRoamBear::AfterSteps()
 
 void AvatarRoamBear::End()
 {
-    AvatarItemUse__End(&animalForm);
+    AvatarAnimalForm__End(&animalForm);
     avatar->rightFootBone = savedFootBones[1];
     avatar->leftFootBone = savedFootBones[0];
     U8 left = savedFootBones[2];

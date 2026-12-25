@@ -87,7 +87,7 @@ enum { AVATAR_WHEEL_A_COUNT = 1, AVATAR_WHEEL_B_COUNT = 2 };
 
 // The items of the avatar (descriptive name, the scripts call it Inventory). The vtable is 0x8036E050.
 struct AvatarInventory {
-    S32 endlessJuju;
+    S32 endlessJuju;                    // always 0
     S32 pending;                        // 0x4, item to show in the HUD, 0 for none
     S32 shown;                          // 0x8, item that the HUD shows
     F32 shownAmount;                    // 0xC
@@ -107,18 +107,18 @@ struct AvatarInventory {
     S32 lastWeaponItem;                 // 0x1C4, the last of thwark, bolas and claws in the hand
     S32 selectedA;                      // 0x1C8, in the wheel
     S32 selectedB;                      // 0x1CC
-    S32 nextA;                          // 0x1D0
-    S32 nextB;                          // 0x1D4
-    F32 nextTimeA;                      // 0x1D8
-    F32 nextTimeB;                      // 0x1DC
-    S32 useRowB;                        // 0x1E0
+    S32 shownA;                         // 0x1D0, last item of each row that ShowItemA or ShowItemB showed
+    S32 shownB;                         // 0x1D4
+    F32 showDelayA;                     // 0x1D8, seconds until the selected item is shown, while it is not shownA
+    F32 showDelayB;                     // 0x1DC
+    S32 useRowA;                        // 0x1E0, the wheel turns in row A, 0: in row B
     S32 unk_1E4;                        // 0x1E4, set to 0, never read
     S32 unk_1E8;                        // 0x1E8, the same
     char unk_1EC[0xC];
-    GP(char) marker;                    // 0x1F8, effect above the head
+    GP(char) marker;                    // 0x1F8, id of an Emitter, in the right hand while it holds a magic sphere
     Vec3f markerPos;                    // 0x1FC
     S32 levelGuise;                     // 0x208, form for a whole level: it costs no juju
-    U32 markerBlink;                    // 0x20C
+    U32 markerBlink;                    // 0x20C, changes in every frame with the shift button held; never read
     S32 alchemyHintShown;               // 0x210
     S32 scrollHintShown;                // 0x214
     S32 powersAllowed;                  // 0x218, off in levels without the HUD
@@ -147,8 +147,8 @@ struct AvatarInventory {
     int Dropped1() { return slots[AVATAR_ITEM_JUJU].amount < 2000.0f; }
     void Dropped2() { slots[AVATAR_ITEM_JUJU].max = 2000.0f; }
     void Dropped3() { slots[AVATAR_ITEM_JUJU].max = 1000.0f; }
-    void Dropped4() { nextTimeA = 1.0f; showTime = 0.0f; }
-    void Dropped5() { nextTimeB = 1.0f; showTime = 0.0f; }
+    void Dropped4() { showDelayA = 1.0f; showTime = 0.0f; }
+    void Dropped5() { showDelayB = 1.0f; showTime = 0.0f; }
     bool Dropped6(int item) { return slots[item].amount > 0.0f; }
     void Dropped7(int item) { slots[item].amount = 0.0f; }
 #endif

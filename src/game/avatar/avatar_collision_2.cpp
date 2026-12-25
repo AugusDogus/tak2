@@ -18,7 +18,8 @@ void AvatarTuning::UpdateCollision(int thread)
     collisionNow = collisionGoal;
 }
 
-// Every frame: moves the box toward collisionGoal while collisionBlend is above 0, then takes the goal itself.
+// Every frame: moves the box toward collisionGoal until collisionBlend has run down to 0, then takes the goal itself. Nothing sets
+// collisionBlend above 0.
 void AvatarTuning__BlendCollision(AvatarTuning* self)
 {
     float blend = self->collisionBlend;

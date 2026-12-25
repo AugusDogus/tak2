@@ -342,7 +342,7 @@ void Missile__ImpactExplode(CMissile* self, Vec3f* point, Vec3f* normal, CActor*
 {
     BlastEvent blast;
     blast.kind = 2;
-    blast.owner = WeaponType(self);     // the weapon type, not an owner
+    blast.weapon = WeaponType(self);
     blast.pos = self->pos;
     MissileDef* def = self->def;
     blast.innerRadius = def->force * 0.5f;

@@ -336,7 +336,7 @@ void CExploder::HandleEvent(int id, void* data, CActor* sender)
         if (!exploderBreaks) return;
         if (breakPending) return;
         int breaks = 1;
-        if (!takGrenadeBreaks && blast->kind == 2) breaks = blast->owner != kWeaponThwarkShot && blast->owner != kWeaponThwarkCharged;
+        if (!takGrenadeBreaks && blast->kind == 2) breaks = blast->weapon != kWeaponThwarkShot && blast->weapon != kWeaponThwarkCharged;
         if (!breaks) return;
         Vec3f size = Size(ts->GetBox(0.0f));
         float reach = ShortestSide(size);

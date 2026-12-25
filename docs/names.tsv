@@ -2634,7 +2634,7 @@ address	name	origin	evidence
 80110AD8	CAvatar__OnMoved	descriptive	CAvatar slot 17: computes worldCenter and spinePos from pos and rot
 80110C38	CAvatar__CanRemove	descriptive	CAvatar slot 8: calls CAvatar__Die and returns 0, as CSimple__CanRemove
 80110C5C	CAvatar__Kill	descriptive	Body of the native Avatar__Kill: ends powers, drops the carried actor, respawns, sets mode NONE; prints 'Fall To Death - SpawnActive TRUE'
-801110C8	CAvatar__Die	descriptive	Health 0, CAvatar_Kill with notify, then loads the checkpoint record outside the mini games
+801110C8	CAvatar__Die	descriptive	Health 0, CAvatar__Kill with notify, then creates the missing actors of the checkpoint again outside the mini games
 80111158	CAvatar__EndTransformations	descriptive	Ends items 9 to 12, 14 and 23 to 27, with the 'transform' effect and sound when asked
 801115B8	CAvatar__ClearSafePlaces	descriptive	Clears safeUsed[20]
 801115D8	CAvatar__SetSafePlaceHere	descriptive	Stores the current pos and yaw as safe place 0
@@ -2768,7 +2768,7 @@ address	name	origin	evidence
 8011A730	AvatarInventory__WantsPower	descriptive	powers allowed and shift, input 10 or mana mania active
 8011A7C4	AvatarInventory__Reset	descriptive	copies the 30 default slots and clears the state
 8011A85C	AvatarInventory__SetAvatar	descriptive	stores the owner at 0x21C
-8011A864	AvatarInventory__RestoreHandItem	descriptive	takes a weapon in the hand again, puts everything else away and ends the guise; called by CAvatar::Init and after a restore
+8011A864	AvatarInventory__RestoreHandItem	descriptive	takes the thwark or item 1 or 2 in the hand again, clears everything else from it and ends the guise; called by CAvatar::Init and after a restore
 8011A8E0	AvatarInventory__TurnWheel	descriptive	selects the previous or next item of the wheel with menu sounds and HUD
 8011ABCC	AvatarInventory__NextItemA	descriptive	next item of wheel row A, always 0
 8011ABD4	AvatarInventory__NextItemB	descriptive	next available item of wheel row B, reports the wrap
@@ -3439,15 +3439,15 @@ address	name	origin	evidence
 801546D8	AvatarZiplineState__Touch	descriptive	that member
 80154BA0	AvatarZiplineState__OnLetGo	descriptive	handler of input 4 pressed: asks to let go, ignored in the first 0.5 s
 80154BCC	AvatarZiplineState__OnStick	descriptive	stick handler: x pushes the swing of the rope, y sets the speed on a level rope
-80154C30	AvatarItemUse__ctor	descriptive	constructor of AvatarItemUse
-80154C48	AvatarItemUse__SetBoundary	descriptive	finds the path by name and keeps it only if the avatar is on its inner side; returns whether it was kept
-80154CB8	AvatarItemUse__IsInsideBoundary	descriptive	side test against the nearest piece of the boundary path, 1 without a path; also shows the WarpMast effects there
-80155080	AvatarItemUse__Begin	descriptive	called from Begin of the squirrel updraft state with the boundary name AnmlBoundSq, only forwards to 80154C48
-801550A0	AvatarItemUse__BeginStep	descriptive	empty, called from BeginStep of the squirrel updraft state
+80154C30	AvatarAnimalForm__ctor	descriptive	constructor of AvatarAnimalForm, the member animalForm of the states of the animal guises
+80154C48	AvatarAnimalForm__SetBoundary	descriptive	finds the path by name and keeps it only if the avatar is on its inner side; returns whether it was kept
+80154CB8	AvatarAnimalForm__IsInsideBoundary	descriptive	side test against the nearest piece of the boundary path, 1 without a path; also shows the WarpMast effects there
+80155080	AvatarAnimalForm__Begin	descriptive	called from Begin of the squirrel updraft state with the boundary name AnmlBoundSq, only forwards to 80154C48
+801550A0	AvatarAnimalForm__BeginStep	descriptive	empty, called from BeginStep of the squirrel updraft state
 801550A4	CAvatar__CanChangeForm	descriptive	takes the avatar: not in interact mode, animation label not 0x200, alive, not stunned
-801550F8	AvatarItemUse__AfterSteps	descriptive	called from AfterSteps of the states: button changes form or back, boundary, sliding ice and juju cost end the form
-801553CC	AvatarItemUse__FindTotem	descriptive	looks for an animal totem within 5 units with another form, sets active and shows hint 17
-801554D0	AvatarItemUse__End	descriptive	called from End of the squirrel updraft state; in Glide Ride sends level event 0x58 when the avatar is no squirrel any more
+801550F8	AvatarAnimalForm__AfterSteps	descriptive	called from AfterSteps of the states: button changes form or back, boundary, sliding ice and juju cost end the form
+801553CC	AvatarAnimalForm__FindTotem	descriptive	looks for an animal totem within 5 units with another form, sets active and shows hint 17
+801554D0	AvatarAnimalForm__End	descriptive	called from End of the squirrel updraft state; in Glide Ride sends level event 0x58 when the avatar is no squirrel any more
 80155534	AvatarCannonState__ctor	descriptive	name of the method in the source
 801555D4	AvatarCannonState__Init	descriptive	name of the method in the source
 801555D8	AvatarCannonState__FollowSupport	descriptive	name of the method in the source
@@ -3679,7 +3679,7 @@ address	name	origin	evidence
 8016B630	AvatarBoardState__dtor	descriptive	Destructor: stops the 8 sound loops, destroys the tracker and the texts
 8016B6F4	AvatarBoardState__ResetToOrigin	descriptive	Slot 28: position, rotation, velocities and yaw of the avatar are set to zero
 8016B868	AvatarBoardState__Init	descriptive	Slot 0: reads the "snow" settings and fills the input map
-8016BA98	AvatarBoardState__Reset	descriptive	Resets the ride values and lays out the warning, timer and score texts; called by Init
+8016BA98	AvatarBoardState__Reset	descriptive	Resets the ride values and lays out the warning, total and air time texts; called by Init
 8016BF30	AvatarBoardState__OnInit	descriptive	slot 29, empty, called by Init
 8016BF34	AvatarBoardState__UnusedSlot	descriptive	slot 30, empty, no call is known
 8016BF38	AvatarBoardState__TuningChanged	descriptive	Slot 1, empty

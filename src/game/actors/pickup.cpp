@@ -841,7 +841,7 @@ void CPickup__BlowUp(CPickup* self, int quiet)
             SPAWN_EFFECT(self, "napejar_explode");
             BlastEvent blast;
             blast.kind = 5;
-            blast.owner = self->kind;
+            blast.weapon = self->kind;
             blast.pos = self->CActor::pos;
             blast.innerRadius = def->force * 0.5f;
             blast.radius = def->force;

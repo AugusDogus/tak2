@@ -327,7 +327,7 @@ void Tlaloc__GroundPound(ts_Actor* ts, int thread) {
     CActor* actor = ts_PopActor(ts, thread, 0);
     BlastEvent blast;
     blast.kind = 2;
-    blast.owner = kWeaponGroundPound;
+    blast.weapon = kWeaponGroundPound;
     blast.pos = actor->pos;
     blast.innerRadius = 10.0f;
     float radius = 20.0f;

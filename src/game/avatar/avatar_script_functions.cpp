@@ -25,7 +25,7 @@ void AvatarTriggerEvent(CAvatar* self, int thread)
 
 // Changes the health. A loss does nothing while the avatar is invulnerable or a cutscene is shown; otherwise the feather
 // shows an effect and the avatar also loses juju, 100 times the loss. Then the display of the health comes up, but not in levels
-// for two players, in the phoenix fight and in the arena mini game.
+// for two players or without damage, in the phoenix fight and in the arena mini game. In a level without damage there is only the rumble.
 void CAvatar__AdjustHealth(CAvatar* self, float change)
 {
     if (change < 0.0f && !IsNoDamageLevel()) {
@@ -117,13 +117,13 @@ int CAvatar__Say(CAvatar* self, char* line, float volume)
     int said = 0;
     char name[64];                      // not set for a character without a prefix, but used all the same
     switch (gGame->characters[self->playerIndex]) {
-    case 4: sprintf(name, "jib_%s", line); break;
-    case 2: sprintf(name, "jbv_%s", line); break;
-    case 8: sprintf(name, "TLA_%s", line); break;
-    case 5: sprintf(name, "flo_%s", line); break;
-    case 6: sprintf(name, "fau_%s", line); break;
-    case 7: sprintf(name, "dju_%s", line); break;
-    case 3: sprintf(name, "loc_%s", line); break;
+    case CHARACTER_JIBOLBA: sprintf(name, "jib_%s", line); break;
+    case CHARACTER_JB: sprintf(name, "jbv_%s", line); break;
+    case CHARACTER_TLALOC: sprintf(name, "TLA_%s", line); break;
+    case CHARACTER_FLORA: sprintf(name, "flo_%s", line); break;
+    case CHARACTER_FAUNA: sprintf(name, "fau_%s", line); break;
+    case CHARACTER_DEADJUJU: sprintf(name, "dju_%s", line); break;
+    case CHARACTER_LOK: sprintf(name, "loc_%s", line); break;
     default: said = AvatarVoice__Say(&self->voice, line, 1, volume); break;
     }
     if (said == 0) {

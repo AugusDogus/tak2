@@ -17,8 +17,6 @@
 #include "game/inline/avatar_helpers.h"
 #include "game/inline/helpers.h"
 
-// Moves of AvatarInteractState.
-
 // The shapes near the avatar, for its bone chains.
 struct AvatarNearbyShapes : Colliders {
     GP(CollisionShape) buffer[50];
@@ -34,11 +32,6 @@ struct AvatarNearbyShapes : Colliders {
             }
     }
 };
-
-extern "C" {
-// Bits of the result of CProtagonist::GetPushHint.
-// Results of CProtagonist::ResolveContact.
-}
 
 // The model after all movement: bone chains with the shapes around them, animation, bounds, weapon, collision volumes.
 void CAvatar::UpdateModel()
@@ -190,7 +183,7 @@ int CAvatar__NeedsPushOut(CAvatar* self, CActor* other, Contact** contact, int t
 
 // Ends the charge, tells the attacker unless it is about to be removed, and the level. The mode reacts if
 // the avatar is not invulnerable.
-int CAvatar::Damage(CActor* by, int kind, Vec3f* point, Vec3f* normal, F32 damage, F32 force, char* xf, S32* result,
+int CAvatar::Damage(CActor* by, int kind, Vec3f* point, Vec3f* normal, F32 damage, F32 force, char* vel, S32* result,
     int surface)
 {
     charge = 0.0f;
@@ -205,7 +198,7 @@ int CAvatar::Damage(CActor* by, int kind, Vec3f* point, Vec3f* normal, F32 damag
 
 // Hit by a weapon. While bit 0x10000 of the script flags is set, acorns and the fire of the shaman from anywhere but the
 // 20 degrees on each side of the back are blocked.
-int CAvatar::HitByWeapon(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 damage, F32 force, char* xf,
+int CAvatar::HitByWeapon(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 damage, F32 force, char* vel,
     S32* result, int surface)
 {
     if (ts->scriptFlags & 0x10000) {
@@ -221,7 +214,7 @@ int CAvatar::HitByWeapon(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal
             return 0;
         }
     }
-    return Damage(by, weapon->def->type, point, normal, damage, force, xf, result, surface);
+    return Damage(by, weapon->def->type, point, normal, damage, force, vel, result, surface);
 }
 
 void CAvatar::OnParentRemoved(int arg) { state->ForceOnGround(arg); }

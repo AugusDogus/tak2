@@ -137,7 +137,7 @@ enum AvatarHeldWeapon {
 
 // CAvatar::healthState (descriptive names).
 enum AvatarHealthState {
-    AVATAR_HEALTH_FULL = 0,
+    AVATAR_HEALTH_FULL = 0,                 // 1 or more, also below a maxHealth of 1.5
     AVATAR_HEALTH_GOOD = 1,                 // above 0.2
     AVATAR_HEALTH_LOW = 2,
     AVATAR_HEALTH_DEAD = 3
@@ -298,7 +298,7 @@ public:
     S32 hasParticle;                    // 0x6510, UnlockableParticle
     Vec3f startPos;                     // 0x6514
     F32 startYaw;                       // 0x6520
-    S32 powerLevel;                     // 0x6524, of the level, 0 to 8
+    S32 powerLevel;                     // 0x6524, 0 to 8, raised by event 0x146
     AvatarEffectId spiritEmitter;       // 0x6528, effects of a spirit attack
     AvatarEffectId spiritSound;         // 0x652C, loops
     AvatarEffectId spiritRumble;        // 0x6530
@@ -339,11 +339,11 @@ public:
     virtual int ResolveContact(CActor* other, Contact* contact, int arg);  // slot 31, 0x80113F14
     virtual int TryGrab(CActor* other, Contact* contact);           // slot 32, 0x8011425C
     virtual void OnTouched(CActor* other, Contact* contact);          // slot 33, 0x80114328
-    virtual int HitByWeapon(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 damage, F32 force, char* xf,
+    virtual int HitByWeapon(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 damage, F32 force, char* vel,
         S32* result, int surface);                          // slot 35, 0x80114A08: hit by a weapon, blocked or passed to Damage
     virtual void SetUseVolumes(int use);                                  // slot 37, 0x80182CE0
     virtual void OnParentRemoved(int arg);                                  // slot 43, 0x80114C48
-    virtual int Damage(CActor* by, int kind, Vec3f* point, Vec3f* normal, F32 damage, F32 force, char* xf, S32* result,
+    virtual int Damage(CActor* by, int kind, Vec3f* point, Vec3f* normal, F32 damage, F32 force, char* vel, S32* result,
         int surface);                                       // slot 45, 0x801148DC: arguments of slot 35
     virtual void* GetCollisionShape();                                 // 0x80113EA4
     virtual CActor* GetActor();                                   // 0x80182CA0

@@ -248,7 +248,7 @@ void AvatarRideState::HandleEvent(int id, void* data, CActor* sender)
             AvatarRideState__Dismount(this);
         }
         break;
-    case 0x2C:                              // thrown off with 7, sent by a catapult that ejects its driver
+    case EVENT_DISMOUNT:                    // thrown off with 7, sent by a catapult that ejects its driver
         if (mode->mount) {
             CAvatar__StartAnimation(avatar, ANIM_THROWN_OFF, 1, 1, 0, 1);
             vel = mode->mount->rot.Fwd();

@@ -1,4 +1,4 @@
-// AvatarItemUse, shared by the animal forms: the totems that change the avatar into an animal, and the path around the area
+// AvatarAnimalForm, shared by the animal forms: the totems that change the avatar into an animal, and the path around the area
 // in which it may stay one.
 #include "game/functions.h"
 #include "game/avatar.h"
@@ -15,18 +15,17 @@
 #include "game/inline/helpers.h"
 
 enum {
-    kInputUse = 5,                  // AvatarInputMap::handlers
     kHintTotem = 17
 };
 
-AvatarItemUse::AvatarItemUse(CAvatar* avatar, AvatarInputMap* inputs)
+AvatarAnimalForm::AvatarAnimalForm(CAvatar* avatar, AvatarInputMap* inputs)
 {
     this->inputs = inputs;
     this->avatar = avatar;
     boundary = 0;
 }
 
-static inline BezierPath* Boundary(AvatarItemUse* self) { return self->boundary; }
+static inline BezierPath* Boundary(AvatarAnimalForm* self) { return self->boundary; }
 static inline void Swap(F32& a, F32& b) { float t = b; b = a; a = t; }
 static inline void ShowMast(const Vec3f& pos, const Vec3f& dir)
 {
@@ -35,13 +34,13 @@ static inline void ShowMast(const Vec3f& pos, const Vec3f& dir)
 
 extern "C" {
 // Takes the path of this name as the boundary, if the avatar is inside it.
-int AvatarItemUse__SetBoundary(AvatarItemUse* self, const char* name)
+int AvatarAnimalForm__SetBoundary(AvatarAnimalForm* self, const char* name)
 {
     self->boundary = 0;
     BezierPath* path = (BezierPath*)PathManager__FindPath(GetPathMgr(), name, PathManager::kAllGroups);
     self->boundary = path;
     if (path) {
-        if (AvatarItemUse__IsInsideBoundary(self)) return 1;
+        if (AvatarAnimalForm__IsInsideBoundary(self)) return 1;
         self->boundary = 0;
     }
     return 0;
@@ -49,7 +48,7 @@ int AvatarItemUse__SetBoundary(AvatarItemUse* self, const char* name)
 
 // Whether the avatar is on the inner side of the boundary, also if there is none. Shows masts at the nearest point of the
 // boundary and 2 units before and behind it.
-int AvatarItemUse__IsInsideBoundary(AvatarItemUse* self)
+int AvatarAnimalForm__IsInsideBoundary(AvatarAnimalForm* self)
 {
     int inside = 1;
     if (self->boundary) {
@@ -79,9 +78,9 @@ int AvatarItemUse__IsInsideBoundary(AvatarItemUse* self)
     return inside;
 }
 
-void AvatarItemUse__Begin(AvatarItemUse* self, const char* name) { AvatarItemUse__SetBoundary(self, name); }
+void AvatarAnimalForm__Begin(AvatarAnimalForm* self, const char* name) { AvatarAnimalForm__SetBoundary(self, name); }
 
-void AvatarItemUse__BeginStep(AvatarItemUse* self) {}
+void AvatarAnimalForm__BeginStep(AvatarAnimalForm* self) {}
 
 // Whether the avatar can change its form now.
 int CAvatar__CanChangeForm(CAvatar* avatar)
@@ -99,27 +98,27 @@ static inline void EndGuise(CAvatar* avatar, int guise) { AvatarInventory__UseIt
 // Every frame. The button changes the avatar into the animal of the totem that it stands at, or changes it back, which is not
 // possible in the dinky games. The form also ends outside the boundary, on sliding ice (except for the bear) and without juju,
 // of which it costs jujuAnimalGuiseCost * costScale per second. A squirrel that changes back loses its updraft.
-void AvatarItemUse__AfterSteps(AvatarItemUse* self, float costScale)
+void AvatarAnimalForm__AfterSteps(AvatarAnimalForm* self, float costScale)
 {
     int wasUsed = self->avatar->formButtonUsed;
     self->avatar->formButtonUsed = 0;
     int used = 0;
-    AvatarItemUse__FindTotem(self);
+    AvatarAnimalForm__FindTotem(self);
     if (!CAvatar__CanChangeForm(self->avatar)) return;
     int oldGuise = self->avatar->inventory->guise;
-    if (!wasUsed && self->atTotem && AvatarInput__IsPressed(self->avatar->input, kInputUse)) {
+    if (!wasUsed && self->atTotem && AvatarInput__IsPressed(self->avatar->input, AVATAR_INPUT_X)) {
         used = 1;
         CDevice__Use((CDevice*)self->avatar->usedDevice, self->avatar);
         AvatarInventory__AddItem(self->avatar->inventory, ((CDevice*)(CActor*)self->avatar->usedDevice)->id, 0, 1.0f);
     }
     int guise = self->avatar->inventory->guise;
     if (WearsGuise_AnimalBoundary(self->avatar->inventory)) {
-        if (!wasUsed && !used && AvatarInput__IsPressed(self->avatar->input, kInputUse)
+        if (!wasUsed && !used && AvatarInput__IsPressed(self->avatar->input, AVATAR_INPUT_X)
             && !(gLevels[Level()].flags & LEVEL_DINKY_GAME)) {
             EndGuise(self->avatar, guise);
             used = 1;
         }
-        if (!AvatarItemUse__IsInsideBoundary(self)) EndGuise(self->avatar, guise);
+        if (!AvatarAnimalForm__IsInsideBoundary(self)) EndGuise(self->avatar, guise);
         S32 onGround;
         self->avatar->isOnGround->Get(&onGround);
         if (guise != AVATAR_ITEM_BEAR && onGround && self->avatar->mode == AVATAR_MODE_ROAM
@@ -139,10 +138,10 @@ void AvatarItemUse__AfterSteps(AvatarItemUse* self, float costScale)
     if (used) self->avatar->formButtonUsed = 1;
 }
 
-static inline void SetHandler(AvatarInputMap* map, int input, Functor* pressed) { map->handlers[input][0] = pressed; }
+static inline void SetHandler(AvatarInputMap* map, int input, Functor* pressed) { map->handlers[input][AVATAR_INPUT_PRESSED] = pressed; }
 
 // Looks for a totem within 5 units that gives another form than the present one, and shows the hint for it.
-void AvatarItemUse__FindTotem(AvatarItemUse* self)
+void AvatarAnimalForm__FindTotem(AvatarAnimalForm* self)
 {
     float seconds = 0.0f;
     int hint = 0;
@@ -153,14 +152,14 @@ void AvatarItemUse__FindTotem(AvatarItemUse* self)
         self->atTotem = 1;
         hint = kHintTotem;
     } else {
-        SetHandler(self->inputs, kInputUse, 0);
+        SetHandler(self->inputs, AVATAR_INPUT_X, 0);
     }
-    SetHandler(self->inputs, kInputUse, 0);
+    SetHandler(self->inputs, AVATAR_INPUT_X, 0);
     HintTable__Show(&gGame->hints, hint, seconds, 0);
 }
 
 // Tells the script of the dinky game Glide Ride that the avatar is no squirrel any more.
-void AvatarItemUse__End(AvatarItemUse* self)
+void AvatarAnimalForm__End(AvatarAnimalForm* self)
 {
     if (Level() == LEVEL_D_GLIDE) {
         CAvatar* avatar = self->avatar;

@@ -5,8 +5,6 @@
 #include "game/world.h"
 #include "game/inline/avatar_helpers.h"
 
-enum { PRESSED = 0, RELEASED = 1, HELD = 2 };
-
 const AvatarButton kAvatarButtons[19] = {
     { 1, 0 }, { 10, 0 }, { 2, 0 }, { 11, 0 }, { 0, 1 }, { 3, 0 }, { 12, 0 }, { 5, 0 }, { 14, 0 }, { 6, 1 },
     { 4, 1 }, { 18, 1 }, { 19, 1 }, { 20, 1 }, { 21, 1 }, { 22, 1 }, { 23, 1 }, { 24, 1 }, { 25, 1 }
@@ -42,13 +40,13 @@ void AvatarInput__Update(AvatarInput* self)
     if (self->map == 0) return;
     if (self->enabled != 0) {
         for (int i = 0; i < 19; i++) {
-            if (self->map->handlers[i][PRESSED] != 0 && ControllerMap__IsPressed(Pad(self), kAvatarButtons[i].action, kAvatarButtons[i].ignoreShift) != 0)
-                self->map->handlers[i][PRESSED]->Call();
-            if (self->map->handlers[i][RELEASED] != 0 && ControllerMap__IsReleased(Pad(self), kAvatarButtons[i].action, kAvatarButtons[i].ignoreShift) != 0)
-                self->map->handlers[i][RELEASED]->Call();
-            if (self->map->handlers[i][HELD] != 0 &&
+            if (self->map->handlers[i][AVATAR_INPUT_PRESSED] != 0 && ControllerMap__IsPressed(Pad(self), kAvatarButtons[i].action, kAvatarButtons[i].ignoreShift) != 0)
+                self->map->handlers[i][AVATAR_INPUT_PRESSED]->Call();
+            if (self->map->handlers[i][AVATAR_INPUT_RELEASED] != 0 && ControllerMap__IsReleased(Pad(self), kAvatarButtons[i].action, kAvatarButtons[i].ignoreShift) != 0)
+                self->map->handlers[i][AVATAR_INPUT_RELEASED]->Call();
+            if (self->map->handlers[i][AVATAR_INPUT_HELD] != 0 &&
                 ControllerMap__IsHeld(Pad(self), kAvatarButtons[i].action, kAvatarButtons[i].ignoreShift) != 0)
-                self->map->handlers[i][HELD]->Call();
+                self->map->handlers[i][AVATAR_INPUT_HELD]->Call();
         }
         StickFunctor* stick = self->map->stick;
         if (stick != 0) {
@@ -66,8 +64,8 @@ void AvatarInput__ReleaseAll(AvatarInput* self)
 {
     if (!self->map) return;
     for (int i = 0; i < 19; i++) {
-        if (self->map->handlers[i][RELEASED] && ControllerMap__IsHeld(Pad(self), kAvatarButtons[i].action, kAvatarButtons[i].ignoreShift))
-            self->map->handlers[i][RELEASED]->Call();
+        if (self->map->handlers[i][AVATAR_INPUT_RELEASED] && ControllerMap__IsHeld(Pad(self), kAvatarButtons[i].action, kAvatarButtons[i].ignoreShift))
+            self->map->handlers[i][AVATAR_INPUT_RELEASED]->Call();
     }
 }
 }

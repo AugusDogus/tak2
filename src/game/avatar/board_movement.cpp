@@ -156,8 +156,8 @@ int AvatarBoardState__IsHitRideable(AvatarBoardState* s, RayHit* hit) { return A
 
 int AvatarBoardState__IsSurfaceRideable(AvatarBoardState* s, AvatarSurface* surface) { return surface->maxSpeed != 0.0f; }
 
-// Pulls the board to the rail during railTime, then starts the grind. The approach ends if the board is upside down or moves
-// out of the end of the rail.
+// Pulls the board to the rail during railTime, then starts the grind. The approach ends if the board moves out of the end of
+// the rail, or is upside down; in that case it still moves once more, and starts the grind if it has arrived.
 void AvatarBoardState__ApproachRail(AvatarBoardState* s, float dt)
 {
     Path* rail = GetRail(s->tracker);
@@ -579,7 +579,7 @@ void AvatarBoardState__TiltToGround(AvatarBoardState* s, Vec3f* normal, float he
 }
 
 // Update on the ground: the sounds, the speed, the height of the avatar and the turbo. Input 16 starts the turbo: it takes half
-// of the adrenaline and lasts 3 seconds.
+// of a full adrenaline meter and lasts 3 seconds.
 void AvatarBoardState__UpdateGround(AvatarBoardState* s, ts_Actor* ts, float dt)
 {
     s->airTilt = 0.0f;
@@ -606,7 +606,7 @@ void AvatarBoardState__UpdateGround(AvatarBoardState* s, ts_Actor* ts, float dt)
         if (AvatarBoardState__ProbeGround(s, &from, &probe, &hit, &height, 0)) AddY(s->avatar->CActor::pos, -height);
     }
     if (AvatarInput__IsPressed(s->avatar->input, 16) && s->adrenaline > 0.0f
-        && (s->avatar->ts->threads[TS_THREAD_ANIM]->label & 0xFF) != 6 && s->adrenaline >= 0.5f) {
+        && (s->avatar->ts->threads[TS_THREAD_ANIM]->label & 0xFF) != BOARD_KIND_CRASH && s->adrenaline >= 0.5f) {
         s->adrenaline -= 0.5f;
         s->boostStrength += 0.5f;
         s->boostTime = 3.0f;

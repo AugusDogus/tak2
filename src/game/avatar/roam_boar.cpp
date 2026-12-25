@@ -58,7 +58,7 @@ void AvatarRoamBoar::EndAttack2() { CAvatar__StartAnimation(avatar, AVATAR_ANIM_
 // The bones of the feet are looked up again, because the model is another one. End puts the old ones back.
 void AvatarRoamBoar::Begin()
 {
-    AvatarItemUse__Begin(&animalForm, "AnmlBoundBo");
+    AvatarAnimalForm__Begin(&animalForm, "AnmlBoundBo");
     CAvatar* owner = avatar;
     savedFootBones[1] = owner->rightFootBone;
     savedFootBones[0] = owner->leftFootBone;
@@ -88,13 +88,13 @@ void AvatarRoamBoar::BeginStep() { AvatarModeRoam__BeginStep(mode); }
 void AvatarRoamBoar::AfterSteps()
 {
     AvatarModeRoam__AfterSteps(mode);
-    AvatarItemUse__AfterSteps(&animalForm, 1.0f);
+    AvatarAnimalForm__AfterSteps(&animalForm, 1.0f);
     AvatarRoamBoar__EmptyAfterSteps(this);
 }
 
 void AvatarRoamBoar::End()
 {
-    AvatarItemUse__End(&animalForm);
+    AvatarAnimalForm__End(&animalForm);
     avatar->rightFootBone = savedFootBones[1];
     avatar->leftFootBone = savedFootBones[0];
     U8 left = savedFootBones[2];

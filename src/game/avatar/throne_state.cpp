@@ -8,7 +8,7 @@
 #include "math/geom.h"
 #include "game/inline/avatar_helpers.h"
 
-enum { kEventReset = EVENT_TO_AVATARS | 0x2C };
+enum { kEventReset = EVENT_TO_AVATARS | EVENT_DISMOUNT };
 
 // Animations of the avatar.
 enum {

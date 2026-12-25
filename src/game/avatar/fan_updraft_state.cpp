@@ -71,7 +71,7 @@ void AvatarUpdraftFan::Init()
 
 // Fits the two curves of the settings. Settings that give no usable curve go back to the last accepted ones.
 // Climb over the pitch p: ascentCurve, (c0 * p + c1) * p * p + c2, is MaxAscent at pitch 0, 0 at NeutralPitch and MaxDescent at
-// a quarter turn. Horizontal speed: ascentSlope * p * p up to the breakpoint, then the cubic speedCurve through the breakpoint
+// a quarter turn. Horizontal speed: slowSpeedFactor * p * p up to the breakpoint, then the cubic speedCurve through the breakpoint
 // and the peak (where it is level) down to 0 at a quarter turn.
 void AvatarUpdraftFan::TuningChanged()
 {

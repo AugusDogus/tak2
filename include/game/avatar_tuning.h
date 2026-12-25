@@ -29,7 +29,7 @@ struct AvatarTuning {
     AvatarBodyExtents collision;        // 0x34, CollisionHalfWidth, Front, Back, Top, Bottom
     AvatarBodyExtents collisionNow;     // 0x48
     AvatarBodyExtents collisionGoal;    // 0x5C, collisionNow moves toward it
-    F32 collisionBlend;                 // 0x70, share of the way in one frame, 0 for none
+    F32 collisionBlend;                 // 0x70, share of the way in one frame and at once the seconds left; always 0
     GP(AvatarBodyExtents) extents;      // 0x74, the box in use
     EventFunctor<AvatarTuning> updateCollision; // 0x78, for the scripts
     GP(CAvatar) avatar;                 // 0x88

@@ -100,7 +100,7 @@ void BoardCamera::ComputeMatrix(Mtx44* out)
     if (state != kBoardCamSnap) {
         float rate = gBoardCamTurnAcceleration * kDegToRad;
         float time = 0.75f;
-        if (IsSet(airborne)) {
+        if (IsSet(onRail)) {
             time *= 2.0f;
             rate *= 0.5f;
         }

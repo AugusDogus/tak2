@@ -75,15 +75,15 @@ SIZE_CHECK(AvatarInputMap, 0xE8);
 
 // What the animal forms share (descriptive name): the area that a form cannot leave, and the totems that change the avatar into
 // another animal.
-struct AvatarItemUse {
+struct AvatarAnimalForm {
     GP(BezierPath) boundary;            // of the area for the form, null for none
     GP(AvatarInputMap) inputs;          // 0x4
     GP(CAvatar) avatar;                 // 0x8
     S32 atTotem;                        // 0xC, a totem of another animal is near
 
-    AvatarItemUse(CAvatar* avatar, AvatarInputMap* inputs); // 0x80154C30
+    AvatarAnimalForm(CAvatar* avatar, AvatarInputMap* inputs); // 0x80154C30
 };
-SIZE_CHECK(AvatarItemUse, 0x10);
+SIZE_CHECK(AvatarAnimalForm, 0x10);
 
 #ifdef UNIT_COPIES       // see game/unit.h
 // Script callback of AvatarRegisterScriptMethod.
@@ -1022,7 +1022,7 @@ class AvatarRoamGoTo : public AvatarRoamState {
 public:
     FunctorB<AvatarRoamGoTo> onStick; // 0x110
     LazyValue<AvatarRoamGoTo, AvatarGoal> sentTo; // 0x120, CAvatar::goal
-    AvatarItemUse animalForm;           // 0x14C
+    AvatarAnimalForm animalForm;        // 0x14C
     Vec3f goal;                         // 0x15C
     F32 speedLimit;                     // 0x168, times AvatarAirTuning::TargetSpeedBuffer
     F32 heading;                        // 0x16C
@@ -1103,7 +1103,7 @@ SIZE_CHECK(AvatarRoamTransform, 0x138);
 // Squirrel form: jumps, glides, climbs along a path and throws acorns.
 class AvatarRoamSquirrel : public AvatarRoamState {
 public:
-    AvatarItemUse animalForm;           // 0x110
+    AvatarAnimalForm animalForm;        // 0x110
     FunctorB<AvatarRoamSquirrel> onStick; // 0x120
     FunctorA<AvatarRoamSquirrel> onUnusedHandler; // 0x130
     FunctorA<AvatarRoamSquirrel> onStartAttack; // 0x140
@@ -1185,7 +1185,7 @@ inline void AvatarUpdraftState::UpdateAppear() {}
 // Gliding in an updraft.
 class AvatarUpdraftSquirrel : public AvatarUpdraftState {
 public:
-    AvatarItemUse animalForm;           // 0xF4
+    AvatarAnimalForm animalForm;        // 0xF4
     FunctorB<AvatarUpdraftSquirrel> onStick; // 0x104
     FunctorA<AvatarUpdraftSquirrel> onFlapPressed; // 0x114
     FunctorA<AvatarUpdraftSquirrel> onFlapReleased; // 0x124
@@ -1238,7 +1238,7 @@ inline int AvatarUpdraftSquirrel::AllowsCameraPitch() { return 1; }
 // Bear form: pushes blocks and slides.
 class AvatarRoamBear : public AvatarRoamState {
 public:
-    AvatarItemUse animalForm;           // 0x110
+    AvatarAnimalForm animalForm;        // 0x110
     FunctorB<AvatarRoamBear> onStick;   // 0x120
     FunctorA<AvatarRoamBear> onJump;    // 0x130
     FunctorA<AvatarRoamBear> onAttack;  // 0x140
@@ -1292,7 +1292,7 @@ SIZE_CHECK(AvatarRoamBear, 0x21C);
 // Boar form.
 class AvatarRoamBoar : public AvatarRoamState {
 public:
-    AvatarItemUse animalForm;           // 0x110
+    AvatarAnimalForm animalForm;        // 0x110
     FunctorB<AvatarRoamBoar> onStick;   // 0x120
     FunctorA<AvatarRoamBoar> onJump;    // 0x130
     FunctorA<AvatarRoamBoar> onAttack;  // 0x140
@@ -1337,7 +1337,7 @@ SIZE_CHECK(AvatarTonguePoint, 0x20);
 // Frog form: swings on its tongue.
 class AvatarRoamFrog : public AvatarRoamState {
 public:
-    AvatarItemUse animalForm;           // 0x110
+    AvatarAnimalForm animalForm;        // 0x110
     FunctorB<AvatarRoamFrog> onStick;   // 0x120
     FunctorA<AvatarRoamFrog> onJumpPressed; // 0x130
     FunctorA<AvatarRoamFrog> onTonguePressed; // 0x140
@@ -1989,8 +1989,8 @@ inline int AvatarArenaUpdraft::AllowsCameraPitch() { return 1; }
 // Updraft that carries the avatar, the value of CAvatar::updraft.
 struct AvatarUpdraft {
     F32 strength;                           // negative: none
-    F32 bottom;                             // heights
-    F32 top;
+    F32 bottom;                             // of a volume: height of the avatar above its bottom; of other updrafts: world height
+    F32 top;                                // of a volume: height of its top above pos; of other updrafts: world height
     Vec3f pos;                              // 0x0C, the axis
 };
 SIZE_CHECK(AvatarUpdraft, 0x18);
@@ -2131,7 +2131,7 @@ SIZE_CHECK(AvatarSwimState, 0xF4);
 // Swimming at the surface.
 class AvatarSwimSurface : public AvatarSwimState {
 public:
-    AvatarItemUse animalForm;           // 0xF4
+    AvatarAnimalForm animalForm;        // 0xF4
     S32 jumping;                        // 0x104
     F32 splashTime;                     // 0x108, until the next splash
     FunctorB<AvatarSwimSurface> onStick; // 0x10C
@@ -2469,7 +2469,7 @@ public:
     Vec3f grabPos;                      // 0x268, where a gremlin takes hold of the avatar
     F32 grabHeading;                    // 0x274
     F32 grabTime;                       // 0x278, seconds left
-    GP(CActor) partner;                 // 0x27C, the actor that the avatar follows, stands at or hangs on
+    GP(CActor) partner;                 // 0x27C, the actor that the avatar walks on, stands at or hangs on
     S32 kind;                           // 0x280, PickupKind of a pickup, 0 to 2 for a rift, -1 for none
 
     AvatarModeInteract(CAvatar* avatar);                // 0x80146688
@@ -2826,8 +2826,8 @@ struct AvatarTrickTracker {
     GP(BoardTrick) tricks;              // 0x24, list of those that can be done, newest first
     F32 speed;                          // 0x28, factor of AvatarTrickTracker__Turn, always 1
     GP(TextItem) text;                  // 0x2C
-    GP(TextItem) label;                 // 0x30
-    F32 labelTime;                      // 0x34
+    GP(TextItem) label;                 // 0x30, always null
+    F32 labelTime;                      // 0x34, seconds that the texts have been up on the ground
     Quat rotation;                      // 0x38
     S32 enabled;                        // 0x48
     S32 feathersCollected;              // 0x4C, always 0
@@ -2864,14 +2864,14 @@ public:
     EventFunctor<AvatarBoardState> onGetBoardProneOrientation; // 0x164
     EventFunctor<AvatarBoardState> onGetBoardWallOrientation; // 0x174
     // The race HUD.
-    TextItem countdownText;             // 0x184
-    TextItem warningText;               // 0x370
-    TextItem timerText;                 // 0x55C
-    TextItem scoreText;                 // 0x748
+    TextItem unusedText;                // 0x184
+    TextItem warningText;               // 0x370, "Wrong Way"
+    TextItem totalText;                 // 0x55C, total air time or score, by the level
+    TextItem airTimeText;               // 0x748, time of the last jump
     F32 totalAirTime;                   // 0x934
-    F32 scoreTextTime;                  // 0x938
+    F32 airTimeTextAge;                 // 0x938, seconds; airTimeText is emptied after 5
     S32 hasBeenGrounded;                // 0x93C
-    S32 pathCameraSeen;                 // 0x940
+    S32 pathCameraSeen;                 // 0x940, always 1
     S32 frozen;                         // 0x944, the avatar is not moved
     S32 skipMove;                       // 0x948, ends the step before the board moves; always 0
     F32 unk_94C;
@@ -2881,7 +2881,7 @@ public:
     S32 wasGrounded;                    // 0x95C
     S32 hadTrack;                       // 0x960, a track in the snow was drawn in the last step
     S32 slipping;                       // 0x964, on ground without friction, or in a crash
-    S32 crash;                          // 0x968
+    S32 crash;                          // 0x968, a probe found the surface "crash" under the board
     S32 justBegan;                      // 0x96C
     S32 isJujuJunior;                   // 0x970, the model has the board of Juju Junior
     S32 controlled;                     // 0x974, by the player

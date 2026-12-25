@@ -12,12 +12,6 @@
 #include "game/inline/avatar_helpers.h"
 #include "game/inline/helpers.h"
 
-// First argument of the functions that change the distance, height and focal height of the follow camera.
-enum {
-    kCameraLock = 1,                    // sets the value and holds it: other changes wait
-    kCameraUnlock = 2                   // sets the value, or the one that waited
-};
-
 // CAvatar::modes as an array inside a class: with a plain array the compiler makes other code.
 struct AvatarModeTable {
     GP(AvatarMode) all[12];
@@ -71,22 +65,22 @@ void CAvatar__UseGlideCamera(CAvatar* self, int on)
         gCameraMgr[self->playerIndex].blending = 1;
         int last = self->cameraOverrides.count - 1;
         if (last >= 0) {
-            if (IsNonZero(self->cameraOverrides[last]->focalHeight)) FollowCamera__SetFocalHeight(camera, kCameraLock, self->cameraOverrides[last]->focalHeight);
-            if (IsNonZero(self->cameraOverrides[last]->height)) FollowCamera__SetHeight(camera, kCameraLock, self->cameraOverrides[last]->height);
-            if (IsNonZero(self->cameraOverrides[last]->back)) FollowCamera__SetDistance(camera, kCameraLock, self->cameraOverrides[last]->back, 1.0f);
+            if (IsNonZero(self->cameraOverrides[last]->focalHeight)) FollowCamera__SetFocalHeight(camera, kFollowSetAndLock, self->cameraOverrides[last]->focalHeight);
+            if (IsNonZero(self->cameraOverrides[last]->height)) FollowCamera__SetHeight(camera, kFollowSetAndLock, self->cameraOverrides[last]->height);
+            if (IsNonZero(self->cameraOverrides[last]->back)) FollowCamera__SetDistance(camera, kFollowSetAndLock, self->cameraOverrides[last]->back, 1.0f);
         } else {
-            FollowCamera__SetFocalHeight(camera, kCameraLock, 2.0f);
-            if (Level() == LEVEL_D_GLIDE) FollowCamera__SetHeight(camera, kCameraLock, 1.0f);
-            else FollowCamera__SetHeight(camera, kCameraLock, 3.0f);
-            FollowCamera__SetDistance(camera, kCameraLock, -3.0f, 1.0f);
+            FollowCamera__SetFocalHeight(camera, kFollowSetAndLock, 2.0f);
+            if (Level() == LEVEL_D_GLIDE) FollowCamera__SetHeight(camera, kFollowSetAndLock, 1.0f);
+            else FollowCamera__SetHeight(camera, kFollowSetAndLock, 3.0f);
+            FollowCamera__SetDistance(camera, kFollowSetAndLock, -3.0f, 1.0f);
         }
         gCameraMgr[self->playerIndex].blending = 0;
         self->cameraOverridden = 1;
     } else if (self->cameraOverridden && !on) {
         gCameraMgr[self->playerIndex].blending = 1;
-        FollowCamera__SetDistance(camera, kCameraUnlock, self->savedCameraBack, 1.0f);
-        FollowCamera__SetHeight(camera, kCameraUnlock, self->savedCameraHeight);
-        FollowCamera__SetFocalHeight(camera, kCameraUnlock, self->savedCameraFocalHeight);
+        FollowCamera__SetDistance(camera, kFollowUnlock, self->savedCameraBack, 1.0f);
+        FollowCamera__SetHeight(camera, kFollowUnlock, self->savedCameraHeight);
+        FollowCamera__SetFocalHeight(camera, kFollowUnlock, self->savedCameraFocalHeight);
         gCameraMgr[self->playerIndex].blending = 0;
         self->cameraOverridden = 0;
     }
@@ -253,8 +247,9 @@ static inline void MoveTo(CActor* actor, const Vec3f& pos)
 }
 
 extern "C" {
-// Death: ends the powers, puts the carried actor back, returns to the first safe place if there is one, and starts the dead
-// mode with the head at its normal size. All handlers get event 0x39 if notify is set.
+// Starts again after a death: ends the powers, puts the carried actor back and respawns the player, with health and juju, then moves the
+// avatar to the first safe place if there is one. It has no mode then, the next frame chooses one. The level and the game get
+// EVENT_AVATAR_RESPAWN if notify is set.
 void CAvatar__Kill(CAvatar* self, int notify)
 {
     int player = self->playerIndex;
@@ -292,8 +287,8 @@ void CAvatar__Kill(CAvatar* self, int notify)
     if (Level() == LEVEL_ANMLPZZL) CAvatar__SetUpdraft(self, -1.0f, 0.0f, 0.0f, &self->pos);
 }
 
-// The avatar dies. A cutscene that runs will give the view back to the follow camera. Outside the mini games the checkpoint
-// is loaded.
+// The avatar dies and starts again. A cutscene that runs will give the view back to the follow camera. Outside the mini games the
+// actors of the checkpoint that are gone come back.
 void CAvatar__Die(CAvatar* self)
 {
     CutscenePlayer__UseFollowCamera(gGame->cutscenePlayer);

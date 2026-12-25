@@ -45,7 +45,6 @@ class AvatarGroundVolume;
 struct AvatarInput;
 class AvatarInteractState;
 struct AvatarInventory;
-struct AvatarItemUse;
 class AvatarLedgeState;
 class AvatarModeBoard;
 class AvatarModeFloat;
@@ -725,6 +724,7 @@ struct ZoneCell;
 class PadFirstPersonCamera;
 struct WheelParticleCell;
 struct MotionBlur;
+struct AvatarAnimalForm;
 extern "C" {
 void* fn_80190B8C(void*, int, unsigned);
 #ifndef OWNS_800034A0
@@ -4146,15 +4146,7 @@ void AvatarZiplineState__OnLetGo(AvatarZiplineState* self);
 void AvatarZiplineState__OnStick(AvatarZiplineState* self, float x, float y);
 #endif
 #ifndef OWNS_80154C30
-AvatarItemUse* AvatarItemUse__ctor(AvatarItemUse* self, CAvatar* avatar, AvatarInputMap* inputs);
-int AvatarItemUse__SetBoundary(AvatarItemUse* self, const char* name);
-int AvatarItemUse__IsInsideBoundary(AvatarItemUse* self);
-void AvatarItemUse__Begin(AvatarItemUse* self, const char* name);
-void AvatarItemUse__BeginStep(AvatarItemUse* self);
 int CAvatar__CanChangeForm(CAvatar* avatar);
-void AvatarItemUse__AfterSteps(AvatarItemUse* self, float costScale);
-void AvatarItemUse__FindTotem(AvatarItemUse* self);
-void AvatarItemUse__End(AvatarItemUse* self);
 int AvatarCannonState__ctor(char*, int, void*);
 void AvatarCannonState__Init();
 void AvatarCannonState__FollowSupport(void*);
@@ -10256,5 +10248,13 @@ int AvatarRoamBear__ResolveContactForBoth(AvatarRoamBear* self, CActor* other, C
 void AvatarThroneState__FollowSupport(AvatarThroneState* self);
 void AvatarArenaUpdraft__UpdateAppear(AvatarArenaUpdraft* self);
 Vec3f* CAvatar__GetPosition(CAvatar* self);
+AvatarAnimalForm* AvatarAnimalForm__ctor(AvatarAnimalForm* self, CAvatar* avatar, AvatarInputMap* inputs);
+int AvatarAnimalForm__SetBoundary(AvatarAnimalForm* self, const char* name);
+int AvatarAnimalForm__IsInsideBoundary(AvatarAnimalForm* self);
+void AvatarAnimalForm__Begin(AvatarAnimalForm* self, const char* name);
+void AvatarAnimalForm__BeginStep(AvatarAnimalForm* self);
+void AvatarAnimalForm__AfterSteps(AvatarAnimalForm* self, float costScale);
+void AvatarAnimalForm__FindTotem(AvatarAnimalForm* self);
+void AvatarAnimalForm__End(AvatarAnimalForm* self);
 }
 #endif

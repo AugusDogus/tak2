@@ -351,10 +351,10 @@ static inline void SetPickupKind(AvatarModeInteract* interact, int kind)
 {
     interact->kind = kind;
 }
-static inline void Follow(AvatarModeInteract* interact, CActor* leader)
+static inline void StartTreadmill(AvatarModeInteract* interact, CActor* treadmill)
 {
     Start(interact, AVATAR_INTERACT_TREADMILL);
-    interact->partner = leader;
+    interact->partner = treadmill;
 }
 static inline AvatarModeRoam* Roam(CAvatar* self) { return (AvatarModeRoam*)self->modes[AVATAR_MODE_ROAM]; }
 
@@ -620,7 +620,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
                 up = 3.0f;
                 power *= 0.5f;
             }
-            if (blast->owner == 0x67 && Y(blast->pos) + 0.5f < Y(pos)) break;
+            if (blast->weapon == 0x67 && Y(blast->pos) + 0.5f < Y(pos)) break;
             if (!blast->knockUp) up = 0.0f;
             Vec3f dir = blast->pos - *box.pos;
             if (!Normalize(dir)) dir = kUpVector;
@@ -628,7 +628,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
         }
         break;
     }
-    case 0xAD: {                        // the sender takes the sheep that the avatar carries on its nose
+    case 0xAD: {                        // the sender takes the sheep that the avatar carries, or else the avatar, on its nose
         DIRECTION_TO(sender);
         if (mode == AVATAR_MODE_ROAM && AvatarModeRoam__GetStateId((AvatarModeRoam*)modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_SHEEP) {
             state->HandleEvent(EVENT_TO_AVATARS | 0x2B, held, this);
@@ -737,15 +737,15 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
         Start(&interactMode, AVATAR_INTERACT_STICK_FORWARD);
         CAvatar__StartAnimation(this, 0x102, 1, 1, 0, 1);
         break;
-    case 0x8D: {                        // stands where the actor `data` is and follows it
-        CActor* leader = (CActor*)data;
+    case 0x8D: {                        // walks in place on the treadmill `data`
+        CActor* treadmill = (CActor*)data;
         float y = Y(pos);
-        pos = leader->pos;
+        pos = treadmill->pos;
         SetY(pos, y);
-        Follow(&interactMode, leader);
+        StartTreadmill(&interactMode, treadmill);
         break;
     }
-    case 0x75:                          // walks to the point `data`
+    case 0x75:                          // stumbles to the point `data`
         interactMode.goal = *(Vec3f*)data;
         interactMode.goalSpeed = 6.0f;
         Start(&interactMode, AVATAR_INTERACT_STUMBLE);
@@ -844,7 +844,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
         goReceiver = 0;
         gWorld->hud->HideHelpIcon();
         break;
-    case 0x2B: case 0x2C: case 0x77: case 0x82: case 0xB3: case 0xB4: case 0xB5: case 0xB7: case 0xBD: case 0xFD:
+    case 0x2B: case EVENT_DISMOUNT: case 0x77: case 0x82: case 0xB3: case 0xB4: case 0xB5: case 0xB7: case 0xBD: case 0xFD:
     case 0x110: case 0x111: case 0x130: case 0x131: case 0x15E: case 0x15F:
         state->HandleEvent(id, data, sender);
         break;
@@ -866,7 +866,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
         if (mode == AVATAR_MODE_MOUNT) {
             CSimple* mounted = CAvatar__GetMount((AvatarModeMount*)(AvatarMode*)modes[AVATAR_MODE_MOUNT]);
             if (mounted && mounted->actorType == ACTOR_BOAR) {
-                state->HandleEvent(EVENT_TO_AVATARS | 0x2C, data, sender);
+                state->HandleEvent(EVENT_TO_AVATARS | EVENT_DISMOUNT, data, sender);
                 int owned;
                 char* name = ScriptGetVariableString(sender->ts, 3, "TargetNamedPoint", &owned);
                 if (name && *name) {
@@ -923,7 +923,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
 
 extern "C" {
 // Lets the player control the avatar or not; no effect while a script has disabled the input. When the control ends, the
-// handlers of the buttons that are held are called.
+// release handlers of the buttons that are held are called.
 void CAvatar__EnableControl(CAvatar* self, int enable)
 {
     if (gWorld->inputDisabled) return;
@@ -961,7 +961,7 @@ int CAvatar__IsInputHeld(CAvatar* self, int input)
     return 0;
 }
 
-// Is action 7 of the controller map held?
+// Is the shift button held?
 int CAvatar__IsShiftHeld(CAvatar* self)
 {
     AvatarInput* input = self->input;

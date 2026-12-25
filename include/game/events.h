@@ -112,6 +112,7 @@ enum EventId {
     EVENT_ACTOR_REMOVED = 0x023,         // the sender goes away: forget pointers to it
     EVENT_AVATAR_RELEASED = 0x026,       // end of a grab
     EVENT_TOUCHED = 0x027,               // a CSimple tells its script about a contact with the sender; data: TouchEvent
+    EVENT_DISMOUNT = 0x02C,              // to a rider: gets out; the power cannon and the throne also go back to their start
     EVENT_HIT_LANDED = 0x037,            // to the one whose attack hit the sender
     EVENT_AVATAR_RESPAWN = 0x039,        // an avatar starts again; data: S32 player number
     EVENT_BROKEN = 0x05C,                // a breakable object came apart
@@ -155,13 +156,13 @@ struct FindNearestEvent {
 // Data of EVENT_BLAST.
 struct BlastEvent {
     S32 kind;
-    S32 owner;            // 0x04, -1 for none
+    S32 weapon;           // 0x04, WeaponId; PickupKind if a pickup went off; -1 for none
     Vec3f pos;            // 0x08
     F32 innerRadius;      // 0x14
     F32 radius;           // 0x18
     F32 power;            // 0x1C
     S32 knockUp;          // 0x20, zero: avatars are not thrown upwards
-    BlastEvent() { kind = 0; owner = -1; }
+    BlastEvent() { kind = 0; weapon = -1; }
 };
 OFFSET_CHECK(BlastEvent, radius, 0x18);
 

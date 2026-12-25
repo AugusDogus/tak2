@@ -83,7 +83,7 @@ void AvatarUpdraftSquirrel::FlapReleased()
 // The dinky game Glide Ride has a flight model of its own.
 void AvatarUpdraftSquirrel::Begin()
 {
-    AvatarItemUse__Begin(&animalForm, "AnmlBoundSq");
+    AvatarAnimalForm__Begin(&animalForm, "AnmlBoundSq");
     CAvatar__SetInputMap(avatar, &inputs);
     CActor__SetAnimScriptVarInt(avatar, "underControl", 1, 0);
     CAvatar__StartAnimation(avatar, ANIM_GLIDE_START, 1, 1, 0, 1);
@@ -105,7 +105,7 @@ void AvatarUpdraftSquirrel::Begin()
 void AvatarUpdraftSquirrel::BeginStep()
 {
     AvatarModeUpdraft__BeginStep(mode);
-    AvatarItemUse__BeginStep(&animalForm);
+    AvatarAnimalForm__BeginStep(&animalForm);
 }
 
 // Lift coefficient for an angle of attack in degrees. It rises up to SquirrelUpdraftMaxAOA and falls again from there; beyond
@@ -177,7 +177,7 @@ void AvatarUpdraftSquirrel::Step(F32 dt)
 // with 45 degrees in radians (0.785), so it lies at 38 degrees.
 void AvatarUpdraftSquirrel::AfterSteps()
 {
-    AvatarItemUse__AfterSteps(&animalForm, 2.0f);
+    AvatarAnimalForm__AfterSteps(&animalForm, 2.0f);
     avatar->isOnGround->Get(&onGround);
     if (onGround) {
         RayHit hit;
@@ -197,7 +197,7 @@ extern "C" void AvatarUpdraftSquirrel__EndUpdraft(AvatarUpdraftSquirrel* self)
 
 void AvatarUpdraftSquirrel::End()
 {
-    AvatarItemUse__End(&animalForm);
+    AvatarAnimalForm__End(&animalForm);
     CAvatar* a = avatar;
     if (a->inventory->guise == AVATAR_ITEM_SQUIRREL) CActor__SetAnimScriptVarInt(a, "squirrelFlap", 0, 0);
     AvatarUpdraftSquirrel__EndUpdraft(this);

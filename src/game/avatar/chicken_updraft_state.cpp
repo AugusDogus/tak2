@@ -1,5 +1,5 @@
-// The updraft state of an avatar in the chicken suit. Flapping makes it rise, otherwise it sinks onto a cushion of air at the
-// bottom of the updraft.
+// The updraft state of an avatar in the chicken suit. A flap makes it rise faster for a while. Where the updraft is weak it sinks, onto
+// a cushion of air at the bottom.
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"

@@ -77,12 +77,13 @@ static inline void SlowZ(Vec3f& v, float rate, float dt)
     }
 }
 
-// Speed on the ground: the pull of the slope along and across the board (angles below 8 degrees do not count), friction, a crash if
-// the board hits something at a speed above 10, and the speed limit, which falls while the avatar is down.
+// Speed on the ground: the pull of the slope along the board (an angle up to 8 degrees counts only at a speed above 5) and across it (only
+// above 8 degrees, while the board slips), friction, a crash on the surface "crash" at a speed above 10, and the speed limit, which falls
+// while the avatar is down.
 void AvatarBoardState__UpdateGroundSpeed(AvatarBoardState* self, float dt)
 {
     if (!self->grounded) return;
-    if (AnimationKind(self->avatar) == BOARD_KIND_CRASH || self->avatar->healthState == 3) {
+    if (AnimationKind(self->avatar) == BOARD_KIND_CRASH || self->avatar->healthState == AVATAR_HEALTH_DEAD) {
         self->velocity.x *= 0.9f;
         MulZ(self->velocity, 0.9f);
         self->maxSpeed -= dt * 20.0f;
@@ -109,7 +110,7 @@ void AvatarBoardState__UpdateGroundSpeed(AvatarBoardState* self, float dt)
     if (self->grounded) Slow(self->velocity.x, friction, dt);
     if (self->crash && Abs(self->velocity.x) > 10.0f) {
         if (AnimationKind(self->avatar) != BOARD_KIND_CRASH) {
-            if (self->avatar->healthState != 3) CAvatar__StartAnimation(self->avatar, BOARD_ANIM_CRASH, 0, 0, 0, 1);
+            if (self->avatar->healthState != AVATAR_HEALTH_DEAD) CAvatar__StartAnimation(self->avatar, BOARD_ANIM_CRASH, 0, 0, 0, 1);
             float power = Abs(self->velocity.x) / self->maxSpeed;
             if (power > 1.0f) power = 1.0f;
             AvatarBoardState__Crash(self, power * 6.0f);
@@ -292,11 +293,11 @@ void AvatarBoardState__Crash(AvatarBoardState* self, float power)
         ParticleEffect__Spawn("SB_Snow_Burst", &self->avatar->CActor::pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
     }
     AvatarTrickTracker__Fail(&self->tracker);
-    TextItem* text = &self->scoreText;
+    TextItem* text = &self->airTimeText;
     self->airTime = 0.0f;
     text->MenuItem::SetColorRGBA8(0xff, 0x20, 0x20, 0xff);
     text->MenuItem::Draw();
-    self->scoreTextTime = 0.0f;
+    self->airTimeTextAge = 0.0f;
 }
 
 // Script function of the jump animation: tells it whether the board is on the ground, if it was in the air for less than half a second.

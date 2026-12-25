@@ -11,17 +11,6 @@
 #include "game/inline/avatar_helpers.h"
 #include "game/inline/helpers.h"
 
-// Weapon types of the items.
-enum {
-    WEAPON_THWARK = 3,
-    WEAPON_TIKI = 4,
-    WEAPON_BOLA_HEAD = 5,
-    WEAPON_SUN_SPRITE = 0x23,
-    WEAPON_BOLAS_AvatarInventory = 0x24,
-    WEAPON_MAGIC_SPHERE = 0x35,
-    WEAPON_CLAWS = 0x54
-};
-
 enum { ANIM_CARRY = 0x3E8001A, ANIM_SQUIRREL = 0x3E8001D };
 
 static const float kMaxJuju = 2000.0f;
@@ -40,7 +29,7 @@ struct AvatarInventorySave {
     U32 guiseFlags;
     S32 selectedA;
     S32 selectedB;
-    S32 useRowB;
+    S32 useRowA;
     S32 alchemyHintShown;               // 0x1B0
     S32 scrollHintShown;
     S32 unk_1B8[2];
@@ -201,9 +190,9 @@ void AvatarInventory__Reset(AvatarInventory* self)
     self->levelGuise = 0;
     self->selectedA = 0;
     self->selectedB = 1;
-    self->nextA = 0;
-    self->nextB = 1;
-    self->useRowB = 1;
+    self->shownA = 0;
+    self->shownB = 1;
+    self->useRowA = 1;
     self->unk_1E4 = 0;
     self->pending = 0;
     self->shown = 0;
@@ -218,7 +207,8 @@ void AvatarInventory__Reset(AvatarInventory* self)
 
 void AvatarInventory__SetAvatar(AvatarInventory* self, CAvatar* avatar) { self->avatar = avatar; }
 
-// Takes a weapon in the hand again, puts away everything else, and ends the guise without changing the model.
+// Takes the thwark, or item 1 or 2, in the hand again. Everything else leaves the hand, also the bolas and the claws, and does not go
+// back to its slot. Ends the guise without changing the model.
 void AvatarInventory__RestoreHandItem(AvatarInventory* self)
 {
     if (Holds(self, 2) || Holds(self, 1) || Holds(self, AVATAR_ITEM_THWARK))
@@ -237,10 +227,10 @@ int AvatarInventory__TurnWheel(AvatarInventory* self, int step)
 {
     S32 wrapped = 0;
     int a, b;
-    if (self->useRowB) {
+    if (self->useRowA) {
         a = AvatarInventory__NextItemA(self, step, &wrapped);
         if (!a || wrapped) {
-            self->useRowB = 0;
+            self->useRowA = 0;
             b = AvatarInventory__NextItemB(self, step, &wrapped);
             if (b) a = 0;
         } else {
@@ -249,7 +239,7 @@ int AvatarInventory__TurnWheel(AvatarInventory* self, int step)
     } else {
         b = AvatarInventory__NextItemB(self, step, &wrapped);
         if (!b || wrapped) {
-            self->useRowB = 1;
+            self->useRowA = 1;
             a = AvatarInventory__NextItemA(self, step, &wrapped);
             if (a) b = 0;
         } else {
@@ -309,7 +299,7 @@ void AvatarInventory__SelectItemB(AvatarInventory* self, int item)
     if ((kItemWheelB[item].flags & AVATAR_ITEM_ON_WHEEL) && self->rowB[item].amount > 0.0f) {
         self->selectedB = item;
         self->selectedA = 0;
-        self->useRowB = 0;
+        self->useRowA = 0;
         AvatarInventory__ShowItemB(self, item);
     }
 }
@@ -320,8 +310,8 @@ void AvatarInventory__ShowItemB(AvatarInventory* self, int item)
     ItemDisplay__ShowPicture(self->avatar, self->avatar->playerIndex, kItemWheelB[item].icon, (U32)kItemWheelB[item].cost, gItemWheelNamesB[item], 0);
     ItemDisplay__ShowIcon(self->avatar, self->avatar->playerIndex, kAvatarItemDefs[AVATAR_ITEM_FEATHERS].icon, (U32)self->slots[AVATAR_ITEM_FEATHERS].amount, 1);
     self->showTime = 5.0f;
-    self->nextB = item;
-    self->nextTimeB = 10.0f;
+    self->shownB = item;
+    self->showDelayB = 10.0f;
 }
 
 // Selects an item of row A if the avatar has one.
@@ -330,7 +320,7 @@ void AvatarInventory__SelectItemA(AvatarInventory* self, int item)
     if ((kItemWheelA[item].flags & AVATAR_ITEM_ON_WHEEL) && self->rowA[item].amount > 0.0f) {
         self->selectedA = item;
         self->selectedB = 0;
-        self->useRowB = 1;
+        self->useRowA = 1;
         AvatarInventory__ShowItemA(self, item);
     }
 }
@@ -341,8 +331,8 @@ void AvatarInventory__ShowItemA(AvatarInventory* self, int item)
     ItemDisplay__ShowPicture(self->avatar, self->avatar->playerIndex, kItemWheelA[item].icon, (U32)kItemWheelA[item].cost, gItemWheelNamesA[item], 0);
     ItemDisplay__ShowIcon(self->avatar, self->avatar->playerIndex, kAvatarItemDefs[AVATAR_ITEM_FEATHERS].icon, (U32)self->slots[AVATAR_ITEM_FEATHERS].amount, 1);
     self->showTime = 5.0f;
-    self->nextA = item;
-    self->nextTimeA = 10.0f;
+    self->shownA = item;
+    self->showDelayA = 10.0f;
 }
 
 // One more of an item of row B. The number that was collected is also counted in the persistent data, under its name.
@@ -352,7 +342,7 @@ void AvatarInventory__AddItemB(AvatarInventory* self, int item)
     CPersistentData__AddInt(&gGame->persistentData, gItemWheelNamesB[item], 1);
     AvatarInventory__SelectItemB(self, item);
     AvatarInventory__ShowItemB(self, item);
-    self->useRowB = 0;
+    self->useRowA = 0;
 }
 
 // The same for row A.
@@ -362,7 +352,7 @@ void AvatarInventory__AddItemA(AvatarInventory* self, int item)
     CPersistentData__AddInt(&gGame->persistentData, gItemWheelNamesA[item], 1);
     AvatarInventory__SelectItemA(self, item);
     AvatarInventory__ShowItemA(self, item);
-    self->useRowB = 1;
+    self->useRowA = 1;
 }
 
 // The item of a pickup by the name of its row in the pickup table, -1 if there is no such row.
@@ -434,7 +424,7 @@ void AvatarInventory__TakeJuju(AvatarInventory* self, float amount)
     Spend(self, AVATAR_ITEM_JUJU, amount);
 }
 
-// Runs in every frame: mana mania, the end of a timed guise, the HUD, and the effect at the bone of a magic sphere.
+// Runs in every frame: mana mania, the end of a timed guise, the HUD, and the effect at the hand that holds a magic sphere.
 int AvatarInventory__Update(AvatarInventory* self)
 {
     float dt = gTime.dt;
@@ -466,13 +456,13 @@ int AvatarInventory__Update(AvatarInventory* self)
     }
     if (self->endlessJuju) ItemDisplay__ShowEndlessJuju(self->avatar, self->avatar->playerIndex);
     else ItemDisplay__HideEndlessJuju(self->avatar, self->avatar->playerIndex);
-    if (self->nextB != self->selectedB) {
-        self->nextTimeB -= dt;
-        if (self->nextTimeB < 0.0f) AvatarInventory__ShowItemB(self, self->selectedB);
+    if (self->shownB != self->selectedB) {
+        self->showDelayB -= dt;
+        if (self->showDelayB < 0.0f) AvatarInventory__ShowItemB(self, self->selectedB);
     }
-    if (self->nextA != self->selectedA) {
-        self->nextTimeA -= dt;
-        if (self->nextTimeA < 0.0f) AvatarInventory__ShowItemA(self, self->selectedA);
+    if (self->shownA != self->selectedA) {
+        self->showDelayA -= dt;
+        if (self->showDelayA < 0.0f) AvatarInventory__ShowItemA(self, self->selectedA);
     }
     ItemDisplay__Draw();
     if (self->handItem == AVATAR_ITEM_MAGIC_SPHERE && (self->avatar->ts->flags & 1) == 0) {
@@ -587,7 +577,7 @@ void AvatarInventory__UseItem(AvatarInventory* self, int item, U32 flags, float 
     }
 }
 
-// Empties the hand without giving the item back. A carried pickup is put down in front of the hand, or removed.
+// Empties the hand without giving the item back. A carried pickup is put down beside the hand, or removed.
 void AvatarInventory__ClearHand(AvatarInventory* self, int remove)
 {
     switch ((U32)self->handItem) {
@@ -596,13 +586,13 @@ void AvatarInventory__ClearHand(AvatarInventory* self, int remove)
     case AVATAR_ITEM_JUJU:
         break;
     case AVATAR_ITEM_THWARK:
-        Avatar__ShowWeaponBone(self->avatar, WEAPON_THWARK, 0);
+        Avatar__ShowWeaponBone(self->avatar, kWeaponRattle, 0);
         break;
     case AVATAR_ITEM_BOLAS:
-        Avatar__ShowWeaponBone(self->avatar, WEAPON_BOLAS_AvatarInventory, 0);
+        Avatar__ShowWeaponBone(self->avatar, kWeaponBola, 0);
         break;
     case AVATAR_ITEM_CLAWS:
-        Avatar__ShowWeaponBone(self->avatar, WEAPON_CLAWS, 0);
+        Avatar__ShowWeaponBone(self->avatar, kWeaponJaguar, 0);
         break;
     case AVATAR_ITEM_SUN_SPRITE:
     case AVATAR_ITEM_MAGIC_SPHERE:
@@ -644,25 +634,25 @@ int AvatarInventory__SetHandItem(AvatarInventory* self, U32 item, int flags, int
     case AVATAR_ITEM_NONE:
         break;
     case AVATAR_ITEM_THWARK:
-        weapon = WEAPON_THWARK;
-        EquipWeapon(self, WEAPON_THWARK, 0xF);
-        Avatar__ShowWeaponBone(self->avatar, WEAPON_THWARK, 1);
+        weapon = kWeaponRattle;
+        EquipWeapon(self, kWeaponRattle, 0xF);
+        Avatar__ShowWeaponBone(self->avatar, kWeaponRattle, 1);
         self->lastWeaponItem = AVATAR_ITEM_THWARK;
         break;
     case AVATAR_ITEM_BOLAS:
-        weapon = WEAPON_BOLAS_AvatarInventory;
-        EquipWeapon(self, WEAPON_BOLAS_AvatarInventory, 0x10);
+        weapon = kWeaponBola;
+        EquipWeapon(self, kWeaponBola, 0x10);
         self->lastWeaponItem = AVATAR_ITEM_BOLAS;
         break;
     case AVATAR_ITEM_CLAWS:
-        weapon = WEAPON_CLAWS;
-        EquipWeapon(self, WEAPON_CLAWS, 0x18);
+        weapon = kWeaponJaguar;
+        EquipWeapon(self, kWeaponJaguar, 0x18);
         self->lastWeaponItem = AVATAR_ITEM_CLAWS;
         break;
-    case AVATAR_ITEM_TIKI: weapon = WEAPON_TIKI; blend = 0.2f; carry = 1; animation = ANIM_CARRY; break;
-    case AVATAR_ITEM_BOLA_HEAD: weapon = WEAPON_BOLA_HEAD; blend = 0.2f; carry = 1; animation = ANIM_CARRY; break;
-    case AVATAR_ITEM_MAGIC_SPHERE: weapon = WEAPON_MAGIC_SPHERE; blend = 0.2f; carry = 1; animation = ANIM_CARRY; break;
-    case AVATAR_ITEM_SUN_SPRITE: weapon = WEAPON_SUN_SPRITE; blend = 0.2f; carry = 1; animation = ANIM_CARRY; break;
+    case AVATAR_ITEM_TIKI: weapon = kWeaponTiki; blend = 0.2f; carry = 1; animation = ANIM_CARRY; break;
+    case AVATAR_ITEM_BOLA_HEAD: weapon = kWeaponBolaHead; blend = 0.2f; carry = 1; animation = ANIM_CARRY; break;
+    case AVATAR_ITEM_MAGIC_SPHERE: weapon = kWeaponMagicSphere; blend = 0.2f; carry = 1; animation = ANIM_CARRY; break;
+    case AVATAR_ITEM_SUN_SPRITE: weapon = kWeaponPea; blend = 0.2f; carry = 1; animation = ANIM_CARRY; break;
     default:
         break;
     }
@@ -779,7 +769,7 @@ void AvatarInventory::Save(void* data, int save)
         record->guiseFlags = guiseFlags;
         record->selectedA = selectedA;
         record->selectedB = selectedB;
-        record->useRowB = useRowB;
+        record->useRowA = useRowA;
         record->alchemyHintShown = alchemyHintShown;
         record->scrollHintShown = scrollHintShown;
         if (putAway) AvatarInventory__TakeInHand(this, item, 0);
@@ -792,7 +782,7 @@ void AvatarInventory::Save(void* data, int save)
         guiseFlags = record->guiseFlags;
         selectedA = 0;
         selectedB = 0;
-        useRowB = 1;
+        useRowA = 1;
         alchemyHintShown = record->alchemyHintShown;
         scrollHintShown = record->scrollHintShown;
         handItem = 0;

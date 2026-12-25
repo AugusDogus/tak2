@@ -15,7 +15,7 @@ extern GP(AvatarSurfaceRecord) gAvatarSurfaceTableRecord;    // its properties, 
 }
 
 // Sent when the console changes a setting with `notify`.
-enum { kSettingChanged = EVENT_TO_AVATARS | 0x10 };
+enum { kSettingChanged = EVENT_TO_AVATARS | EVENT_SETTINGS_CHANGED };
 
 AvatarTuning::AvatarTuning()
 {
@@ -117,7 +117,8 @@ void AvatarTuning__Register(AvatarTuning* self, const char* name, const char* di
     }
 }
 
-// Reads the variable file and starts with the boxes from it.
+// Reads the variable file and chooses the boxes. With UseCollision that of the file is used, otherwise collisionNow, which still has the
+// default values.
 void AvatarTuning__Load(AvatarTuning* self)
 {
     if (self->fileName) {
@@ -151,7 +152,7 @@ void AvatarConfig__RegisterStringSetting(AvatarTuning* self, char* target, const
     if (self->fileName) VarString__Create(gConsole, self->fileName, name, target, size, 0, notify ? kSettingChanged : -1, 0);
 }
 
-// The maximum of z is not passed on.
+// The limits are not used here either.
 void TunableVec3(AvatarTuning* self, Vec3f* target, const char* name, int notify, float x, float y, float z, float minX, float minY,
     float minZ, float maxX, float maxY, float maxZ)
 {

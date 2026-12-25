@@ -256,7 +256,7 @@ extern "C" int AvatarTrickTracker__ScoreCombo(AvatarTrickTracker* self, int land
                 }
                 TrickText__Append(buf);
             }
-            // The tricks. Only the first one with buttons counts for the factor.
+            // The tricks. Of the grabs only the first one of the group counts for the factor.
             int more = 0;
             int bonus = 1;
             for (n = first; n; n = n->next) {

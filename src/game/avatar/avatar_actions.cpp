@@ -31,7 +31,8 @@ struct GripPointEvent {
     Vec3f Offset() const { return Vec3f(offsetX, offsetY, offsetZ); }
 };
 
-// Part of the avatar in a saved game. The records of the inventory, the base class and the current mode follow it.
+// Part of the avatar in a saved game. The record of the inventory follows it. GetSaveSize also leaves room for those of the base class
+// and the current mode, which are not written.
 struct AvatarRecord {
     Vec3f camTarget;
     Vec3f center;                       // 0x0C
@@ -672,7 +673,7 @@ void PlayVoiceOver__Dropped(CAvatar* self)
     CAvatar__SayRandomLine(self, lines, 24, self->recentLinesB, 40, 24, 0x604, 1);
 }
 
-// Three of the lines of PlaySplatVoiceOver, in 20 of 100 cases.
+// One of the first three lines of PlaySplatVoiceOver, in 20 of 100 cases.
 void PlayHitVoiceOver(CAvatar* self)
 {
     const char* lines[3] = { "GEN0760A", "GEN0760B", "GEN0760C" };

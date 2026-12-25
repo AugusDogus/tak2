@@ -15,7 +15,7 @@ struct Functor {
 // The three kinds that follow have the same layout and different vtables. They have no common base with the members: the copy
 // constructor of a state that holds one would then store the vtable twice.
 
-// Handlers in the event table of an avatar state (entries 0, 12 and 15).
+// Handler of a button, in AvatarInputMap::handlers.
 template <class T> struct FunctorA : Functor {
     typedef void (T::*Method)();
     T* owner;     // 0x04
@@ -33,7 +33,7 @@ struct StickFunctor {
     virtual void Call(F32 x, F32 y);
 };
 
-// Handler in the last entry (57) of the event table.
+// Handler of the stick, AvatarInputMap::stick.
 template <class T> struct FunctorB : StickFunctor {
     typedef void (T::*Method)(F32 x, F32 y);
     T* owner;     // 0x04

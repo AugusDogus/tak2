@@ -25,7 +25,8 @@ AvatarCannonState::AvatarCannonState(CAvatar* avatar, AvatarModeMount* mode)
 
 void AvatarCannonState::Init() {}
 
-// The avatar takes its seat. It faces where the cannon moves, or along the cannon when that stands still.
+// The avatar takes its seat. It would face where the cannon moves, but moveVelocity is always 0. Then the heading of the cannon counts,
+// which is in radians and is converted from degrees here all the same.
 void AvatarCannonState::FollowSupport()
 {
     if (GetCannon(mode)) {
@@ -126,7 +127,7 @@ void AvatarCannonState::Step(F32 dt)
     AvatarModeMount__Step(mode, dt);
 }
 
-// Gets out: 0.75 up and 1.75 behind the cannon.
+// Gets out: 0.75 up and 1.75 behind the cannon. Here the heading is taken as radians, which it is.
 void AvatarCannonState::GetOut()
 {
     CAvatar__StartAnimation(avatar, ANIM_GET_OUT, 1, 1, 0, 1);
@@ -162,10 +163,10 @@ void AvatarCannonState::GetOut()
 
 ActorInterface* AvatarCannonState::GetIgnoredInterface() { return GetCannon(mode); }
 
-// Event 0x2C, which also resets the cannon, throws the avatar out and takes the control away.
+// EVENT_DISMOUNT, which also resets the cannon, throws the avatar out and takes the control away.
 void AvatarCannonState::HandleEvent(int id, void* data, CActor* sender)
 {
-    if (id == (EVENT_TO_AVATARS | 0x2C) && GetCannon(mode)) {
+    if (id == (EVENT_TO_AVATARS | EVENT_DISMOUNT) && GetCannon(mode)) {
         LazyValueBase* control = avatar->control;
         S32 none = 0;
         control->Set(&none);

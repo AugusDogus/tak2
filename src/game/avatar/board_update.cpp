@@ -200,7 +200,7 @@ void AvatarBoardState::Touch(CActor* other, Contact* contact)
         AvatarBoardState__SetOrientation(this, -normal, up);
     } else if (tricks->rail == 0 && surface->dynamicCOF > 1.0f) {
         Mtx33 unused;                   // takes room in the frame
-        Vec3f v, slide, across, sideAxis, forwardAxis;
+        Vec3f v, slide, across, boardFront, boardSide;
         Vec3f y(0.0f, 1.0f, 0.0f);
         v = AvatarBoardState__GetWorldVelocity(this, 1);
         float length = v.Length();
@@ -210,14 +210,14 @@ void AvatarBoardState::Touch(CActor* other, Contact* contact)
         out = &slide;
         *out = Cross(across, normal);
         float along = length * Dot(slide, v);
-        sideAxis = AvatarBoardState__GetFront(this);
-        forwardAxis = AvatarBoardState__GetSide(this);
+        boardFront = AvatarBoardState__GetFront(this);
+        boardSide = AvatarBoardState__GetSide(this);
         out = &velocity;
-        out->x = along * Dot(slide, sideAxis);
-        out->z = along * Dot(slide, forwardAxis);
+        out->x = along * Dot(slide, boardFront);
+        out->z = along * Dot(slide, boardSide);
         if (grounded) {
-            out->x = AddDot(out->x, out->y, y, sideAxis);
-            out->z = AddDot(out->z, out->y, y, forwardAxis);
+            out->x = AddDot(out->x, out->y, y, boardFront);
+            out->z = AddDot(out->z, out->y, y, boardSide);
             out->y = 0.0f;
         }
     }
@@ -323,25 +323,25 @@ void AvatarBoardState::Think()
         char text[64];
         switch (gWorld->setup->level) {
         case LEVEL_D_SNOW:
-            CTextItem__SetText(&timerText, "");
+            CTextItem__SetText(&totalText, "");
             break;
         case LEVEL_D_SNOWTRICK:
             if ((S32)gWorld->setup->numPlayers > 1) sprintf(text, "Air Time: %d:%02d:%02d", minutes, seconds, hundredths);
             else sprintf(text, "Air Time: %d:%02d:%02d / %d:%02d:%02d", minutes, seconds, hundredths, 1, 0, 0);
             gDinkyScores[avatar->playerIndex] = totalAirTime;
-            CTextItem__SetText(&timerText, text);
+            CTextItem__SetText(&totalText, text);
             break;
         case LEVEL_D_SANDAIR:
             if ((S32)gWorld->setup->numPlayers > 1) sprintf(text, "Score: %d", Score(&tracker));
             else sprintf(text, "Score: %d / %d", Score(&tracker), 50000);
             gDinkyScores[avatar->playerIndex] = (float)Score(&tracker);
-            CTextItem__SetText(&timerText, text);
+            CTextItem__SetText(&totalText, text);
             break;
         }
-        CMenuItem__Draw(&timerText);
+        CMenuItem__Draw(&totalText);
     } else {
-        CTextItem__SetText(&timerText, "");
-        CMenuItem__Draw(&timerText);
+        CTextItem__SetText(&totalText, "");
+        CMenuItem__Draw(&totalText);
     }
 }
 
@@ -376,7 +376,7 @@ void AvatarBoardState::Step(F32 dt)
     if (done) return;
     if (finished && grounded) {
         AvatarTrickTracker* tricks = &tracker;
-        TextItem* text = &scoreText;
+        TextItem* text = &airTimeText;
         AvatarTrickTracker__Clear(tricks);
         AvatarTrickTracker__Fail(tricks);
         CTextItem__SetText(text, "");
@@ -409,7 +409,7 @@ void AvatarBoardState::Step(F32 dt)
         }
         AvatarBoardState__Move(this, dt);
     }
-    ((BoardCamera*)CameraStack__Find(&avatar->camera->stack, kBoardCam))->SetAirborne(tracker.state);
+    ((BoardCamera*)CameraStack__Find(&avatar->camera->stack, kBoardCam))->SetOnRail(tracker.state);
     AvatarBoardState__ProbeGroundPoints(this);
     if (gBoardDebug == 1) {
         Vec3f x(1.0f, 0.0f, 0.0f), y(0.0f, 1.0f, 0.0f), z(0.0f, 0.0f, 1.0f);
@@ -503,11 +503,11 @@ void AvatarBoardState::Step(F32 dt)
                 airTime += dt;
                 int seconds = (int)airTime;
                 sprintf(timeText, "%d:%02d", seconds, (int)((airTime - (float)seconds) * 100.0f));
-                TextItem* text = &scoreText;
+                TextItem* text = &airTimeText;
                 CMenuItem__SetColorRGBA8(text, 0xff, 0xff, 0x20, 0xff);
                 if (gWorld->setup->level == LEVEL_D_SNOWTRICK) CTextItem__SetText(text, timeText);
                 CMenuItem__Draw(text);
-                scoreTextTime = 0.0f;
+                airTimeTextAge = 0.0f;
             }
             AvatarBoardState__UpdateAir(this, ts, dt);
             AvatarTrickTracker__UpdateInAir(&tracker, dt, &result, avatar->input);
@@ -527,19 +527,19 @@ void AvatarBoardState::Step(F32 dt)
                 AvatarBoardState__ApplyTrickResult(this, &result, dt);
             }
             // The time of the last jump stays on the screen for 5 seconds.
-            scoreTextTime += dt;
-            if (scoreTextTime > 5.0f) {
-                TextItem* text = &scoreText;
+            airTimeTextAge += dt;
+            if (airTimeTextAge > 5.0f) {
+                TextItem* text = &airTimeText;
                 CTextItem__SetText(text, "");
                 CMenuItem__Draw(text);
             }
             if (airTime > 0.0f) {
                 airTime = (float)(int)(airTime * 100.0f);
                 totalAirTime += airTime * 0.01f;
-                TextItem* text = &scoreText;
+                TextItem* text = &airTimeText;
                 CMenuItem__SetColorRGBA8(text, 0x20, 0xff, 0x20, 0xff);
                 CMenuItem__Draw(text);
-                scoreTextTime = 0.0f;
+                airTimeTextAge = 0.0f;
             }
             airTime = 0.0f;
             AvatarBoardState__UpdateGround(this, ts, dt);
@@ -594,7 +594,7 @@ extern "C" void AvatarBoardState__ApplyTrickResult(AvatarBoardState* self, Trick
         AvatarBoardState__Crash(self, bounce * strength);
     }
     if (result->feathers && !(result->flags & kTrickCrash)) {
-        AvatarInventory__AddItem(self->avatar->inventory, 3, 0, (float)result->feathers);
+        AvatarInventory__AddItem(self->avatar->inventory, AVATAR_ITEM_FEATHERS, 0, (float)result->feathers);
         self->tracker.feathersCollected = 0;
     }
     if (result->flags & kTrickHalfTurn) Sfx__Play3D("rotation_air", self->avatar, 1.0f, 0.0f, 0);
@@ -668,7 +668,7 @@ extern "C" void AvatarBoardState__UpdateAnimation(AvatarBoardState* self, float 
 {
     ts_Actor* ts = self->avatar->ts;
     int label = ts->threads[TS_THREAD_ANIM]->label;
-    if (self->avatar->healthState == 3) return;
+    if (self->avatar->healthState == AVATAR_HEALTH_DEAD) return;
     if (label == 0) {
         CAvatar__StartAnimation(self->avatar, BOARD_ANIM_STAND, 0, 0, 0, 1);
         label = BOARD_ANIM_STAND;

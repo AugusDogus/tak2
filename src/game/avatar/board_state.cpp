@@ -16,8 +16,6 @@ extern "C" {
 extern U32 kPlayerColors[3];             // colours of the two players and of a tie, RGBA
 }
 
-enum { ITEM_FEATHERS = 3 };             // index in AvatarInventory::slots
-
 AvatarModeBoard::AvatarModeBoard(CAvatar* avatar) : AvatarMode(avatar), board(avatar, this) {}
 
 AvatarBoardState::AvatarBoardState(CAvatar* avatar, AvatarModeBoard* mode)
@@ -138,7 +136,7 @@ extern "C" void AvatarBoardState__Reset(AvatarBoardState* self)
     self->yawRate = 0.0f;
     self->airTilt = 0.0f;
     self->liftDistance = 0.1f;
-    self->feathers = (int)self->avatar->inventory->slots[ITEM_FEATHERS].amount;
+    self->feathers = (int)self->avatar->inventory->slots[AVATAR_ITEM_FEATHERS].amount;
 
     self->warningText.SetShadow(1, 255, 2, 2);
     self->warningText.SetColorRGBA8(255, 32, 32, 255);
@@ -151,29 +149,29 @@ extern "C" void AvatarBoardState__Reset(AvatarBoardState* self)
     self->wrongWayTime = 0.0f;
 
     float y = (float)(U32)self->avatar->playerIndex * 240.0f + 44.0f;
-    self->timerText.SetShadow(1, 255, 2, 2);
-    self->timerText.SetColorPacked(kPlayerColors[self->avatar->playerIndex]);
-    self->timerText.SetScale(1.0f, 1.0f);
-    self->timerText.SetPivot(0.0f, 0.5f);
-    self->timerText.SetPos(32.0f, y);
-    self->timerText.SetText("");
-    self->timerText.Draw();
+    self->totalText.SetShadow(1, 255, 2, 2);
+    self->totalText.SetColorPacked(kPlayerColors[self->avatar->playerIndex]);
+    self->totalText.SetScale(1.0f, 1.0f);
+    self->totalText.SetPivot(0.0f, 0.5f);
+    self->totalText.SetPos(32.0f, y);
+    self->totalText.SetText("");
+    self->totalText.Draw();
 
-    self->scoreText.SetShadow(1, 255, 2, 2);
-    self->scoreText.SetColorRGBA8(255, 255, 32, 255);
-    self->scoreText.SetScale(0.75f, 0.75f);
-    self->scoreText.SetPivot(0.5f, 0.5f);
-    self->scoreText.SetJustify(0.5f);
+    self->airTimeText.SetShadow(1, 255, 2, 2);
+    self->airTimeText.SetColorRGBA8(255, 255, 32, 255);
+    self->airTimeText.SetScale(0.75f, 0.75f);
+    self->airTimeText.SetPivot(0.5f, 0.5f);
+    self->airTimeText.SetJustify(0.5f);
     if (gGame->IsTwoPlayerLevel(gWorld->setup->level))
-        self->scoreText.SetPos(157.0f, (float)(U32)self->avatar->playerIndex * 240.0f + 125.0f);
+        self->airTimeText.SetPos(157.0f, (float)(U32)self->avatar->playerIndex * 240.0f + 125.0f);
     else
-        self->scoreText.SetPos(317.0f, (float)(U32)self->avatar->playerIndex * 240.0f + 125.0f);
-    self->scoreText.SetText("");
-    self->scoreText.Draw();
+        self->airTimeText.SetPos(317.0f, (float)(U32)self->avatar->playerIndex * 240.0f + 125.0f);
+    self->airTimeText.SetText("");
+    self->airTimeText.Draw();
 
     AvatarTrickTracker__ClearScore(&self->tracker);
     self->totalAirTime = 0.0f;
-    self->scoreTextTime = 10.0f;
+    self->airTimeTextAge = 10.0f;
     self->airTime = 0.0f;
     self->hasBeenGrounded = 0;
     AvatarTrickTracker__Clear(&self->tracker);
@@ -229,7 +227,7 @@ void AvatarBoardState::Place(Vec3f* pos, float heading)
     BoardMeter__Create(avatar->playerIndex);
     hasBeenGrounded = 0;
     airTime = 0.0f;
-    scoreTextTime = 10.0f;
+    airTimeTextAge = 10.0f;
 }
 
 // The avatar appears. After the first time it stays hidden for a second behind an effect; UpdateAppear shows it then.

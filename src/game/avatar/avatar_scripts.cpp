@@ -166,7 +166,7 @@ void Avatar__SelectWeapon(ts_Actor* ts, int thread) {
     SelectWeapon(weapons, ts_PopInt(ts, thread), 1);
 }
 
-// Also empties the hand and takes the guise off.
+// Also empties the hand.
 void Avatar__RemoveWeapon(ts_Actor* ts, int thread) {
     CAvatar* avatar = PopAvatar(ts, thread);
     DropWeapon(avatar);
@@ -196,7 +196,7 @@ void Avatar__SetWeaponShotDirToBone(ts_Actor* ts, int thread) {
 }
 
 // Launches the weapon in this frame along the avatar's facing. If the avatar holds the thwark but its bone is hidden, the weapon
-// is dropped instead.
+// is put away instead.
 void Avatar__LaunchWeapon(ts_Actor* ts, int thread) {
     CAvatar* avatar = PopAvatar(ts, thread);
     if (avatar->heldWeapon == AVATAR_HOLDS_THWARK && !CActor__IsBoneRenderable(avatar, Avatar__GetThwarkBone(avatar))) {
@@ -376,7 +376,7 @@ void Avatar__SetSpawnPointPos(ts_Actor* ts, int thread) {
     CAvatar__SetSafePlace(avatar, *p, heading);
 }
 
-// Takes the cost of the item selected in the wheel.
+// Takes the cost of the item selected in row A of the wheel, which has only one that costs nothing.
 void Avatar__DeductJujuMana(ts_Actor* ts, int thread) {
     AvatarInventory* inventory = PopAvatar(ts, thread)->inventory;
     AvatarInventory__TakeJuju(inventory, inventory->wheelA[inventory->selectedA].cost);
@@ -484,8 +484,8 @@ void Avatar__SetGlideCameraParms(ts_Actor* ts, int thread) {
     int on = ts_PopInt(ts, thread);
     float back = ts_PopFloat(ts, thread);
     float height = ts_PopFloat(ts, thread);
-    float distance = ts_PopFloat(ts, thread);
-    CAvatar__SetGlideCameraOverride(avatar, on ? 1 : 0, ts, back, height, distance);
+    float focalHeight = ts_PopFloat(ts, thread);
+    CAvatar__SetGlideCameraOverride(avatar, on ? 1 : 0, ts, back, height, focalHeight);
 }
 
 // Turns the first player by a share (0 to 1) of the way toward the follow camera.

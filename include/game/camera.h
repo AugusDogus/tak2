@@ -764,7 +764,7 @@ public:
     F32 unk_050;
     F32 heading;                          // 0x54, radians
     F32 turnSpeed;                        // 0x58
-    S32 airborne;                         // 0x5C, turns at half the speed
+    S32 onRail;                           // 0x5C, the board is on a rail or wants one: turns at half the speed
     S32 rising;                           // 0x60
     F32 lift;                             // 0x64
     F32 startVelY;                        // 0x68, velocity of the target when rising started
@@ -772,7 +772,7 @@ public:
     BoardCamera();                        // 0x80104CDC
     virtual void ComputeMatrix(Mtx44* out);  // 0x80104DC0
 
-    void SetAirborne(int v) { if (v) v = 1; airborne = v; }
+    void SetOnRail(int v) { if (v) v = 1; onRail = v; }
 };
 SIZE_CHECK(BoardCamera, 0x6C);
 OFFSET_CHECK(BoardCamera, heading, 0x54);
