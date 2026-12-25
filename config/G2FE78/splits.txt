@@ -1341,9 +1341,9 @@ game/units/runtime.cpp:
 game/units/debug_draw.cpp:
 	.text       start:0x801BD470 end:0x801C1794
 	.rodata     start:0x8037A130 end:0x8037A358
+	.bss        start:0x803D4A40 end:0x803D52A8
 	.sdata      start:0x80405680 end:0x804056A0
 	.sbss       start:0x80405F74 end:0x80405F7C
-	.bss        start:0x803D4A40 end:0x803D52A8
 
 game/units/console.cpp:
 	.text       start:0x801C1794 end:0x801C6F7C
