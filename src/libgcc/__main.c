@@ -57,3 +57,7 @@ __main ()
       __do_global_ctors ();
     }
 }
+
+/* Not from libgcc: the word that follows in retail's .data. Its own file is unknown. */
+extern void *lbl_803A4148[];
+void **lbl_803A986C = lbl_803A4148;
