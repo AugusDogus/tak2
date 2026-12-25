@@ -17,10 +17,6 @@
 
 extern "C" {
 extern const S32 kChainMaskWind;                          // kChainWind
-
-// As built-in functions they give other code in RopeLaunch.
-float call_sinf(float) asm("sinf");
-float call_cosf(float) asm("cosf");
 }
 
 // How the avatar swings, result of AvatarModeRope__GetSwingState, for the scripts.
@@ -561,6 +557,7 @@ void AvatarModeRope__PlaceAvatar(AvatarModeRope* self)
     self->avatar->CActor::pos = hands - self->RopeGrabPos * self->avatar->rot;
 }
 
+#include "math/plain_calls.h"
 // Jumps off with 5 units per second: to another rope within 60 degrees of the heading, else straight ahead. In the vine
 // climb the avatar jumps to the side of the stick.
 void RopeLaunch(AvatarModeRope* self)
@@ -582,9 +579,9 @@ void RopeLaunch(AvatarModeRope* self)
             if (Abs(turn) < Rad(60.0f)) {
                 self->avatar->yaw = heading;
                 float z = self->avatar->vel.z;
-                self->avatar->vel.z = call_cosf(heading) * 5.0f + z;
+                self->avatar->vel.z = cosf(heading) * 5.0f + z;
                 float x = self->avatar->vel.x;
-                self->avatar->vel.x = call_sinf(heading) * 5.0f + x;
+                self->avatar->vel.x = sinf(heading) * 5.0f + x;
                 self->next = 0;
                 return;
             }
@@ -600,11 +597,13 @@ void RopeLaunch(AvatarModeRope* self)
         self->avatar->vel.z = 0.0f;
         self->avatar->vel.x = -side * 5.0f;
     } else {
-        self->avatar->vel.z = call_cosf(yaw) * 5.0f;
-        self->avatar->vel.x = call_sinf(yaw) * 5.0f;
+        self->avatar->vel.z = cosf(yaw) * 5.0f;
+        self->avatar->vel.x = sinf(yaw) * 5.0f;
     }
     self->next = 0;
 }
+
+#include "math/plain_calls_end.h"
 
 void RopeSwingState(AvatarModeRope* self)
 {
